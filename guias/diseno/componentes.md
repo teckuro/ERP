@@ -1,0 +1,228 @@
+# Componentes compartidos
+
+Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/shared/components/ui/`.
+
+**Antes de crear uno nuevo:** buscar aquí y luego en los módulos hermanos. Un componente sube a `shared/` cuando lo usan dos módulos o más y no conoce el dominio (no importa de `features/`).
+
+## Cuál usar
+
+| Necesito | Usar | Archivos que lo usan |
+|----------|------|------|
+| Listar registros con filtros, orden o paginación | `app-data-grid` | 29 |
+| Confirmar, avisar o informar un error | `app-message-box` | 39 |
+| Mostrar una carga | `app-workspace-loading` | 23 |
+| Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 16 |
+| Elegir entre 5 opciones o menos | `<select>` nativo | — |
+| Fecha | `app-calendar-input` | 8 |
+| Mes de remuneración | `app-periodo-mensual-input` | 1 |
+| Ayuda de un campo | `app-field-help-tip` | 5 |
+| Explicar un control | `app-tooltip` | 3 |
+| Botón fuera de una grilla | `app-button` | 4 |
+| Agrupar una entidad con identidad propia | `app-card` | 9 |
+| Estado breve | `app-badge`, o el chip del módulo en celdas de grilla | 1 |
+
+Sin uso hoy fuera de `shared/` (no adoptar sin acordarlo): `app-page-frame`, `app-page-title`, `app-record-breadcrumb`, `app-record-editor-header`, `app-tabbar`, `app-tabbar-folder`, `app-tabs`, `app-stepper`.
+
+## Rutas vigentes
+
+Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message-box.component.ts`…) son **copias antiguas**; varias ya difieren de la versión vigente. Importar siempre desde la subcarpeta:
+
+| Subcarpeta | Contiene |
+|------------|----------|
+| `ui/primitives/` | button, badge, card |
+| `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
+| `ui/feedback/` | message-box, workspace-loading |
+| `ui/layout/` | page-actions |
+| `ui/data-grid` | data-grid, directivas y tipos (por `index.ts`) |
+| `ui/tooltip/` | tooltip |
+
+Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `nomina-mensual-v2-paso-cierre.component.ts` (message-box).
+
+## `app-data-grid`
+
+```html
+<app-data-grid
+  title="Empresas"
+  primaryActionLabel="Nueva empresa"
+  (primaryAction)="irNuevaEmpresa()"
+  [columns]="columns"
+  [rows]="filas()"
+  [filters]="filters"
+  [filtersEnabled]="true"
+  [trackBy]="trackEmpresa"
+  [persistenceKey]="persistenceKey"
+  [gridHeight]="'100%'"
+  [loading]="cargando()"
+  loadingLabel="Cargando empresas…"
+  [mensajeError]="mensajeError() ?? ''"
+  (retry)="cargar()"
+  (refresh)="cargar()"
+  emptyTitle="Sin empresas registradas"
+  emptyDescription="Crea la primera empresa para configurar contratos."
+  emptyTitleWhenFiltered="No hay empresas que coincidan con los filtros."
+  emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia los filtros."
+>
+  <ng-template appDataGridCell="estado" let-fila>…</ng-template>
+</app-data-grid>
+```
+
+- Columnas y filtros como constantes en `utils/<entidad>-grid.config.ts`, no en el container. Ejemplo: `features/empresas/utils/empresa-grid.config.ts`.
+- `trackBy` y `persistenceKey` siempre. La clave es única por grilla y no se cambia después: cambiarla borra las preferencias guardadas. Para claves nuevas: `<modulo>.data-grid.preferences`.
+- `field` es una propiedad del modelo, no una columna de la base.
+- `format` para texto simple; `appDataGridCell` solo si la celda necesita HTML.
+- El error de carga va en `[mensajeError]` con `(retry)`, no en un MessageBox sobre la grilla.
+- El menú de acciones de una fila abre con Enter o Espacio, se recorre con flechas, cierra con Escape y devuelve el foco al botón.
+- Una acción masiva informa con `[bulkActionResult]` cuántos se procesaron (I-13).
+- Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.
+- Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual-v2`.
+- Acciones masivas: `bulkActions` confirma por defecto. `skipConfirm` solo si el container muestra su propia confirmación.
+
+## `app-message-box`
+
+| Variante | Cuándo |
+|----------|--------|
+| `info` | Informar sin urgencia |
+| `success` | Terminó bien y conviene decirlo |
+| `warning` | Se puede seguir, pero hay que mirar algo |
+| `danger` | Falló, o la acción destruye algo |
+| `decision` | Hay que elegir |
+| `blocked` | No se puede seguir hasta resolver algo |
+
+`error` y `confirm` están obsoletas (usar `danger` y `decision`). `loading` no se usa para cargas.
+
+`mode="modal"` para decidir; `mode="inline"` para avisar dentro del flujo.
+
+```html
+@if (confirmacion(); as c) {
+  <app-message-box
+    mode="modal"
+    variant="decision"
+    title="Desactivar empleado"
+    [message]="c.mensaje"
+    [sections]="c.secciones"
+    primaryLabel="Desactivar"
+    secondaryLabel="Volver"
+    (action)="desactivar()"
+    (secondary)="cerrarConfirmacion()"
+    (dismiss)="cerrarConfirmacion()"
+  ></app-message-box>
+}
+```
+
+Las `sections` se arman con los builders de `message-box.builders.ts`:
+
+| Builder | Para |
+|---------|------|
+| `buildMsgboxErrorSimple` | Error con una acción recomendada |
+| `buildMsgboxDecisionCompacta` | Decisión de dos bloques |
+| `buildMsgboxDecisionGuiada` | Pendiente, impacto y acción |
+| `buildMsgboxDiagnostico` | Lista de problemas encontrados |
+
+Se crea dentro de un `@if`: toma el foco al crearse, cierra con Escape y devuelve el foco al destruirse. Todavía no retiene Tab ([G-4](mejoras-globales.md#componentes-y-estilos-compartidos)).
+
+## Cargando
+
+| Qué espera | Usar |
+|------------|------|
+| La página completa, primera carga | `<app-workspace-loading scope="shell" message="Cargando ficha…" />` |
+| Un panel, paso o modal ya visible | `<app-workspace-loading [fill]="true" message="…" />` en un padre con `position: relative` |
+| Un listado | `[loading]` de `app-data-grid` |
+| Un guardado | Estado dentro del botón, que queda deshabilitado |
+| Toda la ventana, fuera del shell | `scope="viewport"` |
+
+## Formularios
+
+```html
+<div class="form-field">
+  <div class="field-label-row">
+    <label for="xx-cargo">Cargo</label>
+    <span class="field-required" aria-hidden="true">*</span>
+  </div>
+  <app-search-select
+    id="xx-cargo"
+    formControlName="cargo"
+    [options]="cargos()"
+    [invalid]="cargoInvalido()"
+    ariaDescribedby="xx-cargo-error"
+  ></app-search-select>
+  <p class="field-message" id="xx-cargo-error">{{ errorCargo() }}</p>
+</div>
+```
+
+Campo nativo:
+
+```html
+<input
+  id="xx-correo"
+  type="email"
+  autocomplete="email"
+  formControlName="correo"
+  aria-describedby="xx-correo-error"
+  [attr.aria-invalid]="correoInvalido()"
+/>
+<p class="field-message" id="xx-correo-error">{{ errorCorreo() }}</p>
+```
+
+- En `app-search-select` y `app-calendar-input`, `id` y `ariaDescribedby` llegan al control interno ([A-13](reglas.md#a--accesibilidad)). `ariaLabel` solo si no hay label visible.
+- El error se muestra si el control es inválido **y** fue tocado o se intentó guardar. Se oculta apenas es válido (F-1, F-2).
+
+- `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
+- Formularios reactivos (`FormBuilder`). Los selectores compartidos implementan `ControlValueAccessor`: funcionan con `formControlName`.
+- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px. Parámetros usa 8 por ser un mantenedor denso.
+- No estirar los campos al 100 % del ancho: respetar los anchos de [Tokens](tokens.md#medidas).
+- No cambiar un `formControlName` en un cambio visual: el guardado depende de él.
+
+### Al guardar
+
+```
+¿válido? ── no ──▶ markAllAsTouched()
+   │                 ├─ 1 error   → foco al campo
+   │                 └─ 2 o más   → foco al resumen
+   sí
+   ▼
+guardando = true ──▶ service ──▶ éxito: recargar, avisar, limpiar «hay cambios»
+(botón deshabilitado)       └──▶ error: mensaje persistente, datos intactos
+```
+
+```html
+@if (errores().length > 1) {
+  <section class="xx__resumen-errores" role="alert" tabindex="-1" #resumen>
+    <h2>Hay {{ errores().length }} datos por corregir</h2>
+    <ul>
+      @for (e of errores(); track e.id) {
+        <li><button type="button" (click)="enfocar(e.id)">{{ e.campo }}: {{ e.mensaje }}</button></li>
+      }
+    </ul>
+  </section>
+}
+```
+
+Se usa un botón y no `href="#id"`: con `<base href="/">`, un ancla relativa navega fuera de la pantalla.
+
+## Estados de un control
+
+Si coinciden varios, gana el de más arriba.
+
+| Estado | Se ve | Semántica |
+|--------|-------|-----------|
+| Deshabilitado | Opacidad 0,5 y `cursor: not-allowed` | `disabled` |
+| Cargando | Spinner en lugar del ícono; el texto no cambia | `disabled` y `aria-busy="true"` |
+| Error | Borde y mensaje en rojo, con texto | `aria-invalid="true"` |
+| Presionado | Fondo un paso más oscuro, sin mover nada | — |
+| Foco | [Receta de foco](tokens.md#foco) | `:focus-visible` |
+| Hover | Cambio leve de fondo o borde | — |
+| Seleccionado | Fondo suave y marca visible | `aria-selected`, `aria-pressed` o `aria-current` |
+| Solo lectura | Sin borde de campo; texto seleccionable | `readonly` o texto plano |
+
+## Botones
+
+| Variante | Uso |
+|----------|-----|
+| `primary` | La acción de la zona; una sola |
+| `outline`, `secondary` | Volver, modificar, sincronizar |
+| `danger` | Destruye o anula |
+| `ghost` | Acción de bajo énfasis |
+
+- Orden: secundaria a la izquierda, primaria a la derecha.
+- `app-button` siempre genera `type="button"`: para enviar un formulario, usar `(click)`.
+- Dentro de celdas, filas y menús se usa `<button type="button">` con la clase del módulo.
