@@ -48,7 +48,7 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         position: fixed;
         top: var(--erp-shell-header-height, 52px);
         left: var(--erp-shell-nav-width, 220px);
-        right: 0;
+        right: var(--erp-shell-panel-width, 0px);
         bottom: 0;
         z-index: 11000;
         width: auto;

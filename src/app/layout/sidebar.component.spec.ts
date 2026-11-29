@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   BarChart3,
@@ -10,26 +10,38 @@ import {
   FileCheck2,
   FileText,
   HeartPulse,
+  Home,
   LayoutDashboard,
+  Layers,
   MessageCircle,
   Repeat,
   Settings,
+  Shield,
   Tags,
   Users,
 } from 'lucide-angular/src/icons';
-import { signal } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { permisosPorDefectoDesdeRol } from '../core/auth/erp-permisos-modulos.rules';
 import { PeriodoActivoService } from '../core/services/periodo-activo.service';
 import { SidebarComponent } from './sidebar.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
-import { SHELL_HEADER_HEIGHT_PX, SHELL_NAV_WIDTH_PX } from './shell-navigation.config';
+import { EmpresaActivaService } from '../core/services/empresa-activa.service';
+import {
+  SHELL_HEADER_HEIGHT_PX,
+  SHELL_NAV_COLLAPSED_WIDTH_PX,
+  SHELL_NAV_WIDTH_PX,
+} from './shell-navigation.config';
+
+@Component({ standalone: true, template: '' })
+class PaginaVacia {}
 
 describe('SidebarComponent', () => {
   let fixture: ComponentFixture<SidebarComponent>;
 
   beforeEach(async () => {
+    localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [
         SidebarComponent,
@@ -42,16 +54,19 @@ describe('SidebarComponent', () => {
           FileCheck2,
           FileText,
           HeartPulse,
+          Home,
           LayoutDashboard,
+          Layers,
           MessageCircle,
           Repeat,
           Settings,
+          Shield,
           Tags,
           Users,
         }),
       ],
       providers: [
-        provideRouter([]),
+        provideRouter([{ path: 'remuneraciones/novedades-mensuales', component: PaginaVacia }]),
         {
           provide: AuthService,
           useValue: {
@@ -72,6 +87,7 @@ describe('SidebarComponent', () => {
             asegurarPermisosPerfil: async () => undefined,
           },
         },
+        { provide: EmpresaActivaService, useValue: { limpiar: () => undefined } },
         {
           provide: PeriodoActivoService,
           useValue: {
@@ -88,8 +104,8 @@ describe('SidebarComponent', () => {
   it('usa ancho 220px y grupos Principal y Gestión', () => {
     const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
     expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
-    const brand = fixture.nativeElement.querySelector('.erp-sidebar__brand') as HTMLElement;
-    expect(getComputedStyle(brand).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
+    const franjaUsuario = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
+    expect(getComputedStyle(franjaUsuario).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Principal');
     expect(text).toContain('Gestión');
@@ -119,5 +135,65 @@ describe('SidebarComponent', () => {
     navUi.closeNav();
     fixture.detectChanges();
     expect(aside.classList.contains('erp-sidebar--open')).toBe(false);
+  });
+
+  it('expone Salir con nombre accesible (lo usan los e2e)', () => {
+    const salir = fixture.nativeElement.querySelector('.erp-sidebar__logout') as HTMLButtonElement;
+    expect(salir.getAttribute('aria-label')).toBe('Salir');
+  });
+
+  it('colapsa a íconos con el botón del borde y lo recuerda', () => {
+    const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
+    const btn = fixture.nativeElement.querySelector('.erp-sidebar__collapse') as HTMLButtonElement;
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+
+    btn.click();
+    fixture.detectChanges();
+    expect(aside.classList.contains('erp-sidebar--collapsed')).toBe(true);
+    expect(aside.style.width).toBe(`${SHELL_NAV_COLLAPSED_WIDTH_PX}px`);
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(localStorage.getItem('erp.shell.navColapsada')).toBe('1');
+    const link = fixture.nativeElement.querySelector('.erp-sidebar__link') as HTMLElement;
+    expect(link.getAttribute('title')).toBeTruthy();
+  });
+
+  it('al navegar a una pantalla reabre su grupo aunque se hubiera plegado', async () => {
+    const toggleGestion = () =>
+      [...(fixture.nativeElement.querySelectorAll('.erp-sidebar__section-toggle') as NodeListOf<HTMLButtonElement>)].find(
+        (b) => b.textContent?.includes('Gestión'),
+      )!;
+
+    toggleGestion().click();
+    fixture.detectChanges();
+    expect(toggleGestion().getAttribute('aria-expanded')).toBe('false');
+
+    await TestBed.inject(Router).navigateByUrl('/remuneraciones/novedades-mensuales');
+    fixture.detectChanges();
+    expect(toggleGestion().getAttribute('aria-expanded')).toBe('true');
+    expect(toggleGestion().classList).toContain('has-active');
+  });
+
+  it('el drawer móvil ignora el modo solo íconos de escritorio', () => {
+    const navUi = TestBed.inject(ShellNavUiService);
+    navUi.toggleNavCollapsed();
+    navUi.openNav();
+    fixture.detectChanges();
+    const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
+    expect(aside.classList.contains('erp-sidebar--collapsed')).toBe(false);
+    expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
+  });
+
+  it('pliega y despliega un grupo desde su encabezado', () => {
+    const toggles = fixture.nativeElement.querySelectorAll(
+      '.erp-sidebar__section-toggle',
+    ) as NodeListOf<HTMLButtonElement>;
+    const gestion = [...toggles].find((b) => b.textContent?.includes('Gestión'))!;
+    expect(gestion.getAttribute('aria-expanded')).toBe('true');
+    expect(fixture.nativeElement.textContent).toContain('Movimientos');
+
+    gestion.click();
+    fixture.detectChanges();
+    expect(gestion.getAttribute('aria-expanded')).toBe('false');
+    expect(fixture.nativeElement.textContent).not.toContain('Movimientos');
   });
 });

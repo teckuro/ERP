@@ -18,7 +18,8 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const TITULO_SELECTOR = '.erp-shell-header__title h1';
-const CTA_SELECTOR = '.erp-shell-header__cta';
+// El CTA vive en el panel de contexto derecho (visible por defecto en ≥1280px).
+const CTA_SELECTOR = '.erp-shell-panel__cta';
 const TITLE_BLOCK_SELECTOR = '.erp-shell-header__title';
 const BREADCRUMB_CURRENT_SELECTOR = '.erp-shell-header__crumb--current';
 

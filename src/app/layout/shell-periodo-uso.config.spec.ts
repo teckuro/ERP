@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest';
+
+import { resolverUsoPeriodo } from './shell-periodo-uso.config';
+
+describe('shell-periodo-uso.config', () => {
+  it.each([
+    ['/', 'aplica'],
+    ['/empleados/42', 'aplica'],
+    ['/remuneraciones/novedades-mensuales', 'aplica'],
+    ['/remuneraciones/haberes-descuentos?persona=3', 'aplica'],
+    ['/remuneraciones/nominas', 'inicial'],
+    ['/remuneraciones/nominas/00000000-0000-0000-0000-000000000001', 'inicial'],
+    ['/remuneraciones/liquidaciones', 'inicial'],
+    ['/parametros', 'inicial'],
+    ['/empleados', 'no-aplica'],
+    ['/empleados/nuevo', 'no-aplica'],
+    ['/remuneraciones/liquidaciones/15', 'no-aplica'],
+    ['/remuneraciones/conceptos', 'no-aplica'],
+    ['/reportes', 'no-aplica'],
+    ['/licencias-medicas', 'no-aplica'],
+  ])('%s → %s', (url, esperado) => {
+    expect(resolverUsoPeriodo(url)).toBe(esperado);
+  });
+});
