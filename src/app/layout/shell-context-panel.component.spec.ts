@@ -77,24 +77,18 @@ describe('ShellContextPanelComponent', () => {
     expect(uso.textContent).toContain('Aplica a esta pantalla');
   });
 
-  it('cambia el período navegando de año y eligiendo un mes', () => {
-    const periodo = TestBed.inject(PeriodoActivoService) as { setPeriodoYm: (ym: string) => void };
-    const setSpy = vi.spyOn(periodo, 'setPeriodoYm');
-
-    query<HTMLButtonElement>('.erp-shell-periodo__actual')!.click();
+  it('la tarjeta de período abre el modal y al cerrarlo devuelve el foco', () => {
+    const trigger = query<HTMLButtonElement>('.erp-shell-periodo__actual')!;
+    expect(trigger.getAttribute('aria-haspopup')).toBe('dialog');
+    trigger.click();
     fixture.detectChanges();
-    const meses = fixture.nativeElement.querySelectorAll('.erp-shell-periodo__mes') as NodeListOf<HTMLButtonElement>;
-    expect(meses).toHaveLength(12);
-    expect(meses[4].getAttribute('aria-pressed')).toBe('true');
+    expect(query('app-periodo-trabajo-modal')).toBeTruthy();
+    expect(trigger.getAttribute('aria-expanded')).toBe('true');
 
-    query<HTMLButtonElement>('[aria-label="Año anterior"]')!.click();
+    query<HTMLButtonElement>('.erp-periodo-modal__btn.is-secundario')!.click();
     fixture.detectChanges();
-    expect(meses[4].getAttribute('aria-pressed')).toBe('false');
-    meses[3].click();
-    fixture.detectChanges();
-
-    expect(setSpy).toHaveBeenCalledWith('2025-04');
-    expect(query('.erp-shell-periodo__picker')).toBeNull();
+    expect(query('app-periodo-trabajo-modal')).toBeNull();
+    expect(document.activeElement).toBe(trigger);
   });
 
   it('muestra chip de estado y CTA cuando el contexto los registra', () => {

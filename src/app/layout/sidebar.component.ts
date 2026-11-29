@@ -373,8 +373,12 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__nav {
         min-height: 0;
         flex: 1 1 auto;
+        overflow-x: hidden;
         overflow-y: auto;
+        /* Reserva el carril del scroll: al aparecer no corre el menú. */
+        scrollbar-gutter: stable;
         padding: 14px 0 12px;
+        scrollbar-color: #cbd5e1 transparent;
         scrollbar-width: thin;
       }
 
@@ -385,8 +389,11 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         padding: 0;
       }
 
+      /* minmax(0, 1fr): la columna no crece con la etiqueta más larga
+         (sin esto el menú desbordaba 14px y aparecía scroll horizontal). */
       .erp-sidebar__sections {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 6px;
       }
 
@@ -443,12 +450,21 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__items {
         display: grid;
+        grid-template-columns: minmax(0, 1fr);
         gap: 2px;
       }
 
+      /* Hijos del grupo con línea guía (patrón de árbol de navegación). */
       .erp-sidebar__items--nested {
-        margin-top: 2px;
-        padding-left: 14px;
+        margin: 2px 0 4px 22px;
+        border-left: 1px solid #e2e8f0;
+        padding-left: 5px;
+      }
+
+      .erp-sidebar__items--nested .erp-sidebar__link {
+        min-height: 34px;
+        margin: 0 6px 0 0;
+        padding: 0 8px;
       }
 
       .erp-sidebar__link {
@@ -564,8 +580,19 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         padding: 8px 0;
       }
 
+      .erp-sidebar--collapsed .erp-sidebar__nav {
+        scrollbar-gutter: auto;
+      }
+
       .erp-sidebar--collapsed .erp-sidebar__items--nested {
+        margin: 0;
+        border-left: 0;
         padding-left: 0;
+      }
+
+      .erp-sidebar--collapsed .erp-sidebar__items--nested .erp-sidebar__link {
+        min-height: 36px;
+        margin: 0 8px;
       }
 
       .erp-sidebar--collapsed .erp-sidebar__section + .erp-sidebar__section {

@@ -22,7 +22,7 @@ export type ShellNavSection = {
 };
 
 /** Ancho del sidebar expandido; el header y el main usan el mismo valor para alinear. */
-export const SHELL_NAV_WIDTH_PX = 220;
+export const SHELL_NAV_WIDTH_PX = 248;
 
 /** Ancho del sidebar colapsado (solo íconos). */
 export const SHELL_NAV_COLLAPSED_WIDTH_PX = 64;

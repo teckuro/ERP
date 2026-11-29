@@ -101,7 +101,7 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
   });
 
-  it('usa ancho 220px y grupos Principal y Gestión', () => {
+  it('usa el ancho del shell y grupos Principal y Gestión', () => {
     const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
     expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
     const franjaUsuario = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;

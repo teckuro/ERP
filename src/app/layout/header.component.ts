@@ -101,7 +101,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header {
         position: fixed;
         top: 0;
-        left: var(--erp-shell-nav-width, 220px);
+        left: var(--erp-shell-nav-width, 248px);
         right: 0;
         z-index: 10;
         box-sizing: border-box;

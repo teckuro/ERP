@@ -1,9 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import {
   CalendarIcon,
-  ChevronDownIcon,
-  ChevronLeftIcon,
-  ChevronRightIcon,
   ClockIcon,
   LucideAngularModule,
   PlayIcon,
@@ -12,30 +17,17 @@ import {
 
 import { PeriodoActivoService } from '../core/services/periodo-activo.service';
 import { FieldHelpTipComponent } from '../shared/components/ui/field-help-tip.component';
+import { PeriodoTrabajoModalComponent } from './periodo-trabajo-modal.component';
 import { SHELL_CONTEXT_PANEL_WIDTH_PX, SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
 import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPageContextService, type ShellStatusChipTone } from './shell-page-context.service';
 import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
 import { AYUDA_PERIODO_TRABAJO, TEXTO_USO_PERIODO } from './shell-periodo-uso.config';
 
-const MESES: readonly { value: string; label: string; corto: string }[] = [
-  { value: '01', label: 'Enero', corto: 'Ene' },
-  { value: '02', label: 'Febrero', corto: 'Feb' },
-  { value: '03', label: 'Marzo', corto: 'Mar' },
-  { value: '04', label: 'Abril', corto: 'Abr' },
-  { value: '05', label: 'Mayo', corto: 'May' },
-  { value: '06', label: 'Junio', corto: 'Jun' },
-  { value: '07', label: 'Julio', corto: 'Jul' },
-  { value: '08', label: 'Agosto', corto: 'Ago' },
-  { value: '09', label: 'Septiembre', corto: 'Sep' },
-  { value: '10', label: 'Octubre', corto: 'Oct' },
-  { value: '11', label: 'Noviembre', corto: 'Nov' },
-  { value: '12', label: 'Diciembre', corto: 'Dic' },
+const NOMBRES_MES = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
-
-/** Rango navegable del selector de año (relativo al año en curso). */
-const ANIOS_ATRAS = 10;
-const ANIOS_ADELANTE = 3;
 
 /**
  * Panel de contexto derecho del shell: período de trabajo, estado de la
@@ -45,7 +37,7 @@ const ANIOS_ADELANTE = 3;
 @Component({
   selector: 'app-shell-context-panel',
   standalone: true,
-  imports: [LucideAngularModule, FieldHelpTipComponent],
+  imports: [LucideAngularModule, FieldHelpTipComponent, PeriodoTrabajoModalComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (presencia.tienePanel()) {
@@ -81,64 +73,30 @@ const ANIOS_ADELANTE = 3;
             />
           </div>
 
-          <button
-            type="button"
-            class="erp-shell-periodo__actual"
-            aria-controls="erp-shell-periodo-picker"
-            [attr.aria-expanded]="editando()"
-            [attr.aria-label]="'Cambiar período de trabajo. Actual: ' + periodoActivo.etiqueta()"
-            (click)="alternarEdicion()"
-          >
-            <span class="erp-shell-periodo__icon" aria-hidden="true">
-              <lucide-icon [img]="calendarIcon"></lucide-icon>
-            </span>
-            <span class="erp-shell-periodo__valor">
-              <strong>{{ nombreMes() }}</strong>
-              <span>{{ anioPeriodo() }}</span>
-            </span>
-            <span class="erp-shell-periodo__cambiar" aria-hidden="true">
-              {{ editando() ? 'Listo' : 'Cambiar' }}
-              <lucide-icon [img]="chevronDownIcon"></lucide-icon>
-            </span>
-          </button>
+          <div>
+            <button
+              #trigger
+              type="button"
+              class="erp-shell-periodo__actual"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="editando()"
+              [attr.aria-label]="'Cambiar período de trabajo. Actual: ' + periodoActivo.etiqueta()"
+              (click)="editando.set(true)"
+            >
+              <span class="erp-shell-periodo__valor">
+                <strong>{{ nombreMes() }}</strong>
+                <span>{{ anioPeriodo() }}</span>
+              </span>
+              <span class="erp-shell-periodo__cambiar" aria-hidden="true">
+                <lucide-icon [img]="calendarIcon"></lucide-icon>
+                Cambiar
+              </span>
+            </button>
 
-          @if (editando()) {
-            <div id="erp-shell-periodo-picker" class="erp-shell-periodo__picker">
-              <div class="erp-shell-periodo__anio">
-                <button
-                  type="button"
-                  aria-label="Año anterior"
-                  [disabled]="anioVista() <= anioMinimo()"
-                  (click)="moverAnio(-1)"
-                >
-                  <lucide-icon [img]="prevIcon" aria-hidden="true"></lucide-icon>
-                </button>
-                <span aria-live="polite">{{ anioVista() }}</span>
-                <button
-                  type="button"
-                  aria-label="Año siguiente"
-                  [disabled]="anioVista() >= anioMaximo()"
-                  (click)="moverAnio(1)"
-                >
-                  <lucide-icon [img]="nextIcon" aria-hidden="true"></lucide-icon>
-                </button>
-              </div>
-              <div class="erp-shell-periodo__meses" role="group" [attr.aria-label]="'Meses de ' + anioVista()">
-                @for (m of monthOptions; track m.value) {
-                  <button
-                    type="button"
-                    class="erp-shell-periodo__mes"
-                    [class.is-actual]="esPeriodoActual(m.value)"
-                    [attr.aria-pressed]="esPeriodoActual(m.value)"
-                    [attr.aria-label]="m.label + ' ' + anioVista()"
-                    (click)="elegirMes(m.value)"
-                  >
-                    {{ m.corto }}
-                  </button>
-                }
-              </div>
-            </div>
-          }
+            @if (editando()) {
+              <app-periodo-trabajo-modal (cerrado)="onModalCerrado()" />
+            }
+          </div>
 
           <div [class]="'erp-shell-periodo__uso erp-shell-periodo__uso--' + usoPeriodo()" role="status">
             <span class="erp-shell-periodo__dot" aria-hidden="true"></span>
@@ -304,25 +262,8 @@ const ANIOS_ADELANTE = 3;
 
       .erp-shell-periodo__actual:hover,
       .erp-shell-periodo__actual[aria-expanded='true'] {
-        border-color: #b6ccf5;
-        background: #f3f8fe;
-      }
-
-      .erp-shell-periodo__icon {
-        display: grid;
-        width: 34px;
-        height: 34px;
-        flex: 0 0 34px;
-        place-items: center;
-        border-radius: 10px;
-        background: #e6f1fb;
-        color: #0c447c;
-      }
-
-      .erp-shell-periodo__icon lucide-icon {
-        display: inline-flex;
-        width: 17px;
-        height: 17px;
+        border-color: #cbd5e1;
+        background: #ffffff;
       }
 
       .erp-shell-periodo__valor {
@@ -342,10 +283,16 @@ const ANIOS_ADELANTE = 3;
         font-size: 12px;
       }
 
+      /* Acción con ícono de calendario (sin chevron: abre un modal, no un menú). */
       .erp-shell-periodo__cambiar {
         display: inline-flex;
+        flex: 0 0 auto;
         align-items: center;
-        gap: 2px;
+        gap: 6px;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        background: #ffffff;
+        padding: 6px 10px;
         color: #0c447c;
         font-size: 12px;
         font-weight: 600;
@@ -355,82 +302,6 @@ const ANIOS_ADELANTE = 3;
         display: inline-flex;
         width: 14px;
         height: 14px;
-        transition: transform 140ms ease;
-      }
-
-      .erp-shell-periodo__actual[aria-expanded='true'] .erp-shell-periodo__cambiar lucide-icon {
-        transform: rotate(180deg);
-      }
-
-      .erp-shell-periodo__picker {
-        display: grid;
-        gap: 8px;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        padding: 10px;
-      }
-
-      .erp-shell-periodo__anio {
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        color: #0f172a;
-        font-size: 13px;
-        font-weight: 600;
-      }
-
-      .erp-shell-periodo__anio button {
-        display: grid;
-        width: 28px;
-        height: 28px;
-        place-items: center;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        color: #334155;
-        cursor: pointer;
-      }
-
-      .erp-shell-periodo__anio button:hover:not(:disabled) {
-        background: #f1f5f9;
-      }
-
-      .erp-shell-periodo__anio button:disabled {
-        cursor: not-allowed;
-        opacity: 0.35;
-      }
-
-      .erp-shell-periodo__anio lucide-icon {
-        display: inline-flex;
-        width: 15px;
-        height: 15px;
-      }
-
-      .erp-shell-periodo__meses {
-        display: grid;
-        grid-template-columns: repeat(4, 1fr);
-        gap: 4px;
-      }
-
-      .erp-shell-periodo__mes {
-        height: 32px;
-        border: 1px solid transparent;
-        border-radius: 8px;
-        background: transparent;
-        color: #334155;
-        font: inherit;
-        font-size: 12px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-
-      .erp-shell-periodo__mes:hover {
-        background: #f1f5f9;
-      }
-
-      .erp-shell-periodo__mes.is-actual {
-        background: var(--erp-primary, #0c447c);
-        color: #ffffff;
       }
 
       .erp-shell-periodo__uso {
@@ -459,27 +330,32 @@ const ANIOS_ADELANTE = 3;
         flex: 0 0 7px;
         margin-top: 5px;
         border-radius: 999px;
-        background: currentColor;
       }
 
-      .erp-shell-periodo__uso--aplica {
-        background: #ecfdf5;
-        color: #065f46;
-      }
-
-      .erp-shell-periodo__uso--inicial {
-        background: #fff8e1;
-        color: #6b4f05;
-      }
-
-      .erp-shell-periodo__uso--no-aplica {
-        background: #f1f5f9;
+      /* Tonos apagados: fondo neutro y solo el punto/título lleva el color. */
+      .erp-shell-periodo__uso {
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
         color: #475569;
       }
 
-      .erp-shell-periodo__actual:focus-visible,
-      .erp-shell-periodo__mes:focus-visible,
-      .erp-shell-periodo__anio button:focus-visible {
+      .erp-shell-periodo__uso strong {
+        color: #1e293b;
+      }
+
+      .erp-shell-periodo__uso--aplica .erp-shell-periodo__dot {
+        background: #3f7d5c;
+      }
+
+      .erp-shell-periodo__uso--inicial .erp-shell-periodo__dot {
+        background: #a07a2c;
+      }
+
+      .erp-shell-periodo__uso--no-aplica .erp-shell-periodo__dot {
+        background: #94a3b8;
+      }
+
+      .erp-shell-periodo__actual:focus-visible {
         outline: 2px solid #0c447c;
         outline-offset: 2px;
       }
@@ -541,9 +417,9 @@ const ANIOS_ADELANTE = 3;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        border: 0.5px solid var(--erp-primary);
+        border: 1px solid #0c447c;
         border-radius: 10px;
-        background: var(--erp-primary);
+        background: #0c447c;
         padding: 0 12px;
         color: #ffffff;
         font-size: 13px;
@@ -551,17 +427,12 @@ const ANIOS_ADELANTE = 3;
         cursor: pointer;
         transition:
           background-color 150ms ease,
-          border-color 150ms ease,
-          transform 80ms ease;
+          border-color 150ms ease;
       }
 
       .erp-shell-panel__cta:hover:not(:disabled) {
-        border-color: var(--erp-primary-hover);
-        background: var(--erp-primary-hover);
-      }
-
-      .erp-shell-panel__cta:active:not(:disabled) {
-        transform: scale(0.98);
+        border-color: #0a3a69;
+        background: #0a3a69;
       }
 
       .erp-shell-panel__cta:disabled {
@@ -622,8 +493,7 @@ const ANIOS_ADELANTE = 3;
 
       @media (prefers-reduced-motion: reduce) {
         .erp-shell-panel__cta,
-        .erp-shell-periodo__actual,
-        .erp-shell-periodo__cambiar lucide-icon {
+        .erp-shell-periodo__actual {
           transition: none;
         }
       }
@@ -632,9 +502,6 @@ const ANIOS_ADELANTE = 3;
 })
 export class ShellContextPanelComponent {
   readonly calendarIcon = CalendarIcon;
-  readonly chevronDownIcon = ChevronDownIcon;
-  readonly prevIcon = ChevronLeftIcon;
-  readonly nextIcon = ChevronRightIcon;
   readonly clockIcon = ClockIcon;
   readonly playIcon = PlayIcon;
   readonly closeIcon = XIcon;
@@ -647,7 +514,6 @@ export class ShellContextPanelComponent {
 
   readonly statusChip = this.shellContext.statusChip;
   readonly primaryAction = this.shellContext.primaryAction;
-  readonly monthOptions = MESES;
 
   /** ¿La pantalla actual usa el período? (ver `shell-periodo-uso.config.ts`). */
   readonly usoPeriodo = this.presencia.usoPeriodo;
@@ -663,45 +529,20 @@ export class ShellContextPanelComponent {
     return /^(0[1-9]|1[0-2])$/.test(month) ? month : String(new Date().getMonth() + 1).padStart(2, '0');
   });
 
-  readonly nombreMes = computed(
-    () => MESES.find((m) => m.value === this.mesPeriodo())?.label ?? this.mesPeriodo(),
-  );
+  readonly nombreMes = computed(() => NOMBRES_MES[Number(this.mesPeriodo()) - 1] ?? this.mesPeriodo());
 
-  /** Selector abierto y año que se está mirando (puede diferir del activo). */
+  /** Modal de período abierto. */
   readonly editando = signal(false);
-  readonly anioVista = signal(new Date().getFullYear());
-
-  readonly anioMinimo = computed(() =>
-    Math.min(new Date().getFullYear() - ANIOS_ATRAS, Number(this.anioPeriodo())),
-  );
-  readonly anioMaximo = computed(() =>
-    Math.max(new Date().getFullYear() + ANIOS_ADELANTE, Number(this.anioPeriodo())),
-  );
+  private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
   chipClass(tone: ShellStatusChipTone): string {
     return `erp-shell-panel__chip erp-shell-panel__chip--${tone}`;
   }
 
-  alternarEdicion(): void {
-    if (!this.editando()) {
-      this.anioVista.set(Number(this.anioPeriodo()));
-    }
-    this.editando.update((abierto) => !abierto);
-  }
-
-  moverAnio(delta: number): void {
-    const siguiente = this.anioVista() + delta;
-    if (siguiente < this.anioMinimo() || siguiente > this.anioMaximo()) return;
-    this.anioVista.set(siguiente);
-  }
-
-  esPeriodoActual(mes: string): boolean {
-    return String(this.anioVista()) === this.anioPeriodo() && mes === this.mesPeriodo();
-  }
-
-  elegirMes(mes: string): void {
-    this.periodoActivo.setPeriodoYm(`${this.anioVista()}-${mes}`);
+  /** Al cerrar el modal el foco vuelve a la tarjeta que lo abrió. */
+  onModalCerrado(): void {
     this.editando.set(false);
+    this.trigger()?.nativeElement.focus();
   }
 
   onPrimaryAction(): void {
