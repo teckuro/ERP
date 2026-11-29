@@ -63,40 +63,39 @@ const NOMBRES_MES = [
         </div>
 
         @if (presencia.muestraPeriodo()) {
-        <section class="erp-shell-periodo" aria-labelledby="erp-shell-panel-periodo">
-          <div class="erp-shell-periodo__head">
-            <p id="erp-shell-panel-periodo" class="erp-shell-panel__label">Período de trabajo</p>
+        <!-- Una sola caja: etiqueta montada en el borde superior (fieldset/legend). -->
+        <fieldset class="erp-shell-periodo">
+          <legend class="erp-shell-periodo__legend">
+            <span>Período de trabajo</span>
             <app-field-help-tip
               [text]="ayudaPeriodo"
               ariaLabel="¿Qué es el período de trabajo?"
               preferredPlacement="bottom"
             />
-          </div>
+          </legend>
 
-          <div>
-            <button
-              #trigger
-              type="button"
-              class="erp-shell-periodo__actual"
-              aria-haspopup="dialog"
-              [attr.aria-expanded]="editando()"
-              [attr.aria-label]="'Cambiar período de trabajo. Actual: ' + periodoActivo.etiqueta()"
-              (click)="editando.set(true)"
-            >
-              <span class="erp-shell-periodo__valor">
-                <strong>{{ nombreMes() }}</strong>
-                <span>{{ anioPeriodo() }}</span>
-              </span>
-              <span class="erp-shell-periodo__cambiar" aria-hidden="true">
-                <lucide-icon [img]="calendarIcon"></lucide-icon>
-                Cambiar
-              </span>
-            </button>
+          <button
+            #trigger
+            type="button"
+            class="erp-shell-periodo__actual"
+            aria-haspopup="dialog"
+            [attr.aria-expanded]="editando()"
+            [attr.aria-label]="'Cambiar período de trabajo. Actual: ' + periodoActivo.etiqueta()"
+            (click)="editando.set(true)"
+          >
+            <span class="erp-shell-periodo__valor">
+              <strong>{{ nombreMes() }}</strong>
+              <span>{{ anioPeriodo() }}</span>
+            </span>
+            <span class="erp-shell-periodo__cambiar" aria-hidden="true">
+              <lucide-icon [img]="calendarIcon"></lucide-icon>
+              Cambiar
+            </span>
+          </button>
 
-            @if (editando()) {
-              <app-periodo-trabajo-modal (cerrado)="onModalCerrado()" />
-            }
-          </div>
+          @if (editando()) {
+            <app-periodo-trabajo-modal (cerrado)="onModalCerrado()" />
+          }
 
           <div [class]="'erp-shell-periodo__uso erp-shell-periodo__uso--' + usoPeriodo()" role="status">
             <span class="erp-shell-periodo__dot" aria-hidden="true"></span>
@@ -105,7 +104,7 @@ const NOMBRES_MES = [
               <span>{{ textoUso().detalle }}</span>
             </span>
           </div>
-        </section>
+        </fieldset>
         }
 
         @if (statusChip() || primaryAction()) {
@@ -231,15 +230,29 @@ const NOMBRES_MES = [
         height: 13px;
       }
 
+      /* Caja única del período: el legend queda montado sobre el borde. */
       .erp-shell-periodo {
         display: grid;
-        gap: 8px;
+        gap: 0;
+        min-width: 0;
+        margin: 6px 0 0;
+        border: 1px solid #dbe2ea;
+        border-radius: 12px;
+        padding: 4px 6px 6px;
       }
 
-      .erp-shell-periodo__head {
-        display: flex;
+      .erp-shell-periodo__legend {
+        display: inline-flex;
         align-items: center;
         gap: 4px;
+        margin-left: 8px;
+        padding: 0 6px;
+        color: #64748b;
+        font-size: 11px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        text-transform: uppercase;
       }
 
       .erp-shell-periodo__actual {
@@ -247,23 +260,20 @@ const NOMBRES_MES = [
         width: 100%;
         align-items: center;
         gap: 10px;
-        border: 1px solid #e2e8f0;
-        border-radius: 12px;
-        background: #f8fafc;
-        padding: 10px 12px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        padding: 8px;
         color: #0f172a;
         font: inherit;
         text-align: left;
         cursor: pointer;
-        transition:
-          border-color 120ms ease,
-          background-color 120ms ease;
+        transition: background-color 120ms ease;
       }
 
       .erp-shell-periodo__actual:hover,
       .erp-shell-periodo__actual[aria-expanded='true'] {
-        border-color: #cbd5e1;
-        background: #ffffff;
+        background: #f8fafc;
       }
 
       .erp-shell-periodo__valor {
@@ -332,10 +342,12 @@ const NOMBRES_MES = [
         border-radius: 999px;
       }
 
-      /* Tonos apagados: fondo neutro y solo el punto/título lleva el color. */
+      /* Dentro de la misma caja, separado por una línea; solo el punto lleva color. */
       .erp-shell-periodo__uso {
-        border: 1px solid #e2e8f0;
-        background: #f8fafc;
+        margin: 4px 2px 0;
+        border-top: 1px solid #eef2f6;
+        border-radius: 0;
+        padding: 8px 6px 2px;
         color: #475569;
       }
 

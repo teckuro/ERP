@@ -15,6 +15,7 @@ import { filter, map } from 'rxjs';
 import { SHELL_HEADER_HEIGHT_PX, SHELL_STRIP_PADDING_X_PX } from './shell-navigation.config';
 import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
+import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.component';
 import { ShellPageContextService } from './shell-page-context.service';
 
 /**
@@ -25,7 +26,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule],
+  imports: [RouterLink, LucideAngularModule, TooltipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header
@@ -77,20 +78,21 @@ import { ShellPageContextService } from './shell-page-context.service';
 
         <div class="erp-shell-header__actions">
           @if (panel.tienePanel()) {
-          <button
-            type="button"
-            class="erp-shell-header__panel-btn"
-            aria-controls="erp-shell-panel"
-            [attr.aria-expanded]="navUi.isContextPanelShown()"
-            [attr.aria-label]="navUi.isContextPanelShown() ? 'Ocultar panel de contexto' : 'Mostrar panel de contexto'"
-            [attr.title]="navUi.isContextPanelShown() ? 'Ocultar panel' : 'Mostrar panel'"
-            (click)="navUi.toggleContextPanel()"
-          >
-            <lucide-icon
-              [img]="navUi.isContextPanelShown() ? panelCloseIcon : panelOpenIcon"
-              aria-hidden="true"
-            ></lucide-icon>
-          </button>
+            <app-tooltip preferredPlacement="bottom" [text]="tooltipPanel()">
+              <button
+                type="button"
+                class="erp-shell-header__panel-btn"
+                aria-controls="erp-shell-panel"
+                [attr.aria-expanded]="navUi.isContextPanelShown()"
+                [attr.aria-label]="navUi.isContextPanelShown() ? 'Ocultar panel de contexto' : 'Mostrar panel de contexto'"
+                (click)="navUi.toggleContextPanel()"
+              >
+                <lucide-icon
+                  [img]="navUi.isContextPanelShown() ? panelCloseIcon : panelOpenIcon"
+                  aria-hidden="true"
+                ></lucide-icon>
+              </button>
+            </app-tooltip>
           }
         </div>
       </div>
@@ -332,6 +334,17 @@ export class HeaderComponent {
   readonly shellContext = inject(ShellPageContextService);
   readonly navUi = inject(ShellNavUiService);
   readonly panel = inject(ShellPanelPresenciaService);
+
+  /** Explica qué hace el botón y qué hay en el panel de esta pantalla. */
+  readonly tooltipPanel = computed(() => {
+    const contenido: string[] = [];
+    if (this.panel.muestraPeriodo()) contenido.push('el período de trabajo');
+    if (this.panel.tieneAccionesDePantalla()) contenido.push('el estado y la acción principal de esta pantalla');
+    const que = contenido.join(' y ');
+    return this.navUi.isContextPanelShown()
+      ? `Ocultar el panel derecho para ganar ancho. Ahí está ${que}.`
+      : `Mostrar el panel derecho con ${que}.`;
+  });
   private readonly router = inject(Router);
   private readonly location = inject(Location);
 

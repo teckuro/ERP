@@ -79,6 +79,15 @@ describe('HeaderComponent', () => {
     expect(btn.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('el botón del panel tiene tooltip que explica qué hace', () => {
+    expect(fixture.nativeElement.querySelector('app-tooltip .erp-shell-header__panel-btn')).toBeTruthy();
+    expect(fixture.componentInstance.tooltipPanel()).toBe(
+      'Ocultar el panel derecho para ganar ancho. Ahí está el período de trabajo.',
+    );
+    navUi.toggleContextPanel();
+    expect(fixture.componentInstance.tooltipPanel()).toBe('Mostrar el panel derecho con el período de trabajo.');
+  });
+
   it('el botón del panel alterna el panel de contexto', () => {
     const btn = fixture.nativeElement.querySelector('.erp-shell-header__panel-btn') as HTMLButtonElement;
     expect(btn.getAttribute('aria-controls')).toBe('erp-shell-panel');
