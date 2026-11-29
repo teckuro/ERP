@@ -46,6 +46,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
   selector: 'app-search-select',
   standalone: true,
   imports: [CommonModule, LucideAngularModule],
+  /* El id va solo en el disparador: repetido en el host, `<label for>` apuntaría al host. */
+  host: { '[attr.id]': 'null' },
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -59,43 +61,51 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       [class.is-disabled]="disabled"
       [attr.data-field-path]="fieldPath || null"
     >
-      <button
-        #selectField
-        type="button"
-        class="select-field"
-        [id]="id"
-        autocomplete="off"
-        [class.is-invalid]="invalid"
-        [class.has-value]="selectedOption"
-        [class.is-open]="open"
-        [disabled]="disabled"
-        [attr.aria-expanded]="open"
-        [attr.aria-label]="ariaLabel || placeholder"
-        (click)="togglePanel()"
-        (keydown)="handleTriggerKeydown($event)"
-      >
-        <span class="select-value">{{ selectedOption?.label || placeholder }}</span>
-        @if (value !== null && clearable && !disabled) {
-          <span
+      <div class="select-control" [class.has-clear]="puedeLimpiar">
+        <button
+          #selectField
+          type="button"
+          class="select-field"
+          role="combobox"
+          aria-haspopup="listbox"
+          [id]="id"
+          autocomplete="off"
+          [class.is-invalid]="invalid"
+          [class.has-value]="selectedOption"
+          [class.is-open]="open"
+          [disabled]="disabled"
+          [attr.aria-expanded]="open"
+          [attr.aria-controls]="open ? panelDomId : null"
+          [attr.aria-label]="nombreAccesible"
+          [attr.aria-invalid]="invalid ? 'true' : null"
+          [attr.aria-describedby]="ariaDescribedby || null"
+          (click)="togglePanel()"
+          (keydown)="handleTriggerKeydown($event)"
+        >
+          <span class="select-value">{{ selectedOption?.label || placeholder }}</span>
+          <lucide-icon class="select-chevron" [img]="chevronIcon" aria-hidden="true"></lucide-icon>
+        </button>
+        @if (puedeLimpiar) {
+          <button
+            type="button"
             class="select-icon-button"
-            role="button"
-            tabindex="-1"
-            aria-label="Limpiar seleccion"
+            aria-label="Limpiar selección"
+            title="Limpiar selección"
             (click)="clearSelection($event)"
           >
-            <lucide-icon [img]="clearIcon"></lucide-icon>
-          </span>
+            <lucide-icon [img]="clearIcon" aria-hidden="true"></lucide-icon>
+          </button>
         }
-        <lucide-icon class="select-chevron" [img]="chevronIcon"></lucide-icon>
-      </button>
+      </div>
 
       @if (open) {
         <div
           #selectPanel
           class="select-panel"
+          [id]="panelDomId"
           [class.opens-above]="panelOpenAbove"
           role="listbox"
-          [attr.aria-label]="placeholder"
+          [attr.aria-label]="ariaLabel || placeholder"
           [style.visibility]="floatingLayoutDone ? 'visible' : 'hidden'"
         >
           <div class="select-search">
@@ -194,9 +204,14 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         width: 100%;
       }
 
+      .select-control {
+        position: relative;
+        width: 100%;
+      }
+
       .select-field {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) auto auto;
+        grid-template-columns: minmax(0, 1fr) auto;
         align-items: center;
         width: 100%;
         height: var(--erp-control-height, 21px);
@@ -244,7 +259,10 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         line-height: 18px;
       }
 
-      .select-icon-button,
+      .select-control.has-clear .select-value {
+        padding-right: calc(var(--erp-control-height, 21px) - 2px);
+      }
+
       .select-chevron {
         transition: transform 160ms ease;
       }
@@ -263,6 +281,30 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         justify-content: center;
         border-radius: 5px;
         color: #647084;
+      }
+
+      /* Sobre el campo, a la izquierda del chevron (15px + 4px de padding + 1px de borde). */
+      .select-icon-button {
+        position: absolute;
+        top: 50%;
+        right: 20px;
+        border: 0;
+        background: transparent;
+        padding: 0;
+        cursor: pointer;
+        transform: translateY(-50%);
+      }
+
+      /* Amplía el objetivo de clic a 24px o más sin agrandar el ícono. */
+      .select-icon-button::after {
+        position: absolute;
+        inset: -3px;
+        content: '';
+      }
+
+      .select-icon-button:focus-visible {
+        outline: 2px solid var(--erp-primary, #2563eb);
+        outline-offset: 1px;
       }
 
       .select-icon-button:hover {
@@ -504,7 +546,10 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   @Input() id = '';
   /** Ruta estable para foco en alta avanzada (`data-field-path`). */
   @Input() fieldPath = '';
+  /** Nombre accesible. Solo hace falta si el campo no tiene un `<label>` asociado. */
   @Input() ariaLabel = '';
+  /** Id del mensaje de error o de ayuda del campo. */
+  @Input() ariaDescribedby = '';
   @Input() placeholder = 'Selecciona una opcion';
   @Input() searchPlaceholder = 'Buscar...';
   @Input() searchInputName = '';
@@ -520,6 +565,7 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   readonly clearIcon = X;
   readonly searchIcon = Search;
   readonly searchInputDomId = `search-select-search-${this.inputId}`;
+  readonly panelDomId = `search-select-panel-${this.inputId}`;
   readonly searchInputDomName = `search-select-${this.inputId}-no-autofill`;
 
   /** Reservado visual arriba de la zona scroll (búsqueda + meta): coherente con panelChrome histórico. */
@@ -533,6 +579,9 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   floatingLayoutDone = false;
   panelOpenAbove = false;
 
+  /** El disparador tiene un `<label>` propio (por `for` o por envolverlo). */
+  private tieneLabel = true;
+
   private onChange: (value: SearchSelectValue) => void = () => undefined;
   private onTouched: () => void = () => undefined;
 
@@ -543,6 +592,14 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
 
   /** Coalesce reflows al filtrar (evita ráfagas ResizeObserver ↔ autoUpdate). */
   private searchLayoutFrameId = 0;
+
+  constructor() {
+    afterNextRender(() => {
+      const labels = (this.selectFieldRef?.nativeElement as HTMLButtonElement | undefined)?.labels;
+      this.tieneLabel = (labels?.length ?? 0) > 0;
+      this.cdr.markForCheck();
+    });
+  }
 
   @HostListener('document:click', ['$event'])
   closeOnOutsideClick(event: MouseEvent): void {
@@ -602,6 +659,15 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
 
   get selectedOption(): SearchSelectOption | null {
     return this.options.find((option) => option.value === this.value) ?? null;
+  }
+
+  get puedeLimpiar(): boolean {
+    return this.clearable && this.value !== null && !this.disabled;
+  }
+
+  /** `aria-label` le gana al `<label>`: el placeholder solo se usa si no hay otro nombre. */
+  get nombreAccesible(): string | null {
+    return this.ariaLabel || (this.tieneLabel ? null : this.placeholder);
   }
 
   get filteredOptions(): SearchSelectOption[] {
@@ -716,6 +782,8 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
     this.onChange(null);
     this.valueChange.emit(null);
     this.onTouched();
+    /* El botón de limpiar desaparece: sin esto el foco se pierde. */
+    focusWithoutScroll(this.getReferenceEl());
   }
 
   handleTriggerKeydown(event: KeyboardEvent): void {

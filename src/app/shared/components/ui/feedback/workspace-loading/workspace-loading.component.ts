@@ -139,6 +139,12 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         }
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .erp-workspace-loading__spinner {
+          animation: none;
+        }
+      }
+
       @media (max-width: 1024px) {
         :host(.erp-workspace-loading--shell) {
           left: 0;
