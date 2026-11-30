@@ -68,13 +68,13 @@ function calendarDisplayValueFromIsoOrPassThrough(value: string): string {
  * Usar `YYYY-MM-DD` o ya `dd/mm/aaaa`: el mask del componente no acepta ISO literal en el input.
  */
 export async function fillCalendarInputByHostId(page: Page, hostId: string, value: string): Promise<void> {
-  const input = page.locator(`app-calendar-input#${hostId} input[type="text"]`);
+  const input = page.locator(`app-calendar-input input#${hostId}`);
   await expect(input).toBeVisible({ timeout: 15_000 });
   await input.fill(calendarDisplayValueFromIsoOrPassThrough(value));
   await input.blur();
 }
 
-/** Botón disparador del `app-search-select` (mismo `id` en host y en `button.select-field` → strict mode). */
+/** Botón disparador del `app-search-select`: el `id` queda solo en `button.select-field`. */
 function searchSelectTrigger(page: Page, triggerId: string) {
   return page.locator(`button.select-field#${triggerId}`).first();
 }

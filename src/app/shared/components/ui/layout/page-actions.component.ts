@@ -172,6 +172,12 @@ export type PageActionType = 'back' | 'save' | 'edit' | 'export' | 'import';
           transform: rotate(360deg);
         }
       }
+
+      @media (prefers-reduced-motion: reduce) {
+        .page-actions-spinner {
+          animation: none;
+        }
+      }
     `,
   ],
 })
