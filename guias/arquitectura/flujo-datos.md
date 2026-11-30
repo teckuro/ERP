@@ -122,5 +122,5 @@ Las Edge Functions rechazan `localhost` por CORS: no se pueden probar en local.
 |---|------------|
 | F-1 | `EmpresaActivaService.resolverIdEmpresaDesdeJwt` usa `user_metadata.id_empresa` como respaldo si falta en `app_metadata`. `AGENTS.md` (SEC-07) indica leer la empresa solo de `app_metadata`. |
 | F-2 | `resolverRolRemuneracionesDesdeClaims` también lee `user_metadata.role`, pero solo puede **restringir** a `consulta_remuneraciones`, nunca elevar. |
-| F-3 | `/empleados/nuevo` exige permiso `editar`; `/empresas/nueva` solo exige `ver` (heredado de la ruta padre). |
+| F-3 | `/empleados/nuevo` exige permiso `editar`. `/empresas/nueva` ya no existe: redirige al listado. |
 | F-4 | Fuera de los repositorios y de `core/`, dos services usan el cliente directo: `features/nomina-mensual/services/nomina-periodo.service.ts` y `proceso-mensual.service.ts`. |

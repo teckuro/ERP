@@ -8,11 +8,8 @@ export const empresasRoutes: Routes = [
         (m) => m.ListadoEmpresasContainer,
       ),
   },
-  {
-    path: 'nueva',
-    loadComponent: () =>
-      import('./containers/ficha-empresa-container/ficha-empresa-container').then((m) => m.FichaEmpresaContainer),
-  },
+  // Las empresas se crean con un script (guias/crear-empresa.md), no desde la app.
+  { path: 'nueva', pathMatch: 'full', redirectTo: '' },
   {
     path: ':id',
     loadComponent: () =>

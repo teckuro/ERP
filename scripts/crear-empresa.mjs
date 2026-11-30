@@ -97,5 +97,5 @@ process.stdout.write(psql.stdout);
 if (psql.status !== 0) terminar(errores.join('\n') || 'psql terminó con error.');
 
 if (verificar) console.log('✓ Todos los usuarios tienen empresa y todas las empresas están completas.');
-else if (aplicar) console.log('✓ Empresa creada. El administrador debe cerrar sesión y volver a entrar.');
+else if (aplicar) console.log('✓ Empresa creada. El administrador define su clave en «Recuperar contraseña» (si ya tenía sesión, debe volver a entrar).');
 else console.log('✓ Simulación correcta: no se guardó nada. Agregue --aplicar para crearla.');

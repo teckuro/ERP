@@ -20,5 +20,6 @@
   },
   "sucursal": { "codigo": "MAT", "nombre": "Casa Matriz" },
   "departamento": { "codigo": "ADM", "nombre": "Administración" },
-  "administradorEmail": "admin@ejemplo.test"
+  "administradorEmail": "admin@ejemplo.test",
+  "administradorNombre": "Nombre Apellido"
 }

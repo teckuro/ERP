@@ -11,23 +11,20 @@ declare
   v_sucursal integer;
   v_perfil   integer;
   v_usuario  auth.users%rowtype;
+  v_meta     jsonb;
 begin
   perform pg_advisory_xact_lock(hashtext('ERP-crear-empresa'));
 
-  -- 1. El administrador debe existir en Auth: se crea o invita en el panel de Supabase, así
-  --    este script nunca maneja contraseñas.
+  -- 1. Administrador: si el correo ya tiene cuenta, debe estar libre; si no, se crea en el paso 4.
   select * into v_usuario from auth.users u
   where lower(u.email) = v_email and u.deleted_at is null
   for update;
 
-  if not found then
-    raise exception 'No existe el usuario administrador. Invítelo en Supabase (Authentication) y repita.';
-  end if;
-
   -- Solo se asigna a quien está libre. tg_seed_id_empresa_jwt pone la empresa existente a todo
   -- usuario nuevo mientras haya una sola: ese caso (sin rol ni perfil y sin haber entrado nunca)
   -- también cuenta como libre.
-  if coalesce(v_usuario.raw_app_meta_data ->> 'id_empresa', '') <> ''
+  if v_usuario.id is not null
+     and coalesce(v_usuario.raw_app_meta_data ->> 'id_empresa', '') <> ''
      and not (
        v_usuario.last_sign_in_at is null
        and coalesce(v_usuario.raw_app_meta_data ->> 'role', '') = ''
@@ -113,11 +110,37 @@ begin
   where id_empresa = v_empresa and rol_base = 'admin_sistema';
 
   -- 4. Administrador: empresa, rol y perfil solo en app_metadata (SEC-07)
-  update auth.users
-  set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
-        || jsonb_build_object('id_empresa', v_empresa, 'role', 'admin_sistema', 'id_perfil', v_perfil),
-      updated_at = now()
-  where id = v_usuario.id;
+  v_meta := jsonb_build_object('id_empresa', v_empresa, 'role', 'admin_sistema', 'id_perfil', v_perfil);
+
+  if v_usuario.id is not null then
+    update auth.users
+    set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || v_meta,
+        updated_at = now()
+    where id = v_usuario.id;
+  else
+    -- Cuenta nueva con clave aleatoria que nadie conoce: la persona define la suya con
+    -- «Recuperar contraseña», que llega a su correo. Los token van en '' (Auth no admite null).
+    v_usuario.id := gen_random_uuid();
+
+    insert into auth.users (
+      instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+      raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+      confirmation_token, recovery_token, email_change, email_change_token_new
+    ) values (
+      '00000000-0000-0000-0000-000000000000', v_usuario.id, 'authenticated', 'authenticated', v_email,
+      extensions.crypt(encode(extensions.gen_random_bytes(32), 'hex'), extensions.gen_salt('bf')), now(),
+      jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email')) || v_meta,
+      jsonb_strip_nulls(jsonb_build_object('full_name', v_datos ->> 'administradorNombre')),
+      now(), now(), '', '', '', ''
+    );
+
+    insert into auth.identities (provider_id, user_id, identity_data, provider, created_at, updated_at)
+    values (
+      v_usuario.id::text, v_usuario.id,
+      jsonb_build_object('sub', v_usuario.id::text, 'email', v_email, 'email_verified', true, 'phone_verified', false),
+      'email', now(), now()
+    );
+  end if;
 
   -- 5. Comprobación final: sin esto, todo se revierte
   if not exists (
