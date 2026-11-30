@@ -28,7 +28,10 @@ import {
   buildBorradorPersistMetadataPayload,
   extractBorradorPersistContext,
 } from '../rules/proceso-mensual-borrador-snapshot.rules';
-import { esSnapshotParametrosBase } from '../generador/mappers/nomina-parametros-base.mapper';
+import {
+  VERSION_MOTOR_PARAMETROS_BASE,
+  esSnapshotParametrosBase,
+} from '../rules/nomina-parametros-base-snapshot.rules';
 import type { NominaCalculoParametroSnapshot } from '../models/proceso-mensual.model';
 import {
   diffEntreVersionesConsecutivas,
@@ -216,7 +219,7 @@ export class NominaCalculoSnapshotRepository {
       .select('*')
       .eq('id_nomina_periodo', nominaPeriodoId)
       .eq('activo', true)
-      .neq('version_motor', 'PARAMETROS-BASE-01')
+      .neq('version_motor', VERSION_MOTOR_PARAMETROS_BASE)
       .limit(1)
       .maybeSingle();
     if (error) {

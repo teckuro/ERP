@@ -1,7 +1,5 @@
 import type { NominaParametrosResumen, ParametroResumenBloqueo } from './nomina-parametros-resumen.models';
 
-export const VERSION_MOTOR_PARAMETROS_BASE = 'PARAMETROS-BASE-01';
-export const CODIGO_TRAZA_PARAMETROS_BASE = 'PARAMETROS_BASE_SNAPSHOT';
 export const TIPO_SNAPSHOT_PARAMETROS_BASE = 'parametrosBase';
 
 export type OrigenBaseParametrosAlAvanzar =

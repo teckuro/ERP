@@ -12,9 +12,9 @@ import {
   mapSnapshotsToEventosTrazabilidad,
   mergeEventosTrazabilidad,
 } from '../mappers/nomina-trazabilidad.mapper';
-import { esSnapshotParametrosBase } from '../mappers/nomina-parametros-base.mapper';
+import { esSnapshotParametrosBase } from '../../rules/nomina-parametros-base-snapshot.rules';
 import type { NominaCalculoPeriodoSnapshot } from '../../models/proceso-mensual.model';
-import type { PayrollStepId } from '../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 import type {
   ContextoTrazabilidadPasoNomina,
   EventoTrazabilidadNomina,

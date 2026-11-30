@@ -23,7 +23,7 @@ import { NominaPeriodoService } from '../../../services/nomina-periodo.service';
 import { NominaMensualCapabilitiesService } from '../../../services/nomina-mensual-capabilities.service';
 import type { NominaPeriodo } from '../../../models/nomina-periodo.models';
 import { payrollSteps } from '../../data/nomina-mensual-v2.steps';
-import type { PayrollStepId } from '../../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../models/nomina-generador.models';
 
 import { NominaMensualV2OverlaysComponent } from './components/nomina-mensual-v2-overlays/nomina-mensual-v2-overlays.component';
 import { NominaMensualV2PasoCalculoComponent } from './components/nomina-mensual-v2-paso-calculo/nomina-mensual-v2-paso-calculo.component';

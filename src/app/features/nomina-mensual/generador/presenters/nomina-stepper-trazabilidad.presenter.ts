@@ -1,4 +1,4 @@
-import type { PayrollStep, PayrollStepId, PayrollStepStatus } from '../models/nomina-mensual-v2.models';
+import type { PayrollStep, PayrollStepId, PayrollStepStatus } from '../../models/nomina-generador.models';
 import { MENSAJE_CALCULO_NO_VIGENTE } from '../containers/nomina-mensual-v2-container/facade/nomina-mensual-v2-navegacion';
 import type {
   PasoNominaStepperEstadoVisual,

@@ -1,6 +1,6 @@
 import { payrollSteps } from '../../../data/nomina-mensual-v2.steps';
-import type { PayrollStepId, PayrollStepStatus } from '../../../models/nomina-mensual-v2.models';
-import { ORDEN_PASOS_NOMINA } from '../../../models/nomina-mensual-v2.models';
+import type { PayrollStepId, PayrollStepStatus } from '../../../../models/nomina-generador.models';
+import { ORDEN_PASOS_NOMINA } from '../../../../models/nomina-generador.models';
 import type {
   EstadoNomina,
   EvidenciaCalculoNomina,

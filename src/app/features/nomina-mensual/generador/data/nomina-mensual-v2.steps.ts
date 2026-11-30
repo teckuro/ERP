@@ -1,6 +1,6 @@
 /** Metadatos del stepper del Generador (labels de pasos). No es fallback de datos de negocio. */
 
-import type { PayrollStep } from '../models/nomina-mensual-v2.models';
+import type { PayrollStep } from '../../models/nomina-generador.models';
 
 export const payrollSteps: PayrollStep[] = [
   { id: 'parameters', number: 1, title: 'Parámetros', subtitle: 'Configurar' },

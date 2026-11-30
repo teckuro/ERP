@@ -3,12 +3,12 @@ import { describe, expect, it } from 'vitest';
 import {
   buildMetadataMantenerBaseConDiferencias,
   buildSnapshotParametrosBasePayload,
-  esSnapshotParametrosBase,
   copyOrigenBaseAlAvanzar,
   leerMetadataParametrosBase,
   resolverOrigenBaseDesdeSnapshot,
 } from './nomina-parametros-base.mapper';
-import { VERSION_MOTOR_PARAMETROS_BASE, TIPO_SNAPSHOT_PARAMETROS_BASE } from '../models/nomina-parametros-base.models';
+import { VERSION_MOTOR_PARAMETROS_BASE } from '../../rules/nomina-parametros-base-snapshot.rules';
+import { TIPO_SNAPSHOT_PARAMETROS_BASE } from '../models/nomina-parametros-base.models';
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 
 function resumenMinimo(): NominaParametrosResumen {
@@ -39,19 +39,6 @@ function resumenMinimo(): NominaParametrosResumen {
 }
 
 describe('nomina-parametros-base.mapper', () => {
-  it('identifica snapshot parametrosBase por versionMotor', () => {
-    expect(
-      esSnapshotParametrosBase({
-        versionMotor: VERSION_MOTOR_PARAMETROS_BASE,
-      } as never),
-    ).toBe(true);
-    expect(
-      esSnapshotParametrosBase({
-        versionMotor: 'MOTOR-03B',
-      } as never),
-    ).toBe(false);
-  });
-
   it('construye payload marcado parametrosBase sin trabajadores', () => {
     const resumen = resumenMinimo();
     const snapshot = buildSnapshotParametrosBasePayload({

@@ -1,4 +1,4 @@
-import type { PayrollStepId } from './nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 import type { EstadoIntegridadNomina } from './nomina-trazabilidad.models';
 
 export type PasoNominaStepperEstadoVisual =

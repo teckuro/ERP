@@ -1,13 +1,13 @@
 import type { NominaCalculoPeriodoSnapshot } from '../../models/proceso-mensual.model';
+import { esSnapshotParametrosBase } from '../../rules/nomina-parametros-base-snapshot.rules';
 import { mergeSnapshotsHistorialPeriodo } from '../../rules/proceso-mensual-historial-periodo.rules';
 import {
   buildDetalleParametrosBaseCongelados,
   copyOrigenBaseAlAvanzar,
-  esSnapshotParametrosBase,
   leerMetadataParametrosBase,
   resolverOrigenBaseDesdeSnapshot,
 } from './nomina-parametros-base.mapper';
-import type { PayrollStepId } from '../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 import type {
   ContextoTrazabilidadPasoNomina,
   DetalleTrazabilidadPasoNomina,

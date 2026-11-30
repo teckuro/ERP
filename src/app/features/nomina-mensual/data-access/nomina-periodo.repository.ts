@@ -67,7 +67,7 @@ import type {
   MovimientoRecurrente,
   ResumenMovimientosNomina,
 } from '../models/movimiento-nomina.models';
-import type { PayrollStepId } from '../generador/models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../models/nomina-generador.models';
 import {
   ensamblarNominaPeriodo,
   eventoAuditoriaToInsert,

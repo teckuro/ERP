@@ -3,7 +3,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
-import type { PayrollStepId } from '../../../../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../../../models/nomina-generador.models';
 import type {
   DetalleTrazabilidadPasoNomina,
   EventoTrazabilidadNomina,

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 
-import type { PayrollStep, PayrollStepId, PayrollStepStatus } from '../../../../models/nomina-mensual-v2.models';
+import type { PayrollStep, PayrollStepId, PayrollStepStatus } from '../../../../../models/nomina-generador.models';
 import type { NominaPeriodo } from '../../../../../models/nomina-periodo.models';
 import { AuthService } from '../../../../../../../core/auth/auth.service';
 import { TooltipComponent } from '../../../../../../../shared/components/ui/tooltip/tooltip.component';

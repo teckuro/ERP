@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { etiquetaPeriodoDesdeYm, PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
-import type { PayrollStepId } from '../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 import type {
   EstadoBaseParametrosPeriodoView,
   OrigenBaseParametrosAlAvanzar,
