@@ -58,9 +58,9 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
   (retry)="cargar()"
   (refresh)="cargar()"
   emptyTitle="Sin empresas registradas"
-  emptyDescription="Crea la primera empresa para configurar contratos."
+  emptyDescription="Cree la primera empresa para configurar contratos."
   emptyTitleWhenFiltered="No hay empresas que coincidan con los filtros."
-  emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia los filtros."
+  emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros."
 >
   <ng-template appDataGridCell="estado" let-fila>…</ng-template>
 </app-data-grid>

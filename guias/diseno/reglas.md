@@ -153,10 +153,10 @@ Referencia: WCAG 2.2, nivel AA.
 
 | Código | Nivel | Regla | Sí | No |
 |--------|-------|-------|----|----|
-| T-1 | C | Tratar de **tú**. | «Selecciona un período» | «Seleccione un período» |
+| T-1 | C | Tratar de **usted**. | «Seleccione un período» | «Selecciona un período» |
 | T-2 | B | Palabras de RRHH, no de base de datos. | «En proceso» | `EN_PROCESO`, `id_nomina_periodo` |
-| T-3 | B | El error dice qué pasó y cómo arreglarlo. Nunca `err.message` crudo: `mensajeErrorSupabaseParaUsuario(err, 'cargar el listado')`. | «No se pudo cargar el listado. Intenta de nuevo.» | `PGRST205`, «Valor inválido» |
-| T-4 | C | El vacío dice qué falta y qué hacer. | «Aún no hay empresas. Crea la primera para configurar contratos.» | «Sin datos» |
+| T-3 | B | El error dice qué pasó y cómo arreglarlo. Nunca `err.message` crudo: `mensajeErrorSupabaseParaUsuario(err, 'cargar el listado')`. | «No se pudo cargar el listado. Intente de nuevo.» | `PGRST205`, «Valor inválido» |
+| T-4 | C | El vacío dice qué falta y qué hacer. | «Aún no hay empresas. Cree la primera para configurar contratos.» | «Sin datos» |
 | T-5 | C | Botón con verbo en infinitivo y objeto si hace falta. | «Crear empleado» | «OK», «¡Comenzar!» |
 | T-6 | C | Mayúscula solo inicial. | «Nómina mensual» | «Nómina Mensual» |
 | T-7 | C | Un dato ausente es `—`, o un texto con sentido («No aplica», «Pendiente»). | `—` | `null`, vacío, `NaN` |
@@ -196,7 +196,7 @@ En este orden: los primeros bloques son los que más daño hacen si fallan.
 **Se entiende**
 
 - [ ] Estados cargando, error, vacío y con datos (I-5).
-- [ ] Una acción principal por zona (I-1). Textos de tú, sin términos técnicos (T-1, T-2).
+- [ ] Una acción principal por zona (I-1). Textos de usted, sin términos técnicos (T-1, T-2).
 
 **Es del sistema**
 

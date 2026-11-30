@@ -78,10 +78,10 @@ describe('bloqueosDesactivacion', () => {
 describe('mensajes de la acción masiva', () => {
   it('singular y plural', () => {
     expect(mensajeBloqueoMasivo(1)).toBe(
-      'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retíralo de la dotación o cierra esas nóminas.',
+      'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retírelo de la dotación o cierre esas nóminas.',
     );
     expect(mensajeBloqueoMasivo(3)).toBe(
-      'No se desactivaron 3 empleados porque están en nóminas sin cerrar. Retíralos de la dotación o cierra esas nóminas.',
+      'No se desactivaron 3 empleados porque están en nóminas sin cerrar. Retírelos de la dotación o cierre esas nóminas.',
     );
   });
 
@@ -95,13 +95,13 @@ describe('mensajes de la acción masiva', () => {
 describe('mensajeBloqueoDesactivacion', () => {
   it('una nómina, en singular', () => {
     expect(mensajeBloqueoDesactivacion('Tomás Leiva', ['2026-06'])).toBe(
-      'Tomás Leiva está incluido en la nómina de Junio 2026. Retíralo de la dotación o cierra esa nómina.',
+      'Tomás Leiva está incluido en la nómina de Junio 2026. Retírelo de la dotación o cierre esa nómina.',
     );
   });
 
   it('varias nóminas, unidas con «y»', () => {
     expect(mensajeBloqueoDesactivacion('Tomás Leiva', ['2026-05', '2026-06', '2026-07'])).toBe(
-      'Tomás Leiva está incluido en las nóminas de Mayo 2026, Junio 2026 y Julio 2026. Retíralo de la dotación o cierra esas nóminas.',
+      'Tomás Leiva está incluido en las nóminas de Mayo 2026, Junio 2026 y Julio 2026. Retírelo de la dotación o cierre esas nóminas.',
     );
   });
 });

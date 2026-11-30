@@ -49,16 +49,16 @@ export function bloqueosDesactivacion(
 export function mensajeBloqueoDesactivacion(nombre: string, periodos: readonly string[]): string {
   const lista = listarPeriodos(periodos);
   if (periodos.length === 1) {
-    return `${nombre} está incluido en la nómina de ${lista}. Retíralo de la dotación o cierra esa nómina.`;
+    return `${nombre} está incluido en la nómina de ${lista}. Retírelo de la dotación o cierre esa nómina.`;
   }
-  return `${nombre} está incluido en las nóminas de ${lista}. Retíralo de la dotación o cierra esas nóminas.`;
+  return `${nombre} está incluido en las nóminas de ${lista}. Retírelo de la dotación o cierre esas nóminas.`;
 }
 
 /** Resumen de la acción masiva; el detalle por persona va con `detalleBloqueo`. */
 export function mensajeBloqueoMasivo(cantidad: number): string {
   return cantidad === 1
-    ? 'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retíralo de la dotación o cierra esas nóminas.'
-    : `No se desactivaron ${cantidad} empleados porque están en nóminas sin cerrar. Retíralos de la dotación o cierra esas nóminas.`;
+    ? 'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retírelo de la dotación o cierre esas nóminas.'
+    : `No se desactivaron ${cantidad} empleados porque están en nóminas sin cerrar. Retírelos de la dotación o cierre esas nóminas.`;
 }
 
 export function detalleBloqueo({ nombre, periodos }: BloqueoDesactivacion): string {
