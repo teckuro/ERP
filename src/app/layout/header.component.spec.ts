@@ -3,6 +3,8 @@ import { provideRouter } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { Home, Menu } from 'lucide-angular/src/icons';
 
+import { vi } from 'vitest';
+
 import { HeaderComponent } from './header.component';
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -26,7 +28,7 @@ describe('HeaderComponent', () => {
     fixture.detectChanges();
   });
 
-  it('respeta la altura del shell y no muestra período ni CTA (viven en el panel derecho)', () => {
+  it('respeta la altura del shell y no muestra período (vive en el panel) ni CTA sin acción', () => {
     const header = fixture.nativeElement.querySelector('.erp-shell-header') as HTMLElement;
     expect(header.style.height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
     expect(fixture.nativeElement.querySelector('.erp-shell-header__period-trigger')).toBeNull();
@@ -49,6 +51,53 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.erp-shell-header__title h1')?.textContent).toContain(
       'Administrador de nóminas',
     );
+  });
+
+  const cta = () => fixture.nativeElement.querySelector('.erp-shell-header__cta') as HTMLButtonElement | null;
+
+  it('muestra la acción principal y dispara su handler', () => {
+    const invocar = vi.spyOn(shellContext, 'invokePrimaryAction');
+    shellContext.setContext({
+      breadcrumbs: [],
+      primaryAction: { label: 'Continuar', disabled: false, loading: false, actionId: 'avanzarPaso' },
+    });
+    fixture.detectChanges();
+
+    expect(cta()?.textContent).toContain('Continuar');
+    expect(cta()?.getAttribute('data-testid')).toBe('avanzarPaso');
+    expect(cta()?.getAttribute('title')).toBe('Continuar');
+    cta()?.click();
+    expect(invocar).toHaveBeenCalledOnce();
+  });
+
+  it('acción bloqueada: deshabilitada, conserva su nombre y explica el motivo en el tooltip', () => {
+    shellContext.setContext({
+      breadcrumbs: [],
+      primaryAction: {
+        label: 'Continuar',
+        disabled: true,
+        actionId: 'avanzarPaso',
+        tooltip: 'Completa Dotación para continuar.',
+      },
+    });
+    fixture.detectChanges();
+
+    expect(cta()?.disabled).toBe(true);
+    expect(cta()?.getAttribute('title')).toBeNull();
+    expect(cta()?.getAttribute('aria-label')).toBeNull();
+    expect(cta()?.closest('app-tooltip')).toBeTruthy();
+  });
+
+  it('acción cargando: ocupada y deshabilitada', () => {
+    shellContext.setContext({
+      breadcrumbs: [],
+      primaryAction: { label: 'Guardar', loading: true, actionId: 'guardar' },
+    });
+    fixture.detectChanges();
+
+    expect(cta()?.disabled).toBe(true);
+    expect(cta()?.getAttribute('aria-busy')).toBe('true');
+    expect(fixture.nativeElement.querySelector('.erp-shell-header__spinner')).toBeTruthy();
   });
 
   it('muestra breadcrumb de fallback de ruta', () => {
@@ -82,21 +131,24 @@ describe('HeaderComponent', () => {
   it('el botón del panel tiene tooltip que explica qué hace', () => {
     expect(fixture.nativeElement.querySelector('app-tooltip .erp-shell-header__panel-btn')).toBeTruthy();
     expect(fixture.componentInstance.tooltipPanel()).toBe(
-      'Ocultar el panel derecho para ganar ancho. Ahí está el período de trabajo.',
+      'Mostrar el panel derecho con el período de trabajo.',
     );
     navUi.toggleContextPanel();
-    expect(fixture.componentInstance.tooltipPanel()).toBe('Mostrar el panel derecho con el período de trabajo.');
+    expect(fixture.componentInstance.tooltipPanel()).toBe(
+      'Ocultar el panel derecho. Ahí está el período de trabajo.',
+    );
   });
 
   it('el botón del panel alterna el panel de contexto', () => {
     const btn = fixture.nativeElement.querySelector('.erp-shell-header__panel-btn') as HTMLButtonElement;
     expect(btn.getAttribute('aria-controls')).toBe('erp-shell-panel');
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+    expect(btn.getAttribute('aria-label')).toBe('Mostrar panel de contexto');
 
     btn.click();
     fixture.detectChanges();
-    expect(navUi.contextPanelVisible()).toBe(false);
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(btn.getAttribute('aria-label')).toBe('Mostrar panel de contexto');
+    expect(navUi.contextPanelOpen()).toBe(true);
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(btn.getAttribute('aria-label')).toBe('Ocultar panel de contexto');
   });
 });

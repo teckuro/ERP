@@ -30,7 +30,7 @@ export const SHELL_NAV_COLLAPSED_WIDTH_PX = 64;
 /** Ancho del panel de contexto derecho. */
 export const SHELL_CONTEXT_PANEL_WIDTH_PX = 320;
 
-/** Desde este ancho el panel derecho es fijo; por debajo es un drawer. */
+/** Desde este ancho el panel derecho es una tarjeta flotante; por debajo, un drawer con fondo. */
 export const SHELL_CONTEXT_PANEL_BREAKPOINT_PX = 1280;
 
 /** Altura de la franja superior (marca sidebar + header). */
@@ -84,13 +84,8 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     items: [
       { path: '/licencias-medicas', label: 'Licencias médicas', icon: 'heart-pulse', modulo: 'licencias' },
       { path: '/reportes', label: 'Reportes', icon: 'bar-chart-3', modulo: 'reportes' },
+      // Solo `admin_sistema`: los ajustes finos no pueden habilitar este módulo.
+      { path: '/administracion', label: 'Administrador', icon: 'user-check', modulo: 'administracion' },
     ],
   },
 ];
-
-/** Enlace del pie del sidebar; visible solo para el administrador del sistema. */
-export const SHELL_NAV_FOOTER_CONFIG = {
-  configuracionPath: '/administracion' as string | null,
-  configuracionLabel: 'Administrador',
-  soloAdminSistema: true,
-};

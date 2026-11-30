@@ -18,12 +18,14 @@ import {
   Settings,
   Shield,
   Tags,
+  UserCheck,
   Users,
 } from 'lucide-angular/src/icons';
 import { Component, signal } from '@angular/core';
 import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { permisosPorDefectoDesdeRol } from '../core/auth/erp-permisos-modulos.rules';
+import type { RolRemuneracionesLogico } from '../core/auth/erp-rol-remuneraciones.models';
 import { PeriodoActivoService } from '../core/services/periodo-activo.service';
 import { SidebarComponent } from './sidebar.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -38,10 +40,12 @@ import {
 class PaginaVacia {}
 
 describe('SidebarComponent', () => {
+  const rol = signal<RolRemuneracionesLogico>('admin_sistema');
   let fixture: ComponentFixture<SidebarComponent>;
 
   beforeEach(async () => {
     localStorage.clear();
+    rol.set('admin_sistema');
     await TestBed.configureTestingModule({
       imports: [
         SidebarComponent,
@@ -62,6 +66,7 @@ describe('SidebarComponent', () => {
           Settings,
           Shield,
           Tags,
+          UserCheck,
           Users,
         }),
       ],
@@ -82,8 +87,8 @@ describe('SidebarComponent', () => {
         {
           provide: ErpPermisosRemuneracionesService,
           useValue: {
-            rol: () => 'admin_sistema' as const,
-            permisosModulos: () => permisosPorDefectoDesdeRol('admin_sistema'),
+            rol,
+            permisosModulos: () => permisosPorDefectoDesdeRol(rol()),
             asegurarPermisosPerfil: async () => undefined,
           },
         },
@@ -140,6 +145,34 @@ describe('SidebarComponent', () => {
   it('expone Salir con nombre accesible (lo usan los e2e)', () => {
     const salir = fixture.nativeElement.querySelector('.erp-sidebar__logout') as HTMLButtonElement;
     expect(salir.getAttribute('aria-label')).toBe('Salir');
+  });
+
+  it('Salir va junto al nombre y, plegado, al final del menú', () => {
+    const salir = () =>
+      [...fixture.nativeElement.querySelectorAll('.erp-sidebar__logout')] as HTMLButtonElement[];
+    expect(salir()).toHaveLength(1);
+    expect(salir()[0].closest('.erp-sidebar__user')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('.erp-sidebar__footer')).toBeNull();
+
+    TestBed.inject(ShellNavUiService).toggleNavCollapsed();
+    fixture.detectChanges();
+    expect(salir()).toHaveLength(1);
+    expect(salir()[0].getAttribute('aria-label')).toBe('Salir');
+    expect([...salir()[0].parentElement!.children]).toEqual([salir()[0]]);
+    expect(salir()[0].closest('.erp-sidebar__footer')).toBeTruthy();
+
+    const franja = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
+    expect(franja.getAttribute('title')).toContain('RRHH Demo');
+    expect(getComputedStyle(franja).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
+  });
+
+  it('Administrador está en el menú solo para el administrador del sistema', () => {
+    const enlace = () => fixture.nativeElement.querySelector('nav a[href="/administracion"]');
+    expect(enlace()).toBeTruthy();
+
+    rol.set('admin_remuneraciones');
+    fixture.detectChanges();
+    expect(enlace()).toBeNull();
   });
 
   it('colapsa a íconos con el botón del borde y lo recuerda', () => {
