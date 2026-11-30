@@ -20,7 +20,7 @@ import { MessageBoxComponent } from '../../../../../../../shared/components/ui/f
 import type { MessageBoxSection } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { PeriodoActivoService } from '../../../../../../../core/services/periodo-activo.service';
-import type { PayrollStepId } from '../../../../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../../../models/nomina-generador.models';
 import type {
   OrigenBaseParametrosAlAvanzar,
 } from '../../../../models/nomina-parametros-base.models';

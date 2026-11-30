@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 
-import type { PayrollStepId } from '../../../../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../../../models/nomina-generador.models';
 import { tituloPasoTrazabilidad } from '../../../../mappers/nomina-trazabilidad.mapper';
 import type { TipoModalDetallePasoNomina } from '../../facade/nomina-mensual-v2-orquestador.port';
 import {

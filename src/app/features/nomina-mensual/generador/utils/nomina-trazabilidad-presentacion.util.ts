@@ -5,7 +5,7 @@ import type {
   OrigenEventoTrazabilidadNomina,
   ResumenAuditoriaPasoNomina,
 } from '../models/nomina-trazabilidad.models';
-import type { PayrollStepId } from '../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 
 /** Copy visible de integridad. Nunca implica validación en frontend. */
 export function etiquetaIntegridadVisible(

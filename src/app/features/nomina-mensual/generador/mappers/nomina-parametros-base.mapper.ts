@@ -10,23 +10,18 @@ import {
   calcularSnapshotHash,
   construirParametrosCongelados,
 } from '../../rules/proceso-mensual-snapshot.rules';
-import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 import {
   CODIGO_TRAZA_PARAMETROS_BASE,
-  TIPO_SNAPSHOT_PARAMETROS_BASE,
   VERSION_MOTOR_PARAMETROS_BASE,
+} from '../../rules/nomina-parametros-base-snapshot.rules';
+import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
+import {
+  TIPO_SNAPSHOT_PARAMETROS_BASE,
   type OrigenBaseParametrosAlAvanzar,
   type ParametroBaseCongeladoDetalle,
   type ResumenParametrosBaseMetadata,
   type VistaPreviaParametrosBase,
 } from '../models/nomina-parametros-base.models';
-
-export function esSnapshotParametrosBase(cabecera: NominaCalculoPeriodoSnapshot): boolean {
-  if (cabecera.versionMotor === VERSION_MOTOR_PARAMETROS_BASE) {
-    return true;
-  }
-  return cabecera.trazabilidad?.some((t) => t.codigo === CODIGO_TRAZA_PARAMETROS_BASE) ?? false;
-}
 
 export function buildVistaPreviaParametrosBase(
   resumen: NominaParametrosResumen,

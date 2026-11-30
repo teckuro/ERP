@@ -1,6 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
-import type { PayrollStepId } from '../../../models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../../models/nomina-generador.models';
 import type { ModalAccesoBaseParametrosPort } from '../../../models/nomina-parametros-base-acceso.models';
 import type {
   DiferenciaParametroBase,

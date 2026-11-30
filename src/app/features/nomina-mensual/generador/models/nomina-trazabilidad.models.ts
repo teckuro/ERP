@@ -1,4 +1,4 @@
-import type { PayrollStepId } from './nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../models/nomina-generador.models';
 
 /** Origen interno del evento; no se muestra en UI. */
 export type OrigenEventoTrazabilidadNomina = 'local' | 'servidor' | 'mock';

@@ -4,7 +4,7 @@ import { LucideAngularModule, ArrowLeft, ArrowRight, Check, Clock3, Lock, Triang
 import { importProvidersFrom, signal } from '@angular/core';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import type { PayrollStep, PayrollStepId } from '../../../../models/nomina-mensual-v2.models';
+import type { PayrollStep, PayrollStepId } from '../../../../../models/nomina-generador.models';
 import { AuthService } from '../../../../../../../core/auth/auth.service';
 import { NominaMensualV2OrquestadorPort } from '../../facade/nomina-mensual-v2-orquestador.port';
 import { ORDEN_PASOS_NOMINA, MENSAJE_CALCULO_NO_VIGENTE } from '../../facade/nomina-mensual-v2-navegacion';

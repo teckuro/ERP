@@ -14,7 +14,7 @@
  * Compartido entre el Administrador y el Generador (`generador/`).
  */
 
-import type { PayrollStepId } from '../generador/models/nomina-mensual-v2.models';
+import type { PayrollStepId } from './nomina-generador.models';
 import type { MovimientoNomina } from './movimiento-nomina.models';
 
 /**

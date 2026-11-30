@@ -74,11 +74,11 @@ flowchart LR
 - **Núcleo de nómina:** `nomina-mensual` es el centro del grafo. Previred, LRE, liquidaciones, licencias y resumen leen sus modelos y servicios.
 - **`parametros-generales`** y **`haberes-descuentos`** son proveedores de catálogo para la nómina.
 
-## Observaciones (sin cambios aplicados)
+## Observaciones
 
 | # | Observación | Impacto |
 |---|------------|---------|
-| D-1 | Dentro de `nomina-mensual`, `generador/` importa 58 veces del resto del módulo y el resto 7 veces de `generador/`. Hasta noviembre de 2026 eran dos features (`nomina-mensual` y `nomina-mensual-v2`) con un ciclo entre sí. | Las 7 de vuelta son los tipos, repositorios y servicios comunes: conviene bajarlos a `models/` para que `generador/` dependa en un solo sentido. |
+| D-1 | Resuelta. Dentro de `nomina-mensual`, `generador/` usa el resto del módulo (80 imports) y nada fuera de `generador/` lo importa, salvo su ruta, la vista previa de liquidación (Liquidaciones y `detalle-liquidacion.page`) y el presenter de diferencias entre versiones (Liquidaciones). | Mantener ese sentido: lo que necesiten ambos va en `models/`, `rules/`, `data-access/` o `services/` de `nomina-mensual`. |
 | D-2 | Ciclos `previred` ⇄ `liquidaciones-oficiales` y `nomina-mensual` ⇄ `parametros-generales` / `lre` / `liquidaciones-oficiales` (1-2 imports en el sentido inverso). | Acoplamientos puntuales; candidatos a mover a un área común. |
 | D-3 | `shared/documento-liquidacion-sheet` importa de 5 features. | No es un componente "shared" puro: depende del dominio. |
 | D-4 | `app.config.ts` importa íconos de `features/nomina-mensual` (`ADMIN_NOMINAS_LUCIDE_ICONS`). | El registro global de íconos depende de un feature. |

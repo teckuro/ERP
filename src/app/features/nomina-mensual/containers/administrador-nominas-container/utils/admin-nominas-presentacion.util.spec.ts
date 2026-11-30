@@ -16,7 +16,7 @@ import {
   proximoPasoToIcon,
   tipoNominaToLabel,
 } from './admin-nominas-presentacion.util';
-import type { PayrollStepId } from '../../../generador/models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../models/nomina-generador.models';
 
 describe('admin-nominas-presentacion.util — mapeos de badge', () => {
   it('Test 16 — estadoNominaToBadge mapea los 10 estados a una variante visible', () => {
