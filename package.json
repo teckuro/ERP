@@ -11,6 +11,8 @@
     "config:dev": "node scripts/generate-app-config.mjs --env=.env.staging",
     "db:dev": "node scripts/db.mjs dev",
     "db:prod": "node scripts/db.mjs prod",
+    "empresa:crear": "node scripts/crear-empresa.mjs",
+    "empresa:verificar": "node scripts/crear-empresa.mjs --verificar",
     "check:secretos": "node scripts/check-secretos.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",

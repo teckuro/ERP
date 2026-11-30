@@ -33,6 +33,9 @@ yarn-error.log
 # Cursor — reglas/skills locales (no publicar)
 .cursor/
 
+# Datos reales para scripts/crear-empresa.mjs
+*.empresa.json
+
 # Documentación interna de agentes / diseño / bitácora (solo local)
 /docs/
 

@@ -51,6 +51,7 @@ Lee solo la guía del tema que vas a tocar.
 - [Consultas a Supabase](guias/consultas-supabase.md): repository → service → container, errores, RLS y tests.
 - [Patrones de código](guias/patrones-codigo.md): dónde va cada cosa, reglas C-1…C-19, escritura y pruebas.
 - [Reglas de diseño](guias/diseno/reglas.md): obligatoria si tocas HTML, CSS o textos visibles. Enlaza tokens, componentes, patrones de pantalla y mejoras globales pendientes (estas no se tocan sin OK).
+- [Crear una empresa](guias/crear-empresa.md): `npm run empresa:crear` y `empresa:verificar`, por qué no se hace desde la pantalla.
 
 ## Convenciones del repo
 
