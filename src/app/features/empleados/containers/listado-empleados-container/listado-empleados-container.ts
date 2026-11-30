@@ -9,6 +9,7 @@ import {
   DataGridBulkActionEvent,
   DataGridBulkActionResult,
 } from '../../../../shared/components/ui/data-grid';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
@@ -28,6 +29,7 @@ import {
 })
 export class ListadoEmpleadosContainer implements OnInit {
   private readonly empleadosService = inject(EmpleadosService);
+  private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
@@ -64,7 +66,9 @@ export class ListadoEmpleadosContainer implements OnInit {
     this.mensajeError.set(null);
 
     try {
-      this.empleados.set(await this.empleadosService.listar());
+      this.empleados.set(
+        await this.empleadosService.listarConCompletitud(this.periodoActivo.periodoYm()),
+      );
     } catch (err) {
       this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'cargar el listado de empleados'));
     } finally {

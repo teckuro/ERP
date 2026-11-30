@@ -1,4 +1,10 @@
 ﻿import type { EvaluacionCompletitudEmpleado } from '../utils/empleado-completitud.rules';
+import {
+  BLOQUES_FICHA,
+  resolverAptitudFicha,
+  type AptitudFicha,
+} from './empleado-completitud-ficha.rules';
+import type { PendienteFicha } from './empleado-pendientes-ficha.rules';
 
 export type ClaveTabFichaEmpleado =
   | 'general'
@@ -27,13 +33,7 @@ export interface FaltanteFichaEmpleado {
   severidad: 'critico' | 'revision';
 }
 
-export const FICHA_BLOQUES_OPERATIVOS: readonly ClaveTabFichaEmpleado[] = [
-  'general',
-  'laboral',
-  'remuneracion',
-  'prevision',
-  'pago',
-] as const;
+export const FICHA_BLOQUES_OPERATIVOS: readonly ClaveTabFichaEmpleado[] = BLOQUES_FICHA;
 
 export const TOTAL_BLOQUES_OPERATIVOS_FICHA = FICHA_BLOQUES_OPERATIVOS.length;
 
@@ -47,7 +47,7 @@ export interface FichaVisorEstado {
 export interface FichaEstadoPanelVm {
   porcentajeAvance: number;
   bloquesOperativosCompletos: number;
-  totalBloquesOperativos: typeof TOTAL_BLOQUES_OPERATIVOS_FICHA;
+  totalBloquesOperativos: number;
   visorLabel: string;
   shellTone: FichaShellTone;
   remuneracionesLabel: string;
@@ -69,36 +69,6 @@ export const ETIQUETAS_TAB_FICHA_EMPLEADO: Record<ClaveTabFichaEmpleado, string>
   documentos: 'Documentos',
   historial: 'Historial',
 };
-
-export function normalizarMensajeFicha(value: string): string {
-  return value
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .trim();
-}
-
-export function tabDesdeSeccion(section: string): ClaveTabFichaEmpleado {
-  const normalized = normalizarMensajeFicha(section);
-
-  if (normalized.includes('identidad') || normalized.includes('alta basica')) {
-    return 'general';
-  }
-  if (normalized.includes('contrato') || normalized.includes('jornada') || normalized.includes('estado')) {
-    return 'laboral';
-  }
-  if (normalized.includes('remuneracion')) {
-    return 'remuneracion';
-  }
-  if (normalized.includes('prevision') || normalized.includes('salud') || normalized.includes('apvi')) {
-    return 'prevision';
-  }
-  if (normalized.includes('pago')) {
-    return 'pago';
-  }
-
-  return 'general';
-}
 
 export function mapearEstadoTabAEstadoNavegacion(
   estadoTab: EstadoTabFichaEmpleado,
@@ -133,151 +103,45 @@ export function etiquetaEstadoNavegacion(estado: EstadoNavegacionFichaEmpleado):
   }
 }
 
-function bloqueoCorrespondeATab(bloqueo: string, claveTab: ClaveTabFichaEmpleado): boolean {
-  const normalized = normalizarMensajeFicha(bloqueo);
-
-  switch (claveTab) {
-    case 'general':
-      return (
-        normalized.includes('rut')
-        || normalized.includes('nombres')
-        || normalized.includes('apellido')
-        || normalized.includes('pais')
-        || normalized.includes('identidad')
-        || normalized.includes('alta basica')
-      );
-    case 'laboral':
-      return (
-        normalized.includes('contrato')
-        || normalized.includes('fecha de ingreso')
-        || normalized.includes('cargo')
-        || normalized.includes('jornada')
-        || normalized.includes('trabajador')
-        || normalized.includes('estado')
-      );
-    case 'remuneracion':
-      return normalized.includes('remuneracion') || normalized.includes('sueldo');
-    case 'prevision':
-      return (
-        normalized.includes('previsional')
-        || normalized.includes('prevision')
-        || normalized.includes('afp')
-        || normalized.includes('salud')
-        || normalized.includes('regimen')
-        || normalized.includes('apvi')
-        || normalized.includes('institucion de salud')
-      );
-    case 'pago':
-      return (
-        normalized.includes('banco')
-        || normalized.includes('cuenta')
-        || normalized.includes('draft')
-        || normalized.includes('temporal')
-        || normalized.includes('pago')
-      );
-    default:
-      return false;
-  }
-}
-
-export function resolveBloqueoForTab(
-  evaluacion: EvaluacionCompletitudEmpleado,
-  claveTab: ClaveTabFichaEmpleado,
-): string | null {
-  const match = evaluacion.bloqueos.find((bloqueo) => bloqueoCorrespondeATab(bloqueo, claveTab));
-  return match ?? null;
-}
-
 export interface BuildFaltantesDedupInput {
   evaluacion: EvaluacionCompletitudEmpleado;
-  humanizeBloqueo: (bloqueo: string) => string;
+  textoPendiente: (pendiente: PendienteFicha) => string;
   maximoElementos?: number;
 }
 
+/** Un pendiente por bloque primero, para que ninguno quede oculto por el tope; luego el resto. */
 export function buildFaltantesCriticosDedup(input: BuildFaltantesDedupInput): FaltanteFichaEmpleado[] {
-  const { evaluacion, humanizeBloqueo, maximoElementos = 5 } = input;
+  const { evaluacion, textoPendiente, maximoElementos = 5 } = input;
+  const unicos = new Map<string, FaltanteFichaEmpleado>();
 
-  const seen = new Set<string>();
-  const faltantes: FaltanteFichaEmpleado[] = [];
-
-  for (const section of evaluacion.seccionesPendientes) {
-    const claveBloque = tabDesdeSeccion(section);
-    const bloqueo =
-      resolveBloqueoForTab(evaluacion, claveBloque)
-      ?? evaluacion.bloqueos.find((item) => !faltantes.some((i) => i.mensaje === humanizeBloqueo(item)))
-      ?? evaluacion.bloqueos[0];
-    const mensaje = humanizeBloqueo(bloqueo);
-    const dedupeKey = `${claveBloque}|${normalizarMensajeFicha(mensaje)}`;
-
-    if (seen.has(dedupeKey)) {
-      continue;
-    }
-    seen.add(dedupeKey);
-
-    faltantes.push({
-      claveBloque,
-      etiquetaBloque: ETIQUETAS_TAB_FICHA_EMPLEADO[claveBloque],
-      mensaje,
-      severidad: claveBloque === 'pago' || claveBloque === 'remuneracion' || claveBloque === 'prevision' ? 'critico' : 'revision',
-    });
-
-    if (faltantes.length >= maximoElementos) {
-      break;
-    }
-  }
-
-  if (faltantes.length === 0) {
-    for (const bloqueo of evaluacion.bloqueos) {
-      const mensaje = humanizeBloqueo(bloqueo);
-      const claveBloque = inferirTabDesdeBloqueo(bloqueo);
-      const dedupeKey = `${claveBloque}|${normalizarMensajeFicha(mensaje)}`;
-      if (seen.has(dedupeKey)) {
-        continue;
-      }
-      seen.add(dedupeKey);
-      faltantes.push({
-        claveBloque,
-        etiquetaBloque: ETIQUETAS_TAB_FICHA_EMPLEADO[claveBloque],
+  for (const pendiente of evaluacion.pendientes) {
+    const mensaje = textoPendiente(pendiente);
+    const clave = `${pendiente.bloque}|${mensaje}`;
+    if (!unicos.has(clave)) {
+      unicos.set(clave, {
+        claveBloque: pendiente.bloque,
+        etiquetaBloque: ETIQUETAS_TAB_FICHA_EMPLEADO[pendiente.bloque],
         mensaje,
-        severidad: 'critico',
+        severidad: pendiente.obligatorio && BLOQUES_CRITICOS.has(pendiente.bloque) ? 'critico' : 'revision',
       });
-      if (faltantes.length >= maximoElementos) {
-        break;
-      }
     }
   }
 
-  for (const advertencia of evaluacion.advertencias) {
-    const mensaje = humanizeBloqueo(advertencia);
-    const claveBloque = inferirTabDesdeBloqueo(advertencia);
-    const dedupeKey = `${claveBloque}|${normalizarMensajeFicha(mensaje)}`;
-    if (seen.has(dedupeKey)) {
-      continue;
-    }
-    seen.add(dedupeKey);
-    faltantes.push({
-      claveBloque,
-      etiquetaBloque: ETIQUETAS_TAB_FICHA_EMPLEADO[claveBloque],
-      mensaje,
-      severidad: 'revision',
-    });
-    if (faltantes.length >= maximoElementos) {
-      break;
-    }
-  }
+  const faltantes = [...unicos.values()];
+  const primeros = FICHA_BLOQUES_OPERATIVOS.flatMap((bloque) => {
+    const primero = faltantes.find((faltante) => faltante.claveBloque === bloque);
+    return primero ? [primero] : [];
+  });
+  const resto = faltantes.filter((faltante) => !primeros.includes(faltante));
 
-  return faltantes;
+  return [...primeros, ...resto].slice(0, maximoElementos);
 }
 
-function inferirTabDesdeBloqueo(bloqueo: string): ClaveTabFichaEmpleado {
-  const keys: ClaveTabFichaEmpleado[] = ['pago', 'remuneracion', 'prevision', 'laboral', 'general'];
-  for (const key of keys) {
-    if (bloqueoCorrespondeATab(bloqueo, key)) {
-      return key;
-    }
-  }
-  return 'general';
-}
+const BLOQUES_CRITICOS: ReadonlySet<ClaveTabFichaEmpleado> = new Set([
+  'pago',
+  'remuneracion',
+  'prevision',
+]);
 
 export interface BuildMotivoPrincipalInput {
   evaluacion: EvaluacionCompletitudEmpleado;
@@ -291,6 +155,10 @@ export function buildMotivoPrincipal(input: BuildMotivoPrincipalInput): string {
 
   if (estadoFichaValido && aptoParaRemuneraciones) {
     return 'Ficha apta para procesos de remuneraciones.';
+  }
+
+  if (!evaluacion.completitud.participaEnNomina) {
+    return 'Los honorarios no participan en la nómina mensual.';
   }
 
   if (evaluacion.aptoParaRemuneraciones) {
@@ -323,12 +191,7 @@ export function resolveAccionPrincipalTab(
     return 'pago';
   }
 
-  const primeraSeccion = evaluacion.seccionesPendientes[0];
-  if (primeraSeccion) {
-    return tabDesdeSeccion(primeraSeccion);
-  }
-
-  return 'general';
+  return evaluacion.pendientes.find((pendiente) => pendiente.obligatorio)?.bloque ?? 'general';
 }
 
 export function buildExpedienteNavItems(input: {
@@ -348,40 +211,15 @@ export function buildExpedienteNavItems(input: {
   });
 }
 
-export interface BuildFichaOperativeProgressInput {
-  evaluacion: EvaluacionCompletitudEmpleado;
-  pasoAltaAvanzada: number | null;
-  estadoFicha: string;
-  estadoTab: (idTab: ClaveTabFichaEmpleado) => EstadoTabFichaEmpleado;
-}
-
 export function buildFichaOperativeProgress(
-  input: BuildFichaOperativeProgressInput,
+  evaluacion: EvaluacionCompletitudEmpleado,
 ): Pick<FichaEstadoPanelVm, 'porcentajeAvance' | 'bloquesOperativosCompletos' | 'totalBloquesOperativos'> {
-  const totalBloquesOperativos = TOTAL_BLOQUES_OPERATIVOS_FICHA;
-
-  if (input.evaluacion.aptoParaRemuneraciones) {
-    return {
-      porcentajeAvance: 100,
-      bloquesOperativosCompletos: totalBloquesOperativos,
-      totalBloquesOperativos,
-    };
-  }
-
-  const bloquesOperativosCompletos = FICHA_BLOQUES_OPERATIVOS.filter(
-    (idTab) => input.estadoTab(idTab) === 'complete',
-  ).length;
-
-  let porcentajeAvance = Math.round((bloquesOperativosCompletos / totalBloquesOperativos) * 100);
-
-  if (input.pasoAltaAvanzada !== null || input.estadoFicha === 'BORRADOR') {
-    porcentajeAvance = Math.max(20, porcentajeAvance);
-  }
+  const { porcentaje, bloquesCompletos, totalBloques } = evaluacion.completitud;
 
   return {
-    porcentajeAvance,
-    bloquesOperativosCompletos,
-    totalBloquesOperativos,
+    porcentajeAvance: porcentaje,
+    bloquesOperativosCompletos: bloquesCompletos,
+    totalBloquesOperativos: totalBloques,
   };
 }
 
@@ -390,7 +228,7 @@ export interface BuildVisorEstadoFichaInput {
   pasoAltaAvanzada: number | null;
   estadoFicha: string;
   estadoLaboral: string;
-  aptoParaRemuneracionesRegistro: boolean;
+  aptitud: AptitudFicha;
 }
 
 export function buildVisorEstadoFicha(input: BuildVisorEstadoFichaInput): FichaVisorEstado {
@@ -406,7 +244,7 @@ export function buildVisorEstadoFicha(input: BuildVisorEstadoFichaInput): FichaV
     return { label: 'En proceso', tone: 'warning' };
   }
 
-  if (input.estadoFicha === 'VALIDO' && input.aptoParaRemuneracionesRegistro) {
+  if (input.aptitud === 'apta') {
     return { label: 'Listo', tone: 'success' };
   }
 
@@ -425,20 +263,17 @@ export function buildVisorEstadoFicha(input: BuildVisorEstadoFichaInput): FichaV
   return { label: 'En proceso', tone: 'warning' };
 }
 
-export function buildRemuneracionesPanelLabel(input: {
-  estadoFicha: string;
-  aptoParaRemuneracionesRegistro: boolean;
-  puedeValidarRemuneraciones: boolean;
-}): string {
-  if (input.estadoFicha === 'VALIDO' && input.aptoParaRemuneracionesRegistro) {
-    return 'Apta para remuneraciones';
+export function buildRemuneracionesPanelLabel(aptitud: AptitudFicha): string {
+  switch (aptitud) {
+    case 'apta':
+      return 'Apta para remuneraciones';
+    case 'por_validar':
+      return 'Pendiente de validación';
+    case 'no_aplica':
+      return 'No aplica a nómina (honorarios)';
+    case 'no_apta':
+      return 'No apta para remuneraciones';
   }
-
-  if (input.puedeValidarRemuneraciones) {
-    return 'Pendiente de validación';
-  }
-
-  return 'No apta para remuneraciones';
 }
 
 export function construirPuedeValidarRemuneraciones(input: {
@@ -449,7 +284,8 @@ export function construirPuedeValidarRemuneraciones(input: {
   aptoParaRemuneracionesRegistro: boolean;
 }): boolean {
   return (
-    input.pasoAltaAvanzada === null
+    input.evaluacion.completitud.participaEnNomina
+    && input.pasoAltaAvanzada === null
     && input.estadoLaboral !== 'borrador'
     && input.estadoFicha !== 'BORRADOR'
     && (input.estadoFicha !== 'VALIDO' || !input.aptoParaRemuneracionesRegistro)
@@ -463,8 +299,7 @@ export function construirPuedeValidarRemuneraciones(input: {
 export function construirEtiquetaAccionPrincipalEvaluada(input: {
   pasoAltaAvanzada: number | null;
   puedeValidarRemuneraciones: boolean;
-  estadoFicha: string;
-  aptoParaRemuneracionesRegistro: boolean;
+  aptitud: AptitudFicha;
   estadoLaboral: string;
 }): string {
   if (input.pasoAltaAvanzada !== null) {
@@ -475,7 +310,7 @@ export function construirEtiquetaAccionPrincipalEvaluada(input: {
     return 'Validar para remuneraciones';
   }
 
-  if (input.estadoFicha === 'VALIDO' && input.aptoParaRemuneracionesRegistro) {
+  if (input.aptitud === 'apta') {
     return 'Ver datos / Editar ficha';
   }
 
@@ -525,13 +360,21 @@ export interface BuildFichaEstadoPanelVmInput {
   estadoLaboral: string;
   aptoParaRemuneracionesRegistro: boolean;
   estadoTab: (idTab: ClaveTabFichaEmpleado) => EstadoTabFichaEmpleado;
-  humanizeBloqueo: (bloqueo: string) => string;
+  textoPendiente: (pendiente: PendienteFicha) => string;
 }
 
 export function buildFichaEstadoPanelVm(input: BuildFichaEstadoPanelVmInput): FichaEstadoPanelVm {
   const faltantes = buildFaltantesCriticosDedup({
     evaluacion: input.evaluacion,
-    humanizeBloqueo: input.humanizeBloqueo,
+    textoPendiente: input.textoPendiente,
+  });
+
+  const aptitud = resolverAptitudFicha({
+    estado: input.estadoLaboral,
+    estadoFicha: input.estadoFicha,
+    pasoAltaAvanzada: input.pasoAltaAvanzada,
+    aptoRegistrado: input.aptoParaRemuneracionesRegistro,
+    completitud: input.evaluacion.completitud,
   });
 
   const puedeValidarRemuneraciones = construirPuedeValidarRemuneraciones({
@@ -545,8 +388,7 @@ export function buildFichaEstadoPanelVm(input: BuildFichaEstadoPanelVmInput): Fi
   const etiquetaAccionPrincipalEvaluada = construirEtiquetaAccionPrincipalEvaluada({
     pasoAltaAvanzada: input.pasoAltaAvanzada,
     puedeValidarRemuneraciones,
-    estadoFicha: input.estadoFicha,
-    aptoParaRemuneracionesRegistro: input.aptoParaRemuneracionesRegistro,
+    aptitud,
     estadoLaboral: input.estadoLaboral,
   });
 
@@ -561,28 +403,18 @@ export function buildFichaEstadoPanelVm(input: BuildFichaEstadoPanelVmInput): Fi
     pasoAltaAvanzada: input.pasoAltaAvanzada,
     estadoFicha: input.estadoFicha,
     estadoLaboral: input.estadoLaboral,
-    aptoParaRemuneracionesRegistro: input.aptoParaRemuneracionesRegistro,
+    aptitud,
   });
 
-  const progress = buildFichaOperativeProgress({
-    evaluacion: input.evaluacion,
-    pasoAltaAvanzada: input.pasoAltaAvanzada,
-    estadoFicha: input.estadoFicha,
-    estadoTab: input.estadoTab,
-  });
+  const progress = buildFichaOperativeProgress(input.evaluacion);
 
-  const estadoFichaValido =
-    input.estadoFicha === 'VALIDO' && input.aptoParaRemuneracionesRegistro;
+  const estadoFichaValido = aptitud === 'apta';
 
   return {
     ...progress,
     visorLabel: visor.label,
     shellTone: visor.tone,
-    remuneracionesLabel: buildRemuneracionesPanelLabel({
-      estadoFicha: input.estadoFicha,
-      aptoParaRemuneracionesRegistro: input.aptoParaRemuneracionesRegistro,
-      puedeValidarRemuneraciones,
-    }),
+    remuneracionesLabel: buildRemuneracionesPanelLabel(aptitud),
     faltantes,
     motivoPrincipal: buildMotivoPrincipal({
       evaluacion: input.evaluacion,

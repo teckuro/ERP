@@ -4,6 +4,12 @@ import type {
   DataGridFilter,
 } from '../../../shared/components/ui/data-grid';
 import type { EmpleadoEstado, EmpleadoListado } from '../models/empleado-listado.model';
+import {
+  aptitudEmpleado,
+  esEmpleadoApto,
+  fichaRequiereAtencion,
+} from '../rules/empleado-completitud-ficha.rules';
+import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
 
 export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
   switch (estado) {
@@ -99,6 +105,35 @@ export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[]
       confirmLabel: 'Bloquear seleccion',
     },
   ];
+}
+
+export function etiquetaAptitudListado(empleado: EmpleadoListado): string {
+  if (empleado.pasoAltaAvanzada !== null) {
+    return 'Alta pendiente';
+  }
+
+  switch (aptitudEmpleado(empleado)) {
+    case 'apta':
+      return 'Apto';
+    case 'por_validar':
+      return 'Por validar';
+    case 'no_aplica':
+      return 'Honorarios';
+    case 'no_apta':
+      return empleado.estado === 'en_proceso' || empleado.estado === 'borrador'
+        ? 'Ficha pendiente'
+        : 'No apto';
+  }
+}
+
+/** Etiqueta con los bloques que faltan, con los mismos nombres que usa la ficha. */
+export function detalleAptitudListado(empleado: EmpleadoListado): string {
+  const etiqueta = etiquetaAptitudListado(empleado);
+  const faltan = (empleado.completitud?.bloquesPendientes ?? []).map(
+    (bloque) => ETIQUETAS_TAB_FICHA_EMPLEADO[bloque],
+  );
+
+  return faltan.length > 0 ? `${etiqueta}. Falta completar: ${faltan.join(', ')}.` : etiqueta;
 }
 
 export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListado>[] {
@@ -252,14 +287,10 @@ export function crearFiltrosGridTablaEmpleados(
       ],
       predicate: (row, value) => {
         if (value === 'incompletas') {
-          return (
-            row.pasoAltaAvanzada !== null ||
-            row.estadoFicha !== 'VALIDO' ||
-            !row.aptoParaRemuneraciones
-          );
+          return fichaRequiereAtencion(row);
         }
         if (value === 'aptas') {
-          return row.estadoFicha === 'VALIDO' && row.aptoParaRemuneraciones;
+          return esEmpleadoApto(row);
         }
         return true;
       },

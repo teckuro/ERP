@@ -1,3 +1,5 @@
+import type { CompletitudFicha } from '../rules/empleado-completitud-ficha.rules';
+
 export type EmpleadoEstado =
   | 'borrador'
   | 'en_proceso'
@@ -26,6 +28,8 @@ export interface EmpleadoListado {
   aptoParaRemuneraciones: boolean;
   /** Solo creación avanzada con borrador guardado; null si no aplica (p. ej. alta básica). */
   pasoAltaAvanzada: number | null;
+  /** Solo si la pantalla evaluó los datos de la ficha (`listarConCompletitud`). */
+  completitud?: CompletitudFicha;
 }
 
 /** Una nómina cuya dotación incluye a la persona (período `aaaa-mm` y estado de `nomina_periodo`). */

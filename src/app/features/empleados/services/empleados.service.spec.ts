@@ -9,11 +9,23 @@ describe('EmpleadosService', () => {
   let service: EmpleadosService;
   let repository: {
     validarFichaParaRemuneraciones: ReturnType<typeof vi.fn>;
+    listar: ReturnType<typeof vi.fn>;
+    obtenerFichasDetalle: ReturnType<typeof vi.fn>;
+    obtenerCatalogosCompletitud: ReturnType<typeof vi.fn>;
+    obtenerPerfilLaboralPersona: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
     repository = {
       validarFichaParaRemuneraciones: vi.fn(),
+      listar: vi.fn(),
+      obtenerFichasDetalle: vi.fn(),
+      obtenerCatalogosCompletitud: vi.fn().mockResolvedValue({
+        entidadesSalud: [{ value: 1, label: 'Fonasa', tipo: 'FONASA' }],
+        monedas: [{ value: 5, label: 'Peso chileno', codigo: 'CLP' }],
+        regimenesPrevisionales: [],
+      }),
+      obtenerPerfilLaboralPersona: vi.fn().mockResolvedValue(null),
     };
 
     TestBed.configureTestingModule({
@@ -27,6 +39,111 @@ describe('EmpleadosService', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  describe('listarConCompletitud (REQ-020)', () => {
+    const resumen = {
+      id: 1,
+      estado: 'activo',
+      estadoFicha: 'VALIDO',
+      aptoParaRemuneraciones: true,
+      pasoAltaAvanzada: null,
+    };
+    const ficha = (contacto: Record<string, unknown> = {}, personales: Record<string, unknown> = {}) => ({
+      ...resumen,
+      historial: [],
+      formValue: {
+        datosPersonales: {
+          rut: '11.111.111-1',
+          nombres: 'Ana',
+          apellidoPaterno: 'Rojas',
+          apellidoMaterno: '',
+          fechaNacimiento: '1990-03-02',
+          sexo: 'F',
+          pasaporte: '',
+          idPais: 1,
+          estadoCivil: 'SOLTERO',
+          ...personales,
+        },
+        contacto: {
+          email: 'ana@example.test',
+          telefono: '912345678',
+          direccion: 'Calle 1',
+          numeroDireccion: '',
+          departamentoDireccion: '',
+          observacionesDireccion: '',
+          idComuna: 1,
+          ...contacto,
+        },
+        contrato: {
+          relacionLaboral: 'CONTRATO',
+          idSucursal: 1,
+          cargo: 'Analista',
+          fechaContrato: '2024-01-15',
+          fechaIngreso: '2024-01-15',
+          fechaTermino: '',
+          tipoContrato: 'INDEFINIDO',
+          idTipoTrabajador: 1,
+          idTipoJornada: 1,
+          sueldoBase: 900000,
+          idMoneda: 5,
+          horasSemanales: 42,
+          diasSemanales: 5,
+          distribucionJornada: '',
+        },
+        perfilLaboral: { vigenciaInicio: '2024-01-15', vigenciaFin: '', observacion: '' },
+        previsionSalud: {
+          tipoRegimenPrevisional: 'AFP',
+          idAfp: 1,
+          idMonedaCuenta2: null,
+          valorCuenta2: null,
+          idSalud: 1,
+          idMonedaPlan: null,
+        },
+        bancario: { idBanco: 1, idTipoCuentaBancaria: 1, numeroCuenta: '123456' },
+      },
+    });
+
+    it('evalúa cada ficha con los datos guardados (Fonasa sin moneda de plan es en pesos)', async () => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado.completitud).toMatchObject({ porcentaje: 100, completa: true });
+      expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
+    });
+
+    it('sin comuna: 80 % y falta General', async () => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([ficha({ idComuna: null })]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado.completitud).toMatchObject({ porcentaje: 80, bloquesPendientes: ['general'] });
+    });
+
+    it('consulta el perfil del período solo si ingresó siendo menor', async () => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([
+        ficha({}, { fechaNacimiento: '2008-03-02' }),
+      ]);
+      repository.obtenerPerfilLaboralPersona.mockRejectedValue(new Error('sin perfil'));
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(repository.obtenerPerfilLaboralPersona).toHaveBeenCalledWith(1, '2026-11');
+      expect(empleado.completitud?.bloquesPendientes).toEqual(['laboral']);
+    });
+
+    it('sin ficha legible no inventa un porcentaje', async () => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado.completitud).toBeUndefined();
+    });
   });
 
   it('delegates validarFichaParaRemuneraciones to repository', async () => {

@@ -5,6 +5,14 @@ import {
   evaluarDiagnosticoFichaEmpleado,
   snapshotValidacionDesdePayload,
 } from '../rules/empleado-diagnostico.rules';
+import {
+  calcularCompletitudFicha,
+  type CompletitudFicha,
+} from '../rules/empleado-completitud-ficha.rules';
+import {
+  pendientesDesdeDiagnostico,
+  type PendienteFicha,
+} from '../rules/empleado-pendientes-ficha.rules';
 
 export interface EvaluacionCompletitudEmpleado {
   estadoFicha: EmpleadoEstadoFicha;
@@ -13,6 +21,8 @@ export interface EvaluacionCompletitudEmpleado {
   advertencias: string[];
   defaultsTecnicosDetectados: string[];
   seccionesPendientes: string[];
+  completitud: CompletitudFicha;
+  pendientes: PendienteFicha[];
 }
 
 export interface EvaluarCompletitudEmpleadoInput {
@@ -48,6 +58,8 @@ export function evaluarCompletitudYAptitudEmpleado(
         .filter((item): item is string => Boolean(item)),
     ),
     seccionesPendientes: unique(diagnostico.bloqueos.map((item) => item.seccion)),
+    completitud: calcularCompletitudFicha(diagnostico.items, payload.relacionLaboral ?? null),
+    pendientes: pendientesDesdeDiagnostico(diagnostico),
   };
 }
 
