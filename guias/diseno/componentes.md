@@ -118,7 +118,22 @@ Las `sections` se arman con los builders de `message-box.builders.ts`:
 | `buildMsgboxDecisionGuiada` | Pendiente, impacto y acción |
 | `buildMsgboxDiagnostico` | Lista de problemas encontrados |
 
-Se crea dentro de un `@if`: toma el foco al crearse, cierra con Escape y devuelve el foco al destruirse. Todavía no retiene Tab ([G-4](mejoras-globales.md#componentes-y-estilos-compartidos)).
+Se crea dentro de un `@if`: toma el foco al crearse, retiene Tab, cierra con Escape y devuelve el foco al destruirse.
+
+Un modal propio retiene Tab con la misma función. El contenedor lleva `tabindex="-1"`:
+
+```ts
+private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
+private soltarFoco?: () => void;
+
+ngAfterViewInit(): void {
+  this.soltarFoco = retenerFoco(this.panel().nativeElement);
+}
+
+ngOnDestroy(): void {
+  this.soltarFoco?.();
+}
+```
 
 ## Cargando
 

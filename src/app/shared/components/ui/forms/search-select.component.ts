@@ -755,6 +755,19 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
     this.onTouched();
   }
 
+  /** Cierra la lista. Si el foco estaba en ella, lo devuelve al campo en vez de perderlo en `body`. */
+  private cerrarYVolverAlCampo(): void {
+    const activo = this.document.activeElement;
+    const enLaLista = !activo || activo === this.document.body || !!this.getFloatingEl()?.contains(activo);
+
+    this.closePanel();
+    /* Quita la lista ya: al cerrarse vuelve a quedar junto al campo y Tab caería dentro de ella. */
+    this.cdr.detectChanges();
+    if (enLaLista) {
+      focusWithoutScroll(this.getReferenceEl());
+    }
+  }
+
   updateSearch(event: Event): void {
     this.searchTerm = (event.target as HTMLInputElement).value;
     this.activeIndex = 0;
@@ -773,7 +786,7 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
     this.value = option.value;
     this.onChange(this.value);
     this.valueChange.emit(this.value);
-    this.closePanel();
+    this.cerrarYVolverAlCampo();
   }
 
   clearSelection(event: Event): void {
@@ -787,6 +800,19 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   }
 
   handleTriggerKeydown(event: KeyboardEvent): void {
+    if (this.open && event.key === 'Escape') {
+      /* Sin esto también se cerraría el modal que contiene al campo. */
+      event.preventDefault();
+      event.stopPropagation();
+      this.closePanel();
+      return;
+    }
+
+    if (this.open && event.key === 'Tab') {
+      this.cerrarYVolverAlCampo();
+      return;
+    }
+
     if (event.key === 'ArrowDown' || event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       this.openPanel('keyboard');
@@ -796,7 +822,14 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   handleSearchKeydown(event: KeyboardEvent): void {
     if (event.key === 'Escape') {
       event.preventDefault();
-      this.closePanel();
+      event.stopPropagation();
+      this.cerrarYVolverAlCampo();
+      return;
+    }
+
+    if (event.key === 'Tab') {
+      /* La lista vive en `body`: se vuelve al campo y el navegador salta desde ahí. */
+      this.cerrarYVolverAlCampo();
       return;
     }
 
