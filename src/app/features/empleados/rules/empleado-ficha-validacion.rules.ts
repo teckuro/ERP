@@ -40,6 +40,7 @@ export interface EmpleadoFichaDiagnostico {
   bloqueos: EmpleadoFichaValidacionItem[];
   advertencias: EmpleadoFichaValidacionItem[];
   aptoParaRemuneraciones: boolean;
+  relacionLaboral: RelacionLaboral | null;
 }
 
 export interface EmpleadoFichaValidacionSnapshot {
@@ -190,6 +191,7 @@ export function evaluarDiagnosticoFichaEmpleado(
     bloqueos,
     advertencias,
     aptoParaRemuneraciones: bloqueos.length === 0,
+    relacionLaboral: snapshot.relacionLaboral ?? null,
   };
 }
 

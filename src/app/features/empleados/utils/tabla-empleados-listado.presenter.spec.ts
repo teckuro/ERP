@@ -5,6 +5,8 @@ import {
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  detalleAptitudListado,
+  etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
   formatearFechaIngresoListado,
 } from './tabla-empleados-listado.presenter';
@@ -51,6 +53,7 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(
       filtro?.predicate?.(
         {
+          estado: 'activo',
           estadoFicha: 'INCOMPLETO',
           aptoParaRemuneraciones: false,
           pasoAltaAvanzada: null,
@@ -61,6 +64,7 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(
       filtro?.predicate?.(
         {
+          estado: 'activo',
           estadoFicha: 'VALIDO',
           aptoParaRemuneraciones: true,
           pasoAltaAvanzada: null,
@@ -68,6 +72,28 @@ describe('tabla-empleados-listado.presenter', () => {
         'incompletas',
       ),
     ).toBe(false);
+  });
+
+  it('el detalle nombra los bloques que faltan como en la ficha', () => {
+    const fila = {
+      estado: 'en_proceso',
+      estadoFicha: 'INCOMPLETO',
+      aptoParaRemuneraciones: false,
+      pasoAltaAvanzada: null,
+      completitud: {
+        porcentaje: 40,
+        bloquesCompletos: 2,
+        totalBloques: 5,
+        completa: false,
+        bloquesPendientes: ['general', 'laboral', 'remuneracion'],
+        participaEnNomina: true,
+      },
+    } as never;
+
+    expect(etiquetaAptitudListado(fila)).toBe('Ficha pendiente');
+    expect(detalleAptitudListado(fila)).toBe(
+      'Ficha pendiente. Falta completar: General, Laboral, Remuneración.',
+    );
   });
 
   it('etiquetas y formato', () => {

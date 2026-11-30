@@ -11,7 +11,7 @@ import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-perm
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
 
 function empleado(over: Partial<EmpleadoFichaDetalle> = {}): EmpleadoFichaDetalle {
-  return {
+  const ficha = {
     id: 1,
     idContrato: 10,
     rut: '11.111.111-1',
@@ -132,7 +132,10 @@ function empleado(over: Partial<EmpleadoFichaDetalle> = {}): EmpleadoFichaDetall
       },
     },
     ...over,
-  };
+  } as EmpleadoFichaDetalle;
+
+  // La ficha evalúa lo guardado; aquí es lo mismo que muestra el formulario.
+  return { ...ficha, valoresGuardados: over.valoresGuardados ?? ficha.formValue };
 }
 
 describe('FichaEmpleadoContainer', () => {
@@ -215,9 +218,64 @@ describe('FichaEmpleadoContainer', () => {
     employee.formValue.bancario['numeroCuenta'] = 'DRAFT-123';
     component['patchFormFromEmployee'](employee);
 
-    expect(component.pendingItemsEvaluados(employee)).toContain('Ingresa sueldo base válido.');
-    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplaza la cuenta bancaria temporal.');
+    expect(component.pendingItemsEvaluados(employee)).toContain('Ingrese un sueldo base válido.');
+    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplace la cuenta bancaria temporal.');
     expect(component.fichaEstadoPanel(employee).remuneracionesLabel).toBe('No apta para remuneraciones');
+  });
+
+  it('cada pendiente aparece en su bloque y con su propio dato (REQ-020)', () => {
+    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
+    employee.formValue.contacto['idComuna'] = null;
+    employee.formValue.contrato['horasSemanales'] = 45;
+    employee.formValue.previsionSalud['tipoRegimenPrevisional'] = null;
+    component['patchFormFromEmployee'](employee);
+
+    expect(
+      component.fichaEstadoPanel(employee).faltantes.map((f) => [f.etiquetaBloque, f.mensaje]),
+    ).toEqual([
+      ['General', 'Seleccione la comuna del domicilio.'],
+      ['Laboral', 'La jornada supera 42 horas semanales, el máximo desde el 26-04-2026.'],
+      ['Previsión y salud', 'Seleccione AFP o IPS.'],
+    ]);
+  });
+
+  it('un dato vacío no se da por completo aunque el formulario lo rellene (REQ-020)', () => {
+    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO', aptoParaRemuneraciones: true });
+    employee.valoresGuardados = {
+      ...employee.formValue,
+      datosPersonales: { ...employee.formValue.datosPersonales, sexo: null },
+      contrato: { ...employee.formValue.contrato, fechaContrato: '', tipoContrato: null },
+    };
+    component['patchFormFromEmployee'](employee);
+
+    const panel = component.fichaEstadoPanel(employee);
+    expect(panel.remuneracionesLabel).toBe('No apta para remuneraciones');
+    expect(panel.faltantes.map((f) => f.mensaje)).toEqual([
+      'Seleccione el sexo registral.',
+      'Seleccione el tipo de contrato.',
+      'Ingrese la fecha del contrato.',
+    ]);
+  });
+
+  it('honorarios activo y completo no figura con pendientes (REQ-020)', () => {
+    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO' });
+    employee.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
+    component['patchFormFromEmployee'](employee);
+
+    const panel = component.fichaEstadoPanel(employee);
+    expect(panel.visorLabel).toBe('No aplica');
+    expect(panel.remuneracionesLabel).toBe('No aplica a nómina (honorarios)');
+    expect(panel.etiquetaAccionPrincipalEvaluada).toBe('Ver datos / Editar ficha');
+    expect(panel.puedeValidarRemuneraciones).toBe(false);
+  });
+
+  it('honorarios sin monto bruto no pide un RUT válido (REQ-020)', () => {
+    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
+    employee.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
+    employee.formValue.contrato['sueldoBase'] = 0;
+    component['patchFormFromEmployee'](employee);
+
+    expect(component.pendingItemsEvaluados(employee)).toEqual(['Ingrese el monto bruto de honorarios.']);
   });
 
   it('cuenta DRAFT se muestra como pendiente visual en ficha', () => {
@@ -249,7 +307,7 @@ describe('FichaEmpleadoContainer', () => {
 
     expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
     expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Revisar pendientes');
-    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplaza la cuenta bancaria temporal.');
+    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplace la cuenta bancaria temporal.');
   });
 
   it('ficha sin correo bloquea validacion de remuneraciones', () => {
@@ -312,7 +370,7 @@ describe('FichaEmpleadoContainer', () => {
     await component.validarFichaParaRemuneraciones();
 
     expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Reemplaza la cuenta bancaria temporal.');
+    expect(component.validationBlockingItems()).toContain('Reemplace la cuenta bancaria temporal.');
   });
 
   it('validar con Sin cargo bloquea', async () => {
@@ -324,7 +382,7 @@ describe('FichaEmpleadoContainer', () => {
     await component.validarFichaParaRemuneraciones();
 
     expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Define un cargo real.');
+    expect(component.validationBlockingItems()).toContain('Defina un cargo real.');
   });
 
   it('validar con sueldo base 0 bloquea', async () => {
@@ -336,7 +394,7 @@ describe('FichaEmpleadoContainer', () => {
     await component.validarFichaParaRemuneraciones();
 
     expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Ingresa sueldo base válido.');
+    expect(component.validationBlockingItems()).toContain('Ingrese un sueldo base válido.');
   });
 
   it('ficha con Sin prevision bloquea validar y recomienda Prevision y salud', () => {
@@ -350,13 +408,24 @@ describe('FichaEmpleadoContainer', () => {
       advertencias: [],
       defaultsTecnicosDetectados: [],
       seccionesPendientes: ['prevision y salud'],
+      completitud: {
+        porcentaje: 80,
+        bloquesCompletos: 4,
+        totalBloques: 5,
+        completa: false,
+        bloquesPendientes: ['prevision'],
+        participaEnNomina: true,
+      },
+      pendientes: [
+        { id: 'prevision.regime', bloque: 'prevision', mensaje: 'Sin previsión', obligatorio: true },
+      ],
     });
 
     expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
     expect(component.pendingItemsEvaluados(employee).length).toBeGreaterThan(0);
     expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Revisar pendientes');
     component.selectRecommendedTab(employee);
-    expect(component.tabActivo()).not.toBeNull();
+    expect(component.tabActivo()).toBe('prevision');
   });
 
   it('borrador basico sin paso no muestra validar', () => {

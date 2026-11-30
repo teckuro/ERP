@@ -73,13 +73,13 @@
   </ng-template>
 
   <ng-template appDataGridCell="avance" let-empleado>
-    <div class="completion-cell" [title]="pendingLabel(empleado)">
+    <div class="completion-cell" [title]="pendingTitle(empleado)">
       <div class="completion-head">
-        <span>{{ completionValue(empleado) }}%</span>
+        <span>{{ completionValue(empleado) === null ? '—' : completionValue(empleado) + '%' }}</span>
         <small>{{ pendingLabel(empleado) }}</small>
       </div>
       <div class="completion-track" aria-hidden="true">
-        <span [style.width.%]="completionValue(empleado)"></span>
+        <span [style.width.%]="completionValue(empleado) ?? 0"></span>
       </div>
     </div>
   </ng-template>

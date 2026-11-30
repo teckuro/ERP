@@ -28,6 +28,14 @@ describe('empleado-alta-diagnostico.rules', () => {
     expect(evaluacion.estadoFicha).toBe('INCOMPLETO');
   });
 
+  it('el alta de honorarios conserva que no participa en la nómina (REQ-020)', () => {
+    const honorarios = evaluarDiagnosticoFichaEmpleado({ relacionLaboral: 'HONORARIOS' });
+    const contrato = evaluarDiagnosticoFichaEmpleado({ relacionLaboral: 'CONTRATO' });
+
+    expect(evaluacionCompletitudDesdeDiagnostico(honorarios).completitud.participaEnNomina).toBe(false);
+    expect(evaluacionCompletitudDesdeDiagnostico(contrato).completitud.participaEnNomina).toBe(true);
+  });
+
   it('wizardStepDesdeClaveTab usa fallback', () => {
     expect(wizardStepDesdeClaveTab('pago', [])).toBe(7);
   });
