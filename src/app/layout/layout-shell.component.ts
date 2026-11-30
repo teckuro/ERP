@@ -253,6 +253,10 @@ export class LayoutShellComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    // Con un modal abierto, Escape cierra solo el modal: el foco vuelve a su botón dentro del drawer.
+    if (document.querySelector('dialog[open]')) {
+      return;
+    }
     if (this.navUi.mobileNavOpen()) {
       this.navUi.closeNav();
     }
