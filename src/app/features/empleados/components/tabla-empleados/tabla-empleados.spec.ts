@@ -96,6 +96,20 @@ describe('TablaEmpleadosComponent', () => {
     expect(component.rowPrimaryActionLabel(e)).toBe('Ver ficha');
   });
 
+  it('muestra el porcentaje evaluado y un guion si la ficha no se evaluó', () => {
+    const completitud = {
+      porcentaje: 40,
+      bloquesCompletos: 2,
+      totalBloques: 5,
+      completa: false,
+      bloquesPendientes: [],
+      participaEnNomina: true,
+    };
+
+    expect(component.completionValue(fila({ completitud }))).toBe(40);
+    expect(component.completionValue(fila({ estado: 'suspendido' }))).toBeNull();
+  });
+
   it('popover: Continuar alta o Ver ficha segun paso avanzado', () => {
     expect(component.menuPrimaryActionLabel(fila({ pasoAltaAvanzada: 2 }))).toBe('Continuar alta');
     expect(component.menuPrimaryActionLabel(fila({ estadoFicha: 'INCOMPLETO' }))).toBe('Ver ficha');
