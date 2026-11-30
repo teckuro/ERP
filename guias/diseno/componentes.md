@@ -74,7 +74,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - El menú de acciones de una fila abre con Enter o Espacio, se recorre con flechas, cierra con Escape y devuelve el foco al botón.
 - Una acción masiva informa con `[bulkActionResult]` cuántos se procesaron (I-13).
 - Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.
-- Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual-v2`.
+- Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual/generador`.
 - Acciones masivas: `bulkActions` confirma por defecto. `skipConfirm` solo si el container muestra su propia confirmación.
 
 ## `app-message-box`

@@ -6,7 +6,7 @@ Antes de diseñar una pantalla, identificar su tipo y **copiar la estructura de 
 |------|------|-----------|
 | [Listado](#listado) | Buscar y abrir registros | `features/empresas/containers/listado-empresas-container/` (el más simple), `features/nomina-mensual/containers/administrador-nominas-container/` (con KPI) |
 | [Ficha](#ficha) | Ver y editar una entidad | `features/empleados/containers/ficha-empleado-container/` |
-| [Proceso por pasos](#proceso-por-pasos) | Avanzar un flujo con cierre | `features/nomina-mensual-v2/containers/nomina-mensual-v2-container/` |
+| [Proceso por pasos](#proceso-por-pasos) | Avanzar un flujo con cierre | `features/nomina-mensual/generador/containers/nomina-mensual-v2-container/` |
 | [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-workspace-container/` |
 | [Exportación](#exportación) | Revisar y generar un archivo legal | `features/lre/containers/lre-export-container/`, `features/previred/containers/previred-export-container/` |
 | [Resumen](#resumen) | Ver el estado general y entrar al detalle | `features/resumen/containers/resumen-container/` |

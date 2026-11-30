@@ -28,7 +28,7 @@ import {
   buildBorradorPersistMetadataPayload,
   extractBorradorPersistContext,
 } from '../rules/proceso-mensual-borrador-snapshot.rules';
-import { esSnapshotParametrosBase } from '../../nomina-mensual-v2/mappers/nomina-parametros-base.mapper';
+import { esSnapshotParametrosBase } from '../generador/mappers/nomina-parametros-base.mapper';
 import type { NominaCalculoParametroSnapshot } from '../models/proceso-mensual.model';
 import {
   diffEntreVersionesConsecutivas,

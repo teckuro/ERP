@@ -56,7 +56,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `resumen` | `/` | (solo sesión) | Dashboard inicial |
 | `empleados` | `/empleados`, `/empleados/nuevo`, `/empleados/:id` | `empleados` (`nuevo` exige `editar`) | Listado, alta y ficha de trabajadores |
 | `nomina-mensual` | `/remuneraciones/nominas`, `/remuneraciones/novedades-mensuales` | `nominas`, `movimientos` | Administrador de nóminas (bandeja) y novedades del mes |
-| `nomina-mensual-v2` | `/remuneraciones/nominas/:nominaPeriodoId` | `nominas` | Generador de una nómina: pasos dotación → movimientos → parámetros → cálculo → cierre |
+| `nomina-mensual/generador` | `/remuneraciones/nominas/:nominaPeriodoId` | `nominas` | Generador de una nómina: pasos dotación → movimientos → parámetros → cálculo → cierre |
 | `haberes-descuentos` | `/remuneraciones/haberes-descuentos`, `/remuneraciones/conceptos` | `movimientos`, `conceptos` | Catálogo de conceptos y asignaciones |
 | `movimientos-variables` | (redirige a novedades-mensuales) | — | Diálogos de alta/anulación de movimientos usados por otros módulos |
 | `liquidaciones-oficiales` | `/remuneraciones/liquidaciones`, `/remuneraciones/liquidaciones/:id` | `liquidaciones` | Liquidaciones emitidas, historial y detalle |
@@ -73,8 +73,8 @@ Las rutas antiguas (`/liquidaciones`, `/proceso-remuneraciones`, `/movimientos-v
 
 ## Tamaño relativo (líneas sin specs)
 
-`nomina-mensual` (~34 k) y `empleados` (~20 k) concentran más de la mitad del código.
-Le siguen `nomina-mensual-v2` (~11,5 k) y `parametros-generales` (~8,5 k).
+`nomina-mensual` (~45,5 k, de ellas ~11,5 k en `generador/`) y `empleados` (~20 k) concentran más de la mitad del código.
+Le sigue `parametros-generales` (~8,5 k).
 
 ## Seguir leyendo
 

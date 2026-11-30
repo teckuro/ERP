@@ -2,7 +2,7 @@ import type { DiffCalculoVersionResultado } from '../../nomina-mensual/rules/nom
 import {
   presentarDiffRecalculo,
   type DiffRecalculoView,
-} from '../../nomina-mensual-v2/presenters/nomina-calculo-version-diff.presenter';
+} from '../../nomina-mensual/generador/presenters/nomina-calculo-version-diff.presenter';
 
 export function presentarDiffVersionLiquidacion(
   diff: DiffCalculoVersionResultado | null,

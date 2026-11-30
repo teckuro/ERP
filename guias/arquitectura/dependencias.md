@@ -9,7 +9,6 @@ Abreviaturas: `shared/ui` = `src/app/shared/components/ui`; `shared/documento-li
 ```mermaid
 flowchart LR
   NM[nomina-mensual]
-  NV2[nomina-mensual-v2]
   EMP[empleados]
   HD[haberes-descuentos]
   MV[movimientos-variables]
@@ -22,16 +21,11 @@ flowchart LR
   EMPR[empresas]
   RES[resumen]
 
-  NV2 -- 58 --> NM
-  NM -- 7 --> NV2
-  NM -- 20 --> HD
+  NM -- 24 --> HD
   NM --> EMP
   NM --> PG
   NM --> MV
-  NV2 --> PG
-  NV2 --> HD
-  LIQ -- 23 --> NM
-  LIQ --> NV2
+  LIQ -- 25 --> NM
   LIQ --> PRE
   PRE -- 10 --> NM
   PRE --> LIQ
@@ -55,9 +49,8 @@ flowchart LR
 
 | Área | Depende de |
 |------|-----------|
-| `features/nomina-mensual` | core (40), shared/ui (38), haberes-descuentos (20), empleados (9), parametros-generales (9), nomina-mensual-v2 (7), movimientos-variables (5), layout (3), lre (1), liquidaciones-oficiales (1) |
-| `features/nomina-mensual-v2` | nomina-mensual (58), shared/ui (29), core (23), parametros-generales (6), haberes-descuentos (4), documento-liquidacion-sheet (3), layout (3), liquidaciones-oficiales (2) |
-| `features/liquidaciones-oficiales` | nomina-mensual (23), shared/ui (12), core (9), documento-liquidacion-sheet (4), nomina-mensual-v2 (2), parametros-generales (2), empleados (2), previred (2), remuneraciones-salidas (1), layout (1) |
+| `features/nomina-mensual` | shared/ui (67), core (65), haberes-descuentos (24), parametros-generales (15), empleados (10), layout (6), movimientos-variables (5), documento-liquidacion-sheet (3), liquidaciones-oficiales (3), lre (1), empresas (1) |
+| `features/liquidaciones-oficiales` | nomina-mensual (25), shared/ui (12), core (9), documento-liquidacion-sheet (4), parametros-generales (2), empleados (2), previred (2), remuneraciones-salidas (1), layout (1) |
 | `features/previred` | nomina-mensual (10), shared/ui (8), core (8), liquidaciones-oficiales (5), remuneraciones-salidas (3), layout (1) |
 | `features/lre` | core (8), nomina-mensual (6), shared/ui (5), remuneraciones-salidas (3), liquidaciones-oficiales (2), layout (1) |
 | `features/remuneraciones-salidas` | nomina-mensual (5), shared/ui (2), liquidaciones-oficiales (1), core (1) |
@@ -85,7 +78,7 @@ flowchart LR
 
 | # | Observación | Impacto |
 |---|------------|---------|
-| D-1 | Ciclo `nomina-mensual` ⇄ `nomina-mensual-v2` (58 imports en un sentido, 7 en el otro). | Ninguno de los dos se puede leer o mover de forma aislada. |
+| D-1 | Dentro de `nomina-mensual`, `generador/` importa 58 veces del resto del módulo y el resto 7 veces de `generador/`. Hasta noviembre de 2026 eran dos features (`nomina-mensual` y `nomina-mensual-v2`) con un ciclo entre sí. | Las 7 de vuelta son los tipos, repositorios y servicios comunes: conviene bajarlos a `models/` para que `generador/` dependa en un solo sentido. |
 | D-2 | Ciclos `previred` ⇄ `liquidaciones-oficiales` y `nomina-mensual` ⇄ `parametros-generales` / `lre` / `liquidaciones-oficiales` (1-2 imports en el sentido inverso). | Acoplamientos puntuales; candidatos a mover a un área común. |
 | D-3 | `shared/documento-liquidacion-sheet` importa de 5 features. | No es un componente "shared" puro: depende del dominio. |
 | D-4 | `app.config.ts` importa íconos de `features/nomina-mensual` (`ADMIN_NOMINAS_LUCIDE_ICONS`). | El registro global de íconos depende de un feature. |

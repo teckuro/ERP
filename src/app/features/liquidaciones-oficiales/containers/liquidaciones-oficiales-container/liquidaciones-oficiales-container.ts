@@ -121,7 +121,7 @@ import { estadoNominaToBadge } from '../../../nomina-mensual/containers/administ
 
 import { LiquidacionDetallePanelComponent } from '../../components/liquidacion-detalle-panel/liquidacion-detalle-panel';
 
-import { LiquidacionPreviewModalComponent } from '../../../nomina-mensual-v2/components/liquidacion-preview-modal/liquidacion-preview-modal.component';
+import { LiquidacionPreviewModalComponent } from '../../../nomina-mensual/generador/components/liquidacion-preview-modal/liquidacion-preview-modal.component';
 
 import type { LiquidacionCalculada } from '../../../nomina-mensual/models/proceso-mensual.model';
 
