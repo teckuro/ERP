@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
@@ -10,10 +10,19 @@ import {
   DataGridBulkActionResult,
 } from '../../../../shared/components/ui/data-grid';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import {
+  bloqueosDesactivacion,
+  detalleBloqueo,
+  mensajeBloqueoDesactivacion,
+  mensajeBloqueoMasivo,
+  type BloqueoDesactivacion,
+} from '../../rules/empleado-desactivacion.rules';
 
 @Component({
   selector: 'app-listado-empleados',
-  imports: [CommonModule, TablaEmpleadosComponent],
+  imports: [CommonModule, TablaEmpleadosComponent, MessageBoxComponent],
   templateUrl: './listado-empleados-container.html',
   styleUrl: './listado-empleados-container.css',
 })
@@ -21,6 +30,9 @@ export class ListadoEmpleadosContainer implements OnInit {
   private readonly empleadosService = inject(EmpleadosService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+
+  readonly puedeEditarEmpleados = computed(() => this.permisos.permisosModulos().empleados.editar);
 
   readonly empleados = signal<EmpleadoListado[]>([]);
   readonly cargando = signal(true);
@@ -29,6 +41,18 @@ export class ListadoEmpleadosContainer implements OnInit {
   readonly resultadoAccionMasiva = signal<DataGridBulkActionResult<EmpleadoListado> | null>(null);
   readonly navegandoCreacion = signal(false);
   readonly filtroSituacionFicha = signal<'incompletas' | 'aptas' | null>(null);
+  /** Empleado que espera confirmación para desactivarse desde el menú de su fila. */
+  readonly empleadoPorDesactivar = signal<EmpleadoListado | null>(null);
+  /** Motivo por el que no se puede desactivar (nóminas no cerradas o error al revisarlas). */
+  readonly motivoBloqueoDesactivar = signal<string | null>(null);
+  /** Seleccionados que la acción masiva no desactivó, con los períodos que lo impiden. */
+  readonly bloqueosDesactivar = signal<BloqueoDesactivacion[]>([]);
+  readonly mensajeBloqueosDesactivar = computed(() => mensajeBloqueoMasivo(this.bloqueosDesactivar().length));
+  readonly seccionesBloqueosDesactivar = computed(() => [
+    { title: 'Nóminas sin cerrar', items: this.bloqueosDesactivar().map(detalleBloqueo) },
+  ]);
+  /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
+  readonly revisandoDesactivar = signal(false);
 
   async ngOnInit(): Promise<void> {
     this.filtroSituacionFicha.set(this.leerFiltroSituacion());
@@ -42,9 +66,7 @@ export class ListadoEmpleadosContainer implements OnInit {
     try {
       this.empleados.set(await this.empleadosService.listar());
     } catch (err) {
-      this.mensajeError.set(
-        mensajeErrorSupabaseParaUsuario(err, 'cargar el listado de empleados'),
-      );
+      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'cargar el listado de empleados'));
     } finally {
       this.cargando.set(false);
     }
@@ -67,12 +89,21 @@ export class ListadoEmpleadosContainer implements OnInit {
     const estadoSiguiente = this.normalizarEstadoMasivo(event.value);
     this.cargandoAccionMasiva.set(true);
     this.resultadoAccionMasiva.set(null);
+    this.bloqueosDesactivar.set([]);
 
     try {
-      const idsActualizados = await this.empleadosService.actualizarEstadoPersonas(
-        event.rows.map((empleado) => empleado.id),
-        estadoSiguiente,
-      );
+      const bloqueos =
+        estadoSiguiente === 'inactivo' ? await this.revisarBloqueos(event.rows) : [];
+      const idsBloqueados = new Set(bloqueos.map((bloqueo) => bloqueo.id));
+      const idsPermitidos = event.rows
+        .map((empleado) => empleado.id)
+        .filter((id) => !idsBloqueados.has(id));
+      this.bloqueosDesactivar.set(bloqueos);
+
+      const idsActualizados =
+        idsPermitidos.length > 0
+          ? await this.empleadosService.actualizarEstadoPersonas(idsPermitidos, estadoSiguiente)
+          : [];
       const idsActualizadosSet = new Set(idsActualizados);
       const procesados = idsActualizados.length;
 
@@ -91,7 +122,12 @@ export class ListadoEmpleadosContainer implements OnInit {
       this.resultadoAccionMasiva.set({
         action: event.action,
         rows: event.rows,
-        status: procesados === event.rows.length ? 'success' : 'partial',
+        status:
+          procesados === event.rows.length
+            ? 'success'
+            : idsPermitidos.length === 0
+              ? 'error'
+              : 'partial',
         processed: procesados,
         total: event.rows.length,
         message: this.mensajeResultadoAccionMasiva(
@@ -100,18 +136,67 @@ export class ListadoEmpleadosContainer implements OnInit {
           event.rows.length,
         ),
       });
-    } catch {
+    } catch (err) {
       this.resultadoAccionMasiva.set({
         action: event.action,
         rows: event.rows,
         status: 'error',
         processed: 0,
         total: event.rows.length,
-        message: 'No fue posible actualizar el estado en la base de datos.',
+        message: mensajeErrorSupabaseParaUsuario(err, 'actualizar el estado de los empleados'),
       });
     } finally {
       this.cargandoAccionMasiva.set(false);
     }
+  }
+
+  /** Antes de confirmar, revisa que la persona no esté en una nómina no cerrada (REQ-021). */
+  async solicitarDesactivar(empleado: EmpleadoListado): Promise<void> {
+    if (this.revisandoDesactivar()) {
+      return;
+    }
+    this.revisandoDesactivar.set(true);
+
+    try {
+      const [bloqueo] = await this.revisarBloqueos([empleado]);
+      if (bloqueo) {
+        this.motivoBloqueoDesactivar.set(
+          mensajeBloqueoDesactivacion(bloqueo.nombre, bloqueo.periodos),
+        );
+        return;
+      }
+      this.empleadoPorDesactivar.set(empleado);
+    } catch (err) {
+      this.motivoBloqueoDesactivar.set(
+        mensajeErrorSupabaseParaUsuario(err, 'revisar las nóminas del empleado'),
+      );
+    } finally {
+      this.revisandoDesactivar.set(false);
+    }
+  }
+
+  async confirmarDesactivar(): Promise<void> {
+    const empleado = this.empleadoPorDesactivar();
+    this.empleadoPorDesactivar.set(null);
+    if (!empleado) {
+      return;
+    }
+    // Reutiliza el mismo camino que la acción masiva «Inactivo» (repositorio + resultado en la grilla).
+    await this.manejarAccionMasiva({
+      action: 'deactivate',
+      value: 'inactivo',
+      label: 'Inactivo',
+      rows: [empleado],
+    });
+  }
+
+  private async revisarBloqueos(
+    empleados: readonly EmpleadoListado[],
+  ): Promise<BloqueoDesactivacion[]> {
+    const nominas = await this.empleadosService.listarNominasDePersonas(
+      empleados.map((empleado) => empleado.id),
+    );
+    return bloqueosDesactivacion(empleados, nominas);
   }
 
   private leerFiltroSituacion(): 'incompletas' | 'aptas' | null {

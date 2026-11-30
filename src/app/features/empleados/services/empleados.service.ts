@@ -10,6 +10,7 @@ import {
   EmpleadoEstado,
   EmpleadoFichaDetalle,
   EmpleadoListado,
+  NominaDePersona,
 } from '../models/empleado-listado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
@@ -38,6 +39,11 @@ export class EmpleadosService {
     return this.empleadosRepository.obtenerPorId(id);
   }
 
+  /** Congela los insumos de ficha de la dotación de la nómina y devuelve las fichas. */
+  congelarFichasNomina(nominaPeriodoId: string): Promise<EmpleadoFichaDetalle[]> {
+    return this.empleadosRepository.congelarFichasNomina(nominaPeriodoId);
+  }
+
   obtenerPerfilLaboralPersona(
     idPersona: number,
     periodoYm: string,
@@ -62,6 +68,10 @@ export class EmpleadosService {
 
   actualizarEstadoPersonas(ids: number[], estado: EmpleadoEstado): Promise<number[]> {
     return this.empleadosRepository.actualizarEstadoPersonas(ids, estado);
+  }
+
+  listarNominasDePersonas(ids: readonly number[]): Promise<Map<number, NominaDePersona[]>> {
+    return this.empleadosRepository.listarNominasDePersonas(ids);
   }
 
   crear(payload: CrearEmpleadoPayload): Promise<EmpleadoListado> {

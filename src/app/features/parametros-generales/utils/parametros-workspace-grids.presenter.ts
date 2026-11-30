@@ -1,4 +1,6 @@
 import type { DataGridColumn } from '../../../shared/components/ui/data-grid';
+import { formatearClp, formatearClpDecimal } from '../../../shared/dominio/moneda';
+import { formatoPeriodoGridParametros } from './parametros-formato';
 import type {
   AfpParametro,
   ApvApvcFormaPago,
@@ -31,27 +33,27 @@ export const PARAMETROS_GRID_EMPTY = {
   afp: {
     title: 'Administradoras de fondos de pensiones',
     emptyTitle: 'Sin registros de AFP para el período',
-    emptyDescription: 'Seleccione otro período o sincronice la carga normativa del mes.',
+    emptyDescription: 'Elige otro período o sincroniza la carga normativa del mes.',
   },
   isapre: {
     title: 'Instituciones ISAPRE',
     emptyTitle: 'Sin registros de ISAPRE para el período',
-    emptyDescription: 'Seleccione otro período o sincronice la carga normativa del mes.',
+    emptyDescription: 'Elige otro período o sincroniza la carga normativa del mes.',
   },
   saludInstituciones: {
     title: 'Instituciones de salud',
     emptyTitle: 'Sin instituciones de salud para el período',
-    emptyDescription: 'Seleccione otro período o sincronice la carga normativa del mes.',
+    emptyDescription: 'Elige otro período o sincroniza la carga normativa del mes.',
   },
   ccaf: {
     title: 'Cajas de compensación',
     emptyTitle: 'Sin cajas de compensación en catálogo',
-    emptyDescription: 'Revise la carga de maestros o la normativa base del período.',
+    emptyDescription: 'Revisa la carga de maestros o la normativa base del período.',
   },
   mutuales: {
     title: 'Organismos mutual',
     emptyTitle: 'Sin organismos mutual en catálogo',
-    emptyDescription: 'Revise la carga de maestros o la normativa Ley 16.744 del período.',
+    emptyDescription: 'Revisa la carga de maestros o la normativa Ley 16.744 del período.',
   },
   tramosCarga: {
     title: 'Tramos de asignación familiar',
@@ -61,12 +63,12 @@ export const PARAMETROS_GRID_EMPTY = {
   tablaImpuesto: {
     title: 'Tabla impuesto único (SII)',
     emptyTitle: 'Sin tabla de impuesto único',
-    emptyDescription: 'Ejecute la sincronización mensual con fuente SII para el período.',
+    emptyDescription: 'Ejecuta la sincronización mensual con fuente SII para el período.',
   },
   reforma: {
     title: 'Gradualidad previsional',
     emptyTitle: 'Sin gradualidad vigente al período',
-    emptyDescription: 'Revise las fechas de vigencia de la reforma previsional.',
+    emptyDescription: 'Revisa las fechas de vigencia de la reforma previsional.',
   },
   listado: {
     title: 'Parámetros por período',
@@ -100,19 +102,12 @@ function numeroDesdeDesconocido(value: unknown): number | null {
 
 export function formatoMontoGridParametros(value: unknown): string {
   const numberValue = numeroDesdeDesconocido(value);
-  return numberValue === null
-    ? '—'
-    : `$ ${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(numberValue)}`;
+  return numberValue === null ? '—' : formatearClp(numberValue);
 }
 
 export function formatoMontoDecimalGridParametros(value: unknown, digits = 2): string {
   const numberValue = numeroDesdeDesconocido(value);
-  return numberValue === null
-    ? '—'
-    : `$ ${new Intl.NumberFormat('es-CL', {
-        minimumFractionDigits: digits,
-        maximumFractionDigits: digits,
-      }).format(numberValue)}`;
+  return numberValue === null ? '—' : formatearClpDecimal(numberValue, digits);
 }
 
 export function formatoDecimalGridParametros(value: unknown, digits = 2): string {
@@ -203,7 +198,7 @@ export function crearGridsParametrosWorkspace(periodoYm: () => string): GridsPar
 
   return {
     tramosCargaColumns: [
-      { id: 'periodo', header: 'Período', field: 'periodo', sortable: true },
+      { id: 'periodo', header: 'Período', field: 'periodo', sortable: true, format: formatoPeriodoGridParametros },
       { id: 'tramo', header: 'Tramo', field: 'tramo', sortable: true },
       {
         id: 'desde',
@@ -281,7 +276,7 @@ export function crearGridsParametrosWorkspace(periodoYm: () => string): GridsPar
       },
     ],
     tramosImpuestoColumns: [
-      { id: 'periodo', header: 'Período', field: 'periodo', sortable: true },
+      { id: 'periodo', header: 'Período', field: 'periodo', sortable: true, format: formatoPeriodoGridParametros },
       {
         id: 'desde',
         header: 'Renta desde',
@@ -325,7 +320,7 @@ export function crearGridsParametrosWorkspace(periodoYm: () => string): GridsPar
       { id: 'tipo', header: 'Tipo', field: 'tipo', sortable: true },
       {
         id: 'porcentajeCotizacion',
-        header: 'Cotización (%)',
+        header: 'Cotización',
         field: 'porcentajeCotizacion',
         type: 'number',
         sortable: true,

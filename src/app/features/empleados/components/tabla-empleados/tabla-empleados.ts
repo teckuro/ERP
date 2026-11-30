@@ -63,9 +63,13 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   @Input() navegandoCreacion = false;
   /** Precarga filtro de situación (puente Resumen `?filtro=`). */
   @Input() filtroSituacionFicha: 'incompletas' | 'aptas' | null = null;
+  /** false = perfil de solo consulta: oculta crear, acciones masivas y desactivar. */
+  @Input() puedeEditar = true;
   @Output() readonly refresh = new EventEmitter<void>();
   @Output() readonly bulkAction = new EventEmitter<DataGridBulkActionEvent<EmpleadoListado>>();
   @Output() readonly createEmpleado = new EventEmitter<void>();
+  /** Pide desactivar un empleado desde el menú de su fila (el contenedor confirma y guarda). */
+  @Output() readonly desactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
   readonly eyeIcon = Eye;
   readonly loaderIcon = LoaderCircle;
@@ -213,6 +217,11 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     };
     this.openActionMenuId = empleadoId;
     this.bindGridScrollCloseListener();
+  }
+
+  solicitarDesactivar(empleado: EmpleadoListado): void {
+    this.closeActionMenu();
+    this.desactivarEmpleado.emit(empleado);
   }
 
   closeActionMenu(): void {

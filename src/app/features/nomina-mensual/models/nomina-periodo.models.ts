@@ -11,10 +11,10 @@
  * - La grilla de Dotación consume `FilaTrabajadorNominaResumen[]` (sin detalle).
  * - El detalle completo se carga bajo demanda como `DetalleTrabajadorNomina`.
  *
- * Compartido entre `nomina-mensual/` (Admin) y `nomina-mensual-v2/` (Generador).
+ * Compartido entre el Administrador y el Generador (`generador/`).
  */
 
-import type { PayrollStepId } from '../../nomina-mensual-v2/models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../generador/models/nomina-mensual-v2.models';
 import type { MovimientoNomina } from './movimiento-nomina.models';
 
 /**

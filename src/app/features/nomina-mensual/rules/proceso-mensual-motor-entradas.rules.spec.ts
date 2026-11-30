@@ -2,6 +2,7 @@ import type { EntradaMensualPeriodo } from '../entradas/models/entrada-mensual-p
 import type { EntradaMensualMotor } from '../models/proceso-mensual.model';
 import {
   DIAS_BASE_MES,
+  aplicarClasificacionConceptos,
   calcularDiasAusenciaEntradas,
   calcularDiasCalendarioTrabajados,
   calcularDiasLicenciaMedicaEntradas,
@@ -326,5 +327,116 @@ describe('DIAS-TS paridad con fn_calcular_dias_trabajados', () => {
       entradaMotor({ categoria: 'haber_variable', monto: 1000 }),
     ]);
     expect(dias).toBe(5);
+  });
+});
+
+describe('aplicarClasificacionConceptos (imponible/tributable desde el catálogo)', () => {
+  function entradaHaber(extra: Partial<EntradaMensualPeriodo> = {}): EntradaMensualPeriodo {
+    return {
+      idEntrada: 'movimiento_nomina:1',
+      origen: 'movimiento_nomina',
+      origenId: 1,
+      periodo: '2026-05',
+      idPersona: 1,
+      idContrato: 10,
+      idConcepto: 5,
+      tipoEntrada: 'haber',
+      categoria: 'HABER',
+      tipoMovimiento: 'HABER',
+      cantidad: null,
+      unidad: null,
+      monto: 20000,
+      moneda: 'CLP',
+      estado: 'aprobada',
+      fechaEvento: null,
+      observacion: null,
+      referenciaExterna: null,
+      requiereRevision: false,
+      bloqueaProceso: false,
+      warnings: [],
+      metadata: {},
+      ...extra,
+    } as EntradaMensualPeriodo;
+  }
+
+  const MOVILIZACION = { idConcepto: 5, naturaleza: 'NO_IMPONIBLE', imponible: false, tributable: false };
+  const BONO = { idConcepto: 7, naturaleza: 'IMPONIBLE', imponible: true, tributable: true };
+
+  it('un haber de concepto no imponible queda como HABER_NO_IMPONIBLE (antes caía en imponible)', () => {
+    const [entrada] = aplicarClasificacionConceptos([entradaHaber()], [MOVILIZACION]);
+    const clasificada = clasificarEntradaMensualMotor(mapEntradaMensualMotor(entrada));
+
+    expect(clasificada.clase).toBe('HABER_NO_IMPONIBLE');
+    expect(clasificada.tributable).toBe(false);
+  });
+
+  it('un haber de concepto imponible sigue siendo imponible y tributable', () => {
+    const [entrada] = aplicarClasificacionConceptos([entradaHaber({ idConcepto: 7 })], [BONO]);
+    const clasificada = clasificarEntradaMensualMotor(mapEntradaMensualMotor(entrada));
+
+    expect(clasificada.clase).toBe('HABER_IMPONIBLE');
+    expect(clasificada.tributable).toBe(true);
+  });
+
+  it('respeta las banderas que la entrada ya trae', () => {
+    const [entrada] = aplicarClasificacionConceptos(
+      [entradaHaber({ metadata: { imponible: true, tributable: true } })],
+      [MOVILIZACION],
+    );
+
+    expect(entrada.metadata).toMatchObject({ imponible: true, tributable: true });
+  });
+
+  it('deja igual una entrada cuyo concepto no está en el catálogo', () => {
+    const original = entradaHaber({ idConcepto: 999 });
+    const [entrada] = aplicarClasificacionConceptos([original], [MOVILIZACION]);
+
+    expect(entrada).toEqual(original);
+  });
+});
+
+describe('entradaMensualAptaParaMotor: recurrentes', () => {
+  it('excluye las asignaciones recurrentes (el motor las recibe por input.recurrentes)', () => {
+    const base = { estado: 'aprobada', bloqueaProceso: false } as EntradaMensualPeriodo;
+
+    expect(entradaMensualAptaParaMotor({ ...base, origen: 'recurrente' } as EntradaMensualPeriodo)).toBe(false);
+    expect(entradaMensualAptaParaMotor({ ...base, origen: 'novedad_mensual' } as EntradaMensualPeriodo)).toBe(true);
+    expect(entradaMensualAptaParaMotor({ ...base, origen: 'movimiento_nomina' } as EntradaMensualPeriodo)).toBe(true);
+  });
+});
+
+describe('identidad del concepto en la línea (nombre, código y código LRE)', () => {
+  const COLACION = {
+    idConcepto: 4, codigo: 'COLACION', nombre: 'Colación', codigoLre: '2302',
+    naturaleza: 'NO_IMPONIBLE', imponible: false, tributable: false,
+  };
+  function entrada(extra: Partial<EntradaMensualPeriodo> = {}): EntradaMensualPeriodo {
+    return {
+      idEntrada: 'movimiento_nomina:9', origen: 'movimiento_nomina', origenId: 9, periodo: '2026-06',
+      idPersona: 2, idContrato: 2, idConcepto: 4, tipoEntrada: 'haber', categoria: 'HABER',
+      tipoMovimiento: 'HABER', cantidad: null, unidad: null, monto: 20000, moneda: 'CLP',
+      estado: 'aprobada', fechaEvento: null, observacion: null, referenciaExterna: null,
+      requiereRevision: false, bloqueaProceso: false, warnings: [], metadata: {}, ...extra,
+    } as EntradaMensualPeriodo;
+  }
+
+  it('usa el código, nombre y código LRE del catálogo', () => {
+    const [conCatalogo] = aplicarClasificacionConceptos([entrada()], [COLACION]);
+    const c = clasificarEntradaMensualMotor(mapEntradaMensualMotor(conCatalogo));
+
+    expect(c).toMatchObject({ codigo: 'COLACION', descripcion: 'Colación', codigoLre: '2302' });
+  });
+
+  it('sin concepto en el catálogo conserva la etiqueta por categoría', () => {
+    const c = clasificarEntradaMensualMotor(mapEntradaMensualMotor(entrada()));
+
+    expect(c).toMatchObject({ codigo: 'BONO', descripcion: 'Bono o haber variable', codigoLre: null });
+  });
+
+  it('un anticipo mantiene su etiqueta aunque su concepto esté en el catálogo', () => {
+    const [anticipo] = aplicarClasificacionConceptos([entrada({ tipoEntrada: 'anticipo', categoria: 'ANTICIPO' })], [COLACION]);
+    const c = clasificarEntradaMensualMotor(mapEntradaMensualMotor(anticipo));
+
+    expect(c).toMatchObject({ clase: 'ANTICIPO', codigo: 'ANTICIPO' });
   });
 });

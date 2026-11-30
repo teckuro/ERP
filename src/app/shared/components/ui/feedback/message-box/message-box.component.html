@@ -6,6 +6,7 @@
   [ngClass]="panelClasses()"
   [attr.role]="mode === 'modal' ? 'dialog' : liveRole()"
   [attr.aria-modal]="mode === 'modal' ? true : null"
+  [attr.tabindex]="mode === 'modal' ? -1 : null"
   [attr.aria-labelledby]="title ? titleId : null"
   [attr.aria-describedby]="describedByIds()"
   [attr.aria-live]="mode === 'inline' ? liveRegion() : null"

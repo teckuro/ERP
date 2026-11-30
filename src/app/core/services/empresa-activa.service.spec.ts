@@ -70,12 +70,20 @@ describe('EmpresaActivaService', () => {
     expect(service.resolverIdEmpresaDesdeJwt()).toBe(42);
   });
 
-  it('resuelve id_empresa desde user_metadata cuando no hay app_metadata', () => {
+  it('ignora user_metadata.id_empresa (SEC-07: lo edita el propio usuario)', () => {
     const service = crear({
       app_metadata: {},
+      user_metadata: { id_empresa: 99, idEmpresa: 99 },
+    } as Partial<User>);
+    expect(service.resolverIdEmpresaDesdeJwt()).toBeNull();
+  });
+
+  it('app_metadata manda aunque user_metadata traiga otra empresa', () => {
+    const service = crear({
+      app_metadata: { id_empresa: 7 },
       user_metadata: { id_empresa: 99 },
     } as Partial<User>);
-    expect(service.resolverIdEmpresaDesdeJwt()).toBe(99);
+    expect(service.resolverIdEmpresaDesdeJwt()).toBe(7);
   });
 
   it('retorna null cuando el usuario no está logueado', () => {
@@ -143,5 +151,29 @@ describe('EmpresaActivaService', () => {
     expect(service.empresaActivaId()).toBe(7);
     service.limpiar();
     expect(service.empresaActivaId()).toBeNull();
+  });
+
+  it('descarta la carga de la sesión anterior si el usuario cambió mientras cargaba', async () => {
+    let responder!: (valor: { data: unknown; error: unknown }) => void;
+    builder.maybeSingle.mockReturnValue(new Promise((resolve) => (responder = resolve)));
+    const usuario: WritableSignal<User | null> = signal({ id: 'u-a', app_metadata: { id_empresa: 7 } } as unknown as User);
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        EmpresaActivaService,
+        { provide: SUPABASE_CLIENT, useValue: supabase },
+        { provide: AuthService, useValue: { currentUser: usuario } },
+      ],
+    });
+    const service = TestBed.inject(EmpresaActivaService);
+    TestBed.tick();
+
+    const carga = service.asegurarCargada();
+    usuario.set(null); // cierre de sesión con la consulta de A todavía en curso
+    TestBed.tick();
+    responder({ data: EMPRESA_DEMO, error: null });
+
+    await expect(carga).resolves.toBeNull();
+    expect(service.empresa()).toBeNull();
   });
 });

@@ -28,6 +28,12 @@ export interface EmpleadoListado {
   pasoAltaAvanzada: number | null;
 }
 
+/** Una nómina cuya dotación incluye a la persona (período `aaaa-mm` y estado de `nomina_periodo`). */
+export interface NominaDePersona {
+  periodo: string;
+  estado: string;
+}
+
 export interface EmpleadoFichaDetalle extends EmpleadoListado {
   historial: EmpleadoHistorialCambio[];
   formValue: {

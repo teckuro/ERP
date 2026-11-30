@@ -15,9 +15,50 @@
       [bulkActionResult]="resultadoAccionMasiva()"
       [navegandoCreacion]="navegandoCreacion()"
       [filtroSituacionFicha]="filtroSituacionFicha()"
+      [puedeEditar]="puedeEditarEmpleados()"
       (createEmpleado)="crearEmpleado()"
+      (desactivarEmpleado)="solicitarDesactivar($event)"
       (bulkAction)="manejarAccionMasiva($event)"
       (refresh)="cargarEmpleados()"
     ></app-tabla-empleados>
   </div>
+
+  @if (empleadoPorDesactivar(); as empleado) {
+    <app-message-box
+      variant="warning"
+      mode="modal"
+      title="Desactivar empleado"
+      [message]="'¿Desea desactivar a ' + empleado.nombre + '? Quedará como Inactivo y fuera de la nómina hasta que se reactive.'"
+      primaryLabel="Desactivar"
+      secondaryLabel="Cancelar"
+      (action)="confirmarDesactivar()"
+      (secondary)="empleadoPorDesactivar.set(null)"
+      (dismiss)="empleadoPorDesactivar.set(null)"
+    />
+  }
+
+  @if (motivoBloqueoDesactivar(); as motivo) {
+    <app-message-box
+      variant="blocked"
+      mode="modal"
+      title="No se puede desactivar"
+      [message]="motivo"
+      primaryLabel="Entendido"
+      (action)="motivoBloqueoDesactivar.set(null)"
+      (dismiss)="motivoBloqueoDesactivar.set(null)"
+    />
+  }
+
+  @if (bloqueosDesactivar().length > 0) {
+    <app-message-box
+      variant="blocked"
+      mode="modal"
+      title="No se pudo desactivar a todos"
+      [message]="mensajeBloqueosDesactivar()"
+      [sections]="seccionesBloqueosDesactivar()"
+      primaryLabel="Entendido"
+      (action)="bloqueosDesactivar.set([])"
+      (dismiss)="bloqueosDesactivar.set([])"
+    />
+  }
 </section>

@@ -1,11 +1,42 @@
-import { writeFileSync } from 'node:fs';
+import { existsSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { config as loadEnv } from 'dotenv';
 
-loadEnv({ path: resolve('.env'), quiet: true });
+// --env=<archivo> elige el ambiente: .env (producción, por defecto) o .env.staging (pruebas).
+const envArg = process.argv.find((a) => a.startsWith('--env='));
+const envFile = envArg ? envArg.slice('--env='.length) : '.env';
+// Recién clonado no hay archivo de ambiente: decir cuál falta y cómo crearlo (Vercel no pasa --env).
+if (envArg && !existsSync(resolve(envFile))) {
+  console.error(`No existe ${envFile}.`);
+  if (envFile.includes('staging')) {
+    console.error('Cópielo desde .env.staging.example y complete los valores del proyecto de PRUEBAS (ver README).');
+  } else {
+    console.error('Tiene credenciales de producción y solo lo tiene el dueño. Para trabajar use: npm run start');
+  }
+  process.exit(1);
+}
+loadEnv({ path: resolve(envFile), quiet: true });
+// ERP_AMBIENTE=dev marca como DEV un despliegue de Vercel (previews y rama develop) que usa la base de pruebas.
+const esDev = envFile.includes('staging') || process.env.ERP_AMBIENTE?.trim().toLowerCase() === 'dev';
 
-const url = (process.env.SUPABASE_URL ?? process.env.E2E_SUPABASE_URL)?.trim().replace(/\/$/, '');
-const key = (process.env.SUPABASE_ANON_KEY ?? process.env.E2E_SUPABASE_ANON_KEY)?.trim();
+// Usar PRODUCCIÓN desde un equipo local exige confirmarlo. El build de Vercel no pasa --env,
+// así que no se ve afectado.
+if (envArg && !esDev && process.env.ERP_CONFIRMO_PROD !== 'si') {
+  console.error('Va a usar la base de PRODUCCIÓN desde este equipo. Para confirmarlo:');
+  console.error("  PowerShell:  $env:ERP_CONFIRMO_PROD='si'; npm run start:prod");
+  console.error('  Bash:        ERP_CONFIRMO_PROD=si npm run start:prod');
+  console.error('Para trabajar en la base de pruebas use: npm run start');
+  process.exit(1);
+}
+
+const url = (process.env.SUPABASE_URL ?? process.env.STAGING_SUPABASE_URL ?? process.env.E2E_SUPABASE_URL)
+  ?.trim()
+  .replace(/\/$/, '');
+const key = (
+  process.env.SUPABASE_ANON_KEY ??
+  process.env.STAGING_SUPABASE_ANON_KEY ??
+  process.env.E2E_SUPABASE_ANON_KEY
+)?.trim();
 const supportEmail = (process.env.SUPPORT_EMAIL ?? 'admin@erp.cl').trim().toLowerCase();
 
 const PLACEHOLDER_KEY = /YOUR_|REPLACE_ME|CHANGEME/i;
@@ -51,10 +82,12 @@ writeFileSync(
       supabaseAnonKey: key,
       asistentePreguntorFunction: 'super-service',
       supportEmail,
+      ambiente: esDev ? 'dev' : 'prod',
     },
     null,
     2,
   ),
 );
 
-console.log('public/app-config.json generado para el build.');
+const ambiente = esDev ? 'DEV (erp-staging)' : 'PRODUCCIÓN';
+console.log(`public/app-config.json generado · ambiente: ${ambiente} (${envFile}).`);
