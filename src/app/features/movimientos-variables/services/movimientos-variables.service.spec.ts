@@ -51,6 +51,7 @@ function empleadoFichaDetalleBase(over: Partial<EmpleadoFichaDetalle> = {}): Emp
     pasoAltaAvanzada: null,
     historial: [],
     formValue,
+    valoresGuardados: formValue,
     ...restOver,
   };
 }

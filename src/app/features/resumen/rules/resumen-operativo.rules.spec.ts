@@ -44,6 +44,45 @@ describe('resumen-operativo.rules', () => {
     ]);
   });
 
+  it('los aptos y la bandeja salen de la misma regla y dicen su universo', () => {
+    const completitud = {
+      porcentaje: 100,
+      bloquesCompletos: 5,
+      totalBloques: 5,
+      completa: true,
+      bloquesPendientes: [],
+      participaEnNomina: true,
+    };
+    const apto = {
+      estado: 'activo',
+      estadoFicha: 'VALIDO',
+      aptoParaRemuneraciones: true,
+      pasoAltaAvanzada: null,
+      completitud,
+    };
+    const snapshot = construirResumenOperativo({
+      periodoYm: '2026-11',
+      nominas: [],
+      empleados: [
+        apto,
+        // Registrado como apto, pero perdió un dato obligatorio.
+        { ...apto, completitud: { ...completitud, porcentaje: 80, completa: false } },
+        { ...apto, estado: 'en_proceso', estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false },
+        // Fuera del universo: no está en gestión.
+        { ...apto, estado: 'inactivo', aptoParaRemuneraciones: false },
+      ] as never,
+      licenciasPendientes: [],
+      novedades: [],
+    });
+
+    const kpi = snapshot.kpis.find((k) => k.id === 'aptos-nomina');
+    expect(kpi?.value).toBe(1);
+    expect(kpi?.hint).toBe('1 de 2 activos');
+    expect(snapshot.atencion.find((item) => item.id === 'fichas')?.detalle).toBe(
+      '1 activo y 1 en alta con la ficha pendiente para remuneraciones.',
+    );
+  });
+
   it('cuenta movimientos en pendiente_revision', () => {
     expect(
       contarMovimientosRevision([

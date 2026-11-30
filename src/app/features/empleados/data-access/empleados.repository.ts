@@ -47,6 +47,7 @@ import {
   mapPersonaEstadoToEmpleadoEstado,
   mapPersonaFactorToEmpleado,
 } from '../mappers/empleado-listado.mapper';
+import type { CatalogosFichaPayload } from '../mappers/empleado-ficha-payload.mapper';
 import {
   buildApvInsert,
   buildContratoCentroCostoInsert,
@@ -117,6 +118,33 @@ interface CondicionTrabajadorRow {
 }
 
 /** Filas con que se arma una ficha (último registro de cada bloque del contrato). */
+type TablaPorPersona = 'persona' | 'contrato' | 'cuenta_bancaria';
+type TablaPorContrato =
+  | 'remuneracion'
+  | 'prevision'
+  | 'salud_trabajador'
+  | 'contrato_centro_costo'
+  | 'semana_corrida'
+  | 'zona_extrema'
+  | 'apv'
+  | 'cuenta2_afp';
+
+const TAMANO_BLOQUE_IDS = 150;
+
+function enBloques<T>(valores: readonly T[], tamano: number): T[][] {
+  const bloques: T[][] = [];
+  for (let i = 0; i < valores.length; i += tamano) {
+    bloques.push(valores.slice(i, i + tamano));
+  }
+  return bloques;
+}
+
+interface OpcionesLecturaFicha {
+  sinDefaultsLecturaBorrador?: boolean;
+  /** Tampoco copia la fecha de ingreso como fecha de contrato. */
+  soloGuardado?: boolean;
+}
+
 interface FilasFichaEmpleado {
   persona: PersonaRow;
   contrato: ContratoRow | null;
@@ -1444,6 +1472,178 @@ export class EmpleadosRepository {
     );
   }
 
+  /**
+   * Fichas de varias personas con una consulta por tabla, no por persona (REQ-020).
+   * `historial` queda vacío: no forma parte de los datos de la ficha.
+   */
+  async obtenerFichasDetalle(resumenes: readonly EmpleadoListado[]): Promise<EmpleadoFichaDetalle[]> {
+    const idsPersona = resumenes.map((resumen) => resumen.id);
+    const [personas, contratos, cuentas] = await Promise.all([
+      this.fetchUltimaPorId<PersonaRow>('persona', 'id_persona', idsPersona, 'id_persona'),
+      this.fetchUltimaPorId<ContratoRow>('contrato', 'id_persona', idsPersona, 'id_contrato'),
+      this.fetchUltimaPorId<CuentaBancariaRow>('cuenta_bancaria', 'id_persona', idsPersona, 'id_cuenta'),
+    ]);
+
+    const idsContrato = [...contratos.values()].map((contrato) => contrato.id_contrato);
+    const porContrato = <T>(tabla: TablaPorContrato, orden: string): Promise<Map<number, T>> =>
+      this.fetchUltimaPorId<T>(tabla, 'id_contrato', idsContrato, orden);
+    const [remuneracion, prevision, salud, centroCosto, semana, zona, apv, cuenta2, condiciones] =
+      await Promise.all([
+        porContrato<RemuneracionRow>('remuneracion', 'id_remuneracion'),
+        porContrato<PrevisionRow>('prevision', 'id_prevision'),
+        porContrato<SaludTrabajadorRow>('salud_trabajador', 'id_salud_trabajador'),
+        porContrato<{ id_centro_costo: number | null }>(
+          'contrato_centro_costo',
+          'id_contrato_centro_costo',
+        ),
+        porContrato<SemanaCorridaRow>('semana_corrida', 'id_semana_corrida'),
+        porContrato<ZonaExtremaRow>('zona_extrema', 'id_zona_extrema'),
+        porContrato<ApvRow>('apv', 'id_apv'),
+        porContrato<Cuenta2AfpRow>('cuenta2_afp', 'id_cuenta2_afp'),
+        this.fetchCondicionesPorContrato(idsContrato),
+      ]);
+
+    return resumenes.flatMap((resumen) => {
+      const persona = personas.get(resumen.id);
+      if (!persona) {
+        return [];
+      }
+
+      const contrato = contratos.get(resumen.id) ?? null;
+      const idContrato = contrato?.id_contrato ?? -1;
+
+      return [
+        this.construirFichaDetalle(
+          resumen,
+          {
+            persona,
+            contrato,
+            cuentaBancaria: cuentas.get(resumen.id) ?? null,
+            remuneracion: remuneracion.get(idContrato) ?? null,
+            prevision: prevision.get(idContrato) ?? null,
+            salud: salud.get(idContrato) ?? null,
+            centroCosto: centroCosto.get(idContrato) ?? null,
+            semanaCorrida: semana.get(idContrato) ?? null,
+            zonaExtrema: zona.get(idContrato) ?? null,
+            apv: apv.get(idContrato) ?? null,
+            cuenta2: cuenta2.get(idContrato) ?? null,
+            condiciones: condiciones.get(idContrato) ?? [],
+          },
+          [],
+        ),
+      ];
+    });
+  }
+
+  /** Catálogos que necesita la evaluación de la ficha, sin cargar los del formulario completo. */
+  async obtenerCatalogosCompletitud(): Promise<CatalogosFichaPayload> {
+    const [salud, monedas] = await Promise.all([
+      this.supabase.from('salud').select('id_salud,nombre,tipo'),
+      this.supabase.from('moneda').select('id_moneda,nombre,codigo'),
+    ]);
+    const error = salud.error ?? monedas.error;
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible cargar los catálogos para revisar las fichas.',
+        error.message,
+      );
+    }
+
+    return {
+      entidadesSalud: (salud.data ?? []).map((fila) => ({
+        value: fila.id_salud,
+        label: fila.nombre,
+        tipo: fila.tipo,
+      })),
+      monedas: (monedas.data ?? []).map((fila) => ({
+        value: fila.id_moneda,
+        label: fila.nombre,
+        codigo: fila.codigo,
+      })),
+      regimenesPrevisionales: [],
+    };
+  }
+
+  /** Última fila (por `orden`) de cada id, en bloques para no exceder el largo de la URL. */
+  private async fetchUltimaPorId<T>(
+    tabla: TablaPorPersona | TablaPorContrato,
+    columna: 'id_persona' | 'id_contrato',
+    ids: readonly number[],
+    orden: string,
+  ): Promise<Map<number, T>> {
+    const ultimas = new Map<number, T>();
+    const bloques = await Promise.all(
+      enBloques(ids, TAMANO_BLOQUE_IDS).map((bloque) =>
+        this.supabase
+          .from(tabla)
+          .select('*')
+          .in(columna, bloque)
+          .order(orden, { ascending: false }),
+      ),
+    );
+
+    for (const { data, error } of bloques) {
+      if (error) {
+        throw buildRepositoryError('No fue posible cargar los datos de las fichas.', error.message);
+      }
+      for (const fila of (data ?? []) as unknown as Array<Record<string, unknown>>) {
+        const id = fila[columna] as number;
+        if (!ultimas.has(id)) {
+          ultimas.set(id, fila as T);
+        }
+      }
+    }
+
+    return ultimas;
+  }
+
+  private async fetchCondicionesPorContrato(
+    idsContrato: readonly number[],
+  ): Promise<Map<number, CondicionTrabajadorPersistida[]>> {
+    const [tipos, ...bloques] = await Promise.all([
+      this.supabase
+        .from('tipo_condicion_trabajador')
+        .select('id_tipo_condicion_trabajador,codigo'),
+      ...enBloques(idsContrato, TAMANO_BLOQUE_IDS).map((bloque) =>
+        this.supabase
+          .from('persona_condicion_trabajador')
+          .select(
+            'id_contrato,id_tipo_condicion_trabajador,vigencia_inicio,vigencia_fin,respaldo_registrado,observacion',
+          )
+          .in('id_contrato', bloque)
+          .eq('activa', true),
+      ),
+    ]);
+    const error = tipos.error ?? bloques.find((bloque) => bloque.error)?.error;
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible cargar las condiciones laborales de las fichas.',
+        error.message,
+      );
+    }
+
+    const codigos = new Map(
+      (tipos.data ?? []).map((tipo) => [tipo.id_tipo_condicion_trabajador, tipo.codigo]),
+    );
+    const porContrato = new Map<number, CondicionTrabajadorPersistida[]>();
+
+    for (const fila of bloques.flatMap((bloque) => bloque.data ?? [])) {
+      if (fila.id_contrato === null) {
+        continue;
+      }
+      const actuales = porContrato.get(fila.id_contrato) ?? [];
+      const codigo = codigos.get(fila.id_tipo_condicion_trabajador) ?? null;
+      porContrato.set(fila.id_contrato, [
+        ...actuales,
+        ...mapCondicionesPersistidas([{ ...fila, codigo }]),
+      ]);
+    }
+
+    return porContrato;
+  }
+
   /** Arma la ficha desde sus filas. Lo comparten la lectura en vivo y los insumos congelados. */
   private construirFichaDetalle(
     resumen: EmpleadoListado,
@@ -1451,12 +1651,8 @@ export class EmpleadosRepository {
     historial: EmpleadoFichaDetalle['historial'],
   ): EmpleadoFichaDetalle {
     const sinDefaultsLecturaBorrador = resumen.pasoAltaAvanzada !== null;
-
-    return {
-      ...resumen,
-      idContrato: filas.contrato?.id_contrato ?? null,
-      historial,
-      formValue: this.mapFichaFormValue(
+    const mapear = (opciones: OpcionesLecturaFicha): EmpleadoFichaDetalle['formValue'] =>
+      this.mapFichaFormValue(
         filas.persona,
         filas.contrato,
         filas.remuneracion,
@@ -1469,8 +1665,15 @@ export class EmpleadosRepository {
         filas.apv,
         filas.cuenta2,
         filas.condiciones,
-        { sinDefaultsLecturaBorrador },
-      ),
+        opciones,
+      );
+
+    return {
+      ...resumen,
+      idContrato: filas.contrato?.id_contrato ?? null,
+      historial,
+      formValue: mapear({ sinDefaultsLecturaBorrador }),
+      valoresGuardados: mapear({ sinDefaultsLecturaBorrador: true, soloGuardado: true }),
     };
   }
 
@@ -1865,9 +2068,10 @@ export class EmpleadosRepository {
     apv: ApvRow | null,
     cuenta2: Cuenta2AfpRow | null,
     condicionesTrabajador: CondicionTrabajadorPersistida[],
-    opciones?: { sinDefaultsLecturaBorrador?: boolean },
+    opciones?: OpcionesLecturaFicha,
   ): EmpleadoFichaDetalle['formValue'] {
     const sinDef = opciones?.sinDefaultsLecturaBorrador === true;
+    const fechaContratoPorDefecto = opciones?.soloGuardado ? null : contrato?.fecha_inicio;
 
     return {
       datosPersonales: {
@@ -1896,7 +2100,7 @@ export class EmpleadosRepository {
         idDepartamentoEmpresa: contrato?.id_departamento_empresa ?? null,
         idCentroCosto: centroCosto?.id_centro_costo ?? null,
         cargo: contrato?.cargo ?? '',
-        fechaContrato: contrato?.fecha_contrato ?? contrato?.fecha_inicio ?? '',
+        fechaContrato: contrato?.fecha_contrato ?? fechaContratoPorDefecto ?? '',
         tipoContrato: sinDef
           ? (contrato?.codigo_tipo_contrato ?? null)
           : (contrato?.codigo_tipo_contrato ?? 'INDEFINIDO'),

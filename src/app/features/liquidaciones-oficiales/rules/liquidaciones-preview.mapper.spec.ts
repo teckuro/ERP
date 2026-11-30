@@ -88,6 +88,7 @@ describe('liquidaciones-preview.mapper', () => {
         aptoParaRemuneraciones: true,
         pasoAltaAvanzada: null,
         historial: [],
+        valoresGuardados: { datosPersonales: {}, contacto: {}, contrato: {}, perfilLaboral: {}, previsionSalud: {}, bancario: {} },
         formValue: {
           datosPersonales: {},
           contacto: { email: 'ana@empresa.cl' },
