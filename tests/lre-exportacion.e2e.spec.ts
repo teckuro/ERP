@@ -43,7 +43,7 @@ test.describe('LRE — exportación borrador CSV', () => {
       await abrirPrimeraNominaExportableLre(page);
     }
 
-    const resumen = page.locator('.sal-ext-resumen');
+    const resumen = page.locator('.lre-operativa');
     await expect(resumen).toBeVisible();
 
     const lineasTexto = await resumen.locator('dt', { hasText: 'Líneas' }).locator('..').locator('dd').innerText();
@@ -53,6 +53,7 @@ test.describe('LRE — exportación borrador CSV', () => {
       return;
     }
 
+    await page.getByTestId('lre:ver-lineas').click();
     await expect(page.locator('.lre-lineas-grid')).toBeVisible();
     await expect(page.locator('.lre-lineas-grid')).toContainText('2101');
     await expect(page.getByTestId('lre:descargar-csv')).toBeVisible();
