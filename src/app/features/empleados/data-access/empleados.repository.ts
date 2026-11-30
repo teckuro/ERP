@@ -13,6 +13,7 @@ import {
   EmpleadoFichaDetalle,
   EmpleadoHistorialCambio,
   EmpleadoListado,
+  NominaDePersona,
 } from '../models/empleado-listado.model';
 import type { RelacionLaboral } from '../models/empleado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
@@ -675,6 +676,39 @@ export class EmpleadosRepository {
     }
 
     return (data ?? []).map((row) => row.id_persona);
+  }
+
+  /**
+   * Nóminas cuya dotación incluye a cada persona. La dotación vive en
+   * `segmento_nomina.trabajador_ids` (una fila por segmento, por eso puede repetir período).
+   */
+  async listarNominasDePersonas(ids: readonly number[]): Promise<Map<number, NominaDePersona[]>> {
+    const porPersona = new Map<number, NominaDePersona[]>(ids.map((id) => [id, []]));
+    if (porPersona.size === 0) {
+      return porPersona;
+    }
+
+    const { data, error } = await this.supabase
+      .from('segmento_nomina')
+      .select('trabajador_ids, nomina_periodo!inner(periodo, estado)')
+      .overlaps('trabajador_ids', [...porPersona.keys()]);
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible revisar las nóminas de los empleados.',
+        error.message,
+      );
+    }
+
+    for (const { trabajador_ids, nomina_periodo } of data ?? []) {
+      for (const id of trabajador_ids) {
+        porPersona.get(id)?.push({
+          periodo: nomina_periodo.periodo,
+          estado: nomina_periodo.estado,
+        });
+      }
+    }
+    return porPersona;
   }
 
   /**
