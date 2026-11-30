@@ -65,7 +65,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `remuneraciones-salidas` | — | — | Selector de nómina exportable compartido por Previred y LRE |
 | `licencias-medicas` | `/licencias-medicas` | `licencias` | Revisión de licencias y vínculo con la nómina |
 | `parametros-generales` | `/parametros` | `parametros` | Parámetros legales por período (AFP, salud, tramos, topes…) |
-| `empresas` | `/empresas`, `/empresas/nueva`, `/empresas/:id` | `empresas` | Ficha de empresa |
+| `empresas` | `/empresas`, `/empresas/:id` | `empresas` | Ficha de empresa |
 | `administracion` | `/administracion` | `adminSistemaGuard` | Usuarios, perfiles de acceso, documento de liquidación |
 | `asistente-preguntor` | `/preguntor` | (solo sesión) | Asistente de preguntas vía Edge Function |
 

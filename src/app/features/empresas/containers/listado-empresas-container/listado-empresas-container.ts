@@ -2,8 +2,8 @@
  * Listado de empresas.
  *
  * Pantalla operativa (uso interno: configuración del producto, no de cara al
- * cliente final). El shell publica título + breadcrumb; el CTA principal vive
- * en la toolbar de la grilla (`primaryActionLabel`).
+ * cliente final). El shell publica título + breadcrumb. No crea
+ * empresas: eso lo hace un script (guias/crear-empresa.md).
  *
  * Alineada con `administrador-nominas`.
  */
@@ -100,10 +100,6 @@ export class ListadoEmpresasContainer implements OnInit {
     } finally {
       this.cargando.set(false);
     }
-  }
-
-  irNuevaEmpresa(): void {
-    void this.router.navigate(['/empresas/nueva']);
   }
 
   revisarEmpresa(row: EmpresaListadoFila): void {

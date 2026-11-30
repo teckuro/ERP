@@ -68,7 +68,6 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     ],
   },
   { match: '/parametros', breadcrumbs: [{ label: 'Parámetros' }] },
-  { match: '/empresas/nueva', breadcrumbs: [{ label: 'Empresas', path: '/empresas' }, { label: 'Nueva empresa' }] },
   { match: '/empresas', breadcrumbs: [{ label: 'Empresas' }] },
   { match: '/licencias-medicas', breadcrumbs: [{ label: 'Licencias médicas' }] },
   { match: '/administracion', breadcrumbs: [{ label: 'Administrador' }] },
@@ -84,7 +83,7 @@ export function resolveShellRouteBreadcrumbs(url: string): ShellBreadcrumbItem[]
     return [{ label: 'Empleados', path: '/empleados' }, { label: 'Ficha empleado' }];
   }
 
-  if (normalized.startsWith('/empresas/') && normalized !== '/empresas/nueva') {
+  if (normalized.startsWith('/empresas/')) {
     return [{ label: 'Empresas', path: '/empresas' }, { label: 'Ficha empresa' }];
   }
 

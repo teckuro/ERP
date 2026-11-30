@@ -41,7 +41,7 @@ const TEXTOS = {
   codigoPostal: 'codigo_postal',
 };
 
-const CLAVES = new Set(['razonSocial', 'rut', ...Object.keys(TEXTOS), 'representanteLegal', 'mutual', 'sucursal', 'departamento', 'administradorEmail']);
+const CLAVES = new Set(['razonSocial', 'rut', ...Object.keys(TEXTOS), 'representanteLegal', 'mutual', 'sucursal', 'departamento', 'administradorEmail', 'administradorNombre']);
 
 function texto(valor) {
   return typeof valor === 'string' && valor.trim() ? valor.trim() : null;
@@ -124,6 +124,7 @@ export function prepararAltaEmpresa(entrada) {
       nombre: texto(entrada.departamento?.nombre) ?? 'Administración',
     },
     administradorEmail,
+    administradorNombre: texto(entrada.administradorNombre),
   };
   return errores.length ? { errores, datos: null } : { errores: [], datos };
 }
