@@ -1,6 +1,6 @@
 name: ci
 
-# Typecheck y tests unitarios en cada PR y en develop/main.
+# Typecheck, tests unitarios y build de producción en cada PR y en develop/main.
 # No usa secretos ni public/app-config.json: los tests mockean Supabase y la config.
 
 on:
@@ -39,3 +39,7 @@ jobs:
 
       - name: Tests unitarios
         run: npx ng test --watch=false
+
+      # Usa la configuración production: falla si se superan los presupuestos de angular.json.
+      - name: Build de producción
+        run: npm run build
