@@ -6,7 +6,7 @@
 
 import { Injectable } from '@angular/core';
 
-import type { ResultadoAlcanceNomina } from '../../nomina-mensual-v2/models/nomina-mensual-v2.models';
+import type { ResultadoAlcanceNomina } from '../generador/models/nomina-mensual-v2.models';
 import {
   construirNominaMockPrincipal,
   DETALLES_TRABAJADORES_MOCK,
