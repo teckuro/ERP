@@ -7,6 +7,7 @@ import {
   HomeIcon,
   LucideAngularModule,
   MenuIcon,
+  PlayIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from 'lucide-angular';
@@ -19,8 +20,8 @@ import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.compon
 import { ShellPageContextService } from './shell-page-context.service';
 
 /**
- * Barra superior del área central: Volver, breadcrumb, título de la página y
- * botón del panel de contexto. Período, estado y acción principal viven en
+ * Barra superior del área central: Volver, breadcrumb, título de la página,
+ * acción principal y botón del panel de contexto. Período y estado viven en
  * `ShellContextPanelComponent`; la sesión, en el sidebar.
  */
 @Component({
@@ -77,18 +78,42 @@ import { ShellPageContextService } from './shell-page-context.service';
         }
 
         <div class="erp-shell-header__actions">
+          @if (primaryAction(); as action) {
+            <app-tooltip
+              class="erp-shell-header__cta-tip"
+              preferredPlacement="bottom"
+              [text]="action.tooltip ?? ''"
+            >
+              <button
+                type="button"
+                class="erp-shell-header__cta"
+                [attr.data-testid]="action.actionId"
+                [attr.title]="action.tooltip ? null : action.label"
+                [attr.aria-busy]="action.loading ?? false"
+                [disabled]="action.disabled || action.loading"
+                (click)="onPrimaryAction()"
+              >
+                @if (action.loading) {
+                  <span class="erp-shell-header__spinner" aria-hidden="true"></span>
+                } @else {
+                  <lucide-icon [img]="playIcon" aria-hidden="true"></lucide-icon>
+                }
+                <span class="erp-shell-header__cta-label">{{ action.label }}</span>
+              </button>
+            </app-tooltip>
+          }
           @if (panel.tienePanel()) {
             <app-tooltip preferredPlacement="bottom" [text]="tooltipPanel()">
               <button
                 type="button"
                 class="erp-shell-header__panel-btn"
                 aria-controls="erp-shell-panel"
-                [attr.aria-expanded]="navUi.isContextPanelShown()"
-                [attr.aria-label]="navUi.isContextPanelShown() ? 'Ocultar panel de contexto' : 'Mostrar panel de contexto'"
+                [attr.aria-expanded]="navUi.contextPanelOpen()"
+                [attr.aria-label]="navUi.contextPanelOpen() ? 'Ocultar panel de contexto' : 'Mostrar panel de contexto'"
                 (click)="navUi.toggleContextPanel()"
               >
                 <lucide-icon
-                  [img]="navUi.isContextPanelShown() ? panelCloseIcon : panelOpenIcon"
+                  [img]="navUi.contextPanelOpen() ? panelCloseIcon : panelOpenIcon"
                   aria-hidden="true"
                 ></lucide-icon>
               </button>
@@ -107,6 +132,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         right: 0;
         z-index: 10;
         box-sizing: border-box;
+        container-type: inline-size;
         border-bottom: 1px solid #e2e8f0;
         background: #ffffff;
         transition: left 160ms ease;
@@ -210,6 +236,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__title {
         min-width: 0;
+        max-width: 100%;
         justify-self: center;
         text-align: center;
       }
@@ -273,6 +300,8 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__actions {
         display: flex;
+        min-width: 0;
+        max-width: 100%;
         flex: 0 0 auto;
         align-items: center;
         justify-content: flex-end;
@@ -283,7 +312,81 @@ import { ShellPageContextService } from './shell-page-context.service';
         justify-self: end;
       }
 
+      .erp-shell-header__cta-tip {
+        min-width: 0;
+      }
+
+      .erp-shell-header__cta {
+        display: inline-flex;
+        min-width: 0;
+        max-width: 220px;
+        height: 32px;
+        box-sizing: border-box;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        border: 1px solid #0c447c;
+        border-radius: 8px;
+        background: #0c447c;
+        padding: 0 12px;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 600;
+        white-space: nowrap;
+        cursor: pointer;
+        transition:
+          background-color 150ms ease,
+          border-color 150ms ease;
+      }
+
+      /* Cabe en su columna (1/4 del ancho) junto al botón del panel: el título no se mueve. */
+      .erp-shell-header__inner--with-title .erp-shell-header__cta {
+        max-width: min(220px, calc(25cqw - 60px));
+      }
+
+      .erp-shell-header__cta:hover:not(:disabled) {
+        border-color: #0a3a69;
+        background: #0a3a69;
+      }
+
+      /* Sin eventos propios: así el tooltip con el motivo aparece también deshabilitado. */
+      .erp-shell-header__cta:disabled {
+        opacity: 0.55;
+        pointer-events: none;
+      }
+
+      .erp-shell-header__cta lucide-icon {
+        display: inline-flex;
+        flex: 0 0 auto;
+        width: 13px;
+        height: 13px;
+      }
+
+      .erp-shell-header__cta-label {
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .erp-shell-header__spinner {
+        width: 12px;
+        height: 12px;
+        flex: 0 0 12px;
+        box-sizing: border-box;
+        border: 1.5px solid rgba(255, 255, 255, 0.45);
+        border-top-color: #ffffff;
+        border-radius: 999px;
+        animation: erp-shell-header-spin 0.7s linear infinite;
+      }
+
+      @keyframes erp-shell-header-spin {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+
       .erp-shell-header__back:focus-visible,
+      .erp-shell-header__cta:focus-visible,
       .erp-shell-header__menu-btn:focus-visible,
       .erp-shell-header__panel-btn:focus-visible {
         outline: 2px solid #0c447c;
@@ -310,13 +413,19 @@ import { ShellPageContextService } from './shell-page-context.service';
           grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
         }
 
+        .erp-shell-header__inner .erp-shell-header__cta {
+          max-width: 130px;
+          padding: 0 8px;
+        }
+
         .erp-shell-header__inner--with-title .erp-shell-header__title {
           text-align: left;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .erp-shell-header {
+        .erp-shell-header,
+        .erp-shell-header__cta {
           transition: none;
         }
       }
@@ -327,6 +436,7 @@ export class HeaderComponent {
   readonly homeIcon = HomeIcon;
   readonly menuIcon = MenuIcon;
   readonly backIcon = ChevronLeftIcon;
+  readonly playIcon = PlayIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;
   readonly panelCloseIcon = PanelRightCloseIcon;
   readonly headerHeight = SHELL_HEADER_HEIGHT_PX;
@@ -339,10 +449,10 @@ export class HeaderComponent {
   readonly tooltipPanel = computed(() => {
     const contenido: string[] = [];
     if (this.panel.muestraPeriodo()) contenido.push('el período de trabajo');
-    if (this.panel.tieneAccionesDePantalla()) contenido.push('el estado y la acción principal de esta pantalla');
+    if (this.panel.tieneEstado()) contenido.push('el estado de esta pantalla');
     const que = contenido.join(' y ');
-    return this.navUi.isContextPanelShown()
-      ? `Ocultar el panel derecho para ganar ancho. Ahí está ${que}.`
+    return this.navUi.contextPanelOpen()
+      ? `Ocultar el panel derecho. Ahí está ${que}.`
       : `Mostrar el panel derecho con ${que}.`;
   });
   private readonly router = inject(Router);
@@ -351,6 +461,7 @@ export class HeaderComponent {
   readonly breadcrumbs = this.shellContext.breadcrumbs;
   readonly pageTitle = this.shellContext.pageTitle;
   readonly pageSubtitle = this.shellContext.pageSubtitle;
+  readonly primaryAction = this.shellContext.primaryAction;
 
   private readonly urlActual = toSignal(
     this.router.events.pipe(
@@ -362,6 +473,10 @@ export class HeaderComponent {
 
   /** En el inicio no hay a dónde volver. */
   readonly mostrarVolver = computed(() => (this.urlActual().split(/[?#]/)[0] || '/') !== '/');
+
+  onPrimaryAction(): void {
+    this.shellContext.invokePrimaryAction();
+  }
 
   /**
    * Vuelve a la pantalla anterior si se llegó navegando dentro del ERP; si se

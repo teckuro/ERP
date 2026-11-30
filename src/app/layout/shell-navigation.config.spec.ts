@@ -19,6 +19,11 @@ describe('shell-navigation.config', () => {
     expect(gestion?.items.map((i) => i.path)).not.toContain('/remuneraciones/plantillas-ciclos');
   });
 
+  it('Administrador va en el grupo Administración y exige su módulo', () => {
+    const grupo = SHELL_NAV_SECTIONS.find((s) => s.label === 'Administración');
+    expect(grupo?.items.find((i) => i.path === '/administracion')?.modulo).toBe('administracion');
+  });
+
   it('no duplica Trabajadores como item global', () => {
     const labels = SHELL_NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.label));
     expect(labels.filter((l) => l === 'Trabajadores')).toHaveLength(0);

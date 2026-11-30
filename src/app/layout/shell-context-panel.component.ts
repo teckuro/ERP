@@ -11,7 +11,6 @@ import {
   CalendarIcon,
   ClockIcon,
   LucideAngularModule,
-  PlayIcon,
   XIcon,
 } from 'lucide-angular';
 
@@ -19,6 +18,7 @@ import { PeriodoActivoService } from '../core/services/periodo-activo.service';
 import { FieldHelpTipComponent } from '../shared/components/ui/field-help-tip.component';
 import { PeriodoTrabajoModalComponent } from './periodo-trabajo-modal.component';
 import { SHELL_CONTEXT_PANEL_WIDTH_PX, SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
+import { enfocarBotonPanel } from './shell-panel-foco.util';
 import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPageContextService, type ShellStatusChipTone } from './shell-page-context.service';
 import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
@@ -30,9 +30,9 @@ const NOMBRES_MES = [
 ];
 
 /**
- * Panel de contexto derecho del shell: período de trabajo, estado de la
- * pantalla y acción principal (publicados vía `ShellPageContextService`).
- * Fijo en pantallas anchas; drawer por debajo del breakpoint.
+ * Panel de contexto derecho del shell: período de trabajo y estado de la
+ * pantalla (vía `ShellPageContextService`). La acción principal va en el encabezado.
+ * Flota sobre el contenido sin moverlo; por debajo del breakpoint ocupa todo el alto.
  */
 @Component({
   selector: 'app-shell-context-panel',
@@ -44,8 +44,7 @@ const NOMBRES_MES = [
     <aside
       id="erp-shell-panel"
       class="erp-shell-panel"
-      [class.erp-shell-panel--visible]="navUi.contextPanelVisible()"
-      [class.erp-shell-panel--drawer-open]="navUi.contextDrawerOpen()"
+      [class.erp-shell-panel--open]="navUi.contextPanelOpen()"
       aria-label="Panel de contexto"
     >
       <div class="erp-shell-panel__card">
@@ -56,7 +55,7 @@ const NOMBRES_MES = [
             class="erp-shell-panel__close"
             aria-label="Ocultar panel de contexto"
             title="Ocultar panel"
-            (click)="navUi.toggleContextPanel()"
+            (click)="cerrar()"
           >
             <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
           </button>
@@ -107,35 +106,16 @@ const NOMBRES_MES = [
         </fieldset>
         }
 
-        @if (statusChip() || primaryAction()) {
-          <section class="erp-shell-panel__block" aria-label="Estado y acción de la pantalla">
+        @if (statusChip() || motivoBloqueo()) {
+          <section class="erp-shell-panel__block" aria-label="Estado de la pantalla">
             @if (statusChip(); as chip) {
               <span class="erp-shell-panel__chip" [class]="chipClass(chip.tone)">
                 <lucide-icon [img]="clockIcon" aria-hidden="true"></lucide-icon>
                 <span>{{ chip.label }}</span>
               </span>
             }
-            @if (primaryAction(); as action) {
-              <button
-                type="button"
-                class="erp-shell-panel__cta"
-                [attr.data-testid]="action.actionId"
-                [attr.title]="action.tooltip ?? null"
-                [attr.aria-label]="action.tooltip ?? null"
-                [attr.aria-busy]="action.loading"
-                [disabled]="action.disabled || action.loading"
-                (click)="onPrimaryAction()"
-              >
-                @if (action.loading) {
-                  <span class="erp-shell-panel__spinner" aria-hidden="true"></span>
-                } @else {
-                  <lucide-icon [img]="playIcon" aria-hidden="true"></lucide-icon>
-                }
-                <span>{{ action.label }}</span>
-              </button>
-              @if (action.disabled && action.tooltip) {
-                <p class="erp-shell-panel__hint">{{ action.tooltip }}</p>
-              }
+            @if (motivoBloqueo(); as motivo) {
+              <p class="erp-shell-panel__hint">{{ motivo }}</p>
             }
           </section>
         }
@@ -151,13 +131,15 @@ const NOMBRES_MES = [
         position: fixed;
         top: ${SHELL_HEADER_HEIGHT_PX}px;
         right: 0;
-        bottom: 0;
-        z-index: 15;
+        z-index: 40;
         display: none;
         width: ${SHELL_CONTEXT_PANEL_WIDTH_PX}px;
+        max-height: calc(100vh - ${SHELL_HEADER_HEIGHT_PX}px);
         box-sizing: border-box;
         overflow-y: auto;
-        padding: 14px 14px 14px 0;
+        padding: 14px;
+        /* El margen alrededor de la tarjeta no bloquea clics en el contenido. */
+        pointer-events: none;
         scrollbar-width: thin;
       }
 
@@ -168,7 +150,8 @@ const NOMBRES_MES = [
         border-radius: 16px;
         background: #ffffff;
         padding: 16px;
-        box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+        pointer-events: auto;
       }
 
       .erp-shell-panel__head {
@@ -422,89 +405,34 @@ const NOMBRES_MES = [
         color: #64748b;
       }
 
-      .erp-shell-panel__cta {
-        display: inline-flex;
-        width: 100%;
-        height: 40px;
-        align-items: center;
-        justify-content: center;
-        gap: 6px;
-        border: 1px solid #0c447c;
-        border-radius: 10px;
-        background: #0c447c;
-        padding: 0 12px;
-        color: #ffffff;
-        font-size: 13px;
-        font-weight: 600;
-        cursor: pointer;
-        transition:
-          background-color 150ms ease,
-          border-color 150ms ease;
-      }
-
-      .erp-shell-panel__cta:hover:not(:disabled) {
-        border-color: #0a3a69;
-        background: #0a3a69;
-      }
-
-      .erp-shell-panel__cta:disabled {
-        cursor: not-allowed;
-        opacity: 0.55;
-      }
-
-      .erp-shell-panel__cta lucide-icon {
-        display: inline-flex;
-        width: 13px;
-        height: 13px;
-      }
-
-      .erp-shell-panel__spinner {
-        width: 12px;
-        height: 12px;
-        border: 1.5px solid rgba(255, 255, 255, 0.45);
-        border-top-color: #ffffff;
-        border-radius: 999px;
-        animation: erp-shell-panel-spin 0.7s linear infinite;
-      }
-
-      @keyframes erp-shell-panel-spin {
-        to {
-          transform: rotate(1turn);
-        }
-      }
-
-
-      .erp-shell-panel__close:focus-visible,
-      .erp-shell-panel__cta:focus-visible {
+      .erp-shell-panel__close:focus-visible {
         outline: 2px solid #0c447c;
         outline-offset: 2px;
       }
 
-      @media (min-width: 1280px) {
-        .erp-shell-panel--visible {
-          display: block;
-        }
+      .erp-shell-panel--open {
+        display: block;
       }
 
       @media (max-width: 1279.98px) {
-        .erp-shell-panel--drawer-open {
-          z-index: 40;
-          display: block;
+        .erp-shell-panel--open {
           top: 0;
+          bottom: 0;
+          max-height: none;
           padding: 12px;
+          pointer-events: auto;
           background: rgba(246, 247, 244, 0.98);
           box-shadow: -2px 0 12px rgba(15, 23, 42, 0.12);
         }
       }
 
       @media (max-width: 420px) {
-        .erp-shell-panel--drawer-open {
+        .erp-shell-panel--open {
           width: 100%;
         }
       }
 
       @media (prefers-reduced-motion: reduce) {
-        .erp-shell-panel__cta,
         .erp-shell-periodo__actual {
           transition: none;
         }
@@ -515,7 +443,6 @@ const NOMBRES_MES = [
 export class ShellContextPanelComponent {
   readonly calendarIcon = CalendarIcon;
   readonly clockIcon = ClockIcon;
-  readonly playIcon = PlayIcon;
   readonly closeIcon = XIcon;
   readonly ayudaPeriodo = AYUDA_PERIODO_TRABAJO;
 
@@ -525,7 +452,12 @@ export class ShellContextPanelComponent {
   readonly presencia = inject(ShellPanelPresenciaService);
 
   readonly statusChip = this.shellContext.statusChip;
-  readonly primaryAction = this.shellContext.primaryAction;
+
+  /** Por qué está bloqueada la acción principal del encabezado. */
+  readonly motivoBloqueo = computed(() => {
+    const accion = this.shellContext.primaryAction();
+    return accion?.disabled ? (accion.tooltip ?? null) : null;
+  });
 
   /** ¿La pantalla actual usa el período? (ver `shell-periodo-uso.config.ts`). */
   readonly usoPeriodo = this.presencia.usoPeriodo;
@@ -557,7 +489,8 @@ export class ShellContextPanelComponent {
     this.trigger()?.nativeElement.focus();
   }
 
-  onPrimaryAction(): void {
-    this.shellContext.invokePrimaryAction();
+  cerrar(): void {
+    this.navUi.closeContextPanel();
+    enfocarBotonPanel();
   }
 }

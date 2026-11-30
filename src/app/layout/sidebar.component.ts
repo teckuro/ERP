@@ -18,7 +18,6 @@ import {
   ChevronsRightIcon,
   LogOutIcon,
   LucideAngularModule,
-  SettingsIcon,
 } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 
@@ -29,7 +28,6 @@ import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import { mesCortoDesdeYm, PeriodoActivoService } from '../core/services/periodo-activo.service';
 import {
   SHELL_NAV_COLLAPSED_WIDTH_PX,
-  SHELL_NAV_FOOTER_CONFIG,
   SHELL_NAV_SECTIONS,
   SHELL_HEADER_HEIGHT_PX,
   SHELL_NAV_WIDTH_PX,
@@ -61,27 +59,19 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       [style.width.px]="navWidth()"
       aria-label="Navegación principal"
     >
-      <div class="erp-sidebar__user" aria-label="Usuario conectado">
+      <div
+        class="erp-sidebar__user"
+        aria-label="Usuario conectado"
+        [attr.title]="soloIconos() ? nombreUsuario() + ' · ' + rolUsuario() : null"
+      >
         <span class="erp-sidebar__user-avatar" aria-hidden="true">{{ inicialesUsuario() }}</span>
         <span class="erp-sidebar__user-copy">
           <span class="erp-sidebar__user-name">{{ nombreUsuario() }}</span>
           <span class="erp-sidebar__user-role">{{ rolUsuario() }}</span>
         </span>
-        <button
-          type="button"
-          class="erp-sidebar__logout"
-          aria-label="Salir"
-          title="Cerrar sesión"
-          [disabled]="cerrandoSesion()"
-          [attr.aria-busy]="cerrandoSesion()"
-          (click)="cerrarSesion()"
-        >
-          @if (cerrandoSesion()) {
-            <span class="erp-sidebar__spinner" aria-hidden="true"></span>
-          } @else {
-            <lucide-icon [img]="logOutIcon" aria-hidden="true"></lucide-icon>
-          }
-        </button>
+        @if (!soloIconos()) {
+          <ng-container [ngTemplateOutlet]="botonSalir" />
+        }
       </div>
 
       <button
@@ -171,19 +161,31 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         </ul>
       </nav>
 
-      @if (footerConfig.configuracionPath && mostrarFooterLink()) {
+      @if (soloIconos()) {
         <footer class="erp-sidebar__footer">
-          <a
-            [routerLink]="footerConfig.configuracionPath"
-            class="erp-sidebar__footer-link"
-            [attr.title]="soloIconos() ? footerConfig.configuracionLabel : null"
-          >
-            <lucide-icon [img]="settingsIcon"></lucide-icon>
-            <span class="erp-sidebar__item-label">{{ footerConfig.configuracionLabel }}</span>
-          </a>
+          <ng-container [ngTemplateOutlet]="botonSalir" />
         </footer>
       }
     </aside>
+
+    <!-- Desplegado va junto al nombre; plegado, al final del menú. -->
+    <ng-template #botonSalir>
+      <button
+        type="button"
+        class="erp-sidebar__logout"
+        aria-label="Salir"
+        title="Cerrar sesión"
+        [disabled]="cerrandoSesion()"
+        [attr.aria-busy]="cerrandoSesion()"
+        (click)="cerrarSesion()"
+      >
+        @if (cerrandoSesion()) {
+          <span class="erp-sidebar__spinner" aria-hidden="true"></span>
+        } @else {
+          <lucide-icon [img]="logOutIcon" aria-hidden="true"></lucide-icon>
+        }
+      </button>
+    </ng-template>
   `,
   styles: [
     `
@@ -209,7 +211,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         align-items: center;
         gap: 10px;
         border-bottom: 1px solid #e2e8f0;
-        padding: 0 10px 0 ${SHELL_STRIP_PADDING_X_PX}px;
+        padding: 0 ${SHELL_STRIP_PADDING_X_PX}px;
         box-sizing: border-box;
       }
 
@@ -244,9 +246,12 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       .erp-sidebar__user-role {
+        overflow: hidden;
         color: #64748b;
         font-size: 10px;
         line-height: 1.2;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
 
       .erp-sidebar__logout {
@@ -265,6 +270,12 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__logout:hover:not(:disabled) {
         background: #f1f5f9;
         color: #0f172a;
+      }
+
+      .erp-sidebar__logout:focus-visible,
+      .erp-sidebar__collapse:focus-visible {
+        outline: 2px solid var(--erp-primary);
+        outline-offset: 2px;
       }
 
       .erp-sidebar__logout:disabled {
@@ -292,14 +303,17 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         }
       }
 
+      /* Centrado en el cruce de la línea de la franja con el borde del menú. */
       .erp-sidebar__collapse {
         position: absolute;
-        top: ${SHELL_HEADER_HEIGHT_PX + 14}px;
-        right: -13px;
+        top: ${SHELL_HEADER_HEIGHT_PX - 12}px;
+        right: -12px;
         z-index: 1;
         display: grid;
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
+        padding: 0;
+        box-sizing: border-box;
         place-items: center;
         border: 1px solid #e2e8f0;
         border-radius: 999px;
@@ -526,44 +540,20 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       .erp-sidebar__footer {
-        display: grid;
-        gap: 10px;
         margin-top: auto;
         border-top: 1px solid #e2e8f0;
-        padding: 10px 8px 12px;
-      }
-
-      .erp-sidebar__footer-link {
-        display: flex;
-        min-height: 36px;
-        align-items: center;
-        gap: 9px;
-        border-radius: 8px;
-        padding: 0 10px;
-        color: #64748b;
-        font-size: 13px;
-        font-weight: 500;
-        text-decoration: none;
-      }
-
-      .erp-sidebar__footer-link:hover {
-        background: #f8fafc;
-        color: #0f172a;
-      }
-
-      .erp-sidebar__footer-link lucide-icon {
-        width: 15px;
-        height: 15px;
+        padding: 8px;
       }
 
       /* Colapsado: solo íconos; los grupos se muestran abiertos y planos. */
       .erp-sidebar--collapsed .erp-sidebar__user {
-        flex-direction: column;
         justify-content: center;
-        gap: 4px;
-        height: auto;
-        min-height: ${SHELL_HEADER_HEIGHT_PX}px;
-        padding: 8px 0;
+        padding: 0;
+      }
+
+      .erp-sidebar--collapsed .erp-sidebar__logout {
+        width: 100%;
+        height: 36px;
       }
 
       .erp-sidebar--collapsed .erp-sidebar__user-copy,
@@ -600,8 +590,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         padding-top: 6px;
       }
 
-      .erp-sidebar--collapsed .erp-sidebar__link,
-      .erp-sidebar--collapsed .erp-sidebar__footer-link {
+      .erp-sidebar--collapsed .erp-sidebar__link {
         justify-content: center;
         padding: 0;
       }
@@ -639,12 +628,10 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 })
 export class SidebarComponent implements OnInit {
   readonly buildingIcon = Building2Icon;
-  readonly settingsIcon = SettingsIcon;
   readonly chevronDownIcon = ChevronDownIcon;
   readonly collapseIcon = ChevronsLeftIcon;
   readonly expandIcon = ChevronsRightIcon;
   readonly logOutIcon = LogOutIcon;
-  readonly footerConfig = SHELL_NAV_FOOTER_CONFIG;
 
   private readonly auth = inject(AuthService);
   private readonly permisosRemuneraciones = inject(ErpPermisosRemuneracionesService);
@@ -738,12 +725,6 @@ export class SidebarComponent implements OnInit {
 
   readonly rolUsuario = computed(() =>
     etiquetaRolRemuneraciones(this.permisosRemuneraciones.rol()),
-  );
-
-  readonly mostrarFooterLink = computed(() =>
-    this.footerConfig.soloAdminSistema
-      ? this.permisosRemuneraciones.rol() === 'admin_sistema'
-      : true,
   );
 
   badgeFor(item: ShellNavItem): string | null {

@@ -1,4 +1,3 @@
-import { vi } from 'vitest';
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -50,25 +49,27 @@ describe('ShellContextPanelComponent', () => {
     expect(actual.textContent).toContain('2026');
     expect(actual.getAttribute('aria-expanded')).toBe('false');
     expect(query('app-field-help-tip')).toBeTruthy();
-    expect(query('.erp-shell-panel__cta')).toBeNull();
   });
 
-  it('no aparece en pantallas que no usan el período ni publican acciones', async () => {
+  it('no aparece en pantallas que no usan el período ni publican estado', async () => {
     await TestBed.inject(Router).navigateByUrl('/empleados');
     fixture.detectChanges();
     expect(query('.erp-shell-panel')).toBeNull();
   });
 
-  it('en una pantalla sin período aparece solo con la acción principal', async () => {
+  it('en una pantalla sin período aparece solo con el estado', async () => {
     await TestBed.inject(Router).navigateByUrl('/empleados');
     shellContext.setContext({
       breadcrumbs: [],
       primaryAction: { label: 'Ver liquidaciones', actionId: 'verLiquidaciones' },
     });
     fixture.detectChanges();
+    expect(query('.erp-shell-panel')).toBeNull();
+
+    shellContext.setContext({ breadcrumbs: [], statusChip: { label: 'Borrador', tone: 'neutral' } });
+    fixture.detectChanges();
     expect(query('.erp-shell-panel')).toBeTruthy();
     expect(query('.erp-shell-periodo')).toBeNull();
-    expect(query('.erp-shell-panel__cta')).toBeTruthy();
   });
 
   it('avisa si el período aplica a la pantalla actual (Resumen en "/")', () => {
@@ -91,58 +92,39 @@ describe('ShellContextPanelComponent', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('muestra chip de estado y CTA cuando el contexto los registra', () => {
+  it('muestra el chip de estado y el motivo del bloqueo, sin la acción', () => {
     shellContext.setContext({
       breadcrumbs: [{ label: 'Nómina mensual' }],
       statusChip: { label: 'Sin generar', tone: 'neutral' },
-      primaryAction: { label: 'Generar nómina', disabled: true, loading: false, actionId: 'validarPeriodo' },
-    });
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Sin generar');
-    expect(query('.erp-shell-panel__empty')).toBeNull();
-    const cta = query<HTMLButtonElement>('.erp-shell-panel__cta');
-    expect(cta?.disabled).toBe(true);
-    expect(cta?.getAttribute('data-testid')).toBe('validarPeriodo');
-  });
-
-  it('propaga el tooltip de la primaryAction como [title] y [aria-label]', () => {
-    shellContext.setContext({
-      breadcrumbs: [],
       primaryAction: {
         label: 'Continuar',
         disabled: true,
-        loading: false,
         actionId: 'avanzarPaso',
         tooltip: 'Completa Dotación para continuar.',
       },
     });
     fixture.detectChanges();
 
-    const cta = query<HTMLButtonElement>('.erp-shell-panel__cta');
-    expect(cta?.getAttribute('title')).toBe('Completa Dotación para continuar.');
-    expect(cta?.getAttribute('aria-label')).toBe('Completa Dotación para continuar.');
+    expect(query('.erp-shell-panel__chip')?.textContent).toContain('Sin generar');
+    expect(query('.erp-shell-panel__hint')?.textContent).toContain('Completa Dotación para continuar.');
+    expect(query('[data-testid="avanzarPaso"]')).toBeNull();
   });
 
-  it('omite title/aria-label cuando primaryAction no tiene tooltip y dispara el handler', () => {
-    const invoke = vi.spyOn(shellContext, 'invokePrimaryAction');
-    shellContext.setContext({
-      breadcrumbs: [],
-      primaryAction: { label: 'Continuar', disabled: false, loading: false, actionId: 'avanzarPaso' },
-    });
+  it('parte cerrado; el botón cerrar lo oculta y devuelve el foco al encabezado', () => {
+    const botonEncabezado = document.createElement('button');
+    botonEncabezado.setAttribute('aria-controls', 'erp-shell-panel');
+    document.body.append(botonEncabezado);
+
+    expect(query('.erp-shell-panel--open')).toBeNull();
+    navUi.toggleContextPanel();
     fixture.detectChanges();
+    expect(query('.erp-shell-panel--open')).toBeTruthy();
 
-    const cta = query<HTMLButtonElement>('.erp-shell-panel__cta')!;
-    expect(cta.getAttribute('title')).toBeNull();
-    cta.click();
-    expect(invoke).toHaveBeenCalled();
-  });
-
-  it('el botón cerrar oculta el panel', () => {
-    expect(query('.erp-shell-panel--visible')).toBeTruthy();
     query<HTMLButtonElement>('.erp-shell-panel__close')!.click();
     fixture.detectChanges();
-    expect(navUi.contextPanelVisible()).toBe(false);
-    expect(query('.erp-shell-panel--visible')).toBeNull();
+    expect(navUi.contextPanelOpen()).toBe(false);
+    expect(query('.erp-shell-panel--open')).toBeNull();
+    expect(document.activeElement).toBe(botonEncabezado);
+    botonEncabezado.remove();
   });
 });
