@@ -130,7 +130,8 @@
               type="button"
               class="employee-action-menu__item employee-action-menu__item--danger"
               role="menuitem"
-              (click)="closeActionMenu()"
+              data-testid="desactivar-empleado"
+              (click)="solicitarDesactivar(menuEmpleado)"
             >
               <lucide-icon class="employee-action-menu__item-icon" [img]="powerOffIcon"></lucide-icon>
               Desactivar

@@ -73,8 +73,8 @@ import type {
 } from '../models/movimiento-nomina.models';
 import { TIPOS_MOVIMIENTO_SIN_CONCEPTO } from '../models/movimiento-nomina.models';
 import { HaberesDescuentosService } from '../../haberes-descuentos/services/haberes-descuentos.service';
-import type { PayrollStepId, ResultadoAlcanceNomina } from '../../nomina-mensual-v2/models/nomina-mensual-v2.models';
-import { ORDEN_PASOS_NOMINA } from '../../nomina-mensual-v2/models/nomina-mensual-v2.models';
+import type { PayrollStepId, ResultadoAlcanceNomina } from '../generador/models/nomina-mensual-v2.models';
+import { ORDEN_PASOS_NOMINA } from '../generador/models/nomina-mensual-v2.models';
 import { EmpleadosService } from '../../empleados/services/empleados.service';
 import {
   estadoNominaBloqueaEdicion,

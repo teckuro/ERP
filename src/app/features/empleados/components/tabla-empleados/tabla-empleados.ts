@@ -68,6 +68,8 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   @Output() readonly refresh = new EventEmitter<void>();
   @Output() readonly bulkAction = new EventEmitter<DataGridBulkActionEvent<EmpleadoListado>>();
   @Output() readonly createEmpleado = new EventEmitter<void>();
+  /** Pide desactivar un empleado desde el menú de su fila (el contenedor confirma y guarda). */
+  @Output() readonly desactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
   readonly eyeIcon = Eye;
   readonly loaderIcon = LoaderCircle;
@@ -215,6 +217,11 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     };
     this.openActionMenuId = empleadoId;
     this.bindGridScrollCloseListener();
+  }
+
+  solicitarDesactivar(empleado: EmpleadoListado): void {
+    this.closeActionMenu();
+    this.desactivarEmpleado.emit(empleado);
   }
 
   closeActionMenu(): void {

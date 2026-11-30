@@ -130,7 +130,7 @@ export const routes: Routes = [
             canActivate: [crearModuloPermisoGuard('nominas')],
             loadComponent: () =>
               import(
-                './features/nomina-mensual-v2/containers/nomina-mensual-v2-container/nomina-mensual-v2-container'
+                './features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container'
               ).then((m) => m.NominaMensualV2Container),
           },
           {

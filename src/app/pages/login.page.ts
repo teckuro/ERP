@@ -805,6 +805,22 @@ import { getSupportMailtoHref } from '../config/runtime-config';
         }
       }
 
+      @media (prefers-reduced-motion: reduce) {
+        .login-brand__logo,
+        .login-brand__message,
+        .login-brand__features,
+        .login-access__inner,
+        .login-submit__spinner {
+          animation: none;
+        }
+
+        /* Mismo estado final que la animación. */
+        .login-brand__glow {
+          animation: none;
+          opacity: 0.12;
+        }
+      }
+
       @media (min-width: 1024px) {
         .login-brand {
           display: flex;

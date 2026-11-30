@@ -41,6 +41,8 @@ interface CalendarDay {
       multi: true,
     },
   ],
+  /* El id va solo en el input: repetido en el host, `<label for>` apuntaría al host. */
+  host: { '[attr.id]': 'null' },
   template: `
     <div class="calendar-root" [class.is-disabled]="disabled" [attr.data-field-path]="fieldPath || null">
       <div
@@ -65,6 +67,8 @@ interface CalendarDay {
           autocomplete="off"
           maxlength="10"
           [attr.placeholder]="placeholder"
+          [attr.aria-invalid]="invalid ? 'true' : null"
+          [attr.aria-describedby]="ariaDescribedby || null"
           [disabled]="disabled"
           [value]="displayValue"
           (focus)="openCalendar()"
@@ -545,6 +549,8 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
   /** Label lateral dentro del control (ej. Desde/Hasta). */
   @Input() sideLabel = '';
   @Input() invalid = false;
+  /** Id del mensaje de error o de ayuda del campo. */
+  @Input() ariaDescribedby = '';
   @Input() clearable = true;
   @Input() min = '';
   @Input() max = '';
