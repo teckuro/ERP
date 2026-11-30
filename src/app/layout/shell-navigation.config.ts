@@ -12,11 +12,26 @@ export type ShellNavItem = {
 
 export type ShellNavSection = {
   label: string;
+  /** Ícono lucide del encabezado del grupo (nombre registrado en app.config). */
+  icon?: string;
+  /** Si es `true`, el grupo se pliega/despliega con su encabezado. */
+  collapsible?: boolean;
+  /** Estado inicial del grupo plegable (por defecto abierto). */
+  defaultOpen?: boolean;
   items: ShellNavItem[];
 };
 
-/** Ancho fijo del sidebar; el header y el main usan el mismo valor para alinear. */
-export const SHELL_NAV_WIDTH_PX = 220;
+/** Ancho del sidebar expandido; el header y el main usan el mismo valor para alinear. */
+export const SHELL_NAV_WIDTH_PX = 248;
+
+/** Ancho del sidebar colapsado (solo íconos). */
+export const SHELL_NAV_COLLAPSED_WIDTH_PX = 64;
+
+/** Ancho del panel de contexto derecho. */
+export const SHELL_CONTEXT_PANEL_WIDTH_PX = 320;
+
+/** Desde este ancho el panel derecho es fijo; por debajo es un drawer. */
+export const SHELL_CONTEXT_PANEL_BREAKPOINT_PX = 1280;
 
 /** Altura de la franja superior (marca sidebar + header). */
 export const SHELL_HEADER_HEIGHT_PX = 52;
@@ -27,6 +42,8 @@ export const SHELL_STRIP_PADDING_X_PX = 16;
 export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     label: 'Principal',
+    icon: 'home',
+    collapsible: true,
     items: [
       { path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true },
       { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
@@ -48,6 +65,8 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   },
   {
     label: 'Gestión',
+    icon: 'layers',
+    collapsible: true,
     items: [
       {
         path: '/remuneraciones/novedades-mensuales',
@@ -60,6 +79,8 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   },
   {
     label: 'Administración',
+    icon: 'shield',
+    collapsible: true,
     items: [
       { path: '/licencias-medicas', label: 'Licencias médicas', icon: 'heart-pulse', modulo: 'licencias' },
       { path: '/reportes', label: 'Reportes', icon: 'bar-chart-3', modulo: 'reportes' },
