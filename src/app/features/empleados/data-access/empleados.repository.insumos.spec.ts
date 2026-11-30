@@ -154,6 +154,65 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(fichasCongeladas).toEqual([{ ...fichaEnVivo!, historial: [] }]);
   });
 
+  it('por lote arma la misma ficha que la lectura individual (REQ-020)', async () => {
+    const repository = crearRepositorio(
+      crearSupabaseFalso({
+        vw_persona_factores: [FILAS.vw_persona_factores],
+        persona: [FILAS.persona],
+        contrato: [FILAS.contrato],
+        cuenta_bancaria: [FILAS.cuenta_bancaria],
+        remuneracion: [FILAS.remuneracion, { ...FILAS.remuneracion, id_remuneracion: 29, sueldo_base: 1 }],
+        prevision: [FILAS.prevision],
+        salud_trabajador: [FILAS.salud_trabajador],
+        contrato_centro_costo: [FILAS.contrato_centro_costo],
+        semana_corrida: [FILAS.semana_corrida],
+        persona_condicion_trabajador: [{ ...FILAS.condicion, id_contrato: 20 }],
+        tipo_condicion_trabajador: [{ id_tipo_condicion_trabajador: 9, codigo: 'NOCTURNO' }],
+        empleado_historial: [],
+      }),
+    );
+    const individual = await repository.obtenerPorId(2);
+    const [resumen] = await repository.listar();
+    const porLote = await repository.obtenerFichasDetalle([resumen]);
+
+    expect(individual).not.toBeNull();
+    expect(porLote.map((ficha) => ficha.formValue)).toEqual([individual!.formValue]);
+  });
+
+  it('valoresGuardados conserva los vacíos que el formulario rellena (REQ-020)', async () => {
+    const repository = crearRepositorio(
+      crearSupabaseFalso({
+        vw_persona_factores: [FILAS.vw_persona_factores],
+        persona: [{ ...FILAS.persona, sexo: null, estado_civil: null }],
+        contrato: [{ ...FILAS.contrato, fecha_contrato: null, codigo_tipo_contrato: null }],
+      }),
+    );
+    const [resumen] = await repository.listar();
+    const [ficha] = await repository.obtenerFichasDetalle([resumen]);
+
+    expect(ficha.formValue.datosPersonales).toMatchObject({ sexo: 'F', estadoCivil: 'SOLTERO' });
+    expect(ficha.formValue.contrato).toMatchObject({
+      fechaContrato: '2024-01-15',
+      tipoContrato: 'INDEFINIDO',
+    });
+    expect(ficha.valoresGuardados.datosPersonales).toMatchObject({ sexo: null, estadoCivil: null });
+    expect(ficha.valoresGuardados.contrato).toMatchObject({ fechaContrato: '', tipoContrato: null });
+  });
+
+  it('por lote propaga un error de lectura en vez de dar la ficha por incompleta', async () => {
+    const fallo = { data: null, error: { message: 'boom' } };
+    const builder: Record<string, unknown> = {};
+    for (const metodo of ['select', 'in', 'order', 'eq']) {
+      builder[metodo] = () => builder;
+    }
+    builder['then'] = (ok: (v: unknown) => unknown) => Promise.resolve(fallo).then(ok);
+    const repository = crearRepositorio({ from: () => builder });
+
+    await expect(repository.obtenerFichasDetalle([{ id: 2 } as never])).rejects.toThrow(
+      /No fue posible cargar los datos de las fichas/,
+    );
+  });
+
   it('descarta insumos sin persona o sin resumen', async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: [{ id_persona: 3, datos: { resumen: null, persona: null } }],

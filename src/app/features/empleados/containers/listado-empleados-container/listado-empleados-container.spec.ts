@@ -41,7 +41,7 @@ describe('ListadoEmpleadosContainer', () => {
         {
           provide: EmpleadosService,
           useValue: {
-            listar: async () => [],
+            listarConCompletitud: async () => [],
             actualizarEstadoPersonas: actualizar,
             listarNominasDePersonas: listarNominas,
           },

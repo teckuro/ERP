@@ -6,6 +6,8 @@ import {
   type EstadoTabFichaEmpleado,
   type FaltanteFichaEmpleado,
 } from './ficha-empleado-presentacion.rules';
+import { calcularCompletitudFicha } from './empleado-completitud-ficha.rules';
+import { pendientesDesdeDiagnostico, type PendienteFicha } from './empleado-pendientes-ficha.rules';
 import type { ClaveTabFichaEmpleado } from '../models/ficha-empleado-tabs.config';
 import { wizardStepDesdeClaveTab } from '../models/ficha-empleado-tabs.config';
 import {
@@ -72,6 +74,8 @@ export function evaluacionCompletitudDesdeDiagnostico(
         .filter((item): item is string => Boolean(item)),
     ),
     seccionesPendientes: unique(diagnostico.bloqueos.map((item) => item.seccion)),
+    completitud: calcularCompletitudFicha(diagnostico),
+    pendientes: pendientesDesdeDiagnostico(diagnostico),
   };
 }
 
@@ -101,12 +105,12 @@ export interface BuildAltaResumenEstadoPanelInput {
   estadoFicha: string;
   estadoLaboral: string;
   aptoParaRemuneracionesRegistro: boolean;
-  humanizeBloqueo?: (bloqueo: string) => string;
+  textoPendiente?: (pendiente: PendienteFicha) => string;
 }
 
 export function buildAltaResumenEstadoPanel(input: BuildAltaResumenEstadoPanelInput) {
   const evaluacion = evaluacionCompletitudDesdeDiagnostico(input.diagnostico);
-  const humanize = input.humanizeBloqueo ?? ((value: string) => value);
+  const textoPendiente = input.textoPendiente ?? ((pendiente: PendienteFicha) => pendiente.mensaje);
   return buildFichaEstadoPanelVm({
     evaluacion,
     pasoAltaAvanzada: input.pasoAltaAvanzada,
@@ -114,7 +118,7 @@ export function buildAltaResumenEstadoPanel(input: BuildAltaResumenEstadoPanelIn
     estadoLaboral: input.estadoLaboral,
     aptoParaRemuneracionesRegistro: input.aptoParaRemuneracionesRegistro,
     estadoTab: (idTab) => estadoTabDesdeDiagnostico(idTab, input.diagnostico.items),
-    humanizeBloqueo: humanize,
+    textoPendiente,
   });
 }
 
