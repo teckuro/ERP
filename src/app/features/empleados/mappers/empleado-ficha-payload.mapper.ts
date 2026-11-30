@@ -21,8 +21,14 @@ export function mapFichaGuardadaToPayload(
   ficha: EmpleadoFichaDetalle,
   catalogos: CatalogosFichaPayload,
 ): CrearEmpleadoPayload {
+  const raw = ficha.valoresGuardados as unknown as FichaEmpleadoRaw;
+
   return {
-    ...mapFichaRawToPayload(ficha.formValue as unknown as FichaEmpleadoRaw, catalogos),
+    ...mapFichaRawToPayload(raw, catalogos),
+    // Al guardar se completan con un valor por defecto; aquí, si faltan, faltan.
+    fechaContrato: raw.contrato.fechaContrato,
+    fechaIngreso: raw.contrato.fechaIngreso,
+    tipoContrato: raw.contrato.tipoContrato as CrearEmpleadoPayload['tipoContrato'],
     estado: ficha.estado === 'en_proceso' ? 'activo' : ficha.estado,
   };
 }

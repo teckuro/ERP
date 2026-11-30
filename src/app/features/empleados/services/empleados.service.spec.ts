@@ -49,10 +49,15 @@ describe('EmpleadosService', () => {
       aptoParaRemuneraciones: true,
       pasoAltaAvanzada: null,
     };
-    const ficha = (contacto: Record<string, unknown> = {}, personales: Record<string, unknown> = {}) => ({
+    const ficha = (
+      contacto: Record<string, unknown> = {},
+      personales: Record<string, unknown> = {},
+      contrato: Record<string, unknown> = {},
+    ) => ({
       ...resumen,
       historial: [],
-      formValue: {
+      formValue: {} as never,
+      valoresGuardados: {
         datosPersonales: {
           rut: '11.111.111-1',
           nombres: 'Ana',
@@ -90,6 +95,7 @@ describe('EmpleadosService', () => {
           horasSemanales: 42,
           diasSemanales: 5,
           distribucionJornada: '',
+          ...contrato,
         },
         perfilLaboral: { vigenciaInicio: '2024-01-15', vigenciaFin: '', observacion: '' },
         previsionSalud: {
@@ -121,6 +127,21 @@ describe('EmpleadosService', () => {
       const [empleado] = await service.listarConCompletitud('2026-11');
 
       expect(empleado.completitud).toMatchObject({ porcentaje: 80, bloquesPendientes: ['general'] });
+    });
+
+    it.each([
+      ['sexo', {}, { sexo: null }, {}, 'general'],
+      ['estado civil', {}, { estadoCivil: null }, {}, 'general'],
+      ['tipo de contrato', {}, {}, { tipoContrato: null }, 'laboral'],
+      ['fecha de contrato', {}, {}, { fechaContrato: '' }, 'laboral'],
+      ['fecha de ingreso', {}, {}, { fechaIngreso: '' }, 'laboral'],
+    ])('sin %s no se da por completa', async (_dato, contacto, personales, contrato, bloque) => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([ficha(contacto, personales, contrato)]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado.completitud?.bloquesPendientes).toEqual([bloque]);
     });
 
     it('consulta el perfil del período solo si ingresó siendo menor', async () => {

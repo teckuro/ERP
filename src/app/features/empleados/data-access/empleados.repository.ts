@@ -139,6 +139,12 @@ function enBloques<T>(valores: readonly T[], tamano: number): T[][] {
   return bloques;
 }
 
+interface OpcionesLecturaFicha {
+  sinDefaultsLecturaBorrador?: boolean;
+  /** Tampoco copia la fecha de ingreso como fecha de contrato. */
+  soloGuardado?: boolean;
+}
+
 interface FilasFichaEmpleado {
   persona: PersonaRow;
   contrato: ContratoRow | null;
@@ -1645,12 +1651,8 @@ export class EmpleadosRepository {
     historial: EmpleadoFichaDetalle['historial'],
   ): EmpleadoFichaDetalle {
     const sinDefaultsLecturaBorrador = resumen.pasoAltaAvanzada !== null;
-
-    return {
-      ...resumen,
-      idContrato: filas.contrato?.id_contrato ?? null,
-      historial,
-      formValue: this.mapFichaFormValue(
+    const mapear = (opciones: OpcionesLecturaFicha): EmpleadoFichaDetalle['formValue'] =>
+      this.mapFichaFormValue(
         filas.persona,
         filas.contrato,
         filas.remuneracion,
@@ -1663,8 +1665,15 @@ export class EmpleadosRepository {
         filas.apv,
         filas.cuenta2,
         filas.condiciones,
-        { sinDefaultsLecturaBorrador },
-      ),
+        opciones,
+      );
+
+    return {
+      ...resumen,
+      idContrato: filas.contrato?.id_contrato ?? null,
+      historial,
+      formValue: mapear({ sinDefaultsLecturaBorrador }),
+      valoresGuardados: mapear({ sinDefaultsLecturaBorrador: true, soloGuardado: true }),
     };
   }
 
@@ -2059,9 +2068,10 @@ export class EmpleadosRepository {
     apv: ApvRow | null,
     cuenta2: Cuenta2AfpRow | null,
     condicionesTrabajador: CondicionTrabajadorPersistida[],
-    opciones?: { sinDefaultsLecturaBorrador?: boolean },
+    opciones?: OpcionesLecturaFicha,
   ): EmpleadoFichaDetalle['formValue'] {
     const sinDef = opciones?.sinDefaultsLecturaBorrador === true;
+    const fechaContratoPorDefecto = opciones?.soloGuardado ? null : contrato?.fecha_inicio;
 
     return {
       datosPersonales: {
@@ -2090,7 +2100,7 @@ export class EmpleadosRepository {
         idDepartamentoEmpresa: contrato?.id_departamento_empresa ?? null,
         idCentroCosto: centroCosto?.id_centro_costo ?? null,
         cargo: contrato?.cargo ?? '',
-        fechaContrato: contrato?.fecha_contrato ?? contrato?.fecha_inicio ?? '',
+        fechaContrato: contrato?.fecha_contrato ?? fechaContratoPorDefecto ?? '',
         tipoContrato: sinDef
           ? (contrato?.codigo_tipo_contrato ?? null)
           : (contrato?.codigo_tipo_contrato ?? 'INDEFINIDO'),

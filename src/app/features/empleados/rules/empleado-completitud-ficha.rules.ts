@@ -1,7 +1,6 @@
 import type { EmpleadoEstado, EmpleadoListado } from '../models/empleado-listado.model';
-import type { RelacionLaboral } from '../models/empleado.model';
 import type {
-  EmpleadoFichaValidacionItem,
+  EmpleadoFichaDiagnostico,
   EmpleadoFichaValidacionTab,
 } from './empleado-ficha-validacion.rules';
 
@@ -40,10 +39,9 @@ export type AptitudFicha = 'apta' | 'por_validar' | 'no_apta' | 'no_aplica';
  * Un bloque está completo cuando no tiene datos obligatorios pendientes; los avisos no lo bajan.
  */
 export function calcularCompletitudFicha(
-  items: readonly EmpleadoFichaValidacionItem[],
-  relacionLaboral: RelacionLaboral | null = null,
+  diagnostico: Pick<EmpleadoFichaDiagnostico, 'items' | 'relacionLaboral'>,
 ): CompletitudFicha {
-  const obligatorios = items.filter(
+  const obligatorios = diagnostico.items.filter(
     (item) =>
       item.visible &&
       item.blocking &&
@@ -65,7 +63,7 @@ export function calcularCompletitudFicha(
     totalBloques,
     completa: totalBloques > 0 && bloquesPendientes.length === 0,
     bloquesPendientes,
-    participaEnNomina: relacionLaboral !== 'HONORARIOS',
+    participaEnNomina: diagnostico.relacionLaboral !== 'HONORARIOS',
   };
 }
 

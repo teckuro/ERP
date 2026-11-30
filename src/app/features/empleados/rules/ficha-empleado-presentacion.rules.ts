@@ -256,6 +256,10 @@ export function buildVisorEstadoFicha(input: BuildVisorEstadoFichaInput): FichaV
     return { label: 'En proceso', tone: 'warning' };
   }
 
+  if (input.aptitud === 'no_aplica') {
+    return { label: 'No aplica', tone: 'neutral' };
+  }
+
   if (input.estadoLaboral === 'activo') {
     return { label: 'Con pendientes', tone: 'warning' };
   }
@@ -300,6 +304,7 @@ export function construirEtiquetaAccionPrincipalEvaluada(input: {
   pasoAltaAvanzada: number | null;
   puedeValidarRemuneraciones: boolean;
   aptitud: AptitudFicha;
+  fichaCompleta: boolean;
   estadoLaboral: string;
 }): string {
   if (input.pasoAltaAvanzada !== null) {
@@ -310,7 +315,7 @@ export function construirEtiquetaAccionPrincipalEvaluada(input: {
     return 'Validar para remuneraciones';
   }
 
-  if (input.aptitud === 'apta') {
+  if (input.aptitud === 'apta' || (input.aptitud === 'no_aplica' && input.fichaCompleta)) {
     return 'Ver datos / Editar ficha';
   }
 
@@ -389,6 +394,7 @@ export function buildFichaEstadoPanelVm(input: BuildFichaEstadoPanelVmInput): Fi
     pasoAltaAvanzada: input.pasoAltaAvanzada,
     puedeValidarRemuneraciones,
     aptitud,
+    fichaCompleta: input.evaluacion.completitud.completa,
     estadoLaboral: input.estadoLaboral,
   });
 

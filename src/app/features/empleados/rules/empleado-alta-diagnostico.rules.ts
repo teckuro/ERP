@@ -74,7 +74,7 @@ export function evaluacionCompletitudDesdeDiagnostico(
         .filter((item): item is string => Boolean(item)),
     ),
     seccionesPendientes: unique(diagnostico.bloqueos.map((item) => item.seccion)),
-    completitud: calcularCompletitudFicha(diagnostico.items),
+    completitud: calcularCompletitudFicha(diagnostico),
     pendientes: pendientesDesdeDiagnostico(diagnostico),
   };
 }

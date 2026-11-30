@@ -48,11 +48,7 @@ const COMPLETO: EmpleadoFichaValidacionSnapshot = {
 };
 
 const completitud = (over: Partial<EmpleadoFichaValidacionSnapshot> = {}) => {
-  const snapshot = { ...COMPLETO, ...over };
-  return calcularCompletitudFicha(
-    evaluarDiagnosticoFichaEmpleado(snapshot).items,
-    snapshot.relacionLaboral,
-  );
+  return calcularCompletitudFicha(evaluarDiagnosticoFichaEmpleado({ ...COMPLETO, ...over }));
 };
 
 describe('calcularCompletitudFicha (REQ-020)', () => {
@@ -101,7 +97,10 @@ describe('calcularCompletitudFicha (REQ-020)', () => {
   });
 
   it('sin ítems no se considera completa', () => {
-    expect(calcularCompletitudFicha([])).toMatchObject({ porcentaje: 0, completa: false });
+    expect(calcularCompletitudFicha({ items: [], relacionLaboral: null })).toMatchObject({
+      porcentaje: 0,
+      completa: false,
+    });
   });
 });
 

@@ -179,6 +179,26 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(porLote.map((ficha) => ficha.formValue)).toEqual([individual!.formValue]);
   });
 
+  it('valoresGuardados conserva los vacíos que el formulario rellena (REQ-020)', async () => {
+    const repository = crearRepositorio(
+      crearSupabaseFalso({
+        vw_persona_factores: [FILAS.vw_persona_factores],
+        persona: [{ ...FILAS.persona, sexo: null, estado_civil: null }],
+        contrato: [{ ...FILAS.contrato, fecha_contrato: null, codigo_tipo_contrato: null }],
+      }),
+    );
+    const [resumen] = await repository.listar();
+    const [ficha] = await repository.obtenerFichasDetalle([resumen]);
+
+    expect(ficha.formValue.datosPersonales).toMatchObject({ sexo: 'F', estadoCivil: 'SOLTERO' });
+    expect(ficha.formValue.contrato).toMatchObject({
+      fechaContrato: '2024-01-15',
+      tipoContrato: 'INDEFINIDO',
+    });
+    expect(ficha.valoresGuardados.datosPersonales).toMatchObject({ sexo: null, estadoCivil: null });
+    expect(ficha.valoresGuardados.contrato).toMatchObject({ fechaContrato: '', tipoContrato: null });
+  });
+
   it('por lote propaga un error de lectura en vez de dar la ficha por incompleta', async () => {
     const fallo = { data: null, error: { message: 'boom' } };
     const builder: Record<string, unknown> = {};

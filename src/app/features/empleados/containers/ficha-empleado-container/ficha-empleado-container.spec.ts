@@ -11,7 +11,7 @@ import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-perm
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
 
 function empleado(over: Partial<EmpleadoFichaDetalle> = {}): EmpleadoFichaDetalle {
-  return {
+  const ficha = {
     id: 1,
     idContrato: 10,
     rut: '11.111.111-1',
@@ -132,7 +132,10 @@ function empleado(over: Partial<EmpleadoFichaDetalle> = {}): EmpleadoFichaDetall
       },
     },
     ...over,
-  };
+  } as EmpleadoFichaDetalle;
+
+  // La ficha evalúa lo guardado; aquí es lo mismo que muestra el formulario.
+  return { ...ficha, valoresGuardados: over.valoresGuardados ?? ficha.formValue };
 }
 
 describe('FichaEmpleadoContainer', () => {
@@ -234,6 +237,36 @@ describe('FichaEmpleadoContainer', () => {
       ['Laboral', 'La jornada supera 42 horas semanales, el máximo desde el 26-04-2026.'],
       ['Previsión y salud', 'Seleccione AFP o IPS.'],
     ]);
+  });
+
+  it('un dato vacío no se da por completo aunque el formulario lo rellene (REQ-020)', () => {
+    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO', aptoParaRemuneraciones: true });
+    employee.valoresGuardados = {
+      ...employee.formValue,
+      datosPersonales: { ...employee.formValue.datosPersonales, sexo: null },
+      contrato: { ...employee.formValue.contrato, fechaContrato: '', tipoContrato: null },
+    };
+    component['patchFormFromEmployee'](employee);
+
+    const panel = component.fichaEstadoPanel(employee);
+    expect(panel.remuneracionesLabel).toBe('No apta para remuneraciones');
+    expect(panel.faltantes.map((f) => f.mensaje)).toEqual([
+      'Seleccione el sexo registral.',
+      'Seleccione el tipo de contrato.',
+      'Ingrese la fecha del contrato.',
+    ]);
+  });
+
+  it('honorarios activo y completo no figura con pendientes (REQ-020)', () => {
+    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO' });
+    employee.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
+    component['patchFormFromEmployee'](employee);
+
+    const panel = component.fichaEstadoPanel(employee);
+    expect(panel.visorLabel).toBe('No aplica');
+    expect(panel.remuneracionesLabel).toBe('No aplica a nómina (honorarios)');
+    expect(panel.etiquetaAccionPrincipalEvaluada).toBe('Ver datos / Editar ficha');
+    expect(panel.puedeValidarRemuneraciones).toBe(false);
   });
 
   it('honorarios sin monto bruto no pide un RUT válido (REQ-020)', () => {

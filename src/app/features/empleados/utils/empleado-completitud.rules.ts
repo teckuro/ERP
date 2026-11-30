@@ -58,7 +58,7 @@ export function evaluarCompletitudYAptitudEmpleado(
         .filter((item): item is string => Boolean(item)),
     ),
     seccionesPendientes: unique(diagnostico.bloqueos.map((item) => item.seccion)),
-    completitud: calcularCompletitudFicha(diagnostico.items, payload.relacionLaboral ?? null),
+    completitud: calcularCompletitudFicha(diagnostico),
     pendientes: pendientesDesdeDiagnostico(diagnostico),
   };
 }

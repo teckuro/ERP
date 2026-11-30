@@ -38,16 +38,21 @@ export interface NominaDePersona {
   estado: string;
 }
 
+export interface ValoresFichaEmpleado {
+  datosPersonales: Record<string, unknown>;
+  contacto: Record<string, unknown>;
+  contrato: Record<string, unknown>;
+  perfilLaboral: Record<string, unknown>;
+  previsionSalud: Record<string, unknown>;
+  bancario: Record<string, unknown>;
+}
+
 export interface EmpleadoFichaDetalle extends EmpleadoListado {
   historial: EmpleadoHistorialCambio[];
-  formValue: {
-    datosPersonales: Record<string, unknown>;
-    contacto: Record<string, unknown>;
-    contrato: Record<string, unknown>;
-    perfilLaboral: Record<string, unknown>;
-    previsionSalud: Record<string, unknown>;
-    bancario: Record<string, unknown>;
-  };
+  /** Para el formulario: los datos vacíos traen un valor por defecto. */
+  formValue: ValoresFichaEmpleado;
+  /** Para evaluar la ficha: los datos vacíos siguen vacíos (REQ-020). */
+  valoresGuardados: ValoresFichaEmpleado;
 }
 
 export interface EmpleadoHistorialCambio {
