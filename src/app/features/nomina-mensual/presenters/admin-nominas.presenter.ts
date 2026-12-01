@@ -86,9 +86,6 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     type: 'text',
     width: '9rem',
     minWidth: '8rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
     priorityResponsive: 'primary',
     filterable: false,
   },
@@ -417,7 +414,7 @@ export function mensajeEmptyFiltradoAdminNominas(
   const plural = ocultas === 1;
   return {
     title: 'Sin nóminas que requieran acción',
-    description: `${ocultas} nómina${plural ? '' : 's'} queda${plural ? '' : 'n'} fuera de la vista «Requieren acción». Cambia la vista a «Todas» para verlas.`,
+    description: `${ocultas} nómina${plural ? '' : 's'} queda${plural ? '' : 'n'} fuera de la vista «Requieren acción». Cambie la vista a «Todas» para verlas.`,
   };
 }
 

@@ -1,0 +1,30 @@
+<aside
+  #panel
+  class="paso-detalle"
+  tabindex="-1"
+  role="dialog"
+  aria-labelledby="paso-detalle-titulo"
+  (keydown.escape)="cerrar.emit()"
+>
+  <header class="paso-detalle__cabecera">
+    <div class="paso-detalle__identidad">
+      <h3 id="paso-detalle-titulo" class="paso-detalle__titulo">{{ titulo() }}</h3>
+      <p class="paso-detalle__subtitulo">{{ subtitulo() }}</p>
+    </div>
+    <button
+      type="button"
+      class="paso-detalle__cerrar"
+      aria-label="Cerrar detalle"
+      title="Cerrar detalle"
+      (click)="cerrar.emit()"
+    >&times;</button>
+  </header>
+
+  <div class="paso-detalle__cuerpo">
+    <ng-content />
+  </div>
+
+  <footer class="paso-detalle__pie">
+    <ng-content select="[detallePie]" />
+  </footer>
+</aside>

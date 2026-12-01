@@ -18,7 +18,7 @@ ERP remuneraciones Chile: Angular 21 standalone + Supabase alojado. No requiere 
 | Dev server | `npm run start` | http://localhost:4200 |
 
 - Config runtime: `public/app-config.json` (gitignored). Si no existe, copiar desde `public/app-config.example.json`.
-- Typecheck: `npx tsc --noEmit`
+- Typecheck: `npm run typecheck` (app y specs). `npx tsc --noEmit` a secas no revisa ningún archivo: el `tsconfig.json` raíz solo tiene `references`.
 - Unit: `npm test` · E2E/visual: según scripts `test:e2e:*` / `test:visual` del `package.json`
 - Build dev: `npx ng build --configuration development` · prod: `npm run build` (puede fallar por budgets CSS)
 - Node.js 22+ (Angular 21). Desactivar analytics CLI: `npx ng analytics disable --global`
@@ -27,7 +27,7 @@ ERP remuneraciones Chile: Angular 21 standalone + Supabase alojado. No requiere 
 
 - El backlog vivo está en `docs/backlog.md` (local). Lee **solo el ítem pedido** y los archivos que indica. No leas los PDFs de `docs/` ni explores el repo completo.
 - Los archivos de más de 1000 líneas (`form-empleado.ts`, `novedades-mensuales-container.ts`, `empleados.repository.ts`, `parametros-workspace.orquestador.ts`, `data-grid.component.ts`, `database.types.ts`) se leen por rangos (`grep -n` + offset), nunca enteros.
-- Verifica de la forma más barata posible: `npx tsc --noEmit` y luego `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`. La suite completa y el navegador, solo al cerrar el bloque, leyendo texto (no capturas).
+- Verifica de la forma más barata posible: `npm run typecheck` y luego `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`. La suite completa y el navegador, solo al cerrar el bloque, leyendo texto (no capturas).
 - Al terminar, marca el ítem en `docs/backlog.md` y responde en 3 líneas (qué cambió, cómo se verificó, qué falta).
 
 ## Ramas y despliegues

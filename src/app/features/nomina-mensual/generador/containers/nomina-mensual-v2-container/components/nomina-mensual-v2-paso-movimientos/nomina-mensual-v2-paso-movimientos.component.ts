@@ -1,11 +1,11 @@
 /**
  * Paso Movimientos — Unificación de los 3 tabs (Configurados / Manuales / Omitidos)
- * en una sola grilla por trabajador con detalle expandible.
+ * en una sola grilla por trabajador con detalle en un panel lateral.
  *
  * Principio rector de la feature: "trabajo por excepción · el usuario NO
  * revisa todos los trabajadores". Por eso la fila principal agrega por
  * trabajador (subtotales $ haberes / $ descuentos + contadores ausencias /
- * informativos) y los conceptos quedan en el expandible.
+ * informativos) y los conceptos quedan en el panel.
  *
  * Idempotencia: `NominaPeriodoService.aplicarRecurrentesANomina` (y su
  * variante por trabajador) respetan la clave (nómina, persona, recurrente,
@@ -26,7 +26,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { X as XIcon } from 'lucide-angular/src/icons';
+import { Eye, ListPlus, X as XIcon } from 'lucide-angular/src/icons';
 
 import type {
   FilaTrabajadorMovimientos,
@@ -47,7 +47,6 @@ import type {
 import {
   DataGridCellDirective,
   DataGridComponent,
-  DataGridRowDetailDirective,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
@@ -59,8 +58,6 @@ import {
 import { etiquetaCategoriaMovimientoManual } from '../../../../presenters/nomina-seleccion-concepto-manual.presenter';
 import {
   COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR,
-  etiquetaEstadoItem,
-  etiquetaOrigenItem,
   FILTROS_MOVIMIENTOS_POR_TRABAJADOR,
   filtroMovimientosDesdeGrid,
   itemAdmiteEliminacion,
@@ -68,7 +65,19 @@ import {
   statsDesdeResumenMovimientos,
   type StatsMovimientosPorTrabajador,
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
+import { formatearClp } from '../../../../../../../shared/dominio/moneda';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import {
+  NominaMensualV2PasoMarcoComponent,
+  type PasoMetrica,
+} from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
+import { ButtonComponent } from '../../../../../../../shared/components/ui/primitives/button.component';
+
+import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
+import {
+  NominaMensualV2DetalleMovimientosComponent,
+  type SolicitudItemMovimiento,
+} from '../nomina-mensual-v2-detalle-movimientos/nomina-mensual-v2-detalle-movimientos.component';
 
 interface BorradorManual {
   trabajadorId: string;
@@ -98,12 +107,16 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
 @Component({
   selector: 'app-nomina-mensual-v2-paso-movimientos',
   standalone: true,
-  imports: [PuedeEscribirDirective, 
+  imports: [
+    PuedeEscribirDirective,
+    NominaMensualV2PasoMarcoComponent,
+    NominaMensualV2PasoDetalleComponent,
+    NominaMensualV2DetalleMovimientosComponent,
+    ButtonComponent,
     CommonModule,
     FormsModule,
     DataGridComponent,
     DataGridCellDirective,
-    DataGridRowDetailDirective,
     MessageBoxComponent,
     WorkspaceLoadingComponent,
     NominaMensualV2ModalSeleccionConceptoComponent,
@@ -115,6 +128,8 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
 })
 export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   readonly closeIcon = XIcon;
+  readonly iconoVer = Eye;
+  readonly iconoCargar = ListPlus;
 
   private readonly servicio = inject(NominaPeriodoService);
   private readonly haberesDescuentos = inject(HaberesDescuentosService);
@@ -222,17 +237,27 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     statsDesdeResumenMovimientos(this.resumen()),
   );
 
+  readonly metricas = computed<PasoMetrica[]>(() => {
+    const s = this.statsGlobales();
+    return [
+      { id: 'con-movimientos', valor: s.trabajadoresConMovimientos, etiqueta: 'con movimientos' },
+      {
+        id: 'pendientes',
+        valor: s.trabajadoresConPendientes,
+        etiqueta: 'con pendientes',
+        tono: 'revisar',
+        ocultarEnCero: true,
+      },
+      { id: 'haberes', valor: formatearClp(s.totalHaberes), etiqueta: 'en haberes' },
+      { id: 'descuentos', valor: formatearClp(s.totalDescuentos), etiqueta: 'en descuentos' },
+    ];
+  });
+
   /** TrackBy estable por trabajador. */
-  readonly rowKeyTrabajador = (fila: FilaTrabajadorMovimientos): string => fila.trabajadorId;
   readonly trackByTrabajador = (
     _index: number,
     fila: FilaTrabajadorMovimientos,
   ): string => fila.trabajadorId;
-  /** TrackBy para items dentro del expandible. */
-  readonly trackByItem = (_i: number, item: ItemMovimientoTrabajador): string => item.itemId;
-
-  readonly etiquetaEstadoItem = etiquetaEstadoItem;
-  readonly etiquetaOrigenItem = etiquetaOrigenItem;
   readonly itemAdmiteEliminacion = itemAdmiteEliminacion;
 
   /** Hay al menos un pendiente global → CTA "Cargar pendientes" habilitado. */
@@ -247,10 +272,19 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     { nombre: string; rut: string }
   >();
 
-  /** Filas expandidas cuya carga de items está en curso (placeholder en UI). */
+  /** Trabajadores cuyos items se están consultando. */
   readonly itemsCargando = signal<Set<string>>(new Set());
-  /** Filas actualmente expandidas (para re-hidratar items tras una acción). */
-  private readonly filasExpandidas = new Set<string>();
+
+  /** Trabajador abierto en el panel lateral. */
+  readonly trabajadorDetalle = signal<string | null>(null);
+  readonly filaDetalle = computed(
+    () => this.filasTrabajadores().find((f) => f.trabajadorId === this.trabajadorDetalle()) ?? null,
+  );
+  readonly subtituloDetalle = computed(() => {
+    const fila = this.filaDetalle();
+    return [fila?.rut, fila?.cargo, fila?.centroCosto].filter(Boolean).join(' · ');
+  });
+  readonly cargandoDetalle = computed(() => this.filaDetalle()?.itemsCargados === false);
 
   /** Descarta respuestas de cargas anteriores que llegan tarde. */
   private secuenciaCarga = 0;
@@ -261,7 +295,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       if (id) {
         this.pagina.set(1);
         this.filtro.set({});
-        this.filasExpandidas.clear();
+        this.cerrarDetalle();
         untracked(() => void this.cargar(true));
       }
     });
@@ -305,7 +339,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.filasTrabajadores.set(pagina.filas);
       this.totalFiltrado.set(pagina.total);
       this.sincronizarIdentidadesDesdeFilas(pagina.filas);
-      await this.rehidratarItemsExpandidos(id, pagina.filas);
+      await this.rehidratarDetalle();
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error desconocido';
       this.error.set(`No fue posible cargar los movimientos: ${mensaje}`);
@@ -321,24 +355,28 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     await this.cargar(false);
   }
 
-  // -- Detalle expandible: items lazy (BKL-02) --------------------------------
+  // -- Detalle lateral: items bajo demanda (BKL-02) ---------------------------
 
-  async manejarExpansionFila(evento: {
-    row: FilaTrabajadorMovimientos;
-    expanded: boolean;
-  }): Promise<void> {
-    const trabajadorId = evento.row.trabajadorId;
-    if (!evento.expanded) {
-      this.filasExpandidas.delete(trabajadorId);
-      return;
-    }
-    this.filasExpandidas.add(trabajadorId);
-    if (evento.row.itemsCargados !== false) return;
-    await this.cargarItemsDeFila(trabajadorId);
+  async abrirDetalle(fila: FilaTrabajadorMovimientos): Promise<void> {
+    this.trabajadorDetalle.set(fila.trabajadorId);
+    await this.rehidratarDetalle();
   }
 
-  estaCargandoItemsDeFila(trabajadorId: string): boolean {
-    return this.itemsCargando().has(trabajadorId);
+  cerrarDetalle(): void {
+    this.trabajadorDetalle.set(null);
+  }
+
+  resolverSolicitudItem({ accion, item }: SolicitudItemMovimiento): Promise<void> {
+    switch (accion) {
+      case 'cargar':
+        return this.cargarItem(item, this.trabajadorDetalle() ?? '');
+      case 'omitir':
+        return this.omitirItem(item);
+      case 'reaplicar':
+        return this.reaplicarItem(item);
+      case 'eliminar':
+        return this.eliminarItemManual(item);
+    }
   }
 
   private async cargarItemsDeFila(trabajadorId: string): Promise<void> {
@@ -357,6 +395,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error desconocido';
       this.error.set(`No fue posible cargar el detalle del trabajador: ${mensaje}`);
+      this.cerrarDetalle();
     } finally {
       this.itemsCargando.update((s) => {
         const nuevo = new Set(s);
@@ -366,15 +405,15 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     }
   }
 
-  /** Tras recargar la página, vuelve a hidratar los items de filas aún expandidas. */
-  private async rehidratarItemsExpandidos(
-    _nominaId: string,
-    filas: FilaTrabajadorMovimientos[],
-  ): Promise<void> {
-    const visibles = filas
-      .filter((f) => this.filasExpandidas.has(f.trabajadorId) && f.itemsCargados === false)
-      .map((f) => f.trabajadorId);
-    await Promise.all(visibles.map((trabajadorId) => this.cargarItemsDeFila(trabajadorId)));
+  /** Consulta los items del trabajador abierto; si salió de la página, cierra el panel. */
+  private async rehidratarDetalle(): Promise<void> {
+    const fila = this.filaDetalle();
+    if (!fila) {
+      this.cerrarDetalle();
+      return;
+    }
+    if (fila.itemsCargados !== false) return;
+    await this.cargarItemsDeFila(fila.trabajadorId);
   }
 
   private sincronizarIdentidadesDesdeFilas(filas: FilaTrabajadorMovimientos[]): void {
@@ -435,7 +474,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     }
   }
 
-  // -- Acciones por item (dentro del expandible) -----------------------------
+  // -- Acciones por item (panel lateral) -----------------------------
 
   async cargarItem(item: ItemMovimientoTrabajador, trabajadorId: string): Promise<void> {
     const id = this.nominaPeriodoId();
@@ -511,10 +550,6 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
 
   estaCargandoTrabajador(trabajadorId: string): boolean {
     return this.estaTrabajando(`tr:${trabajadorId}`);
-  }
-
-  estaCargandoItem(item: ItemMovimientoTrabajador): boolean {
-    return this.estaTrabajando(`item:${item.itemId}`);
   }
 
   private marcarTrabajoActivo(clave: string): void {
@@ -758,7 +793,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     if (!this.puedeAvanzar()) {
       return {
         ok: false,
-        razon: 'Carga al menos un movimiento configurado o agrega uno manual antes de continuar.',
+        razon: 'Cargue al menos un movimiento configurado o agregue uno manual antes de continuar.',
       };
     }
     return { ok: true };

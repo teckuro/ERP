@@ -1,0 +1,108 @@
+:host {
+  --dm-border: var(--bitacora-border, #dadfd7);
+  --dm-muted: var(--bitacora-muted, #647084);
+  --dm-primary: var(--erp-primary, #2563eb);
+
+  display: block;
+}
+
+.det-mov {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dm-border);
+}
+
+.det-mov__concepto {
+  margin: 0;
+  font-size: var(--erp-text-md, 0.8rem);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.det-mov[data-estado='omitido'] .det-mov__concepto {
+  color: var(--dm-muted);
+  text-decoration: line-through;
+}
+
+.det-mov__monto {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.det-mov__monto[data-categoria='haber'] {
+  color: #3f6b52;
+}
+
+.det-mov__monto[data-categoria='descuento'] {
+  color: #8c4a44;
+}
+
+.det-mov__descripcion {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--dm-muted);
+}
+
+.det-mov__estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.det-mov__estado::before {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #5f8f72;
+  content: '';
+}
+
+.det-mov[data-estado='pendiente'] .det-mov__estado::before {
+  background: #5b7aa6;
+}
+
+.det-mov[data-estado='omitido'] .det-mov__estado::before {
+  background: #b08d4f;
+}
+
+.det-mov__acciones {
+  display: flex;
+  gap: 8px;
+}
+
+.det-mov__accion {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--dm-primary);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dm-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.det-mov__accion.is-peligro {
+  border-color: #8c4a44;
+  color: #8c4a44;
+}
+
+.det-mov__accion:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.det-mov__accion:focus-visible {
+  outline: 2px solid var(--dm-primary);
+  outline-offset: 2px;
+}
+
+.det-mov__vacio {
+  margin: 0;
+  padding: 12px 0;
+  color: var(--dm-muted);
+}

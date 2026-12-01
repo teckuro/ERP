@@ -21,19 +21,19 @@ export function seccionesMsgBoxConfirmarRecargaBase(periodoEtiqueta: string): Me
     },
     {
       title: 'Repercusiones',
-      text: 'Quedará un nuevo registro en la trazabilidad del paso Parámetros. Si ya avanzaste, revisa los pasos posteriores.',
+      text: 'Quedará un nuevo registro en la trazabilidad del paso Parámetros. Si ya avanzó, revise los pasos posteriores.',
       tone: 'attention',
     },
     {
       title: 'Recomendación',
-      text: 'Usa esta acción solo si corregiste valores en Parámetros y necesitas que el cálculo use la versión actual.',
+      text: 'Use esta acción solo si corrigió valores en Parámetros y necesita que el cálculo use la versión actual.',
       tone: 'neutral',
     },
   ];
 }
 
 export const MENSAJE_SIN_PERMISO_RECARGA_BASE =
-  'La configuración del período ya está preparada. Pide acceso a administración si necesitas actualizar los parámetros guardados.';
+  'La configuración del período ya está preparada. Pida acceso a administración si necesita actualizar los parámetros guardados.';
 
 export const MENSAJE_CONFIRMAR_RECARGA_BASE =
   'Volver a preparar o actualizar la configuración guardará de nuevo los parámetros actuales para este período.';

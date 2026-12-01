@@ -2,11 +2,13 @@
  * Paso Cálculo — Generador V2 (rediseño NOIA-CALC-DESGLOSE-01).
  *
  * Orquesta el motor V1 vía adapter, persiste snapshot al generar y presenta
- * resultados paginados server-side desde BD (BKL-09). El desglose expandible
+ * resultados paginados server-side desde BD (BKL-09). El desglose lateral
  * y la previsualización PDF cargan el detalle del trabajador bajo demanda.
  */
 
 import { CommonModule } from '@angular/common';
+import { LucideAngularModule } from 'lucide-angular';
+import { Eye, FileText } from 'lucide-angular/src/icons';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -31,10 +33,6 @@ import type {
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { NominaPeriodoCalculoAdapterService } from '../../../../../services/nomina-periodo-calculo-adapter.service';
 import {
-  PREFERENCIA_UI_VALOR_CERRADO,
-  USUARIO_PREFERENCIA_UI_CLAVES,
-} from '../../../../../../../core/constants/usuario-preferencia-ui.claves';
-import {
   DocumentoLiquidacionService,
   type DocumentoLiquidacionEmpresa,
 } from '../../../../../../../core/services/documento-liquidacion.service';
@@ -45,11 +43,9 @@ import {
   type LiquidacionDocumentoDetalleInput,
   type LiquidacionDocumentoTrabajadorMetaInput,
 } from '../../../../../../../shared/components/documento-liquidacion-sheet';
-import { UsuarioPreferenciaUiService } from '../../../../../../../core/services/usuario-preferencia-ui.service';
 import {
   DataGridCellDirective,
   DataGridComponent,
-  DataGridRowDetailDirective,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
@@ -58,7 +54,6 @@ import {
   COLUMNAS_GRILLA_CALCULO,
   PERSISTENCIA_GRILLA_CALCULO,
   construirFiltrosCalculo,
-  etiquetaImponibilidad,
   filtroCalculoDesdeGrid,
   presentarFilaCalculo,
   presentarFilaCalculoListado,
@@ -80,7 +75,17 @@ import {
   ultimoDiffRecalculoConCambios,
   type DiffRecalculoView,
 } from '../../../../presenters/nomina-calculo-version-diff.presenter';
+import { formatearClp } from '../../../../../../../shared/dominio/moneda';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import {
+  NominaMensualV2PasoMarcoComponent,
+  type PasoAviso,
+  type PasoMetrica,
+} from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
+import { ButtonComponent } from '../../../../../../../shared/components/ui/primitives/button.component';
+
+import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
+import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-detalle-calculo/nomina-mensual-v2-detalle-calculo.component';
 
 const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   trabajadoresCalculados: 0,
@@ -94,11 +99,16 @@ const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
 @Component({
   selector: 'app-nomina-mensual-v2-paso-calculo',
   standalone: true,
-  imports: [PuedeEscribirDirective, 
+  imports: [
+    PuedeEscribirDirective,
+    NominaMensualV2PasoMarcoComponent,
+    NominaMensualV2PasoDetalleComponent,
+    NominaMensualV2DetalleCalculoComponent,
+    ButtonComponent,
+    LucideAngularModule,
     CommonModule,
     DataGridComponent,
     DataGridCellDirective,
-    DataGridRowDetailDirective,
     MessageBoxComponent,
     WorkspaceLoadingComponent,
     LiquidacionPreviewModalComponent,
@@ -108,11 +118,13 @@ const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
+  readonly iconoVer = Eye;
+  readonly iconoLiquidacion = FileText;
+
   private readonly calculoAdapter = inject(NominaPeriodoCalculoAdapterService);
   private readonly documentoLiquidacion = inject(DocumentoLiquidacionService);
   private readonly parametrosGenerales = inject(ParametrosGeneralesService);
   private readonly servicio = inject(NominaPeriodoService);
-  private readonly preferenciaUi = inject(UsuarioPreferenciaUiService);
   private readonly orquestador = inject(NominaMensualV2OrquestadorPort);
   private readonly trazabilidadService = inject(NominaMensualV2TrazabilidadService);
 
@@ -148,9 +160,20 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     fechaEmision: string | null;
   } | null>(null);
 
-  readonly hintExpandVisible = signal(false);
   readonly detalleCargando = signal<Set<string>>(new Set());
-  private readonly filasExpandidas = new Set<string>();
+
+  /** Trabajador abierto en el panel lateral. */
+  readonly trabajadorDetalle = signal<string | null>(null);
+  readonly filaDetalle = computed(
+    () => this.filasGrilla().find((f) => f.trabajadorId === this.trabajadorDetalle()) ?? null,
+  );
+  readonly subtituloDetalle = computed(() => {
+    const fila = this.filaDetalle();
+    const afp = fila?.afp ? `AFP ${fila.afp}` : '';
+    return [fila?.rut, fila?.tipoContrato, afp, fila?.salud].filter(Boolean).join(' · ');
+  });
+  readonly cargandoDetalle = computed(() => this.detalleCargando().has(this.trabajadorDetalle() ?? ''));
+  readonly liquidoDetalle = computed(() => formatearClp(this.filaDetalle()?.liquidoAPago ?? 0));
 
   readonly calculoDisponible = computed(
     () =>
@@ -190,6 +213,52 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     statsDesdeResumenCalculo(this.resumenCalculo()),
   );
 
+  readonly metricas = computed<PasoMetrica[]>(() => {
+    const s = this.statsCabecera();
+    const metricas: PasoMetrica[] = [
+      { id: 'calculados', valor: s.trabajadoresCalculados, etiqueta: 'calculados' },
+      { id: 'haberes', valor: formatearClp(s.totalHaberes), etiqueta: 'en haberes' },
+      { id: 'descuentos', valor: formatearClp(s.totalDescuentos), etiqueta: 'en descuentos' },
+      { id: 'liquido', valor: formatearClp(s.totalLiquido), etiqueta: 'líquido total' },
+      {
+        id: 'advertencias',
+        valor: s.conAdvertencias,
+        etiqueta: 'con advertencias',
+        tono: 'revisar',
+        ocultarEnCero: true,
+      },
+      {
+        id: 'bloqueos',
+        valor: s.conBloqueos,
+        etiqueta: 'con bloqueos',
+        tono: 'bloqueo',
+        ocultarEnCero: true,
+      },
+    ];
+    const rect = this.esRectificacion() ? this.totalesRectificacion() : null;
+    if (rect) {
+      metricas.push(
+        { id: 'original', valor: formatearClp(rect.original.liquido), etiqueta: 'líquido original' },
+        { id: 'diferencia', valor: formatearClp(rect.diferencia.liquido), etiqueta: 'diferencia de líquido' },
+        { id: 'acumulado', valor: formatearClp(rect.acumulado.liquido), etiqueta: 'líquido acumulado' },
+      );
+    }
+    return metricas;
+  });
+
+  readonly avisos = computed<PasoAviso[]>(() => {
+    const valid = this.preValidacion();
+    if (!valid || valid.puedeCalcular) return [];
+    const recalculo = this.calculoDisponible();
+    return [
+      {
+        id: 'incidencias',
+        tono: recalculo ? 'revisar' : 'bloqueo',
+        texto: `Resuelva las incidencias críticas en Dotación antes de ${recalculo ? 'recalcular' : 'calcular'}.`,
+      },
+    ];
+  });
+
   readonly filtrosGrilla = computed(() => construirFiltrosCalculo(this.filasGrilla()));
 
   readonly filaPreview = computed<FilaCalculoTrabajador | null>(() => {
@@ -203,19 +272,6 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly columnas = COLUMNAS_GRILLA_CALCULO;
   readonly persistenceKey = PERSISTENCIA_GRILLA_CALCULO;
   readonly mensajeCalculoNoVigente = MENSAJE_CALCULO_NO_VIGENTE;
-
-  readonly expandHintGrilla = computed(() => {
-    if (!this.calculoDisponible()) return null;
-    return {
-      text: 'Abre el desglose de haberes y descuentos de cada trabajador.',
-      dismissLabel: 'Entendido',
-      visible: this.hintExpandVisible(),
-    };
-  });
-
-  rowKeyTrabajador = (fila: FilaCalculoTrabajador): string => fila.trabajadorId;
-
-  etiquetaImponibilidad = etiquetaImponibilidad;
 
   textoCtaCalculo(): string {
     if (this.calculando()) return 'Calculando…';
@@ -234,7 +290,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       if (id) {
         this.pagina.set(1);
         this.filtro.set({});
-        this.filasExpandidas.clear();
+        this.cerrarDetalle();
         void this.cargar(id);
       }
     });
@@ -263,13 +319,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       if (nomina?.evidenciaCalculo?.calculoVigente) {
         await this.cargarGrilla(true);
         await this.cargarDiffRecalculo(nominaPeriodoId);
-        if (this.calculoDisponible()) {
-          await this.sincronizarHintExpandDesglose();
-        } else {
-          this.hintExpandVisible.set(false);
-        }
       } else {
-        this.hintExpandVisible.set(false);
         this.diffRecalculo.set(null);
       }
     } catch (error) {
@@ -295,7 +345,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     if (refrescarResumen) {
       this.resumenCalculo.set(resumen ?? RESUMEN_CALCULO_VACIO);
     }
-    await this.rehidratarFilasExpandidas();
+    await this.rehidratarDetalle();
   }
 
   async manejarConsultaServidor(consulta: DataGridServerQuery): Promise<void> {
@@ -313,22 +363,13 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     }
   }
 
-  async manejarExpansionFila(evento: {
-    row: FilaCalculoTrabajador;
-    expanded: boolean;
-  }): Promise<void> {
-    const trabajadorId = evento.row.trabajadorId;
-    if (!evento.expanded) {
-      this.filasExpandidas.delete(trabajadorId);
-      return;
-    }
-    this.filasExpandidas.add(trabajadorId);
-    if (evento.row.detalleCargado) return;
-    await this.cargarDetalleFila(trabajadorId);
+  async abrirDetalle(fila: FilaCalculoTrabajador): Promise<void> {
+    this.trabajadorDetalle.set(fila.trabajadorId);
+    await this.rehidratarDetalle();
   }
 
-  estaCargandoDetalleFila(trabajadorId: string): boolean {
-    return this.detalleCargando().has(trabajadorId);
+  cerrarDetalle(): void {
+    this.trabajadorDetalle.set(null);
   }
 
   private async cargarDetalleFila(trabajadorId: string): Promise<void> {
@@ -355,6 +396,10 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
             : f,
         ),
       );
+    } catch (error) {
+      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
+      this.error.set(`No fue posible cargar el desglose: ${mensaje}`);
+      this.cerrarDetalle();
     } finally {
       this.detalleCargando.update((s) => {
         const next = new Set(s);
@@ -364,13 +409,15 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     }
   }
 
-  private async rehidratarFilasExpandidas(): Promise<void> {
-    for (const trabajadorId of this.filasExpandidas) {
-      const fila = this.filasGrilla().find((f) => f.trabajadorId === trabajadorId);
-      if (fila && !fila.detalleCargado) {
-        await this.cargarDetalleFila(trabajadorId);
-      }
+  /** Consulta el desglose del trabajador abierto; si salió de la página, cierra el panel. */
+  private async rehidratarDetalle(): Promise<void> {
+    const fila = this.filaDetalle();
+    if (!fila) {
+      this.cerrarDetalle();
+      return;
     }
+    if (fila.detalleCargado) return;
+    await this.cargarDetalleFila(fila.trabajadorId);
   }
 
   async calcular(): Promise<void> {
@@ -388,7 +435,6 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       if (this.nomina()?.naturaleza === 'rectificacion') {
         this.totalesRectificacion.set(await this.calculoAdapter.obtenerTotalesRectificacion(nomina.id));
       }
-      await this.sincronizarHintExpandDesglose();
       await this.cargarDiffRecalculo(nomina.id);
       await this.registrarEventoCalculo(nomina, resultado);
       this.registrarEventoCalculoTrazabilidad(resultado);
@@ -447,11 +493,11 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     if (this.calculoNoVigente()) {
       return {
         ok: false,
-        razon: 'El cálculo no está vigente. Vuelve a procesarlo antes de continuar.',
+        razon: 'El cálculo no está vigente. Vuelva a procesarlo antes de continuar.',
       };
     }
     if (!this.puedeAvanzar()) {
-      return { ok: false, razon: 'Procesa el cálculo antes de continuar.' };
+      return { ok: false, razon: 'Procese el cálculo antes de continuar.' };
     }
     return { ok: true };
   }
@@ -462,31 +508,6 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
 
   cerrarModalCalculoNoVigente(): void {
     this.calculoNoVigenteAvisoCerrado.set(true);
-  }
-
-  cerrarHintExpandDesglose(): void {
-    this.hintExpandVisible.set(false);
-    void this.preferenciaUi
-      .guardar(
-        USUARIO_PREFERENCIA_UI_CLAVES.NOMINA_CALCULO_EXPAND_DESGLOSE,
-        PREFERENCIA_UI_VALOR_CERRADO,
-      )
-      .catch(() => undefined);
-  }
-
-  private async sincronizarHintExpandDesglose(): Promise<void> {
-    if (!this.calculoDisponible()) {
-      this.hintExpandVisible.set(false);
-      return;
-    }
-    try {
-      const establecida = await this.preferenciaUi.estaEstablecida(
-        USUARIO_PREFERENCIA_UI_CLAVES.NOMINA_CALCULO_EXPAND_DESGLOSE,
-      );
-      this.hintExpandVisible.set(!establecida);
-    } catch {
-      this.hintExpandVisible.set(false);
-    }
   }
 
   async abrirPreview(fila: FilaCalculoTrabajador): Promise<void> {

@@ -1,0 +1,34 @@
+<h2 [id]="tituloId()" class="paso-marco__titulo">{{ titulo() }}</h2>
+
+<div class="paso-marco__barra">
+  <div class="paso-marco__metricas" role="group" [attr.aria-label]="resumenEtiqueta()">
+    @for (metrica of metricasVisibles(); track metrica.id) {
+      <span class="paso-marco__metrica" [attr.data-tono]="metrica.tono ?? 'neutro'">
+        <strong>{{ metrica.valor }}</strong>
+        <span>{{ metrica.etiqueta }}</span>
+      </span>
+    }
+  </div>
+  <div class="paso-marco__acciones">
+    <ng-content select="[pasoAcciones]" />
+  </div>
+</div>
+
+@for (aviso of avisos(); track aviso.id) {
+  <div
+    class="paso-marco__aviso"
+    [attr.data-tono]="aviso.tono"
+    [attr.role]="aviso.tono === 'bloqueo' ? 'alert' : 'status'"
+  >
+    <span>{{ aviso.texto }}</span>
+    @if (aviso.accion) {
+      <button type="button" class="paso-marco__aviso-accion" (click)="avisoAccion.emit(aviso)">
+        {{ aviso.accion }}
+      </button>
+    }
+  </div>
+}
+
+<div class="paso-marco__contenido">
+  <ng-content />
+</div>
