@@ -223,8 +223,8 @@ export const COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR: DataGridColumn<FilaTrabajadorM
     id: 'acciones',
     header: 'Acciones',
     type: 'text',
-    width: '14rem',
-    minWidth: '12rem',
+    width: '7rem',
+    minWidth: '7rem',
     align: 'right',
     headerClass: 'text-right',
     cellClass: 'text-right',
@@ -389,4 +389,48 @@ export function itemsPendientes(items: readonly ItemMovimientoTrabajador[]): Ite
 /** Devuelve true si el item admite la acción "Eliminar" (solo manuales). */
 export function itemAdmiteEliminacion(item: ItemMovimientoTrabajador): boolean {
   return item.origen === 'manual';
+}
+
+// -----------------------------------------------------------------------------
+// Detalle lateral
+// -----------------------------------------------------------------------------
+
+export type AccionItemMovimiento = 'cargar' | 'omitir' | 'reaplicar' | 'eliminar';
+
+export interface AccionItemVista {
+  id: AccionItemMovimiento;
+  etiqueta: string;
+}
+
+const ACCION_PRINCIPAL: Record<EstadoItemMovimiento, AccionItemVista> = {
+  pendiente: { id: 'cargar', etiqueta: 'Cargar a la nómina' },
+  aplicado: { id: 'omitir', etiqueta: 'Omitir este mes' },
+  omitido: { id: 'reaplicar', etiqueta: 'Reaplicar' },
+};
+
+export function accionesDeItem(item: ItemMovimientoTrabajador): AccionItemVista[] {
+  const principal = ACCION_PRINCIPAL[item.estado];
+  const eliminable = item.estado !== 'pendiente' && itemAdmiteEliminacion(item);
+  return eliminable ? [principal, { id: 'eliminar', etiqueta: 'Eliminar' }] : [principal];
+}
+
+/** Una línea: «Haber · Configurado en ficha · mensual · desde 01-05-2026». */
+export function describirItem(item: ItemMovimientoTrabajador): string {
+  const categoria = item.categoria.charAt(0).toUpperCase() + item.categoria.slice(1);
+  const cantidad = item.cantidad == null ? '' : `${item.cantidad} ${item.unidad ?? ''}`.trim();
+  const desde = item.vigenciaDesde ? `desde ${fechaParaPantalla(item.vigenciaDesde)}` : '';
+  const hasta = item.vigenciaHasta ? `hasta ${fechaParaPantalla(item.vigenciaHasta)}` : '';
+  return [
+    categoria,
+    etiquetaOrigenItem(item.origen),
+    cantidad,
+    item.frecuencia,
+    desde,
+    hasta,
+    item.glosa,
+  ].filter(Boolean).join(' · ');
+}
+
+function fechaParaPantalla(iso: string): string {
+  return iso.slice(0, 10).split('-').reverse().join('-');
 }

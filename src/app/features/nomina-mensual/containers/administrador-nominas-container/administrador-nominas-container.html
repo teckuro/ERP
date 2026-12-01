@@ -15,37 +15,55 @@
   <div class="adm-nom__grid-shell" aria-labelledby="adm-nom-grid-title">
     <h2 id="adm-nom-grid-title" class="sr-only">Listado de nóminas</h2>
 
-    @if (resumenes().length > 0) {
-      <div class="adm-nom__kpis" role="status" aria-label="Resumen operativo de nóminas">
-        @for (item of kpis().items; track item.id) {
-          <div class="adm-nom__kpi" [class]="'adm-nom__kpi--' + item.tone">
-            <strong>{{ item.value }}</strong>
-            <small>{{ item.label }}</small>
-          </div>
-        }
+    <div class="adm-nom__barra">
+      @if (resumenes().length > 0) {
+        <div class="adm-nom__kpis" role="status" aria-label="Resumen operativo de nóminas">
+          @for (item of kpis().items; track item.id) {
+            <div class="adm-nom__kpi" [class]="'adm-nom__kpi--' + item.tone">
+              <strong>{{ item.value }}</strong>
+              <small>{{ item.label }}</small>
+            </div>
+          }
+        </div>
+      }
+      <div class="adm-nom__barra-acciones">
+        <button
+          type="button"
+          class="adm-nom__row-action"
+          aria-label="Actualizar listado"
+          title="Actualizar listado"
+          [disabled]="cargando()"
+          (click)="cargarResumenes()"
+        >
+          <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
+        </button>
+        <app-button
+          size="sm"
+          [disabled]="cargando() || !puedeCrearNomina()"
+          [attr.title]="tooltipCrearNomina() || null"
+          (click)="!cargando() && abrirNuevaNomina()"
+        >
+          Nueva nómina
+        </app-button>
       </div>
-    }
+    </div>
 
     <app-data-grid
-        title="Nóminas"
-        [primaryActionLabel]="'Nueva nómina'"
-        [primaryActionDisabled]="cargando() || !puedeCrearNomina()"
-        [primaryActionTooltip]="tooltipCrearNomina()"
-        (primaryAction)="abrirNuevaNomina()"
+        title=""
+        toolbarLayout="operativa"
         [columns]="columnas"
         [rows]="resumenesOrdenados()"
         [filters]="filtros()"
         [filtersEnabled]="true"
-        [filtersCollapsible]="true"
+        [filtersCollapsible]="false"
         [selectable]="false"
         [trackBy]="trackResumen"
         [persistenceKey]="persistenceKey"
         [loading]="cargando()"
         loadingLabel="Cargando nóminas…"
         [gridHeight]="'100%'"
-        (refresh)="cargarResumenes()"
         emptyTitle="Aún no hay nóminas"
-        emptyDescription="Crea la primera nómina del período desde la acción principal."
+        emptyDescription="Cree la primera nómina del período con «Nueva nómina»."
         [emptyTitleWhenFiltered]="emptyTitleFiltrado()"
         [emptyDescriptionWhenFiltered]="emptyDescriptionFiltrado()"
         className="adm-nom__grid"
@@ -68,11 +86,18 @@
           }
           @if (fila.estado === 'cerrada'; as _) {
             @if (etiquetaCadenaEnOriginal(conteoRectificaciones(fila)); as cadena) {
-              <button
-                type="button"
-                class="adm-nom__cell-link"
-                (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
-              >{{ cadena }}</button>
+              <span class="adm-nom__cell-cadena">
+                <span class="adm-nom__cell-meta">{{ cadena }}</span>
+                <button
+                  type="button"
+                  class="adm-nom__row-action"
+                  title="Ver rectificaciones"
+                  [attr.aria-label]="'Ver rectificaciones de ' + fila.empresaNombre + ' ' + fila.periodo"
+                  (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
+                >
+                  <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
+                </button>
+              </span>
             }
           }
         </div>

@@ -366,7 +366,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
 
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
-        expect(resultado.razon).toMatch(/confirma el cierre/i);
+        expect(resultado.razon).toMatch(/confirme el cierre/i);
       }
       expect(cmp.confirmarCierreVisible()).toBe(true);
     });
@@ -436,5 +436,25 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
         expect(r.razon).toMatch(/administraci/i);
       }
     });
+  });
+
+  it('la franja no repite lo que ya dicen los requisitos', () => {
+    configurarTestBed();
+    const cmp = TestBed.createComponent(NominaMensualV2PasoCierreComponent).componentInstance;
+    cmp.nomina.set(nominaMock({ estado: 'calculada', trabajadorIds: ['tr-1'] }));
+    cmp.resumen.set({
+      totalTrabajadores: 1,
+      listosParaCalculo: 1,
+      conIncidenciasCriticas: 0,
+      conAdvertencias: 0,
+      conMovimientosEspeciales: 0,
+      puedeCalcular: true,
+      puedeCerrar: false,
+      incidenciasCriticas: [],
+      advertencias: [],
+    });
+
+    expect(cmp.accionRecomendada()?.tipo).toBe('espera');
+    expect(cmp.accionFranja()).toBeNull();
   });
 });

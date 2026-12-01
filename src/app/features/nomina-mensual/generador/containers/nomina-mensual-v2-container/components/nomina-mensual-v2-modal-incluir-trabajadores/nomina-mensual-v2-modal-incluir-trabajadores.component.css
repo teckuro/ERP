@@ -1,7 +1,7 @@
 :host {
   position: fixed;
   inset: 0;
-  z-index: 80;
+  z-index: 1201;
   display: block;
 }
 
@@ -108,7 +108,7 @@
   border-radius: 6px;
   background: #ecfdf5;
   border: 1px solid #bbf7d0;
-  color: #065f46;
+  color: #3f6b52;
   font-size: 13px;
 }
 
@@ -135,7 +135,7 @@
   border-radius: 6px;
   background: #fef2f2;
   border: 1px solid #fecaca;
-  color: #991b1b;
+  color: #8c4a44;
   font-size: 13px;
 }
 
@@ -170,7 +170,7 @@
 .incluir-modal__pill.is-elegible {
   background: #ecfdf5;
   border: 1px solid #bbf7d0;
-  color: #065f46;
+  color: #3f6b52;
 }
 
 .incluir-modal__pill.is-yaEnNomina {

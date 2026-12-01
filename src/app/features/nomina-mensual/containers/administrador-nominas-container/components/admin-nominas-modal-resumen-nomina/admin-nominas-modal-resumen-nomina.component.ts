@@ -92,7 +92,7 @@ export class AdminNominasModalResumenNominaComponent {
     }
     const n = this.nomina();
     if (n.estado === 'cerrada') {
-      return 'Período cerrado. Revisa totales, fechas y liquidaciones asociadas.';
+      return 'Período cerrado. Revise totales, fechas y liquidaciones asociadas.';
     }
     if (n.estado === 'liquidada') {
       return 'Liquidaciones emitidas. Pendiente el cierre administrativo del período.';

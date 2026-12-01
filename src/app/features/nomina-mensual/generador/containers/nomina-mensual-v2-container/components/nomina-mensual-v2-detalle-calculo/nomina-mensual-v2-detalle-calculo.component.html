@@ -1,0 +1,14 @@
+@for (bloque of bloques(); track bloque.titulo) {
+  <section class="det-calc">
+    <h4 class="det-calc__titulo">{{ bloque.titulo }}</h4>
+    @for (linea of bloque.lineas; track linea.id) {
+      <p class="det-calc__linea" [class.is-total]="linea.esTotal">
+        <span class="det-calc__concepto">{{ linea.concepto }}</span>
+        <span class="det-calc__nota">{{ linea.nota }}</span>
+        <span class="det-calc__monto">{{ linea.monto }}</span>
+      </p>
+    } @empty {
+      <p class="det-calc__vacio">Sin registros este período.</p>
+    }
+  </section>
+}

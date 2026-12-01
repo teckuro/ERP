@@ -5,6 +5,7 @@ import {
   calcularStatsCalculo,
   construirFiltrosCalculo,
   COLUMNAS_GRILLA_CALCULO,
+  bloquesDesgloseCalculo,
   presentarFilaCalculo,
   presentarEstadoChip,
 } from './paso-calculo-fila.presenter';
@@ -282,5 +283,26 @@ describe('construirFiltrosCalculo', () => {
     expect(estado.predicate?.(filas[0], 'ok')).toBe(true);
     expect(estado.predicate?.(filas[2], 'aviso')).toBe(true);
     expect(estado.predicate?.(filas[2], 'ok')).toBe(false);
+  });
+});
+
+describe('bloquesDesgloseCalculo', () => {
+  const fila = presentarFilaCalculo(liquidacionMock(), { afp: null, salud: null });
+
+  it('arma los bloques en orden y omite los descuentos voluntarios vacíos', () => {
+    const titulos = bloquesDesgloseCalculo({ ...fila, descuentosVoluntarios: [] }).map((b) => b.titulo);
+
+    expect(titulos).toEqual([
+      'Haberes',
+      'Descuentos legales',
+      'Bases legales',
+      'Aportes del empleador (no afectan el líquido)',
+    ]);
+  });
+
+  it('cierra los haberes con su total', () => {
+    const [haberes] = bloquesDesgloseCalculo(fila);
+
+    expect(haberes.lineas.at(-1)).toMatchObject({ concepto: 'Total haberes', esTotal: true });
   });
 });

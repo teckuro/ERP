@@ -198,7 +198,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       if (!this.orquestador.parametrosPreparados()) {
         return {
           ok: false,
-          razon: 'Completa los parámetros del período antes de continuar.',
+          razon: 'Complete los parámetros del período antes de continuar.',
         };
       }
       return { ok: true };
@@ -354,7 +354,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     } catch (error) {
       console.warn('[Nómina V2] Rehidratación de paso visitado falló', error);
       this.rehidratacionError.set(
-        'No fue posible reanudar el último paso visitado. Revisa el avance desde Parámetros o vuelve al administrador.',
+        'No fue posible reanudar el último paso visitado. Revise el avance desde Parámetros o vuelva al administrador.',
       );
     } finally {
       this.pasoVisitadoRehidratado.set(true);

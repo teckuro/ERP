@@ -51,7 +51,7 @@
             @if (pasoCongelado(vista.clave)) {
               <lucide-icon name="lock" [attr.aria-label]="etiquetaPasoCongelado()"></lucide-icon>
             } @else if (pasoNoAccesible(vista.clave)) {
-              <lucide-icon name="lock" aria-label="Completa el paso anterior para desbloquear"></lucide-icon>
+              <lucide-icon name="lock" aria-label="Complete el paso anterior para desbloquear"></lucide-icon>
             } @else if (vista.estado === 'completo') {
               <lucide-icon name="check" aria-label="Listo"></lucide-icon>
             } @else if (vista.estado === 'advertencia') {

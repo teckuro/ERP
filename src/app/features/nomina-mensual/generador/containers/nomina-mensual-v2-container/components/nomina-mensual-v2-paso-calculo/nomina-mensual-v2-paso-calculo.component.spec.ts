@@ -345,7 +345,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       expect(resultado).toEqual({
         ok: false,
-        razon: 'Procesa el cálculo antes de continuar.',
+        razon: 'Procese el cálculo antes de continuar.',
       });
     });
 
@@ -396,21 +396,42 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
   });
 
   describe('rediseño NOIA-CALC-DESGLOSE-01', () => {
-    it('renderiza el header con título, subtítulo y mini-stats en el aside', () => {
+    it('renderiza el marco con título accesible y las cifras del cálculo', () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;
       seedCalculoEnComponente(cmp);
       fixture.detectChanges();
 
       const el = fixture.nativeElement as HTMLElement;
-      const head = el.querySelector('.paso-calc__head');
-      const stats = el.querySelector('.paso-calc__stats');
-      expect(head?.textContent ?? '').toContain('Cálculo de la nómina');
-      expect(head?.textContent ?? '').toContain('Paso 4 · Cálculo');
-      expect(stats?.textContent ?? '').toContain('Trabajadores calculados');
-      expect(stats?.textContent ?? '').toContain('Líquido total');
-      // 4 stats fijas (calculados + haberes + descuentos + líquido). Advertencias y bloqueos son opcionales.
-      expect(stats?.querySelectorAll('.paso-calc__stat').length).toBe(4);
+      const metricas = el.querySelector('.paso-marco__metricas');
+      expect(el.querySelector('h2')?.textContent).toContain('Cálculo de la nómina');
+      expect(metricas?.textContent ?? '').toContain('calculados');
+      expect(metricas?.textContent ?? '').toContain('líquido total');
+      // 4 cifras fijas; advertencias y bloqueos aparecen solo si los hay.
+      expect(metricas?.querySelectorAll('.paso-marco__metrica').length).toBe(4);
+    });
+
+    it('explica por qué «Recalcular» está deshabilitado aunque haya cálculo vigente', () => {
+      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
+      const cmp = fixture.componentInstance;
+      seedCalculoEnComponente(cmp);
+      cmp.preValidacion.set({
+        totalTrabajadores: 1,
+        listosParaCalculo: 0,
+        conIncidenciasCriticas: 1,
+        conAdvertencias: 0,
+        conMovimientosEspeciales: 0,
+        puedeCalcular: false,
+        puedeCerrar: false,
+        incidenciasCriticas: [],
+        advertencias: [],
+      });
+
+      expect(cmp.calculoDisponible()).toBe(true);
+      expect(cmp.puedeCalcular()).toBe(false);
+      expect(cmp.avisos()).toEqual([
+        expect.objectContaining({ tono: 'revisar', texto: expect.stringContaining('recalcular') }),
+      ]);
     });
 
     it('expone filas presentadas en el orden entregado por la página server-side', () => {
@@ -478,7 +499,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       fixture.detectChanges();
 
       const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
-      expect(html).toContain('Aún no has procesado el cálculo');
+      expect(html).toContain('Aún no ha procesado el cálculo');
     });
 
     it('renderiza la grilla del paso cuando hay resultado', () => {

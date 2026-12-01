@@ -372,12 +372,12 @@ describe('tooltipPasoNoAccesible / obtenerEtiquetaBrevePaso', () => {
   });
 
   it('tooltipPasoNoAccesible cita el paso anterior', () => {
-    expect(tooltipPasoNoAccesible('movements')).toBe('Completa Dotación para continuar.');
-    expect(tooltipPasoNoAccesible('closure')).toBe('Completa Cálculo para continuar.');
+    expect(tooltipPasoNoAccesible('movements')).toBe('Complete Dotación para continuar.');
+    expect(tooltipPasoNoAccesible('closure')).toBe('Complete Cálculo para continuar.');
   });
 
   it('tooltipPasoNoAccesible para el primer paso devuelve mensaje genérico', () => {
-    expect(tooltipPasoNoAccesible('parameters')).toBe('Completa el paso actual para continuar.');
+    expect(tooltipPasoNoAccesible('parameters')).toBe('Complete el paso actual para continuar.');
   });
 });
 

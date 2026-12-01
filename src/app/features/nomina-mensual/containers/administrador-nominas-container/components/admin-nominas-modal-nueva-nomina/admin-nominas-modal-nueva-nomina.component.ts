@@ -73,9 +73,9 @@ function mensajeBloqueoPreview(preview: NominaCreatePreview): string {
     const primero = preview.conflictos[0]?.motivoHumano;
     return primero
       ? `No se puede crear todavía. ${primero}`
-      : 'No se puede crear todavía. Revisa los conflictos del período.';
+      : 'No se puede crear todavía. Revise los conflictos del período.';
   }
-  return 'Sin trabajadores incluidos. Verifica contratos vigentes y fichas aptas en Empleados.';
+  return 'Sin trabajadores incluidos. Verifique contratos vigentes y fichas aptas en Empleados.';
 }
 
 @Component({
@@ -182,7 +182,7 @@ export class AdminNominasModalNuevaNominaComponent {
     if (this.periodoEsValido()) {
       return `Período ${etiquetaPeriodoLegible(this.periodo())}. La fecha de pago y el cierre se configuran en la nómina.`;
     }
-    return 'Indica el período a procesar. La fecha de pago y el cierre se configuran en la nómina.';
+    return 'Indique el período a procesar. La fecha de pago y el cierre se configuran en la nómina.';
   });
 
   readonly resumenPreview = computed(() => {

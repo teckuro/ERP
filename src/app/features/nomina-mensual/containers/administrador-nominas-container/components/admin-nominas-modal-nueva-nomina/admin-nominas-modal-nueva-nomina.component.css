@@ -248,7 +248,7 @@
 }
 
 .adm-nom-modal__hint--error {
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .adm-nom-modal__foot {
@@ -307,6 +307,12 @@
   background: #fef2f2;
   border-radius: 6px;
   font-size: 12px;
-  color: #991b1b;
+  color: #8c4a44;
   line-height: 1.4;
+}
+
+/* Grilla sin esquinas redondas; la card vive dentro de app-data-grid. */
+:host ::ng-deep .adm-nom-modal__grid-card {
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }

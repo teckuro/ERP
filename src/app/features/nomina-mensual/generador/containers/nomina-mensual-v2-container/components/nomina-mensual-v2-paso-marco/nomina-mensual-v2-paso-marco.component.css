@@ -1,0 +1,131 @@
+:host {
+  --paso-surface: var(--bitacora-surface, #ffffff);
+  --paso-border: var(--bitacora-border, #dadfd7);
+  --paso-ink: var(--bitacora-text, #172033);
+  --paso-muted: var(--bitacora-muted, #647084);
+  --paso-surface-soft: var(--bitacora-surface-soft, #fafaf7);
+  --paso-listo: #3f6b52;
+  --paso-revisar: #7d6231;
+  --paso-bloqueo: #8c4a44;
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--paso-surface);
+}
+
+.paso-marco__titulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.paso-marco__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--paso-border);
+}
+
+.paso-marco__metricas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  min-width: 0;
+}
+
+.paso-marco__metrica {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  color: var(--paso-muted);
+  font-size: var(--erp-text-sm, 0.72rem);
+  line-height: 1.35;
+}
+
+.paso-marco__metrica strong {
+  color: var(--paso-ink);
+  font-size: var(--erp-title-sm, 0.92rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.paso-marco__metrica[data-tono='listo'] strong {
+  color: var(--paso-listo);
+}
+
+.paso-marco__metrica[data-tono='revisar'] strong {
+  color: var(--paso-revisar);
+}
+
+.paso-marco__metrica[data-tono='bloqueo'] strong {
+  color: var(--paso-bloqueo);
+}
+
+.paso-marco__acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.paso-marco__aviso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--paso-border);
+  background: var(--paso-surface-soft);
+  color: var(--paso-ink);
+  font-size: var(--erp-text-sm, 0.72rem);
+  line-height: 1.35;
+}
+
+.paso-marco__aviso::before {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--paso-revisar);
+  content: '';
+}
+
+.paso-marco__aviso[data-tono='bloqueo']::before {
+  background: var(--paso-bloqueo);
+}
+
+.paso-marco__aviso-accion {
+  min-height: 24px;
+  padding: 0 8px;
+  border: 1px solid var(--erp-primary, #2563eb);
+  border-radius: 6px;
+  background: var(--paso-surface);
+  color: var(--erp-primary, #2563eb);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.paso-marco__aviso-accion:focus-visible {
+  outline: 2px solid var(--erp-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+.paso-marco__contenido {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 240px;
+  overflow: auto;
+}

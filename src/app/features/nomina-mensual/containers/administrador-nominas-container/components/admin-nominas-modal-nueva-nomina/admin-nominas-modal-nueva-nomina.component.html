@@ -41,7 +41,7 @@
         />
         @if (!periodoEsValido()) {
           <small class="adm-nom-modal__hint adm-nom-modal__hint--error">
-            Indica un período válido (formato AAAA-MM).
+            Indique un período válido (formato AAAA-MM).
           </small>
         } @else {
           <small class="adm-nom-modal__hint">{{ etiquetaPeriodo() }}</small>
@@ -81,7 +81,7 @@
 
       @if (!previewListo()) {
         <p class="adm-nom-modal__resumen">
-          Previsualiza la dotación para revisar quiénes entrarán al período antes de confirmar.
+          Previsualice la dotación para revisar quiénes entrarán al período antes de confirmar.
         </p>
       } @else if (resumenPreview(); as totales) {
         <div class="adm-nom-modal__totales" role="status" aria-label="Resumen de previsualización">
@@ -99,7 +99,7 @@
 
         <div class="adm-nom-modal__grid-wrap">
           <app-data-grid
-            title="Trabajadores incluidos"
+            title=""
             [columns]="columnasPreview"
             [rows]="filasPreview()"
             [filtersEnabled]="false"
@@ -107,8 +107,7 @@
             loadingLabel="Cargando trabajadores…"
             [trackBy]="trackFilaPreview"
             [persistenceKey]="persistenceKeyPreview"
-            headerCountDisplay="text"
-            headerCountNoun="trabajadores"
+            [showHeader]="false"
             [gridHeight]="'220px'"
             [serverSide]="previewUsaServidor()"
             [totalRowCount]="totalPreview()"

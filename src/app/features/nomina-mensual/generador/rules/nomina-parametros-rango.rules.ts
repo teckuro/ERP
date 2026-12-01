@@ -44,7 +44,7 @@ export function evaluarAdvertenciasRangoParametros(
         id: 'rango_parcial_mensual',
         titulo: 'Rango legal distinto al mes calendario',
         detalle:
-          'Esta nómina mensual no cubre el mes completo. Revisa que los parámetros aplicables correspondan al subrango legal.',
+          'Esta nómina mensual no cubre el mes completo. Revise que los parámetros correspondan al rango legal de la nómina.',
         severidad: 'revision',
       });
     }
@@ -57,7 +57,7 @@ export function evaluarAdvertenciasRangoParametros(
       id: 'rango_cruza_meses',
       titulo: 'El rango legal cruza dos meses',
       detalle:
-        'Hay vigencias normativas que pueden cambiar dentro del rango. El motor segmentará en una fase posterior; por ahora revisa manualmente.',
+        'Hay vigencias normativas que pueden cambiar dentro del rango. El cálculo aún no las separa: revíselas manualmente.',
       severidad: 'revision',
     });
   }
@@ -66,7 +66,7 @@ export function evaluarAdvertenciasRangoParametros(
     advertencias.push({
       id: 'rango_invalido',
       titulo: 'Rango legal inconsistente',
-      detalle: 'La fecha fin es anterior a la fecha inicio. Corrige la nómina antes de preparar parámetros.',
+      detalle: 'La fecha fin es anterior a la fecha inicio. Corrija la nómina antes de preparar los parámetros.',
       severidad: 'bloqueo',
     });
   }
