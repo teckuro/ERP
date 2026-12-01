@@ -109,5 +109,5 @@ Los specs que inyectan permisos usan `provideErpPermisosStub()` (`core/auth/test
 
 - [ ] Cada pieza en su carpeta, sin ciclos nuevos (C-1, C-11).
 - [ ] Regla de negocio pura y con spec (C-3).
-- [ ] `npx tsc --noEmit` y los specs del módulo.
+- [ ] `npm run typecheck` y los specs del módulo.
 - [ ] Si hay UI: [checklist de diseño](diseno/reglas.md#antes-de-cerrar-un-cambio-visual).
