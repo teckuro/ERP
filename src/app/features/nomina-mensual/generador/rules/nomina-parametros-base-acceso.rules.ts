@@ -72,8 +72,8 @@ export function ayudaAvanceParametrosConBase(input: {
 }): string {
   if (input.hayDiferencias) {
     return input.esAdmin
-      ? 'Hay diferencias con la configuración guardada. Puedes mantenerla o actualizarla con los valores actuales.'
-      : 'Hay diferencias con la configuración guardada. Puedes mantenerla para continuar. Actualizarla requiere administración.';
+      ? 'Hay diferencias con la configuración guardada. Puede mantenerla o actualizarla con los valores actuales.'
+      : 'Hay diferencias con la configuración guardada. Puede mantenerla para continuar. Actualizarla requiere administración.';
   }
-  return 'La configuración del período está preparada. Usa «Continuar a dotación» para seguir.';
+  return 'La configuración del período está preparada. Use «Continuar a dotación» para seguir.';
 }

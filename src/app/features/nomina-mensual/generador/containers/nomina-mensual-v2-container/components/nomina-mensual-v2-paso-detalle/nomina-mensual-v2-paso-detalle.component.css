@@ -1,0 +1,99 @@
+:host {
+  --pd-surface: var(--bitacora-surface, #ffffff);
+  --pd-surface-soft: var(--bitacora-surface-soft, #fafaf7);
+  --pd-border: var(--bitacora-border, #dadfd7);
+  --pd-ink: var(--bitacora-text, #172033);
+  --pd-muted: var(--bitacora-muted, #647084);
+  --pd-primary: var(--erp-primary, #2563eb);
+}
+
+.paso-detalle {
+  position: fixed;
+  top: calc(var(--erp-shell-header-height, 52px) + 8px);
+  right: 8px;
+  bottom: 8px;
+  z-index: 1200;
+  display: flex;
+  flex-direction: column;
+  width: min(420px, 100vw - 16px);
+  border: 1px solid var(--pd-border);
+  border-radius: 8px;
+  outline: none;
+  background: var(--pd-surface);
+  color: var(--pd-ink);
+  font-size: var(--erp-text-sm, 0.72rem);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.18);
+}
+
+.paso-detalle:focus-visible {
+  border-color: var(--pd-primary);
+}
+
+.paso-detalle__cabecera {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border-bottom: 1px solid var(--pd-border);
+}
+
+.paso-detalle__identidad {
+  min-width: 0;
+}
+
+.paso-detalle__titulo {
+  margin: 0;
+  font-size: var(--erp-title-sm, 0.92rem);
+  font-weight: 600;
+}
+
+.paso-detalle__subtitulo {
+  margin: 2px 0 0;
+  color: var(--pd-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.paso-detalle__cerrar {
+  flex: 0 0 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pd-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.paso-detalle__cerrar:hover {
+  background: var(--pd-surface-soft);
+  color: var(--pd-ink);
+}
+
+.paso-detalle__cerrar:focus-visible {
+  outline: 2px solid var(--pd-primary);
+  outline-offset: 2px;
+}
+
+.paso-detalle__cuerpo {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 8rem;
+  padding: 0 12px 12px;
+  overflow-y: auto;
+}
+
+.paso-detalle__pie {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-top: 1px solid var(--pd-border);
+}
+
+.paso-detalle__pie:empty {
+  display: none;
+}

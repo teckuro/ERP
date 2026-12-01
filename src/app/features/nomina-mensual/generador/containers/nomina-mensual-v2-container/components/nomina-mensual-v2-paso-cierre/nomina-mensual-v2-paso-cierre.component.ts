@@ -61,6 +61,11 @@ import {
   puedeRegenerarLiquidacionesInternas,
 } from '../../../../../rules/nomina-liquidaciones-internas-ui.rules';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import {
+  NominaMensualV2PasoMarcoComponent,
+  type PasoAviso,
+  type PasoMetrica,
+} from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
 
 interface ChecklistItem {
   id: string;
@@ -108,10 +113,17 @@ function etiquetaTipoIncidencia(tipo: string): string {
   return ETIQUETAS_TIPO_INCIDENCIA[tipo] ?? 'Revisión requerida';
 }
 
+/** Acciones sin botón que repiten un requisito, las incidencias o un aviso. */
+const ACCIONES_YA_VISIBLES: ReadonlySet<string> = new Set([
+  'espera',
+  'recalcular',
+  'resolver_incidencias',
+]);
+
 @Component({
   selector: 'app-nomina-mensual-v2-paso-cierre',
   standalone: true,
-  imports: [PuedeEscribirDirective, CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
+  imports: [PuedeEscribirDirective, NominaMensualV2PasoMarcoComponent, CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
   templateUrl: './nomina-mensual-v2-paso-cierre.component.html',
   styleUrl: './nomina-mensual-v2-paso-cierre.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -194,7 +206,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
             && (r.advertenciasPendientes ?? r.conAdvertencias ?? 0) === 0),
         detalle:
           (r.conIncidenciasCriticas ?? 0) > 0 || (r.advertenciasPendientes ?? 0) > 0
-            ? 'Resuelve críticas y acepta advertencias pendientes.'
+            ? 'Resuelva las críticas y acepte las advertencias pendientes.'
             : n.estado === 'calculada'
               ? 'Sin bloqueos; la validación se confirma al avanzar desde Cálculo.'
               : 'Decisiones de validación registradas.',
@@ -206,7 +218,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         detalle: n.estado === 'validada'
           ? 'Pendiente de aprobación para continuar con liquidaciones.'
           : n.estado === 'calculada'
-            ? 'Resuelve incidencias y valida antes de aprobar.'
+            ? 'Resuelva las incidencias y valide antes de aprobar.'
             : 'Aprobación operativa registrada.',
       },
     ];
@@ -229,7 +241,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       cumplido: this.liquidaciones().length > 0,
       detalle: this.liquidaciones().length > 0
         ? `${this.liquidaciones().length} lote(s) persistido(s).`
-        : 'Genera liquidaciones desde el cálculo aprobado.',
+        : 'Genere las liquidaciones desde el cálculo aprobado.',
     });
 
     return items;
@@ -301,6 +313,46 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     };
   });
 
+  readonly metricas = computed<PasoMetrica[]>(() => {
+    const m = this.metricasCierre();
+    return [
+      { id: 'requisitos', valor: `${m.cumplidos}/${m.total}`, etiqueta: 'requisitos cumplidos' },
+      { id: 'trabajadores', valor: m.trabajadores, etiqueta: 'trabajadores' },
+      { id: 'liquidaciones', valor: m.liquidaciones, etiqueta: 'liquidaciones' },
+      {
+        id: 'sin-liquidacion',
+        valor: m.liquidaciones > 0 ? m.sinLiquidacion : 0,
+        etiqueta: 'sin liquidación',
+        tono: 'revisar',
+        ocultarEnCero: true,
+      },
+      {
+        id: 'criticas',
+        valor: m.criticasPendientes,
+        etiqueta: 'críticas pendientes',
+        tono: 'bloqueo',
+        ocultarEnCero: true,
+      },
+      {
+        id: 'advertencias',
+        valor: m.advertenciasPendientes,
+        etiqueta: 'advertencias pendientes',
+        tono: 'revisar',
+        ocultarEnCero: true,
+      },
+    ];
+  });
+
+  readonly avisos = computed<PasoAviso[]>(() => {
+    const avisos: PasoAviso[] = [];
+    if (this.calculoNoVigente()) {
+      avisos.push({ id: 'vigencia', tono: 'revisar', texto: this.mensajeCalculoNoVigente });
+    }
+    const error = this.error();
+    if (error) avisos.push({ id: 'error', tono: 'bloqueo', texto: error });
+    return avisos;
+  });
+
   readonly incidenciasFiltradas = computed<IncidenciaNomina[]>(() => {
     const resumen = this.resumen();
     if (!resumen) return [];
@@ -318,8 +370,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   readonly hayIncidenciasPanel = computed(() => {
     const r = this.resumen();
     if (!r) return false;
-    return r.incidenciasCriticas.length + r.advertencias.length > 0
-      || this.nomina()?.estado === 'calculada';
+    return r.incidenciasCriticas.length + r.advertencias.length > 0;
   });
 
   readonly hayIncidenciasPendientesDecision = computed(() => {
@@ -356,7 +407,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     if (this.calculoNoVigente()) {
       return {
         kicker: '',
-        titulo: 'Recalcula en el paso Cálculo',
+        titulo: 'Recalcule en el paso Cálculo',
         detalle: this.mensajeCalculoNoVigente,
         tono: 'warning',
         tipo: 'recalcular',
@@ -368,7 +419,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       return {
         kicker: '',
         titulo: 'Resolver incidencias',
-        detalle: 'Cierra críticas y acepta advertencias antes de aprobar.',
+        detalle: 'Cierre las críticas y acepte las advertencias antes de aprobar.',
         tono: 'bloqueo',
         tipo: 'resolver_incidencias',
         ejecutable: false,
@@ -426,7 +477,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       return {
         kicker: '',
         titulo: 'Listo para cerrar',
-        detalle: 'Usa Cerrar nómina en la cabecera.',
+        detalle: 'Use «Cerrar nómina» en la barra superior.',
         tono: 'listo',
         tipo: 'cierre_shell',
         ejecutable: false,
@@ -447,6 +498,39 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
 
     return null;
   });
+
+  /** La franja solo muestra lo que no está dicho más abajo (requisitos, incidencias o avisos). */
+  readonly accionFranja = computed(() => {
+    const accion = this.accionRecomendada();
+    const repetida = accion != null && ACCIONES_YA_VISIBLES.has(accion.tipo);
+    return repetida ? null : accion;
+  });
+
+  readonly fechaCierre = computed(() => {
+    const n = this.nomina();
+    return formatearFechaLiquidacion(n?.closedAt ?? n?.updatedAt ?? '');
+  });
+
+  readonly ofreceGenerar = computed(() => {
+    const generable = ['aprobada', 'liquidada'].includes(this.nomina()?.estado ?? '');
+    const enFranja = this.accionRecomendada()?.tipo === 'liquidaciones';
+    return generable && this.puedeGenerarLiquidaciones() && !enFranja;
+  });
+
+  readonly ofreceReabrir = computed(() => {
+    const enFranja = this.accionRecomendada()?.tipo === 'reabrir';
+    return this.cerrada() && this.puedeAccionesAdmin() && !enFranja;
+  });
+
+  readonly ofreceConciliacion = computed(
+    () => !this.cerrada() && this.esMensualConsolidadora() && this.consolidaciones().length > 0,
+  );
+
+  readonly textoSinLiquidaciones = computed(() =>
+    this.cerrada()
+      ? 'La nómina se cerró sin liquidaciones generadas.'
+      : 'Aún no hay liquidaciones. Genérelas después de aprobar la nómina.',
+  );
 
   readonly checklistVista = computed(() => {
     const items = this.checklist();
@@ -482,8 +566,8 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       {
         title: 'Responsable',
         text: validadoAt
-          ? `Validación registrada: ${formatearFechaLiquidacion(validadoAt)}. La aprobación queda a tu nombre en auditoría.`
-          : 'La aprobación queda a tu nombre en auditoría del período.',
+          ? `Validación registrada: ${formatearFechaLiquidacion(validadoAt)}. La aprobación queda a su nombre en auditoría.`
+          : 'La aprobación queda a su nombre en auditoría del período.',
         tone: 'neutral' as const,
       },
     ];
@@ -513,7 +597,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       },
       {
         title: 'Consecuencia',
-        text: 'Tras reabrir, revisa dotación/movimientos, recalcula y regenera liquidaciones si corresponde.',
+        text: 'Tras reabrir, revise dotación y movimientos, recalcule y regenere las liquidaciones si corresponde.',
         tone: 'info' as const,
       },
     ];
@@ -691,7 +775,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   async aceptarAdvertencia(inc: IncidenciaNomina): Promise<void> {
     const justificacion = this.justificaciones()[inc.id]?.trim() ?? '';
     if (!justificacion) {
-      this.error.set('Indica una justificación antes de aceptar la advertencia.');
+      this.error.set('Indique una justificación antes de aceptar la advertencia.');
       return;
     }
     this.procesandoDecision.set(inc.id);
@@ -726,7 +810,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     this.error.set(null);
     try {
       await this.servicio.aprobarNomina(id);
-      this.mensaje.set('Nómina aprobada. Ya puedes generar liquidaciones.');
+      this.mensaje.set('Nómina aprobada. Ya puede generar las liquidaciones.');
       await this.cargar(id);
       this.nominaCabeceraCambiada.emit({ trazabilidad: { tipo: 'aprobacion', motivo: 'Nómina aprobada.' } });
     } catch (error) {
@@ -882,7 +966,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     const id = this.nominaPeriodoId();
     const motivo = this.motivoReapertura().trim();
     if (!id || !motivo) {
-      this.error.set('Debes ingresar un motivo para reabrir la nómina.');
+      this.error.set('Ingrese un motivo para reabrir la nómina.');
       return;
     }
     this.ejecutando.set(true);

@@ -34,11 +34,11 @@ export type ResultadoAvancePaso = { ok: true } | { ok: false; razon: string };
 
 /** Respuesta de `avanzar()` en cierre cuando el modal de confirmación quedó abierto. */
 export const RAZON_CIERRE_MODAL_PENDIENTE =
-  'Revisa el resumen y confirma el cierre en el diálogo.';
+  'Revise el resumen y confirme el cierre en el diálogo.';
 
 /** @deprecated Paso Validación absorbido por Cierre; conservado por compatibilidad de copy. */
 export const RAZON_VALIDACION_MODAL_PENDIENTE =
-  'Revisa el resumen y confirma el cierre en el diálogo.';
+  'Revise el resumen y confirme el cierre en el diálogo.';
 
 /** Pasos cuyo “completo” exige acción terminal confirmada (no auto-persistir al visitar). */
 export function pasoExcluidoAutoPersistenciaCompletado(paso: PayrollStepId): boolean {
@@ -46,7 +46,7 @@ export function pasoExcluidoAutoPersistenciaCompletado(paso: PayrollStepId): boo
 }
 
 export const MENSAJE_CALCULO_NO_VIGENTE =
-  'El cálculo dejó de ser vigente por cambios posteriores en dotación o movimientos. Vuelve al paso Cálculo y recalcula para continuar.';
+  'El cálculo dejó de ser vigente por cambios posteriores en dotación o movimientos. Vuelva al paso Cálculo y recalcule para continuar.';
 
 type FuenteCalculoVigencia = Pick<EvidenciaCalculoNomina, 'versionCalculo' | 'calculoVigente'> | {
   versionCalculo?: number;
@@ -321,10 +321,10 @@ export function obtenerEtiquetaBrevePaso(paso: PayrollStepId): string {
 export function tooltipPasoNoAccesible(stepId: PayrollStepId): string {
   const indice = ORDEN_PASOS_NOMINA.indexOf(stepId);
   if (indice <= 0) {
-    return 'Completa el paso actual para continuar.';
+    return 'Complete el paso actual para continuar.';
   }
   const anterior = ORDEN_PASOS_NOMINA[indice - 1];
-  return `Completa ${obtenerEtiquetaBrevePaso(anterior)} para continuar.`;
+  return `Complete ${obtenerEtiquetaBrevePaso(anterior)} para continuar.`;
 }
 
 /**
@@ -390,13 +390,13 @@ export function obtenerSubtituloPaso(paso: PayrollStepId): string {
     case 'parameters':
       return 'Configuración normativa y operativa requerida antes de generar la dotación.';
     case 'dotacion':
-      return 'Trabajadores incluidos en este período. Trabaja por excepción: incidencias, segmentos y datos faltantes.';
+      return 'Trabajadores incluidos en este período. Trabaje por excepción: incidencias, segmentos y datos faltantes.';
     case 'movements':
       return 'Recurrentes aplicados, movimientos manuales y omisiones del mes.';
     case 'calculation':
-      return 'Procesa el cálculo y revisa el desglose por trabajador antes de cerrar.';
+      return 'Procese el cálculo y revise el desglose por trabajador antes de cerrar.';
     case 'closure':
-      return 'Aprueba el cierre operativo y genera las liquidaciones del período.';
+      return 'Apruebe el cierre operativo y genere las liquidaciones del período.';
   }
 }
 

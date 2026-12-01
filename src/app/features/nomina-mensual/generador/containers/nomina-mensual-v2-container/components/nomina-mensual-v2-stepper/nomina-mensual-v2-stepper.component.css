@@ -318,13 +318,13 @@
 .step-status--ready {
   border-color: #86efac;
   background: #ecfdf5;
-  color: #047857;
+  color: #3f6b52;
 }
 
 .step-status--warning {
   border-color: #fcd34d;
   background: #fef3c7;
-  color: #b45309;
+  color: #7d6231;
 }
 
 /* Pasos congelados V11: lectura clara de "no disponible aún" sin gritar. */
@@ -385,7 +385,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step.nomina-step--blocked .step-number {
   background: #fee2e2;
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .nmv2-page .nomina-workflow-header .step.nomina-step.nomina-step--advance-blocked {
@@ -399,7 +399,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step.nomina-step--warning .step-number {
   background: #fef3c7;
-  color: #b45309;
+  color: #7d6231;
 }
 
 @media (max-width: 760px) {

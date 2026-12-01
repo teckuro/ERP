@@ -618,7 +618,7 @@ export class NominaPeriodoService {
   ): Promise<Omit<MovimientoNominaNuevo, 'origen'>> {
     if (mov.categoria === 'haber' || mov.categoria === 'descuento') {
       if (mov.conceptoId == null) {
-        throw new Error('Selecciona un concepto del catálogo para haberes y descuentos.');
+        throw new Error('Seleccione un concepto del catálogo para haberes y descuentos.');
       }
       const ref = new Date(`${fechaInicioNomina}T12:00:00`);
       const snapshot = await this.haberesDescuentos

@@ -1,7 +1,7 @@
 :host {
   position: fixed;
   inset: 0;
-  z-index: 90;
+  z-index: 1202;
   display: block;
 }
 
@@ -224,13 +224,13 @@
 .sel-conc__pill[data-categoria='haber'] {
   border-color: #86efac;
   background: #f0fdf4;
-  color: #166534;
+  color: #3f6b52;
 }
 
 .sel-conc__pill[data-categoria='descuento'] {
   border-color: #fca5a5;
   background: #fef2f2;
-  color: #991b1b;
+  color: #8c4a44;
 }
 
 .sel-conc__item-meta {

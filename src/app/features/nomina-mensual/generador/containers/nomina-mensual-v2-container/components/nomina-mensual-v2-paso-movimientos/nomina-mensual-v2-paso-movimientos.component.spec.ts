@@ -178,6 +178,21 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     expect(cmp.statsGlobales().totalPendientes).toBe(0);
   });
 
+  it('sin nómina activa, el clic en «Agregar movimiento manual» no abre el modal', () => {
+    configurarTestBed(servicio);
+    const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+    const abrir = vi.spyOn(fixture.componentInstance, 'abrirModalManual');
+    fixture.detectChanges();
+
+    const botones = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
+      '.paso-marco__acciones app-button',
+    );
+    botones[1].click();
+
+    expect(botones[1].textContent).toContain('Agregar movimiento manual');
+    expect(abrir).not.toHaveBeenCalled();
+  });
+
   it('manejarConsultaServidor traduce filtros de grilla y recarga la página', async () => {
     configurarTestBed(servicio);
     const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
@@ -197,7 +212,7 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     );
   });
 
-  it('expandir una fila sin items hidrata el detalle vía listarItemsMovimientosDeTrabajador', async () => {
+  it('abrir el detalle sin items los hidrata vía listarItemsMovimientosDeTrabajador', async () => {
     const fila = filaMock({ trabajadorId: 'tr-1', itemsCargados: false, cuentaItems: 1 });
     (servicio['filtrarMovimientosPorTrabajador'] as ReturnType<typeof vi.fn>).mockResolvedValue({
       filas: [fila],
@@ -212,12 +227,28 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     const cmp = fixture.componentInstance;
     await cmp.cargar();
 
-    await cmp.manejarExpansionFila({ row: cmp.filasTrabajadores()[0], expanded: true });
+    await cmp.abrirDetalle(cmp.filasTrabajadores()[0]);
 
     expect(servicio['listarItemsMovimientosDeTrabajador']).toHaveBeenCalledWith('np-1', 'tr-1');
     const actualizada = cmp.filasTrabajadores()[0];
     expect(actualizada.items).toEqual(items);
     expect(actualizada.itemsCargados).toBe(true);
+  });
+
+  it('el panel se cierra si el trabajador sale de la página', async () => {
+    (servicio['filtrarMovimientosPorTrabajador'] as ReturnType<typeof vi.fn>).mockResolvedValue({
+      filas: [],
+      total: 0,
+    });
+    configurarTestBed(servicio);
+    const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+    fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+    const cmp = fixture.componentInstance;
+    cmp.trabajadorDetalle.set('tr-1');
+
+    await cmp.cargar();
+
+    expect(cmp.trabajadorDetalle()).toBeNull();
   });
 
   it('cargarPendientesGlobales delega en aplicarRecurrentesANomina y compone mensaje humano', async () => {

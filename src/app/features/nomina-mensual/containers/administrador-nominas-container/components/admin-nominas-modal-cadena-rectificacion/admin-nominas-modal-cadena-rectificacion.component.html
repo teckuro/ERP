@@ -13,7 +13,7 @@
       <lucide-icon name="lock" aria-hidden="true"></lucide-icon>
       <span>
         <strong>Consultar cierre original</strong>
-        <small>Solo lectura · no se modifica</small>
+        <small>Solo lectura: no se modifica</small>
       </span>
     </button>
 
@@ -27,7 +27,7 @@
               <span class="adm-nom-cadena__indice">#{{ fila.indice }}</span>
               <span class="adm-nom-cadena__copy">
                 <strong>Rectificación {{ fila.indice }}</strong>
-                <small>{{ fila.trabajadores }} trabajador(es) · {{ fila.liquido }} líquido</small>
+                <small>{{ fila.trabajadores }} trabajadores · líquido {{ fila.liquido }}</small>
               </span>
               @let badge = estadoNominaToBadge(fila.estado);
               <span class="adm-nom-cadena__estado adm-nom-cadena__estado--{{ badge.variant }}">

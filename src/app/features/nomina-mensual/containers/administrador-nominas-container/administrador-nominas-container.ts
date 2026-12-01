@@ -21,6 +21,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
+import { ButtonComponent } from '../../../../shared/components/ui/primitives/button.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
@@ -102,6 +103,7 @@ interface AccionAdministrativaPendiente {
     LucideAngularModule,
     DataGridComponent,
     DataGridCellDirective,
+    ButtonComponent,
     MessageBoxComponent,
     AdminNominasModalNuevaNominaComponent,
     AdminNominasModalRectificacionComponent,
@@ -190,7 +192,7 @@ export class AdministradorNominasContainer {
   readonly tooltipCrearNomina = computed(() =>
     this.puedeCrearNomina()
       ? ''
-      : 'Tu perfil es de solo consulta. No puedes crear nóminas.',
+      : 'Su perfil es de solo consulta. No puede crear nóminas.',
   );
 
   readonly emptyFiltrado = computed(() =>
@@ -203,13 +205,13 @@ export class AdministradorNominasContainer {
 
   readonly emptyDescriptionFiltrado = computed(() =>
     this.emptyFiltrado()?.description
-      ?? 'Ajusta la búsqueda o limpia filtros para ver más resultados.',
+      ?? 'Ajuste la búsqueda o limpie los filtros para ver más resultados.',
   );
 
   readonly subtitulo = computed(() => {
     const resumenes = this.resumenes();
     if (resumenes.length === 0) {
-      return 'Crea la primera nómina para iniciar el proceso del período.';
+      return 'Cree la primera nómina para iniciar el período.';
     }
     const requierenAccion = resumenes.filter(
       (fila) => nominaRequiereAccion(fila.estado) && (fila.requiereAccion ?? true),
@@ -221,7 +223,7 @@ export class AdministradorNominasContainer {
     if (requierenAccion > 0) {
       return `${requierenAccion} nómina${requierenAccion === 1 ? '' : 's'} requiere${requierenAccion === 1 ? '' : 'n'} seguimiento.`;
     }
-    return 'Revisa el avance de cada nómina y continúa cuando corresponda.';
+    return 'Revise el avance de cada nómina y continúe cuando corresponda.';
   });
 
   constructor() {
@@ -513,7 +515,7 @@ export class AdministradorNominasContainer {
 
   accionDetalle(tipo: AccionAdministrativa): string {
     if (tipo === 'eliminar') {
-      return 'Se eliminará la nómina junto con sus segmentos, movimientos, incidencias y eventos de auditoría. Esta operación no se puede deshacer. Tras eliminar podrás crear una nueva nómina para esta empresa, período y tipo.';
+      return 'Se eliminará la nómina junto con sus segmentos, movimientos, incidencias y eventos de auditoría. Esta operación no se puede deshacer. Tras eliminar podrá crear una nueva nómina para esta empresa, período y tipo.';
     }
     return '';
   }
@@ -524,7 +526,7 @@ export class AdministradorNominasContainer {
     if (!pendiente) return;
     const motivo = this.motivoAccion().trim();
     if (pendiente.tipo === 'reabrir' && !motivo) {
-      this.errorAccion.set('Debes indicar el motivo de la acción.');
+      this.errorAccion.set('Indique el motivo de la acción.');
       return;
     }
     this.ejecutandoAccion.set(true);

@@ -9,7 +9,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  z-index: 60;
+  z-index: 1201;
   padding: 16px;
   overflow-y: auto;
 }

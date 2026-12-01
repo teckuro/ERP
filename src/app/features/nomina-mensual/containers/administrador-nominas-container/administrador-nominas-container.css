@@ -77,9 +77,24 @@
   align-items: center;
   gap: 14px;
   margin: 0;
-  padding: 8px 16px;
-  border-bottom: 1px solid #eef0eb;
-  background: #ffffff;
+}
+
+.adm-nom__barra {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--adm-nom-border);
+}
+
+.adm-nom__barra-acciones {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
 }
 
 .adm-nom__kpi {
@@ -115,11 +130,11 @@
 }
 
 .adm-nom__kpi--warning strong {
-  color: #92400e;
+  color: #7d6231;
 }
 
 .adm-nom__kpi--danger strong {
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .adm-nom__cell-periodo-wrap {
@@ -142,30 +157,17 @@
 
 .adm-nom__cell-meta--rango {
   font-weight: 400;
-  color: #94a3b8;
+  color: var(--adm-nom-muted);
 }
 
 .adm-nom__cell-meta--rect {
   color: #475569;
 }
 
-.adm-nom__cell-link {
-  display: block;
-  margin-top: 2px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  font-size: 11px;
-  font-weight: 500;
-  color: var(--erp-color-primary, #0f172a);
-  text-align: left;
-  cursor: pointer;
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-
-.adm-nom__cell-link:hover {
-  color: var(--erp-color-primary-hover, #1e293b);
+.adm-nom__cell-cadena {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
 
 /* Host del <app-data-grid> y su <app-card> interna (mismo patrón
@@ -265,11 +267,11 @@
 }
 
 .adm-nom__next-step.is-priority {
-  color: #92400e;
+  color: #7d6231;
 }
 
 .adm-nom__next-step.is-priority .adm-nom__next-step-icon {
-  color: #92400e;
+  color: #7d6231;
 }
 
 .adm-nom__next-step-wrapper {
@@ -312,7 +314,7 @@
 .adm-nom__state--error {
   background: #fef2f2;
   border-color: #fecaca;
-  color: #991b1b;
+  color: #8c4a44;
 }
 
 /* Chips de estado (compactos, sobrios) ------------------------------------ */
@@ -337,34 +339,39 @@
   background: currentColor;
 }
 
-.adm-nom__chip--neutral {
-  background: #f3f4f6;
-  color: #374151;
-  border-color: #e5e7eb;
-}
-
-.adm-nom__chip--info {
-  background: #f3f7fc;
-  color: #1e40af;
-  border-color: #dde7f3;
-}
-
-.adm-nom__chip--success {
-  background: #f3faf5;
-  color: #166534;
-  border-color: #dcefe3;
-}
-
-.adm-nom__chip--warning {
-  background: #fff8ed;
-  color: #92400e;
-  border-color: #ece3d4;
-}
-
+.adm-nom__chip--neutral,
+.adm-nom__chip--info,
+.adm-nom__chip--success,
+.adm-nom__chip--warning,
 .adm-nom__chip--danger {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
+  border-color: var(--adm-nom-border);
+  background: var(--adm-nom-surface-soft);
+  color: var(--adm-nom-ink);
+}
+
+.adm-nom__chip--info .adm-nom__chip-dot {
+  background: #5b7aa6;
+}
+
+.adm-nom__chip--success .adm-nom__chip-dot {
+  background: #5f8f72;
+}
+
+.adm-nom__chip--warning .adm-nom__chip-dot {
+  background: #b08d4f;
+}
+
+.adm-nom__chip--danger .adm-nom__chip-dot {
+  background: #a8615b;
+}
+
+/* Los chips de incidencias no llevan punto: el color va en el borde. */
+.adm-nom__chip--inline.adm-nom__chip--warning {
+  border-color: #b08d4f;
+}
+
+.adm-nom__chip--inline.adm-nom__chip--danger {
+  border-color: #a8615b;
 }
 
 /* Acciones por fila -------------------------------------------------------- */
@@ -412,13 +419,13 @@
 }
 
 .adm-nom__row-action--danger {
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .adm-nom__row-action--danger:hover {
   border-color: #fca5a5;
   background: #fef2f2;
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .adm-nom__row-action--danger:focus-visible {
@@ -497,7 +504,7 @@
 
 .adm-nom__motivo-error {
   margin: 6px 0 0;
-  color: #b91c1c;
+  color: #8c4a44;
   font-size: 12px;
 }
 
