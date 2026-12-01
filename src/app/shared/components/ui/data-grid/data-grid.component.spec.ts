@@ -1,10 +1,10 @@
 import { Component, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { DataGridComponent } from './data-grid.component';
 import { DataGridRowDetailDirective } from './data-grid.directives';
-import type { DataGridColumn } from './data-grid.types';
+import type { DataGridColumn, DataGridFilter } from './data-grid.types';
 
 interface TestRow {
   id: number;
@@ -463,5 +463,151 @@ describe('DataGridComponent alineación de cifras', () => {
     const botones = (fixture.nativeElement as HTMLElement).querySelectorAll('thead th.data-grid-head-cell button');
     expect(botones[0].classList.contains('flex-row-reverse')).toBe(false);
     expect(botones[1].classList.contains('flex-row-reverse')).toBe(true);
+  });
+});
+
+describe('DataGridComponent tamaño de página persistido', () => {
+  const persistenceKey = 'data-grid.spec.page-size';
+
+  beforeEach(() => {
+    localStorage.setItem(persistenceKey, JSON.stringify({ pageSize: 50 }));
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(persistenceKey);
+  });
+
+  function crearGrilla(maxItems: number) {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', columns);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('persistenceKey', persistenceKey);
+    fixture.componentRef.setInput('maxItems', maxItems);
+    return fixture;
+  }
+
+  it('en la carga inicial el tamaño guardado manda sobre maxItems', () => {
+    const fixture = crearGrilla(10);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(50);
+    expect(fixture.componentInstance.pagedRows).toHaveLength(30);
+  });
+
+  it('sin tamaño guardado usa maxItems', () => {
+    localStorage.setItem(persistenceKey, JSON.stringify({ filterValues: {} }));
+    const fixture = crearGrilla(25);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(25);
+  });
+
+  it('un cambio posterior de maxItems se aplica', () => {
+    const fixture = crearGrilla(10);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('maxItems', 25);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(25);
+  });
+
+  it('modo servidor: consulta inicial con el tamaño guardado', async () => {
+    const fixture = crearGrilla(10);
+    fixture.componentRef.setInput('serverSide', true);
+    const emitSpy = vi.spyOn(fixture.componentInstance.serverQueryChange, 'emit');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 }));
+  });
+});
+
+describe('DataGridComponent valor mostrado en los select', () => {
+  const claveVista = 'data-grid-spec-select-vista';
+  const filtroVista: DataGridFilter<TestRow> = {
+    id: 'vista',
+    field: 'name',
+    label: 'Vista operativa',
+    type: 'select',
+    emptyLabel: 'Todas las nóminas',
+    initialValue: 'requiere-accion',
+    options: [
+      { label: 'Requieren acción', value: 'requiere-accion' },
+      { label: 'Cerradas', value: 'cerradas' },
+    ],
+  };
+
+  function crearGrilla(inputs: Record<string, unknown> = {}): ComponentFixture<DataGridComponent<TestRow>> {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    const base = { columns, rows, filters: [filtroVista], filtersEnabled: true };
+    Object.entries({ ...base, ...inputs }).forEach(([nombre, valor]) => fixture.componentRef.setInput(nombre, valor));
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  function buscarSelect(fixture: ComponentFixture<DataGridComponent<TestRow>>, selector: string): HTMLSelectElement {
+    return (fixture.nativeElement as HTMLElement).querySelector<HTMLSelectElement>(selector)!;
+  }
+
+  function refrescar(fixture: ComponentFixture<DataGridComponent<TestRow>>): void {
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  }
+
+  afterEach(() => localStorage.removeItem(claveVista));
+
+  it('el filtro muestra su valor inicial', () => {
+    const select = buscarSelect(crearGrilla(), 'select.data-grid-filter-control');
+    expect(select.value).toBe('requiere-accion');
+    expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Requieren acción');
+  });
+
+  it('el filtro muestra el valor persistido', () => {
+    localStorage.setItem(claveVista, JSON.stringify({ filterValues: { vista: 'cerradas' } }));
+    const fixture = crearGrilla({ persistenceKey: claveVista });
+    expect(buscarSelect(fixture, 'select.data-grid-filter-control').value).toBe('cerradas');
+  });
+
+  it('el filtro muestra su valor aunque las opciones lleguen después', () => {
+    const fixture = crearGrilla({ filters: [{ ...filtroVista, options: [] }] });
+    fixture.componentRef.setInput('filters', [filtroVista]);
+    fixture.detectChanges();
+    expect(buscarSelect(fixture, 'select.data-grid-filter-control').value).toBe('requiere-accion');
+  });
+
+  it('el filtro sigue el cambio del usuario y vuelve a vacío al limpiar', () => {
+    const fixture = crearGrilla();
+    const select = buscarSelect(fixture, 'select.data-grid-filter-control');
+    select.value = 'cerradas';
+    select.dispatchEvent(new Event('change'));
+    refrescar(fixture);
+    expect(select.value).toBe('cerradas');
+
+    fixture.componentInstance.clearAllFilters();
+    refrescar(fixture);
+    expect(select.value).toBe('');
+    expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Todas las nóminas');
+  });
+
+  it.each([
+    ['operativa', 'select.data-grid-toolbar--operativa__page-size-select'],
+    ['default', '.data-grid-toolbar-control--show select'],
+  ])('registros por página muestra el tamaño inicial y el elegido (barra %s)', (toolbarLayout, selector) => {
+    const fixture = crearGrilla({ toolbarLayout, maxItems: 25, filters: [] });
+    const select = buscarSelect(fixture, selector);
+    expect(select.value).toBe('25');
+
+    select.value = '50';
+    select.dispatchEvent(new Event('change'));
+    refrescar(fixture);
+    expect(fixture.componentInstance.pageSize).toBe(50);
+    expect(select.value).toBe('50');
+  });
+
+  it('registros por página muestra el tamaño persistido', () => {
+    localStorage.setItem(claveVista, JSON.stringify({ pageSize: 50 }));
+    const fixture = crearGrilla({ toolbarLayout: 'operativa', persistenceKey: claveVista, filters: [] });
+    expect(fixture.componentInstance.pageSize).toBe(50);
+    expect(buscarSelect(fixture, 'select.data-grid-toolbar--operativa__page-size-select').value).toBe('50');
   });
 });

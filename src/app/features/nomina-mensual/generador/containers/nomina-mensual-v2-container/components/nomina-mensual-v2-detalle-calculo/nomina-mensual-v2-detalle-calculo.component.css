@@ -1,0 +1,52 @@
+:host {
+  --dc-border: var(--bitacora-border, #dadfd7);
+  --dc-muted: var(--bitacora-muted, #647084);
+
+  display: block;
+}
+
+.det-calc {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--dc-border);
+}
+
+.det-calc:last-child {
+  border-bottom: 0;
+}
+
+.det-calc__titulo {
+  margin: 0 0 4px;
+  font-size: var(--erp-text-md, 0.8rem);
+  font-weight: 600;
+}
+
+.det-calc__linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 6rem;
+  gap: 8px;
+  align-items: baseline;
+  margin: 0;
+  padding: 3px 0;
+}
+
+.det-calc__linea.is-total {
+  font-weight: 600;
+}
+
+.det-calc__concepto {
+  overflow-wrap: anywhere;
+}
+
+.det-calc__nota,
+.det-calc__vacio {
+  color: var(--dc-muted);
+}
+
+.det-calc__monto {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.det-calc__vacio {
+  margin: 0;
+}

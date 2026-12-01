@@ -16,6 +16,7 @@
     "check:secretos": "node scripts/check-secretos.mjs",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
+    "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
     "test": "ng test",
     "seed:empleados:auditoria": "node scripts/auditoria-empleados-fixtures.mjs",
     "seed:empleados:aptos": "node scripts/seed-empleados-aptos.mjs --confirm",

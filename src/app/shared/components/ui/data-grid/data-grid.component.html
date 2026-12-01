@@ -130,12 +130,14 @@
                     } @else if (isSelectFilter(filter)) {
                       <select
                         class="data-grid-filter-control"
-                        [value]="filterTextValue(filter)"
                         (change)="updateFilterValue(filter, $event)"
                       >
-                        <option value="">{{ emptyFilterLabel(filter) }}</option>
+                        <option value="" [selected]="filterTextValue(filter) === ''">{{ emptyFilterLabel(filter) }}</option>
                         @for (option of filterOptions(filter); track filterOptionValue(option)) {
-                          <option [value]="filterOptionValue(option)">{{ filterOptionLabel(option) }}</option>
+                          <option
+                            [value]="filterOptionValue(option)"
+                            [selected]="filterTextValue(filter) === filterOptionValue(option)"
+                          >{{ filterOptionLabel(option) }}</option>
                         }
                       </select>
                     } @else {
@@ -235,13 +237,12 @@
               <span class="data-grid-toolbar--operativa__label">Registros por página</span>
               <select
                 class="data-grid-toolbar--operativa__page-size-select"
-                [value]="pageSize"
                 aria-label="Registros por página"
                 [disabled]="loading"
                 (change)="updatePageSize($event)"
               >
                 @for (option of pageSizeOptions; track option) {
-                  <option [value]="option">{{ option }}</option>
+                  <option [value]="option" [selected]="option === pageSize">{{ option }}</option>
                 }
               </select>
             </label>
@@ -327,13 +328,12 @@
                 <span class="text-xs font-medium text-neutral-600">Mostrar</span>
                 <select
                   class="h-6 rounded-md border-0 bg-neutral-50 px-1.5 text-xs font-medium text-neutral-900 outline-none focus:ring-2 focus:ring-blue-500"
-                  [value]="pageSize"
                   aria-label="Cantidad de elementos por pagina"
                   [disabled]="loading"
                   (change)="updatePageSize($event)"
                 >
                   @for (option of pageSizeOptions; track option) {
-                    <option [value]="option">{{ option }}</option>
+                    <option [value]="option" [selected]="option === pageSize">{{ option }}</option>
                   }
                 </select>
               </label>

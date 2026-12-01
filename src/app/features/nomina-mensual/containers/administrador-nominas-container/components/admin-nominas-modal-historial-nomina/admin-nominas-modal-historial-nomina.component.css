@@ -127,7 +127,7 @@ app-admin-nominas-modal-historial-nomina app-message-box.message-box-host-modal 
 }
 
 .adm-nom-historial__empty--attention lucide-icon {
-  color: #92400e;
+  color: #7d6231;
 }
 
 .adm-nom-historial__fecha {
@@ -177,19 +177,19 @@ app-admin-nominas-modal-historial-nomina app-message-box.message-box-host-modal 
 .adm-nom-historial__icon--ok {
   background: #f3faf5;
   border-color: #dcefe3;
-  color: #166534;
+  color: #3f6b52;
 }
 
 .adm-nom-historial__icon--warning {
   background: #fff8ed;
   border-color: #ece3d4;
-  color: #92400e;
+  color: #7d6231;
 }
 
 .adm-nom-historial__icon--danger {
   background: #fef2f2;
   border-color: #fecaca;
-  color: #b91c1c;
+  color: #8c4a44;
 }
 
 .adm-nom-historial__usuario {
@@ -210,4 +210,10 @@ app-admin-nominas-modal-historial-nomina app-message-box.message-box-host-modal 
 .adm-nom-historial__muted {
   color: #94a3b8;
   font-size: 12px;
+}
+
+/* Grilla sin esquinas redondas; la card vive dentro de app-data-grid. */
+:host ::ng-deep .adm-nom-historial__grid-card {
+  border-radius: 0 !important;
+  box-shadow: none !important;
 }

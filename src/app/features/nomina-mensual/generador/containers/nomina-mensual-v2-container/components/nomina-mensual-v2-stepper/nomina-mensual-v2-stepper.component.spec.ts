@@ -118,7 +118,7 @@ describe('NominaMensualV2StepperComponent — bloqueo por accesibilidad efectiva
     fixture.detectChanges();
     const vistaMovements = fixture.componentInstance.vistasStepper().find((v) => v.clave === 'movements')!;
     const vistaDotacion = fixture.componentInstance.vistasStepper().find((v) => v.clave === 'dotacion')!;
-    expect(fixture.componentInstance.tooltipPaso(vistaMovements)).toBe('Completa Dotación para continuar.');
+    expect(fixture.componentInstance.tooltipPaso(vistaMovements)).toBe('Complete Dotación para continuar.');
     expect(fixture.componentInstance.tooltipPaso(vistaDotacion)).toBeNull();
   });
 });

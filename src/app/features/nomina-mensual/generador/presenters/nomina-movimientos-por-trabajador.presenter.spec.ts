@@ -9,6 +9,8 @@ import {
   FILTROS_MOVIMIENTOS_POR_TRABAJADOR,
   PERSISTENCIA_GRILLA_MOVIMIENTOS_POR_TRABAJADOR,
   calcularStatsMovimientosPorTrabajador,
+  accionesDeItem,
+  describirItem,
   etiquetaEstadoItem,
   etiquetaOrigenItem,
   itemAdmiteEliminacion,
@@ -212,5 +214,25 @@ describe('nomina-movimientos-por-trabajador.presenter', () => {
       expect(itemAdmiteEliminacion(item({ origen: 'manual' }))).toBe(true);
       expect(itemAdmiteEliminacion(item({ origen: 'configurado' }))).toBe(false);
     });
+  });
+
+  it.each([
+    ['pendiente', ['cargar']],
+    ['aplicado', ['omitir']],
+    ['omitido', ['reaplicar']],
+  ] as const)('un item configurado %s ofrece %j', (estado, esperadas) => {
+    expect(accionesDeItem(item({ estado })).map((a) => a.id)).toEqual(esperadas);
+  });
+
+  it('un item manual aplicado se puede omitir o eliminar', () => {
+    const manual = item({ origen: 'manual', estado: 'aplicado', movimientoNominaId: 'mov-1' });
+
+    expect(accionesDeItem(manual).map((a) => a.id)).toEqual(['omitir', 'eliminar']);
+  });
+
+  it('describe el item en una línea y omite lo que no aplica', () => {
+    expect(describirItem(item({ vigenciaDesde: '2026-05-01' }))).toBe(
+      'Haber · Configurado en ficha · desde 01-05-2026',
+    );
   });
 });

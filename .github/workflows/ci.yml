@@ -34,8 +34,9 @@ jobs:
       - name: Instalar dependencias
         run: npm ci --no-audit --no-fund
 
+      # No usar `tsc --noEmit` a secas: el tsconfig.json raíz solo tiene references y revisa 0 archivos.
       - name: Typecheck
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Tests unitarios
         run: npx ng test --watch=false

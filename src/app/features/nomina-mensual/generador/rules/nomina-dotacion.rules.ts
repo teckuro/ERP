@@ -25,14 +25,14 @@ export function puedeAvanzarDotacion(
   if (filas.length === 0) {
     return {
       puede: false,
-      motivo: 'No hay trabajadores en la dotación. Agrega al menos un segmento con trabajadores.',
+      motivo: 'No hay trabajadores en la dotación. Agregue al menos un trabajador.',
     };
   }
   const bloqueados = filas.filter((f) => f.estado === 'bloqueado');
   if (bloqueados.length > 0) {
     return {
       puede: false,
-      motivo: `${bloqueados.length} trabajadores están bloqueados. Resuelve sus incidencias antes de continuar.`,
+      motivo: `${bloqueados.length} trabajadores están bloqueados. Resuelva sus incidencias antes de continuar.`,
     };
   }
   return { puede: true };
@@ -46,13 +46,13 @@ export function puedeAvanzarDotacionResumen(resumen: {
   if (resumen.total === 0) {
     return {
       puede: false,
-      motivo: 'No hay trabajadores en la dotación. Agrega al menos un segmento con trabajadores.',
+      motivo: 'No hay trabajadores en la dotación. Agregue al menos un trabajador.',
     };
   }
   if (resumen.bloqueados > 0) {
     return {
       puede: false,
-      motivo: `${resumen.bloqueados} trabajadores están bloqueados. Resuelve sus incidencias antes de continuar.`,
+      motivo: `${resumen.bloqueados} trabajadores están bloqueados. Resuelva sus incidencias antes de continuar.`,
     };
   }
   return { puede: true };

@@ -1,53 +1,23 @@
 <section class="paso-dotacion" aria-labelledby="paso-dotacion-title">
-  <header class="paso-dotacion__head">
-    <div class="paso-dotacion__copy">
-      <p class="paso-dotacion__eyebrow">Paso 2 · Dotación</p>
-      <h2 id="paso-dotacion-title" class="paso-dotacion__title">Dotación del período</h2>
-      <p class="paso-dotacion__subtitle">
-        Agrega los trabajadores que participan, revisa la grilla y atiende excepciones
-        antes de pasar a movimientos.
-      </p>
-    </div>
-    <div class="paso-dotacion__head-actions">
-      <button *erpPuedeEscribir="'nominas'"
-        type="button"
-        class="paso-dotacion__primary"
-        (click)="abrirPicker()"
-        [disabled]="!nominaPeriodoId() || loading()"
-      >
-        Agregar trabajadores
-      </button>
-    </div>
-  </header>
+  <app-nomina-paso-marco
+    titulo="Dotación del período"
+    tituloId="paso-dotacion-title"
+    resumenEtiqueta="Resumen de dotación"
+    [metricas]="metricas()"
+    [avisos]="avisos()"
+    (avisoAccion)="resolverAviso($event)"
+  >
+    <app-button
+      *erpPuedeEscribir="'nominas'"
+      pasoAcciones
+      size="sm"
+      variant="primary"
+      [disabled]="!nominaPeriodoId() || loading()"
+      (click)="!loading() && abrirPicker()"
+    >
+      Agregar trabajadores
+    </app-button>
 
-  <div class="paso-dotacion__stats" role="group" aria-label="Resumen de dotación">
-    <span class="paso-dotacion__stat">
-      <strong>{{ stats().total }}</strong>
-      <small>trabajadores</small>
-    </span>
-    <span class="paso-dotacion__stat is-listo">
-      <strong>{{ stats().listos }}</strong>
-      <small>listos</small>
-    </span>
-    <span class="paso-dotacion__stat is-advertencia">
-      <strong>{{ stats().conAdvertencias }}</strong>
-      <small>con advertencia</small>
-    </span>
-    <span class="paso-dotacion__stat is-critico">
-      <strong>{{ stats().conCriticos }}</strong>
-      <small>con incidencia crítica</small>
-    </span>
-    <span class="paso-dotacion__stat is-bloqueado">
-      <strong>{{ stats().bloqueados }}</strong>
-      <small>bloqueados</small>
-    </span>
-  </div>
-
-  @if (errorMensaje(); as msg) {
-    <p class="paso-dotacion__error" role="alert">{{ msg }}</p>
-  }
-
-  <div class="paso-dotacion__grid-wrapper">
     <app-data-grid
       title=""
       [columns]="columnas"
@@ -74,9 +44,9 @@
       [totalRowCount]="vista().total"
       [maxItems]="pageSize()"
       emptyTitle="Aún no hay trabajadores en esta dotación"
-      emptyDescription="Usa “Agregar trabajadores” para incluir personas en este período."
+      emptyDescription="Use “Agregar trabajadores” para incluir personas en este período."
       emptyTitleWhenFiltered="Sin resultados con los filtros actuales"
-      emptyDescriptionWhenFiltered="Cambia o limpia los filtros para ampliar la búsqueda."
+      emptyDescriptionWhenFiltered="Cambie o limpie los filtros para ampliar la búsqueda."
       className="paso-dotacion__data-grid"
       cardClassName="paso-dotacion__data-grid-card"
       (bulkAction)="manejarAccionMasiva($event)"
@@ -100,34 +70,23 @@
       <ng-template appDataGridCell="acciones" let-fila>
         <button
           type="button"
-          class="paso-dotacion__link"
+          class="paso-dotacion__icono"
+          title="Ver detalle"
+          [attr.aria-label]="'Ver detalle de ' + fila.nombre"
           (click)="abrirDetalle(fila.trabajadorId)"
-        >Ver detalle</button>
+        >
+          <lucide-icon [img]="iconoVer" aria-hidden="true"></lucide-icon>
+        </button>
       </ng-template>
     </app-data-grid>
-  </div>
+  </app-nomina-paso-marco>
 
-  @if (trabajadorSeleccionado(); as tid) {
-    <aside
-      #detalleAside
-      class="paso-dotacion__detalle"
-      tabindex="-1"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="paso-dotacion-detalle-title"
-      (keydown.escape)="cerrarDetalle()"
+  @if (trabajadorSeleccionado()) {
+    <app-nomina-paso-detalle
+      [titulo]="detalleTrabajadorIdentidad()?.nombre ?? 'Trabajador sin identificar'"
+      [subtitulo]="detalleTrabajadorIdentidad()?.rut ?? 'No está en la página actual del listado'"
+      (cerrar)="cerrarDetalle()"
     >
-      <header class="paso-dotacion__detalle-head">
-        <h3 id="paso-dotacion-detalle-title" class="paso-dotacion__detalle-title">
-          Detalle del trabajador
-        </h3>
-        <button
-          type="button"
-          class="paso-dotacion__chip is-ghost paso-dotacion__detalle-close"
-          (click)="cerrarDetalle()"
-          aria-label="Cerrar detalle"
-        >&times;</button>
-      </header>
       @if (detalleLoading()) {
         <app-workspace-loading
           [fill]="true"
@@ -135,19 +94,6 @@
           message="Estamos consultando movimientos e incidencias del trabajador."
         />
       } @else if (detalleTrabajador(); as det) {
-        @if (detalleTrabajadorIdentidad(); as id) {
-          <p class="paso-dotacion__detalle-meta">
-            <strong>{{ id.nombre }}</strong>
-            <span class="paso-dotacion__detalle-rut">{{ id.rut }}</span>
-          </p>
-        } @else {
-          <p class="paso-dotacion__detalle-meta">
-            <strong>Trabajador sin identificar</strong>
-            <span class="paso-dotacion__detalle-rut" [attr.data-trabajador-id]="det.trabajadorId">
-              Identidad no disponible en la página actual
-            </span>
-          </p>
-        }
         <section>
           <h4 class="paso-dotacion__detalle-subtitle">Movimientos del período</h4>
           @if (det.movimientos.length === 0) {
@@ -183,24 +129,8 @@
       } @else {
         <p class="paso-dotacion__placeholder">No fue posible cargar el detalle.</p>
       }
-    </aside>
+    </app-nomina-paso-detalle>
   }
-
-  <footer class="paso-dotacion__footer">
-    <div class="paso-dotacion__footer-info" aria-live="polite">
-      @if (motivoBloqueo(); as motivo) {
-        <span class="paso-dotacion__warning">{{ motivo }}</span>
-      } @else if (stats().total === 0) {
-        <span class="paso-dotacion__hint">
-          Aún no hay trabajadores en la dotación. Usa “Agregar trabajadores” para empezar.
-        </span>
-      } @else {
-        <span class="paso-dotacion__hint">
-          Para continuar a movimientos, usa la acción principal del shell.
-        </span>
-      }
-    </div>
-  </footer>
 </section>
 
 @if (pickerAbierto()) {

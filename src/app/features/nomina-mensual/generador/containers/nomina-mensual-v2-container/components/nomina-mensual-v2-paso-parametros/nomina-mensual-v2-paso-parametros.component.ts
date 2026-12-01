@@ -203,11 +203,11 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   readonly alertaRevisionDescripcion = computed(() => {
     const resumen = this.parametrosResumen();
     if ((resumen?.bloqueos ?? 0) > 0) {
-      return 'Puedes usar «Preparar nómina» para guardar la configuración actual o corregirlos en Parámetros.';
+      return 'Puede usar «Preparar nómina» para guardar la configuración actual o corregirlos en Parámetros.';
     }
     const cantidad = resumen?.requiereRevision ?? 0;
     if (cantidad === 0) return '';
-    return 'Puedes usar «Preparar nómina» igual. El cálculo validará más adelante.';
+    return 'Puede usar «Preparar nómina» de todos modos. El cálculo validará más adelante.';
   });
 
   readonly alertaBloqueoTitulo = computed(() => {
@@ -233,7 +233,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   });
 
   readonly alertaOficialesDescripcion = computed(() =>
-    'Puedes preparar la nómina. Estos valores oficiales mensuales se actualizarán cuando estén disponibles.',
+    'Puede preparar la nómina. Estos valores oficiales mensuales se actualizarán cuando estén disponibles.',
   );
 
   readonly parametrosEstadoPreparacionCompleto = computed(() => {
@@ -316,7 +316,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
       }
       if (resumen.bloqueosPreparacion > 0) {
         this.orquestador.establecerAyudaAvance(
-          'Completa los datos del mes pendientes antes de preparar la nómina.',
+          'Complete los datos pendientes del mes antes de preparar la nómina.',
           'bloqueo',
         );
         return;
@@ -398,7 +398,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
 
   mensajeModalPendientesParametros(tipo: ModalPendientesParametrosTipo): string {
     return tipo === 'preparacion'
-      ? 'Completa estos datos del mes antes de preparar la nómina.'
+      ? 'Complete estos datos del mes antes de preparar la nómina.'
       : 'Estos oficiales mensuales no bloquean la preparación del período.';
   }
 
@@ -756,7 +756,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   private mensajeErrorPersistenciaBase(error: unknown): string {
     const detalle = error instanceof Error ? error.message : '';
     if (/row-level security|RLS|permission denied/i.test(detalle)) {
-      return 'No fue posible guardar la configuración de parámetros. Tu sesión no tiene permiso de escritura. Inicia sesión nuevamente o pide acceso a administración.';
+      return 'No fue posible guardar la configuración de parámetros. Su sesión no tiene permiso de escritura. Inicie sesión nuevamente o pida acceso a administración.';
     }
     return detalle || 'No fue posible guardar la configuración de parámetros.';
   }

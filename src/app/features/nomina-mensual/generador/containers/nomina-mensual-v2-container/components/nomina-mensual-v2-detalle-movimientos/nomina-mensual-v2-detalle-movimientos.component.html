@@ -1,0 +1,24 @@
+@for (fila of filas(); track fila.item.itemId) {
+  <article class="det-mov" [attr.data-estado]="fila.item.estado">
+    <h4 class="det-mov__concepto">{{ fila.item.concepto }}</h4>
+    <span class="det-mov__monto" [attr.data-categoria]="fila.item.categoria">{{ fila.monto }}</span>
+    <p class="det-mov__descripcion">{{ fila.descripcion }}</p>
+    <span class="det-mov__estado">{{ fila.estado }}</span>
+    <div class="det-mov__acciones">
+      @for (accion of fila.acciones; track accion.id) {
+        <button
+          *erpPuedeEscribir="'nominas'"
+          type="button"
+          class="det-mov__accion"
+          [class.is-peligro]="accion.id === 'eliminar'"
+          [disabled]="fila.ocupado"
+          (click)="solicitud.emit({ accion: accion.id, item: fila.item })"
+        >{{ accion.etiqueta }}</button>
+      }
+    </div>
+  </article>
+} @empty {
+  <p class="det-mov__vacio">
+    Este trabajador aún no tiene movimientos configurados ni manuales en el período.
+  </p>
+}

@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
-import { signal } from '@angular/core';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { importProvidersFrom, signal } from '@angular/core';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { LucideAngularModule, X } from 'lucide-angular';
 
 import { EmpresaActivaService } from '../../../../../../core/services/empresa-activa.service';
 import { NominaPeriodoService } from '../../../../services/nomina-periodo.service';
@@ -94,6 +96,7 @@ function configurar(opts: {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
+      importProvidersFrom(LucideAngularModule.pick({ X })),
       { provide: NominaPeriodoService, useValue: servicio },
       { provide: EmpresaActivaService, useValue: empresaActiva },
     ],
@@ -265,5 +268,33 @@ describe('AdminNominasModalNuevaNominaComponent (F04 — creación directa)', ()
 
     expect(cmp.avisoNominaExistente()?.title).toContain('Ya hay una nómina');
     expect(cmp.avisoNominaExistente()?.detail).toContain('reutilizará');
+  });
+});
+
+describe('AdminNominasModalNuevaNominaComponent · tamaño de página guardado', () => {
+  afterEach(() => localStorage.clear());
+
+  function pagina(total: number) {
+    const filas = Array.from({ length: total }, (_item, i) => ({ idPersona: i, rut: '1-9', nombre: `P${i}`, cargo: null }));
+    return { filas, total: 300 };
+  }
+
+  it('una respuesta vieja que llega tarde no pisa la del tamaño guardado', async () => {
+    let responderPrimera!: (valor: unknown) => void;
+    const primera = new Promise((resolve) => (responderPrimera = resolve));
+    const listarTrabajadores = vi.fn().mockReturnValueOnce(primera).mockResolvedValue(pagina(100));
+    configurar({ listarTrabajadores });
+    const fixture = TestBed.createComponent(AdminNominasModalNuevaNominaComponent);
+    const cmp = fixture.componentInstance;
+    localStorage.setItem(cmp.persistenceKeyPreview, JSON.stringify({ pageSize: 100 }));
+    await fixture.whenStable();
+
+    const previsualizacion = cmp.previsualizarDotacion();
+    await vi.waitFor(() => expect(listarTrabajadores).toHaveBeenCalledTimes(2));
+    responderPrimera(pagina(25));
+    await previsualizacion;
+
+    expect(listarTrabajadores.mock.calls[1]![3]).toEqual({ page: 1, pageSize: 100, total: 0 });
+    expect(cmp.filasPreview()).toHaveLength(100);
   });
 });

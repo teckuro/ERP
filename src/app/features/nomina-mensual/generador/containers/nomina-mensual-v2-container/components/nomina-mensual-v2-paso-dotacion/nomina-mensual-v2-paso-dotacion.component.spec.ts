@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
 
 import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
@@ -397,5 +397,189 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
       expect(cmp.errorMensaje()).toMatch(/incluir/i);
       expect(cmp.aplicandoInclusion()).toBe(false);
     });
+  });
+});
+
+describe('NominaMensualV2PasoDotacionComponent · tamaño de página guardado', () => {
+  function pagina(total: number) {
+    const filas = Array.from({ length: total }, (_item, i) => filaMock({ trabajadorId: `tr-${i}` }));
+    return { filas, total: 300 };
+  }
+
+  async function montar(servicio: Record<string, unknown>) {
+    configurarTestBed(servicio);
+    const fixture = TestBed.createComponent(NominaMensualV2PasoDotacionComponent);
+    localStorage.setItem(fixture.componentInstance.persistenceKey, JSON.stringify({ pageSize: 100 }));
+    fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function servicioCon(filtrarDotacion: ReturnType<typeof vi.fn>): Record<string, unknown> {
+    const resumen = { total: 300, listos: 300, conAdvertencias: 0, conCriticos: 0, bloqueados: 0 };
+    return { filtrarDotacion, obtenerResumenDotacion: vi.fn().mockResolvedValue(resumen) };
+  }
+
+  afterEach(() => localStorage.clear());
+
+  it('una respuesta vieja que llega tarde no pisa la del tamaño guardado', async () => {
+    let responderPrimera!: (valor: unknown) => void;
+    const primera = new Promise((resolve) => (responderPrimera = resolve));
+    const filtrarDotacion = vi.fn().mockReturnValueOnce(primera).mockResolvedValue(pagina(100));
+    const fixture = await montar(servicioCon(filtrarDotacion));
+    const cmp = fixture.componentInstance;
+
+    expect(filtrarDotacion).toHaveBeenLastCalledWith('np-1', {}, expect.objectContaining({ pageSize: 100 }));
+    responderPrimera(pagina(50));
+    await fixture.whenStable();
+
+    expect(cmp.vista().filas).toHaveLength(100);
+    expect(cmp.resumen().total).toBe(300);
+    expect(cmp.loading()).toBe(false);
+  });
+
+  it('cambiar de página no reinicia la página ni los filtros', async () => {
+    const filtrarDotacion = vi.fn().mockResolvedValue(pagina(100));
+    const fixture = await montar(servicioCon(filtrarDotacion));
+    const cmp = fixture.componentInstance;
+
+    await cmp.manejarConsultaServidor({ page: 2, pageSize: 100, filterValues: {} });
+    await fixture.whenStable();
+
+    expect(cmp.pagina()).toBe(2);
+    expect(filtrarDotacion).toHaveBeenLastCalledWith('np-1', {}, expect.objectContaining({ page: 2, pageSize: 100 }));
+  });
+});
+
+describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
+  async function montar(resumen: Record<string, number>) {
+    configurarTestBed({
+      filtrarDotacion: vi.fn().mockResolvedValue({ filas: [], total: 0 }),
+      obtenerResumenDotacion: vi.fn().mockResolvedValue(resumen),
+    });
+    const fixture = TestBed.createComponent(NominaMensualV2PasoDotacionComponent);
+    fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+    fixture.detectChanges();
+    await vi.waitFor(() => {
+      expect(fixture.componentInstance.loading()).toBe(false);
+      expect(fixture.componentInstance.resumen().total).toBe(resumen['total']);
+    });
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('muestra la acción en la barra y explica el bloqueo en un aviso', async () => {
+    const fixture = await montar({
+      total: 3,
+      listos: 2,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 1,
+    });
+    const nativo = fixture.nativeElement as HTMLElement;
+
+    expect(nativo.querySelector('.paso-marco__acciones')?.textContent).toContain(
+      'Agregar trabajadores',
+    );
+    expect(nativo.querySelector('.paso-marco__aviso')?.textContent).toContain('bloqueados');
+    expect(nativo.querySelector('.paso-marco__metricas')?.textContent).not.toContain(
+      'con advertencia',
+    );
+  });
+
+  it('con la dotación vacía no repite el motivo: basta el estado vacío', async () => {
+    const fixture = await montar({
+      total: 0,
+      listos: 0,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 0,
+    });
+
+    expect(fixture.nativeElement.querySelector('.paso-marco__aviso')).toBeNull();
+  });
+
+  it('el aviso de bloqueo no desaparece mientras se pagina o filtra', async () => {
+    const fixture = await montar({
+      total: 3,
+      listos: 2,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 1,
+    });
+
+    fixture.componentInstance.loading.set(true);
+
+    expect(fixture.componentInstance.avisos().map((a) => a.id)).toEqual(['motivo']);
+  });
+
+  it('un clic sobre el botón deshabilitado no abre el selector', async () => {
+    const fixture = await montar({
+      total: 3,
+      listos: 3,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 0,
+    });
+    // El clic llega al host: el botón interno deshabilitado no recibe eventos.
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
+      '.paso-marco__acciones app-button',
+    )!;
+
+    fixture.componentInstance.loading.set(true);
+    boton.click();
+    expect(fixture.componentInstance.pickerAbierto()).toBe(false);
+
+    fixture.componentInstance.loading.set(false);
+    boton.click();
+    expect(fixture.componentInstance.pickerAbierto()).toBe(true);
+  });
+
+  it('solo el error de carga ofrece recargar; el de una acción se cierra', async () => {
+    const fixture = await montar({
+      total: 3,
+      listos: 3,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 0,
+    });
+    const cmp = fixture.componentInstance;
+
+    cmp.errorMensaje.set('La exclusión quedó bloqueada.');
+    const [avisoAccion] = cmp.avisos();
+    expect(avisoAccion).toMatchObject({ id: 'accion', accion: 'Cerrar aviso' });
+
+    await cmp.cargar(false);
+    expect(cmp.errorMensaje()).toBe('La exclusión quedó bloqueada.');
+
+    cmp.resolverAviso(avisoAccion);
+    expect(cmp.avisos()).toEqual([]);
+
+    cmp.errorCarga.set('No fue posible cargar la dotación.');
+    const [avisoCarga] = cmp.avisos();
+    expect(avisoCarga).toMatchObject({ id: 'carga', accion: 'Recargar lista' });
+
+    cmp.resolverAviso(avisoCarga);
+    await vi.waitFor(() => expect(cmp.loading()).toBe(false));
+    expect(cmp.errorCarga()).toBeNull();
+  });
+
+  it('las acciones de la grilla son íconos con title, sin texto', async () => {
+    const fixture = await montar({
+      total: 1,
+      listos: 1,
+      conAdvertencias: 0,
+      conCriticos: 0,
+      bloqueados: 0,
+    });
+    fixture.componentInstance.vista.set({ filas: [filaMock({ nombre: 'Ana Pérez' })], total: 1 });
+    fixture.detectChanges();
+
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '.paso-dotacion__icono',
+    )!;
+    expect(boton.title).toBe('Ver detalle');
+    expect(boton.getAttribute('aria-label')).toBe('Ver detalle de Ana Pérez');
+    expect(boton.textContent?.trim()).toBe('');
   });
 });

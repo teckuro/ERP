@@ -1,9 +1,6 @@
-import { Location } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import {
-  ChevronLeftIcon,
   HomeIcon,
   LucideAngularModule,
   MenuIcon,
@@ -11,7 +8,6 @@ import {
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from 'lucide-angular';
-import { filter, map } from 'rxjs';
 
 import { SHELL_HEADER_HEIGHT_PX, SHELL_STRIP_PADDING_X_PX } from './shell-navigation.config';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -20,9 +16,13 @@ import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.compon
 import { ShellPageContextService } from './shell-page-context.service';
 
 /**
- * Barra superior del área central: Volver, breadcrumb, título de la página,
- * acción principal y botón del panel de contexto. Período y estado viven en
+ * Barra superior del área central: breadcrumb, título de la página, acción
+ * principal y botón del panel de contexto. Período y estado viven en
  * `ShellContextPanelComponent`; la sesión, en el sidebar.
+ *
+ * Al faltar espacio (según el ancho de la barra, no de la ventana) cede en este
+ * orden: la miga que repite el título, el subtítulo y las migas lejanas, y al
+ * final el texto de la acción principal.
  */
 @Component({
   selector: 'app-header',
@@ -47,32 +47,40 @@ import { ShellPageContextService } from './shell-page-context.service';
           >
             <lucide-icon [img]="menuIcon" aria-hidden="true"></lucide-icon>
           </button>
-          @if (mostrarVolver()) {
-            <button type="button" class="erp-shell-header__back" (click)="volver()">
-              <lucide-icon [img]="backIcon" aria-hidden="true"></lucide-icon>
-              <span>Volver</span>
-            </button>
-          }
           <nav class="erp-shell-header__breadcrumb" aria-label="Ruta actual">
             <a routerLink="/" class="erp-shell-header__crumb-home" aria-label="Inicio">
               <lucide-icon [img]="homeIcon"></lucide-icon>
             </a>
-            @for (crumb of breadcrumbs(); track crumb.label; let last = $last) {
-              <span class="erp-shell-header__crumb-sep" aria-hidden="true">/</span>
-              @if (!last && crumb.path) {
-                <a [routerLink]="crumb.path" class="erp-shell-header__crumb">{{ crumb.label }}</a>
-              } @else {
-                <span class="erp-shell-header__crumb erp-shell-header__crumb--current">{{ crumb.label }}</span>
-              }
+            @for (crumb of breadcrumbs(); track crumb.label; let last = $last, i = $index) {
+              <span
+                class="erp-shell-header__crumb-item"
+                [class.erp-shell-header__crumb-item--current]="last"
+                [class.erp-shell-header__crumb-item--parent]="i === breadcrumbs().length - 2"
+                [class.erp-shell-header__crumb-item--duplicate]="last && crumb.label === pageTitle()"
+              >
+                <span class="erp-shell-header__crumb-sep" aria-hidden="true">/</span>
+                @if (!last && crumb.path) {
+                  <a [routerLink]="crumb.path" class="erp-shell-header__crumb" [attr.title]="crumb.label">{{
+                    crumb.label
+                  }}</a>
+                } @else {
+                  <span
+                    class="erp-shell-header__crumb"
+                    [class.erp-shell-header__crumb--current]="last"
+                    [attr.title]="crumb.label"
+                    >{{ crumb.label }}</span
+                  >
+                }
+              </span>
             }
           </nav>
         </div>
 
         @if (pageTitle(); as title) {
           <div class="erp-shell-header__title">
-            <h1>{{ title }}</h1>
+            <h1 [attr.title]="title">{{ title }}</h1>
             @if (pageSubtitle()) {
-              <p>{{ pageSubtitle() }}</p>
+              <p [attr.title]="pageSubtitle()">{{ pageSubtitle() }}</p>
             }
           </div>
         }
@@ -149,7 +157,8 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__inner--with-title {
         display: grid;
-        grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) minmax(0, 1fr);
+        /* Lados iguales (título centrado); el título ocupa solo lo que necesita. */
+        grid-template-columns: minmax(0, 1fr) fit-content(50%) minmax(0, 1fr);
         align-items: center;
         gap: 10px 14px;
       }
@@ -191,32 +200,6 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__menu-btn lucide-icon,
       .erp-shell-header__panel-btn lucide-icon {
-        width: 16px;
-        height: 16px;
-      }
-
-      .erp-shell-header__back {
-        display: inline-flex;
-        flex: 0 0 auto;
-        align-items: center;
-        gap: 4px;
-        border: 0;
-        border-radius: 8px;
-        background: transparent;
-        padding: 4px 8px 4px 4px;
-        color: #0f172a;
-        font: inherit;
-        font-size: 13px;
-        font-weight: 500;
-        cursor: pointer;
-      }
-
-      .erp-shell-header__back:hover {
-        background: #f1f5f9;
-      }
-
-      .erp-shell-header__back lucide-icon {
-        display: inline-flex;
         width: 16px;
         height: 16px;
       }
@@ -264,6 +247,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__crumb-home {
         display: inline-flex;
+        flex: 0 0 auto;
         color: #94a3b8;
         text-decoration: none;
       }
@@ -271,6 +255,19 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header__crumb-home lucide-icon {
         width: 14px;
         height: 14px;
+      }
+
+      /* Los niveles superiores se recortan antes que la ubicación actual. */
+      .erp-shell-header__crumb-item {
+        display: inline-flex;
+        min-width: 0;
+        flex: 0 4 auto;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .erp-shell-header__crumb-item--current {
+        flex-shrink: 1;
       }
 
       .erp-shell-header__crumb-sep {
@@ -322,6 +319,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         max-width: 220px;
         height: 32px;
         box-sizing: border-box;
+        position: relative;
         align-items: center;
         justify-content: center;
         gap: 6px;
@@ -337,11 +335,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         transition:
           background-color 150ms ease,
           border-color 150ms ease;
-      }
-
-      /* Cabe en su columna (1/4 del ancho) junto al botón del panel: el título no se mueve. */
-      .erp-shell-header__inner--with-title .erp-shell-header__cta {
-        max-width: min(220px, calc(25cqw - 60px));
       }
 
       .erp-shell-header__cta:hover:not(:disabled) {
@@ -385,7 +378,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         }
       }
 
-      .erp-shell-header__back:focus-visible,
       .erp-shell-header__cta:focus-visible,
       .erp-shell-header__menu-btn:focus-visible,
       .erp-shell-header__panel-btn:focus-visible {
@@ -403,23 +395,62 @@ import { ShellPageContextService } from './shell-page-context.service';
         }
       }
 
-      @media (max-width: 760px) {
-        .erp-shell-header__back span,
-        .erp-shell-header__title p {
-          display: none;
-        }
-
+      /* Compacto: el título pasa junto a las migas y deja de repetirse en ellas. */
+      @container (max-width: 960px) {
         .erp-shell-header__inner--with-title {
-          grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto;
-        }
-
-        .erp-shell-header__inner .erp-shell-header__cta {
-          max-width: 130px;
-          padding: 0 8px;
+          grid-template-columns: fit-content(40%) minmax(0, 1fr) auto;
         }
 
         .erp-shell-header__inner--with-title .erp-shell-header__title {
+          justify-self: start;
           text-align: left;
+        }
+
+        .erp-shell-header__crumb-item--duplicate {
+          display: none;
+        }
+      }
+
+      /* Angosto: de la ruta quedan el nivel padre y la ubicación actual. */
+      @container (max-width: 720px) {
+        .erp-shell-header__title p,
+        .erp-shell-header__crumb-item:not(.erp-shell-header__crumb-item--parent, .erp-shell-header__crumb-item--current) {
+          display: none;
+        }
+
+        .erp-shell-header__inner--with-title .erp-shell-header__crumb-home {
+          display: none;
+        }
+
+        .erp-shell-header__inner .erp-shell-header__cta {
+          max-width: 160px;
+        }
+      }
+
+      /* Mínimo (móvil): título y acciones; la acción principal queda como ícono. */
+      @container (max-width: 520px) {
+        .erp-shell-header__inner--with-title {
+          grid-template-columns: auto minmax(0, 1fr) auto;
+          gap: 8px;
+        }
+
+        .erp-shell-header__inner--with-title .erp-shell-header__breadcrumb {
+          display: none;
+        }
+
+        .erp-shell-header__inner .erp-shell-header__cta {
+          width: 32px;
+          padding: 0;
+        }
+
+        /* Oculto a la vista, pero sigue siendo el nombre accesible del botón. */
+        .erp-shell-header__cta-label {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+          white-space: nowrap;
         }
       }
 
@@ -435,7 +466,6 @@ import { ShellPageContextService } from './shell-page-context.service';
 export class HeaderComponent {
   readonly homeIcon = HomeIcon;
   readonly menuIcon = MenuIcon;
-  readonly backIcon = ChevronLeftIcon;
   readonly playIcon = PlayIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;
   readonly panelCloseIcon = PanelRightCloseIcon;
@@ -455,39 +485,13 @@ export class HeaderComponent {
       ? `Ocultar el panel derecho. Ahí está ${que}.`
       : `Mostrar el panel derecho con ${que}.`;
   });
-  private readonly router = inject(Router);
-  private readonly location = inject(Location);
 
   readonly breadcrumbs = this.shellContext.breadcrumbs;
   readonly pageTitle = this.shellContext.pageTitle;
   readonly pageSubtitle = this.shellContext.pageSubtitle;
   readonly primaryAction = this.shellContext.primaryAction;
 
-  private readonly urlActual = toSignal(
-    this.router.events.pipe(
-      filter((e): e is NavigationEnd => e instanceof NavigationEnd),
-      map((e) => e.urlAfterRedirects),
-    ),
-    { initialValue: this.router.url },
-  );
-
-  /** En el inicio no hay a dónde volver. */
-  readonly mostrarVolver = computed(() => (this.urlActual().split(/[?#]/)[0] || '/') !== '/');
-
   onPrimaryAction(): void {
     this.shellContext.invokePrimaryAction();
-  }
-
-  /**
-   * Vuelve a la pantalla anterior si se llegó navegando dentro del ERP; si se
-   * entró directo (enlace, recarga), sube al breadcrumb padre o al inicio.
-   */
-  volver(): void {
-    if (this.router.lastSuccessfulNavigation()?.previousNavigation) {
-      this.location.back();
-      return;
-    }
-    const padre = [...this.breadcrumbs()].slice(0, -1).reverse().find((crumb) => crumb.path);
-    void this.router.navigateByUrl(padre?.path ?? '/');
   }
 }

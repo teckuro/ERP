@@ -132,6 +132,26 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(grid.draftFilterValues['vistaOperativa']).toBe('requiere-accion');
   });
 
+  it.each([
+    ['ninguna requiere acción', () => [resumenMock({ estado: 'cerrada', totalIncidenciasCriticas: 0 })]],
+    ['aún no hay nóminas', () => []],
+  ])('muestra «Nueva nómina» y «Actualizar listado» cuando %s', async (_caso, lista) => {
+    servicio.listarResumenes.mockReset().mockResolvedValue(lista());
+    configurar({ servicio });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await fixture.componentInstance.cargarResumenes();
+    fixture.detectChanges();
+
+    const barra = (fixture.nativeElement as HTMLElement).querySelector('.adm-nom__barra')!;
+    const nueva = Array.from(barra.querySelectorAll<HTMLButtonElement>('app-button button'))
+      .find((boton) => boton.textContent?.includes('Nueva nómina'));
+    expect(barra.querySelector('[aria-label="Actualizar listado"]')).not.toBeNull();
+    expect(nueva?.disabled).toBe(false);
+
+    nueva!.click();
+    expect(fixture.componentInstance.modalNuevaAbierto()).toBe(true);
+  });
+
   it('Test 35 — abrirNuevaNomina / cerrarNuevaNomina alternan el flag del modal', () => {
     configurar({ servicio });
     const fixture = TestBed.createComponent(AdministradorNominasContainer);
@@ -341,7 +361,7 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     cmp.motivoAccion.set('   ');
     await cmp.confirmarAccion();
 
-    expect(cmp.errorAccion()).toBe('Debes indicar el motivo de la acción.');
+    expect(cmp.errorAccion()).toBe('Indique el motivo de la acción.');
     expect(servicio.reabrirNomina).not.toHaveBeenCalled();
     expect(cmp.accionPendiente()).not.toBeNull();
 
@@ -404,7 +424,7 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     const cmp = fixture.componentInstance;
     await cmp.cargarResumenes();
 
-    expect(cmp.subtitulo()).toBe('Crea la primera nómina para iniciar el proceso del período.');
+    expect(cmp.subtitulo()).toBe('Cree la primera nómina para iniciar el período.');
   });
 
   it('Test 47 — esFilaPrioritaria marca filas con criticas o que requieren accion', () => {

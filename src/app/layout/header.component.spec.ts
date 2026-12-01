@@ -106,8 +106,29 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Reportes');
   });
 
-  it('oculta Volver en el inicio', () => {
-    expect(fixture.nativeElement.querySelector('.erp-shell-header__back')).toBeNull();
+  it('no ofrece botón Volver: se regresa por las migas', () => {
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Empresas', path: '/empresas' }, { label: 'Ficha empresa' }],
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.textContent).not.toContain('Volver');
+    const padre = fixture.nativeElement.querySelector(
+      '.erp-shell-header__crumb-item--parent a',
+    ) as HTMLAnchorElement;
+    expect(padre.getAttribute('href')).toBe('/empresas');
+  });
+
+  it('marca la miga que repite el título para ocultarla al compactar', () => {
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Remuneraciones', path: '/remuneraciones/nominas' }, { label: 'Nómina' }],
+      pageTitle: 'Nómina',
+    });
+    fixture.detectChanges();
+
+    const repetidas = fixture.nativeElement.querySelectorAll('.erp-shell-header__crumb-item--duplicate');
+    expect(repetidas.length).toBe(1);
+    expect(repetidas[0].textContent).toContain('Nómina');
   });
 
   it('el botón de menú alterna el drawer móvil vía ShellNavUiService', () => {

@@ -19,6 +19,7 @@ import type {
   DataGridFilterValue,
   DataGridServerQuery,
 } from '../../../../shared/components/ui/data-grid/data-grid.types';
+import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { FilaCalculoTrabajadorListado, ResumenCalculoNomina } from '../../models/nomina-periodo.models';
 import type {
   LineaLiquidacionCalculada,
@@ -505,8 +506,8 @@ export const COLUMNAS_GRILLA_CALCULO: DataGridColumn<FilaCalculoTrabajador>[] = 
     id: 'acciones',
     header: 'Acciones',
     type: 'text',
-    width: '4rem',
-    minWidth: '4rem',
+    width: '7rem',
+    minWidth: '7rem',
     align: 'center',
     headerClass: 'text-center',
     cellClass: 'text-center',
@@ -574,4 +575,73 @@ export function construirFiltrosCalculo(
       },
     },
   ];
+}
+
+// -----------------------------------------------------------------------------
+// Detalle lateral: el desglose como lista plana de bloques
+// -----------------------------------------------------------------------------
+
+export interface LineaBloqueDesglose {
+  id: string;
+  concepto: string;
+  nota: string;
+  monto: string;
+  esTotal: boolean;
+}
+
+export interface BloqueDesglose {
+  titulo: string;
+  lineas: LineaBloqueDesglose[];
+}
+
+export function bloquesDesgloseCalculo(fila: FilaCalculoTrabajador): BloqueDesglose[] {
+  const haberes = fila.haberes.map((l) => lineaDesglose(l, etiquetaImponibilidad(l.etiqueta) ?? ''));
+  const legales = fila.descuentosLegales.map((l) => lineaDesglose(l, notaTasa(l)));
+  const voluntarios = fila.descuentosVoluntarios.map((l) => lineaDesglose(l, ''));
+
+  const bloques: BloqueDesglose[] = [
+    { titulo: 'Haberes', lineas: [...haberes, lineaSimple('Total haberes', fila.totalHaberes, true)] },
+    { titulo: 'Descuentos legales', lineas: legales },
+    { titulo: 'Descuentos voluntarios', lineas: voluntarios },
+    {
+      titulo: 'Bases legales',
+      lineas: [
+        lineaSimple('Imponible previsional', fila.bases.baseImponiblePrevisional),
+        lineaSimple('Tributable', fila.bases.baseTributable),
+      ],
+    },
+    {
+      titulo: 'Aportes del empleador (no afectan el líquido)',
+      lineas: [
+        lineaSimple('SIS', fila.cargosEmpleador.sis),
+        lineaSimple('SANNA', fila.cargosEmpleador.sanna),
+        lineaSimple('Mutual', fila.cargosEmpleador.ley16744),
+      ],
+    },
+  ];
+  const sinVoluntarios = voluntarios.length === 0;
+  return bloques.filter((b) => !(sinVoluntarios && b.titulo === 'Descuentos voluntarios'));
+}
+
+function lineaDesglose(linea: LineaDesgloseCalculo, nota: string): LineaBloqueDesglose {
+  return {
+    id: linea.codigo,
+    concepto: linea.descripcion,
+    nota,
+    monto: formatearClp(linea.monto),
+    esTotal: false,
+  };
+}
+
+function lineaSimple(concepto: string, monto: number, esTotal = false): LineaBloqueDesglose {
+  return { id: concepto, concepto, nota: '', monto: formatearClp(monto), esTotal };
+}
+
+function notaTasa(linea: LineaDesgloseCalculo): string {
+  if (linea.tasa == null || linea.base == null) return '';
+  const porcentaje = (linea.tasa * 100).toLocaleString('es-CL', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+  return `${porcentaje} %`;
 }
