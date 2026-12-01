@@ -335,7 +335,7 @@ describe('NovedadesMensualesContainer', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Selecciona trabajador');
+    expect(text).toContain('Seleccione un trabajador');
     expect(text).toContain('Seleccione un concepto');
     expect(text).toContain('Período Mayo 2026');
     expect(text).not.toContain('Trabajador / idPersona');
@@ -378,9 +378,7 @@ describe('NovedadesMensualesContainer', () => {
     expect(modal?.textContent).toContain('Registrar movimiento del mes');
     expect(modal?.textContent).toContain('Volver al panel');
     expect(fixture.componentInstance.periodoActivo.etiqueta()).toBe('Mayo 2026');
-    expect(
-      modal?.querySelector('button[aria-label="Ayuda: fecha de referencia"]'),
-    ).not.toBeNull();
+    expect(modal?.textContent).toContain('Dentro de Mayo 2026.');
     expect(fixture.nativeElement.querySelector('input[type="month"]')).toBeNull();
   });
 

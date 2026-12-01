@@ -1,16 +1,9 @@
 <section class="nfm-form">
-  <h3 class="nfm-form__title">Datos del movimiento</h3>
-
   <div class="nfm-form__grid">
     @if (mostrarTrabajador) {
       <label class="nfm-field nfm-field--full" [attr.data-nfm-error]="!!errorCampo('idPersona')">
-        <span class="nfm-field__label-row">
-          <span class="nfm-field__label">Trabajador</span>
-          <app-field-help-tip
-            text="Seleccione quién recibe el movimiento."
-            ariaLabel="Ayuda: trabajador"
-          ></app-field-help-tip>
-        </span>
+        <span class="nfm-field__label">Trabajador</span>
+        <small class="nfm-field__hint">Quién recibe el movimiento.</small>
         <app-search-select
           [id]="idCampo('trabajador')"
           placeholder="Seleccione un trabajador"
@@ -84,13 +77,8 @@
     </label>
 
     <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('fechaEvento')">
-      <span class="nfm-field__label-row">
-        <span class="nfm-field__label">Fecha de referencia</span>
-        <app-field-help-tip
-          [text]="periodoEtiqueta ? 'Dentro de ' + periodoEtiqueta + '.' : 'Dentro del período activo.'"
-          ariaLabel="Ayuda: fecha de referencia"
-        ></app-field-help-tip>
-      </span>
+      <span class="nfm-field__label">Fecha de referencia</span>
+      <small class="nfm-field__hint">{{ periodoEtiqueta ? 'Dentro de ' + periodoEtiqueta + '.' : 'Dentro del período activo.' }}</small>
       <app-calendar-input
         [id]="idCampo('fecha-evento')"
         placeholder="dd/mm/aaaa"
@@ -114,12 +102,12 @@
           <span class="nfm-details__chevron-wrap" aria-hidden="true">
             <lucide-icon class="nfm-details__chevron" [img]="chevronRightIcon"></lucide-icon>
           </span>
-          <span>Detalle administrativo opcional</span>
+          <span>Agregar detalle administrativo (opcional)</span>
         </span>
       </summary>
       @if (detalleAdminCompleto) {
         <p class="nfm-details__help">
-          Solo si necesitas referencia interna, contrato asociado u observación administrativa.
+          Solo si necesita referencia interna, contrato asociado u observación administrativa.
         </p>
       }
       <div class="nfm-form__grid nfm-form__grid--admin">
@@ -151,7 +139,7 @@
               [disabled]="disabled || contratosLoading || formulario.idPersona == null || contratosPersona.length <= 1"
             >
               <option [ngValue]="null">
-                {{ formulario.idPersona ? 'Sin contrato específico' : 'Selecciona trabajador primero' }}
+                {{ formulario.idPersona ? 'Sin contrato específico' : 'Seleccione un trabajador primero' }}
               </option>
               @for (contrato of contratosPersona; track contrato.idContrato) {
                 <option [ngValue]="contrato.idContrato">{{ contrato.etiqueta }}</option>
@@ -209,13 +197,8 @@
           </label>
 
           <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('cantidad')">
-            <span class="nfm-field__label-row">
-              <span class="nfm-field__label">Cantidad</span>
-              <app-field-help-tip
-                text="Cantidad administrativa; no corresponde a cantidad de cuotas."
-                ariaLabel="Ayuda: cantidad"
-              ></app-field-help-tip>
-            </span>
+            <span class="nfm-field__label">Cantidad</span>
+            <small class="nfm-field__hint">Cantidad administrativa; no corresponde a cuotas.</small>
             <input
               type="number"
               min="0"

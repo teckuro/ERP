@@ -1,4 +1,4 @@
-import { AfterViewInit, Directive, ElementRef, HostListener, OnDestroy, inject, output } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, HostListener, OnDestroy, inject, input, output } from '@angular/core';
 import { retenerFoco } from '../../../../shared/components/ui/feedback/trampa-foco.util';
 
 /**
@@ -16,6 +16,8 @@ export class NmDialogoDirective implements AfterViewInit, OnDestroy {
   private previo: HTMLElement | null = null;
 
   readonly nmDialogoCerrar = output<void>();
+  /** Selector del primer control que recibe el foco; sin él, el foco queda en el diálogo. */
+  readonly nmDialogoFoco = input('');
 
   ngAfterViewInit(): void {
     const host = this.el.nativeElement;
@@ -23,6 +25,10 @@ export class NmDialogoDirective implements AfterViewInit, OnDestroy {
     this.previo = activo instanceof HTMLElement && !host.contains(activo) ? activo : null;
     this.liberarFoco = retenerFoco(host);
     host.focus({ preventScroll: true });
+    const selector = this.nmDialogoFoco();
+    if (selector) {
+      setTimeout(() => host.querySelector<HTMLElement>(selector)?.focus({ preventScroll: true }));
+    }
   }
 
   ngOnDestroy(): void {

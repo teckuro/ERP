@@ -272,7 +272,7 @@
   @if (asignacionMasivaAbierta()) {
     <div class="nm-modal-root" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--masivo" role="dialog" aria-modal="true" aria-labelledby="nm-masivo-title" nmDialogo (nmDialogoCerrar)="cerrarAsignacionMasiva()">
+      <section class="nm-modal-movimiento nm-modal-movimiento--masivo" role="dialog" aria-modal="true" aria-labelledby="nm-masivo-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cerrarAsignacionMasiva()">
         <header class="nm-modal-header">
           <div class="nm-modal-header-copy">
             <h2 id="nm-masivo-title">{{ tituloAsignacionMasiva() }}</h2>
@@ -348,7 +348,7 @@
   @if (formAbierto()) {
     <div class="nm-modal-root nm-modal-root--child" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--hijo" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title" nmDialogo (nmDialogoCerrar)="cancelarFormularioMensual()">
+      <section class="nm-modal-movimiento nm-modal-movimiento--hijo" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cancelarFormularioMensual()">
         <header class="nm-modal-header nm-modal-header--child">
           <div class="nm-modal-header-copy">
             <h2 id="nm-modal-title">{{ novedadEditando() ? 'Editar movimiento del mes' : 'Registrar movimiento del mes' }}</h2>
@@ -484,7 +484,7 @@
   @if (recurrenteFormAbierto() && recurrenteTrabajador(); as trabajador) {
     <div class="nm-modal-root nm-modal-root--child" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--recurrente" role="dialog" aria-modal="true" aria-labelledby="nm-recurrente-title" nmDialogo (nmDialogoCerrar)="cancelarRecurrente()">
+      <section class="nm-modal-movimiento nm-modal-movimiento--recurrente" role="dialog" aria-modal="true" aria-labelledby="nm-recurrente-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cancelarRecurrente()">
         <header class="nm-modal-header nm-modal-header--child">
           <div class="nm-modal-header-copy">
             <h2 id="nm-recurrente-title">{{ recurrenteEditandoId() == null ? 'Registrar recurrente' : 'Editar recurrente' }}</h2>
