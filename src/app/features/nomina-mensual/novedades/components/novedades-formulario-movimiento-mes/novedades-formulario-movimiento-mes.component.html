@@ -7,13 +7,13 @@
         <span class="nfm-field__label-row">
           <span class="nfm-field__label">Trabajador</span>
           <app-field-help-tip
-            text="Selecciona quién recibe el movimiento."
+            text="Seleccione quién recibe el movimiento."
             ariaLabel="Ayuda: trabajador"
           ></app-field-help-tip>
         </span>
         <app-search-select
           [id]="idCampo('trabajador')"
-          placeholder="Selecciona trabajador"
+          placeholder="Seleccione un trabajador"
           searchPlaceholder="Buscar por nombre o RUT"
           emptyText="No hay trabajadores disponibles"
           [options]="empleadoOptions"
@@ -33,7 +33,7 @@
       <span class="nfm-field__label">Concepto</span>
       <app-search-select
         [id]="idCampo('concepto')"
-        placeholder="Selecciona concepto"
+        placeholder="Seleccione un concepto"
         searchPlaceholder="Buscar concepto"
         emptyText="No hay conceptos disponibles"
         [options]="conceptoOptions"

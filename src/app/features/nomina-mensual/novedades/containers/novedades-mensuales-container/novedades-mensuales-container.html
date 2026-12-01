@@ -1,22 +1,21 @@
 <section class="nm-page" aria-label="Movimientos de remuneración">
   <div class="nm-grid-shell">
-    <section class="nm-franja-operativa" aria-label="Contexto del listado">
-      <p class="nm-lead">
-        Registra, revisa y aprueba movimientos del mes y recurrentes que afectan la remuneración de los trabajadores.
-      </p>
-    </section>
-
-    <div class="nm-periodo-bar" aria-label="Resumen del período">
-      <div class="nm-periodo-metricas">
+    <div class="nm-resumen">
+      <dl class="nm-resumen__lista" aria-label="Resumen del período">
         @for (metrica of estadoPeriodoPresentacion().metricas; track metrica.label) {
-          <div class="nm-metric-chip" [ngClass]="claseMetricaPeriodo(metrica.tono)">
-            <span class="nm-metric-chip-k">{{ metrica.label }}</span>
-            <strong>{{ metrica.total }}</strong>
+          <div class="nm-resumen__item" [class.nm-resumen__item--alerta]="metrica.tono === 'review' && metrica.total > 0">
+            <dt>
+              @if (metrica.tono === 'review' && metrica.total > 0) {
+                <lucide-icon [img]="alertIcon" aria-hidden="true"></lucide-icon>
+              }
+              {{ metrica.label }}
+            </dt>
+            <dd>{{ metrica.total }}</dd>
           </div>
         }
-      </div>
+      </dl>
       @if (estadoPeriodoPresentacion().accionRecomendada.tipo === 'revisar_pendientes') {
-        <app-button variant="primary" size="sm" (click)="ejecutarAccionRecomendadaPeriodo()">
+        <app-button variant="outline" size="sm" (click)="ejecutarAccionRecomendadaPeriodo()">
           {{ estadoPeriodoPresentacion().accionRecomendada.etiqueta }}
         </app-button>
       }
@@ -67,35 +66,24 @@
         <span>{{ row.rut }} · {{ row.cargo }}</span>
       </div>
     </ng-template>
-    <ng-template appDataGridCell="movimientosMes" let-row>
-      @if (row.movimientosMes > 0) {
-        <button type="button" class="nm-count-info" [attr.aria-label]="'Ver movimientos del mes de ' + row.trabajador" (click)="abrirDetalleTrabajador(row, 'mensual')">
-          {{ row.movimientosMes }} movimientos
-        </button>
-      } @else {
-        <span class="nm-count-zero">Sin movimientos</span>
-      }
-    </ng-template>
-    <ng-template appDataGridCell="recurrentes" let-row>
-      @if (row.recurrentes > 0) {
-        <button type="button" class="nm-count-info" [attr.aria-label]="'Ver recurrentes de ' + row.trabajador" (click)="abrirDetalleTrabajador(row, 'recurrente')">
-          {{ row.recurrentes }} recurrentes
-        </button>
-      } @else {
-        <span class="nm-count-zero">Sin recurrentes</span>
-      }
-    </ng-template>
-    <ng-template appDataGridCell="revisar" let-row>
-      @if (row.revisar > 0) {
-        <button type="button" class="nm-count-info nm-count-info--warn" [attr.aria-label]="'Ver revisiones de ' + row.trabajador" (click)="abrirDetalleTrabajador(row, 'revision')">
-          {{ row.revisar }} revisión
-        </button>
-      } @else {
-        <span class="nm-count-zero">Sin revisión</span>
-      }
+    <ng-template appDataGridCell="movimientos" let-row>
+      <span class="nm-resumen-mov">{{ textoResumenMovimientos(row) }}</span>
     </ng-template>
     <ng-template appDataGridCell="estado" let-row>
-      <span [class]="claseEstadoTrabajador(row.estado)">{{ row.estado }}</span>
+      <div class="nm-estado-cell">
+        <span [class]="claseEstadoTrabajador(row.estado)">{{ row.estado }}</span>
+        @if (row.revisar > 0) {
+          <button
+            type="button"
+            class="nm-detail-icon-btn nm-detail-icon-btn--warn"
+            [attr.title]="'Ver lo que está por revisar de ' + row.trabajador"
+            [attr.aria-label]="'Ver lo que está por revisar de ' + row.trabajador"
+            (click)="abrirDetalleTrabajador(row, 'revision')"
+          >
+            <lucide-icon [img]="alertIcon" aria-hidden="true"></lucide-icon>
+          </button>
+        }
+      </div>
     </ng-template>
     <ng-template appDataGridCell="acciones" let-row>
       <button
@@ -114,28 +102,34 @@
 
   @if (trabajadorDetalle(); as detalle) {
     <div
-      class="nm-modal-root nm-modal-root--parent"
+      class="nm-modal-root nm-modal-root--parent nm-modal-root--drawer"
       [class.nm-modal-root--behind]="formAbierto() || recurrenteFormAbierto()"
       role="presentation"
     >
-      <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-worker-modal" role="dialog" aria-modal="true" aria-labelledby="nm-worker-modal-title">
+      <div class="nm-modal-backdrop" aria-hidden="true" (click)="cerrarDetalleTrabajador()"></div>
+      <section
+        class="nm-worker-modal nm-worker-drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="nm-worker-modal-title"
+        nmDialogo
+        (nmDialogoCerrar)="cerrarDetalleTrabajador()"
+      >
         <header class="nm-modal-header nm-modal-header--gestion">
           <div class="nm-worker-identity">
             <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(detalle.row) }}</span>
             <div class="nm-worker-identity-copy">
-              <h2 id="nm-worker-modal-title">Gestionar movimientos</h2>
-              <p class="nm-modal-context-line">{{ detalle.row.trabajador }} · {{ detalle.row.rut }}</p>
-              <p class="nm-modal-context-meta">Período {{ periodoActivo.etiqueta() }}</p>
+              <h2 id="nm-worker-modal-title">{{ detalle.row.trabajador }}</h2>
+              <p class="nm-modal-context-line">{{ detalle.row.rut }} · Período {{ periodoActivo.etiqueta() }}</p>
             </div>
           </div>
-          <button type="button" class="nm-modal-close" [attr.aria-label]="etiquetaCerrarModalPadre()" (click)="cerrarDetalleTrabajador()">
-            <lucide-icon [img]="closeIcon"></lucide-icon>
+          <button type="button" class="nm-modal-close" title="Cerrar panel" [attr.aria-label]="etiquetaCerrarModalPadre()" (click)="cerrarDetalleTrabajador()">
+            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
           </button>
         </header>
 
         <div class="nm-modal-body nm-modal-body--worker nm-modal-body--gestion">
-          <section class="nm-gestion-unificada">
+          <section class="nm-gestion-unificada" aria-label="Movimientos del trabajador">
             <div class="nm-gestion-hub">
               <div class="nm-gestion-hub__row">
                 <div class="nm-gestion-filtros" role="toolbar" aria-label="Filtrar movimientos del trabajador">
@@ -145,6 +139,7 @@
                         type="button"
                         class="nm-gestion-filtro"
                         [class.nm-gestion-filtro--active]="gestionFiltroActivo() === filtro"
+                        [attr.aria-pressed]="gestionFiltroActivo() === filtro"
                         (click)="cambiarFiltroGestion(filtro)"
                       >
                         {{ etiquetaFiltroGestion(filtro) }}
@@ -153,20 +148,20 @@
                   }
                 </div>
                 @if (puedeEscribirMovimientos()) {
-                <div class="nm-gestion-toolbar-actions">
-                  <app-button variant="primary" size="sm" (click)="abrirNuevoParaTrabajador(detalle.row, gestionFiltroActivo())">
-                    <lucide-icon icon class="w-4 h-4" [img]="plusIcon"></lucide-icon>
-                    Movimiento del mes
-                  </app-button>
-                  <app-button variant="outline" size="sm" (click)="abrirRecurrenteParaTrabajador(detalle.row, undefined, gestionFiltroActivo())">
-                    Recurrente
-                  </app-button>
-                </div>
+                  <div class="nm-gestion-toolbar-actions">
+                    <app-button variant="primary" size="sm" (click)="abrirNuevoParaTrabajador(detalle.row, gestionFiltroActivo())">
+                      <lucide-icon icon class="w-4 h-4" [img]="plusIcon"></lucide-icon>
+                      Registrar movimiento del mes
+                    </app-button>
+                    <app-button variant="outline" size="sm" (click)="abrirRecurrenteParaTrabajador(detalle.row, undefined, gestionFiltroActivo())">
+                      Registrar recurrente
+                    </app-button>
+                  </div>
                 }
               </div>
 
               <details class="nm-gestion-leyenda-wrap">
-                <summary>Estados del flujo de aprobación</summary>
+                <summary>Qué significa cada estado</summary>
                 <ul class="nm-gestion-leyenda" aria-label="Leyenda de estados">
                   @for (item of leyendaEstados; track item.etiqueta) {
                     <li>
@@ -186,7 +181,7 @@
               [showExportAction]="false"
               [selectable]="false"
               [trackBy]="trackGestionUnificada"
-              gridHeight="min(24rem, calc(100vh - 15rem))"
+              gridHeight="min(28rem, calc(100dvh - 14rem))"
               [emptyTitle]="emptyGestionTitulo(detalle.filtro)"
               [emptyDescription]="emptyGestionDescripcion(detalle.filtro)"
             >
@@ -194,60 +189,82 @@
                 <span [class]="claseAmbitoGestion(row.ambito)">{{ row.ambitoEtiqueta }}</span>
               </ng-template>
               <ng-template appDataGridCell="concepto" let-row>
-                <strong>{{ row.concepto }}</strong>
+                <div class="nm-concepto-cell">
+                  <strong>{{ row.concepto }}</strong>
+                  <span>{{ row.tipo }} · {{ row.vigencia }}</span>
+                </div>
               </ng-template>
               <ng-template appDataGridCell="estado" let-row>
-                <span [class]="row.estadoClase" [attr.title]="row.estadoEtiqueta">{{ row.estadoEtiqueta }}</span>
-              </ng-template>
-              <ng-template appDataGridCell="detalle" let-row>
-                <button
-                  type="button"
-                  class="nm-detail-icon-btn"
-                  [attr.aria-label]="'Ver detalle de ' + row.concepto"
-                  (click)="abrirDetalleMovimiento(row)"
-                >
-                  <lucide-icon [img]="infoIcon"></lucide-icon>
-                </button>
+                <span [class]="row.estadoClase">{{ row.estadoEtiqueta }}</span>
               </ng-template>
               <ng-template appDataGridCell="acciones" let-row>
-                @if (tieneAccionesGestionUnificada(row)) {
-                  <div class="nm-actions">
-                    @if (row.novedad; as novedad) {
-                      @if (puedeEditar(novedad)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="editarMovimientoDesdeDetalle(novedad)">Editar</app-button>
-                      }
-                      @if (puedeEnviarRevision(novedad)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="enviarRevision(novedad)">Enviar a revisión</app-button>
-                      }
-                      @if (puedeAprobar(novedad)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="aprobar(novedad)">Aprobar</app-button>
-                      }
-                      @if (puedeRechazar(novedad)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="pedirObservarDesdeDetalle(novedad)">Observar</app-button>
-                      }
-                    }
-                    @if (row.recurrente; as recurrente) {
-                      @if (puedeEditarRecurrente(recurrente)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="editarRecurrenteDesdeDetalle(recurrente)">Editar</app-button>
-                      }
-                      @if (puedeFinalizarRecurrente(recurrente)) {
-                        <app-button variant="outline" size="sm" className="nm-detail-action" (click)="pedirFinalizarRecurrente(recurrente)">Finalizar</app-button>
-                      }
-                    }
-                  </div>
-                } @else {
-                  <span
-                    class="nm-grid-muted nm-grid-muted--blocked"
-                    [attr.title]="mensajeAccionesBloqueadas(row)"
+                @let acciones = accionesFilaGestion(row);
+                <div class="nm-actions">
+                  <button
+                    type="button"
+                    class="nm-detail-icon-btn"
+                    [attr.title]="'Ver detalle de ' + row.concepto"
+                    [attr.aria-label]="'Ver detalle de ' + row.concepto"
+                    (click)="abrirDetalleMovimiento(row)"
                   >
-                    {{ mensajeAccionesBloqueadasCorto(row) }}
-                  </span>
-                }
+                    <lucide-icon [img]="infoIcon" aria-hidden="true"></lucide-icon>
+                  </button>
+                  @if (acciones.length === 0) {
+                    <span class="nm-grid-muted nm-grid-muted--blocked" [attr.title]="mensajeAccionesBloqueadas(row)">
+                      {{ mensajeAccionesBloqueadasCorto(row) }}
+                    </span>
+                  } @else {
+                    <button
+                      type="button"
+                      class="nm-detail-icon-btn"
+                      [attr.title]="acciones[0].etiqueta"
+                      [attr.aria-label]="acciones[0].etiqueta"
+                      (click)="acciones[0].ejecutar()"
+                    >
+                      <lucide-icon [img]="acciones[0].icono" aria-hidden="true"></lucide-icon>
+                    </button>
+                  }
+                  @if (acciones.length > 1) {
+                    <button
+                      type="button"
+                      class="nm-detail-icon-btn"
+                      data-nm-menu
+                      title="Más acciones"
+                      [attr.aria-label]="'Más acciones de ' + row.concepto"
+                      aria-haspopup="menu"
+                      [attr.aria-expanded]="menuAccionesFila()?.rowId === row.rowId"
+                      (click)="alternarMenuAcciones($event, row.rowId)"
+                    >
+                      <lucide-icon [img]="ellipsisIcon" aria-hidden="true"></lucide-icon>
+                    </button>
+                    @if (menuAccionesFila(); as menu) {
+                      @if (menu.rowId === row.rowId) {
+                        <ul
+                          class="nm-row-menu"
+                          role="menu"
+                          data-nm-menu
+                          aria-label="Más acciones"
+                          [style.top.px]="menu.top"
+                          [style.right.px]="menu.right"
+                          (keydown)="teclaMenuAcciones($event)"
+                        >
+                          @for (accion of acciones.slice(1); track accion.id) {
+                            <li role="none">
+                              <button type="button" role="menuitem" class="nm-row-menu__item" (click)="ejecutarAccionFila(accion)">
+                                <lucide-icon [img]="accion.icono" aria-hidden="true"></lucide-icon>
+                                {{ accion.etiqueta }}
+                              </button>
+                            </li>
+                          }
+                        </ul>
+                      }
+                    }
+                  }
+                </div>
               </ng-template>
             </app-data-grid>
           </section>
         </div>
-
       </section>
     </div>
   }
@@ -255,14 +272,14 @@
   @if (asignacionMasivaAbierta()) {
     <div class="nm-modal-root" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--masivo" role="dialog" aria-modal="true" aria-labelledby="nm-masivo-title">
+      <section class="nm-modal-movimiento nm-modal-movimiento--masivo" role="dialog" aria-modal="true" aria-labelledby="nm-masivo-title" nmDialogo (nmDialogoCerrar)="cerrarAsignacionMasiva()">
         <header class="nm-modal-header">
           <div class="nm-modal-header-copy">
             <h2 id="nm-masivo-title">{{ tituloAsignacionMasiva() }}</h2>
             <p class="nm-modal-sub">Mismo movimiento puntual del período para los trabajadores seleccionados.</p>
           </div>
-          <button type="button" class="nm-modal-close" aria-label="Cerrar asignación masiva" (click)="cerrarAsignacionMasiva()">
-            <lucide-icon [img]="closeIcon"></lucide-icon>
+          <button type="button" class="nm-modal-close" title="Cerrar" aria-label="Cerrar asignación masiva" (click)="cerrarAsignacionMasiva()">
+            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
           </button>
         </header>
 
@@ -331,19 +348,26 @@
   @if (formAbierto()) {
     <div class="nm-modal-root nm-modal-root--child" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--hijo" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title">
+      <section class="nm-modal-movimiento nm-modal-movimiento--hijo" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title" nmDialogo (nmDialogoCerrar)="cancelarFormularioMensual()">
         <header class="nm-modal-header nm-modal-header--child">
           <div class="nm-modal-header-copy">
-            <p class="nm-modal-breadcrumb">{{ breadcrumbModalMensual() }}</p>
             <h2 id="nm-modal-title">{{ novedadEditando() ? 'Editar movimiento del mes' : 'Registrar movimiento del mes' }}</h2>
-            @if (!modalMensualDesdeGestion()) {
-              <p class="nm-modal-sub">Movimiento puntual del período activo.</p>
-            }
+            <p class="nm-modal-sub">Período {{ periodoActivo.etiqueta() }}</p>
           </div>
-          <button type="button" class="nm-modal-close" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarFormularioMensual()">
-            <lucide-icon [img]="closeIcon"></lucide-icon>
+          <button type="button" class="nm-modal-close" title="Cerrar" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarFormularioMensual()">
+            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
           </button>
         </header>
+
+        @if (modalMensualDesdeGestion() && trabajadorDetalle(); as contexto) {
+          <div class="nm-modal-identity-strip" aria-label="Trabajador del movimiento">
+            <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(contexto.row) }}</span>
+            <div class="nm-modal-identity-copy">
+              <strong>{{ contexto.row.trabajador }}</strong>
+              <span>{{ contexto.row.rut }}</span>
+            </div>
+          </div>
+        }
 
         @if (!novedadEditando()) {
           <div class="nm-modal-registro-mes">
@@ -439,11 +463,9 @@
             }
           }
           <div class="nm-modal-footer-actions">
-            @if (modalMensualDesdeGestion()) {
-              <app-button variant="outline" size="md" [disabled]="guardando()" (click)="cancelarFormularioMensual()">
-                Volver a gestión
-              </app-button>
-            }
+            <app-button variant="outline" size="md" [disabled]="guardando()" (click)="cancelarFormularioMensual()">
+              {{ modalMensualDesdeGestion() ? 'Volver al panel' : 'Cancelar' }}
+            </app-button>
             <app-button
               variant="primary"
               size="md"
@@ -462,17 +484,14 @@
   @if (recurrenteFormAbierto() && recurrenteTrabajador(); as trabajador) {
     <div class="nm-modal-root nm-modal-root--child" role="presentation">
       <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--recurrente" role="dialog" aria-modal="true" aria-labelledby="nm-recurrente-title">
+      <section class="nm-modal-movimiento nm-modal-movimiento--recurrente" role="dialog" aria-modal="true" aria-labelledby="nm-recurrente-title" nmDialogo (nmDialogoCerrar)="cancelarRecurrente()">
         <header class="nm-modal-header nm-modal-header--child">
           <div class="nm-modal-header-copy">
-            <p class="nm-modal-breadcrumb">{{ breadcrumbModalRecurrente() }}</p>
             <h2 id="nm-recurrente-title">{{ recurrenteEditandoId() == null ? 'Registrar recurrente' : 'Editar recurrente' }}</h2>
-            @if (!modalRecurrenteDesdeGestion()) {
-              <p class="nm-modal-sub">Haber o descuento que se repetirá según su vigencia.</p>
-            }
+            <p class="nm-modal-sub">Haber o descuento que se repite según su vigencia.</p>
           </div>
-          <button type="button" class="nm-modal-close" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarRecurrente()">
-            <lucide-icon [img]="closeIcon"></lucide-icon>
+          <button type="button" class="nm-modal-close" title="Cerrar" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarRecurrente()">
+            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
           </button>
         </header>
 
@@ -480,7 +499,7 @@
           <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(trabajador) }}</span>
           <div class="nm-modal-identity-copy">
             <strong>{{ trabajador.trabajador }}</strong>
-            <span>{{ trabajador.rut }} · Período {{ periodoActivo.etiqueta() }}</span>
+            <span>{{ trabajador.rut }}</span>
           </div>
         </div>
 
@@ -519,11 +538,9 @@
             }
           }
           <div class="nm-modal-footer-actions">
-            @if (modalRecurrenteDesdeGestion()) {
-              <app-button variant="outline" size="md" [disabled]="recurrenteGuardando()" (click)="cancelarRecurrente()">
-                Volver a gestión
-              </app-button>
-            }
+            <app-button variant="outline" size="md" [disabled]="recurrenteGuardando()" (click)="cancelarRecurrente()">
+              {{ modalRecurrenteDesdeGestion() ? 'Volver al panel' : 'Cancelar' }}
+            </app-button>
             <app-button variant="primary" size="md" [disabled]="recurrenteGuardando()" (click)="guardarRecurrente()">
               {{ etiquetaGuardarRecurrente() }}
             </app-button>
