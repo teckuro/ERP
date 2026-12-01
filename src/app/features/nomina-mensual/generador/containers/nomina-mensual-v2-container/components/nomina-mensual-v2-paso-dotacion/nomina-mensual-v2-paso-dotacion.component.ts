@@ -18,6 +18,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -192,6 +193,9 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
 
   etiquetaEstado = etiquetaEstadoDotacion;
 
+  /** Descarta respuestas de cargas anteriores que llegan tarde. */
+  private secuenciaCarga = 0;
+
   constructor() {
     effect(() => {
       const id = this.nominaPeriodoId();
@@ -199,7 +203,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
         this.pagina.set(1);
         this.filtro.set({});
         this.errorMensaje.set(null);
-        void this.cargar(true);
+        untracked(() => void this.cargar(true));
       } else {
         this.vista.set({ filas: [], total: 0 });
         this.resumen.set(RESUMEN_VACIO);
@@ -220,6 +224,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       this.resumen.set(RESUMEN_VACIO);
       return;
     }
+    const secuencia = ++this.secuenciaCarga;
     this.loading.set(true);
     this.errorCarga.set(null);
     try {
@@ -234,19 +239,21 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
           ? this.servicio.obtenerResumenDotacion(id)
           : Promise.resolve(this.resumen()),
       ]);
-      this.vista.set(filasResult);
       if (refrescarResumen) {
         this.resumen.set(resumenResult);
       }
+      if (secuencia !== this.secuenciaCarga) return;
+      this.vista.set(filasResult);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error desconocido';
       this.errorCarga.set(`No fue posible cargar la dotación: ${mensaje}`);
-      this.vista.set({ filas: [], total: 0 });
       if (refrescarResumen) {
         this.resumen.set(RESUMEN_VACIO);
       }
+      if (secuencia !== this.secuenciaCarga) return;
+      this.vista.set({ filas: [], total: 0 });
     } finally {
-      this.loading.set(false);
+      if (secuencia === this.secuenciaCarga) this.loading.set(false);
     }
   }
 

@@ -117,6 +117,8 @@ export class AdminNominasModalNuevaNominaComponent {
   readonly totalPreview = signal(0);
   readonly paginaPreview = signal(1);
   readonly pageSizePreview = signal(25);
+  /** Descarta respuestas de cargas anteriores que llegan tarde. */
+  private secuenciaFilasPreview = 0;
   readonly busquedaPreview = signal('');
   readonly avisoDescartado = signal(false);
 
@@ -320,6 +322,7 @@ export class AdminNominasModalNuevaNominaComponent {
     pageSize: number,
     busqueda: string,
   ): Promise<void> {
+    const secuencia = ++this.secuenciaFilasPreview;
     if (snap.detallePaginado) {
       const pagina = await this.servicio.listarPreviewCreacionTrabajadores(
         this.periodo(),
@@ -329,6 +332,7 @@ export class AdminNominasModalNuevaNominaComponent {
         busqueda || undefined,
         snap.codigoCiclo ?? null,
       );
+      if (secuencia !== this.secuenciaFilasPreview) return;
       this.filasPreview.set(mapearFilasPreviewCreacion(pagina.filas as TrabajadorIncluidoPreview[]));
       this.totalPreview.set(pagina.total);
       return;

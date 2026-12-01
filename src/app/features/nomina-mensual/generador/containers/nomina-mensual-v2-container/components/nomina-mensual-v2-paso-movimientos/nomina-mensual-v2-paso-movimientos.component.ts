@@ -22,6 +22,7 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
@@ -285,6 +286,9 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   });
   readonly cargandoDetalle = computed(() => this.filaDetalle()?.itemsCargados === false);
 
+  /** Descarta respuestas de cargas anteriores que llegan tarde. */
+  private secuenciaCarga = 0;
+
   constructor() {
     effect(() => {
       const id = this.nominaPeriodoId();
@@ -292,7 +296,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         this.pagina.set(1);
         this.filtro.set({});
         this.cerrarDetalle();
-        void this.cargar(true);
+        untracked(() => void this.cargar(true));
       }
     });
   }
@@ -317,6 +321,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   async cargar(refrescarResumen = true): Promise<void> {
     const id = this.nominaPeriodoId();
     if (!id) return;
+    const secuencia = ++this.secuenciaCarga;
     this.loading.set(true);
     this.error.set(null);
     try {
@@ -327,18 +332,19 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
           ? this.servicio.obtenerResumenMovimientos(id)
           : Promise.resolve(this.resumen()),
       ]);
-      this.filasTrabajadores.set(pagina.filas);
-      this.totalFiltrado.set(pagina.total);
       if (refrescarResumen) {
         this.resumen.set(resumen);
       }
+      if (secuencia !== this.secuenciaCarga) return;
+      this.filasTrabajadores.set(pagina.filas);
+      this.totalFiltrado.set(pagina.total);
       this.sincronizarIdentidadesDesdeFilas(pagina.filas);
       await this.rehidratarDetalle();
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error desconocido';
       this.error.set(`No fue posible cargar los movimientos: ${mensaje}`);
     } finally {
-      this.loading.set(false);
+      if (secuencia === this.secuenciaCarga) this.loading.set(false);
     }
   }
 
