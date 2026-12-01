@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { describe, expect, it, beforeEach, vi } from 'vitest';
+import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
 
 import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
@@ -397,5 +397,56 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
       expect(cmp.errorMensaje()).toMatch(/incluir/i);
       expect(cmp.aplicandoInclusion()).toBe(false);
     });
+  });
+});
+
+describe('NominaMensualV2PasoDotacionComponent · tamaño de página guardado', () => {
+  function pagina(total: number) {
+    const filas = Array.from({ length: total }, (_item, i) => filaMock({ trabajadorId: `tr-${i}` }));
+    return { filas, total: 300 };
+  }
+
+  async function montar(servicio: Record<string, unknown>) {
+    configurarTestBed(servicio);
+    const fixture = TestBed.createComponent(NominaMensualV2PasoDotacionComponent);
+    localStorage.setItem(fixture.componentInstance.persistenceKey, JSON.stringify({ pageSize: 100 }));
+    fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+    await fixture.whenStable();
+    return fixture;
+  }
+
+  function servicioCon(filtrarDotacion: ReturnType<typeof vi.fn>): Record<string, unknown> {
+    const resumen = { total: 300, listos: 300, conAdvertencias: 0, conCriticos: 0, bloqueados: 0 };
+    return { filtrarDotacion, obtenerResumenDotacion: vi.fn().mockResolvedValue(resumen) };
+  }
+
+  afterEach(() => localStorage.clear());
+
+  it('una respuesta vieja que llega tarde no pisa la del tamaño guardado', async () => {
+    let responderPrimera!: (valor: unknown) => void;
+    const primera = new Promise((resolve) => (responderPrimera = resolve));
+    const filtrarDotacion = vi.fn().mockReturnValueOnce(primera).mockResolvedValue(pagina(100));
+    const fixture = await montar(servicioCon(filtrarDotacion));
+    const cmp = fixture.componentInstance;
+
+    expect(filtrarDotacion).toHaveBeenLastCalledWith('np-1', {}, expect.objectContaining({ pageSize: 100 }));
+    responderPrimera(pagina(50));
+    await fixture.whenStable();
+
+    expect(cmp.vista().filas).toHaveLength(100);
+    expect(cmp.resumen().total).toBe(300);
+    expect(cmp.loading()).toBe(false);
+  });
+
+  it('cambiar de página no reinicia la página ni los filtros', async () => {
+    const filtrarDotacion = vi.fn().mockResolvedValue(pagina(100));
+    const fixture = await montar(servicioCon(filtrarDotacion));
+    const cmp = fixture.componentInstance;
+
+    await cmp.manejarConsultaServidor({ page: 2, pageSize: 100, filterValues: {} });
+    await fixture.whenStable();
+
+    expect(cmp.pagina()).toBe(2);
+    expect(filtrarDotacion).toHaveBeenLastCalledWith('np-1', {}, expect.objectContaining({ page: 2, pageSize: 100 }));
   });
 });

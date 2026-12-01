@@ -465,3 +465,59 @@ describe('DataGridComponent alineación de cifras', () => {
     expect(botones[1].classList.contains('flex-row-reverse')).toBe(true);
   });
 });
+
+describe('DataGridComponent tamaño de página persistido', () => {
+  const persistenceKey = 'data-grid.spec.page-size';
+
+  beforeEach(() => {
+    localStorage.setItem(persistenceKey, JSON.stringify({ pageSize: 50 }));
+  });
+
+  afterEach(() => {
+    localStorage.removeItem(persistenceKey);
+  });
+
+  function crearGrilla(maxItems: number) {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', columns);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('persistenceKey', persistenceKey);
+    fixture.componentRef.setInput('maxItems', maxItems);
+    return fixture;
+  }
+
+  it('en la carga inicial el tamaño guardado manda sobre maxItems', () => {
+    const fixture = crearGrilla(10);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(50);
+    expect(fixture.componentInstance.pagedRows).toHaveLength(30);
+  });
+
+  it('sin tamaño guardado usa maxItems', () => {
+    localStorage.setItem(persistenceKey, JSON.stringify({ filterValues: {} }));
+    const fixture = crearGrilla(25);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(25);
+  });
+
+  it('un cambio posterior de maxItems se aplica', () => {
+    const fixture = crearGrilla(10);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('maxItems', 25);
+    fixture.detectChanges();
+
+    expect(fixture.componentInstance.pageSize).toBe(25);
+  });
+
+  it('modo servidor: consulta inicial con el tamaño guardado', async () => {
+    const fixture = crearGrilla(10);
+    fixture.componentRef.setInput('serverSide', true);
+    const emitSpy = vi.spyOn(fixture.componentInstance.serverQueryChange, 'emit');
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(emitSpy).toHaveBeenCalledWith(expect.objectContaining({ page: 1, pageSize: 50 }));
+  });
+});

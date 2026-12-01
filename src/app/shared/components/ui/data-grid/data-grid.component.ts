@@ -330,16 +330,17 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
       }
     }
 
+    // Antes de restaurar: el tamaño guardado manda sobre `maxItems` en la carga inicial.
+    if (changes['maxItems']) {
+      this.effectivePageSize = this.normalizePageSize(this.maxItems);
+    }
+
     if (!this.preferencesLoaded && this.persistenceKey) {
       this.restorePreferences();
       this.preferencesLoaded = true;
       if (this.serverSide) {
         queueMicrotask(() => this.emitServerQueryChange());
       }
-    }
-
-    if (changes['maxItems']) {
-      this.effectivePageSize = this.normalizePageSize(this.maxItems);
     }
 
     if (changes['rows'] || changes['maxItems'] || changes['filters'] || changes['totalRowCount']) {
