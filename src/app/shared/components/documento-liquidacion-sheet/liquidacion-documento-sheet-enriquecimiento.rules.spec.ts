@@ -102,6 +102,7 @@ function trabajadorRpcMock(): LiquidacionTrabajador {
       cotizacionAfp: 100_000,
       cotizacionSalud: 40_000,
       cotizacionAfc: 5_000,
+      cotizacionAfcEmpleador: 0,
       camposNoDisponiblesEnSnapshot: [
         'id_contrato',
         'cargo',
@@ -129,6 +130,7 @@ function fichaMock(): EmpleadoFichaDetalle {
     aptoParaRemuneraciones: true,
     pasoAltaAvanzada: null,
     historial: [],
+    valoresGuardados: { datosPersonales: {}, contacto: {}, contrato: {}, perfilLaboral: {}, previsionSalud: {}, bancario: {} },
     formValue: {
       datosPersonales: {},
       contacto: { email: 'ana@empresa.cl' },
@@ -248,6 +250,7 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
       cotizacionAfp: 0,
       cotizacionSalud: 0,
       cotizacionAfc: 0,
+      cotizacionAfcEmpleador: 0,
       cotizacionSis: 0,
       cotizacionSanna: 0,
       cotizacionLey16744: 0,

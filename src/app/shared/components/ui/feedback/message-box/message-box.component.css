@@ -27,6 +27,11 @@
   color: #0f172a;
 }
 
+/* Recibe foco solo por código, si no hay botones. */
+.noia-msgbox--modal:focus {
+  outline: none;
+}
+
 .noia-msgbox--modal.noia-msgbox--sm {
   width: min(100%, 26.25rem);
 }

@@ -1,7 +1,10 @@
 import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { provideAuthStub } from '../../../core/auth/testing/auth.stub';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
+import { EmpresasRepository } from '../../empresas/data-access/empresas.repository';
 import { EmpleadosService } from '../../empleados/services/empleados.service';
 import { HaberesDescuentosService } from '../../haberes-descuentos/services/haberes-descuentos.service';
 import { MovimientosVariablesService } from '../../movimientos-variables/services/movimientos-variables.service';
@@ -10,6 +13,9 @@ import type {
   ParametrosGeneralesClienteConfig,
 } from '../../parametros-generales/models/parametro-general.model';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
+import type { MovimientoNomina } from '../models/movimiento-nomina.models';
+import type { HaberDescuentoAsignacionPrevalidacionMensualFila } from '../../haberes-descuentos/models/haber-descuento-asignacion.model';
+import { normalizarEntradaRecurrente } from '../entradas/rules/entradas-mensuales-periodo.rules';
 
 import { EntradasMensualesPeriodoService } from '../entradas/services/entradas-mensuales-periodo.service';
 import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/data-access/liquidaciones-oficiales.repository';
@@ -161,7 +167,11 @@ describe('ProcesoMensualService', () => {
     obtenerClienteConfig: ReturnType<typeof vi.fn>;
     listarCatalogos: ReturnType<typeof vi.fn>;
   };
-  let empleados: { listar: ReturnType<typeof vi.fn>; obtenerPorId: ReturnType<typeof vi.fn> };
+  let empleados: {
+    listar: ReturnType<typeof vi.fn>;
+    obtenerPorId: ReturnType<typeof vi.fn>;
+    congelarFichasNomina: ReturnType<typeof vi.fn>;
+  };
   let haberes: {
     listarConceptosMantenimiento: ReturnType<typeof vi.fn>;
     listarAsignacionesParaPrevalidacionMensual: ReturnType<typeof vi.fn>;
@@ -184,6 +194,8 @@ describe('ProcesoMensualService', () => {
     obtenerActivo: ReturnType<typeof vi.fn>;
     cerrar: ReturnType<typeof vi.fn>;
   };
+  let empresas: { obtenerDatosLey16744: ReturnType<typeof vi.fn> };
+  let empresaActiva: { asegurarCargada: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     parametros = {
@@ -198,6 +210,7 @@ describe('ProcesoMensualService', () => {
       listarCatalogos: vi.fn().mockResolvedValue(catalogosMock),
     };
     empleados = {
+      congelarFichasNomina: vi.fn().mockResolvedValue([]),
       listar: vi.fn().mockResolvedValue([
         { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
         { id: 2, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 20, estadoFicha: 'VALIDO' },
@@ -282,23 +295,18 @@ describe('ProcesoMensualService', () => {
       cerrar: vi.fn().mockResolvedValue(undefined),
     };
 
-    const supabaseFrom = vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        order: vi.fn().mockReturnValue({
-          limit: vi.fn().mockReturnValue({
-            maybeSingle: vi.fn().mockResolvedValue({ data: null, error: null }),
-          }),
-        }),
-      }),
-    });
+    empresas = { obtenerDatosLey16744: vi.fn().mockResolvedValue(null) };
+    empresaActiva = { asegurarCargada: vi.fn().mockResolvedValue({ idEmpresa: 7 }) };
 
     TestBed.configureTestingModule({
       providers: [
         ProcesoMensualService,
+        provideAuthStub().provider,
+        { provide: EmpresasRepository, useValue: empresas },
+        { provide: EmpresaActivaService, useValue: empresaActiva },
         {
           provide: SUPABASE_CLIENT,
           useValue: {
-            from: supabaseFrom,
             auth: {
               getUser: vi.fn().mockResolvedValue({
                 data: { user: { id: 'test-user', email: 'rrhh@test.cl' } },
@@ -545,6 +553,54 @@ describe('ProcesoMensualService', () => {
     expect(svc.obtenerResultadoCalculoPeriodo('2026-05')).toBe(r);
   });
 
+  it('con nómina usa los insumos congelados y no relee cada ficha (NOM-INSUMOS-01)', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (id: number) => Promise<unknown>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    empleados.congelarFichasNomina.mockResolvedValue(fichas);
+    empleados.obtenerPorId.mockClear();
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    expect(empleados.congelarFichasNomina).toHaveBeenCalledWith('nom-1');
+    expect(empleados.obtenerPorId).not.toHaveBeenCalled();
+    expect(r.liquidaciones.length).toBe(2);
+  });
+
+  it('si congelar los insumos falla, lee las fichas en vivo y calcula igual', async () => {
+    empleados.congelarFichasNomina.mockRejectedValue(new Error('sin permiso de escritura'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    expect(empleados.obtenerPorId).toHaveBeenCalledTimes(2);
+    expect(r.liquidaciones.length).toBe(2);
+  });
+
+  it('sin nómina no congela (cálculo por periodo)', async () => {
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await svc.generarCalculoPeriodo('2026-05');
+
+    expect(empleados.congelarFichasNomina).not.toHaveBeenCalled();
+  });
+
+  it('lee la mutual (Ley 16.744) de la empresa activa, no la primera visible', async () => {
+    const svc = TestBed.inject(ProcesoMensualService);
+    await svc.generarCalculoPeriodo('2026-05');
+
+    expect(empresas.obtenerDatosLey16744).toHaveBeenCalledWith(7);
+  });
+
+  it('no bloquea el cálculo si falla la lectura de la mutual', async () => {
+    empresas.obtenerDatosLey16744.mockRejectedValueOnce(new Error('red'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05');
+
+    expect(r.liquidaciones.length).toBe(2);
+  });
+
   it('construye calculo desde entradas canonicas sin alterar resultados legales en MOTOR-04', async () => {
     empleados.listar.mockResolvedValueOnce([
       { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
@@ -605,6 +661,210 @@ describe('ProcesoMensualService', () => {
     expect(r.liquidaciones[0].baseImponiblePrevisional).toBe(50100);
     expect(r.liquidaciones[0].impuestoUnico).toBe(0);
     expect(r.liquidaciones[0].liquidoAPago).toBe(r.liquidaciones[0].totalHaberes - r.liquidaciones[0].totalDescuentos);
+  });
+
+  it('cuenta una sola vez un haber recurrente (llega como asignación y como entrada mensual)', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+    ]);
+    const svc = TestBed.inject(ProcesoMensualService);
+    const sin = await svc.generarCalculoPeriodo('2026-05', [1]);
+
+    const fila = {
+      asignacion: {
+        idAsignacion: 1,
+        idPersona: 1,
+        idConcepto: 5,
+        idContrato: 10,
+        codigoConcepto: 'MOVILIZACION',
+        nombreConcepto: 'Movilización',
+        tipoConcepto: 'HABER',
+        naturalezaConcepto: 'NO_IMPONIBLE',
+        codigoLre: null,
+        esSistemaConcepto: false,
+        calculoAutomaticoConcepto: false,
+        imponible: false,
+        tributable: false,
+        monto: 20000,
+        porcentaje: null,
+        tipoValor: 'FIJO',
+        tipohaber: 'NO_IMPONIBLE',
+        periodicidad: 'MENSUAL',
+        vigenciaInicio: '2026-05-01',
+        vigenciaFin: null,
+        observacion: null,
+        estado: true,
+      },
+      estadoVigencia: 'VIGENTE',
+      intersectaPeriodo: true,
+    } as unknown as HaberDescuentoAsignacionPrevalidacionMensualFila;
+    // Igual que en la app: la misma asignación llega por haberes y por entradas mensuales.
+    haberes.listarAsignacionesParaPrevalidacionMensual.mockResolvedValue([fila]);
+    entradasMensuales.listarEntradasPeriodo.mockResolvedValue([normalizarEntradaRecurrente(fila, '2026-05')]);
+
+    const con = await svc.generarCalculoPeriodo('2026-05', [1]);
+
+    expect(con.liquidaciones[0].totalHaberes - sin.liquidaciones[0].totalHaberes).toBe(20000);
+  });
+
+  it('suma al cálculo los movimientos manuales de la nómina (paso Movimientos)', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+    ]);
+    const movimientoManual = {
+      id: 'mov-1',
+      nominaPeriodoId: 'nom-1',
+      trabajadorId: '1',
+      conceptoId: 99,
+      tipo: 'HORAS_EXTRAS',
+      categoria: 'haber',
+      monto: 50000,
+      cantidad: null,
+      unidad: null,
+      origen: 'manual',
+      estado: 'aplicado',
+      glosa: 'Horas extra',
+    } as unknown as MovimientoNomina;
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const sinMovimiento = await svc.generarCalculoPeriodo('2026-05', [1], { nominaPeriodoId: 'nom-1' });
+    const conMovimiento = await svc.generarCalculoPeriodo('2026-05', [1], {
+      nominaPeriodoId: 'nom-1',
+      movimientosNomina: [movimientoManual],
+    });
+
+    expect(conMovimiento.liquidaciones[0].totalHaberes - sinMovimiento.liquidaciones[0].totalHaberes).toBe(50000);
+  });
+
+  it('la línea de un movimiento manual lleva el nombre, código y código LRE de su concepto', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+    ]);
+    haberes.listarConceptosMantenimiento.mockResolvedValue([
+      {
+        idConcepto: 4,
+        codigo: 'COLACION',
+        nombre: 'Colación',
+        codigoLre: '2302',
+        naturaleza: 'NO_IMPONIBLE',
+        imponible: false,
+        tributable: false,
+      },
+    ] as never);
+    const colacion = {
+      id: 'mov-colacion',
+      nominaPeriodoId: 'nom-1',
+      trabajadorId: '1',
+      conceptoId: 4,
+      tipo: 'COLACION',
+      categoria: 'haber',
+      monto: 20000,
+      cantidad: null,
+      unidad: null,
+      origen: 'manual',
+      estado: 'aplicado',
+      glosa: null,
+    } as unknown as MovimientoNomina;
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', [1], {
+      nominaPeriodoId: 'nom-1',
+      movimientosNomina: [colacion],
+    });
+
+    expect(r.liquidaciones[0].haberesNoImponibles).toContainEqual(
+      expect.objectContaining({ codigo: 'COLACION', descripcion: 'Colación', codigoLre: '2302', monto: 20000 }),
+    );
+  });
+
+  it('un movimiento manual de concepto no imponible no infla la base imponible', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+    ]);
+    haberes.listarConceptosMantenimiento.mockResolvedValue([
+      { idConcepto: 5, codigo: 'MOVILIZACION', naturaleza: 'NO_IMPONIBLE', imponible: false, tributable: false },
+    ] as never);
+    const movilizacion = {
+      id: 'mov-movil',
+      nominaPeriodoId: 'nom-1',
+      trabajadorId: '1',
+      conceptoId: 5,
+      tipo: 'MOVILIZACION',
+      categoria: 'haber',
+      monto: 20000,
+      cantidad: null,
+      unidad: null,
+      origen: 'manual',
+      estado: 'aplicado',
+      glosa: null,
+    } as unknown as MovimientoNomina;
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const sin = await svc.generarCalculoPeriodo('2026-05', [1], { nominaPeriodoId: 'nom-1' });
+    const con = await svc.generarCalculoPeriodo('2026-05', [1], {
+      nominaPeriodoId: 'nom-1',
+      movimientosNomina: [movilizacion],
+    });
+
+    expect(con.liquidaciones[0].totalHaberes - sin.liquidaciones[0].totalHaberes).toBe(20000);
+    expect(con.liquidaciones[0].baseImponiblePrevisional).toBe(sin.liquidaciones[0].baseImponiblePrevisional);
+  });
+
+  it('no duplica: ignora movimientos recurrentes y manuales iguales a una novedad existente', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+    ]);
+    entradasMensuales.listarEntradasPeriodo.mockResolvedValue([
+      {
+        idEntrada: 'novedad:1',
+        origen: 'novedad_mensual',
+        origenId: 1,
+        idPersona: 1,
+        idContrato: 10,
+        idConcepto: 99,
+        periodo: '2026-05',
+        tipoEntrada: 'haber',
+        categoria: 'haber_variable',
+        tipoMovimiento: 'haber',
+        cantidad: null,
+        unidad: null,
+        monto: 50000,
+        moneda: 'CLP',
+        estado: 'aprobada',
+        fechaEvento: null,
+        observacion: null,
+        referenciaExterna: null,
+        requiereRevision: false,
+        bloqueaProceso: false,
+        warnings: [],
+        metadata: { origenTecnico: 'novedad_remuneracion_periodo' },
+      },
+    ]);
+    const base = {
+      nominaPeriodoId: 'nom-1',
+      trabajadorId: '1',
+      conceptoId: 99,
+      tipo: 'BONO',
+      categoria: 'haber',
+      monto: 50000,
+      cantidad: null,
+      unidad: null,
+      estado: 'aplicado',
+      glosa: null,
+    };
+    const movimientos = [
+      { ...base, id: 'mov-rec', origen: 'recurrente' },
+      { ...base, id: 'mov-dup', origen: 'manual' },
+    ] as unknown as MovimientoNomina[];
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const sin = await svc.generarCalculoPeriodo('2026-05', [1], { nominaPeriodoId: 'nom-1' });
+    const con = await svc.generarCalculoPeriodo('2026-05', [1], {
+      nominaPeriodoId: 'nom-1',
+      movimientosNomina: movimientos,
+    });
+
+    expect(con.liquidaciones[0].totalHaberes).toBe(sin.liquidaciones[0].totalHaberes);
   });
 
   it('guarda snapshot preliminar desde calculo en memoria sin cerrar periodo', async () => {

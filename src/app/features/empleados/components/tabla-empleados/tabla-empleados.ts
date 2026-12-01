@@ -23,6 +23,10 @@ import {
 
 import { EmpleadoEstado, EmpleadoListado } from '../../models/empleado-listado.model';
 import {
+  aptitudEmpleado,
+  fichaRequiereAtencion,
+} from '../../rules/empleado-completitud-ficha.rules';
+import {
   DataGridCellDirective,
   DataGridBulkActionEvent,
   DataGridBulkActionResult,
@@ -34,6 +38,8 @@ import {
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  detalleAptitudListado,
+  etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
   formatearFechaIngresoListado,
 } from '../../utils/tabla-empleados-listado.presenter';
@@ -68,6 +74,8 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   @Output() readonly refresh = new EventEmitter<void>();
   @Output() readonly bulkAction = new EventEmitter<DataGridBulkActionEvent<EmpleadoListado>>();
   @Output() readonly createEmpleado = new EventEmitter<void>();
+  /** Pide desactivar un empleado desde el menú de su fila (el contenedor confirma y guarda). */
+  @Output() readonly desactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
   readonly eyeIcon = Eye;
   readonly loaderIcon = LoaderCircle;
@@ -217,6 +225,11 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     this.bindGridScrollCloseListener();
   }
 
+  solicitarDesactivar(empleado: EmpleadoListado): void {
+    this.closeActionMenu();
+    this.desactivarEmpleado.emit(empleado);
+  }
+
   closeActionMenu(): void {
     this.openActionMenuId = null;
     this.actionMenuPosition = null;
@@ -276,7 +289,7 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
       return this.estadoBadgeClass(empleado.estado);
     }
 
-    if (empleado.estado === 'activo' && !empleado.aptoParaRemuneraciones) {
+    if (empleado.estado === 'activo' && fichaRequiereAtencion(empleado)) {
       return 'border-yellow-200 bg-yellow-100 text-yellow-700';
     }
 
@@ -310,8 +323,8 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
       return 'Ver ficha';
     }
 
-    if (empleado.estado === 'activo' && !empleado.aptoParaRemuneraciones) {
-      return 'Revisar pendientes';
+    if (empleado.estado === 'activo') {
+      return fichaRequiereAtencion(empleado) ? 'Revisar pendientes' : 'Ver ficha';
     }
 
     if (empleado.estadoFicha === 'INCOMPLETO') {
@@ -330,44 +343,17 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     return empleado.pasoAltaAvanzada !== null ? this.rowActionIcon : this.eyeIcon;
   }
 
-  completionValue(empleado: EmpleadoListado): number {
-    if (empleado.pasoAltaAvanzada !== null) {
-      return 24;
-    }
-
-    if (empleado.estadoFicha === 'VALIDO' && empleado.aptoParaRemuneraciones) {
-      return 100;
-    }
-
-    if (empleado.estado === 'activo' && !empleado.aptoParaRemuneraciones) {
-      return 88;
-    }
-
-    if (this.isEstadoOperativoCerrado(empleado.estado)) {
-      return 100;
-    }
-
-    return 68;
+  /** `null` si la ficha no se evaluó. */
+  completionValue(empleado: EmpleadoListado): number | null {
+    return empleado.completitud?.porcentaje ?? null;
   }
 
   pendingLabel(empleado: EmpleadoListado): string {
-    if (empleado.pasoAltaAvanzada !== null) {
-      return 'Alta pendiente';
-    }
+    return etiquetaAptitudListado(empleado);
+  }
 
-    if (empleado.estadoFicha === 'VALIDO' && empleado.aptoParaRemuneraciones) {
-      return 'Apto';
-    }
-
-    if (empleado.estado === 'activo' && !empleado.aptoParaRemuneraciones) {
-      return 'No apto';
-    }
-
-    if (empleado.estadoFicha === 'INCOMPLETO') {
-      return 'Ficha pendiente';
-    }
-
-    return 'Ver ficha';
+  pendingTitle(empleado: EmpleadoListado): string {
+    return detalleAptitudListado(empleado);
   }
 
   labelEstadoVisual(empleado: EmpleadoListado): string {
@@ -379,16 +365,21 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
       return etiquetaEstadoEmpleado(empleado.estado);
     }
 
-    if (empleado.estado === 'activo' && !empleado.aptoParaRemuneraciones) {
-      return 'Activo / No apto';
+    if (empleado.estado === 'activo') {
+      switch (aptitudEmpleado(empleado)) {
+        case 'apta':
+          return 'Activo / Apto';
+        case 'por_validar':
+          return 'Activo / Por validar';
+        case 'no_aplica':
+          return 'Activo';
+        case 'no_apta':
+          return 'Activo / No apto';
+      }
     }
 
     if (empleado.estadoFicha === 'INCOMPLETO') {
       return 'En proceso';
-    }
-
-    if (empleado.estadoFicha === 'VALIDO' && empleado.aptoParaRemuneraciones) {
-      return 'Activo / Apto';
     }
 
     return etiquetaEstadoEmpleado(empleado.estado);

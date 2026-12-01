@@ -44,6 +44,15 @@ ERP remuneraciones Chile: Angular 21 standalone + Supabase alojado. No requiere 
 - En Vercel, las variables de **Preview** apuntan a dev (con `ERP_AMBIENTE=dev`, que activa la franja DEV) y las de **Production** a producción.
 - El workflow de parámetros (`sync-parametros-v611`) tiene dos jobs. `generar` no usa secretos y se puede correr desde cualquier rama (`aplicar=false`). `aplicar` escribe en **producción** con `SUPABASE_DB_URL`, que vive en el Environment `produccion-db` y solo se entrega a `main`. La corrida programada usa `main` por ser la rama por defecto.
 
+## Guías (versionadas en `guias/`)
+
+Lee solo la guía del tema que vas a tocar.
+
+- [Consultas a Supabase](guias/consultas-supabase.md): repository → service → container, errores, RLS y tests.
+- [Patrones de código](guias/patrones-codigo.md): dónde va cada cosa, reglas C-1…C-19, escritura y pruebas.
+- [Reglas de diseño](guias/diseno/reglas.md): obligatoria si tocas HTML, CSS o textos visibles. Enlaza tokens, componentes, patrones de pantalla y mejoras globales pendientes (estas no se tocan sin OK).
+- [Crear una empresa](guias/crear-empresa.md): `npm run empresa:crear` y `empresa:verificar`, por qué no se hace desde la pantalla.
+
 ## Convenciones del repo
 
 - Muchos archivos usan **CRLF**: al reemplazar texto con scripts, normaliza `\r\n` y restáuralo al escribir.

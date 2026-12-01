@@ -27,6 +27,7 @@ import type {
   MessageBoxVariantInput,
   MessageBoxWidth,
 } from './message-box.types';
+import { retenerFoco } from '../trampa-foco.util';
 
 export type {
   MessageBoxAction,
@@ -76,6 +77,7 @@ export class MessageBoxComponent implements AfterViewInit, OnDestroy {
   readonly loadingIcon = LoaderCircle;
 
   private triggerElement: HTMLElement | null = null;
+  private soltarFoco?: () => void;
 
   @Input() variant: MessageBoxVariantInput = 'info';
   @Input() mode: MessageBoxMode = 'inline';
@@ -122,11 +124,15 @@ export class MessageBoxComponent implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     if (this.mode === 'modal') {
       this.triggerElement = this.doc.activeElement as HTMLElement | null;
+      if (this.dialogPanel) {
+        this.soltarFoco = retenerFoco(this.dialogPanel.nativeElement);
+      }
       queueMicrotask(() => this.applyInitialFocus());
     }
   }
 
   ngOnDestroy(): void {
+    this.soltarFoco?.();
     this.restoreFocus();
   }
 
@@ -391,7 +397,9 @@ export class MessageBoxComponent implements AfterViewInit, OnDestroy {
     }
     if (this.closeBtn && this.showClose()) {
       this.closeBtn.nativeElement.focus();
+      return;
     }
+    this.dialogPanel?.nativeElement.focus();
   }
 
   private focusPreferredAction(): boolean {

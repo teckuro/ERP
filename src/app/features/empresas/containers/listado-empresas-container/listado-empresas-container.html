@@ -17,9 +17,6 @@
 
       <app-data-grid
         title="Empresas"
-        primaryActionLabel="Nueva empresa"
-        [primaryActionDisabled]="cargando()"
-        (primaryAction)="irNuevaEmpresa()"
         [rows]="filas()"
         [columns]="columns"
         [filters]="filters"
@@ -33,7 +30,7 @@
         [persistenceKey]="persistenceKey"
         [gridHeight]="'100%'"
         emptyTitle="Sin empresas registradas"
-        emptyDescription="Crea la primera empresa para configurar contratos y mutual empleador."
+        emptyDescription="Para dar de alta una empresa, contacte al administrador del sistema."
         emptyTitleWhenFiltered="No hay empresas que coincidan con los filtros."
         emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia filtros para ver más resultados."
         className="emp-list__grid"

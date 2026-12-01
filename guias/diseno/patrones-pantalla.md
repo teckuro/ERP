@@ -1,0 +1,136 @@
+# Patrones de pantalla
+
+Antes de diseñar una pantalla, identificar su tipo y **copiar la estructura de la referencia**. No se parte de cero.
+
+| Tipo | Para | Copiar de |
+|------|------|-----------|
+| [Listado](#listado) | Buscar y abrir registros | `features/empresas/containers/listado-empresas-container/` (el más simple), `features/nomina-mensual/containers/administrador-nominas-container/` (con KPI) |
+| [Ficha](#ficha) | Ver y editar una entidad | `features/empleados/containers/ficha-empleado-container/` |
+| [Proceso por pasos](#proceso-por-pasos) | Avanzar un flujo con cierre | `features/nomina-mensual/generador/containers/nomina-mensual-v2-container/` |
+| [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-workspace-container/` |
+| [Exportación](#exportación) | Revisar y generar un archivo legal | `features/lre/containers/lre-export-container/`, `features/previred/containers/previred-export-container/` |
+| [Resumen](#resumen) | Ver el estado general y entrar al detalle | `features/resumen/containers/resumen-container/` |
+| [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/licencia-medica-revision-drawer/` |
+
+Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta antes de codificar:
+
+1. ¿Quién la usa y para decidir qué?
+2. ¿Cuál es la acción principal?
+3. ¿Qué puede editar y qué es solo lectura?
+4. ¿Qué es irreversible?
+5. ¿Qué ve un perfil de solo consulta?
+
+## Base común
+
+- El container publica título y migas con `bindShellPageContext`, en el constructor:
+
+  ```ts
+  constructor() {
+    bindShellPageContext(this.destroyRef, () => ({
+      breadcrumbs: [{ label: 'Empresas' }],
+      pageTitle: 'Empresas',
+      pageSubtitle: this.subtitulo(),
+    }));
+  }
+  ```
+
+  Se pasa una **función**: al leer signals dentro, el header se actualiza solo.
+
+- `:host` a altura completa. Si hay una page entre la ruta y el container, su `:host` lleva lo mismo:
+
+  ```css
+  :host {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: 100%;
+    overflow: hidden;
+    box-sizing: border-box;
+  }
+  ```
+
+- Un solo scroll por pantalla, en la zona de contenido. Si hay encabezado o pie fijo, esa zona lleva `scroll-padding` (A-10).
+- Primero lo necesario para decidir; el resto, en un disclosure o drawer.
+
+## Listado
+
+```
+:host
+└── section.xx__page                 columna, height 100%, overflow hidden
+    └── div.xx__grid-shell           flex 1, min-height 0
+        ├── section.xx__franja       flex 0 0 auto: una línea de contexto o KPI
+        └── app-data-grid            [gridHeight]="'100%'"
+```
+
+- La grilla ocupa todo el alto restante: sin padding alrededor y sin bordes laterales ni inferior (`cardClassName="… erp-fullscreen-grid-card"`).
+- **Todos** los contenedores intermedios llevan `min-height: 0`. Si falta en uno, el scroll se va a la página.
+- La acción de crear va en `primaryActionLabel` de la grilla, vacía si no hay permiso.
+- El error de carga va en `[mensajeError]` de la grilla, como en `tabla-empleados.html`. El listado de empresas todavía usa un MessageBox aparte con la variante obsoleta `error`: copiar su estructura, no ese bloque ni sus hex.
+- KPI solo si cambian lo que el usuario hace; en línea, no como cards.
+
+## Ficha
+
+- Orden: identidad → estado → secciones → historial.
+- Lectura por defecto. Se edita una sección a la vez.
+- Guardar y cancelar junto a la sección editada. Cancelar con cambios pide confirmación.
+- Lo pendiente se lista con un enlace que lleva al campo.
+- Salir con cambios pide confirmación, también al cambiar de ruta (F-13).
+
+## Proceso por pasos
+
+- Visible sin scroll: paso actual, estado y acción principal.
+- Un paso bloqueado explica **qué falta y dónde se completa**.
+- La acción del paso va en un solo lugar.
+- El avance dice «Paso 2 de 5», con `aria-current="step"` en el actual. Se puede volver a un paso anterior sin perder datos.
+- Cerrar, aprobar, emitir y reabrir se confirman con `decision` e indican el efecto legal o en otros módulos.
+- El estado compartido entre pasos vive en un facade u orquestador del módulo, no en los componentes de paso.
+
+## Configuración
+
+- Separar a la vista lo oficial (solo lectura) de lo editable. Un campo bloqueado se ve distinto de uno deshabilitado.
+- Agrupar por tema. Cada valor lleva su unidad (`$`, `%`, UF).
+- Antes de guardar: qué cambia y desde qué período.
+- Los errores de guardado quedan visibles; no bastan como aviso pasajero.
+
+## Exportación
+
+- Orden: período → observaciones → vista previa → generar.
+- Las observaciones se separan en «bloquea» y «revisar».
+- Generar queda deshabilitado mientras haya bloqueos, con el motivo visible.
+- Generar deja registro: se confirma y se muestra quién y cuándo generó.
+
+## Resumen
+
+- Empieza por lo que necesita atención (pendientes, bloqueos, plazos), no por las cifras.
+- Cada cifra dice período y unidad, y lleva al listado filtrado que la explica (D-9).
+- Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
+- Cada bloque carga y falla por separado: un error no vacía la pantalla.
+
+## Diálogo o drawer
+
+| Usar | Cuando |
+|------|--------|
+| `app-message-box` | Confirmar o avisar |
+| Diálogo propio | Formulario corto (hasta unos 8 campos) |
+| Drawer | Revisar un detalle sin perder el listado |
+| Pantalla | Más campos, secciones o pasos |
+
+- Es un componente de presentación: recibe `input()` y emite `output()`. El container decide y guarda.
+- Estructura: título, cuerpo con scroll y pie fijo con secundaria y primaria.
+- Accesibilidad según [A-6](reglas.md#a--accesibilidad); capa 1200 según [Tokens](tokens.md#capas-z-index).
+- El fondo no cierra si hay cambios sin guardar.
+- El error de guardado se muestra **dentro** del diálogo, sin cerrarlo ni perder lo escrito.
+
+## Estados
+
+| Estado | Listado | Ficha y proceso |
+|--------|---------|-----------------|
+| Cargando | `[loading]` de la grilla | `app-workspace-loading scope="shell"` |
+| Error | `[mensajeError]` + `(retry)` | `app-message-box` inline con «Reintentar» |
+| Vacío real | `emptyTitle`, `emptyDescription` + acción principal | Qué falta y enlace para completarlo |
+| Vacío por filtros | `emptyTitleWhenFiltered` | — |
+| Recargando | Se mantienen las filas | Overlay `[fill]` sobre la zona |
+| Solo consulta | Sin acciones de escritura | Campos en lectura, no deshabilitados |

@@ -20,6 +20,29 @@ const rows: TestRow[] = Array.from({ length: 30 }, (_item, index) => ({
   name: `Item ${index + 1}`,
 }));
 
+describe('DataGridComponent orden accesible', () => {
+  it('informa el orden en el encabezado y no en el botón', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', [
+      { id: 'name', header: 'Nombre', field: 'name', sortable: true },
+      { id: 'acciones', header: '', sortable: false },
+    ]);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.detectChanges();
+
+    const [nombre, acciones] = (fixture.nativeElement as HTMLElement).querySelectorAll('thead th.data-grid-head-cell');
+    const boton = nombre.querySelector('button')!;
+    expect(nombre.getAttribute('aria-sort')).toBe('none');
+    expect(acciones.hasAttribute('aria-sort')).toBe(false);
+    expect(boton.hasAttribute('aria-sort')).toBe(false);
+
+    boton.click();
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+    expect(nombre.getAttribute('aria-sort')).toBe('ascending');
+  });
+});
+
 describe('DataGridComponent toolbar operativa', () => {
   it('renderiza barra operativa y oculta footer', () => {
     const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
@@ -399,5 +422,46 @@ describe('DataGridComponent barra masiva', () => {
         scope: 'page',
       }),
     );
+  });
+});
+
+interface FilaMonto {
+  id: number;
+  nombre: string;
+  monto: number;
+}
+
+describe('DataGridComponent alineación de cifras', () => {
+  const columnasMonto: DataGridColumn<FilaMonto>[] = [
+    { id: 'nombre', header: 'Nombre', field: 'nombre', sortable: true },
+    { id: 'monto', header: 'Monto', field: 'monto', align: 'right', sortable: true },
+  ];
+
+  it('las columnas a la derecha usan tabular-nums y el texto no', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<FilaMonto>);
+    fixture.componentRef.setInput('columns', columnasMonto);
+    fixture.componentRef.setInput('rows', [{ id: 1, nombre: 'Ana', monto: 1000 }]);
+    fixture.detectChanges();
+
+    const celdas = (fixture.nativeElement as HTMLElement).querySelectorAll('tbody tr.data-grid-row td.data-grid-body-cell');
+    expect(celdas[0].classList.contains('tabular-nums')).toBe(false);
+    expect(celdas[1].classList.contains('tabular-nums')).toBe(true);
+    expect(celdas[1].classList.contains('text-right')).toBe(true);
+  });
+
+  it('type number también usa tabular-nums sin alinear a la derecha', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<FilaMonto>);
+    expect(fixture.componentInstance.alignmentCellClass({ id: 'x', header: 'X', type: 'number' })).toBe('text-left tabular-nums');
+  });
+
+  it('el encabezado ordenable de una columna a la derecha pone el ícono antes del título', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<FilaMonto>);
+    fixture.componentRef.setInput('columns', columnasMonto);
+    fixture.componentRef.setInput('rows', [{ id: 1, nombre: 'Ana', monto: 1000 }]);
+    fixture.detectChanges();
+
+    const botones = (fixture.nativeElement as HTMLElement).querySelectorAll('thead th.data-grid-head-cell button');
+    expect(botones[0].classList.contains('flex-row-reverse')).toBe(false);
+    expect(botones[1].classList.contains('flex-row-reverse')).toBe(true);
   });
 });

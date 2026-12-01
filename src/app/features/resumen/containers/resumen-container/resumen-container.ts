@@ -340,7 +340,7 @@ export class ResumenContainer implements OnInit {
     const [nominasR, empleadosR, licenciasR, novedadesR, parametrosR, parametrosPrevR] =
       await Promise.allSettled([
         this.nominaService.listarResumenes(),
-        this.empleadosService.listar(),
+        this.empleadosService.listarConCompletitud(periodo),
         this.licenciasService.listar({ estado: 'pendiente_revision' }),
         this.novedadesService.listarNovedadesPeriodo(periodo),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodo),

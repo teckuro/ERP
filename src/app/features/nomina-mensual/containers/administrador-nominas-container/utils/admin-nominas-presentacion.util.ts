@@ -11,7 +11,7 @@ import type {
   NominaPeriodoResumen,
   TipoNomina,
 } from '../../../models/nomina-periodo.models';
-import type { PayrollStepId } from '../../../../nomina-mensual-v2/models/nomina-mensual-v2.models';
+import type { PayrollStepId } from '../../../models/nomina-generador.models';
 
 const ETIQUETA_PROXIMO_PASO: Record<string, string> = {
   parametros: 'Completar parámetros',

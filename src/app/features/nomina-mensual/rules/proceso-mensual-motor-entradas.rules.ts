@@ -23,6 +23,24 @@ export interface EntradaMotorClasificada {
   tributable: boolean;
   codigo: string;
   descripcion: string;
+  /** Código LRE del concepto, si la entrada lo trae desde el catálogo. */
+  codigoLre?: string | null;
+}
+
+/** Identidad del concepto (catálogo) o, si no viene, la etiqueta por categoría. */
+function identidadEntrada(
+  entrada: EntradaMensualMotor,
+  porCategoria: { codigo: string; descripcion: string },
+): { codigo: string; descripcion: string; codigoLre: string | null } {
+  const texto = (clave: string): string | null => {
+    const valor = entrada.metadata?.[clave];
+    return typeof valor === 'string' && valor.trim() ? valor.trim() : null;
+  };
+  return {
+    codigo: texto('codigoConcepto') ?? porCategoria.codigo,
+    descripcion: texto('nombreConcepto') ?? porCategoria.descripcion,
+    codigoLre: texto('codigoLre'),
+  };
 }
 
 function up(v: string | null | undefined): string {
@@ -94,8 +112,7 @@ export function clasificarEntradaMensualMotor(entrada: EntradaMensualMotor): Ent
       clase: esLegal ? 'DESCUENTO_LEGAL' : 'DESCUENTO_VOLUNTARIO',
       imponible: false,
       tributable: false,
-      codigo,
-      descripcion,
+      ...identidadEntrada(entrada, { codigo, descripcion }),
     };
   }
   if (tipoEntrada === 'HABER' || tipoMovimiento === 'HABER') {
@@ -105,8 +122,7 @@ export function clasificarEntradaMensualMotor(entrada: EntradaMensualMotor): Ent
       clase: imponible ? 'HABER_IMPONIBLE' : 'HABER_NO_IMPONIBLE',
       imponible,
       tributable,
-      codigo,
-      descripcion,
+      ...identidadEntrada(entrada, { codigo, descripcion }),
     };
   }
   // ajuste, retroactivo, reintegro, otro, informativo: aun no soportados en el motor.
@@ -245,8 +261,14 @@ export function calcularDiasPagablesBase30(params: CalcularDiasPagablesParams): 
   return Math.max(0, diasBase - reduccion);
 }
 
+/**
+ * Las asignaciones recurrentes no entran al motor como entradas mensuales: el motor
+ * ya las recibe por `input.recurrentes` (con su naturaleza y los omitidos de la
+ * nómina). Como entrada se sumaban dos veces. Siguen en las entradas del período
+ * para la prevalidación y sus conteos.
+ */
 export function entradaMensualAptaParaMotor(entrada: EntradaMensualPeriodo): boolean {
-  return puedeEntrarAPreNomina(entrada);
+  return entrada.origen !== 'recurrente' && puedeEntrarAPreNomina(entrada);
 }
 
 export function mapEntradaMensualMotor(entrada: EntradaMensualPeriodo): EntradaMensualMotor {
@@ -283,4 +305,53 @@ export function construirEntradasMensualesMotor(
   entradas: readonly EntradaMensualPeriodo[],
 ): EntradaMensualMotor[] {
   return entradas.filter(entradaMensualAptaParaMotor).map(mapEntradaMensualMotor);
+}
+
+/** Clasificación tributaria de un concepto del catálogo de haberes y descuentos. */
+export interface ClasificacionConcepto {
+  idConcepto: number;
+  naturaleza: string | null;
+  imponible: boolean;
+  tributable: boolean;
+  /** Identidad del concepto para la línea de liquidación y el LRE. */
+  codigo?: string | null;
+  nombre?: string | null;
+  codigoLre?: string | null;
+}
+
+/**
+ * Completa `metadata.imponible` / `metadata.tributable` de las entradas (novedades y
+ * movimientos manuales de la nómina) desde el catálogo de conceptos. Sin esto,
+ * `resolverImponible` cae en su fallback "imponible" aunque el concepto sea no
+ * imponible (colación, movilización, viáticos…) e infla la base de cotizaciones e
+ * impuesto. Mismo criterio que los haberes recurrentes: imponible si el concepto lo
+ * marca o su naturaleza es IMPONIBLE. Una entrada que ya trae la bandera no se toca.
+ * También agrega código, nombre y código LRE del concepto, para que la línea de la
+ * liquidación y el LRE no queden con la etiqueta genérica de la categoría.
+ */
+export function aplicarClasificacionConceptos(
+  entradas: readonly EntradaMensualPeriodo[],
+  conceptos: readonly ClasificacionConcepto[],
+): EntradaMensualPeriodo[] {
+  if (conceptos.length === 0) return [...entradas];
+  const porId = new Map(conceptos.map((concepto) => [concepto.idConcepto, concepto]));
+
+  return entradas.map((entrada) => {
+    const concepto = porId.get(entrada.idConcepto);
+    if (!concepto) return entrada;
+
+    const metadata = entrada.metadata ?? {};
+    const imponible =
+      leerBandera(metadata['imponible']) ??
+      (concepto.imponible === true || up(concepto.naturaleza) === 'IMPONIBLE');
+    const tributable = leerBandera(metadata['tributable']) ?? concepto.tributable === true;
+
+    // Identidad del concepto: nombre en la liquidación y código LRE (como los recurrentes).
+    const identidad: Record<string, string> = {};
+    if (concepto.codigo?.trim()) identidad['codigoConcepto'] = concepto.codigo.trim();
+    if (concepto.nombre?.trim()) identidad['nombreConcepto'] = concepto.nombre.trim();
+    if (concepto.codigoLre?.trim()) identidad['codigoLre'] = concepto.codigoLre.trim();
+
+    return { ...entrada, metadata: { ...identidad, ...metadata, imponible, tributable } };
+  });
 }

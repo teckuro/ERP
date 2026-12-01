@@ -47,7 +47,7 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
       :host(.erp-workspace-loading--shell) {
         position: fixed;
         top: var(--erp-shell-header-height, 52px);
-        left: var(--erp-shell-nav-width, 220px);
+        left: var(--erp-shell-nav-width, 248px);
         right: 0;
         bottom: 0;
         z-index: 11000;
@@ -136,6 +136,12 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
       @keyframes erp-workspace-loading-spin {
         to {
           transform: rotate(1turn);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .erp-workspace-loading__spinner {
+          animation: none;
         }
       }
 

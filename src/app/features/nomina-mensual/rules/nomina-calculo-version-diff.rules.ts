@@ -1,3 +1,5 @@
+import { VERSION_MOTOR_PARAMETROS_BASE } from './nomina-parametros-base-snapshot.rules';
+
 /**
  * F09: resumen comparable entre versiones de cálculo de una misma nómina.
  */
@@ -75,7 +77,7 @@ export function diffEntreVersionesConsecutivas(
 
 /** Excluye snapshots de parámetros F06; asigna versión secuencial por id de cálculo. */
 export function esSnapshotCalculoNomina(versionMotor: string): boolean {
-  return versionMotor !== 'PARAMETROS-BASE-01';
+  return versionMotor !== VERSION_MOTOR_PARAMETROS_BASE;
 }
 
 export interface SnapshotResumenCalculoInput {

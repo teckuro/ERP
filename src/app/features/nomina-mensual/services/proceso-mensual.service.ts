@@ -1,3 +1,4 @@
+import { esPeriodoRemuneracionValido } from '../../../shared/dominio/periodo';
 import { inject, Injectable } from '@angular/core';
 
 import { resolverUsuarioResponsableActual } from '../../../core/auth/auth-user-label';
@@ -28,8 +29,14 @@ import type { MovimientoNomina } from '../models/movimiento-nomina.models';
 import { aplicarMovimientosNominaAlMotor } from '../rules/nomina-movimientos-motor.rules';
 import type { EntradaMensualPeriodo } from '../entradas/models/entrada-mensual-periodo.model';
 import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/data-access/liquidaciones-oficiales.repository';
+import { limpiarAlCambiarUsuario } from '../../../core/auth/limpiar-al-cambiar-usuario';
+import type { EmpleadoFichaDetalle } from '../../empleados/models/empleado-listado.model';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
+import {
+  EmpresasRepository,
+  type EmpresaLey16744Datos,
+} from '../../empresas/data-access/empresas.repository';
 import { EntradasMensualesPeriodoService } from '../entradas/services/entradas-mensuales-periodo.service';
-import { validarPeriodoEntradaMensual } from '../entradas/rules/entradas-mensuales-periodo.rules';
 import {
   entradaBloqueaProceso,
   entradaRequiereRevision,
@@ -69,7 +76,10 @@ import {
 import { aislarConsultaSoloParametros } from '../rules/proceso-mensual-parametros-refresh.rules';
 import { revisarGruposParametrosMinimos } from '../rules/proceso-mensual-parametros-minimos.rules';
 import { construirPreNominaPeriodo } from '../rules/proceso-mensual-prenomina.rules';
-import { construirEntradasMensualesMotor } from '../rules/proceso-mensual-motor-entradas.rules';
+import {
+  aplicarClasificacionConceptos,
+  construirEntradasMensualesMotor,
+} from '../rules/proceso-mensual-motor-entradas.rules';
 import {
   construirPrevalidacionMensual,
   contarRecurrentesParaPrevalidacionMensual,
@@ -101,6 +111,8 @@ export class ProcesoMensualService {
   private readonly snapshots = inject(NominaCalculoSnapshotRepository);
   private readonly diagnosticoPeriodo = inject(NominaPeriodoDiagnosticoRepository);
   private readonly liquidaciones = inject(LiquidacionesOficialesRepository);
+  private readonly empresas = inject(EmpresasRepository);
+  private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly calculosPorPeriodo = new Map<string, MotorCalculoPeriodoResultado>();
   /** Insumos congelables del ultimo calculo por periodo (parametros y entradas) para auditoria/hashes. */
   private readonly insumosCalculoPorPeriodo = new Map<string, {
@@ -108,12 +120,20 @@ export class ProcesoMensualService {
     entradasMensuales: EntradaMensualMotor[];
   }>();
 
+  constructor() {
+    // Cálculos en memoria por periodo: pertenecen a la empresa de la sesión.
+    limpiarAlCambiarUsuario(() => {
+      this.calculosPorPeriodo.clear();
+      this.insumosCalculoPorPeriodo.clear();
+    });
+  }
+
   /**
    * Orquesta lecturas y devuelve prevalidacion. No calcula remuneraciones ni liquidaciones.
    */
   async ejecutarPrevalidaciones(periodo: string): Promise<ProcesoMensualPrevalidacion> {
     const p = periodo.trim();
-    if (!validarPeriodoEntradaMensual(p)) {
+    if (!esPeriodoRemuneracionValido(p)) {
       return construirPrevalidacionMensual(this.hechosMinimos(p));
     }
 
@@ -136,7 +156,7 @@ export class ProcesoMensualService {
    */
   async consultarEstadoParametrosPeriodo(periodo: string): Promise<ProcesoMensualPrevalidacion> {
     const p = periodo.trim();
-    if (!validarPeriodoEntradaMensual(p)) {
+    if (!esPeriodoRemuneracionValido(p)) {
       return construirPrevalidacionMensual(this.hechosMinimos(p));
     }
 
@@ -241,7 +261,12 @@ export class ProcesoMensualService {
     // F09: con nómina el resultado en memoria se aísla por nominaPeriodoId
     // (dos nóminas del mismo mes no comparten cache de cálculo).
     const claveCache = opciones.nominaPeriodoId ?? p;
-    const input = await this.construirInputMotorPeriodo(p, trabajadorIds);
+    // movimientosNomina: manuales del paso Movimientos y recurrentes omitidos
+    // (antes no llegaban al armado del input y no afectaban el cálculo).
+    const input = await this.construirInputMotorPeriodo(p, trabajadorIds, {
+      nominaPeriodoId: opciones.nominaPeriodoId,
+      movimientosNomina: opciones.movimientosNomina,
+    });
     const resultado = generarCalculoPreliminarPeriodo(input, new Date().toISOString());
     this.calculosPorPeriodo.set(claveCache, resultado);
     this.insumosCalculoPorPeriodo.set(claveCache, {
@@ -260,7 +285,9 @@ export class ProcesoMensualService {
   ): Promise<MotorCalculoPeriodoResultado> {
     const p = periodo.trim();
     const claveCache = opciones.nominaPeriodoId ?? p;
-    const input = await this.construirInputMotorPeriodo(p, trabajadorIds);
+    const input = await this.construirInputMotorPeriodo(p, trabajadorIds, {
+      nominaPeriodoId: opciones.nominaPeriodoId,
+    });
     const resultado = generarCalculoAnticipoPeriodo({
       periodo: p,
       reglaAnticipo,
@@ -876,13 +903,13 @@ export class ProcesoMensualService {
       return 'Parámetros del período pendientes: falta la fila oficial del período.';
     }
     if (input.visual === 'oficial_sin_config') {
-      return 'Parámetros del período pendientes: falta completar la configuración cliente.';
+      return 'Parámetros del período pendientes: falta completar la configuración de la empresa.';
     }
     if (input.visual === 'configuracion_parcial') {
-      return 'Parámetros del período pendientes: hay configuración cliente sin fila oficial del período.';
+      return 'Parámetros del período pendientes: hay configuración de la empresa sin fila oficial del período.';
     }
     if (input.visual === 'pendiente_reconciliacion') {
-      return 'Parámetros del período pendientes: hay diferencias entre valores oficiales y configuración cliente por reconciliar.';
+      return 'Parámetros del período pendientes: hay diferencias entre valores oficiales y configuración de la empresa por reconciliar.';
     }
     const pendientesTexto = [
       ...input.completitud.errores,
@@ -1079,22 +1106,16 @@ export class ProcesoMensualService {
       movimientosNomina?: readonly MovimientoNomina[];
     } = {},
   ): Promise<MotorCalculoInput> {
-    const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes] = await Promise.all([
+    const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo),
       this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
       this.empleados.listar(),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
+      // Clasificación imponible/tributable por concepto para novedades y movimientos.
+      this.haberesDescuentos.listarConceptosMantenimiento().catch(() => []),
     ]);
-    const { data: empresaRow, error: empresaError } = await this.supabase
-      .from('empresa')
-      .select('id_empresa, aplica_ley_16744, id_organismo_administrador_ley_16744, tasa_adicional_diferenciada, vigencia_inicio, vigencia_fin')
-      .order('id_empresa', { ascending: true })
-      .limit(1)
-      .maybeSingle();
-    if (empresaError) {
-      // No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
-    }
+    const empresaRow = await this.cargarEmpresaLey16744();
     const preNomina = construirPreNominaPeriodo(prevalidacion, new Date().toISOString());
     const entradasPorPersona = new Map<number, EntradaMensualPeriodo[]>();
     for (const entrada of asArray(prevalidacion.entradasMensuales)) {
@@ -1106,7 +1127,10 @@ export class ProcesoMensualService {
     const aptos = empleadosListado.filter(
       (e) => evaluarAptitudOperativaNominaTrabajador(e, entradasPorPersona.get(e.id) ?? []).listoParaNomina,
     ).filter((e) => !alcance || alcance.has(e.id));
-    const fichas = await Promise.all(aptos.map((e) => this.empleados.obtenerPorId(e.id)));
+    const fichas = await this.cargarFichasCalculo(
+      aptos.map((e) => e.id),
+      opciones.nominaPeriodoId ?? null,
+    );
     const trabajadores = fichas.filter((f): f is NonNullable<typeof f> => f != null).map(trabajadorSnapshotDesdeFicha);
 
     let recurrentesFiltrados = alcance
@@ -1140,9 +1164,48 @@ export class ProcesoMensualService {
       catalogos,
       trabajadores,
       recurrentes: recurrentesFiltrados,
-      entradasMensuales: construirEntradasMensualesMotor(entradasPeriodo),
+      entradasMensuales: construirEntradasMensualesMotor(
+        aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
+      ),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
     };
+  }
+
+  /**
+   * NOM-INSUMOS-01: con nómina, congela los insumos de ficha de su dotación en una
+   * sola llamada y los usa (queda registro de con qué datos se calculó). Los
+   * trabajadores que no vengan congelados, o si congelar falla (p. ej. perfil sin
+   * escritura), se leen en vivo como antes. Respeta el orden de `idsPersona`.
+   */
+  private async cargarFichasCalculo(
+    idsPersona: readonly number[],
+    nominaPeriodoId: string | null,
+  ): Promise<(EmpleadoFichaDetalle | null)[]> {
+    let congeladas = new Map<number, EmpleadoFichaDetalle>();
+    if (nominaPeriodoId && idsPersona.length > 0) {
+      try {
+        const fichas = await this.empleados.congelarFichasNomina(nominaPeriodoId);
+        congeladas = new Map(fichas.map((ficha) => [ficha.id, ficha]));
+      } catch {
+        congeladas = new Map();
+      }
+    }
+    return Promise.all(
+      idsPersona.map((id) => congeladas.get(id) ?? this.empleados.obtenerPorId(id)),
+    );
+  }
+
+  /**
+   * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
+   * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
+   */
+  private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {
+    try {
+      const empresa = await this.empresaActiva.asegurarCargada();
+      return empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
+    } catch {
+      return null;
+    }
   }
 
   private async resolverUsuarioActual() {

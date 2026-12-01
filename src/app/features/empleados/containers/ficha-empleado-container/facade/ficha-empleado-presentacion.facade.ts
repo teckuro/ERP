@@ -1,3 +1,4 @@
+import { formatearClp } from '../../../../../shared/dominio/moneda';
 import { DestroyRef, Injectable, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -31,7 +32,6 @@ import {
   EmpleadoListado,
 } from '../../../models/empleado-listado.model';
 import { CrearEmpleadoPayload } from '../../../models/empleado-payload.model';
-import { TipoRegimenPrevisional } from '../../../models/empleado.model';
 import { EmpleadosCatalogosService } from '../../../services/empleados-catalogos.service';
 import { EmpleadosFormOrchestratorService } from '../../../services/empleados-form-orchestrator.service';
 import { EmpleadosService } from '../../../services/empleados.service';
@@ -49,12 +49,16 @@ import {
   type EstadoNavegacionFichaEmpleado,
   type FichaEstadoPanelVm,
 } from '../../../rules/ficha-empleado-presentacion.rules';
+import { textoPendienteFicha } from '../../../rules/empleado-pendientes-ficha.rules';
 import { DataGridColumn } from '../../../../../shared/components/ui/data-grid';
 import { type MessageBoxSection } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { bindShellPageContext } from '../../../../../layout/shell-page-context.binding';
 import { PeriodoActivoService } from '../../../../../core/services/periodo-activo.service';
 import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-permisos-remuneraciones.service';
-import { mapCondicionesTrabajadorFromFormValue } from '../../../mappers/empleado-form.mapper';
+import {
+  mapFichaGuardadaToPayload,
+  mapFichaRawToPayload,
+} from '../../../mappers/empleado-ficha-payload.mapper';
 import type { PerfilLaboralPersona } from '../../../models/empleado-perfil-laboral-rpc.model';
 import type { CondicionTrabajadorControlName } from '../../../models/empleado-perfil-laboral.model';
 import {
@@ -585,7 +589,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       .join('');
   }
 
-  fichaEstadoPanel(empleado: EmpleadoListado): FichaEstadoPanelVm {
+  fichaEstadoPanel(empleado: EmpleadoFichaDetalle): FichaEstadoPanelVm {
     return buildFichaEstadoPanelVm({
       evaluacion: this.evaluacionEmpleado(empleado),
       pasoAltaAvanzada: empleado.pasoAltaAvanzada,
@@ -593,24 +597,26 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       estadoLaboral: empleado.estado,
       aptoParaRemuneracionesRegistro: empleado.aptoParaRemuneraciones,
       estadoTab: (idTab) => this.estadoTab(idTab, empleado),
-      humanizeBloqueo: (bloqueo) => this.humanPendingText(bloqueo),
+      textoPendiente: textoPendienteFicha,
     });
   }
 
-  progressStyle(empleado: EmpleadoListado): Record<string, string> {
+  progressStyle(empleado: EmpleadoFichaDetalle): Record<string, string> {
     return { width: `${this.fichaEstadoPanel(empleado).porcentajeAvance}%` };
   }
 
-  estadoTab(idTab: TabFichaEmpleado, empleado: EmpleadoListado): EstadoTabFichaEmpleado {
+  estadoTab(idTab: TabFichaEmpleado, empleado: EmpleadoFichaDetalle): EstadoTabFichaEmpleado {
     const evaluacion = this.evaluacionEmpleado(empleado);
 
-    if (evaluacion.seccionesPendientes.some((section) => this.tabFromSection(section) === idTab)) {
+    const delBloque = evaluacion.pendientes.filter((pendiente) => pendiente.bloque === idTab);
+
+    if (delBloque.some((pendiente) => pendiente.obligatorio)) {
       return idTab === 'pago' || idTab === 'remuneracion' || idTab === 'prevision'
         ? 'blocking'
         : 'warning';
     }
 
-    if (evaluacion.advertencias.some((advertencia) => this.pendingMessageMatchesTab(advertencia, idTab))) {
+    if (delBloque.length > 0) {
       return 'warning';
     }
 
@@ -632,7 +638,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     return 'complete';
   }
 
-  estadoTabLabel(idTab: TabFichaEmpleado, empleado: EmpleadoListado): string {
+  estadoTabLabel(idTab: TabFichaEmpleado, empleado: EmpleadoFichaDetalle): string {
     switch (this.estadoTab(idTab, empleado)) {
       case 'complete':
         return 'Completo';
@@ -645,16 +651,18 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     }
   }
 
-  estadoTabClass(idTab: TabFichaEmpleado, empleado: EmpleadoListado): string {
+  estadoTabClass(idTab: TabFichaEmpleado, empleado: EmpleadoFichaDetalle): string {
     return `is-${this.estadoTab(idTab, empleado)}`;
   }
 
-  selectRecommendedTab(empleado: EmpleadoListado): void {
-    const primerPendiente = this.evaluacionEmpleado(empleado).seccionesPendientes[0];
-    this.selectTab(primerPendiente ? this.tabFromSection(primerPendiente) : 'general');
+  selectRecommendedTab(empleado: EmpleadoFichaDetalle): void {
+    const primero = this.evaluacionEmpleado(empleado).pendientes.find(
+      (pendiente) => pendiente.obligatorio,
+    );
+    this.selectTab(primero?.bloque ?? 'general');
   }
 
-  expedienteNavItems(empleado: EmpleadoListado): ItemNavegacionFichaEmpleado[] {
+  expedienteNavItems(empleado: EmpleadoFichaDetalle): ItemNavegacionFichaEmpleado[] {
     return buildExpedienteNavItems({
       tabs: this.tabs,
       tabActivo: this.tabActivo(),
@@ -718,7 +726,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     return descriptions[this.tabActivo()] ?? '';
   }
 
-  evaluacionEmpleado(empleado: EmpleadoListado): EvaluacionCompletitudEmpleado {
+  evaluacionEmpleado(empleado: EmpleadoFichaDetalle): EvaluacionCompletitudEmpleado {
     return evaluarCompletitudYAptitudEmpleado({
       payload: this.mapFichaEmpleadoToEvaluacionInput(empleado),
       pasoAltaAvanzada: empleado.pasoAltaAvanzada,
@@ -778,17 +786,24 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     return detections;
   }
 
-  pendingItemsEvaluados(empleado: EmpleadoListado): string[] {
+  pendingItemsEvaluados(empleado: EmpleadoFichaDetalle): string[] {
     const evaluacion = this.evaluacionEmpleado(empleado);
 
     if (evaluacion.bloqueos.length === 0) {
       return ['Sin pendientes bloqueantes.'];
     }
 
-    return evaluacion.bloqueos.slice(0, 5).map((bloqueo) => this.humanPendingText(bloqueo));
+    return this.textosObligatorios(evaluacion).slice(0, 5);
   }
 
-  pendingSummary(empleado: EmpleadoListado): string {
+  private textosObligatorios(evaluacion: EvaluacionCompletitudEmpleado): string[] {
+    const textos = evaluacion.pendientes
+      .filter((pendiente) => pendiente.obligatorio)
+      .map(textoPendienteFicha);
+    return [...new Set(textos)];
+  }
+
+  pendingSummary(empleado: EmpleadoFichaDetalle): string {
     const total = this.evaluacionEmpleado(empleado).bloqueos.length;
 
     if (total === 0) {
@@ -798,11 +813,11 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     return total > 5 ? `${total} pendientes por completar.` : 'Pendiente:';
   }
 
-  etiquetaAccionPrincipalEvaluada(empleado: EmpleadoListado): string {
+  etiquetaAccionPrincipalEvaluada(empleado: EmpleadoFichaDetalle): string {
     return this.fichaEstadoPanel(empleado).etiquetaAccionPrincipalEvaluada;
   }
 
-  puedeValidarRemuneraciones(empleado: EmpleadoListado): boolean {
+  puedeValidarRemuneraciones(empleado: EmpleadoFichaDetalle): boolean {
     return this.fichaEstadoPanel(empleado).puedeValidarRemuneraciones;
   }
 
@@ -1148,11 +1163,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
 
   private moneyText(value: number | null | undefined): string {
     return typeof value === 'number' && !Number.isNaN(value)
-      ? new Intl.NumberFormat('es-CL', {
-          style: 'currency',
-          currency: 'CLP',
-          maximumFractionDigits: 0,
-        }).format(value)
+      ? formatearClp(value)
       : 'Sin información';
   }
 
@@ -1414,145 +1425,18 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     );
   }
 
-  private mapFichaEmpleadoToEvaluacionInput(empleado: EmpleadoListado): CrearEmpleadoPayload {
-    return {
-      ...this.buildPayloadForSave(),
-      estado:
-        empleado.estado === 'en_proceso' || empleado.estado === 'activo' ? 'activo' : empleado.estado,
-    };
+  private mapFichaEmpleadoToEvaluacionInput(empleado: EmpleadoFichaDetalle): CrearEmpleadoPayload {
+    return mapFichaGuardadaToPayload(empleado, this.catalogos());
   }
 
   private setPayrollValidationError(evaluacion: EvaluacionCompletitudEmpleado): void {
-    const items = evaluacion.bloqueos.map((bloqueo) => this.humanPendingText(bloqueo));
+    const items = this.textosObligatorios(evaluacion);
 
     this.mensajeErrorValidacion.set(
-      'Corrige los pendientes antes de habilitar al trabajador para remuneraciones.',
+      'Corrija los pendientes antes de habilitar al trabajador para remuneraciones.',
     );
     this.validationBlockingItems.set(items.slice(0, 5));
     this.validationPendingCount.set(Math.max(0, items.length - 5));
-  }
-
-  private humanPendingText(bloqueo: string): string {
-    const normalized = this.normalizeText(bloqueo);
-
-    if (normalized.includes('alta avanzada')) {
-      return 'Continuar alta avanzada.';
-    }
-    if (normalized.includes('rut')) {
-      return 'RUT válido.';
-    }
-    if (normalized.includes('nombres') || normalized.includes('apellido') || normalized.includes('pais')) {
-      return 'Datos personales completos.';
-    }
-    if (normalized.includes('contrato') || normalized.includes('fecha de ingreso')) {
-      return 'Contrato activo.';
-    }
-    if (normalized.includes('apvi') || normalized.includes('tiene apvi')) {
-      return 'Completa APVI o desactiva Tiene APVI.';
-    }
-    if (normalized.includes('cargo') || normalized.includes('sin cargo')) {
-      return 'Define un cargo real.';
-    }
-    if (normalized.includes('jornada') || normalized.includes('trabajador')) {
-      return 'Jornada laboral válida.';
-    }
-    if (normalized.includes('remuneracion') || normalized.includes('sueldo')) {
-      return 'Ingresa sueldo base válido.';
-    }
-    if (
-      normalized.includes('previsional') ||
-      normalized.includes('prevision') ||
-      normalized.includes('afp') ||
-      normalized.includes('salud') ||
-      normalized.includes('regimen') ||
-      normalized.includes('institucion de salud')
-    ) {
-      return 'Completa previsión y salud.';
-    }
-    if (
-      normalized.includes('draft') ||
-      normalized.includes('temporal') ||
-      normalized.includes('reemplaza la cuenta')
-    ) {
-      return 'Reemplaza la cuenta bancaria temporal.';
-    }
-    if (normalized.includes('banco') || normalized.includes('cuenta bancaria') || normalized.includes('cuenta real')) {
-      return 'Cuenta bancaria real.';
-    }
-
-    return bloqueo;
-  }
-
-  private tabFromSection(section: string): TabFichaEmpleado {
-    const normalized = this.normalizeText(section);
-
-    if (normalized.includes('identidad') || normalized.includes('alta basica')) {
-      return 'general';
-    }
-    if (normalized.includes('contrato') || normalized.includes('jornada') || normalized.includes('estado')) {
-      return 'laboral';
-    }
-    if (normalized.includes('remuneracion')) {
-      return 'remuneracion';
-    }
-    if (normalized.includes('prevision') || normalized.includes('salud') || normalized.includes('apvi')) {
-      return 'prevision';
-    }
-    if (normalized.includes('pago')) {
-      return 'pago';
-    }
-
-    return 'general';
-  }
-
-  private pendingMessageMatchesTab(message: string, idTab: TabFichaEmpleado): boolean {
-    const normalized = this.normalizeText(message);
-    switch (idTab) {
-      case 'general':
-        return (
-          normalized.includes('rut')
-          || normalized.includes('nombre')
-          || normalized.includes('apellido')
-          || normalized.includes('pais')
-          || normalized.includes('correo')
-          || normalized.includes('telefono')
-          || normalized.includes('contacto')
-          || normalized.includes('comuna')
-        );
-      case 'laboral':
-        return (
-          normalized.includes('contrato')
-          || normalized.includes('cargo')
-          || normalized.includes('jornada')
-          || normalized.includes('sucursal')
-          || normalized.includes('organizacion')
-          || normalized.includes('condiciones especiales')
-        );
-      case 'remuneracion':
-        return (
-          normalized.includes('remuneracion')
-          || normalized.includes('sueldo')
-          || normalized.includes('moneda')
-          || normalized.includes('cargas')
-          || normalized.includes('asignacion')
-          || normalized.includes('zona extrema')
-          || normalized.includes('semana corrida')
-        );
-      case 'prevision':
-        return (
-          normalized.includes('prevision')
-          || normalized.includes('salud')
-          || normalized.includes('afp')
-          || normalized.includes('ips')
-          || normalized.includes('apvi')
-          || normalized.includes('auge')
-          || normalized.includes('ges')
-        );
-      case 'pago':
-        return normalized.includes('banco') || normalized.includes('cuenta') || normalized.includes('transferencia');
-      default:
-        return false;
-    }
   }
 
   private normalizeText(value: string): string {
@@ -1821,161 +1705,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
 
 
   private buildPayloadForSave(): CrearEmpleadoPayload {
-    const raw = this.form.getRawValue();
-    const tipoPrevision = raw.previsionSalud.tipoRegimenPrevisional ?? 'NINGUNA';
-    const requiereSalud = tipoPrevision !== 'NINGUNA';
-    const tipoSalud = requiereSalud
-      ? this.resolveTipoSalud(raw.previsionSalud.idSalud)
-      : null;
-    const esFonasa = tipoSalud === 'FONASA';
-    const tieneCuenta2 =
-      tipoPrevision === 'AFP' &&
-      (raw.previsionSalud.idMonedaCuenta2 !== null || raw.previsionSalud.valorCuenta2 !== null);
-    const tieneApvi = tipoPrevision === 'AFP' && raw.previsionSalud.tieneApv;
-
-    return {
-      origenCreacion: 'avanzado',
-      rut: raw.datosPersonales.rut,
-      nombres: raw.datosPersonales.nombres,
-      apellidoPaterno: raw.datosPersonales.apellidoPaterno,
-      apellidoMaterno: raw.datosPersonales.apellidoMaterno,
-      fechaNacimiento: raw.datosPersonales.fechaNacimiento,
-      sexo: raw.datosPersonales.sexo!,
-      estadoCivil: raw.datosPersonales.estadoCivil!,
-      pasaporte: raw.datosPersonales.pasaporte.trim() || null,
-      idPais: raw.datosPersonales.idPais ?? 0,
-      email: raw.contacto.email,
-      telefono: raw.contacto.telefono,
-      direccion: raw.contacto.direccion,
-      numeroDireccion: raw.contacto.numeroDireccion.trim() || null,
-      departamentoDireccion: raw.contacto.departamentoDireccion.trim() || null,
-      observacionesDireccion: raw.contacto.observacionesDireccion.trim() || null,
-      idComuna: raw.contacto.idComuna,
-      idSucursal: raw.contrato.idSucursal,
-      idDepartamentoEmpresa: raw.contrato.idDepartamentoEmpresa,
-      idCentroCosto: raw.contrato.idCentroCosto,
-      relacionLaboral: raw.contrato.relacionLaboral,
-      cargo: raw.contrato.cargo,
-      fechaContrato: raw.contrato.fechaContrato || raw.contrato.fechaIngreso,
-      tipoContrato: raw.contrato.tipoContrato ?? 'INDEFINIDO',
-      idTipoTrabajador: raw.contrato.idTipoTrabajador ?? 0,
-      idTipoJornada: raw.contrato.idTipoJornada ?? 0,
-      seguroCesantia: raw.contrato.seguroCesantia,
-      excluidoLimiteJornada: raw.contrato.excluidoLimiteJornada,
-      causalExclusionJornada: raw.contrato.excluidoLimiteJornada
-        ? raw.contrato.causalExclusionJornada
-        : null,
-      justificacionExclusionJornada: raw.contrato.excluidoLimiteJornada
-        ? raw.contrato.justificacionExclusionJornada.trim() || null
-        : null,
-      casaParticularModalidad: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
-        ? raw.contrato.casaParticularModalidad
-        : null,
-      casaParticularLabores: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
-        ? raw.contrato.casaParticularLabores.trim() || null
-        : null,
-      casaParticularDomicilioEspecifico: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
-        ? raw.contrato.casaParticularDomicilioEspecifico.trim() || null
-        : null,
-      casaParticularAsistenciaCuidado: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
-        ? raw.contrato.casaParticularAsistenciaCuidado
-        : false,
-      casaParticularRegistroDtEstado: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
-        ? raw.contrato.casaParticularRegistroDtEstado
-        : null,
-      casaParticularRegistroDtFecha:
-        raw.contrato.tipoContrato === 'CASA_PARTICULAR' &&
-        raw.contrato.casaParticularRegistroDtEstado === 'REGISTRADO'
-          ? raw.contrato.casaParticularRegistroDtFecha || null
-          : null,
-      casaParticularRegistroDtFolio:
-        raw.contrato.tipoContrato === 'CASA_PARTICULAR' &&
-        raw.contrato.casaParticularRegistroDtEstado === 'REGISTRADO'
-          ? raw.contrato.casaParticularRegistroDtFolio.trim() || null
-          : null,
-      fechaIngreso: raw.contrato.fechaIngreso || new Date().toISOString().slice(0, 10),
-      fechaTermino: raw.contrato.fechaTermino || null,
-      sueldoBase: raw.contrato.sueldoBase ?? 0,
-      idMoneda: raw.contrato.idMoneda,
-      sueldoVariable: raw.contrato.sueldoVariable,
-      horasSemanales: raw.contrato.horasSemanales ?? 0,
-      cargas: raw.contrato.cargas ?? 0,
-      diasSemanales: raw.contrato.diasSemanales ?? 0,
-      distribucionJornada: raw.contrato.distribucionJornada.trim() || null,
-      tiempoColacionMinutos: raw.contrato.tiempoColacionMinutos,
-      tipoGratificacion: raw.contrato.tipoGratificacion ?? 'LEGAL_ART_50',
-      gratificacionProporcional: raw.contrato.gratificacionProporcional,
-      semanaCorridaActiva: raw.contrato.semanaCorridaActiva,
-      semanaCorridaDiasLaborables: raw.contrato.semanaCorridaActiva
-        ? raw.contrato.semanaCorridaDiasLaborables
-        : [],
-      zonaExtremaActiva: raw.contrato.zonaExtremaActiva,
-      zonaExtremaTerritorio: raw.contrato.zonaExtremaActiva
-        ? raw.contrato.zonaExtremaTerritorio
-        : null,
-      zonaExtremaPorcentaje: raw.contrato.zonaExtremaActiva
-        ? raw.contrato.zonaExtremaPorcentaje
-        : null,
-      estado: raw.contrato.estado,
-      idTramoCarga: raw.contrato.idTramoCarga,
-      condicionesTrabajador: mapCondicionesTrabajadorFromFormValue(raw),
-      tipoPrevision,
-      idRegimenPrevisional: this.resolveRegimenPrevisionalId(tipoPrevision),
-      idAfp: tipoPrevision === 'AFP' ? raw.previsionSalud.idAfp : null,
-      idMonedaCuenta2: tieneCuenta2 ? raw.previsionSalud.idMonedaCuenta2 : null,
-      valorCuenta2: tieneCuenta2 ? raw.previsionSalud.valorCuenta2 : null,
-      idEntidadPrevisionalIps:
-        tipoPrevision === 'IPS' ? raw.previsionSalud.idEntidadPrevisionalIps : null,
-      idExCajaPrevisional: tipoPrevision === 'IPS' ? raw.previsionSalud.idExCajaPrevisional : null,
-      idRegimenExCaja: tipoPrevision === 'IPS' ? raw.previsionSalud.idRegimenExCaja : null,
-      nombreExCaja: tipoPrevision === 'IPS' ? raw.previsionSalud.nombreExCaja : null,
-      regimenExCaja: tipoPrevision === 'IPS' ? raw.previsionSalud.regimenExCaja : null,
-      tasaExCaja: tipoPrevision === 'IPS' ? raw.previsionSalud.tasaExCaja : null,
-      idSalud: requiereSalud ? raw.previsionSalud.idSalud : null,
-      tipoSalud,
-      idMonedaPlan: requiereSalud ? raw.previsionSalud.idMonedaPlan : null,
-      valorPlan: requiereSalud ? (esFonasa ? 0 : raw.previsionSalud.valorPlan) : null,
-      adicionalAugeGes: requiereSalud
-        ? esFonasa
-          ? 0
-          : raw.previsionSalud.adicionalAugeGes
-        : null,
-      tieneApv: tieneApvi,
-      idInstitucionApv: tieneApvi ? raw.previsionSalud.idInstitucionApv : null,
-      idMonedaApv: tieneApvi ? raw.previsionSalud.idMonedaApv : null,
-      montoApv: tieneApvi ? raw.previsionSalud.montoApv : null,
-      idFormaPagoApv: tieneApvi ? raw.previsionSalud.idFormaPagoApv : null,
-      depositoConvenidoApvi: tieneApvi ? raw.previsionSalud.depositoConvenidoApvi : null,
-      idBanco: raw.bancario.idBanco ?? 0,
-      idTipoCuentaBancaria: raw.bancario.idTipoCuentaBancaria ?? 0,
-      numeroCuenta: raw.bancario.numeroCuenta,
-    };
-  }
-
-  private resolveRegimenPrevisionalId(tipo: TipoRegimenPrevisional): number | null {
-    if (tipo === 'NINGUNA') {
-      return null;
-    }
-
-    return (
-      this.catalogos().regimenesPrevisionales.find((option) => option.label.toUpperCase() === tipo)
-        ?.value ?? null
-    );
-  }
-
-  private resolveTipoSalud(idSalud: number | null): 'FONASA' | 'ISAPRE' | string | null {
-    const option = this.catalogos().entidadesSalud.find((item) => item.value === idSalud);
-    const normalized = this.normalizeText(`${option?.tipo ?? ''} ${option?.label ?? ''}`);
-
-    if (normalized.includes('fonasa')) {
-      return 'FONASA';
-    }
-
-    if (normalized.includes('isapre')) {
-      return 'ISAPRE';
-    }
-
-    return option?.tipo ?? null;
+    return mapFichaRawToPayload(this.form.getRawValue(), this.catalogos());
   }
 
   private collectInvalidControlNames(control: AbstractControl, path = ''): string[] {

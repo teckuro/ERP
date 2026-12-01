@@ -4,16 +4,27 @@ import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remu
 import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
+import { ShellContextPanelComponent } from './shell-context-panel.component';
 import { ShellPageContextService } from './shell-page-context.service';
+import { enfocarBotonPanel } from './shell-panel-foco.util';
 import { ShellNavUiService } from './shell-nav-ui.service';
-import { SHELL_HEADER_HEIGHT_PX, SHELL_NAV_WIDTH_PX } from './shell-navigation.config';
+import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
+import {
+  SHELL_CONTEXT_PANEL_BREAKPOINT_PX,
+  SHELL_HEADER_HEIGHT_PX,
+  SHELL_NAV_COLLAPSED_WIDTH_PX,
+  SHELL_NAV_WIDTH_PX,
+} from './shell-navigation.config';
 
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellContextPanelComponent],
   template: `
-    <div class="erp-shell-layout">
+    <div
+      class="erp-shell-layout"
+      [class.erp-shell-layout--nav-collapsed]="navUi.navCollapsed()"
+    >
       <app-sidebar></app-sidebar>
       @if (navUi.mobileNavOpen()) {
         <button
@@ -24,6 +35,15 @@ import { SHELL_HEADER_HEIGHT_PX, SHELL_NAV_WIDTH_PX } from './shell-navigation.c
         ></button>
       }
       <app-header></app-header>
+      <app-shell-context-panel></app-shell-context-panel>
+      @if (navUi.contextPanelOpen() && panel.tienePanel()) {
+        <button
+          type="button"
+          class="erp-shell-panel-backdrop"
+          aria-label="Cerrar panel de contexto"
+          (click)="cerrarPanel()"
+        ></button>
+      }
       <main class="erp-shell-main" aria-label="Contenido operativo">
         @if (ambiente === 'dev') {
           <p class="erp-ambiente erp-ambiente--dev" role="status" data-testid="ambiente-dev">
@@ -60,8 +80,12 @@ import { SHELL_HEADER_HEIGHT_PX, SHELL_NAV_WIDTH_PX } from './shell-navigation.c
         color: #172033;
       }
 
+      .erp-shell-layout--nav-collapsed {
+        --erp-shell-nav-width: ${SHELL_NAV_COLLAPSED_WIDTH_PX}px;
+      }
+
       .erp-shell-main {
-        margin-left: ${SHELL_NAV_WIDTH_PX}px;
+        margin-left: var(--erp-shell-nav-width);
         height: 100vh;
         overflow: hidden;
         padding-top: ${SHELL_HEADER_HEIGHT_PX}px;
@@ -143,7 +167,28 @@ import { SHELL_HEADER_HEIGHT_PX, SHELL_NAV_WIDTH_PX } from './shell-navigation.c
         display: none;
       }
 
+      .erp-shell-panel-backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 35;
+        border: 0;
+        margin: 0;
+        padding: 0;
+        background: rgba(15, 23, 42, 0.25);
+        cursor: pointer;
+      }
+
+      @media (min-width: ${SHELL_CONTEXT_PANEL_BREAKPOINT_PX}px) {
+        .erp-shell-panel-backdrop {
+          display: none;
+        }
+      }
+
       @media (max-width: 1024px) {
+        .erp-shell-layout {
+          --erp-shell-nav-width: 0px;
+        }
+
         .erp-shell-main {
           margin-left: 0;
           padding-top: ${SHELL_HEADER_HEIGHT_PX}px;
@@ -173,12 +218,15 @@ export class LayoutShellComponent {
   private readonly shellContext = inject(ShellPageContextService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   readonly navUi = inject(ShellNavUiService);
+  readonly panel = inject(ShellPanelPresenciaService);
 
   /** Aviso persistente para perfiles de solo consulta (p. ej. la cuenta demo). */
   readonly modoConsulta = this.permisos.esSoloConsulta;
 
   /** Aviso de ambiente: DEV (base de pruebas) o PRODUCCIÓN usada desde localhost. */
   readonly ambiente = getEtiquetaAmbiente();
+
+  private rutaActual = this.router.url.split(/[?#]/)[0];
 
   constructor() {
     void this.permisos.asegurarPermisosPerfil();
@@ -190,6 +238,12 @@ export class LayoutShellComponent {
         this.shellContext.beginNavigationTransition();
       } else if (event instanceof NavigationEnd) {
         this.navUi.closeNav();
+        // Un cambio de query (p. ej. un filtro) no cierra el panel; cambiar de pantalla, sí.
+        const ruta = event.urlAfterRedirects.split(/[?#]/)[0];
+        if (ruta !== this.rutaActual) {
+          this.navUi.closeContextPanel();
+        }
+        this.rutaActual = ruta;
         this.shellContext.resolveNavigationTransition(event.urlAfterRedirects);
       }
     });
@@ -197,8 +251,24 @@ export class LayoutShellComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    // Con un modal abierto, Escape cierra solo el modal: el foco vuelve a su botón dentro del panel.
+    if (document.querySelector('dialog[open]')) {
+      return;
+    }
     if (this.navUi.mobileNavOpen()) {
       this.navUi.closeNav();
+    }
+    if (this.navUi.contextPanelOpen()) {
+      this.cerrarPanel();
+    }
+  }
+
+  /** Cierra el panel; si el foco estaba dentro, vuelve al botón que lo abre. */
+  cerrarPanel(): void {
+    const focoEnPanel = !!document.activeElement?.closest('#erp-shell-panel');
+    this.navUi.closeContextPanel();
+    if (focoEnPanel) {
+      enfocarBotonPanel();
     }
   }
 }

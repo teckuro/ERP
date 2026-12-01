@@ -1,4 +1,9 @@
 import type { EmpleadoListado } from '../../empleados/models/empleado-listado.model';
+import {
+  esEmpleadoApto,
+  fichaRequiereAtencion,
+} from '../../empleados/rules/empleado-completitud-ficha.rules';
+import { formatearClp } from '../../../shared/dominio/moneda';
 import type { LicenciaMedica } from '../../licencias-medicas/models/licencia-medica.model';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
@@ -119,11 +124,31 @@ export function contarEmpleadosActivos(empleados: readonly EmpleadoListado[]): n
 }
 
 export function contarEmpleadosAptos(empleados: readonly EmpleadoListado[]): number {
-  return empleados.filter((e) => e.aptoParaRemuneraciones).length;
+  return empleados.filter(esEmpleadoApto).length;
 }
 
 export function contarFichasIncompletas(empleados: readonly EmpleadoListado[]): number {
-  return empleados.filter((e) => e.estadoFicha !== 'VALIDO' || !e.aptoParaRemuneraciones).length;
+  return empleados.filter(fichaRequiereAtencion).length;
+}
+
+/** Dice sobre qué universo se calcula: solo los activos pueden ser aptos (REQ-020). */
+function hintAptos(aptos: number | null, activos: number | null): string {
+  if (aptos === null || activos === null) {
+    return 'Sin datos';
+  }
+  return activos === 0 ? 'Sin empleados activos' : `${aptos} de ${activos} activos`;
+}
+
+function detalleFichasIncompletas(empleados: readonly EmpleadoListado[]): string {
+  const pendientes = empleados.filter(fichaRequiereAtencion);
+  const activas = contarEmpleadosActivos(pendientes);
+  const enAlta = pendientes.length - activas;
+  const partes = [
+    activas > 0 ? `${activas} ${activas === 1 ? 'activo' : 'activos'}` : null,
+    enAlta > 0 ? `${enAlta} en alta` : null,
+  ].filter((parte) => parte !== null);
+
+  return `${partes.join(' y ')} con la ficha pendiente para remuneraciones.`;
 }
 
 export function contarNominasEnCurso(nominasPeriodo: readonly NominaPeriodoResumen[]): number {
@@ -297,13 +322,6 @@ export function construirResumenOperativo(input: {
 
   const costoEsperado = nominasCargadas ? sumarCostoEsperado(nominasPeriodo) : null;
   const progresoNomina = nominasCargadas ? progresoNominaPeriodo(nominasPeriodo) : null;
-  const pctAptos =
-    activos != null && aptos != null && activos > 0
-      ? Math.round((aptos / activos) * 100)
-      : activos === 0
-        ? 0
-        : null;
-
   const evolucion = construirEvolucionCosto(input.periodoYm, input.nominas ?? []);
   const composicion = construirComposicionCosto(nominasPeriodo);
 
@@ -324,7 +342,7 @@ export function construirResumenOperativo(input: {
       tone: 'success',
       ruta: '/empleados?filtro=aptas',
       icon: 'badge-check',
-      hint: pctAptos != null ? `${pctAptos}% del total` : 'Sin datos',
+      hint: hintAptos(aptos, activos),
     },
     {
       id: 'nominas-curso',
@@ -395,7 +413,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'fichas',
       titulo: 'Fichas de empleados incompletas',
-      detalle: `${fichasIncompletas} trabajador${fichasIncompletas === 1 ? '' : 'es'} con datos pendientes para remuneraciones.`,
+      detalle: detalleFichasIncompletas(empleados),
       ruta: '/empleados?filtro=incompletas',
       icon: 'user-round',
       tone: 'info',
@@ -652,7 +670,7 @@ export function formatearValorKpi(
     return '—';
   }
   if (formato === 'clp-entero') {
-    return `$${new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 }).format(value)}`;
+    return formatearClp(value);
   }
   return String(value);
 }

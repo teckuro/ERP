@@ -1,3 +1,5 @@
+import type { CompletitudFicha } from '../rules/empleado-completitud-ficha.rules';
+
 export type EmpleadoEstado =
   | 'borrador'
   | 'en_proceso'
@@ -26,18 +28,31 @@ export interface EmpleadoListado {
   aptoParaRemuneraciones: boolean;
   /** Solo creación avanzada con borrador guardado; null si no aplica (p. ej. alta básica). */
   pasoAltaAvanzada: number | null;
+  /** Solo si la pantalla evaluó los datos de la ficha (`listarConCompletitud`). */
+  completitud?: CompletitudFicha;
+}
+
+/** Una nómina cuya dotación incluye a la persona (período `aaaa-mm` y estado de `nomina_periodo`). */
+export interface NominaDePersona {
+  periodo: string;
+  estado: string;
+}
+
+export interface ValoresFichaEmpleado {
+  datosPersonales: Record<string, unknown>;
+  contacto: Record<string, unknown>;
+  contrato: Record<string, unknown>;
+  perfilLaboral: Record<string, unknown>;
+  previsionSalud: Record<string, unknown>;
+  bancario: Record<string, unknown>;
 }
 
 export interface EmpleadoFichaDetalle extends EmpleadoListado {
   historial: EmpleadoHistorialCambio[];
-  formValue: {
-    datosPersonales: Record<string, unknown>;
-    contacto: Record<string, unknown>;
-    contrato: Record<string, unknown>;
-    perfilLaboral: Record<string, unknown>;
-    previsionSalud: Record<string, unknown>;
-    bancario: Record<string, unknown>;
-  };
+  /** Para el formulario: los datos vacíos traen un valor por defecto. */
+  formValue: ValoresFichaEmpleado;
+  /** Para evaluar la ficha: los datos vacíos siguen vacíos (REQ-020). */
+  valoresGuardados: ValoresFichaEmpleado;
 }
 
 export interface EmpleadoHistorialCambio {

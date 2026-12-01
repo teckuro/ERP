@@ -73,13 +73,13 @@
   </ng-template>
 
   <ng-template appDataGridCell="avance" let-empleado>
-    <div class="completion-cell" [title]="pendingLabel(empleado)">
+    <div class="completion-cell" [title]="pendingTitle(empleado)">
       <div class="completion-head">
-        <span>{{ completionValue(empleado) }}%</span>
+        <span>{{ completionValue(empleado) === null ? '—' : completionValue(empleado) + '%' }}</span>
         <small>{{ pendingLabel(empleado) }}</small>
       </div>
       <div class="completion-track" aria-hidden="true">
-        <span [style.width.%]="completionValue(empleado)"></span>
+        <span [style.width.%]="completionValue(empleado) ?? 0"></span>
       </div>
     </div>
   </ng-template>
@@ -130,7 +130,8 @@
               type="button"
               class="employee-action-menu__item employee-action-menu__item--danger"
               role="menuitem"
-              (click)="closeActionMenu()"
+              data-testid="desactivar-empleado"
+              (click)="solicitarDesactivar(menuEmpleado)"
             >
               <lucide-icon class="employee-action-menu__item-icon" [img]="powerOffIcon"></lucide-icon>
               Desactivar

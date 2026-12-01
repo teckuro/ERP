@@ -19,7 +19,7 @@ import {
 import { WorkspaceLoadingComponent } from '../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { MessageBoxComponent } from '../shared/components/ui/feedback/message-box/message-box.component';
 import { LiquidacionDetallePanelComponent } from '../features/liquidaciones-oficiales/components/liquidacion-detalle-panel/liquidacion-detalle-panel';
-import { LiquidacionPreviewModalComponent } from '../features/nomina-mensual-v2/components/liquidacion-preview-modal/liquidacion-preview-modal.component';
+import { LiquidacionPreviewModalComponent } from '../features/nomina-mensual/generador/components/liquidacion-preview-modal/liquidacion-preview-modal.component';
 import { LiquidacionesOficialesService } from '../features/liquidaciones-oficiales/services/liquidaciones-oficiales.service';
 import { NominaPeriodoService } from '../features/nomina-mensual/services/nomina-periodo.service';
 import type { EstadoNomina } from '../features/nomina-mensual/models/nomina-periodo.models';

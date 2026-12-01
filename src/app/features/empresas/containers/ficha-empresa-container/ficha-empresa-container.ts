@@ -100,13 +100,13 @@ export class FichaEmpresaContainer implements OnInit {
   }
 
   ngOnInit(): void {
-    const idParam = this.route.snapshot.paramMap.get('id');
-    if (idParam && idParam !== 'nueva') {
-      const parsed = Number(idParam);
-      if (Number.isFinite(parsed) && parsed > 0) {
-        this.idEmpresa.set(parsed);
-      }
+    const id = Number(this.route.snapshot.paramMap.get('id'));
+    if (!Number.isInteger(id) || id <= 0) {
+      // Sin un id válido se mostraría un formulario de alta, que la base no permite.
+      void this.router.navigate(['/empresas'], { replaceUrl: true });
+      return;
     }
+    this.idEmpresa.set(id);
     void this.inicializar();
   }
 
