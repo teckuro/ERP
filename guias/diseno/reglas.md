@@ -203,7 +203,7 @@ En este orden: los primeros bloques son los que más daño hacen si fallan.
 - [ ] Copié la estructura de la [pantalla de referencia](patrones-pantalla.md) y usé los [componentes compartidos](componentes.md).
 - [ ] Sin hex nuevos fuera del `:host`, y todo `var()` resuelve (V-2, V-3).
 - [ ] Movimiento reducido (M-3), zoom de 200 % (R-2) y ancho de 1024 px (R-1).
-- [ ] `npx tsc --noEmit` y specs del módulo.
+- [ ] `npm run typecheck` y specs del módulo.
 
 Búsquedas útiles (sirven en PowerShell y en bash):
 

@@ -58,7 +58,7 @@ Usuarios de prueba: `admin@erp-staging.test` (admin) y `consulta@erp-staging.tes
 ## Verificar cambios
 
 ```bash
-npx tsc --noEmit                          # typecheck
+npm run typecheck                         # typecheck
 npx ng test --watch=false                 # tests unitarios (Vitest)
 npx ng build --configuration development  # build
 npm run check:secretos                    # antes de commitear
