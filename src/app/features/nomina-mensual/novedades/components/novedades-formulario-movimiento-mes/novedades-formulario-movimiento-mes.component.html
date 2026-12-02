@@ -15,7 +15,6 @@
           [disabled]="disabled || soporteLoading"
           [clearable]="true"
         ></app-search-select>
-        <small class="nfm-field__hint">Quién recibe el movimiento.</small>
         @if (errorCampo('idPersona')) {
           <small class="nfm-field__error">{{ errorCampo('idPersona') }}</small>
         }
@@ -77,7 +76,7 @@
     </label>
 
     <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('fechaEvento')">
-      <span class="nfm-field__label">Fecha de referencia</span>
+      <span class="nfm-field__label">Fecha</span>
       <app-calendar-input
         [id]="idCampo('fecha-evento')"
         placeholder="dd/mm/aaaa"
@@ -88,7 +87,6 @@
         [ngModel]="formulario.fechaEvento"
         (ngModelChange)="emitCampo('fechaEvento', $event)"
       ></app-calendar-input>
-      <small class="nfm-field__hint">{{ periodoEtiqueta ? 'Dentro de ' + periodoEtiqueta + '.' : 'Dentro del período activo.' }}</small>
       @if (errorCampo('fechaEvento')) {
         <small class="nfm-field__error">{{ errorCampo('fechaEvento') }}</small>
       }
@@ -209,7 +207,6 @@
               (blur)="marcarTocado('cantidad')"
               [disabled]="disabled"
             />
-            <small class="nfm-field__hint">Cantidad administrativa; no corresponde a cuotas.</small>
             @if (errorCampo('cantidad')) {
               <small class="nfm-field__error">{{ errorCampo('cantidad') }}</small>
             }

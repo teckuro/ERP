@@ -378,7 +378,7 @@ describe('NovedadesMensualesContainer', () => {
     expect(modal?.textContent).toContain('Registrar movimiento del mes');
     expect(modal?.textContent).toContain('Volver al panel');
     expect(fixture.componentInstance.periodoActivo.etiqueta()).toBe('Mayo 2026');
-    expect(modal?.textContent).toContain('Dentro de Mayo 2026.');
+    expect(modal?.textContent).toContain('Fecha');
     expect(fixture.nativeElement.querySelector('input[type="month"]')).toBeNull();
   });
 
