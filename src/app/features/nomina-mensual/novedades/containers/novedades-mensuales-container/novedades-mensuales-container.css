@@ -1894,3 +1894,26 @@ body:has(.nm-modal-root) {
   white-space: nowrap;
 }
 
+/* Panel del trabajador: la barra superior y la tabla forman una sola tarjeta */
+.nm-worker-drawer .nm-gestion-unificada {
+  flex: 0 1 auto;
+  gap: 0;
+  border: 1px solid var(--nm-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--nm-surface);
+}
+
+.nm-worker-drawer .nm-gestion-hub {
+  margin-bottom: 0;
+  border: 0;
+  border-bottom: 1px solid var(--nm-border);
+  border-radius: 0;
+}
+
+:host ::ng-deep .nm-worker-drawer .nm-gestion-unificada app-data-grid app-card {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
