@@ -12,7 +12,6 @@ import { LucideAngularModule } from 'lucide-angular';
 import { ChevronRight } from 'lucide-angular/src/icons';
 
 import { CalendarInputComponent } from '../../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
-import { FieldHelpTipComponent } from '../../../../../shared/components/ui/forms/field-help-tip.component';
 import {
   SearchSelectComponent,
   type SearchSelectOption,
@@ -42,7 +41,6 @@ export type FormularioMovimientoMesCambio = {
     LucideAngularModule,
     SearchSelectComponent,
     CalendarInputComponent,
-    FieldHelpTipComponent,
   ],
   templateUrl: './novedades-formulario-movimiento-mes.component.html',
   styleUrl: './novedades-formulario-movimiento-mes.component.css',

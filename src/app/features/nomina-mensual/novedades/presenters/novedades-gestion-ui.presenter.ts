@@ -18,7 +18,7 @@ export function breadcrumbGestionModalHijo(input: NovedadesBreadcrumbModalInput)
       : input.editando
         ? 'Editar recurrente'
         : 'Registrar recurrente';
-  return `Gestionar · ${input.trabajador} · ${accion}`;
+  return `${input.trabajador} · ${accion}`;
 }
 
 export function leyendaEstadosGestion(): NovedadesLeyendaEstado[] {

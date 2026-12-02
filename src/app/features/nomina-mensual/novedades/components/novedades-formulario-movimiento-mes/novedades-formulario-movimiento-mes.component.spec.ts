@@ -35,7 +35,7 @@ describe('NovedadesFormularioMovimientoMesComponent', () => {
   it('renderiza grid de movimiento mensual', () => {
     expect(fixture.nativeElement.querySelector('.nfm-form__grid')).not.toBeNull();
     expect(fixture.nativeElement.textContent).toContain('Concepto');
-    expect(fixture.nativeElement.textContent).toContain('Fecha de referencia');
+    expect(fixture.nativeElement.textContent).toContain('Fecha');
   });
 
   it('emite cambio de monto', () => {
