@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnDestroy,
   OnInit,
   computed,
@@ -16,7 +17,19 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
-import { ChevronRight, Info, Plus, X } from 'lucide-angular/src/icons';
+import {
+  Check,
+  ChevronRight,
+  CircleStop,
+  Ellipsis,
+  Info,
+  MessageSquareWarning,
+  Pencil,
+  Plus,
+  Send,
+  TriangleAlert,
+  X,
+} from 'lucide-angular/src/icons';
 
 import {
   PeriodoActivoService,
@@ -38,6 +51,7 @@ import {
   MessageBoxVariant,
 } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { MessageBoxSection } from '../../../../../shared/components/ui/feedback/message-box/message-box.types';
+import { NmDialogoDirective } from '../../directives/nm-dialogo.directive';
 import { bindShellPageContext } from '../../../../../layout/shell-page-context.binding';
 import {
   buildNominaFlowReturnUrl,
@@ -308,6 +322,13 @@ function formInicial(periodo: string): NovedadForm {
 const MENSAJE_SOLO_LECTURA_MOVIMIENTOS =
   'Tu perfil es de solo consulta: puedes revisar los movimientos, pero no registrarlos ni aprobarlos.';
 
+export interface AccionFilaGestion {
+  id: string;
+  etiqueta: string;
+  icono: typeof Plus;
+  ejecutar: () => void;
+}
+
 @Component({
   selector: 'app-novedades-mensuales-container',
   standalone: true,
@@ -322,6 +343,7 @@ const MENSAJE_SOLO_LECTURA_MOVIMIENTOS =
     NovedadesFormularioMovimientoMesComponent,
     NovedadesFormularioAusenciaLicenciaComponent,
     NovedadesFormularioRecurrenteComponent,
+    NmDialogoDirective,
   ],
   templateUrl: './novedades-mensuales-container.html',
   styleUrl: './novedades-mensuales-container.css',
@@ -348,6 +370,15 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   readonly closeIcon = X;
   readonly chevronRightIcon = ChevronRight;
   readonly infoIcon = Info;
+  readonly alertIcon = TriangleAlert;
+  readonly ellipsisIcon = Ellipsis;
+  readonly menuAccionesFila = signal<{ rowId: string; top: number; right: number } | null>(null);
+  private menuDisparador: HTMLElement | null = null;
+  readonly editIcon = Pencil;
+  readonly sendIcon = Send;
+  readonly checkIcon = Check;
+  readonly observeIcon = MessageSquareWarning;
+  readonly stopIcon = CircleStop;
   readonly leyendaEstados = leyendaEstadosGestion();
 
   readonly estados = NOVEDAD_MENSUAL_ESTADOS;
@@ -634,34 +665,13 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       minWidth: '9rem',
     },
     {
-      id: 'movimientosMes',
-      header: 'Mov. mes',
+      id: 'movimientos',
+      header: 'Movimientos',
       field: 'movimientosMes',
-      type: 'number',
-      align: 'center',
+      type: 'text',
       sortable: true,
       filterable: false,
-      minWidth: '8rem',
-    },
-    {
-      id: 'recurrentes',
-      header: 'Recurrentes',
-      field: 'recurrentes',
-      type: 'number',
-      align: 'center',
-      sortable: true,
-      filterable: false,
-      minWidth: '8rem',
-    },
-    {
-      id: 'revisar',
-      header: 'Revisar',
-      field: 'revisar',
-      type: 'number',
-      align: 'center',
-      sortable: true,
-      filterable: false,
-      minWidth: '7rem',
+      minWidth: '12rem',
     },
     {
       id: 'estado',
@@ -798,7 +808,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       sortable: false,
       hideable: false,
       filterable: false,
-      minWidth: '14rem',
+      minWidth: '9rem',
     },
   ];
   readonly recurrentesInfoColumns: DataGridColumn<RecurrenteDetalleRow>[] = this.recurrentesDetalleColumns.filter(
@@ -811,12 +821,12 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   readonly gestionUnificadaColumnsGeneric: DataGridColumn<MovimientoGestionUnificadoRow>[] = [
     {
       id: 'ambito',
-      header: 'Ámbito',
+      header: 'Registro',
       field: 'ambitoEtiqueta',
       type: 'text',
       sortable: true,
       filterable: false,
-      minWidth: '7.5rem',
+      minWidth: '6.5rem',
       priorityResponsive: 'primary',
     },
     {
@@ -829,15 +839,6 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       minWidth: '12rem',
     },
     {
-      id: 'tipo',
-      header: 'Tipo',
-      field: 'tipo',
-      type: 'text',
-      sortable: true,
-      filterable: false,
-      minWidth: '9rem',
-    },
-    {
       id: 'monto',
       header: 'Monto',
       field: 'monto',
@@ -845,16 +846,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       align: 'right',
       sortable: false,
       filterable: false,
-      minWidth: '8rem',
-    },
-    {
-      id: 'vigencia',
-      header: 'Vigencia / fecha',
-      field: 'vigencia',
-      type: 'text',
-      sortable: false,
-      filterable: false,
-      minWidth: '10rem',
+      minWidth: '7rem',
     },
     {
       id: 'estado',
@@ -863,16 +855,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       type: 'text',
       sortable: true,
       filterable: false,
-      minWidth: '8rem',
-    },
-    {
-      id: 'detalle',
-      header: 'Detalle',
-      align: 'center',
-      sortable: false,
-      hideable: false,
-      filterable: false,
-      minWidth: '5rem',
+      minWidth: '7rem',
     },
     {
       id: 'acciones',
@@ -881,7 +864,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       sortable: false,
       hideable: false,
       filterable: false,
-      minWidth: '14rem',
+      minWidth: '9rem',
     },
   ];
 
@@ -1470,6 +1453,104 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       detalle: row.detalle,
       observacion: row.recurrente?.asignacion.observacion ?? null,
     };
+  }
+
+  /** La primera acción queda visible en la fila; el resto va en el menú «Más acciones» (I-10). */
+  accionesFilaGestion(row: MovimientoGestionUnificadoRow): AccionFilaGestion[] {
+    const acciones: AccionFilaGestion[] = [];
+    const novedad = row.novedad;
+    if (novedad) {
+      if (this.puedeAprobar(novedad)) {
+        acciones.push({ id: 'aprobar', etiqueta: 'Aprobar movimiento', icono: this.checkIcon, ejecutar: () => this.aprobar(novedad) });
+      }
+      if (this.puedeEnviarRevision(novedad)) {
+        acciones.push({ id: 'enviar', etiqueta: 'Enviar a revisión', icono: this.sendIcon, ejecutar: () => this.enviarRevision(novedad) });
+      }
+      if (this.puedeEditar(novedad)) {
+        acciones.push({ id: 'editar', etiqueta: 'Editar movimiento', icono: this.editIcon, ejecutar: () => this.editarMovimientoDesdeDetalle(novedad) });
+      }
+      if (this.puedeRechazar(novedad)) {
+        acciones.push({ id: 'observar', etiqueta: 'Observar movimiento', icono: this.observeIcon, ejecutar: () => this.pedirObservarDesdeDetalle(novedad) });
+      }
+    }
+    const recurrente = row.recurrente;
+    if (recurrente) {
+      if (this.puedeEditarRecurrente(recurrente)) {
+        acciones.push({ id: 'editar-rec', etiqueta: 'Editar recurrente', icono: this.editIcon, ejecutar: () => this.editarRecurrenteDesdeDetalle(recurrente) });
+      }
+      if (this.puedeFinalizarRecurrente(recurrente)) {
+        acciones.push({ id: 'finalizar-rec', etiqueta: 'Finalizar recurrente', icono: this.stopIcon, ejecutar: () => this.pedirFinalizarRecurrente(recurrente) });
+      }
+    }
+    return acciones;
+  }
+
+  alternarMenuAcciones(event: Event, rowId: string): void {
+    if (this.menuAccionesFila()?.rowId === rowId) {
+      this.cerrarMenuAcciones(true);
+      return;
+    }
+    const disparador = event.currentTarget as HTMLElement;
+    const caja = disparador.getBoundingClientRect();
+    this.menuDisparador = disparador;
+    this.menuAccionesFila.set({ rowId, top: caja.bottom + 4, right: Math.max(8, window.innerWidth - caja.right) });
+    setTimeout(() => this.itemsMenuAcciones()[0]?.focus());
+  }
+
+  /** La grilla pinta cada fila en tabla y en tarjeta: solo cuenta la visible. */
+  private itemsMenuAcciones(): HTMLElement[] {
+    return Array.from(document.querySelectorAll<HTMLElement>('.nm-row-menu button')).filter((el) => el.checkVisibility());
+  }
+
+  cerrarMenuAcciones(devolverFoco = false): void {
+    this.menuAccionesFila.set(null);
+    if (devolverFoco) {
+      this.menuDisparador?.focus();
+    }
+    this.menuDisparador = null;
+  }
+
+  ejecutarAccionFila(accion: AccionFilaGestion): void {
+    this.cerrarMenuAcciones();
+    accion.ejecutar();
+  }
+
+  teclaMenuAcciones(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      this.cerrarMenuAcciones(true);
+      return;
+    }
+    if (event.key === 'Tab') {
+      this.cerrarMenuAcciones();
+      return;
+    }
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') {
+      return;
+    }
+    event.preventDefault();
+    const items = this.itemsMenuAcciones();
+    const actual = items.indexOf(document.activeElement as HTMLElement);
+    const paso = event.key === 'ArrowDown' ? 1 : -1;
+    items[(actual + paso + items.length) % items.length]?.focus();
+  }
+
+  @HostListener('document:click', ['$event'])
+  cerrarMenuAccionesAlHacerClicFuera(event: Event): void {
+    if (this.menuAccionesFila() && !(event.target as HTMLElement | null)?.closest('[data-nm-menu]')) {
+      this.cerrarMenuAcciones();
+    }
+  }
+
+  textoResumenMovimientos(row: TrabajadorMovimientoRow): string {
+    const partes: string[] = [];
+    if (row.movimientosMes > 0) {
+      partes.push(row.movimientosMes === 1 ? '1 del mes' : row.movimientosMes + ' del mes');
+    }
+    if (row.recurrentes > 0) {
+      partes.push(row.recurrentes === 1 ? '1 recurrente' : row.recurrentes + ' recurrentes');
+    }
+    return partes.length > 0 ? partes.join(' · ') : '—';
   }
 
   claseEstadoTrabajador(estado: TrabajadorMovimientoRow['estado']): string {
@@ -2647,10 +2728,10 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   private validarRecurrente(payload: HaberDescuentoAsignacionPayload): RecurrenteFormErrores {
     const errores: RecurrenteFormErrores = {};
     if (!payload.idConcepto) {
-      errores.idConcepto = 'Selecciona un concepto.';
+      errores.idConcepto = 'Seleccione un concepto.';
     }
     if (!payload.periodicidad || !PERIODICIDADES_HD.includes(payload.periodicidad)) {
-      errores.periodicidad = 'Selecciona una periodicidad válida.';
+      errores.periodicidad = 'Seleccione una periodicidad válida.';
     }
     if (!payload.vigenciaInicio) {
       errores.vigenciaInicio = 'Indica la fecha desde.';

@@ -11,7 +11,7 @@ describe('novedades-gestion-ui.presenter', () => {
   it('arma breadcrumb del modal hijo', () => {
     expect(
       breadcrumbGestionModalHijo({ trabajador: 'Ana Pérez', accion: 'mensual', editando: false }),
-    ).toBe('Gestionar · Ana Pérez · Registrar movimiento del mes');
+    ).toBe('Ana Pérez · Registrar movimiento del mes');
   });
 
   it('expone leyenda de estados RRHH', () => {

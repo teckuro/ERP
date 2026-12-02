@@ -299,7 +299,8 @@ describe('NovedadesMensualesContainer', () => {
 
     const root = fixture.nativeElement as HTMLElement;
     const text = root.textContent as string;
-    expect(root.querySelector('.nm-lead')?.textContent).toContain('movimientos del mes');
+    expect(root.querySelector('.nm-resumen')?.textContent).toContain('Trabajadores');
+    expect(root.querySelector('.nm-lead')).toBeNull();
     expect(root.querySelector('.nm-page')?.getAttribute('aria-label')).toBe('Movimientos de remuneración');
     expect(text).toContain('Movimientos de remuneración');
     expect(fixture.nativeElement.querySelector('.nm-view-tabs')).toBeNull();
@@ -334,9 +335,9 @@ describe('NovedadesMensualesContainer', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Selecciona trabajador');
-    expect(text).toContain('Selecciona concepto');
-    expect(text).toContain('Movimiento puntual del período activo.');
+    expect(text).toContain('Seleccione un trabajador');
+    expect(text).toContain('Seleccione un concepto');
+    expect(text).toContain('Período Mayo 2026');
     expect(text).not.toContain('Trabajador / idPersona');
     expect(text).not.toContain('Contrato / idContrato');
     expect(text).not.toContain('Concepto / idConcepto');
@@ -365,21 +366,19 @@ describe('NovedadesMensualesContainer', () => {
     clickAccionTrabajadorGrilla(fixture.nativeElement);
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Gestionar movimientos');
+    expect(fixture.nativeElement.querySelector('.nm-worker-drawer')?.textContent).toContain('Ana Perez');
 
-    const modalButtons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
-    modalButtons.find((button) => button.textContent?.includes('Movimiento del mes'))?.click();
+    const modalButtons = Array.from(fixture.nativeElement.querySelectorAll('.nm-worker-drawer button')) as HTMLButtonElement[];
+    modalButtons.find((button) => button.textContent?.includes('Registrar movimiento del mes'))?.click();
     fixture.detectChanges();
 
     const modal = fixture.nativeElement.querySelector('.nm-modal-movimiento') as HTMLElement | null;
     expect(modal).not.toBeNull();
     expect(modal?.getAttribute('role')).toBe('dialog');
     expect(modal?.textContent).toContain('Registrar movimiento del mes');
-    expect(modal?.textContent).toContain('Volver a gestión');
+    expect(modal?.textContent).toContain('Volver al panel');
     expect(fixture.componentInstance.periodoActivo.etiqueta()).toBe('Mayo 2026');
-    expect(
-      modal?.querySelector('button[aria-label="Ayuda: fecha de referencia"]'),
-    ).not.toBeNull();
+    expect(modal?.textContent).toContain('Fecha');
     expect(fixture.nativeElement.querySelector('input[type="month"]')).toBeNull();
   });
 
@@ -393,8 +392,8 @@ describe('NovedadesMensualesContainer', () => {
     clickAccionTrabajadorGrilla(fixture.nativeElement);
     fixture.detectChanges();
 
-    const modalButtons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
-    modalButtons.find((button) => button.textContent?.trim() === 'Recurrente')?.click();
+    const modalButtons = Array.from(fixture.nativeElement.querySelectorAll('.nm-worker-drawer button')) as HTMLButtonElement[];
+    modalButtons.find((button) => button.textContent?.trim() === 'Registrar recurrente')?.click();
     await fixture.whenStable();
     fixture.detectChanges();
 
@@ -403,7 +402,7 @@ describe('NovedadesMensualesContainer', () => {
     expect(modal).not.toBeNull();
     expect(modal?.textContent).toContain('Registrar recurrente');
     expect(modal?.textContent).toContain('Ana Perez');
-    expect(modal?.textContent).toContain('Volver a gestión');
+    expect(modal?.textContent).toContain('Volver al panel');
     expect(modal?.textContent).toContain('Desde');
     expect(component.trabajadorDetalle()).not.toBeNull();
   });
@@ -572,11 +571,10 @@ describe('NovedadesMensualesContainer', () => {
     expect(text).not.toContain('Persona 10');
     expect(text).not.toContain('Concepto 20');
 
-    const buttons = Array.from(fixture.nativeElement.querySelectorAll('button')) as HTMLButtonElement[];
-    buttons.find((button) => button.textContent?.includes('1 movimientos'))?.click();
+    (fixture.nativeElement.querySelector('.nm-grid-icon-btn') as HTMLButtonElement).click();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('Gestionar movimientos');
+    expect(fixture.nativeElement.querySelector('.nm-worker-drawer')?.textContent).toContain('Ana Perez');
     expect(fixture.nativeElement.textContent).toContain('Mensual');
     expect(fixture.nativeElement.textContent).toContain('Bono puntual (BONO)');
   });
@@ -735,7 +733,7 @@ describe('NovedadesMensualesContainer', () => {
     component.abrirNuevoParaTrabajador(row, 'mensual');
     fixture.detectChanges();
 
-    expect(component.breadcrumbModalMensual()).toContain('Gestionar · Ana Perez · Registrar movimiento del mes');
+    expect(component.breadcrumbModalMensual()).toContain('Ana Perez · Registrar movimiento del mes');
   });
 
   it('observar exige motivo antes de rechazar', async () => {
