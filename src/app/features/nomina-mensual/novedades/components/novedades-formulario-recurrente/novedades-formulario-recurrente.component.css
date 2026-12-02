@@ -16,15 +16,6 @@ app-novedades-formulario-recurrente {
   gap: 0.65rem;
 }
 
-.nfm-form__title {
-  margin: 0;
-  color: var(--nfm-ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-
 .nfm-form__grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

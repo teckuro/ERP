@@ -1880,3 +1880,17 @@ body:has(.nm-modal-root) {
   text-transform: none;
 }
 
+.nm-modal-body--form {
+  padding-top: 0.85rem;
+}
+
+.nm-modal-registro-mes__label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
