@@ -1,0 +1,86 @@
+@if (abierto()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="md"
+    eyebrow="Liquidaciones"
+    [title]="titulo()"
+    [message]="resumen()"
+    [actions]="acciones()"
+    [disableClose]="guardando()"
+    (actionSelect)="onAccion($event)"
+    (dismiss)="solicitarCierre()"
+  >
+    <div class="liq-lote">
+      @if (confirmandoDescarte()) {
+        <p class="liq-lote__aviso" role="status">
+          Los datos de pago que ingresó no se guardarán.
+        </p>
+      }
+
+      @if (esPago() && cantidad() > 0) {
+        <fieldset class="liq-lote__grupo">
+          <legend class="liq-lote__label">Forma de pago</legend>
+          <div
+            class="liq-lote__opciones"
+            [attr.aria-describedby]="errores().formaPago ? 'liq-lote-forma-error' : null"
+          >
+            @for (forma of formasPago; track forma.valor) {
+              <label class="liq-lote__opcion">
+                <input
+                  type="radio"
+                  name="liq-lote-forma-pago"
+                  [value]="forma.valor"
+                  [checked]="formaPago() === forma.valor"
+                  [attr.aria-invalid]="errores().formaPago ? true : null"
+                  [disabled]="guardando()"
+                  (change)="seleccionarFormaPago(forma.valor)"
+                />
+                <span>{{ forma.etiqueta }}</span>
+              </label>
+            }
+          </div>
+          @if (errores().formaPago) {
+            <p id="liq-lote-forma-error" class="liq-lote__error">{{ errores().formaPago }}</p>
+          }
+        </fieldset>
+
+        <div class="liq-lote__campo">
+          <label class="liq-lote__label" for="liq-lote-fecha-pago">Fecha de pago</label>
+          <app-calendar-input
+            id="liq-lote-fecha-pago"
+            [ngModel]="fechaPago() ?? ''"
+            (ngModelChange)="cambiarFechaPago($event ?? '')"
+            [max]="hoy"
+            [clearable]="false"
+            [invalid]="!!errores().fechaPago"
+            [ariaDescribedby]="errores().fechaPago ? 'liq-lote-fecha-error' : ''"
+          ></app-calendar-input>
+          @if (errores().fechaPago) {
+            <p id="liq-lote-fecha-error" class="liq-lote__error">{{ errores().fechaPago }}</p>
+          }
+        </div>
+      }
+
+      @if (excluidas().length > 0) {
+        <section class="liq-lote__excluidas" aria-labelledby="liq-lote-excluidas-titulo">
+          <h3 id="liq-lote-excluidas-titulo" class="liq-lote__label">
+            No se incluirán ({{ excluidas().length }})
+          </h3>
+          <ul class="liq-lote__lista">
+            @for (excluida of excluidas(); track excluida.idLiquidacionTrabajador) {
+              <li>
+                <strong>{{ excluida.nombreTrabajador }}</strong>
+                <span>{{ excluida.motivo }}</span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (error()) {
+        <p class="liq-lote__error liq-lote__error--bloque" role="alert">{{ error() }}</p>
+      }
+    </div>
+  </app-message-box>
+}

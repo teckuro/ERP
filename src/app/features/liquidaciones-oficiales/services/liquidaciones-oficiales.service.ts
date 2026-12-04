@@ -16,6 +16,12 @@ import type {
   LiquidacionTrabajador,
 } from '../models/liquidacion-oficial.model';
 import type { LiquidacionAccionUiEstado, LiquidacionAccionUiTipo } from '../rules/liquidaciones-acciones-ui.rules';
+import {
+  ESTADO_DESTINO_ACCION_LOTE,
+  type DatosPagoLiquidacion,
+  type LiquidacionAccionLote,
+  type ResultadoLoteRevision,
+} from '../rules/liquidaciones-pago.rules';
 import { buildMetadataRevisionDesdeAccion } from '../rules/liquidaciones-revision-auditoria.rules';
 import {
   clasificarAdvertenciasLiquidacion,
@@ -132,11 +138,27 @@ export class LiquidacionesOficialesService {
     idLiquidacionTrabajador: number,
     estadoRevision: LiquidacionAccionUiEstado,
     accion: LiquidacionAccionUiTipo,
+    pago?: DatosPagoLiquidacion,
   ): Promise<LiquidacionTrabajador> {
     return this.guardarEstadoRevisionTrabajadorConAuditoria(
       idLiquidacionTrabajador,
       estadoRevision,
       accion,
+      pago,
+    );
+  }
+
+  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones en una llamada. */
+  aplicarAccionLote(
+    ids: readonly number[],
+    accion: LiquidacionAccionLote,
+    pago?: DatosPagoLiquidacion,
+  ): Promise<ResultadoLoteRevision> {
+    return this.liquidaciones.actualizarEstadoRevisionLote(
+      ids,
+      ESTADO_DESTINO_ACCION_LOTE[accion],
+      accion,
+      pago,
     );
   }
 
@@ -144,6 +166,7 @@ export class LiquidacionesOficialesService {
     idLiquidacionTrabajador: number,
     estadoRevision: LiquidacionAccionUiEstado,
     accion: LiquidacionAccionUiTipo,
+    pago?: DatosPagoLiquidacion,
   ): Promise<LiquidacionTrabajador> {
     const metadataFallback = await this.metadataRevisionFallback(accion);
     return this.liquidaciones.actualizarEstadoRevisionTrabajador(
@@ -151,6 +174,7 @@ export class LiquidacionesOficialesService {
       estadoRevision,
       accion,
       metadataFallback,
+      pago,
     );
   }
 

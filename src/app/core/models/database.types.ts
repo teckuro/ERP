@@ -3569,6 +3569,8 @@ export type Database = {
           estado: string
           estado_revision: string | null
           fecha_ingreso: string | null
+          fecha_pago: string | null
+          forma_pago: string | null
           id_calculo_periodo: number
           id_contrato: number | null
           id_liquidacion_periodo: number
@@ -3594,6 +3596,8 @@ export type Database = {
           estado?: string
           estado_revision?: string | null
           fecha_ingreso?: string | null
+          fecha_pago?: string | null
+          forma_pago?: string | null
           id_calculo_periodo: number
           id_contrato?: number | null
           id_liquidacion_periodo: number
@@ -3619,6 +3623,8 @@ export type Database = {
           estado?: string
           estado_revision?: string | null
           fecha_ingreso?: string | null
+          fecha_pago?: string | null
+          forma_pago?: string | null
           id_calculo_periodo?: number
           id_contrato?: number | null
           id_liquidacion_periodo?: number
@@ -6537,6 +6543,8 @@ export type Database = {
         Args: {
           p_accion?: string
           p_estado_revision: string
+          p_fecha_pago?: string
+          p_forma_pago?: string
           p_id_liquidacion_trabajador: number
         }
         Returns: {
@@ -6549,6 +6557,8 @@ export type Database = {
           estado: string
           estado_revision: string | null
           fecha_ingreso: string | null
+          fecha_pago: string | null
+          forma_pago: string | null
           id_calculo_periodo: number
           id_contrato: number | null
           id_liquidacion_periodo: number
@@ -6570,6 +6580,16 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      actualizar_estado_revision_liquidaciones_lote: {
+        Args: {
+          p_accion: string
+          p_estado_revision: string
+          p_fecha_pago?: string
+          p_forma_pago?: string
+          p_ids: number[]
+        }
+        Returns: Json
       }
       actualizar_maximo_paso_completado_nomina: {
         Args: { p_nomina_id: string; p_paso: string }

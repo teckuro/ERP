@@ -30,6 +30,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { of } from 'rxjs';
 
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { DocumentoLiquidacionService } from '../../../../core/services/documento-liquidacion.service';
 import { LiquidacionesOficialesService } from '../../services/liquidaciones-oficiales.service';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
@@ -81,6 +82,7 @@ describe('LiquidacionesOficialesContainer', () => {
     await TestBed.configureTestingModule({
       imports: [LiquidacionesOficialesContainer],
       providers: [
+        provideErpPermisosStub(),
         provideRouter([
           { path: 'remuneraciones/liquidaciones', component: LiquidacionesOficialesContainer },
         ]),

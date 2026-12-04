@@ -1,0 +1,115 @@
+:host {
+  --liq-lote-border: var(--bitacora-border, #e7e5e4);
+  --liq-lote-muted: var(--bitacora-muted, #57534e);
+  --liq-lote-text: var(--bitacora-text, #1c1917);
+  --liq-lote-soft: var(--bitacora-surface-soft, #fafaf9);
+  --liq-lote-focus: var(--erp-primary, #2563eb);
+  --liq-lote-danger: #b91c1c;
+  --liq-lote-warning-bg: #fffbeb;
+  --liq-lote-warning-ink: #92400e;
+}
+
+.liq-lote {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  color: var(--liq-lote-text);
+}
+
+.liq-lote__label {
+  margin: 0 0 0.375rem;
+  padding: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.liq-lote__grupo {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.liq-lote__opciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.liq-lote__opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--liq-lote-border);
+  border-radius: 0.5rem;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.liq-lote__opcion:has(input:checked) {
+  border-color: var(--liq-lote-focus);
+  font-weight: 600;
+}
+
+.liq-lote__opcion input:focus-visible {
+  outline: 2px solid var(--liq-lote-focus);
+  outline-offset: 2px;
+}
+
+.liq-lote__campo {
+  display: flex;
+  flex-direction: column;
+  max-width: 16rem;
+}
+
+.liq-lote__error {
+  margin: 0.375rem 0 0;
+  font-size: 0.8125rem;
+  color: var(--liq-lote-danger);
+}
+
+.liq-lote__error--bloque {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--liq-lote-border);
+  border-radius: 0.5rem;
+}
+
+.liq-lote__aviso {
+  margin: 0;
+  padding: 0.625rem 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--liq-lote-warning-bg);
+  color: var(--liq-lote-warning-ink);
+  font-size: 0.8125rem;
+}
+
+.liq-lote__excluidas {
+  padding: 0.75rem;
+  border-radius: 0.5rem;
+  background: var(--liq-lote-soft);
+}
+
+.liq-lote__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 0.375rem;
+  max-height: 12rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 0.8125rem;
+}
+
+.liq-lote__lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+}
+
+.liq-lote__lista span {
+  color: var(--liq-lote-muted);
+}

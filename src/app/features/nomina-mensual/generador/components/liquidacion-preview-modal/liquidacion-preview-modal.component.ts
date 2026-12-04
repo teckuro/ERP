@@ -60,6 +60,8 @@ export class LiquidacionPreviewModalComponent implements OnDestroy {
   readonly fechaEmision = input<string | null>(null);
   /** `oficial` = liquidación materializada; `preliminar` = preview del generador. */
   readonly modoEmision = input<'preliminar' | 'oficial'>('preliminar');
+  /** LIQ-PAGO-01: marca BORRADOR en la hoja (liquidación oficial aún no autorizada). */
+  readonly borrador = input(false);
 
   readonly cerrar = output<void>();
   readonly imprimirSolicitado = output<void>();
