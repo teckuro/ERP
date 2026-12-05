@@ -4,6 +4,7 @@ import { crearNominaResumen } from '../../nomina-mensual/models/nomina-periodo.m
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import {
   construirChecklistMes,
+  contarLicenciasDelPeriodo,
   nominaPrincipalDelMes,
   type EntradaChecklistMes,
 } from './resumen-checklist-mes.rules';
@@ -130,5 +131,18 @@ describe('nominaPrincipalDelMes', () => {
     const legal = nomina({ id: 'c' });
     const otroMes = nomina({ id: 'd', periodo: '2026-11' });
     expect(nominaPrincipalDelMes([anulada, anticipo, legal, otroMes], '2026-12')?.id).toBe('c');
+  });
+});
+
+describe('contarLicenciasDelPeriodo', () => {
+  it('cuenta solo las licencias que tocan el mes', () => {
+    const licencias = [
+      { fechaInicio: '2026-11-25', fechaTermino: '2026-12-03' },
+      { fechaInicio: '2026-12-10', fechaTermino: null },
+      { fechaInicio: '2026-10-01', fechaTermino: '2026-10-15' },
+      { fechaInicio: '2027-01-02', fechaTermino: '2027-01-05' },
+      { fechaInicio: null, fechaTermino: null },
+    ];
+    expect(contarLicenciasDelPeriodo(licencias, '2026-12')).toBe(3);
   });
 });

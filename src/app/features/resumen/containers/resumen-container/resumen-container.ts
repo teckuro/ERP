@@ -47,6 +47,7 @@ import {
 } from '../../rules/resumen-operativo.rules';
 import {
   construirChecklistMes,
+  contarLicenciasDelPeriodo,
   etiquetaEstadoPasoChecklist,
   nominaPrincipalDelMes,
   type EstadoPasoChecklist,
@@ -184,7 +185,9 @@ export class ResumenContainer implements OnInit {
             incompletas: contarFichasIncompletas(empleados),
           }
         : null,
-      licenciasPendientes: licencias ? licencias.length : null,
+      licenciasPendientes: licencias
+        ? contarLicenciasDelPeriodo(licencias, this.periodoActivo.periodoYm())
+        : null,
       movimientosRevision: novedades ? contarMovimientosRevision(novedades) : null,
       declaraciones: this.declaraciones(),
     });
@@ -410,6 +413,10 @@ export class ResumenContainer implements OnInit {
         this.lreService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
         this.previredService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
       ]);
+      // Sin la tabla de historial no se puede saber si se descargó: sin datos.
+      if (!lre.tablaDesplegada || !previred.tablaDesplegada) {
+        return null;
+      }
       return { lre: lre.registro != null, previred: previred.registro != null };
     } catch {
       return null;

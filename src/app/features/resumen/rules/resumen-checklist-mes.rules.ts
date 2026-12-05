@@ -80,6 +80,24 @@ export function nominaPrincipalDelMes(
   );
 }
 
+/**
+ * Licencias pendientes que tocan el mes: inicio hasta fin de mes y término
+ * desde el primer día. Sin fecha de inicio se cuentan (no se puede descartar).
+ */
+export function contarLicenciasDelPeriodo(
+  licencias: readonly { fechaInicio: string | null; fechaTermino: string | null }[],
+  periodoYm: string,
+): number {
+  const inicioMes = `${periodoYm}-01`;
+  const finMes = `${periodoYm}-31`;
+  return licencias.filter((l) => {
+    if (!l.fechaInicio) return true;
+    const inicio = l.fechaInicio.slice(0, 10);
+    const termino = (l.fechaTermino ?? l.fechaInicio).slice(0, 10);
+    return inicio <= finMes && termino >= inicioMes;
+  }).length;
+}
+
 function plural(n: number, singular: string, pluralTexto = `${singular}s`): string {
   return `${n} ${n === 1 ? singular : pluralTexto}`;
 }
