@@ -23,6 +23,6 @@ Como las otras funciones, rechaza `localhost` si `ERP_ALLOWED_ORIGIN` está defi
 
 ## Notas
 
-- Lee con la RLS del usuario: solo ve su empresa. Al armar la entrada vuelve a congelar los insumos de la dotación (`congelar_insumos_nomina`), igual que el cálculo en pantalla.
+- Lee con la RLS del usuario: solo ve su empresa. No escribe: recalcula con las fichas ya congeladas de la nómina (`nomina_insumo_trabajador`), las mismas del cálculo guardado.
 - Límite: 10 cálculos por minuto por usuario (en memoria del isolate).
 - Los logs no incluyen RUT ni nombres: solo ids de persona y montos.

@@ -44,9 +44,8 @@ export type CalcularNominaServidorSalida =
 
 /**
  * Modo comparar: recalcula la nómina y la compara con el cálculo guardado. No
- * guarda el resultado. Nota: el armado de la entrada vuelve a congelar los
- * insumos de la dotación (`congelar_insumos_nomina`), igual que al calcular en
- * pantalla; con los mismos datos el contenido queda igual.
+ * escribe nada: usa las fichas ya congeladas de la nómina (las del cálculo
+ * guardado) en vez de volver a congelarlas.
  */
 export async function compararCalculoNominaEnServidor(
   entrada: CalcularNominaServidorEntrada,
@@ -77,7 +76,9 @@ export async function compararCalculoNominaEnServidor(
     if (!guardado) {
       return { ok: false, status: 409, error: 'La nómina no tiene un cálculo guardado para comparar.' };
     }
-    const { resultado } = await adaptador.calcularResultado(entrada.nominaPeriodoId);
+    const { resultado } = await adaptador.calcularResultado(entrada.nominaPeriodoId, {
+      insumosFicha: 'leer-congelados',
+    });
     return { ok: true, comparacion: compararCalculoServidor(guardado, resultado) };
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : String(error);

@@ -19,7 +19,11 @@ import { NominaCalculoSnapshotRepository } from '../data-access/nomina-calculo-s
 import { NominaConsolidacionRepository } from '../data-access/nomina-consolidacion.repository';
 import { NominaPeriodoService } from './nomina-periodo.service';
 import { NominaPlantillaCicloService } from './nomina-plantilla-ciclo.service';
-import { ProcesoMensualService } from './proceso-mensual.service';
+import {
+  ProcesoMensualService,
+  type InsumosFichaCalculo,
+  type OpcionesCalculoMotor,
+} from './proceso-mensual.service';
 import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 import { calcularTotalesRectificacionVista } from '../rules/proceso-mensual-motor-rectificacion.rules';
 import { validarAlcanceMotorPiloto } from '../rules/nomina-motor-01-acotado.rules';
@@ -48,7 +52,10 @@ export class NominaPeriodoCalculoAdapterService {
    * Calcula la nómina sin guardar nada del resultado. Lo usa `calcular` y también
    * la Edge Function `calcular-nomina`, que corre este mismo servicio en el servidor.
    */
-  async calcularResultado(nominaPeriodoId: string): Promise<CalculoNominaSinGuardar> {
+  async calcularResultado(
+    nominaPeriodoId: string,
+    opciones: { insumosFicha?: InsumosFichaCalculo } = {},
+  ): Promise<CalculoNominaSinGuardar> {
     const nomina = await this.nominas.obtenerNomina(nominaPeriodoId);
     if (!nomina) throw new Error('Nómina no encontrada.');
     if (nomina.trabajadorIds.length === 0) {
@@ -59,9 +66,10 @@ export class NominaPeriodoCalculoAdapterService {
     const alcance = validarAlcanceMotorPiloto(trabajadorIds);
     if (!alcance.ok) throw new Error(alcance.mensaje);
 
-    const opcionesMotor = {
+    const opcionesMotor: OpcionesCalculoMotor = {
       nominaPeriodoId,
       movimientosNomina: await this.nominas.listarMovimientos(nominaPeriodoId),
+      ...(opciones.insumosFicha ? { insumosFicha: opciones.insumosFicha } : {}),
     };
 
     let resultado: MotorCalculoPeriodoResultado;
@@ -137,7 +145,7 @@ export class NominaPeriodoCalculoAdapterService {
   private async calcularRectificacion(
     nomina: NominaPeriodo,
     trabajadorIds: number[],
-    opcionesMotor: { nominaPeriodoId: string },
+    opcionesMotor: OpcionesCalculoMotor,
   ): Promise<MotorCalculoPeriodoResultado> {
     if (!nomina.nominaOrigenId) {
       throw new Error('La rectificación no tiene nómina origen vinculada.');
