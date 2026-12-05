@@ -1,9 +1,13 @@
 <article
   class="erp-doc-sheet"
   [class.is-compact]="compact()"
+  [class.is-borrador]="borrador()"
   role="document"
-  aria-label="Liquidación de sueldo"
+  [attr.aria-label]="borrador() ? 'Liquidación de sueldo (borrador, no autorizada)' : 'Liquidación de sueldo'"
 >
+  @if (borrador()) {
+    <div class="erp-doc-sheet__marca-borrador" aria-hidden="true">BORRADOR</div>
+  }
   <header class="erp-doc-sheet__top">
     <div class="erp-doc-sheet__top-brand">
       @if (vista().empresa.logoUrl && !logoRoto()) {

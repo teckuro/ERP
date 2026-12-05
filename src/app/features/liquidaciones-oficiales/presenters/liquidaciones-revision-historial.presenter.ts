@@ -11,6 +11,7 @@ import type {
 } from '../models/liquidacion-oficial.model';
 import type { LiquidacionAccionUiEstado, LiquidacionAccionUiTipo } from '../rules/liquidaciones-acciones-ui.rules';
 import type { LiquidacionRevisionActorMetadata } from '../rules/liquidaciones-revision-auditoria.rules';
+import { etiquetaFormaPago, parseFormaPago } from '../rules/liquidaciones-pago.rules';
 
 export type TonoHistorialRevision = 'neutral' | 'ok' | 'warning' | 'danger';
 
@@ -227,11 +228,25 @@ function filaDesdeEventoRevision(evento: LiquidacionRevisionEvento): FilaHistori
     usuario: usuarioDesdeLabel(evento.usuarioLabel),
     fechaCorta: formatearFechaHoraCorta(evento.registradoEn),
     fechaLarga: formatearFechaHoraLarga(evento.registradoEn),
-    detalle: detalleTransicionEstado(evento.estadoPrevio, evento.estadoNuevo),
+    detalle: [
+      detalleTransicionEstado(evento.estadoPrevio, evento.estadoNuevo),
+      accion === 'registrar_pago' ? detallePagoEvento(evento.metadata) : null,
+    ].filter(Boolean).join(' · ') || null,
     icono: visual.icono,
     tono: visual.tono,
     ordenIso: evento.registradoEn,
   };
+}
+
+/** LIQ-PAGO-01: «Transferencia, 05-12-2026» desde la metadata del evento de pago. */
+function detallePagoEvento(metadata: Record<string, unknown>): string | null {
+  const forma = parseFormaPago(metadata['formaPago']);
+  const fecha = typeof metadata['fechaPago'] === 'string' ? metadata['fechaPago'] : null;
+  if (!forma && !fecha) return null;
+  const fechaTexto = fecha && /^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    ? fecha.split('-').reverse().join('-')
+    : null;
+  return [forma ? etiquetaFormaPago(forma) : null, fechaTexto].filter(Boolean).join(', ');
 }
 
 function etiquetaCanalEmision(canal: LiquidacionEmision['canal']): string {

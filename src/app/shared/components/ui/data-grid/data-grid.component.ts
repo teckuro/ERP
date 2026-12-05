@@ -1062,7 +1062,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     if (result.status === 'partial') {
       this.clearSelection();
       this.showNotice(
-        'Accion completada parcialmente',
+        'Acción completada parcialmente',
         result.message || `${result.processed} de ${result.total} ${this.selectionLabel} procesados correctamente.`,
         'warning',
       );

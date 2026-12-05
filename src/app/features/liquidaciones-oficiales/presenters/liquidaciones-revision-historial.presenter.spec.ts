@@ -52,6 +52,22 @@ describe('mapearHistorialRevisionTrabajador', () => {
     expect(filas[0]?.icono).toBe('check-circle');
   });
 
+  it('LIQ-PAGO-01: el evento de pago muestra forma y fecha', () => {
+    const filas = mapearHistorialRevisionTrabajador({
+      eventos: [
+        evento({
+          accion: 'registrar_pago',
+          estadoPrevio: 'autorizada',
+          estadoNuevo: 'pago_registrado',
+          metadata: { formaPago: 'transferencia', fechaPago: '2026-12-04' },
+        }),
+      ],
+      emisiones: [],
+    });
+
+    expect(filas[0]?.detalle).toBe('Autorizada → Pago registrado · Transferencia, 04-12-2026');
+  });
+
   it('incluye emisiones de comprobante y ordena por fecha descendente', () => {
     const filas = mapearHistorialRevisionTrabajador({
       eventos: [evento({ registradoEn: '2026-07-09T10:00:00.000Z' })],

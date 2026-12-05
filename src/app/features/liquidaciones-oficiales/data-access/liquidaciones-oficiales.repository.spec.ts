@@ -227,4 +227,89 @@ describe('LiquidacionesOficialesRepository', () => {
     expect(result.versionLiquidacion).toBe(2);
     expect(result.canal).toBe('vista_oficial');
   });
+  describe('LIQ-PAGO-01', () => {
+    const fila = {
+      id_liquidacion_trabajador: 12,
+      id_liquidacion_periodo: 1,
+      id_calculo_periodo: 15,
+      nombre_trabajador: 'Ana Pérez',
+      estado_revision: 'pago_registrado',
+      forma_pago: 'transferencia',
+      fecha_pago: '2026-12-04',
+      metadata: {},
+      base_imponible: 0,
+      base_tributable: 0,
+      total_haberes: 0,
+      total_descuentos: 0,
+      total_aportes_empleador_referencia: 0,
+      liquido_pagar: 0,
+      observaciones: [],
+    };
+
+    it('envía forma y fecha al registrar el pago y mapea las columnas', async () => {
+      const rpc = vi.fn().mockResolvedValue({ data: fila, error: null });
+      TestBed.configureTestingModule({
+        providers: [LiquidacionesOficialesRepository, { provide: SUPABASE_CLIENT, useValue: { rpc } }],
+      });
+      const repository = TestBed.inject(LiquidacionesOficialesRepository);
+
+      const result = await repository.actualizarEstadoRevisionTrabajador(
+        12, 'pago_registrado', 'registrar_pago', undefined,
+        { formaPago: 'transferencia', fechaPago: '2026-12-04' },
+      );
+
+      expect(rpc).toHaveBeenCalledWith('actualizar_estado_revision_liquidacion_trabajador', {
+        p_id_liquidacion_trabajador: 12,
+        p_estado_revision: 'pago_registrado',
+        p_accion: 'registrar_pago',
+        p_forma_pago: 'transferencia',
+        p_fecha_pago: '2026-12-04',
+      });
+      expect(result.formaPago).toBe('transferencia');
+      expect(result.fechaPago).toBe('2026-12-04');
+    });
+
+    it('no usa el respaldo local para el pago si falta la RPC', async () => {
+      const rpc = vi.fn().mockResolvedValue({
+        data: null,
+        error: { code: 'PGRST202', message: 'Could not find the function' },
+      });
+      const from = vi.fn();
+      TestBed.configureTestingModule({
+        providers: [LiquidacionesOficialesRepository, { provide: SUPABASE_CLIENT, useValue: { rpc, from } }],
+      });
+      const repository = TestBed.inject(LiquidacionesOficialesRepository);
+
+      await expect(
+        repository.actualizarEstadoRevisionTrabajador(
+          12, 'pago_registrado', 'registrar_pago', undefined,
+          { formaPago: 'cheque', fechaPago: '2026-12-01' },
+        ),
+      ).rejects.toThrow();
+      expect(from).not.toHaveBeenCalled();
+    });
+
+    it('llama la RPC por lote y devuelve aceptadas y rechazadas', async () => {
+      const rpc = vi.fn().mockResolvedValue({
+        data: { aceptadas: [12], rechazadas: [{ id: 13, motivo: 'Su perfil no permite modificar liquidaciones.' }] },
+        error: null,
+      });
+      TestBed.configureTestingModule({
+        providers: [LiquidacionesOficialesRepository, { provide: SUPABASE_CLIENT, useValue: { rpc } }],
+      });
+      const repository = TestBed.inject(LiquidacionesOficialesRepository);
+
+      const result = await repository.actualizarEstadoRevisionLote([12, 13], 'autorizada', 'autorizar');
+
+      expect(rpc).toHaveBeenCalledWith('actualizar_estado_revision_liquidaciones_lote', {
+        p_ids: [12, 13],
+        p_estado_revision: 'autorizada',
+        p_accion: 'autorizar',
+      });
+      expect(result).toEqual({
+        aceptadas: [12],
+        rechazadas: [{ id: 13, motivo: 'Su perfil no permite modificar liquidaciones.' }],
+      });
+    });
+  });
 });
