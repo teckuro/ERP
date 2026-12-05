@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { EmpleadoListado } from '../models/empleado-listado.model';
 import {
+  aptitudRegistradaDesactualizada,
   calcularCompletitudFicha,
   fichaRequiereAtencion,
   resolverAptitudFicha,
@@ -150,5 +151,17 @@ describe('fichaRequiereAtencion', () => {
 
   it('apto: no', () => {
     expect(fichaRequiereAtencion(fila({ estadoFicha: 'VALIDO', aptoParaRemuneraciones: true }))).toBe(false);
+  });
+});
+
+describe('aptitudRegistradaDesactualizada (E1)', () => {
+  it('solo si la base la tiene como apta y la regla ya no', () => {
+    const registrada = { estadoFicha: 'VALIDO', aptoParaRemuneraciones: true } as const;
+
+    expect(aptitudRegistradaDesactualizada(registrada, false)).toBe(true);
+    expect(aptitudRegistradaDesactualizada(registrada, true)).toBe(false);
+    expect(
+      aptitudRegistradaDesactualizada({ estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false }, false),
+    ).toBe(false);
   });
 });

@@ -16,7 +16,11 @@ import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
 import { mapFichaGuardadaToPayload } from '../mappers/empleado-ficha-payload.mapper';
 import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
-import { evaluarCompletitudYAptitudEmpleado } from '../utils/empleado-completitud.rules';
+import { aptitudRegistradaDesactualizada } from '../rules/empleado-completitud-ficha.rules';
+import {
+  evaluarCompletitudYAptitudEmpleado,
+  type EvaluacionCompletitudEmpleado,
+} from '../utils/empleado-completitud.rules';
 import { EmpleadosCatalogosService } from './empleados-catalogos.service';
 import { EmpleadosWriteService } from './empleados-write.service';
 
@@ -29,6 +33,7 @@ export class EmpleadosService {
   private readonly catalogosService = inject(EmpleadosCatalogosService);
   private readonly writeService = inject(EmpleadosWriteService);
   private readonly empleadosRepository = inject(EmpleadosRepository);
+  private sincronizacion: { periodoYm: string; promesa: Promise<number[]> } | null = null;
 
   obtenerCatalogosFormulario(): Promise<EmpleadoFormCatalogos> {
     return this.catalogosService.obtenerFormulario();
@@ -40,10 +45,92 @@ export class EmpleadosService {
 
   /**
    * Listado con la completitud de cada ficha, calculada con la misma regla y los mismos datos que
-   * la pantalla de la ficha (REQ-020).
+   * la pantalla de la ficha (REQ-020). De paso corrige el registro de aptitud que quedó desactualizado.
    */
   async listarConCompletitud(periodoYm: string): Promise<EmpleadoListado[]> {
     const empleados = await this.empleadosRepository.listar();
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+
+    // No bloquea el listado: si no se puede escribir (perfil de consulta), la nómina lo reintenta.
+    this.corregirAptitudDesactualizada(empleados, evaluaciones).catch(() => undefined);
+
+    return empleados.map((empleado) => ({
+      ...empleado,
+      completitud: evaluaciones.get(empleado.id)?.completitud,
+    }));
+  }
+
+  /**
+   * E1: la nómina (y sus RPC) leen `persona.apto_para_remuneraciones`. Antes de usarlo, se evalúan
+   * con la regla única las fichas registradas como aptas y se bajan las que ya no la cumplen.
+   * Devuelve los ids corregidos. Las llamadas simultáneas del mismo período comparten la revisión
+   * en curso; terminada, la siguiente vuelve a revisar (no se arrastra entre sesiones ni empresas).
+   */
+  sincronizarAptitudRegistrada(periodoYm: string): Promise<number[]> {
+    const enCurso = this.sincronizacion;
+    if (enCurso && enCurso.periodoYm === periodoYm) {
+      return enCurso.promesa;
+    }
+
+    const promesa = this.revisarAptitudRegistrada(periodoYm);
+    this.sincronizacion = { periodoYm, promesa };
+    const liberar = () => {
+      if (this.sincronizacion?.promesa === promesa) {
+        this.sincronizacion = null;
+      }
+    };
+    promesa.then(liberar, liberar);
+    return promesa;
+  }
+
+  /** Listado para la nómina: con la aptitud registrada ya revisada contra la regla única. */
+  async listarParaNomina(periodoYm: string): Promise<EmpleadoListado[]> {
+    try {
+      await this.sincronizarAptitudRegistrada(periodoYm);
+    } catch {
+      // Sin escritura o sin catálogos se sigue con lo registrado; la creación de la nómina sí lo exige.
+    }
+    return this.empleadosRepository.listar();
+  }
+
+  private async revisarAptitudRegistrada(periodoYm: string): Promise<number[]> {
+    const registradas = (await this.empleadosRepository.listar()).filter(
+      (empleado) =>
+        empleado.estado === 'activo' &&
+        empleado.estadoFicha === 'VALIDO' &&
+        empleado.aptoParaRemuneraciones,
+    );
+    if (registradas.length === 0) {
+      return [];
+    }
+
+    const evaluaciones = await this.evaluarFichas(registradas, periodoYm);
+    return this.corregirAptitudDesactualizada(registradas, evaluaciones);
+  }
+
+  private async corregirAptitudDesactualizada(
+    empleados: readonly EmpleadoListado[],
+    evaluaciones: ReadonlyMap<number, EvaluacionCompletitudEmpleado>,
+  ): Promise<number[]> {
+    const desactualizadas = empleados
+      .filter((empleado) => {
+        const evaluacion = evaluaciones.get(empleado.id);
+        return (
+          evaluacion !== undefined &&
+          aptitudRegistradaDesactualizada(empleado, evaluacion.aptoParaRemuneraciones)
+        );
+      })
+      .map((empleado) => empleado.id);
+
+    return desactualizadas.length === 0
+      ? []
+      : this.empleadosRepository.marcarFichasNoAptas(desactualizadas);
+  }
+
+  private async evaluarFichas(
+    empleados: readonly EmpleadoListado[],
+    periodoYm: string,
+  ): Promise<Map<number, EvaluacionCompletitudEmpleado>> {
     const [fichas, catalogos] = await Promise.all([
       this.empleadosRepository.obtenerFichasDetalle(empleados),
       this.empleadosRepository.obtenerCatalogosCompletitud(),
@@ -59,15 +146,10 @@ export class EmpleadosService {
           // El perfil del período solo cambia el resultado de quienes ingresaron siendo menores.
           perfilLaboralRpc: esMenor ? await this.perfilLaboralOpcional(ficha.id, periodoYm) : null,
         });
-        return [ficha.id, evaluacion.completitud] as const;
+        return [ficha.id, evaluacion] as const;
       }),
     );
-    const completitudPorId = new Map(evaluadas);
-
-    return empleados.map((empleado) => ({
-      ...empleado,
-      completitud: completitudPorId.get(empleado.id),
-    }));
+    return new Map(evaluadas);
   }
 
   obtenerPorId(id: number): Promise<EmpleadoFichaDetalle | null> {

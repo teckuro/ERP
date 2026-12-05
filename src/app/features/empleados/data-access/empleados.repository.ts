@@ -707,6 +707,34 @@ export class EmpleadosRepository {
   }
 
   /**
+   * Baja el registro de aptitud de fichas que ya no cumplen la regla (E1). Igual que al guardar
+   * una sección: la ficha queda incompleta y vuelve a validarse desde la ficha.
+   */
+  async marcarFichasNoAptas(ids: readonly number[]): Promise<number[]> {
+    const normalizedIds = [...new Set(ids)].filter((id) => Number.isInteger(id));
+
+    if (normalizedIds.length === 0) {
+      return [];
+    }
+
+    const { data, error } = await this.supabase
+      .from('persona')
+      .update({ estado_ficha: 'INCOMPLETO', apto_para_remuneraciones: false })
+      .in('id_persona', normalizedIds)
+      .eq('apto_para_remuneraciones', true)
+      .select('id_persona');
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible actualizar la aptitud de las fichas.',
+        error.message,
+      );
+    }
+
+    return (data ?? []).map((row) => row.id_persona);
+  }
+
+  /**
    * Nóminas cuya dotación incluye a cada persona. La dotación vive en
    * `segmento_nomina.trabajador_ids` (una fila por segmento, por eso puede repetir período).
    */

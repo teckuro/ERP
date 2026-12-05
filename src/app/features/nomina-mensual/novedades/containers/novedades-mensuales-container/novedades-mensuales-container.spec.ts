@@ -92,6 +92,7 @@ describe('NovedadesMensualesContainer', () => {
   };
   let empleadosService: {
     listar: ReturnType<typeof vi.fn>;
+    listarParaNomina: ReturnType<typeof vi.fn>;
   };
   let haberesDescuentosService: {
     listarConceptos: ReturnType<typeof vi.fn>;
@@ -113,6 +114,7 @@ describe('NovedadesMensualesContainer', () => {
       eliminarSoloBorrador: vi.fn().mockResolvedValue(undefined),
     };
     empleadosService = {
+      listarParaNomina: vi.fn(),
       listar: vi.fn().mockResolvedValue([
         {
           id: 10,
@@ -130,6 +132,7 @@ describe('NovedadesMensualesContainer', () => {
         },
       ]),
     };
+    empleadosService.listarParaNomina = vi.fn(() => (empleadosService.listar as () => unknown)());
     haberesDescuentosService = {
       listarConceptos: vi.fn().mockResolvedValue([
         {
