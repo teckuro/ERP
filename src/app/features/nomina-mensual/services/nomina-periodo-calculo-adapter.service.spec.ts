@@ -8,6 +8,7 @@ import { NominaPeriodoService } from './nomina-periodo.service';
 import { NominaPlantillaCicloService } from './nomina-plantilla-ciclo.service';
 import { ProcesoMensualService } from './proceso-mensual.service';
 import { NominaPeriodoCalculoAdapterService } from './nomina-periodo-calculo-adapter.service';
+import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 
 describe('NominaPeriodoCalculoAdapterService', () => {
   it('calcula solo la dotación seleccionada, guarda snapshot y registra totales', async () => {
@@ -76,6 +77,65 @@ describe('NominaPeriodoCalculoAdapterService', () => {
       totalDescuentos: 50,
       totalLiquido: 150,
     });
+  });
+
+  it('pide la comparación en el servidor solo después de guardar, y calcularResultado no guarda', async () => {
+    const nominas = {
+      obtenerNomina: vi.fn().mockResolvedValue({
+        id: 'nom-1',
+        periodo: '2026-06',
+        empresaId: '42',
+        trabajadorIds: ['10'],
+        naturaleza: 'liquidacion_legal',
+        tipo: 'mensual',
+      }),
+      listarMovimientos: vi.fn().mockResolvedValue([]),
+      registrarCalculo: vi.fn().mockResolvedValue(undefined),
+    };
+    const resultado = {
+      periodo: '2026-06',
+      estado: 'calculado_preliminar',
+      generadoEn: '2026-06-05T00:00:00Z',
+      resumen: {
+        totalTrabajadoresCalculados: 1,
+        totalBloqueados: 0,
+        totalConAdvertencias: 0,
+        totalHaberes: 100,
+        totalDescuentos: 10,
+        totalLiquidoPreliminar: 90,
+      },
+      liquidaciones: [],
+      issues: [],
+    };
+    const motor = {
+      generarCalculoPeriodo: vi.fn().mockResolvedValue(resultado),
+      guardarSnapshotPreliminar: vi.fn().mockResolvedValue({ ok: true, snapshot: { idCalculoPeriodo: 5 }, issues: [] }),
+    };
+    const sombra = { comparar: vi.fn() };
+    TestBed.configureTestingModule({
+      providers: [
+        NominaPeriodoCalculoAdapterService,
+        { provide: NominaPeriodoService, useValue: nominas },
+        { provide: ProcesoMensualService, useValue: motor },
+        { provide: NominaCalculoSnapshotRepository, useValue: {} },
+        { provide: NominaPlantillaCicloService, useValue: { obtenerPorId: vi.fn() } },
+        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn() } },
+        { provide: CALCULO_SERVIDOR_SOMBRA, useValue: sombra },
+      ],
+    });
+    const servicio = TestBed.inject(NominaPeriodoCalculoAdapterService);
+
+    const sinGuardar = await servicio.calcularResultado('nom-1');
+    expect(sinGuardar.resultado).toBe(resultado);
+    expect(motor.guardarSnapshotPreliminar).not.toHaveBeenCalled();
+    expect(sombra.comparar).not.toHaveBeenCalled();
+
+    await servicio.calcular('nom-1');
+    expect(sombra.comparar).toHaveBeenCalledTimes(1);
+    expect(sombra.comparar).toHaveBeenCalledWith('nom-1');
+    expect(motor.guardarSnapshotPreliminar.mock.invocationCallOrder[0]).toBeLessThan(
+      sombra.comparar.mock.invocationCallOrder[0],
+    );
   });
 
   it('rehidrata el resultado desde snapshot vigente sin recalcular', async () => {

@@ -19,10 +19,20 @@ import { NominaCalculoSnapshotRepository } from '../data-access/nomina-calculo-s
 import { NominaConsolidacionRepository } from '../data-access/nomina-consolidacion.repository';
 import { NominaPeriodoService } from './nomina-periodo.service';
 import { NominaPlantillaCicloService } from './nomina-plantilla-ciclo.service';
-import { ProcesoMensualService } from './proceso-mensual.service';
+import {
+  ProcesoMensualService,
+  type InsumosFichaCalculo,
+  type OpcionesCalculoMotor,
+} from './proceso-mensual.service';
+import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 import { calcularTotalesRectificacionVista } from '../rules/proceso-mensual-motor-rectificacion.rules';
 import { validarAlcanceMotorPiloto } from '../rules/nomina-motor-01-acotado.rules';
 import type { DiffCalculoVersionResultado } from '../rules/nomina-calculo-version-diff.rules';
+
+export interface CalculoNominaSinGuardar {
+  nomina: NominaPeriodo;
+  resultado: MotorCalculoPeriodoResultado;
+}
 
 export interface ResultadoCalculoNominaPeriodo {
   resultado: MotorCalculoPeriodoResultado;
@@ -36,24 +46,30 @@ export class NominaPeriodoCalculoAdapterService {
   private readonly plantillas = inject(NominaPlantillaCicloService);
   private readonly snapshotRepo = inject(NominaCalculoSnapshotRepository);
   private readonly consolidacion = inject(NominaConsolidacionRepository);
+  private readonly sombraServidor = inject(CALCULO_SERVIDOR_SOMBRA, { optional: true });
 
-  async calcular(nominaPeriodoId: string): Promise<ResultadoCalculoNominaPeriodo> {
+  /**
+   * Calcula la nómina sin guardar nada del resultado. Lo usa `calcular` y también
+   * la Edge Function `calcular-nomina`, que corre este mismo servicio en el servidor.
+   */
+  async calcularResultado(
+    nominaPeriodoId: string,
+    opciones: { insumosFicha?: InsumosFichaCalculo } = {},
+  ): Promise<CalculoNominaSinGuardar> {
     const nomina = await this.nominas.obtenerNomina(nominaPeriodoId);
     if (!nomina) throw new Error('Nómina no encontrada.');
     if (nomina.trabajadorIds.length === 0) {
       throw new Error('La nómina no tiene trabajadores para calcular.');
     }
 
-    const idEmpresa = Number(nomina.empresaId);
-    const idEmpresaNumerico = Number.isFinite(idEmpresa) ? idEmpresa : null;
-
     const trabajadorIds = nomina.trabajadorIds.map(Number).filter(Number.isFinite);
     const alcance = validarAlcanceMotorPiloto(trabajadorIds);
     if (!alcance.ok) throw new Error(alcance.mensaje);
 
-    const opcionesMotor = {
+    const opcionesMotor: OpcionesCalculoMotor = {
       nominaPeriodoId,
       movimientosNomina: await this.nominas.listarMovimientos(nominaPeriodoId),
+      ...(opciones.insumosFicha ? { insumosFicha: opciones.insumosFicha } : {}),
     };
 
     let resultado: MotorCalculoPeriodoResultado;
@@ -70,6 +86,13 @@ export class NominaPeriodoCalculoAdapterService {
     } else {
       resultado = await this.motor.generarCalculoPeriodo(nomina.periodo, trabajadorIds, opcionesMotor);
     }
+    return { nomina, resultado };
+  }
+
+  async calcular(nominaPeriodoId: string): Promise<ResultadoCalculoNominaPeriodo> {
+    const { nomina, resultado } = await this.calcularResultado(nominaPeriodoId);
+    const idEmpresa = Number(nomina.empresaId);
+    const idEmpresaNumerico = Number.isFinite(idEmpresa) ? idEmpresa : null;
 
     const guardado = await this.motor.guardarSnapshotPreliminar(nomina.periodo, {
       idEmpresa: idEmpresaNumerico,
@@ -99,6 +122,9 @@ export class NominaPeriodoCalculoAdapterService {
       }
     }
 
+    // CALC-SRV-01: solo en el navegador y si la configuración lo pide. No bloquea ni falla.
+    this.sombraServidor?.comparar(nominaPeriodoId);
+
     return {
       resultado,
       idCalculoPeriodo: guardado.snapshot.idCalculoPeriodo ?? undefined,
@@ -119,7 +145,7 @@ export class NominaPeriodoCalculoAdapterService {
   private async calcularRectificacion(
     nomina: NominaPeriodo,
     trabajadorIds: number[],
-    opcionesMotor: { nominaPeriodoId: string },
+    opcionesMotor: OpcionesCalculoMotor,
   ): Promise<MotorCalculoPeriodoResultado> {
     if (!nomina.nominaOrigenId) {
       throw new Error('La rectificación no tiene nómina origen vinculada.');
