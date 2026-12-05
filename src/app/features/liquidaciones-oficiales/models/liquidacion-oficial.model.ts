@@ -1,6 +1,7 @@
 export type LiquidacionOficialEstado = 'generada';
 
 import type { LiquidacionAccionUiEstado } from '../rules/liquidaciones-acciones-ui.rules';
+import type { LiquidacionFormaPago } from '../rules/liquidaciones-pago.rules';
 
 export type LiquidacionesPeriodoEstadoUi =
   | 'no_disponible'
@@ -74,6 +75,10 @@ export interface LiquidacionTrabajador {
   estado: LiquidacionOficialEstado;
   /** Estado de revisión RRHH (autorización, pago, documento). */
   estadoRevision?: LiquidacionAccionUiEstado | null;
+  /** LIQ-PAGO-01: se fijan al registrar el pago. */
+  formaPago?: LiquidacionFormaPago | null;
+  /** Fecha ISO `aaaa-mm-dd`. */
+  fechaPago?: string | null;
   observaciones: unknown[];
   metadata: Record<string, unknown>;
 }

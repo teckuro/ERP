@@ -141,7 +141,7 @@ export class ProcesoMensualService {
       this.parametrosGenerales.obtenerUltimoHastaPeriodo(p),
       this.parametrosGenerales.obtenerPeriodoRemuneracion(p),
       this.parametrosGenerales.obtenerClienteConfig(p),
-      this.empleados.listar(),
+      this.empleados.listarParaNomina(p),
       this.haberesDescuentos.listarConceptosMantenimiento(),
       this.entradasMensuales.listarEntradasPeriodo(p),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(p),
@@ -178,7 +178,7 @@ export class ProcesoMensualService {
   async generarPreNominaPeriodo(periodo: string): Promise<ProcesoMensualPreNominaPeriodo> {
     const prevalidacion = await this.ejecutarPrevalidaciones(periodo);
     const preNomina = construirPreNominaPeriodo(prevalidacion, new Date().toISOString());
-    const empleados = await this.empleados.listar();
+    const empleados = await this.empleados.listarParaNomina(periodo);
     return {
       ...preNomina,
       trazabilidad: this.construirTrazabilidadBaseNomina(prevalidacion, preNomina, empleados),
@@ -1110,7 +1110,7 @@ export class ProcesoMensualService {
       this.ejecutarPrevalidaciones(periodo),
       this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
-      this.empleados.listar(),
+      this.empleados.listarParaNomina(periodo),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
       // Clasificación imponible/tributable por concepto para novedades y movimientos.
       this.haberesDescuentos.listarConceptosMantenimiento().catch(() => []),

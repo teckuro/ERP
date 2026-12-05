@@ -292,6 +292,12 @@
                   emptyDescription="Cuando exista una versión materializada, aquí aparecerá el listado por trabajador."
                   className="liq-trabajadores-grid"
                   cardClassName="liq-trabajadores-grid__card erp-fullscreen-grid-card"
+                  [selectable]="puedeEscribirLiquidaciones()"
+                  selectionLabel="liquidaciones"
+                  [bulkActions]="accionesLoteTrabajadores"
+                  [bulkActionLoading]="accionLoteGuardando()"
+                  [bulkActionResult]="resultadoLoteGrilla()"
+                  (bulkAction)="onAccionLoteTrabajadores($event)"
                 >
                   <ng-template appDataGridCell="trabajador" let-fila="row">
                     <button
@@ -633,6 +639,7 @@
     @if (previewPdfLiquidacion(); as liqPdf) {
       <app-liquidacion-preview-modal
         modoEmision="oficial"
+        [borrador]="previewPdfEsBorrador()"
         [liquidacion]="liqPdf"
         [empresa]="
           empresaDocumento() ?? {
@@ -655,6 +662,17 @@
       ></app-liquidacion-preview-modal>
     }
   }
+
+  <app-liquidaciones-modal-accion-lote
+    [abierto]="!!accionLote()"
+    [accion]="accionLote()?.accion ?? 'registrar_pago'"
+    [aplicables]="accionLote()?.aplicables ?? []"
+    [excluidas]="accionLote()?.excluidas ?? []"
+    [guardando]="accionLoteGuardando()"
+    [error]="accionLoteError()"
+    (confirmar)="confirmarAccionLote($event)"
+    (cerrar)="cerrarAccionLote()"
+  />
 
   <app-previred-exportacion-modal
     [abierto]="modalExportPreviredAbierto()"

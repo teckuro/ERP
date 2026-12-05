@@ -270,7 +270,13 @@ function configurar(opts: {
       { provide: NominaPeriodoRepository, useValue: opts.repo },
       { provide: EmpresaActivaService, useValue: fakeEmpresaActiva(empresaId) },
       { provide: SUPABASE_CLIENT, useValue: supabase },
-      { provide: EmpleadosService, useValue: { listar: vi.fn().mockResolvedValue([]) } },
+      {
+        provide: EmpleadosService,
+        useValue: {
+          listar: vi.fn().mockResolvedValue([]),
+          exigirAptitudRegistradaVigente: vi.fn().mockResolvedValue(undefined),
+        },
+      },
       {
         provide: HaberesDescuentosService,
         useValue: opts.haberesDescuentos ?? {

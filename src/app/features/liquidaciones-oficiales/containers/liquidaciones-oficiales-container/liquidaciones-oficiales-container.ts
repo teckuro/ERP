@@ -141,6 +141,22 @@ import { presentarDiffVersionLiquidacion } from '../../presenters/liquidaciones-
 import { LiquidacionesModalDetalleTrabajadorComponent } from '../../components/liquidaciones-modal-detalle-trabajador/liquidaciones-modal-detalle-trabajador.component';
 import { LiquidacionesModalHistorialNominaComponent } from '../../components/liquidaciones-modal-historial-nomina/liquidaciones-modal-historial-nomina.component';
 import { LiquidacionesModalHistorialTrabajadorComponent } from '../../components/liquidaciones-modal-historial-trabajador/liquidaciones-modal-historial-trabajador.component';
+import {
+  LiquidacionesModalAccionLoteComponent,
+  type ConfirmacionAccionLote,
+} from '../../components/liquidaciones-modal-accion-lote/liquidaciones-modal-accion-lote.component';
+import {
+  clasificarSeleccionParaAccion,
+  mensajeResultadoLote,
+  type ClasificacionSeleccionLote,
+  type LiquidacionAccionLote,
+} from '../../rules/liquidaciones-pago.rules';
+import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import type {
+  DataGridBulkActionEvent,
+  DataGridBulkActionOption,
+  DataGridBulkActionResult,
+} from '../../../../shared/components/ui/data-grid/data-grid.types';
 
 import {
 
@@ -212,6 +228,8 @@ export type LiquidacionFeedbackAccionUi = {
     LiquidacionesModalDetalleTrabajadorComponent,
 
     LiquidacionesModalHistorialTrabajadorComponent,
+
+    LiquidacionesModalAccionLoteComponent,
 
     LiquidacionesModalHistorialNominaComponent,
 
@@ -354,6 +372,32 @@ export class LiquidacionesOficialesContainer {
     esLiquidacionesSoloLectura(this.nominaInterna()?.estado ?? 'borrador'),
 
   );
+
+  // LIQ-PAGO-01: acciones en lote (autorizar, registrar pago) con selección en la grilla.
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+
+  /** I-8: sin permiso (perfil de consulta o nómina cerrada) no se muestran acciones de revisión, casillas ni barra de lote. */
+  readonly puedeEscribirLiquidaciones = computed(
+    () => !this.soloLecturaInterna() && (this.permisos.permisosModulos()['liquidaciones']?.editar ?? false),
+  );
+
+  readonly accionesLoteTrabajadores: DataGridBulkActionOption[] = [
+    { id: 'autorizar', label: 'Autorizar', tone: 'success', skipConfirm: true },
+    { id: 'registrar_pago', label: 'Registrar pago', tone: 'info', skipConfirm: true },
+  ];
+
+  readonly accionLote = signal<(ClasificacionSeleccionLote & { accion: LiquidacionAccionLote }) | null>(null);
+
+  readonly accionLoteGuardando = signal(false);
+
+  readonly accionLoteError = signal<string | null>(null);
+
+  readonly resultadoLoteGrilla = signal<DataGridBulkActionResult<LiquidacionTrabajador> | null>(null);
+
+  readonly previewPdfEsBorrador = computed(() => {
+    const trabajador = this.previewPdfTrabajador();
+    return !!trabajador && this.estadoUiTrabajador(trabajador) === 'pendiente_autorizar';
+  });
 
   readonly puedeRegenerarInterna = computed(() =>
 
@@ -1290,11 +1334,79 @@ export class LiquidacionesOficialesContainer {
 
 
 
+  /** Barra de lote de la grilla: clasifica la selección y abre el modal de confirmación. */
+  onAccionLoteTrabajadores(event: DataGridBulkActionEvent<LiquidacionTrabajador>): void {
+    if (event.action !== 'autorizar' && event.action !== 'registrar_pago') return;
+    this.abrirAccionLote(event.action, event.rows);
+  }
+
+  private abrirAccionLote(accion: LiquidacionAccionLote, filas: readonly LiquidacionTrabajador[]): void {
+    if (!this.puedeEscribirLiquidaciones()) return;
+    this.accionLoteError.set(null);
+    this.resultadoLoteGrilla.set(null);
+    this.accionLote.set({
+      accion,
+      ...clasificarSeleccionParaAccion(filas, (fila) => this.estadoUiTrabajador(fila), accion),
+    });
+  }
+
+  cerrarAccionLote(): void {
+    if (this.accionLoteGuardando()) return;
+    this.accionLote.set(null);
+    this.accionLoteError.set(null);
+  }
+
+  async confirmarAccionLote(confirmacion: ConfirmacionAccionLote): Promise<void> {
+    if (this.accionLoteGuardando()) return;
+    const idVersion = this.versionLiquidacionActivaId();
+    if (!idVersion) return;
+
+    this.accionLoteGuardando.set(true);
+    this.accionLoteError.set(null);
+    try {
+      const resultado = await this.service.aplicarAccionLote(
+        confirmacion.ids,
+        confirmacion.accion,
+        confirmacion.pago,
+      );
+      const excluidasAntes = this.accionLote()?.excluidas.length ?? 0;
+      const total = confirmacion.ids.length + excluidasAntes;
+      const procesadas = resultado.aceptadas.length;
+      const noProcesadas = total - procesadas;
+
+      this.accionLote.set(null);
+      this.resultadoLoteGrilla.set({
+        action: confirmacion.accion,
+        status: procesadas === 0 ? 'error' : noProcesadas > 0 ? 'partial' : 'success',
+        processed: procesadas,
+        total,
+        message: mensajeResultadoLote(
+          confirmacion.accion,
+          procesadas,
+          total,
+          resultado.rechazadas[0]?.motivo,
+        ),
+      });
+      await this.cargarTrabajadoresLiquidacion(idVersion);
+    } catch (error) {
+      this.accionLoteError.set(
+        mensajeErrorSupabaseParaUsuario(error, 'actualizar las liquidaciones seleccionadas'),
+      );
+    } finally {
+      this.accionLoteGuardando.set(false);
+    }
+  }
+
   ejecutarAccionTrabajador(event: LiquidacionAccionUiEvent): void {
-    if (this.soloLecturaInterna()) return;
+    if (!this.puedeEscribirLiquidaciones()) return;
     const trabajador = this.trabajadoresLiquidacion().find(
       (fila) => fila.idLiquidacionTrabajador === event.idLiquidacionTrabajador,
     );
+    // LIQ-PAGO-01: el pago pide forma y fecha, así que pasa por el modal.
+    if (event.tipo === 'registrar_pago') {
+      if (trabajador) this.abrirAccionLote('registrar_pago', [trabajador]);
+      return;
+    }
     const estadoActual = this.estadosAccionTrabajador()[event.idLiquidacionTrabajador]
       ?? estadoInicialLiquidacionUi(trabajador);
     const estadoSiguiente = siguienteEstadoLiquidacionUi(estadoActual, event.tipo);
@@ -1431,7 +1543,7 @@ export class LiquidacionesOficialesContainer {
   viewTrabajador(trabajador: LiquidacionTrabajador) {
 
     return buildLiquidacionAccionUiView(this.estadoUiTrabajador(trabajador), {
-      soloLectura: this.soloLecturaInterna(),
+      soloLectura: !this.puedeEscribirLiquidaciones(),
     });
 
   }

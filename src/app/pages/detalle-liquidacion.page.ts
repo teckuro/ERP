@@ -25,6 +25,10 @@ import { NominaPeriodoService } from '../features/nomina-mensual/services/nomina
 import type { EstadoNomina } from '../features/nomina-mensual/models/nomina-periodo.models';
 import type { LiquidacionConcepto, LiquidacionEmision, LiquidacionRevisionEvento, LiquidacionTrabajador } from '../features/liquidaciones-oficiales/models/liquidacion-oficial.model';
 import { LiquidacionesModalHistorialTrabajadorComponent } from '../features/liquidaciones-oficiales/components/liquidaciones-modal-historial-trabajador/liquidaciones-modal-historial-trabajador.component';
+import {
+  LiquidacionesModalAccionLoteComponent,
+  type ConfirmacionAccionLote,
+} from '../features/liquidaciones-oficiales/components/liquidaciones-modal-accion-lote/liquidaciones-modal-accion-lote.component';
 import type { LiquidacionCalculada } from '../features/nomina-mensual/models/proceso-mensual.model';
 import {
   buildLiquidacionAccionUiView,
@@ -43,6 +47,7 @@ import type {
 } from '../shared/components/documento-liquidacion-sheet';
 import { esLiquidacionesSoloLectura } from '../features/nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import { bindShellPageContext } from '../layout/shell-page-context.binding';
+import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 
 function etiquetaCanalEmision(canal: LiquidacionEmision['canal']): string {
   return canal === 'impresion_navegador' ? 'Impresión' : 'Vista oficial';
@@ -61,6 +66,7 @@ function etiquetaCanalEmision(canal: LiquidacionEmision['canal']): string {
     LiquidacionDetallePanelComponent,
     LiquidacionPreviewModalComponent,
     LiquidacionesModalHistorialTrabajadorComponent,
+    LiquidacionesModalAccionLoteComponent,
   ],
   template: `
     <section class="liq-det-page" aria-label="Detalle de liquidación">
@@ -149,9 +155,20 @@ function etiquetaCanalEmision(canal: LiquidacionEmision['canal']): string {
         (cerrar)="cerrarHistorial()"
       />
 
+      <app-liquidaciones-modal-accion-lote
+        [abierto]="pagoAbierto()"
+        accion="registrar_pago"
+        [aplicables]="trabajador() ? [trabajador()!] : []"
+        [guardando]="pagoGuardando()"
+        [error]="pagoError()"
+        (confirmar)="confirmarPago($event)"
+        (cerrar)="cerrarPago()"
+      />
+
       @if (previewLiquidacion(); as liqPdf) {
         <app-liquidacion-preview-modal
           modoEmision="oficial"
+          [borrador]="estadoRevision() === 'pendiente_autorizar'"
           [liquidacion]="liqPdf"
           [empresa]="
             empresaDocumento() ?? {
@@ -335,10 +352,17 @@ export class DetalleLiquidacionPage {
     return estado != null && esLiquidacionesSoloLectura(estado);
   });
 
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+
+  /** I-8: el perfil de consulta no ve acciones de revisión, aunque la nómina esté abierta. */
+  readonly puedeEscribir = computed(
+    () => !this.soloLectura() && (this.permisos.permisosModulos()['liquidaciones']?.editar ?? false),
+  );
+
   readonly nominaEstado = signal<EstadoNomina | null>(null);
 
   readonly accionView = computed(() =>
-    buildLiquidacionAccionUiView(this.estadoRevision(), { soloLectura: this.soloLectura() }),
+    buildLiquidacionAccionUiView(this.estadoRevision(), { soloLectura: !this.puedeEscribir() }),
   );
 
   readonly estadoTrabajadorUi = computed(() => {
@@ -475,10 +499,48 @@ export class DetalleLiquidacionPage {
     this.historialError.set(null);
   }
 
+  readonly pagoAbierto = signal(false);
+  readonly pagoGuardando = signal(false);
+  readonly pagoError = signal<string | null>(null);
+
+  cerrarPago(): void {
+    if (this.pagoGuardando()) return;
+    this.pagoAbierto.set(false);
+    this.pagoError.set(null);
+  }
+
+  /** LIQ-PAGO-01: el pago se guarda solo con forma y fecha; sin estado optimista. */
+  async confirmarPago(confirmacion: ConfirmacionAccionLote): Promise<void> {
+    const trabajador = this.trabajador();
+    if (!trabajador || !confirmacion.pago || this.pagoGuardando()) return;
+    this.pagoGuardando.set(true);
+    this.pagoError.set(null);
+    try {
+      const actualizado = await this.service.guardarEstadoRevisionTrabajador(
+        trabajador.idLiquidacionTrabajador,
+        'pago_registrado',
+        'registrar_pago',
+        confirmacion.pago,
+      );
+      this.trabajador.set(actualizado);
+      this.estadoRevision.set(actualizado.estadoRevision ?? 'pago_registrado');
+      this.pagoAbierto.set(false);
+    } catch (err) {
+      this.pagoError.set(mensajeErrorSupabaseParaUsuario(err, 'registrar el pago'));
+    } finally {
+      this.pagoGuardando.set(false);
+    }
+  }
+
   ejecutarAccion(action: LiquidacionAccionUiAction): void {
-    if (this.soloLectura()) return;
+    if (!this.puedeEscribir()) return;
     const trabajador = this.trabajador();
     if (!trabajador) return;
+    if (action.tipo === 'registrar_pago') {
+      this.pagoError.set(null);
+      this.pagoAbierto.set(true);
+      return;
+    }
     const siguiente = siguienteEstadoLiquidacionUi(this.estadoRevision(), action.tipo);
     if (siguiente === this.estadoRevision()) return;
     this.estadoRevision.set(siguiente);

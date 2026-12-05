@@ -572,6 +572,28 @@
   }
 }
 
+/* LIQ-PAGO-01: marca de agua mientras la liquidación no está autorizada (también al imprimir). */
+.erp-doc-sheet.is-borrador {
+  position: relative;
+}
+
+.erp-doc-sheet__marca-borrador {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  pointer-events: none;
+  font-size: 6rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  color: rgba(15, 23, 42, 0.07);
+  transform: rotate(-30deg);
+  user-select: none;
+}
+
 @media print {
   @page {
     size: A4;

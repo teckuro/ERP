@@ -8,6 +8,12 @@ import {
   type LiquidacionAccionUiEstado,
   type LiquidacionAccionUiTipo,
 } from '../rules/liquidaciones-acciones-ui.rules';
+import {
+  parseFormaPago,
+  parseResultadoLoteRevision,
+  type DatosPagoLiquidacion,
+  type ResultadoLoteRevision,
+} from '../rules/liquidaciones-pago.rules';
 import type {
   GenerarLiquidacionesParams,
   LiquidacionConcepto,
@@ -63,6 +69,7 @@ export class LiquidacionesOficialesRepository {
     estadoRevision: string,
     accion?: LiquidacionAccionUiTipo | null,
     metadataFallback?: Record<string, unknown>,
+    pago?: DatosPagoLiquidacion,
   ): Promise<LiquidacionTrabajador> {
     const { data, error } = await this.supabase.rpc(
       'actualizar_estado_revision_liquidacion_trabajador',
@@ -70,6 +77,8 @@ export class LiquidacionesOficialesRepository {
         p_id_liquidacion_trabajador: idLiquidacionTrabajador,
         p_estado_revision: estadoRevision,
         p_accion: accion ?? undefined,
+        p_forma_pago: pago?.formaPago ?? undefined,
+        p_fecha_pago: pago?.fechaPago ?? undefined,
       },
     );
 
@@ -81,7 +90,8 @@ export class LiquidacionesOficialesRepository {
       error?.code === 'PGRST202'
       || (error?.message ?? '').toLowerCase().includes('could not find the function');
 
-    if (!rpcMissing) {
+    // El pago no tiene respaldo local: forma y fecha solo existen con la RPC de LIQ-PAGO-01.
+    if (!rpcMissing || accion === 'registrar_pago') {
       lanzarErrorSupabaseRepositorio(error, 'guardar el estado de revisión del trabajador');
     }
 
@@ -114,6 +124,26 @@ export class LiquidacionesOficialesRepository {
       lanzarErrorSupabaseRepositorio(updateError, 'guardar el estado de revisión del trabajador');
     }
     return mapTrabajadorRow(actualizado);
+  }
+
+  /** LIQ-PAGO-01: aplica la acción fila por fila; una fila rechazada no revierte a las demás. */
+  async actualizarEstadoRevisionLote(
+    ids: readonly number[],
+    estadoRevision: LiquidacionAccionUiEstado,
+    accion: LiquidacionAccionUiTipo,
+    pago?: DatosPagoLiquidacion,
+  ): Promise<ResultadoLoteRevision> {
+    const { data, error } = await this.supabase.rpc('actualizar_estado_revision_liquidaciones_lote', {
+      p_ids: [...ids],
+      p_estado_revision: estadoRevision,
+      p_accion: accion,
+      p_forma_pago: pago?.formaPago ?? undefined,
+      p_fecha_pago: pago?.fechaPago ?? undefined,
+    });
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'actualizar las liquidaciones seleccionadas');
+    }
+    return parseResultadoLoteRevision(data);
   }
 
   async emitirLiquidacionTrabajador(
@@ -276,6 +306,8 @@ function mapTrabajadorRow(row: LiquidacionTrabajadorRow): LiquidacionTrabajador 
     estadoRevision:
       parseEstadoRevisionDesdeColumna(row)
       ?? parseEstadoRevisionMetadata(parseRecord(row.metadata)),
+    formaPago: parseFormaPago(row.forma_pago),
+    fechaPago: row.fecha_pago ?? null,
     observaciones: parseArray(row.observaciones),
     metadata: parseRecord(row.metadata),
   };

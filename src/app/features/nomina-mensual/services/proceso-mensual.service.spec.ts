@@ -169,6 +169,7 @@ describe('ProcesoMensualService', () => {
   };
   let empleados: {
     listar: ReturnType<typeof vi.fn>;
+    listarParaNomina: ReturnType<typeof vi.fn>;
     obtenerPorId: ReturnType<typeof vi.fn>;
     congelarFichasNomina: ReturnType<typeof vi.fn>;
   };
@@ -210,6 +211,7 @@ describe('ProcesoMensualService', () => {
       listarCatalogos: vi.fn().mockResolvedValue(catalogosMock),
     };
     empleados = {
+      listarParaNomina: vi.fn(),
       congelarFichasNomina: vi.fn().mockResolvedValue([]),
       listar: vi.fn().mockResolvedValue([
         { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
@@ -238,6 +240,8 @@ describe('ProcesoMensualService', () => {
         },
       })),
     };
+    // La revisión de aptitud (E1) se prueba en EmpleadosService; aquí delega en `listar`.
+    empleados.listarParaNomina = vi.fn(() => (empleados.listar as () => unknown)());
     haberes = {
       listarConceptosMantenimiento: vi
         .fn()

@@ -222,7 +222,7 @@ async function crearEmpleadoApto(supabase, catalogos, fixture) {
       id_contrato: contrato.id_contrato,
       id_moneda: catalogos.idMoneda,
       sueldo_base: 900000,
-      horas_semanales: 44,
+      horas_semanales: 42,
       dias_semanales: 5,
       tipo_gratificacion: 'LEGAL_ART_50',
       gratificacion_proporcional: false,
