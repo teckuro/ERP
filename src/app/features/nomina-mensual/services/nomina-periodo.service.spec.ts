@@ -274,7 +274,7 @@ function configurar(opts: {
         provide: EmpleadosService,
         useValue: {
           listar: vi.fn().mockResolvedValue([]),
-          sincronizarAptitudRegistrada: vi.fn().mockResolvedValue([]),
+          exigirAptitudRegistradaVigente: vi.fn().mockResolvedValue(undefined),
         },
       },
       {

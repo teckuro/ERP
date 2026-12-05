@@ -26,6 +26,14 @@ import { EmpleadosWriteService } from './empleados-write.service';
 
 export { EmpleadoReferenciaInvalidaError, EmpleadoRutDuplicadoError };
 
+/** Resultado de revisar la aptitud registrada con la regla única (E1). */
+export interface RevisionAptitudRegistrada {
+  /** Registradas como aptas que ya no cumplen la regla. */
+  desactualizadas: number[];
+  /** De esas, las que quedaron corregidas en la base. */
+  corregidas: number[];
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -33,7 +41,10 @@ export class EmpleadosService {
   private readonly catalogosService = inject(EmpleadosCatalogosService);
   private readonly writeService = inject(EmpleadosWriteService);
   private readonly empleadosRepository = inject(EmpleadosRepository);
-  private sincronizacion: { periodoYm: string; promesa: Promise<number[]> } | null = null;
+  private sincronizacion: {
+    periodoYm: string;
+    promesa: Promise<RevisionAptitudRegistrada>;
+  } | null = null;
 
   obtenerCatalogosFormulario(): Promise<EmpleadoFormCatalogos> {
     return this.catalogosService.obtenerFormulario();
@@ -51,7 +62,7 @@ export class EmpleadosService {
     const empleados = await this.empleadosRepository.listar();
     const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
 
-    // No bloquea el listado: si no se puede escribir (perfil de consulta), la nómina lo reintenta.
+    // No bloquea el listado: la aptitud que muestra sale de la regla, no del registro.
     this.corregirAptitudDesactualizada(empleados, evaluaciones).catch(() => undefined);
 
     return empleados.map((empleado) => ({
@@ -62,11 +73,13 @@ export class EmpleadosService {
 
   /**
    * E1: la nómina (y sus RPC) leen `persona.apto_para_remuneraciones`. Antes de usarlo, se evalúan
-   * con la regla única las fichas registradas como aptas y se bajan las que ya no la cumplen.
-   * Devuelve los ids corregidos. Las llamadas simultáneas del mismo período comparten la revisión
-   * en curso; terminada, la siguiente vuelve a revisar (no se arrastra entre sesiones ni empresas).
+   * con la regla única las fichas registradas como aptas y se intenta bajar las que ya no la
+   * cumplen. Devuelve cuáles estaban desactualizadas y cuáles se corrigieron en la base: si el
+   * perfil no puede escribir fichas, RLS omite la actualización sin error.
+   * Las llamadas simultáneas del mismo período comparten la revisión en curso; terminada, la
+   * siguiente vuelve a revisar (no se arrastra entre sesiones ni empresas).
    */
-  sincronizarAptitudRegistrada(periodoYm: string): Promise<number[]> {
+  sincronizarAptitudRegistrada(periodoYm: string): Promise<RevisionAptitudRegistrada> {
     const enCurso = this.sincronizacion;
     if (enCurso && enCurso.periodoYm === periodoYm) {
       return enCurso.promesa;
@@ -83,17 +96,39 @@ export class EmpleadosService {
     return promesa;
   }
 
-  /** Listado para la nómina: con la aptitud registrada ya revisada contra la regla única. */
-  async listarParaNomina(periodoYm: string): Promise<EmpleadoListado[]> {
-    try {
-      await this.sincronizarAptitudRegistrada(periodoYm);
-    } catch {
-      // Sin escritura o sin catálogos se sigue con lo registrado; la creación de la nómina sí lo exige.
+  /**
+   * Revisión previa a crear la nómina: sus RPC filtran por el registro, así que cada ficha
+   * desactualizada tiene que haber quedado corregida en la base.
+   */
+  async exigirAptitudRegistradaVigente(periodoYm: string): Promise<void> {
+    const { desactualizadas, corregidas } = await this.sincronizarAptitudRegistrada(periodoYm);
+    const corregidasSet = new Set(corregidas);
+    const pendientes = desactualizadas.filter((id) => !corregidasSet.has(id));
+    if (pendientes.length > 0) {
+      throw new Error(
+        `${pendientes.length} ficha(s) figuran como aptas pero ya no cumplen los datos obligatorios, ` +
+          'y su perfil no puede actualizarlas. Pida a un perfil con permiso sobre Empleados que abra el ' +
+          'listado de empleados, o complete esas fichas, antes de crear la nómina.',
+      );
     }
-    return this.empleadosRepository.listar();
   }
 
-  private async revisarAptitudRegistrada(periodoYm: string): Promise<number[]> {
+  /**
+   * Listado para la nómina: la aptitud es la de la regla única. Lo que la base no se pudo
+   * corregir se corrige en el listado devuelto. Si la revisión falla, la nómina no sigue.
+   */
+  async listarParaNomina(periodoYm: string): Promise<EmpleadoListado[]> {
+    const { desactualizadas } = await this.sincronizarAptitudRegistrada(periodoYm);
+    const noAptas = new Set(desactualizadas);
+    const empleados = await this.empleadosRepository.listar();
+    return empleados.map((empleado) =>
+      noAptas.has(empleado.id)
+        ? { ...empleado, estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false }
+        : empleado,
+    );
+  }
+
+  private async revisarAptitudRegistrada(periodoYm: string): Promise<RevisionAptitudRegistrada> {
     const registradas = (await this.empleadosRepository.listar()).filter(
       (empleado) =>
         empleado.estado === 'activo' &&
@@ -101,7 +136,7 @@ export class EmpleadosService {
         empleado.aptoParaRemuneraciones,
     );
     if (registradas.length === 0) {
-      return [];
+      return { desactualizadas: [], corregidas: [] };
     }
 
     const evaluaciones = await this.evaluarFichas(registradas, periodoYm);
@@ -111,7 +146,7 @@ export class EmpleadosService {
   private async corregirAptitudDesactualizada(
     empleados: readonly EmpleadoListado[],
     evaluaciones: ReadonlyMap<number, EvaluacionCompletitudEmpleado>,
-  ): Promise<number[]> {
+  ): Promise<RevisionAptitudRegistrada> {
     const desactualizadas = empleados
       .filter((empleado) => {
         const evaluacion = evaluaciones.get(empleado.id);
@@ -122,9 +157,17 @@ export class EmpleadosService {
       })
       .map((empleado) => empleado.id);
 
-    return desactualizadas.length === 0
-      ? []
-      : this.empleadosRepository.marcarFichasNoAptas(desactualizadas);
+    if (desactualizadas.length === 0) {
+      return { desactualizadas, corregidas: [] };
+    }
+
+    let corregidas: number[] = [];
+    try {
+      corregidas = await this.empleadosRepository.marcarFichasNoAptas(desactualizadas);
+    } catch {
+      // Sin permiso de escritura: quien la use decide (la creación de la nómina lo exige).
+    }
+    return { desactualizadas, corregidas };
   }
 
   private async evaluarFichas(
