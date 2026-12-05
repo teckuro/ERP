@@ -182,7 +182,7 @@ export class NominaPeriodoService {
   ): Promise<NominaCreatePreview> {
     this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
     // E1: la RPC filtra por la aptitud registrada; primero se revisa con la regla única.
-    await this.empleados.sincronizarAptitudRegistrada(request.periodo);
+    await this.empleados.exigirAptitudRegistradaVigente(request.periodo);
     return this.repo.previsualizarCreacion(request);
   }
 

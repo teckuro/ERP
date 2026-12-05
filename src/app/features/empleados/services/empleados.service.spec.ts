@@ -177,18 +177,21 @@ describe('EmpleadosService', () => {
         ]);
         repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
 
-        const corregidas = await service.sincronizarAptitudRegistrada('2026-11');
+        const revision = await service.sincronizarAptitudRegistrada('2026-11');
 
         expect(repository.obtenerFichasDetalle).toHaveBeenCalledWith([resumen]);
         expect(repository.marcarFichasNoAptas).toHaveBeenCalledWith([1]);
-        expect(corregidas).toEqual([1]);
+        expect(revision).toEqual({ desactualizadas: [1], corregidas: [1] });
       });
 
       it('no escribe si las fichas registradas cumplen la regla', async () => {
         repository.listar.mockResolvedValue([resumen]);
         repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
 
-        await expect(service.sincronizarAptitudRegistrada('2026-11')).resolves.toEqual([]);
+        await expect(service.sincronizarAptitudRegistrada('2026-11')).resolves.toEqual({
+          desactualizadas: [],
+          corregidas: [],
+        });
         expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
       });
 
@@ -206,11 +209,51 @@ describe('EmpleadosService', () => {
         expect(repository.obtenerFichasDetalle).toHaveBeenCalledTimes(2);
       });
 
-      it('listarParaNomina sigue con lo registrado si la revisión falla', async () => {
-        repository.listar.mockResolvedValueOnce([resumen]).mockResolvedValueOnce([resumen]);
+      describe('cuando RLS no deja actualizar la ficha', () => {
+        beforeEach(() => {
+          repository.listar.mockResolvedValue([resumen]);
+          repository.obtenerFichasDetalle.mockResolvedValue([
+            ficha({}, {}, { horasSemanales: 44 }),
+          ]);
+          // Supabase no da error: simplemente no actualiza ninguna fila.
+          repository.marcarFichasNoAptas.mockResolvedValue([]);
+        });
+
+        it('listarParaNomina igual la entrega como no apta', async () => {
+          const [empleado] = await service.listarParaNomina('2026-11');
+
+          expect(empleado).toMatchObject({ aptoParaRemuneraciones: false, estadoFicha: 'INCOMPLETO' });
+        });
+
+        it('crear la nómina se detiene', async () => {
+          await expect(service.exigirAptitudRegistradaVigente('2026-11')).rejects.toThrow(
+            /1 ficha\(s\) figuran como aptas/,
+          );
+        });
+      });
+
+      it('si la escritura falla con error, la nómina igual la ve como no apta', async () => {
+        repository.listar.mockResolvedValue([resumen]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+        repository.marcarFichasNoAptas.mockRejectedValue(new Error('permiso denegado'));
+
+        const [empleado] = await service.listarParaNomina('2026-11');
+
+        expect(empleado.aptoParaRemuneraciones).toBe(false);
+      });
+
+      it('listarParaNomina no sigue si la revisión no se pudo hacer', async () => {
+        repository.listar.mockResolvedValue([resumen]);
         repository.obtenerFichasDetalle.mockRejectedValue(new Error('sin red'));
 
-        await expect(service.listarParaNomina('2026-11')).resolves.toEqual([resumen]);
+        await expect(service.listarParaNomina('2026-11')).rejects.toThrow('sin red');
+      });
+
+      it('exigirAptitudRegistradaVigente pasa cuando todo quedó corregido', async () => {
+        repository.listar.mockResolvedValue([resumen]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+
+        await expect(service.exigirAptitudRegistradaVigente('2026-11')).resolves.toBeUndefined();
       });
     });
 
