@@ -192,7 +192,7 @@ describe('EmpleadosService', () => {
         expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
       });
 
-      it('dos llamadas seguidas del mismo período comparten la revisión', async () => {
+      it('las llamadas simultáneas comparten la revisión; terminada, se vuelve a revisar', async () => {
         repository.listar.mockResolvedValue([resumen]);
         repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
 
@@ -200,8 +200,10 @@ describe('EmpleadosService', () => {
           service.sincronizarAptitudRegistrada('2026-11'),
           service.sincronizarAptitudRegistrada('2026-11'),
         ]);
-
         expect(repository.obtenerFichasDetalle).toHaveBeenCalledTimes(1);
+
+        await service.sincronizarAptitudRegistrada('2026-11');
+        expect(repository.obtenerFichasDetalle).toHaveBeenCalledTimes(2);
       });
 
       it('listarParaNomina sigue con lo registrado si la revisión falla', async () => {

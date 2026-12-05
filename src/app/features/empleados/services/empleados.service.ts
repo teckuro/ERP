@@ -26,9 +26,6 @@ import { EmpleadosWriteService } from './empleados-write.service';
 
 export { EmpleadoReferenciaInvalidaError, EmpleadoRutDuplicadoError };
 
-/** Ventana en que la nómina reutiliza la última revisión de aptitud del mismo período. */
-const SINCRONIZACION_APTITUD_MS = 60_000;
-
 @Injectable({
   providedIn: 'root',
 })
@@ -36,11 +33,7 @@ export class EmpleadosService {
   private readonly catalogosService = inject(EmpleadosCatalogosService);
   private readonly writeService = inject(EmpleadosWriteService);
   private readonly empleadosRepository = inject(EmpleadosRepository);
-  private sincronizacion: {
-    periodoYm: string;
-    hasta: number;
-    promesa: Promise<number[]>;
-  } | null = null;
+  private sincronizacion: { periodoYm: string; promesa: Promise<number[]> } | null = null;
 
   obtenerCatalogosFormulario(): Promise<EmpleadoFormCatalogos> {
     return this.catalogosService.obtenerFormulario();
@@ -70,22 +63,23 @@ export class EmpleadosService {
   /**
    * E1: la nómina (y sus RPC) leen `persona.apto_para_remuneraciones`. Antes de usarlo, se evalúan
    * con la regla única las fichas registradas como aptas y se bajan las que ya no la cumplen.
-   * Devuelve los ids corregidos. Dos llamadas seguidas del mismo período comparten la revisión.
+   * Devuelve los ids corregidos. Las llamadas simultáneas del mismo período comparten la revisión
+   * en curso; terminada, la siguiente vuelve a revisar (no se arrastra entre sesiones ni empresas).
    */
   sincronizarAptitudRegistrada(periodoYm: string): Promise<number[]> {
-    const ahora = Date.now();
-    const vigente = this.sincronizacion;
-    if (vigente && vigente.periodoYm === periodoYm && vigente.hasta > ahora) {
-      return vigente.promesa;
+    const enCurso = this.sincronizacion;
+    if (enCurso && enCurso.periodoYm === periodoYm) {
+      return enCurso.promesa;
     }
 
     const promesa = this.revisarAptitudRegistrada(periodoYm);
-    this.sincronizacion = { periodoYm, hasta: ahora + SINCRONIZACION_APTITUD_MS, promesa };
-    promesa.catch(() => {
+    this.sincronizacion = { periodoYm, promesa };
+    const liberar = () => {
       if (this.sincronizacion?.promesa === promesa) {
         this.sincronizacion = null;
       }
-    });
+    };
+    promesa.then(liberar, liberar);
     return promesa;
   }
 
