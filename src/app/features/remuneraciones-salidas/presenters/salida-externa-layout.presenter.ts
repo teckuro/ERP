@@ -21,6 +21,17 @@ export interface ContextoOrigenSalidaExterna {
   metricas: MetricaSalidaExterna[];
 }
 
+/**
+ * Nómina que se abre por defecto en LRE y Previred (F3): la del período de
+ * trabajo global; si ese mes no tiene nómina exportable, la primera del listado.
+ */
+export function elegirNominaInicialSalidaExport(
+  nominas: readonly NominaPeriodoResumen[],
+  periodoYm: string,
+): NominaPeriodoResumen | null {
+  return nominas.find((n) => n.periodo === periodoYm) ?? nominas[0] ?? null;
+}
+
 export function etiquetaNominaActivaSalidaExport(
   nominas: readonly NominaPeriodoResumen[],
   nominaId: string | null,

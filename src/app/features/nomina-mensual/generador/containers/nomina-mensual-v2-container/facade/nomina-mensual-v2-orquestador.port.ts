@@ -187,7 +187,12 @@ export class NominaMensualV2OrquestadorPort {
   }
 
   registrarEventoTrazabilidad(evento: EventoTrazabilidadNomina): void {
-    this.eventosLocales.update((prev) => [evento, ...prev]);
+    // F3: el evento es del mes de la nómina abierta, no del período global del shell.
+    const periodoNomina = this.contextoTrazabilidad()?.periodo;
+    const eventoNomina = periodoNomina && evento.periodo !== periodoNomina
+      ? { ...evento, periodo: periodoNomina }
+      : evento;
+    this.eventosLocales.update((prev) => [eventoNomina, ...prev]);
     void this.recomputarTrazabilidad();
   }
 
@@ -227,12 +232,15 @@ export class NominaMensualV2OrquestadorPort {
   async recomputarTrazabilidad(incluirMockSiVacio = false): Promise<RecomputarTrazabilidadResult | null> {
     if (!this.trazabilidadService) return null;
     const token = ++this.tokenRecomputarTrazabilidad;
-    const result = await this.trazabilidadService.recomputar({
-      eventosLocales: this.eventosLocales(),
-      contexto: this.contextoTrazabilidad() ?? undefined,
-      nominaPeriodoId: this.contextoTrazabilidad()?.nominaPeriodoId ?? null,
-      incluirMockSiVacio,
-    });
+    const result = await this.trazabilidadService.recomputar(
+      {
+        eventosLocales: this.eventosLocales(),
+        contexto: this.contextoTrazabilidad() ?? undefined,
+        nominaPeriodoId: this.contextoTrazabilidad()?.nominaPeriodoId ?? null,
+        incluirMockSiVacio,
+      },
+      this.contextoTrazabilidad()?.periodo || undefined,
+    );
     if (token !== this.tokenRecomputarTrazabilidad) return null;
     this.eventosTrazabilidad.set(result.eventos);
     this.auditoriaPorPaso.set(result.auditoriaPorPaso);
