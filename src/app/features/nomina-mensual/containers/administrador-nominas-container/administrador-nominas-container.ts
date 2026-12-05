@@ -16,7 +16,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
@@ -117,6 +117,7 @@ interface AccionAdministrativaPendiente {
 })
 export class AdministradorNominasContainer {
   private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute, { optional: true });
   private readonly servicio = inject(NominaPeriodoService);
   private readonly calculoAdapter = inject(NominaPeriodoCalculoAdapterService);
   private readonly capabilities = inject(NominaMensualCapabilitiesService);
@@ -230,6 +231,22 @@ export class AdministradorNominasContainer {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
     void this.featureGates.cargar();
     void this.cargarResumenes();
+    this.abrirNuevaDesdeEnlace();
+  }
+
+  /**
+   * `?nueva=1` (desde el checklist del Resumen, G1) abre directo el modal de
+   * nueva nómina. Se limpia el parámetro para que recargar no lo reabra.
+   */
+  private abrirNuevaDesdeEnlace(): void {
+    if (this.route?.snapshot.queryParamMap.get('nueva') !== '1') return;
+    this.abrirNuevaNomina();
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { nueva: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   private computeShellContext(): ShellPageContext {

@@ -11,10 +11,7 @@ import type { ContextoTrazabilidadPasoNomina } from '../models/nomina-trazabilid
 import { resolverOrigenBaseDesdeSnapshot } from '../mappers/nomina-parametros-base.mapper';
 import { NominaCalculoSnapshotRepository } from '../../data-access/nomina-calculo-snapshot.repository';
 import { NominaPeriodoRepository } from '../../data-access/nomina-periodo.repository';
-import {
-  ORDEN_PASOS_NOMINA,
-  indiceMaximoPasoAccesibleEfectivo,
-} from '../containers/nomina-mensual-v2-container/facade/nomina-mensual-v2-navegacion';
+import { pasoSegunEstadoNomina } from '../containers/nomina-mensual-v2-container/facade/nomina-mensual-v2-navegacion';
 import { buildNominaParametrosContext } from '../rules/nomina-parametros-rango.rules';
 import { NominaParametrosBaseService } from './nomina-parametros-base.service';
 import { NominaParametrosResumenService } from './nomina-parametros-resumen.service';
@@ -27,12 +24,10 @@ export type EstadoSesionNominaV2 = {
   idCalculoPeriodoBase: number | null;
   contextoTrazabilidad: ContextoTrazabilidadPasoNomina | null;
   /**
-   * Paso al que el container debe rehidratar si la nómina ya tiene
-   * `ultimo_paso_visitado` accesible según su estado. `null` cuando no hay
-   * nómina cargada, la nómina es nueva o el paso visitado no es alcanzable
-   * en el estado actual (p. ej. la nómina se reabrió antes del cierre).
+   * Paso en que se abre la nómina según su estado (G2): el primer paso
+   * pendiente. `null` cuando no hay nómina cargada o está anulada.
    */
-  pasoVisitadoSugerido: PayrollStepId | null;
+  pasoSegunEstado: PayrollStepId | null;
 };
 
 @Injectable({ providedIn: 'root' })
@@ -72,8 +67,8 @@ export class NominaMensualV2SesionService {
       origenBase = snapshot ? resolverOrigenBaseDesdeSnapshot(snapshot) : 'existenteSinDiferencias';
     }
 
-    const pasoVisitadoSugerido = nominaPeriodoId
-      ? await this.resolverPasoVisitadoSugerido(nominaPeriodoId)
+    const pasoSegunEstado = nominaPeriodoId
+      ? await this.resolverPasoSegunEstado(nominaPeriodoId)
       : null;
 
     return {
@@ -83,7 +78,7 @@ export class NominaMensualV2SesionService {
       origenBase,
       idCalculoPeriodoBase: estadoBase.idCalculoPeriodoBase,
       contextoTrazabilidad: this.buildContextoTrazabilidad(resumen, estadoBase, origenBase),
-      pasoVisitadoSugerido,
+      pasoSegunEstado,
     };
   }
 
@@ -100,47 +95,23 @@ export class NominaMensualV2SesionService {
   }
 
   /**
-   * Devuelve el `PayrollStepId` al que rehidratar el container, validando que
-   * el paso sea accesible según el estado actual de la nómina Y el contenido
-   * persistido (`maximoPasoCompletado`). Usa
-   * `indiceMaximoPasoAccesibleEfectivo` para combinar ambos techos: si el
-   * paso visitado quedó por encima del máximo accesible efectivo, caemos al
-   * máximo accesible (no al pasoInicial, para que el usuario vuelva lo más
-   * cerca posible de donde estaba).
+   * G2 · Paso en que se abre la nómina: el primer paso pendiente según su
+   * estado y el avance persistido (`maximoPasoCompletado`). El último paso
+   * visitado ya no decide la apertura: solo se sigue registrando.
    *
-   * Si la nómina está `anulada`, no se sugiere paso (el container caerá al
-   * `pasoInicial`).
+   * Si la nómina está `anulada` o no se puede leer, devuelve `null` (el
+   * container cae al `pasoInicial`).
    */
-  private async resolverPasoVisitadoSugerido(
+  private async resolverPasoSegunEstado(
     nominaPeriodoId: string,
   ): Promise<PayrollStepId | null> {
     try {
       const cabecera = await this.nominaPeriodoRepository.obtenerCabecera(nominaPeriodoId);
       if (!cabecera) return null;
-      const visitado = cabecera.ultimoPasoVisitado ?? null;
-      if (!visitado) return null;
-      if (cabecera.estado === 'anulada') return null;
-
-      const indiceVisitado = ORDEN_PASOS_NOMINA.indexOf(visitado);
-      if (indiceVisitado < 0) return null;
-
-      const indiceMaxCompletado = cabecera.maximoPasoCompletado
-        ? ORDEN_PASOS_NOMINA.indexOf(cabecera.maximoPasoCompletado)
-        : -1;
-
-      const indiceMaximoAccesibleEfectivo = indiceMaximoPasoAccesibleEfectivo(
-        cabecera.estado,
-        indiceMaxCompletado,
-      );
-
-      if (indiceVisitado <= indiceMaximoAccesibleEfectivo) {
-        return visitado;
-      }
-      if (indiceMaximoAccesibleEfectivo < 0) return null;
-      return ORDEN_PASOS_NOMINA[indiceMaximoAccesibleEfectivo] ?? null;
+      return pasoSegunEstadoNomina(cabecera.estado, cabecera.maximoPasoCompletado);
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : String(error);
-      console.warn('[NominaMensualV2SesionService] No se pudo resolver paso visitado:', mensaje);
+      console.warn('[NominaMensualV2SesionService] No se pudo resolver el paso según el estado:', mensaje);
       return null;
     }
   }

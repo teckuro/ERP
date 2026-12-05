@@ -85,6 +85,11 @@ export class LiquidacionesOficialesService {
     return this.consultarEstadoPeriodo(estado.periodo);
   }
 
+  /** Liquidación oficial vigente del período (o `null` si aún no se genera). */
+  obtenerLiquidacionPeriodo(periodo: string) {
+    return this.liquidaciones.obtenerLiquidacionPeriodo(periodo.trim());
+  }
+
   obtenerDetalleTrabajador(idLiquidacionTrabajador: number) {
     return this.liquidaciones.obtenerDetalleTrabajador(idLiquidacionTrabajador);
   }

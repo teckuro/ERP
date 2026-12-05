@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { importProvidersFrom } from '@angular/core';
 import { By } from '@angular/platform-browser';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
 import { describe, expect, it, beforeEach, vi } from 'vitest';
 import { LucideAngularModule } from 'lucide-angular';
 
@@ -48,6 +48,7 @@ interface ServicioMock {
 function configurar(opts: {
   servicio: ServicioMock;
   navigate?: ReturnType<typeof vi.fn>;
+  queryParams?: Record<string, string>;
   capabilities?: Partial<{
     esAdmin: () => boolean;
     puedeEscribirNomina: () => boolean;
@@ -73,6 +74,14 @@ function configurar(opts: {
     providers: [
       importProvidersFrom(LucideAngularModule.pick(ADMIN_NOMINAS_LUCIDE_ICONS)),
       { provide: Router, useValue: { navigate } },
+      ...(opts.queryParams
+        ? [
+            {
+              provide: ActivatedRoute,
+              useValue: { snapshot: { queryParamMap: convertToParamMap(opts.queryParams) } },
+            },
+          ]
+        : []),
       { provide: NominaPeriodoService, useValue: opts.servicio },
       { provide: AuthService, useValue: authService },
       {
@@ -161,6 +170,16 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(cmp.modalNuevaAbierto()).toBe(true);
     cmp.cerrarNuevaNomina();
     expect(cmp.modalNuevaAbierto()).toBe(false);
+  });
+
+  it('G1 — ?nueva=1 abre el modal de nueva nómina y limpia el parámetro', () => {
+    const { navigate } = configurar({ servicio, queryParams: { nueva: '1' } });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    expect(fixture.componentInstance.modalNuevaAbierto()).toBe(true);
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { nueva: null }, replaceUrl: true }),
+    );
   });
 
   it('no abre modal nueva nómina en perfil solo lectura', () => {

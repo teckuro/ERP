@@ -69,7 +69,7 @@ function cabeceraMock(overrides: Partial<NominaPeriodoResumen> = {}): NominaPeri
   });
 }
 
-describe('NominaMensualV2SesionService - rehidratación de paso visitado', () => {
+describe('NominaMensualV2SesionService - paso de apertura según estado (G2)', () => {
   let obtenerCabecera: ReturnType<typeof vi.fn>;
 
   function setUp(opts: { cabecera?: NominaPeriodoResumen | null; obtenerCabeceraError?: Error } = {}) {
@@ -120,89 +120,68 @@ describe('NominaMensualV2SesionService - rehidratación de paso visitado', () =>
     // noop
   });
 
-  it('devuelve pasoVisitadoSugerido null cuando no se pasa nominaPeriodoId', async () => {
+  it('devuelve pasoSegunEstado null cuando no se pasa nominaPeriodoId', async () => {
     const service = setUp();
     const sesion = await service.resolverEstadoSesion('2026-06');
-    expect(sesion.pasoVisitadoSugerido).toBeNull();
+    expect(sesion.pasoSegunEstado).toBeNull();
     expect(obtenerCabecera).not.toHaveBeenCalled();
   });
 
   it('devuelve null cuando la cabecera no existe', async () => {
     const service = setUp({ cabecera: null });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBeNull();
+    expect(sesion.pasoSegunEstado).toBeNull();
   });
 
-  it('devuelve null cuando la cabecera no tiene ultimoPasoVisitado', async () => {
-    const service = setUp({ cabecera: cabeceraMock({ ultimoPasoVisitado: null }) });
+  it('abre en Dotación una nómina en «Dotación lista» aunque nunca se haya visitado', async () => {
+    const service = setUp({
+      cabecera: cabeceraMock({ estado: 'dotacion_generada', ultimoPasoVisitado: null }),
+    });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBeNull();
+    expect(sesion.pasoSegunEstado).toBe('dotacion');
   });
 
-  it('devuelve el paso cuando es accesible según el estado y el contenido (en_revision + max calculation)', async () => {
-    // en_revision permite hasta calculation (índice 3); contenido max=movements
-    // (índice 2) → accesibleEfectivo = min(3, 2+1) = 3. calculation cabe.
+  it('el estado decide la apertura, no el último paso visitado', async () => {
     const service = setUp({
       cabecera: cabeceraMock({
         estado: 'en_revision',
-        ultimoPasoVisitado: 'calculation',
+        ultimoPasoVisitado: 'parameters',
         maximoPasoCompletado: 'movements',
       }),
     });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBe('calculation');
+    expect(sesion.pasoSegunEstado).toBe('calculation');
   });
 
-  it('cae al máximo accesible efectivo cuando el visitado excede pero hay un techo no nulo', async () => {
-    // borrador → techo estado = parameters (0); contenido nulo → efectivo = 0.
-    // closure (índice 5) excede → cae a parameters.
+  it('una nómina en borrador abre en Parámetros', async () => {
     const service = setUp({
       cabecera: cabeceraMock({ estado: 'borrador', ultimoPasoVisitado: 'closure' }),
     });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBe('parameters');
+    expect(sesion.pasoSegunEstado).toBe('parameters');
   });
 
-  it('limita el techo cuando el contenido cliente está atrás del estado (estado en_revision pero contenido en dotacion)', async () => {
-    // estado en_revision → techo = calculation (3); contenido = dotacion (1) → max+1 = 2 (movements).
-    // efectivo = min(3, 2) = 2. visitado calculation (3) > 2 → cae a movements.
-    const service = setUp({
-      cabecera: cabeceraMock({
-        estado: 'en_revision',
-        ultimoPasoVisitado: 'calculation',
-        maximoPasoCompletado: 'dotacion',
-      }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBe('movements');
-  });
-
-  it('devuelve null cuando la nómina está anulada (no rehidrata)', async () => {
+  it('devuelve null cuando la nómina está anulada', async () => {
     const service = setUp({
       cabecera: cabeceraMock({ estado: 'anulada', ultimoPasoVisitado: 'calculation' }),
     });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBeNull();
+    expect(sesion.pasoSegunEstado).toBeNull();
   });
 
-  it('cuando la cabecera está cerrada, sugiere el paso visitado dentro del rango (closure es válido)', async () => {
+  it('una nómina cerrada abre en Cierre', async () => {
     const service = setUp({
-      cabecera: cabeceraMock({
-        estado: 'cerrada',
-        ultimoPasoVisitado: 'closure',
-        // Para una nómina cerrada el contenido máximo debe estar al final.
-        maximoPasoCompletado: 'closure',
-      }),
+      cabecera: cabeceraMock({ estado: 'cerrada', ultimoPasoVisitado: 'dotacion' }),
     });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBe('closure');
+    expect(sesion.pasoSegunEstado).toBe('closure');
   });
 
   it('degrada a null si obtenerCabecera falla (no propaga el error)', async () => {
     const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const service = setUp({ obtenerCabeceraError: new Error('boom') });
     const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoVisitadoSugerido).toBeNull();
+    expect(sesion.pasoSegunEstado).toBeNull();
     expect(warnSpy).toHaveBeenCalled();
     warnSpy.mockRestore();
   });
