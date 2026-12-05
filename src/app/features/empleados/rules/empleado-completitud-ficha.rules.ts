@@ -124,3 +124,14 @@ export function fichaRequiereAtencion(empleado: EmpleadoListado): boolean {
 
   return enGestion && aptitud !== 'apta' && aptitud !== 'no_aplica';
 }
+
+/**
+ * El registro dice apta, pero la regla ya no: pasa cuando la regla cambia (p. ej. la jornada
+ * máxima de 42 h) o cuando los datos se cargan fuera de la ficha. La nómina lee el registro.
+ */
+export function aptitudRegistradaDesactualizada(
+  empleado: Pick<EmpleadoListado, 'estadoFicha' | 'aptoParaRemuneraciones'>,
+  aptaSegunRegla: boolean,
+): boolean {
+  return empleado.estadoFicha === 'VALIDO' && empleado.aptoParaRemuneraciones && !aptaSegunRegla;
+}

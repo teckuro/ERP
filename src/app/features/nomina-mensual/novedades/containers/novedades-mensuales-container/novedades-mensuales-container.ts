@@ -2634,7 +2634,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     this.soporteLoading.set(true);
     try {
       const [empleados, conceptos] = await Promise.all([
-        this.empleadosService.listar(),
+        this.empleadosService.listarParaNomina(this.periodoActual()),
         this.haberesDescuentosService.listarConceptos(this.fechaReferenciaConceptos()),
       ]);
       this.empleadosListado.set(empleados);

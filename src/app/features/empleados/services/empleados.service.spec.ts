@@ -13,6 +13,7 @@ describe('EmpleadosService', () => {
     obtenerFichasDetalle: ReturnType<typeof vi.fn>;
     obtenerCatalogosCompletitud: ReturnType<typeof vi.fn>;
     obtenerPerfilLaboralPersona: ReturnType<typeof vi.fn>;
+    marcarFichasNoAptas: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -26,6 +27,7 @@ describe('EmpleadosService', () => {
         regimenesPrevisionales: [],
       }),
       obtenerPerfilLaboralPersona: vi.fn().mockResolvedValue(null),
+      marcarFichasNoAptas: vi.fn().mockImplementation((ids: number[]) => Promise.resolve(ids)),
     };
 
     TestBed.configureTestingModule({
@@ -155,6 +157,59 @@ describe('EmpleadosService', () => {
 
       expect(repository.obtenerPerfilLaboralPersona).toHaveBeenCalledWith(1, '2026-11');
       expect(empleado.completitud?.bloquesPendientes).toEqual(['laboral']);
+    });
+
+    it('baja el registro de aptitud si la ficha ya no cumple la regla', async () => {
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+
+      await service.listarConCompletitud('2026-11');
+
+      expect(repository.marcarFichasNoAptas).toHaveBeenCalledWith([1]);
+    });
+
+    describe('sincronizarAptitudRegistrada (E1)', () => {
+      it('revisa solo las fichas registradas como aptas y baja las que la regla rechaza', async () => {
+        repository.listar.mockResolvedValue([
+          resumen,
+          { ...resumen, id: 2, aptoParaRemuneraciones: false, estadoFicha: 'INCOMPLETO' },
+          { ...resumen, id: 3, estado: 'inactivo' },
+        ]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+
+        const corregidas = await service.sincronizarAptitudRegistrada('2026-11');
+
+        expect(repository.obtenerFichasDetalle).toHaveBeenCalledWith([resumen]);
+        expect(repository.marcarFichasNoAptas).toHaveBeenCalledWith([1]);
+        expect(corregidas).toEqual([1]);
+      });
+
+      it('no escribe si las fichas registradas cumplen la regla', async () => {
+        repository.listar.mockResolvedValue([resumen]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
+
+        await expect(service.sincronizarAptitudRegistrada('2026-11')).resolves.toEqual([]);
+        expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
+      });
+
+      it('dos llamadas seguidas del mismo período comparten la revisión', async () => {
+        repository.listar.mockResolvedValue([resumen]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
+
+        await Promise.all([
+          service.sincronizarAptitudRegistrada('2026-11'),
+          service.sincronizarAptitudRegistrada('2026-11'),
+        ]);
+
+        expect(repository.obtenerFichasDetalle).toHaveBeenCalledTimes(1);
+      });
+
+      it('listarParaNomina sigue con lo registrado si la revisión falla', async () => {
+        repository.listar.mockResolvedValueOnce([resumen]).mockResolvedValueOnce([resumen]);
+        repository.obtenerFichasDetalle.mockRejectedValue(new Error('sin red'));
+
+        await expect(service.listarParaNomina('2026-11')).resolves.toEqual([resumen]);
+      });
     });
 
     it('sin ficha legible no inventa un porcentaje', async () => {
