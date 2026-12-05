@@ -31,3 +31,12 @@ describe('app.routes legacy redirects', () => {
     expect(redirect?.redirectTo).toBe('/remuneraciones/nominas/:nominaPeriodoId');
   });
 });
+
+describe('app.routes 404', () => {
+  it('la última ruta del shell es el comodín de página no encontrada', () => {
+    const shell = routes.find((route) => route.path === '' && route.children);
+    const ultima = shell?.children?.at(-1);
+    expect(ultima?.path).toBe('**');
+    expect(ultima?.loadComponent).toBeTypeOf('function');
+  });
+});

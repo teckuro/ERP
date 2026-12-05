@@ -5,6 +5,7 @@ import {
   PERSISTENCIA_SELECCION_NOMINA_LRE,
   PERSISTENCIA_SELECCION_NOMINA_PREVIRED,
   construirContextoOrigenSalidaExterna,
+  elegirNominaInicialSalidaExport,
   etiquetaNominaActivaSalidaExport,
   rutaLiquidacionesNomina,
   rutaPreviredNomina,
@@ -17,6 +18,13 @@ describe('salida-externa-layout.presenter', () => {
     periodo: '2026-04',
     empresaNombre: 'Acme SpA',
     evidenciaCalculo: { idCalculoPeriodo: 1, versionCalculo: 1, calculoVigente: true },
+  });
+
+  it('abre la nómina del período de trabajo global, o la primera si ese mes no tiene (F3)', () => {
+    const mayo = crearNominaResumen({ id: 'nom-5', periodo: '2026-05', estado: 'liquidada' });
+    expect(elegirNominaInicialSalidaExport([mayo, nomina], '2026-04')?.id).toBe('nom-1');
+    expect(elegirNominaInicialSalidaExport([mayo, nomina], '2026-09')?.id).toBe('nom-5');
+    expect(elegirNominaInicialSalidaExport([], '2026-04')).toBeNull();
   });
 
   it('expone claves de persistencia distintas por módulo', () => {

@@ -16,6 +16,7 @@ import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feed
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
 import type {
   LreBorradorExport,
@@ -34,6 +35,7 @@ import { SeleccionNominaExportableModalComponent } from '../../../remuneraciones
 import {
   PERSISTENCIA_SELECCION_NOMINA_LRE,
   construirContextoOrigenSalidaExterna,
+  elegirNominaInicialSalidaExport,
   etiquetaNominaActivaSalidaExport,
   rutaLiquidacionesNomina,
 } from '../../../remuneraciones-salidas/presenters/salida-externa-layout.presenter';
@@ -64,6 +66,7 @@ type LreDescargaPendiente = 'csv' | 'formato_oficial';
 })
 export class LreExportContainer {
   private readonly service = inject(LreExportService);
+  private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly router = inject(Router);
 
   readonly nominas = signal<readonly NominaPeriodoResumen[]>([]);
@@ -323,9 +326,10 @@ export class LreExportContainer {
     try {
       const nominas = await this.service.listarNominasExportables();
       this.nominas.set(nominas);
-      if (nominas.length > 0 && !this.nominaId()) {
-        this.nominaId.set(nominas[0].id);
-        await this.cargarBorrador(nominas[0].id);
+      const inicial = elegirNominaInicialSalidaExport(nominas, this.periodoActivo.periodoYm());
+      if (inicial && !this.nominaId()) {
+        this.nominaId.set(inicial.id);
+        await this.cargarBorrador(inicial.id);
       }
     } catch (err) {
       this.error.set(
