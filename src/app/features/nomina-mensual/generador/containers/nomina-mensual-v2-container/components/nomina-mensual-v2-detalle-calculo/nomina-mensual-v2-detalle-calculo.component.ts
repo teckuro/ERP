@@ -6,10 +6,12 @@ import {
   bloquesDesgloseCalculo,
   type FilaCalculoTrabajador,
 } from '../../../../presenters/paso-calculo-fila.presenter';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 @Component({
   selector: 'app-nomina-detalle-calculo',
   standalone: true,
+  imports: [EstadoVacioComponent],
   templateUrl: './nomina-mensual-v2-detalle-calculo.component.html',
   styleUrl: './nomina-mensual-v2-detalle-calculo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

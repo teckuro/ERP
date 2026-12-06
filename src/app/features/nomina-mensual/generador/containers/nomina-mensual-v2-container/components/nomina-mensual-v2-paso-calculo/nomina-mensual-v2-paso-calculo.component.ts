@@ -97,6 +97,7 @@ import { ButtonComponent } from '../../../../../../../shared/components/ui/primi
 import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
 import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-detalle-calculo/nomina-mensual-v2-detalle-calculo.component';
 import { FechaPipe } from '../../../../../../../shared/pipes/fecha.pipe';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   trabajadoresCalculados: 0,
@@ -112,6 +113,7 @@ const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   standalone: true,
   imports: [
     PuedeEscribirDirective,
+    EstadoVacioComponent,
     NominaMensualV2PasoMarcoComponent,
     NominaMensualV2PasoDetalleComponent,
     NominaMensualV2DetalleCalculoComponent,

@@ -38,15 +38,8 @@
 }
 
 .det-calc__nota,
-.det-calc__vacio {
-  color: var(--dc-muted);
-}
-
 .det-calc__monto {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
 
-.det-calc__vacio {
-  margin: 0;
-}

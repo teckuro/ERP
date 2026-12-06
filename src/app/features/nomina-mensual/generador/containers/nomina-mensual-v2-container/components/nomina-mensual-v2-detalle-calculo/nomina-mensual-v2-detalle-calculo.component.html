@@ -8,7 +8,7 @@
         <span class="det-calc__monto">{{ linea.monto }}</span>
       </p>
     } @empty {
-      <p class="det-calc__vacio">Sin registros este período.</p>
+      <app-estado-vacio class="estado-vacio--compacto" titulo="Sin registros este período" kicker="" />
     }
   </section>
 }

@@ -52,13 +52,10 @@
       }
 
       @if (!calculoDisponible() && !cargando() && !calculando()) {
-        <div class="paso-calc__vacio" role="status">
-          <p class="paso-calc__vacio-title">Aún no ha procesado el cálculo</p>
-          <p class="paso-calc__vacio-desc">
-            Cuando esté listo, presione <strong>Calcular nómina</strong> en la barra del paso para procesar
-            el período y ver el desglose por trabajador.
-          </p>
-        </div>
+        <app-estado-vacio titulo="Aún no ha procesado el cálculo" kicker="Cálculo pendiente">
+          Cuando esté listo, presione <strong>Calcular nómina</strong> en la barra del paso para procesar
+          el período y ver el desglose por trabajador.
+        </app-estado-vacio>
       } @else if (calculoDisponible()) {
         <div class="paso-calc__grid-wrapper">
           <app-data-grid
