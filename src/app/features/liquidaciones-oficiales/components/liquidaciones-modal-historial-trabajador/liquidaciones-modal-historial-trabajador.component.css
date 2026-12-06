@@ -1,3 +1,9 @@
+:host {
+  --liq-hist-border: var(--bitacora-border);
+  --liq-hist-muted: var(--bitacora-muted);
+  --liq-hist-surface-soft: var(--bitacora-surface-soft);
+}
+
 /* Historial RRHH — modal ancho, grilla acoplada (patrón admin nóminas). */
 
 app-liquidaciones-modal-historial-trabajador app-message-box.message-box-host-modal,
@@ -51,11 +57,11 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
   flex: 0 0 auto;
   margin: 0;
   padding: 0.65rem 1.25rem;
-  border-bottom: 1px solid var(--erp-border);
-  background: var(--erp-surface-soft);
+  border-bottom: 1px solid var(--liq-hist-border);
+  background: var(--liq-hist-surface-soft);
   font-size: 12.5px;
   line-height: 1.45;
-  color: var(--erp-ink-muted);
+  color: var(--liq-hist-muted);
 }
 
 .liq-historial-trab__grid-wrap {
@@ -130,14 +136,14 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
   padding: 20px 16px;
   border: 0;
   border-radius: 0;
-  background: var(--erp-surface-soft);
+  background: var(--liq-hist-surface-soft);
   text-align: center;
 }
 
 .liq-historial-trab__empty lucide-icon {
   width: 20px;
   height: 20px;
-  color: var(--erp-ink-muted);
+  color: var(--liq-hist-muted);
 }
 
 .liq-historial-trab__empty strong {
@@ -150,7 +156,7 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
   max-width: 32rem;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--erp-ink-muted);
+  color: var(--liq-hist-muted);
 }
 
 .liq-historial-trab__empty--attention {
@@ -163,7 +169,7 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
   font-variant-numeric: tabular-nums;
   font-size: 12px;
   line-height: 1.4;
-  color: var(--erp-ink-muted);
+  color: var(--liq-hist-muted);
 }
 
 .liq-historial-trab__accion {
@@ -194,8 +200,8 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
   margin-top: 1px;
   border-radius: 5px;
   border: 0;
-  background: var(--erp-surface-soft);
-  color: var(--erp-ink-muted);
+  background: var(--liq-hist-surface-soft);
+  color: var(--liq-hist-muted);
   flex-shrink: 0;
 }
 
