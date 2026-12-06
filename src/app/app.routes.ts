@@ -195,6 +195,11 @@ export const routes: Routes = [
         canActivate: [crearModuloPermisoGuard('empresas')],
         loadChildren: () => import('./features/empresas/empresas.routes').then((m) => m.empresasRoutes),
       },
+      {
+        // F2: cualquier ruta inexistente (también bajo /remuneraciones) cae aquí.
+        path: '**',
+        loadComponent: () => import('./pages/no-encontrada.page').then((m) => m.NoEncontradaPage),
+      },
     ],
   },
 ];

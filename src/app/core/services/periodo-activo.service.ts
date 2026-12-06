@@ -82,10 +82,33 @@ export function vigenciaIntersecaMes(
   return true;
 }
 
+/** Clave de `localStorage` donde se recuerda el período de trabajo (F3). */
+export const CLAVE_PERIODO_TRABAJO = 'erp.periodoTrabajo';
+
+function leerPeriodoGuardado(): string | null {
+  try {
+    const valor = globalThis.localStorage?.getItem(CLAVE_PERIODO_TRABAJO)?.trim() ?? '';
+    return /^\d{4}-(0[1-9]|1[0-2])$/.test(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarPeriodo(ym: string): void {
+  try {
+    globalThis.localStorage?.setItem(CLAVE_PERIODO_TRABAJO, ym);
+  } catch {
+    // Sin almacenamiento (modo privado estricto): el período vive solo en memoria.
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class PeriodoActivoService {
-  /** Período activo global (YYYY-MM). Fuente única para módulos de remuneraciones. */
-  readonly periodoYm = signal<string>(PeriodoActivoService.mesActual());
+  /**
+   * Período activo global (YYYY-MM). Fuente única para módulos de remuneraciones.
+   * Se recuerda entre recargas (F3); sin valor guardado parte en el mes actual.
+   */
+  readonly periodoYm = signal<string>(leerPeriodoGuardado() ?? PeriodoActivoService.mesActual());
 
   /** Etiqueta para UI (ej. Abril 2026). */
   readonly etiqueta = computed(() => etiquetaPeriodoDesdeYm(this.periodoYm()));
@@ -114,6 +137,7 @@ export class PeriodoActivoService {
       return;
     }
     this.periodoYm.set(t);
+    guardarPeriodo(t);
   }
 
   private static mesActual(): string {

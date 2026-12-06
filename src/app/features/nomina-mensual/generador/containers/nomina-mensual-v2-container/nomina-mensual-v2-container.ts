@@ -112,6 +112,15 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   readonly currentStep = signal<PayrollStepId>('parameters');
   readonly nominaPeriodoId = signal<string | null>(null);
   readonly nominaCargada = signal<NominaPeriodo | null>(null);
+
+  /**
+   * Mes con el que trabaja el generador (F3): el de la nómina abierta. Mientras
+   * carga, el período global del shell. Abrir una nómina no cambia el período
+   * global, y cambiar el global no mueve la nómina abierta.
+   */
+  readonly periodoTrabajo = computed(
+    () => this.nominaCargada()?.periodo || this.periodoActivo.periodoYm(),
+  );
   readonly nominaCargaEstado = signal<'idle' | 'loading' | 'ready' | 'not_found' | 'error'>('idle');
 
   /**
@@ -266,8 +275,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     // container. Importante: `bindShellPageContext` ya crea su propio effect
     // que reacciona a los signals leídos por `computeShellContext()`.
     effect(() => {
-      const periodo = this.periodoActivo.periodoYm();
-      void this.onPeriodoActivoCambiado(periodo);
+      const periodo = this.periodoTrabajo();
+      void this.inicializarSesionPeriodo(periodo);
     });
 
     // Rehidratación del último paso visitado: corre una sola vez por id de
@@ -480,57 +489,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.bannerHandoff.set(null);
   }
 
-  /**
-   * Reacciona al cambio del periodo activo del shell. Mientras estás dentro
-   * del generador, el periodo viene fijado por la nómina cargada (URL). Si el
-   * usuario cambia el mes desde el shell:
-   *
-   * 1. Si todavía no hay nómina cargada (carga inicial) → seguimos el flujo
-   *    normal `inicializarSesionPeriodo`.
-   * 2. Si hay nómina cargada y su periodo coincide con el nuevo → idem (caso
-   *    típico de `cargarNominaProductiva` sincronizando el shell).
-   * 3. Si hay nómina cargada y su periodo difiere del nuevo → buscamos en los
-   *    resúmenes de la empresa activa la nómina del nuevo periodo. Si existe,
-   *    navegamos a su generador (mantenemos al usuario en la misma fase del
-   *    flujo, pero con datos coherentes); si no existe, volvemos al Admin con
-   *    el nuevo periodo activo.
-   */
-  private async onPeriodoActivoCambiado(periodo: string): Promise<void> {
-    const nominaActual = this.nominaCargada();
-    if (nominaActual && nominaActual.periodo && nominaActual.periodo !== periodo) {
-      await this.redirigirAlNuevoPeriodo(periodo);
-      return;
-    }
-    await this.inicializarSesionPeriodo(periodo);
-  }
-
-  private async redirigirAlNuevoPeriodo(periodo: string): Promise<void> {
-    // Limpieza inmediata: el container se va a destruir o re-inicializar; sin
-    // esto, el effect que sincroniza el shell podría dispararse con la nómina
-    // vieja antes de que el router termine de navegar.
-    const actual = this.nominaCargada();
-    this.nominaCargada.set(null);
-    this.ultimoNominaIdCargado = null;
-    this.ultimoPeriodoInicializado = null;
-    try {
-      const resumenes = await this.nominaPeriodoService.listarResumenes();
-      const candidatas = resumenes.filter((r) => {
-        if (r.periodo !== periodo) return false;
-        if (actual?.tipo && r.tipo !== actual.tipo) return false;
-        if (actual?.naturaleza && r.naturaleza !== actual.naturaleza) return false;
-        if (actual?.empresaId && r.empresaId !== actual.empresaId) return false;
-        return true;
-      });
-      if (candidatas.length === 1) {
-        await this.router.navigate(['/remuneraciones/nominas', candidatas[0]!.id]);
-        return;
-      }
-    } catch (error) {
-      console.error('[Nómina V2] No fue posible localizar la nómina del nuevo periodo', error);
-    }
-    await this.router.navigate(['/remuneraciones/nominas']);
-  }
-
   private async cargarNominaProductiva(nominaPeriodoId: string): Promise<void> {
     this.nominaCargaEstado.set('loading');
     try {
@@ -548,9 +506,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         periodo: nomina.periodo,
         nominaPeriodoId: nomina.id,
       });
-      if (nomina.periodo && nomina.periodo !== this.periodoActivo.getPeriodo()) {
-        this.periodoActivo.setPeriodoYm(nomina.periodo);
-      }
     } catch (error) {
       console.error('[Nómina V2] No fue posible cargar la nómina', error);
       this.nominaCargada.set(null);
@@ -655,7 +610,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       && esRetrocesoAPaso(this.currentStep(), destinoPaso)
       && this.debeConfirmarReingresoParametros()
     ) {
-      const periodo = this.orquestador.contextoTrazabilidad()?.periodo ?? this.periodoActivo.periodoYm();
+      const periodo = this.orquestador.contextoTrazabilidad()?.periodo ?? this.periodoTrabajo();
       this.orquestador.modalRevisarParametros.set({
         periodo,
         periodoEtiqueta: this.sesionService.etiquetaPeriodo(periodo),
