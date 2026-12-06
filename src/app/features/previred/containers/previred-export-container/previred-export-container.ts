@@ -19,6 +19,7 @@ import type {
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
 import type {
   PreviredArchivo105Resumen,
@@ -48,6 +49,7 @@ import { SeleccionNominaExportableModalComponent } from '../../../remuneraciones
 import {
   PERSISTENCIA_SELECCION_NOMINA_PREVIRED,
   construirContextoOrigenSalidaExterna,
+  elegirNominaInicialSalidaExport,
   etiquetaNominaActivaSalidaExport,
   rutaLiquidacionesNomina,
 } from '../../../remuneraciones-salidas/presenters/salida-externa-layout.presenter';
@@ -89,6 +91,7 @@ interface PreviredAlertaInlineVm {
 })
 export class PreviredExportContainer {
   private readonly service = inject(PreviredExportService);
+  private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly route = inject(ActivatedRoute);
 
   private readonly queryParams = toSignal(this.route.queryParams, { initialValue: {} });
@@ -510,9 +513,10 @@ export class PreviredExportContainer {
         }
         return;
       }
-      if (nominas.length > 0 && !this.nominaSeleccionadaId()) {
-        this.nominaSeleccionadaId.set(nominas[0].id);
-        await this.cargarBorrador(nominas[0].id);
+      const inicial = elegirNominaInicialSalidaExport(nominas, this.periodoActivo.periodoYm());
+      if (inicial && !this.nominaSeleccionadaId()) {
+        this.nominaSeleccionadaId.set(inicial.id);
+        await this.cargarBorrador(inicial.id);
       }
     } catch (error) {
       this.errorCarga.set(

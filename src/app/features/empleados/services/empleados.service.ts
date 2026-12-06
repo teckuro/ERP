@@ -204,6 +204,10 @@ export class EmpleadosService {
     return this.empleadosRepository.congelarFichasNomina(nominaPeriodoId);
   }
 
+  leerFichasCongeladasNomina(nominaPeriodoId: string): Promise<EmpleadoFichaDetalle[]> {
+    return this.empleadosRepository.leerFichasCongeladasNomina(nominaPeriodoId);
+  }
+
   obtenerPerfilLaboralPersona(
     idPersona: number,
     periodoYm: string,

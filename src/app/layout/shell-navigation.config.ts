@@ -39,51 +39,62 @@ export const SHELL_HEADER_HEIGHT_PX = 52;
 /** Padding horizontal compartido en marca sidebar y barra del header. */
 export const SHELL_STRIP_PADDING_X_PX = 16;
 
+/**
+ * Menú por ciclo mensual (F1): Inicio · Proceso del mes, en el orden en que se
+ * trabaja · Personas · Configuración. Reportes queda oculto (la ruta existe) y
+ * Recurrentes vive como pestaña dentro de Movimientos.
+ */
 export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
-    label: 'Principal',
+    label: 'Inicio',
     icon: 'home',
     collapsible: true,
-    items: [
-      { path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true },
-      { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
-      {
-        path: '/remuneraciones/nominas',
-        label: 'Administrador de nóminas',
-        icon: 'clipboard-list',
-        modulo: 'nominas',
-      },
-      {
-        path: '/remuneraciones/liquidaciones',
-        label: 'Liquidaciones',
-        icon: 'file-check-2',
-        modulo: 'liquidaciones',
-      },
-      { path: '/remuneraciones/lre', label: 'Libro remuneraciones', icon: 'file-text', modulo: 'liquidaciones' },
-      { path: '/parametros', label: 'Parámetros', icon: 'settings', modulo: 'parametros' },
-    ],
+    items: [{ path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true }],
   },
   {
-    label: 'Gestión',
-    icon: 'layers',
+    label: 'Proceso del mes',
+    icon: 'calendar-check',
     collapsible: true,
     items: [
+      { path: '/parametros', label: 'Parámetros', icon: 'settings', modulo: 'parametros' },
       {
         path: '/remuneraciones/novedades-mensuales',
         label: 'Movimientos',
         icon: 'calendar-plus',
         modulo: 'movimientos',
       },
-      { path: '/remuneraciones/conceptos', label: 'Conceptos', icon: 'tags', exact: true, modulo: 'conceptos' },
+      { path: '/remuneraciones/nominas', label: 'Nóminas', icon: 'clipboard-list', modulo: 'nominas' },
+      {
+        path: '/remuneraciones/liquidaciones',
+        label: 'Liquidaciones',
+        icon: 'file-check-2',
+        modulo: 'liquidaciones',
+      },
+      {
+        path: '/remuneraciones/lre',
+        label: 'Libro de remuneraciones',
+        icon: 'file-text',
+        modulo: 'liquidaciones',
+      },
+      { path: '/remuneraciones/previred', label: 'Previred', icon: 'landmark', modulo: 'liquidaciones' },
     ],
   },
   {
-    label: 'Administración',
-    icon: 'shield',
+    label: 'Personas',
+    icon: 'users',
     collapsible: true,
     items: [
+      { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
       { path: '/licencias-medicas', label: 'Licencias médicas', icon: 'heart-pulse', modulo: 'licencias' },
-      { path: '/reportes', label: 'Reportes', icon: 'bar-chart-3', modulo: 'reportes' },
+    ],
+  },
+  {
+    label: 'Configuración',
+    icon: 'sliders-horizontal',
+    collapsible: true,
+    items: [
+      { path: '/remuneraciones/conceptos', label: 'Conceptos', icon: 'tags', exact: true, modulo: 'conceptos' },
+      { path: '/empresas', label: 'Empresas', icon: 'building-2', modulo: 'empresas' },
       // Solo `admin_sistema`: los ajustes finos no pueden habilitar este módulo.
       { path: '/administracion', label: 'Administrador', icon: 'user-check', modulo: 'administracion' },
     ],

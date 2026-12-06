@@ -1,0 +1,62 @@
+import { Injectable } from '@angular/core';
+
+import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
+import { injectSupabase } from '../../../core/services/supabase.service';
+import type {
+  TrabajadorCalculoIdentidad,
+  VerificacionCalculoServidor,
+} from '../models/calculo-servidor-verificacion.models';
+import type { DiferenciaCalculoTrabajador } from '../rules/calculo-servidor-comparacion.rules';
+
+/**
+ * CALC-SRV-01: lectura de `nomina_calculo_verificacion`. Solo lee: la escribe la
+ * Edge Function calcular-nomina con service_role.
+ */
+@Injectable({ providedIn: 'root' })
+export class NominaCalculoVerificacionRepository {
+  private readonly supabase = injectSupabase();
+
+  async obtenerUltima(nominaPeriodoId: string): Promise<VerificacionCalculoServidor | null> {
+    const { data, error } = await this.supabase
+      .from('nomina_calculo_verificacion')
+      .select(
+        'id_nomina_periodo, id_calculo_periodo, coincide, trabajadores_comparados, trabajadores_con_diferencia, diferencias, verificado_at',
+      )
+      .eq('id_nomina_periodo', nominaPeriodoId)
+      .order('verificado_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    lanzarSiErrorSupabase(error, 'obtenerUltimaVerificacionCalculo');
+    if (!data) return null;
+    return {
+      nominaPeriodoId: data.id_nomina_periodo,
+      idCalculoPeriodo: data.id_calculo_periodo,
+      coincide: data.coincide,
+      trabajadoresComparados: data.trabajadores_comparados,
+      trabajadoresConDiferencia: data.trabajadores_con_diferencia,
+      verificadoAt: data.verificado_at,
+      diferencias: Array.isArray(data.diferencias)
+        ? (data.diferencias as unknown as DiferenciaCalculoTrabajador[])
+        : [],
+    };
+  }
+
+  /** Nombre y RUT del snapshot comparado, para mostrar las diferencias por trabajador. */
+  async listarIdentidades(
+    idCalculoPeriodo: number,
+    idsPersona: readonly number[],
+  ): Promise<TrabajadorCalculoIdentidad[]> {
+    if (idsPersona.length === 0) return [];
+    const { data, error } = await this.supabase
+      .from('nomina_calculo_trabajador')
+      .select('id_persona, rut, nombre_completo_snapshot')
+      .eq('id_calculo_periodo', idCalculoPeriodo)
+      .in('id_persona', [...idsPersona]);
+    lanzarSiErrorSupabase(error, 'listarIdentidadesVerificacionCalculo');
+    return (data ?? []).map((fila) => ({
+      idPersona: fila.id_persona,
+      rut: fila.rut,
+      nombre: fila.nombre_completo_snapshot,
+    }));
+  }
+}

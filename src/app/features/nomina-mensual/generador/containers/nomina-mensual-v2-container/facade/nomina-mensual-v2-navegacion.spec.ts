@@ -12,12 +12,14 @@ import {
   indiceMaximoPasoAccesible,
   indiceMaximoPasoAccesibleEfectivo,
   indiceUltimoPasoCompletado,
+  indiceUltimoPasoCompletadoCabecera,
   indiceUltimoPasoCompletadoPorEstado,
   obtenerEstadoPaso,
   obtenerEtiquetaAccionPrincipal,
   obtenerEtiquetaBrevePaso,
   obtenerTituloPaso,
   pasoExcluidoAutoPersistenciaCompletado,
+  pasoSegunEstadoNomina,
   puedeContinuarPaso,
   tooltipPasoNoAccesible,
   type PasoNominaPort,
@@ -397,5 +399,36 @@ describe('esCalculoNoVigente (CAL-INV-05)', () => {
 
   it('activa desde resumen sin versionCalculo cuando calculoVigente es false', () => {
     expect(esCalculoNoVigente({ calculoVigente: false })).toBe(true);
+  });
+});
+
+describe('pasoSegunEstadoNomina — paso de apertura (G2)', () => {
+  it.each([
+    ['borrador', null, 'parameters'],
+    ['dotacion_generada', null, 'dotacion'],
+    ['en_revision', null, 'movements'],
+    ['en_revision', 'movements', 'calculation'],
+    ['en_revision', 'closure', 'calculation'],
+    ['calculada', null, 'closure'],
+    ['aprobada', null, 'closure'],
+    ['cerrada', null, 'closure'],
+    ['reabierta', 'closure', 'closure'],
+  ] as const)('%s con máximo %s abre en %s', (estado, maximo, esperado) => {
+    expect(pasoSegunEstadoNomina(estado, maximo)).toBe(esperado);
+  });
+
+  it('una nómina anulada no tiene paso de apertura', () => {
+    expect(pasoSegunEstadoNomina('anulada', 'calculation')).toBeNull();
+    expect(pasoSegunEstadoNomina(null, null)).toBeNull();
+  });
+
+  it('reabierta no conserva el cierre histórico como completado', () => {
+    expect(indiceUltimoPasoCompletadoCabecera('reabierta', 'closure')).toBe(
+      ORDEN_PASOS_NOMINA.indexOf('calculation'),
+    );
+  });
+
+  it('dotacion_generada da Parámetros por completado aunque no haya máximo persistido', () => {
+    expect(indiceUltimoPasoCompletadoCabecera('dotacion_generada', null)).toBe(0);
   });
 });

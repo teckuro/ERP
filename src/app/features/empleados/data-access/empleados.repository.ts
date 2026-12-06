@@ -1763,6 +1763,30 @@ export class EmpleadosRepository {
     });
   }
 
+  /**
+   * CALC-SRV-01: lee las fichas ya congeladas de la nómina sin volver a congelarlas
+   * (no escribe). Las usa la comparación en el servidor para recalcular con los
+   * mismos insumos del cálculo guardado.
+   */
+  async leerFichasCongeladasNomina(nominaPeriodoId: string): Promise<EmpleadoFichaDetalle[]> {
+    const { data, error } = await this.supabase
+      .from('nomina_insumo_trabajador')
+      .select('id_persona, datos')
+      .eq('id_nomina_periodo', nominaPeriodoId);
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible leer los datos congelados de los trabajadores de la nómina.',
+        error.message,
+      );
+    }
+
+    return (data ?? []).flatMap((fila) => {
+      const ficha = this.fichaDesdeInsumoCongelado(fila.datos as unknown as InsumoFichaCongelado);
+      return ficha ? [ficha] : [];
+    });
+  }
+
   private fichaDesdeInsumoCongelado(datos: InsumoFichaCongelado | null): EmpleadoFichaDetalle | null {
     if (!datos?.persona || typeof datos.resumen?.id_persona !== 'number') {
       return null;

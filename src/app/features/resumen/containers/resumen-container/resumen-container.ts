@@ -10,7 +10,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from '../../../../core/auth/auth.service';
@@ -20,6 +20,9 @@ import type { ShellPageContext } from '../../../../layout/shell-page-context.ser
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { LicenciasMedicasService } from '../../../licencias-medicas/services/licencias-medicas.service';
+import { LiquidacionesOficialesService } from '../../../liquidaciones-oficiales/services/liquidaciones-oficiales.service';
+import { LreExportService } from '../../../lre/services/lre-export.service';
+import { PreviredExportService } from '../../../previred/services/previred-export.service';
 import type { LicenciaMedica } from '../../../licencias-medicas/models/licencia-medica.model';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
@@ -28,19 +31,35 @@ import type { NovedadMensual } from '../../../nomina-mensual/novedades/models/no
 import { ParametrosGeneralesService } from '../../../parametros-generales/services/parametros-generales.service';
 import type { ParametroGeneral } from '../../../parametros-generales/models/parametro-general.model';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
-import { MessageBoxComponent, type MessageBoxAction } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import {
+  contarEmpleadosActivos,
+  contarEmpleadosAptos,
+  contarFichasIncompletas,
+  contarMovimientosRevision,
   construirResumenOperativo,
   formatearValorEconomico,
   formatearValorKpi,
   periodoAnteriorYm,
-  type ResumenAtencionItem,
   type ResumenEconomicoFormato,
   type ResumenKpiTone,
   type ResumenParametrosEconomicos,
 } from '../../rules/resumen-operativo.rules';
+import {
+  construirChecklistMes,
+  contarLicenciasDelPeriodo,
+  etiquetaEstadoPasoChecklist,
+  nominaPrincipalDelMes,
+  type EstadoPasoChecklist,
+} from '../../rules/resumen-checklist-mes.rules';
 
-const BANDEJA_PREVIEW = 3;
+const ICONO_ESTADO_CHECKLIST: Record<EstadoPasoChecklist, string> = {
+  listo: 'check-circle-2',
+  pendiente: 'circle-dot',
+  revisar: 'alert-triangle',
+  bloqueado: 'lock',
+  'sin-datos': 'circle-dashed',
+};
 
 interface ResumenAccesoRapido {
   id: string;
@@ -64,7 +83,7 @@ const ACCESOS_RELEVANTES: readonly ResumenAccesoRapido[] = [
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, WorkspaceLoadingComponent, MessageBoxComponent],
+  imports: [CommonModule, RouterLink, LucideAngularModule, WorkspaceLoadingComponent, MessageBoxComponent],
   templateUrl: './resumen-container.html',
   styleUrl: './resumen-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -76,6 +95,9 @@ export class ResumenContainer implements OnInit {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly empleadosService = inject(EmpleadosService);
   private readonly licenciasService = inject(LicenciasMedicasService);
+  private readonly liquidacionesService = inject(LiquidacionesOficialesService);
+  private readonly lreService = inject(LreExportService);
+  private readonly previredService = inject(PreviredExportService);
   private readonly novedadesService = inject(NovedadesMensualesService);
   private readonly parametrosService = inject(ParametrosGeneralesService);
   private readonly destroyRef = inject(DestroyRef);
@@ -89,16 +111,14 @@ export class ResumenContainer implements OnInit {
   readonly novedades = signal<NovedadMensual[] | null>(null);
   readonly parametros = signal<ResumenParametrosEconomicos | null>(null);
   readonly parametrosAnterior = signal<ResumenParametrosEconomicos | null>(null);
+  /** Período del registro de parámetros vigente (puede ser de un mes anterior). */
+  readonly parametrosPeriodo = signal<string | null>(null);
+  readonly declaraciones = signal<{ lre: boolean; previred: boolean } | null>(null);
   readonly ultimaActualizacion = signal('');
-  readonly modalTareasAbierto = signal(false);
 
   readonly accesos = ACCESOS_RELEVANTES;
   readonly formatearValorKpi = formatearValorKpi;
   readonly formatearValorEconomico = formatearValorEconomico;
-
-  readonly accionesModalTareas: MessageBoxAction[] = [
-    { label: 'Cerrar', value: 'cerrar', role: 'secondary' },
-  ];
 
   readonly mensajeErrorCarga = computed(() => {
     const errores = this.erroresCarga();
@@ -139,11 +159,45 @@ export class ResumenContainer implements OnInit {
     }),
   );
 
-  readonly atencionPreview = computed(() => this.snapshot().atencion.slice(0, BANDEJA_PREVIEW));
+  /** G1 · Qué falta para cerrar el mes activo. */
+  readonly checklist = computed(() => {
+    const empleados = this.empleados();
+    const novedades = this.novedades();
+    const licencias = this.licenciasPendientes();
+    const parametrosPeriodo = this.parametrosPeriodo();
+    const economicos = this.snapshot().economicos;
+    return construirChecklistMes({
+      periodoYm: this.periodoActivo.periodoYm(),
+      etiquetaMes: this.periodoActivo.etiqueta().toLowerCase(),
+      nominas: this.nominas(),
+      parametros: parametrosPeriodo
+        ? {
+            periodo: parametrosPeriodo,
+            faltantes: economicos
+              .filter((item) => item.id !== 'dolar' && !item.disponible)
+              .map((item) => item.label),
+          }
+        : null,
+      empleados: empleados
+        ? {
+            activos: contarEmpleadosActivos(empleados),
+            aptos: contarEmpleadosAptos(empleados),
+            incompletas: contarFichasIncompletas(empleados),
+          }
+        : null,
+      licenciasPendientes: licencias
+        ? contarLicenciasDelPeriodo(licencias, this.periodoActivo.periodoYm())
+        : null,
+      movimientosRevision: novedades ? contarMovimientosRevision(novedades) : null,
+      declaraciones: this.declaraciones(),
+    });
+  });
 
-  readonly tieneMasTareas = computed(() => this.snapshot().atencion.length > BANDEJA_PREVIEW);
+  readonly etiquetaEstadoPaso = etiquetaEstadoPasoChecklist;
 
-  readonly puedeAbrirTareas = computed(() => this.snapshot().atencion.length > 0);
+  iconoEstadoPaso(estado: EstadoPasoChecklist): string {
+    return ICONO_ESTADO_CHECKLIST[estado];
+  }
 
   readonly dotacion = computed(() => {
     const activos = this.snapshot().kpis.find((kpi) => kpi.id === 'empleados-activos');
@@ -190,13 +244,6 @@ export class ResumenContainer implements OnInit {
     return `El costo de ${this.periodoActivo.etiqueta()} es ${abs}% ${signo} que el mismo período de ${evo.anioAnterior}.`;
   });
 
-  readonly mensajeModalTareas = computed(() => {
-    const n = this.snapshot().atencion.length;
-    if (n === 0) {
-      return 'No hay pendientes en el período activo.';
-    }
-    return `${n} pendiente${n === 1 ? '' : 's'} del período ${this.periodoActivo.etiqueta()}.`;
-  });
 
   readonly contextoEmpresa = computed(() => {
     const snap = this.snapshot();
@@ -218,7 +265,6 @@ export class ResumenContainer implements OnInit {
         return;
       }
       untracked(() => {
-        this.modalTareasAbierto.set(false);
         void this.cargar();
       });
     });
@@ -232,10 +278,6 @@ export class ResumenContainer implements OnInit {
 
   claseKpi(tone: ResumenKpiTone): string {
     return `res-kpi res-kpi--${tone}`;
-  }
-
-  claseAtencion(tone: 'warning' | 'danger' | 'info'): string {
-    return `res-atencion-item res-atencion-item--${tone}`;
   }
 
   claseEconomico(tone: ResumenKpiTone, disponible: boolean): string {
@@ -252,67 +294,12 @@ export class ResumenContainer implements OnInit {
     return 'minus-circle';
   }
 
-  etiquetaCta(tone: 'primary' | 'warning', etiquetaAccion: string): string {
-    if (tone === 'warning') {
-      return 'Revisar ahora';
-    }
-    if (etiquetaAccion.toLowerCase().includes('preparar')) {
-      return 'Abrir nóminas';
-    }
-    return 'Continuar';
-  }
-
-  etiquetaPrioridad(prioridad: 'alta' | 'media' | 'critica' | 'info'): string {
-    switch (prioridad) {
-      case 'alta':
-        return 'Alta';
-      case 'media':
-        return 'Media';
-      case 'critica':
-        return 'Crítica';
-      default:
-        return 'Info';
-    }
-  }
-
-  iconoAccion(ruta: string): string {
-    if (ruta.includes('licencias')) {
-      return 'clipboard-plus';
-    }
-    if (ruta.includes('novedades')) {
-      return 'list-checks';
-    }
-    if (ruta.includes('empleados')) {
-      return 'users';
-    }
-    if (ruta.includes('parametros')) {
-      return 'settings-2';
-    }
-    return 'clipboard-list';
-  }
-
   formatearEconomico(value: number | null, formato: ResumenEconomicoFormato): string {
     return formatearValorEconomico(value ?? 0, formato);
   }
 
   formatearMonto(value: number): string {
     return formatearValorKpi(value, 'clp-entero');
-  }
-
-  abrirModalTareas(): void {
-    if (!this.puedeAbrirTareas()) {
-      return;
-    }
-    this.modalTareasAbierto.set(true);
-  }
-
-  cerrarModalTareas(): void {
-    this.modalTareasAbierto.set(false);
-  }
-
-  irDesdeTarea(item: ResumenAtencionItem): void {
-    this.modalTareasAbierto.set(false);
-    this.ir(item.ruta);
   }
 
   ir(ruta: string): void {
@@ -372,6 +359,14 @@ export class ResumenContainer implements OnInit {
     this.parametros.set(
       parametrosR.status === 'fulfilled' ? mapearParametrosEconomicos(parametrosR.value) : null,
     );
+    this.parametrosPeriodo.set(
+      parametrosR.status === 'fulfilled' ? (parametrosR.value?.periodo ?? '').slice(0, 7) : null,
+    );
+    this.declaraciones.set(
+      nominasR.status === 'fulfilled'
+        ? await this.consultarDeclaraciones(periodo, nominasR.value)
+        : null,
+    );
 
     let previos: ResumenParametrosEconomicos | null =
       parametrosPrevR.status === 'fulfilled'
@@ -395,6 +390,37 @@ export class ResumenContainer implements OnInit {
     this.parametrosAnterior.set(previos);
     this.ultimaActualizacion.set(formatearMarcaTiempo(new Date()));
     this.loading.set(false);
+  }
+
+  /**
+   * LRE y Previred solo se consultan cuando la nómina del mes ya tiene
+   * liquidaciones; antes el paso está bloqueado y no hace falta ir a la base.
+   */
+  private async consultarDeclaraciones(
+    periodo: string,
+    nominas: NominaPeriodoResumen[],
+  ): Promise<{ lre: boolean; previred: boolean } | null> {
+    const nomina = nominaPrincipalDelMes(nominas, periodo);
+    if (!nomina || (nomina.estado !== 'liquidada' && nomina.estado !== 'cerrada')) {
+      return null;
+    }
+    try {
+      const liquidacion = await this.liquidacionesService.obtenerLiquidacionPeriodo(periodo);
+      if (!liquidacion) {
+        return { lre: false, previred: false };
+      }
+      const [lre, previred] = await Promise.all([
+        this.lreService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
+        this.previredService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
+      ]);
+      // Sin la tabla de historial no se puede saber si se descargó: sin datos.
+      if (!lre.tablaDesplegada || !previred.tablaDesplegada) {
+        return null;
+      }
+      return { lre: lre.registro != null, previred: previred.registro != null };
+    } catch {
+      return null;
+    }
   }
 
   reintentarCarga(): void {

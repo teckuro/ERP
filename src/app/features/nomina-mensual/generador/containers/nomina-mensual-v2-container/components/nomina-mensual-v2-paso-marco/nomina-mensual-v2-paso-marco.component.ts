@@ -13,6 +13,7 @@
  */
 
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { LucideAngularModule, type LucideIconData } from 'lucide-angular';
 
 export type PasoTono = 'neutro' | 'listo' | 'revisar' | 'bloqueo';
 
@@ -31,11 +32,14 @@ export interface PasoAviso {
   texto: string;
   /** Etiqueta del botón del aviso, p. ej. «Reintentar». */
   accion?: string;
+  /** Con ícono, el botón muestra solo el ícono y `accion` queda como title y nombre accesible. */
+  accionIcono?: LucideIconData;
 }
 
 @Component({
   selector: 'app-nomina-paso-marco',
   standalone: true,
+  imports: [LucideAngularModule],
   templateUrl: './nomina-mensual-v2-paso-marco.component.html',
   styleUrl: './nomina-mensual-v2-paso-marco.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
