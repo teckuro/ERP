@@ -386,7 +386,16 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         ? this.calculoAdapter.obtenerResumenCalculo(id)
         : Promise.resolve(this.resumenCalculo()),
     ]);
-    this.filasGrilla.set(pagina.filas.map((fila) => presentarFilaCalculoListado(fila)));
+    const prevision = await this.calculoAdapter
+      .listarPrevisionTrabajadores(pagina.filas.map((fila) => fila.idPersona))
+      .catch(() => new Map<number, { afp: string | null; salud: string | null }>());
+    this.filasGrilla.set(
+      pagina.filas.map((fila) => {
+        const presentada = presentarFilaCalculoListado(fila);
+        const datos = prevision.get(fila.idPersona);
+        return datos ? { ...presentada, afp: datos.afp, salud: datos.salud } : presentada;
+      }),
+    );
     this.totalFiltrado.set(pagina.total);
     if (refrescarResumen) {
       this.resumenCalculo.set(resumen ?? RESUMEN_CALCULO_VACIO);
@@ -431,8 +440,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       );
       if (!detalle) return;
       const filaCompleta = presentarFilaCalculo(detalle.liquidacion, {
-        afp: inferirAfp(detalle.liquidacion),
-        salud: inferirSalud(detalle.liquidacion),
+        afp: inferirAfp(detalle.liquidacion) ?? fila.afp,
+        salud: inferirSalud(detalle.liquidacion) ?? fila.salud,
         sueldoBase: detalle.trabajador.sueldoBase,
       });
       this.filasGrilla.update((filas) =>
@@ -619,8 +628,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
           filas.map((f) => {
             if (f.trabajadorId !== fila.trabajadorId) return f;
             const completa = presentarFilaCalculo(detalle.liquidacion, {
-              afp: inferirAfp(detalle.liquidacion),
-              salud: inferirSalud(detalle.liquidacion),
+              afp: inferirAfp(detalle.liquidacion) ?? f.afp,
+              salud: inferirSalud(detalle.liquidacion) ?? f.salud,
               sueldoBase: detalle.trabajador.sueldoBase,
             });
             return {

@@ -321,6 +321,32 @@ export class NominaCalculoSnapshotRepository {
     return trabajador;
   }
 
+  /**
+   * AFP y salud vigentes de la ficha, para rotular la grilla del paso Cálculo.
+   * El snapshot guarda montos y no el nombre de la institución. Un error no bloquea
+   * la grilla: se devuelve un mapa vacío y las celdas muestran «—».
+   */
+  async listarPrevisionPersonas(
+    idsPersona: readonly number[],
+  ): Promise<Map<number, { afp: string | null; salud: string | null }>> {
+    const resultado = new Map<number, { afp: string | null; salud: string | null }>();
+    const ids = [...new Set(idsPersona)].filter((id) => Number.isFinite(id));
+    if (ids.length === 0) return resultado;
+    const { data, error } = await this.supabase
+      .from('vw_persona_factores')
+      .select('id_persona,afp_nombre,salud_nombre_full')
+      .in('id_persona', ids);
+    if (error) return resultado;
+    for (const row of data ?? []) {
+      if (typeof row.id_persona !== 'number' || resultado.has(row.id_persona)) continue;
+      resultado.set(row.id_persona, {
+        afp: limpiarNombreAfp(row.afp_nombre),
+        salud: row.salud_nombre_full?.trim() || null,
+      });
+    }
+    return resultado;
+  }
+
   private async obtenerIssuesTrabajador(
     idCalculoTrabajador: number,
   ): Promise<NominaCalculoIssueSnapshot[]> {
@@ -1458,4 +1484,9 @@ function normalizeRpcDate(value: string | null | undefined): string | null {
   if (!/^\d{4}-(0[1-9]|1[0-2])-[0-9]{2}$/.test(candidate)) return null;
   const parsed = new Date(`${candidate}T00:00:00.000Z`);
   return Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== candidate ? null : candidate;
+}
+
+function limpiarNombreAfp(nombre: string | null | undefined): string | null {
+  const limpio = (nombre ?? '').replace(/^AFP\s+/i, '').trim();
+  return limpio || null;
 }
