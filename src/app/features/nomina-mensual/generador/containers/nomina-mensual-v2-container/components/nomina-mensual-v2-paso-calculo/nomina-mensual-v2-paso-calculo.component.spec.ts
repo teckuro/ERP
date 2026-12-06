@@ -543,11 +543,21 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
         trabajadoresComparados: 1,
         trabajadoresConDiferencia: 0,
         verificadoAt: '2026-12-06T15:00:00Z',
+        diferencias: [],
         ...cambios,
       };
     }
 
-    function crearConSombra(enVivo: VerificacionCalculoServidor | null) {
+    function crearConSombra(
+      enVivo: VerificacionCalculoServidor | null,
+      identidades: unknown[] = [],
+    ) {
+      TestBed.overrideProvider(NominaCalculoVerificacionRepository, {
+        useValue: {
+          obtenerUltima: vi.fn().mockResolvedValue(null),
+          listarIdentidades: vi.fn().mockResolvedValue(identidades),
+        },
+      });
       TestBed.overrideProvider(CALCULO_SERVIDOR_SOMBRA, {
         useValue: { comparar: vi.fn(), ultimaVerificacion: signal(enVivo) },
       });
@@ -573,6 +583,30 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       expect(cmp.vistaVerificacion().verificado).toBe(true);
       expect(cmp.avisos().some((a) => a.id === 'verificacion-servidor')).toBe(false);
+    });
+
+    it('el ícono del aviso abre el modal con las diferencias de cada trabajador', async () => {
+      const cmp = crearConSombra(
+        verificacion({
+          coincide: false,
+          trabajadoresConDiferencia: 1,
+          diferencias: [{ idPersona: 2, campo: 'liquidoAPago', guardado: 900000, servidor: 888316 }],
+        }),
+        [{ idPersona: 2, rut: '25050001', nombre: 'Dependiente Activo' }],
+      );
+      seedCalculoEnComponente(cmp);
+      const aviso = cmp.avisos().find((a) => a.id === 'verificacion-servidor')!;
+      expect(aviso.accionIcono).toBeTruthy();
+
+      cmp.resolverAviso(aviso);
+      await vi.waitFor(() => expect(cmp.diferenciasModal()).not.toBeNull());
+
+      const [trabajador] = cmp.diferenciasModal()!;
+      expect(trabajador.nombre).toBe('Dependiente Activo');
+      expect(trabajador.lineas[0]).toMatchObject({ campo: 'Líquido a pago', diferencia: '-$11.684' });
+
+      cmp.cerrarDiferencias();
+      expect(cmp.diferenciasModal()).toBeNull();
     });
 
     it('ignora una verificación de otro cálculo', () => {

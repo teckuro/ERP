@@ -74,6 +74,7 @@ export class CalculoServidorSombraService implements CalculoServidorSombra {
           trabajadoresComparados: comparacion.trabajadoresComparados,
           trabajadoresConDiferencia: comparacion.trabajadoresConDiferencia,
           verificadoAt: data.verificacion.verificadoAt,
+          diferencias: comparacion.diferencias,
         });
       }
     } catch (error) {

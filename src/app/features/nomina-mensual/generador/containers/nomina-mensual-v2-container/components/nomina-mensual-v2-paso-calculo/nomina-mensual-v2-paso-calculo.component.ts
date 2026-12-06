@@ -35,7 +35,13 @@ import { NominaPeriodoCalculoAdapterService } from '../../../../../services/nomi
 import { CALCULO_SERVIDOR_SOMBRA } from '../../../../../services/calculo-servidor-sombra.service';
 import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
-import { presentarVerificacionServidor } from '../../../../presenters/paso-calculo-verificacion.presenter';
+import {
+  ID_AVISO_VERIFICACION_SERVIDOR,
+  presentarDiferenciasPorTrabajador,
+  presentarVerificacionServidor,
+  type TrabajadorDiferenciaVista,
+} from '../../../../presenters/paso-calculo-verificacion.presenter';
+import { MAX_DIFERENCIAS_REPORTADAS } from '../../../../../rules/calculo-servidor-comparacion.rules';
 import {
   DocumentoLiquidacionService,
   type DocumentoLiquidacionEmpresa,
@@ -163,6 +169,16 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     if (!vivoAplica) return guardada;
     if (!guardada) return vivoAplica;
     return vivoAplica.verificadoAt >= guardada.verificadoAt ? vivoAplica : guardada;
+  });
+
+  /** Modal «Diferencias por trabajador» (null = cerrado). */
+  readonly diferenciasModal = signal<TrabajadorDiferenciaVista[] | null>(null);
+  readonly diferenciasCargando = signal(false);
+  /** La lista guardada se acota: avisa si hay más trabajadores con diferencia que los listados. */
+  readonly diferenciasIncompletas = computed(() => {
+    const v = this.verificacion();
+    const listados = this.diferenciasModal()?.length ?? 0;
+    return !!v && v.diferencias.length >= MAX_DIFERENCIAS_REPORTADAS && v.trabajadoresConDiferencia > listados;
   });
 
   readonly vistaVerificacion = computed(() =>
@@ -485,6 +501,35 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         integridad: { estadoIntegridad: 'registrado' },
       }),
     );
+  }
+
+  resolverAviso(aviso: PasoAviso): void {
+    if (aviso.id === ID_AVISO_VERIFICACION_SERVIDOR) {
+      void this.abrirDiferencias();
+    }
+  }
+
+  /** Abre el modal con las diferencias del servidor por trabajador (nombre y RUT del snapshot). */
+  async abrirDiferencias(): Promise<void> {
+    const verificacion = this.verificacion();
+    if (!verificacion || verificacion.coincide) return;
+    const ids = [...new Set(verificacion.diferencias.map((d) => d.idPersona))];
+    this.diferenciasCargando.set(true);
+    let identidades: Awaited<ReturnType<NominaCalculoVerificacionRepository['listarIdentidades']>> = [];
+    try {
+      if (verificacion.idCalculoPeriodo != null) {
+        identidades = await this.verificaciones.listarIdentidades(verificacion.idCalculoPeriodo, ids);
+      }
+    } catch {
+      // Sin nombres se muestran por id: las diferencias siguen siendo útiles.
+    } finally {
+      this.diferenciasCargando.set(false);
+    }
+    this.diferenciasModal.set(presentarDiferenciasPorTrabajador(verificacion.diferencias, identidades));
+  }
+
+  cerrarDiferencias(): void {
+    this.diferenciasModal.set(null);
   }
 
   /** CALC-SRV-01: no bloquea el paso si la tabla aún no existe o falla la lectura. */
