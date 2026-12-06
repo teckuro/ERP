@@ -137,7 +137,8 @@
   text-align: left;
 }
 
-.paso-calc__diferencias-tabla td {
+.paso-calc__diferencias-tabla td,
+.paso-calc__diferencias-tabla thead th:not(:first-child) {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
