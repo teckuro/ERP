@@ -41,6 +41,7 @@ import {
   esPasoCongelado,
   esRetrocesoAPaso,
   indiceMaximoPasoAccesibleEfectivo,
+  indiceUltimoPasoCompletadoCabecera,
   obtenerEtiquetaAccionPrincipal,
   obtenerEtiquetaBrevePaso,
   obtenerSubtituloPaso,
@@ -219,11 +220,14 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
    */
   readonly indiceMaximoCompletadoPorContenido = computed(() => {
     const indices: number[] = [];
-    const persistido = this.nominaCargada()?.maximoPasoCompletado ?? null;
-    if (persistido) {
-      const idx = ORDEN_PASOS_NOMINA.indexOf(persistido);
-      if (idx >= 0) indices.push(idx);
-    }
+    // Estado + máximo persistido (G2): una nómina en «Dotación lista» ya
+    // tiene Parámetros completo aunque nunca se haya visitado ese paso.
+    const nomina = this.nominaCargada();
+    const porCabecera = indiceUltimoPasoCompletadoCabecera(
+      nomina?.estado ?? null,
+      nomina?.maximoPasoCompletado ?? null,
+    );
+    if (porCabecera >= 0) indices.push(porCabecera);
     if (this.pasoActualCompleto().ok) {
       const paso = this.currentStep();
       if (!pasoExcluidoAutoPersistenciaCompletado(paso)) {
@@ -326,11 +330,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       const periodo = this.periodoActivo.periodoYm();
       const sesion = await this.sesionService.resolverEstadoSesion(periodo, nominaPeriodoId);
       // Si el handoff desde el Administrador (F05) trae paso explícito, lo
-      // respetamos: el usuario acaba de crear y debe aterrizar ahí, no en el
-      // paso visitado de una sesión previa.
+      // respetamos: el usuario acaba de crear y debe aterrizar ahí. Si no,
+      // la nómina abre en el paso que corresponde a su estado (G2).
       const pasoForzado = this.pasoForzadoCreacion;
       this.pasoForzadoCreacion = null;
-      const pasoTarget = pasoForzado ?? sesion.pasoVisitadoSugerido ?? sesion.pasoInicial;
+      const pasoTarget = pasoForzado ?? sesion.pasoSegunEstado ?? sesion.pasoInicial;
       this.orquestador.estadoParametrosBase.set(sesion.estadoBase);
       if (sesion.contextoTrazabilidad) {
         this.orquestador.actualizarContextoTrazabilidad(sesion.contextoTrazabilidad);
@@ -341,15 +345,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       if (pasoTarget !== this.currentStep()) {
         this.currentStep.set(pasoTarget);
         this.orquestador.pasoActual.set(pasoTarget);
-      }
-      if (sesion.pasoVisitadoSugerido) {
-        // Pre-hidrata el cache de dedupe del service para que el effect de
-        // guardado, al dispararse con el mismo paso, no provoque un RPC
-        // redundante.
-        void this.nominaPeriodoService.registrarPasoVisitado(
-          nominaPeriodoId,
-          sesion.pasoVisitadoSugerido,
-        );
       }
     } catch (error) {
       console.warn('[Nómina V2] Rehidratación de paso visitado falló', error);
@@ -600,7 +595,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.ultimoPeriodoInicializado = periodo;
 
     // Cuando hay nómina cargada, el effect de rehidratación se encarga del
-    // `currentStep` (puede aplicar `pasoVisitadoSugerido` además del
+    // `currentStep` (puede aplicar `pasoSegunEstado` además del
     // `pasoInicial`). Si no hay nómina, mantenemos el comportamiento
     // histórico de arrancar en `parameters` y luego ajustar al `pasoInicial`
     // según el estado de parámetros.
