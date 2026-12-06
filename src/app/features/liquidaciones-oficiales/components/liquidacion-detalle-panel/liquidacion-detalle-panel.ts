@@ -1,3 +1,4 @@
+import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -24,7 +25,7 @@ const TOLERANCIA_CUADRATURA_PESOS = 1;
   selector: 'app-liquidacion-detalle-panel',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, LucideAngularModule],
+  imports: [CommonModule, LucideAngularModule, EstadoVacioComponent],
   templateUrl: './liquidacion-detalle-panel.html',
   styleUrl: './liquidacion-detalle-panel.css',
 })

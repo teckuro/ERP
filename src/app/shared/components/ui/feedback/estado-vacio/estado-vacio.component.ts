@@ -6,7 +6,8 @@ import { Inbox } from 'lucide-angular/src/icons';
  * Estado vacío estándar: texto centrado en un recuadro, con el mismo aspecto que el
  * estado vacío de `app-data-grid`. Usar en cualquier zona sin datos (paso sin cálculo,
  * panel sin movimientos, historial vacío). La descripción va como contenido proyectado
- * para permitir énfasis (`<strong>`).
+ * para permitir énfasis (`<strong>`). Una acción opcional (enlace o botón) se proyecta
+ * con el atributo `estadoVacioAccion`.
  */
 @Component({
   selector: 'app-estado-vacio',
@@ -16,13 +17,18 @@ import { Inbox } from 'lucide-angular/src/icons';
   template: `
     <div class="estado-vacio__panel" role="status">
       <div class="estado-vacio__marca" aria-hidden="true">
-        <lucide-icon [img]="icono" [size]="18"></lucide-icon>
+        @if (iconoNombre) {
+          <lucide-icon [name]="iconoNombre" [size]="18"></lucide-icon>
+        } @else {
+          <lucide-icon [img]="icono" [size]="18"></lucide-icon>
+        }
       </div>
       @if (kicker) {
         <p class="estado-vacio__kicker">{{ kicker }}</p>
       }
       <h3 class="estado-vacio__titulo">{{ titulo }}</h3>
       <p class="estado-vacio__descripcion"><ng-content /></p>
+      <div class="estado-vacio__accion"><ng-content select="[estadoVacioAccion]" /></div>
     </div>
   `,
   styles: [
@@ -94,8 +100,13 @@ import { Inbox } from 'lucide-angular/src/icons';
         line-height: 1.45;
       }
 
-      .estado-vacio__descripcion:empty {
+      .estado-vacio__descripcion:empty,
+      .estado-vacio__accion:empty {
         display: none;
+      }
+
+      .estado-vacio__accion {
+        margin-top: 0.25rem;
       }
     `,
   ],
@@ -105,4 +116,6 @@ export class EstadoVacioComponent {
   /** Rótulo superior en mayúsculas, igual que la grilla («Registro pendiente»). Vacío lo oculta. */
   @Input() kicker = 'Registro pendiente';
   @Input() icono: LucideIconData = Inbox;
+  /** Nombre de un ícono registrado en el proveedor de lucide; tiene prioridad sobre `icono`. */
+  @Input() iconoNombre = '';
 }
