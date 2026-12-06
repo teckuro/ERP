@@ -365,7 +365,7 @@ export class ParametrosWorkspaceOrquestador {
       case 'cargado':
         return this.completitudDetalle('Período listo para revisar.');
       case 'pendiente_reconciliacion':
-        return 'Hay valores de la empresa distintos a los oficiales. Revísalos en Configuración cliente.';
+        return 'Hay valores de la empresa distintos a los oficiales. Revíselos en Configuración cliente.';
       case 'oficial_sin_config':
         return 'Datos oficiales cargados. Falta la configuración de la empresa.';
       case 'configuracion_parcial':

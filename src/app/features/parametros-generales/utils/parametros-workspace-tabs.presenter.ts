@@ -251,7 +251,7 @@ function nucleoMensaje(texto: string): string {
 /**
  * Indica si el pendiente principal ya está dicho en el detalle del estado, para no repetirlo en la banda.
  * Se compara solo la primera oración del pendiente: la segunda suele indicar dónde corregirlo
- * («… para este período. Créala en Configuración cliente.»).
+ * («… para este período. Créela en Configuración cliente.»).
  */
 export function pendienteRepiteDetalle(detalle: string, pendiente: string): boolean {
   const primeraOracion = pendiente.split(/\.\s/)[0] ?? pendiente;

@@ -10,6 +10,7 @@ import {
   fichaRequiereAtencion,
 } from '../rules/empleado-completitud-ficha.rules';
 import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
+import { formatearFecha } from '../../../shared/dominio/fecha';
 
 export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
   switch (estado) {
@@ -49,15 +50,7 @@ export function formatearFechaIngresoListado(value: string): string {
     return value;
   }
 
-  return new Intl.DateTimeFormat('es-CL', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  })
-    .format(date)
-    .toLowerCase()
-    .replace('.', '')
-    .replace(/^(\d{2})\s/, '$1 ');
+  return formatearFecha(date);
 }
 
 export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[] {

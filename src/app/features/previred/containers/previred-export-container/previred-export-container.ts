@@ -230,7 +230,7 @@ export class PreviredExportContainer {
     if (feedback) {
       return {
         variant: 'warning',
-        title: 'Descargue con advertencia',
+        title: 'Descarga con advertencia',
         message: feedback,
         dismissible: true,
         dismissId: 'feedback',

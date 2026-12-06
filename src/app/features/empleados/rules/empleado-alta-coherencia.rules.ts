@@ -220,7 +220,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
       severity: 'warning',
       title: 'Exclusión de límite de jornada sin causal',
       detail:
-        'Si el trabajador queda excluido del límite ordinario de jornada, registra la causal y el respaldo contractual.',
+        'Si el trabajador queda excluido del límite ordinario de jornada, registre la causal y el respaldo contractual.',
       summary: 'Exclusión de jornada sin causal documentada.',
       recommendedActionLabel: 'Revisar jornada y causal',
     });

@@ -96,7 +96,7 @@ function checklistRevisionAprobacion(input: {
         ? 'Existe una versión revisable activa para este período.'
         : input.hayResultadoActual
           ? 'Guarde la revisión de la nómina para que quede disponible.'
-          : 'Primero revisa y guarda una nómina mensual.',
+          : 'Primero revise y guarde una nómina mensual.',
       estado: input.hayGuardado ? 'Completo' : 'Pendiente',
     },
     {
@@ -158,8 +158,8 @@ function razonNoPuedeAprobar(input: {
     return 'El proceso mensual del período está cerrado. Para modificarlo, será necesario reabrir el período en una fase posterior.';
   }
   if (!input.periodoValido) return 'El período no es válido para confirmar la nómina.';
-  if (!input.hayResultadoActual && !input.hayGuardado) return 'Primero revisa la nómina mensual.';
-  if (!input.hayGuardado) return 'Primero guarda la nómina mensual revisada.';
+  if (!input.hayResultadoActual && !input.hayGuardado) return 'Primero revise la nómina mensual.';
+  if (!input.hayGuardado) return 'Primero guarde la nómina mensual revisada.';
   if (input.actualizadoSinGuardar) return 'Hay un resultado actualizado sin guardar.';
   if (input.bloqueos.length > 0) return 'Existen bloqueos operativos pendientes.';
   return undefined;

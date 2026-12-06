@@ -684,7 +684,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     },
     {
       id: 'acciones',
-      header: 'Accion',
+      header: 'Acción',
       align: 'center',
       sortable: false,
       hideable: false,

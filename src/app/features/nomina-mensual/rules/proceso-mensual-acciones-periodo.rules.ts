@@ -66,7 +66,7 @@ function accionDescartarNomina(input: AccionesNominaPeriodoInput): AccionNominaP
     id: 'descartar_nomina',
     label: 'Descartar nómina generada',
     descripcion:
-      'Elimine la versión generada del período y vuelva el flujo al estado previo.',
+      'Elimina la versión generada del período y devuelve el flujo al estado previo.',
     disponible: input.tieneNominaGenerada && !conLiquidaciones(input),
     bloqueada,
     motivoBloqueo: conLiquidaciones(input) ? MOTIVO_LIQUIDACIONES_DESCARTAR : undefined,

@@ -220,7 +220,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
 
   readonly alertaBloqueoDescripcion = computed(() => {
     const cantidad = this.parametrosResumen()?.bloqueosPreparacion ?? 0;
-    const etiquetaAccion = cantidad === 1 ? 'Corrígelo' : 'Corrígelos';
+    const etiquetaAccion = cantidad === 1 ? 'Corríjalo' : 'Corríjalos';
     return `${etiquetaAccion} en Parámetros antes de preparar la nómina.`;
   });
 

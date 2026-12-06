@@ -72,14 +72,14 @@ const CARGA_OFICIAL = 'Revise la carga de parámetros oficiales del período.';
  * constantes, nunca contra el texto literal.
  */
 export const MENSAJES_COMPLETITUD = {
-  sinDatosOficiales: `Faltan los datos oficiales del período. Cárgalos en ${ubicacionParametros('datosOficiales', 'valores')}.`,
-  sinTramosCarga: `Faltan los tramos de asignación familiar del período. Revísalos en ${ubicacionParametros('datosOficiales', 'tramosCarga')}.`,
-  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revísalos en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
+  sinDatosOficiales: `Faltan los datos oficiales del período. Cárguelos en ${ubicacionParametros('datosOficiales', 'valores')}.`,
+  sinTramosCarga: `Faltan los tramos de asignación familiar del período. Revíselos en ${ubicacionParametros('datosOficiales', 'tramosCarga')}.`,
+  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revíselos en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
   sinTablaImpuesto: `Falta la tabla de impuesto único del período. Revísela en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
-  sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créala en ${EN_CONFIG_EMPRESA}.`,
-  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínelo en ${EN_CONFIG_EMPRESA}.`,
+  sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créela en ${EN_CONFIG_EMPRESA}.`,
+  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínalo en ${EN_CONFIG_EMPRESA}.`,
   sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingréselo en ${EN_CONFIG_EMPRESA}.`,
-  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínelo en ${EN_CONFIG_EMPRESA}.`,
+  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínalo en ${EN_CONFIG_EMPRESA}.`,
   sinCcaf: `Falta seleccionar la CCAF de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
   sinMutual: `Falta seleccionar la mutual de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
   sinAfp: `No hay tasas de AFP vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
@@ -88,7 +88,7 @@ export const MENSAJES_COMPLETITUD = {
   sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísela en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
   sinTrabajoPesado: `No hay tasas de trabajo pesado vigentes para el período. ${CARGA_OFICIAL}`,
   sinReformaPensiones: `Faltan los parámetros vigentes de la reforma de pensiones. ${CARGA_OFICIAL}`,
-  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revísalos en ${EN_CONFIG_EMPRESA} y decide cuál usar.`,
+  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en ${EN_CONFIG_EMPRESA} y decide cuál usar.`,
   fallaTecnica: 'Los parámetros del período no se cargaron bien. Recargue la página y, si el error sigue, avise a soporte.',
 } as const;
 

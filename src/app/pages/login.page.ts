@@ -44,7 +44,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                 <lucide-icon name="lock"></lucide-icon>
               </span>
               <span>
-                <strong>Conexion Segura</strong>
+                <strong>Conexión segura</strong>
                 <small>Cifrado SSL/TLS de extremo a extremo</small>
               </span>
             </div>
@@ -53,8 +53,8 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                 <lucide-icon name="check"></lucide-icon>
               </span>
               <span>
-                <strong>Proteccion de Datos</strong>
-                <small>Cumplimiento con estandares de seguridad</small>
+                <strong>Protección de datos</strong>
+                <small>Cumplimiento con estándares de seguridad</small>
               </span>
             </div>
           </div>

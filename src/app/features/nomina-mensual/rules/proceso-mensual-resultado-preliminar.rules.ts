@@ -139,7 +139,7 @@ function razonNoPuedeGuardarResultado(
   if (input.nominaCerradaOperativamente) {
     return 'El proceso mensual del período está cerrado. Para modificarlo, será necesario reabrir el período en una fase posterior.';
   }
-  if (!input.calculo) return 'Primero revisa la nómina.';
+  if (!input.calculo) return 'Primero revise la nómina.';
   if (input.errorEjecucion) return 'Hay un error técnico activo que debe resolver antes de guardar.';
   if (bloqueos.length > 0) return 'El resultado tiene bloqueos que deben revisarse.';
   const snapshot = input.snapshotActivo;
@@ -317,8 +317,8 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
         puedeGuardarPreliminar: false,
         razonNoPuedeGuardar: guardado
           ? 'No hay cambios para guardar. La nómina mensual revisada actual ya está guardada.'
-          : 'Primero revisa la nómina.',
-        helperGuardar: 'Guarde una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
+          : 'Primero revise la nómina.',
+        helperGuardar: 'Guarda una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
         modoGuardadoLabel: 'Al guardar, se reemplazará la nómina mensual revisada activa del período.',
       },
     };
@@ -423,7 +423,7 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
       razonNoPuedeGuardar: puedeGuardarPreliminar
         ? undefined
         : razonNoPuedeGuardarResultado(input, bloqueos),
-      helperGuardar: 'Guarde una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
+      helperGuardar: 'Guarda una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
       modoGuardadoLabel: 'Al guardar, se reemplazará la nómina mensual revisada activa del período.',
     },
   };

@@ -81,6 +81,40 @@ import {
   EmpleadoAptitudInvalidaError,
   evaluarCompletitudYAptitudEmpleado,
 } from '../utils/empleado-completitud.rules';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
+
+/** Palabras de nombres de columna que se muestran con tilde en el historial de la ficha. */
+const TILDES_CAMPO_HISTORIAL: Readonly<Record<string, string>> = {
+  codigo: 'código',
+  dias: 'días',
+  distribucion: 'distribución',
+  gratificacion: 'gratificación',
+  regimen: 'régimen',
+  prevision: 'previsión',
+  remuneracion: 'remuneración',
+  colacion: 'colación',
+  numero: 'número',
+  telefono: 'teléfono',
+  direccion: 'dirección',
+  institucion: 'institución',
+  deposito: 'depósito',
+  pais: 'país',
+  termino: 'término',
+  exclusion: 'exclusión',
+  observacion: 'observación',
+  razon: 'razón',
+  comuna: 'comuna',
+  periodo: 'período',
+  asignacion: 'asignación',
+  cesantia: 'cesantía',
+  categoria: 'categoría',
+  justificacion: 'justificación',
+  ubicacion: 'ubicación',
+  region: 'región',
+  limite: 'límite',
+  maximo: 'máximo',
+  minimo: 'mínimo',
+};
 
 type PersonaFactorRow = Tables<'vw_persona_factores'>;
 type PersonaRow = Tables<'persona'>;
@@ -2018,10 +2052,10 @@ export class EmpleadosRepository {
       persona: 'Datos personales',
       contrato: 'Contrato',
       contrato_centro_costo: 'Centro de costo',
-      remuneracion: 'Remuneracion',
+      remuneracion: 'Remuneración',
       semana_corrida: 'Semana corrida',
       zona_extrema: 'Zona extrema',
-      prevision: 'Prevision',
+      prevision: 'Previsión',
       salud_trabajador: 'Salud',
       cuenta2_afp: 'Cuenta 2 AFP',
       apv: 'APVI',
@@ -2032,10 +2066,19 @@ export class EmpleadosRepository {
   }
 
   private historialCampoLabel(campo: string): string {
-    return campo
+    const conocidos: Record<string, string> = {
+      created_at: 'Fecha de creación',
+      updated_at: 'Fecha de actualización',
+    };
+    if (conocidos[campo]) {
+      return conocidos[campo];
+    }
+    const texto = campo
       .replace(/^id_/, '')
       .replace(/_/g, ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      .toLowerCase()
+      .replace(/\p{L}+/gu, (palabra) => TILDES_CAMPO_HISTORIAL[palabra] ?? palabra);
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
   }
 
   private dateTimeText(value: string | null): string {
@@ -2049,10 +2092,7 @@ export class EmpleadosRepository {
       return formatDate(value);
     }
 
-    return new Intl.DateTimeFormat('es-CL', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
+    return formatearFechaHora(date);
   }
 
   private async fetchLatestByContrato(

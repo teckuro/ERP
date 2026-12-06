@@ -373,7 +373,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Revisión administrativa',
       title: 'La ficha no está lista para finalizar',
       message:
-        'Aún hay registros de la bitácora con datos obligatorios pendientes. Ciérralos antes de finalizar el alta.',
+        'Aún hay registros de la bitácora con datos obligatorios pendientes. Ciérrelos antes de finalizar el alta.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal: buildPendientePrincipalDesdeFieldItems(fieldItems),
         porQueImporta:

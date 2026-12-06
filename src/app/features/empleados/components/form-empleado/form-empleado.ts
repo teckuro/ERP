@@ -2956,7 +2956,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
     if (error instanceof Error) {
       if (error.message.toLowerCase().includes("row-level security")) {
-        return "Supabase bloqueo la escritura por politicas RLS. Ejecute bd/base/v11/run_all.sql (esquema por partes) o el monolito crear_sql_v6_11_integrada.sql y vuelve a intentar.";
+        return "Supabase bloqueó la escritura por políticas RLS. Ejecute bd/base/v11/run_all.sql (esquema por partes) o el monolito crear_sql_v6_11_integrada.sql y vuelva a intentar.";
       }
 
       return error.message;

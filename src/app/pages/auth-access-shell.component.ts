@@ -94,12 +94,12 @@ export class AuthAccessShellComponent {
   );
 
   readonly featurePrimaryIcon = input('lock');
-  readonly featurePrimaryTitle = input('Conexion Segura');
+  readonly featurePrimaryTitle = input('Conexión segura');
   readonly featurePrimaryLead = input('Cifrado SSL/TLS de extremo a extremo');
 
   readonly featureSecondaryIcon = input('check');
-  readonly featureSecondaryTitle = input('Proteccion de Datos');
-  readonly featureSecondaryLead = input('Cumplimiento con estandares de seguridad');
+  readonly featureSecondaryTitle = input('Protección de datos');
+  readonly featureSecondaryLead = input('Cumplimiento con estándares de seguridad');
 
   readonly supportTitle = input('¿Necesita ayuda?');
   /** Asunto del mailto (el correo sale de app-config.supportEmail). */
