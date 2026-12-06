@@ -22,6 +22,8 @@
               class="paso-calc__verificado"
               title="El servidor recalculó esta nómina y obtuvo los mismos montos."
             >· Verificado por el servidor</span>
+          } @else if (vistaVerificacion().verificando) {
+            <span class="paso-calc__verificado" role="status">· Verificando en el servidor…</span>
           }
         </span>
       }

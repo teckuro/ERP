@@ -37,6 +37,7 @@ import { NominaCalculoVerificacionRepository } from '../../../../../data-access/
 import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
 import {
   ID_AVISO_VERIFICACION_SERVIDOR,
+  ID_AVISO_VERIFICAR_SERVIDOR,
   presentarDiferenciasPorTrabajador,
   presentarVerificacionServidor,
   type TrabajadorDiferenciaVista,
@@ -161,6 +162,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly diffRecalculo = signal<DiffRecalculoView | null>(null);
   /** CALC-SRV-01: última verificación del servidor leída de la base. */
   private readonly verificacionGuardada = signal<VerificacionCalculoServidor | null>(null);
+  /** CALC-SRV-02: la empresa exige la verificación del servidor para aprobar. */
+  private readonly verificacionObligatoria = signal(false);
 
   /** La más reciente entre la leída de la base y la que acaba de responder el servidor. */
   private readonly verificacion = computed<VerificacionCalculoServidor | null>(() => {
@@ -183,9 +186,14 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     return !!v && v.diferencias.length >= MAX_DIFERENCIAS_REPORTADAS && v.trabajadoresConDiferencia > listados;
   });
 
-  readonly vistaVerificacion = computed(() =>
-    presentarVerificacionServidor(this.verificacion(), this.resumenCalculo()?.idCalculoPeriodo),
-  );
+  readonly vistaVerificacion = computed(() => {
+    const estado = this.sombraServidor?.estado();
+    return presentarVerificacionServidor(this.verificacion(), this.resumenCalculo()?.idCalculoPeriodo, {
+      fase: estado && estado.nominaPeriodoId === this.nominaPeriodoId() ? estado.fase : null,
+      obligatoria: this.verificacionObligatoria(),
+      puedeVerificar: this.sombraServidor?.disponible() ?? false,
+    });
+  });
 
   readonly esRectificacion = computed(() => this.nomina()?.naturaleza === 'rectificacion');
 
@@ -508,6 +516,17 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   resolverAviso(aviso: PasoAviso): void {
     if (aviso.id === ID_AVISO_VERIFICACION_SERVIDOR) {
       void this.abrirDiferencias();
+    } else if (aviso.id === ID_AVISO_VERIFICAR_SERVIDOR) {
+      void this.verificarDeNuevo();
+    }
+  }
+
+  /** CALC-SRV-02: pide otra verificación del cálculo vigente sin recalcular. */
+  async verificarDeNuevo(): Promise<void> {
+    const nominaPeriodoId = this.nominaPeriodoId();
+    if (!nominaPeriodoId || !this.sombraServidor) return;
+    if (await this.sombraServidor.verificar(nominaPeriodoId)) {
+      await this.cargarVerificacion(nominaPeriodoId);
     }
   }
 
@@ -534,13 +553,14 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     this.diferenciasModal.set(null);
   }
 
-  /** CALC-SRV-01: no bloquea el paso si la tabla aún no existe o falla la lectura. */
+  /** CALC-SRV-01/02: no bloquea el paso si las tablas aún no existen o falla la lectura. */
   private async cargarVerificacion(nominaPeriodoId: string): Promise<void> {
-    try {
-      this.verificacionGuardada.set(await this.verificaciones.obtenerUltima(nominaPeriodoId));
-    } catch {
-      this.verificacionGuardada.set(null);
-    }
+    const [verificacion, obligatoria] = await Promise.allSettled([
+      this.verificaciones.obtenerUltima(nominaPeriodoId),
+      this.verificaciones.verificacionObligatoria(),
+    ]);
+    this.verificacionGuardada.set(verificacion.status === 'fulfilled' ? verificacion.value : null);
+    this.verificacionObligatoria.set(obligatoria.status === 'fulfilled' && obligatoria.value);
   }
 
   private async cargarDiffRecalculo(nominaPeriodoId: string): Promise<void> {

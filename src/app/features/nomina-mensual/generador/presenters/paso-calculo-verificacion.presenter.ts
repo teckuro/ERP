@@ -1,4 +1,4 @@
-import { FileSearch } from 'lucide-angular/src/icons';
+import { FileSearch, RefreshCw } from 'lucide-angular/src/icons';
 
 import type {
   TrabajadorCalculoIdentidad,
@@ -9,45 +9,107 @@ import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { PasoAviso } from '../containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
 
 /**
- * CALC-SRV-01: qué muestra el paso Cálculo según la última verificación del
+ * CALC-SRV-01/02: qué muestra el paso Cálculo según la última verificación del
  * servidor. Solo cuenta si verificó el cálculo vigente (mismo snapshot): una
  * verificación de un cálculo anterior no dice nada del actual.
  */
 export interface VistaVerificacionServidor {
   /** El servidor obtuvo el mismo resultado para el cálculo vigente. */
   verificado: boolean;
-  /** Aviso a mostrar si el servidor obtuvo montos distintos. */
+  /** El servidor está verificando el cálculo en este momento. */
+  verificando: boolean;
+  /** Aviso a mostrar si el servidor obtuvo montos distintos o falta verificar. */
   aviso: PasoAviso | null;
 }
 
-export const ID_AVISO_VERIFICACION_SERVIDOR = 'verificacion-servidor';
+export interface ContextoVerificacionServidor {
+  /** Verificación en curso o fallida en esta sesión para la nómina. */
+  fase?: 'verificando' | 'error' | null;
+  /** CALC-SRV-02: la empresa exige la verificación para aprobar la nómina. */
+  obligatoria?: boolean;
+  /** Se puede pedir una verificación (la configuración la tiene activa). */
+  puedeVerificar?: boolean;
+}
 
-const SIN_VERIFICACION: VistaVerificacionServidor = { verificado: false, aviso: null };
+/** Aviso de diferencias: su acción abre el modal por trabajador. */
+export const ID_AVISO_VERIFICACION_SERVIDOR = 'verificacion-servidor';
+/** Aviso de verificación pendiente o fallida: su acción pide verificar de nuevo. */
+export const ID_AVISO_VERIFICAR_SERVIDOR = 'verificar-servidor';
+
+const SIN_VERIFICACION: VistaVerificacionServidor = { verificado: false, verificando: false, aviso: null };
 
 export function presentarVerificacionServidor(
   verificacion: VerificacionCalculoServidor | null,
   idCalculoVigente: number | null | undefined,
+  contexto: ContextoVerificacionServidor = {},
 ): VistaVerificacionServidor {
-  if (!verificacion || idCalculoVigente == null || verificacion.idCalculoPeriodo !== idCalculoVigente) {
-    return SIN_VERIFICACION;
+  if (idCalculoVigente == null) return SIN_VERIFICACION;
+  if (contexto.fase === 'verificando') {
+    return { verificado: false, verificando: true, aviso: null };
   }
-  if (verificacion.coincide) {
-    return { verificado: true, aviso: null };
+
+  const obligatoria = contexto.obligatoria === true;
+  const aplica = !!verificacion && verificacion.idCalculoPeriodo === idCalculoVigente;
+
+  if (aplica && verificacion.coincide) {
+    return { verificado: true, verificando: false, aviso: null };
   }
-  const n = verificacion.trabajadoresConDiferencia;
-  const trabajadores = n === 1 ? '1 trabajador' : `${n} trabajadores`;
-  return {
-    verificado: false,
-    aviso: {
-      id: ID_AVISO_VERIFICACION_SERVIDOR,
-      tono: 'revisar',
-      texto:
-        `La verificación del servidor obtuvo montos distintos en ${trabajadores}. ` +
-        'Recalcule la nómina; si el aviso sigue, revise los datos de esos trabajadores antes de cerrar.',
-      accion: 'Ver diferencias por trabajador',
-      accionIcono: FileSearch,
-    },
-  };
+
+  if (aplica) {
+    const n = verificacion.trabajadoresConDiferencia;
+    const trabajadores = n === 1 ? '1 trabajador' : `${n} trabajadores`;
+    const cierre = obligatoria
+      ? 'No podrá aprobar la nómina hasta que el cálculo coincida.'
+      : 'Si el aviso sigue, revise los datos de esos trabajadores antes de cerrar.';
+    return {
+      verificado: false,
+      verificando: false,
+      aviso: {
+        id: ID_AVISO_VERIFICACION_SERVIDOR,
+        tono: 'revisar',
+        texto: `La verificación del servidor obtuvo montos distintos en ${trabajadores}. Recalcule la nómina. ${cierre}`,
+        accion: 'Ver diferencias por trabajador',
+        accionIcono: FileSearch,
+      },
+    };
+  }
+
+  const puedeVerificar = contexto.puedeVerificar === true;
+  const accion = puedeVerificar
+    ? { accion: 'Verificar de nuevo en el servidor', accionIcono: RefreshCw }
+    : {};
+
+  if (contexto.fase === 'error') {
+    return {
+      verificado: false,
+      verificando: false,
+      aviso: {
+        id: ID_AVISO_VERIFICAR_SERVIDOR,
+        tono: 'revisar',
+        texto: obligatoria
+          ? 'No fue posible verificar el cálculo en el servidor. Sin esta verificación no podrá aprobar la nómina.'
+          : 'No fue posible verificar el cálculo en el servidor.',
+        ...accion,
+      },
+    };
+  }
+
+  if (obligatoria) {
+    return {
+      verificado: false,
+      verificando: false,
+      aviso: {
+        id: ID_AVISO_VERIFICAR_SERVIDOR,
+        tono: 'revisar',
+        texto: puedeVerificar
+          ? 'El servidor aún no verifica este cálculo. Sin esta verificación no podrá aprobar la nómina.'
+          : 'La empresa exige que el servidor verifique el cálculo para aprobar la nómina, pero la verificación no está activa en esta instalación. Avise al administrador.',
+        ...accion,
+      },
+    };
+  }
+
+  return SIN_VERIFICACION;
 }
 
 // ---------------------------------------------------------------------------

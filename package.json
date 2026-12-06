@@ -63,6 +63,7 @@
     "apply:liq-pago01-bd": "node scripts/apply-liq-pago01-bd.mjs",
     "apply:emp01-bd": "node scripts/apply-emp01-bd.mjs",
     "apply:calc-srv01-bd": "node scripts/apply-calc-srv01-bd.mjs",
+    "apply:calc-srv02-bd": "node scripts/apply-calc-srv02-bd.mjs",
     "check:sec-migrations": "node scripts/check-sec-migrations-applied.mjs",
     "test:e2e:sec:guards": "playwright test tests/sec-guards-consulta.e2e.spec.ts --workers=1",
     "seed:lre:chain": "node scripts/seed-lre-export-chain.mjs verify",

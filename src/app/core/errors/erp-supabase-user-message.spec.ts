@@ -61,6 +61,20 @@ describe('mensajeErrorSupabaseParaUsuario', () => {
     expect(msg).not.toContain('npm run');
   });
 
+  it('muestra tal cual el mensaje de los triggers de verificación del cálculo', () => {
+    const message =
+      'El cálculo guardado no coincide con el del servidor. Revise las diferencias en el paso Cálculo y vuelva a calcular.';
+    expect(
+      mensajeErrorSupabaseParaUsuario({ message, hint: 'CALCULO_CON_DIFERENCIAS', code: 'P0001' }, 'aprobarNominaRpc'),
+    ).toBe(message);
+    expect(() =>
+      lanzarErrorSupabaseRepositorio({ message: 'Sin verificar.', hint: 'CALCULO_SIN_VERIFICAR' }, 'aprobar'),
+    ).toThrow('Sin verificar.');
+    expect(mensajeErrorSupabaseParaUsuario({ message: 'Otro', hint: 'OTRO_HINT' }, 'aprobar')).toContain(
+      'No se pudo aprobar',
+    );
+  });
+
   it('usa mensaje genérico con contexto', () => {
     const msg = mensajeErrorSupabaseParaUsuario(new Error('Algo raro'), 'cargar nóminas');
     expect(msg).toBe('No se pudo cargar nóminas. Intente de nuevo o contacte a soporte.');

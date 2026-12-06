@@ -12,6 +12,9 @@ export function mensajeErrorSupabaseConocido(error: unknown, contexto = 'la oper
   const texto = extraerTextoError(error);
   const contextoLimpio = contexto.replace(/\.\s*$/, '').trim() || 'la operación';
 
+  const calculoVerificado = mensajeCalculoVerificado(error);
+  if (calculoVerificado) return calculoVerificado;
+
   if (/no api key found|apikey.*not found/i.test(texto)) {
     return (
       'No se pudo conectar con el servidor. Revise que public/app-config.json tenga la clave ' +
@@ -121,4 +124,21 @@ function extraerTextoError(error: unknown): string {
     return [o.message, o.hint, o.code].filter(Boolean).join(' ');
   }
   return String(error ?? '');
+}
+
+/**
+ * CALC-SRV-02: los triggers de verificación del cálculo marcan su error con un HINT
+ * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
+ */
+const HINTS_CALCULO_VERIFICADO = new Set([
+  'CALCULO_SIN_VERIFICAR',
+  'CALCULO_CON_DIFERENCIAS',
+  'CALCULO_VERIFICADO_CONGELADO',
+]);
+
+function mensajeCalculoVerificado(error: unknown): string | null {
+  if (typeof error !== 'object' || error === null || error instanceof Error) return null;
+  const o = error as { message?: unknown; hint?: unknown };
+  if (typeof o.hint !== 'string' || !HINTS_CALCULO_VERIFICADO.has(o.hint)) return null;
+  return typeof o.message === 'string' && o.message.trim() ? o.message.trim() : null;
 }
