@@ -119,7 +119,7 @@ function impactoTexto(
     return 'La acción modifica el estado operativo del período y queda trazada para auditoría.';
   }
   if (view.variant === 'warning') {
-    return 'Revisa el efecto antes de continuar con el cierre del período.';
+    return 'Revise el efecto antes de continuar con el cierre del período.';
   }
   return '';
 }

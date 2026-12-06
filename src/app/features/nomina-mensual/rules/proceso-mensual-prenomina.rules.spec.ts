@@ -100,7 +100,7 @@ describe('proceso-mensual-prenomina.rules', () => {
             codigo: 'PARAMETROS_SIN_FILA',
             area: 'PARAMETROS',
             severidad: 'BLOQUEO',
-            texto: 'Sin parametros.',
+            texto: 'Sin parámetros.',
           },
         ],
         resumen: {

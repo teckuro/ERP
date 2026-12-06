@@ -196,7 +196,7 @@ describe('NominaPeriodoRepository', () => {
           data: null,
           error: {
             message:
-              'No se puede eliminar una nómina en estado "calculada". Solo se permite eliminar borradores, nóminas con dotación generada, en revisión o anuladas. Reabre primero las cerradas para corregir.',
+              'No se puede eliminar una nómina en estado "calculada". Solo se permite eliminar borradores, nóminas con dotación generada, en revisión o anuladas. Reabra primero las cerradas para corregir.',
           },
         },
       );

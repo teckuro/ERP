@@ -75,7 +75,7 @@ export class NominaMensualV2OverlaysComponent {
     return [
       {
         title: 'Base a guardar',
-        text: `${preview.seccionesListas}/${preview.seccionesTotales} secciones listas. ${preview.totalParametrosCongelados} parametros guardados.`,
+        text: `${preview.seccionesListas}/${preview.seccionesTotales} secciones listas. ${preview.totalParametrosCongelados} parámetros guardados.`,
         tone: 'neutral',
       },
     ];
@@ -85,7 +85,7 @@ export class NominaMensualV2OverlaysComponent {
     return [
       {
         title: 'Cambios detectados',
-        text: 'Base guardada versus parametros actuales.',
+        text: 'Base guardada versus parámetros actuales.',
         tone: 'attention',
         items: diferencias.slice(0, 12).map(
           (diff) => `${diff.etiqueta}: ${diff.valorBase ?? '-'} -> ${diff.valorActual ?? '-'}`,

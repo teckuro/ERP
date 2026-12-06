@@ -107,7 +107,7 @@ export class PerfilLaboralComponent {
     if (edad === null) {
       return {
         label: 'Pendiente de fecha de nacimiento',
-        description: 'Completa fecha de nacimiento y fecha de ingreso para mostrar la revisión administrativa.',
+        description: 'Complete fecha de nacimiento y fecha de ingreso para mostrar la revisión administrativa.',
         tone: 'neutral',
         edad,
       };
@@ -116,7 +116,7 @@ export class PerfilLaboralComponent {
     if (edad < 18) {
       return {
         label: 'Menor de 18 años',
-        description: 'Requiere revisión RRHH antes de continuar. Registra respaldo solo si corresponde contratar.',
+        description: 'Requiere revisión RRHH antes de continuar. Registre respaldo solo si corresponde contratar.',
         tone: 'warning',
         edad,
       };
@@ -125,7 +125,7 @@ export class PerfilLaboralComponent {
     if (edad > 65) {
       return {
         label: 'Mayor de 65 años',
-        description: 'Revisa si existe condición previsional especial antes de usar en remuneraciones.',
+        description: 'Revise si existe condición previsional especial antes de usar en remuneraciones.',
         tone: 'review',
         edad,
       };
@@ -133,7 +133,7 @@ export class PerfilLaboralComponent {
 
     return {
       label: 'Adulto 18 a 65 años',
-      description: 'Trabajador estándar para administración RRHH. Declara condiciones solo si existe respaldo.',
+      description: 'Trabajador estándar para administración RRHH. Declare condiciones solo si existe respaldo.',
       tone: 'neutral',
       edad,
     };
@@ -193,18 +193,18 @@ export class PerfilLaboralComponent {
     const edad = this.edadLaboralInfo.edad;
 
     if (edad === null) {
-      return 'Completa los datos base y vuelve a este paso. No declares condiciones si aún no existe respaldo.';
+      return 'Complete los datos base y vuelva a este paso. No declare condiciones si aún no existe respaldo.';
     }
 
     if (edad < 18) {
-      return 'No hay condiciones declaradas. Revisa si corresponde trabajador adolescente protegido o autorización de menor.';
+      return 'No hay condiciones declaradas. Revise si corresponde trabajador adolescente protegido o autorización de menor.';
     }
 
     if (edad > 65) {
-      return 'No hay condiciones declaradas. Continúa solo si RRHH confirma que no existe exención o respaldo previsional especial.';
+      return 'No hay condiciones declaradas. Continúe solo si RRHH confirma que no existe exención o respaldo previsional especial.';
     }
 
-    return 'Sin condiciones especiales declaradas. Continúa al resumen si no hay pensionado, exención, menor protegido, técnico extranjero u otro respaldo.';
+    return 'Sin condiciones especiales declaradas. Continúe al resumen si no hay pensionado, exención, menor protegido, técnico extranjero u otro respaldo.';
   }
 
   get emptyStateClass(): string {

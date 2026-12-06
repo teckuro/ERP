@@ -1,3 +1,4 @@
+import { formatearFechaHora } from '../../../../../shared/dominio/fecha';
 import { formatearClp } from '../../../../../shared/dominio/moneda';
 
 function normalizarCodigoMoneda(moneda: string | null | undefined): string {
@@ -26,12 +27,8 @@ export function formatoMontoNomina(
 
 export function formatoFechaHoraNomina(valor: string | null | undefined): string {
   if (!valor) return 'Fecha no disponible';
-  const fecha = new Date(valor);
-  if (Number.isNaN(fecha.getTime())) return valor;
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(fecha);
+  if (Number.isNaN(new Date(valor).getTime())) return valor;
+  return formatearFechaHora(valor);
 }
 
 export function horaCortaNomina(valor: string | null | undefined): string {

@@ -10,6 +10,11 @@ type AppConfig = {
   supportEmail?: string;
   /** Ambiente de la base: 'dev' (erp-staging) o 'prod'. Lo escribe scripts/generate-app-config.mjs. */
   ambiente?: 'dev' | 'prod';
+  /**
+   * CALC-SRV-01: 'comparar' pide a la Edge Function `calcular-nomina` recalcular cada
+   * nómina guardada y avisar en consola si difiere. 'off' (por defecto) no la llama.
+   */
+  calculoServidor?: 'off' | 'comparar';
 };
 
 const DEFAULT_ASISTENTE_FUNCTION = 'super-service';
@@ -33,6 +38,7 @@ function normalizeConfig(input: Partial<AppConfig> | null | undefined): AppConfi
     asistentePreguntorFunction: fn || DEFAULT_ASISTENTE_FUNCTION,
     supportEmail: EMAIL_OK.test(support) ? support : DEFAULT_SUPPORT_EMAIL,
     ambiente: input?.ambiente === 'dev' ? 'dev' : 'prod',
+    calculoServidor: input?.calculoServidor === 'comparar' ? 'comparar' : 'off',
   };
 }
 

@@ -102,7 +102,7 @@ export class NominaCalculoSnapshotRepository {
   }> {
     const anterior = await this.obtenerSnapshotActivo(snapshot.periodo, snapshot.idEmpresa);
     if (anterior?.estado && anterior.estado !== 'borrador') {
-      throw new Error('Ya existe una nomina generada para el periodo. No se reemplazo la version vigente.');
+      throw new Error('Ya existe una nómina generada para el período. No se reemplazó la versión vigente.');
     }
     if (anterior?.idCalculoPeriodo) {
       await this.marcarInactivo(anterior.idCalculoPeriodo, 'anulado', 'Reemplazo de base generada borrador.');
@@ -182,7 +182,7 @@ export class NominaCalculoSnapshotRepository {
 
     const completo = await this.obtenerSnapshotCompletoPorId(data);
     if (!completo) {
-      throw new Error('El resultado se guardo, pero no fue posible consultar el detalle guardado.');
+      throw new Error('El resultado se guardó, pero no fue posible consultar el detalle guardado.');
     }
 
     return {
@@ -234,7 +234,7 @@ export class NominaCalculoSnapshotRepository {
       .select('*')
       .eq('periodo', periodo)
       .order('fecha_generacion', { ascending: false });
-    if (error) lanzarErrorSupabaseRepositorio(error, 'listar snapshots del periodo');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'listar snapshots del período');
     return (data ?? []).map(mapPeriodoRow);
   }
 
@@ -492,7 +492,7 @@ export class NominaCalculoSnapshotRepository {
   ): Promise<NominaCalculoPeriodoSnapshot> {
     const activo = await this.obtenerSnapshotActivo(params.periodo);
     if (!activo?.idCalculoPeriodo || activo.idCalculoPeriodo !== params.idCalculoPeriodo) {
-      throw new Error('El resultado preliminar guardado ya no es el vigente. Consulta el ultimo guardado antes de aprobar.');
+      throw new Error('El resultado preliminar guardado ya no es el vigente. Consulte el último guardado antes de aprobar.');
     }
     if (activo.aprobacionOperativa?.estado === 'aprobado_operativamente') {
       return activo;
@@ -510,7 +510,7 @@ export class NominaCalculoSnapshotRepository {
     if (!validacion.ok) {
       throw new Error(
         validacion.bloqueos[0]?.mensaje
-          ?? 'La nomina del periodo no cumple las validaciones necesarias para aprobarse.',
+          ?? 'La nómina del período no cumple las validaciones necesarias para aprobarse.',
       );
     }
 
@@ -536,8 +536,8 @@ export class NominaCalculoSnapshotRepository {
     if (error || !data) {
       throw new Error(
         error?.message
-          ? `No se pudo registrar la aprobacion operativa: ${error.message}`
-          : 'No se pudo registrar la aprobacion operativa. No se realizaron cambios parciales.',
+          ? `No se pudo registrar la aprobación operativa: ${error.message}`
+          : 'No se pudo registrar la aprobación operativa. No se realizaron cambios parciales.',
       );
     }
     return mapPeriodoRow(data as NominaCalculoPeriodoRow);
@@ -580,7 +580,7 @@ export class NominaCalculoSnapshotRepository {
       p_forzar: params.forzar ?? false,
     });
     if (error || !data) {
-      throw new Error('No se pudo reabrir operativamente la nomina. No se realizaron cambios parciales.');
+      throw new Error('No se pudo reabrir operativamente la nómina. No se realizaron cambios parciales.');
     }
     return mapPeriodoRow(data as NominaCalculoPeriodoRow);
   }
@@ -599,7 +599,7 @@ export class NominaCalculoSnapshotRepository {
     });
     if (error || !data) {
       logCerrarNominaOperativaRpcError(params, error);
-      throw new Error('No se pudo cerrar operativamente la nomina. No se realizaron cambios parciales.');
+      throw new Error('No se pudo cerrar operativamente la nómina. No se realizaron cambios parciales.');
     }
     return mapPeriodoRow(data as NominaCalculoPeriodoRow);
   }
@@ -1175,7 +1175,7 @@ function mapCierreOperativo(row: NominaCalculoPeriodoRow): NominaCierreOperativo
     estado: 'cerrado_operativamente',
     fecha: row.cierre_operativo_fecha,
     usuarioId: row.cierre_operativo_usuario_id ?? usuarioMetadata.id,
-    usuarioLabel: row.cierre_operativo_usuario_label || usuarioMetadata.nombre || 'Usuario no disponible en esta sesion',
+    usuarioLabel: row.cierre_operativo_usuario_label || usuarioMetadata.nombre || 'Usuario no disponible en esta sesión',
     observacion: row.cierre_operativo_observacion ?? null,
     metadata,
   };
@@ -1211,7 +1211,7 @@ function buildAprobacionOperativaMetadata(snapshot: NominaCalculoPeriodoSnapshot
     totalBloqueados: snapshot.totalBloqueados,
     totalAdvertencias: snapshot.totalAdvertencias,
     origen: snapshot.origen,
-    notaAlcance: 'Revision interna de nomina. No cierra periodo ni emite liquidaciones.',
+    notaAlcance: 'Revisión interna de nómina. No cierra período ni emite liquidaciones.',
   };
 }
 

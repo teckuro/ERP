@@ -70,14 +70,14 @@ const ETIQUETAS_LARGAS_PASO_HONORARIOS: Partial<Record<number, string>> = {
 };
 
 const DESCRIPCIONES_PASO_HONORARIOS: Partial<Record<number, string>> = {
-  2: 'Completa servicio, fecha y ubicación administrativa.',
-  3: 'Informa monto y moneda.',
+  2: 'Complete servicio, fecha y ubicación administrativa.',
+  3: 'Informe monto y moneda.',
   4: 'No requerido para honorarios.',
   5: 'No requerido para honorarios.',
   6: 'No requerido para honorarios.',
-  7: 'Completa datos de pago.',
+  7: 'Complete datos de pago.',
   8: 'No requerido para honorarios.',
-  9: 'Revisa y finaliza el registro.',
+  9: 'Revise y finalice el registro.',
 };
 
 const ETIQUETAS_ETAPA_PASO_HONORARIOS: Partial<Record<number, string>> = {

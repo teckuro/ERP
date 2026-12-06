@@ -439,7 +439,7 @@ export function buildDetalleRevisionTabPanel(input: BuildDetalleRevisionTabPanel
     },
     resultado: {
       titulo: 'Sin nómina mensual revisada visible',
-      descripcion: 'Revisa y guarda la nómina mensual para ver montos por trabajador.',
+      descripcion: 'Revise y guarde la nómina mensual para ver montos por trabajador.',
     },
   };
 

@@ -3147,6 +3147,66 @@ export type Database = {
           },
         ]
       }
+      nomina_calculo_verificacion: {
+        Row: {
+          coincide: boolean
+          diferencias: Json
+          duracion_ms: number | null
+          id: number
+          id_calculo_periodo: number | null
+          id_empresa: number
+          id_nomina_periodo: string
+          totales: Json
+          trabajadores_comparados: number
+          trabajadores_con_diferencia: number
+          verificado_at: string
+          verificado_por: string | null
+        }
+        Insert: {
+          coincide: boolean
+          diferencias?: Json
+          duracion_ms?: number | null
+          id?: never
+          id_calculo_periodo?: number | null
+          id_empresa: number
+          id_nomina_periodo: string
+          totales?: Json
+          trabajadores_comparados?: number
+          trabajadores_con_diferencia?: number
+          verificado_at?: string
+          verificado_por?: string | null
+        }
+        Update: {
+          coincide?: boolean
+          diferencias?: Json
+          duracion_ms?: number | null
+          id?: never
+          id_calculo_periodo?: number | null
+          id_empresa?: number
+          id_nomina_periodo?: string
+          totales?: Json
+          trabajadores_comparados?: number
+          trabajadores_con_diferencia?: number
+          verificado_at?: string
+          verificado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomina_calculo_verificacion_id_empresa_fkey"
+            columns: ["id_empresa"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
+          },
+          {
+            foreignKeyName: "nomina_calculo_verificacion_id_nomina_periodo_fkey"
+            columns: ["id_nomina_periodo"]
+            isOneToOne: false
+            referencedRelation: "nomina_periodo"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       nomina_consolidacion: {
         Row: {
           created_at: string

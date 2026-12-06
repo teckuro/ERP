@@ -14,7 +14,7 @@ function vmBase(overrides: Partial<VmConsolaBitacoraAlta> = {}): VmConsolaBitaco
       {
         claveBloque: 'general',
         etiquetaBloque: 'General',
-        mensaje: 'Continúa el alta avanzada antes de validar la ficha para remuneraciones.',
+        mensaje: 'Continúe el alta avanzada antes de validar la ficha para remuneraciones.',
         severidad: 'critico',
       },
     ],
@@ -172,7 +172,7 @@ describe('AltaBitacoraConsoleComponent', () => {
   it('emite irAPendienteCierre al pulsar un pendiente de cierre', () => {
     const cierre = {
       id: 'contract.salary',
-      mensaje: 'Ingresa un sueldo base válido para remuneraciones.',
+      mensaje: 'Ingrese un sueldo base válido para remuneraciones.',
       wizardStep: 3,
       controlPath: 'contrato.sueldoBase',
       fieldLabel: 'Sueldo base',

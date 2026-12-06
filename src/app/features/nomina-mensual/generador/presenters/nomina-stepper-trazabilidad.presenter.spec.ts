@@ -22,7 +22,7 @@ describe('tooltipPasoStepper', () => {
     congelado: false,
     noAccesible: false,
     tooltipCongelado: () => 'Próximamente',
-    tooltipNoAccesible: () => 'Completa el paso anterior',
+    tooltipNoAccesible: () => 'Complete el paso anterior',
   };
 
   it('prioriza bloqueo por paso no accesible', () => {
@@ -31,7 +31,7 @@ describe('tooltipPasoStepper', () => {
         ...opts,
         noAccesible: true,
       }),
-    ).toBe('Completa el paso anterior');
+    ).toBe('Complete el paso anterior');
   });
 
   it('expone mensaje de cálculo no vigente en advertencia', () => {

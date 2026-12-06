@@ -49,7 +49,7 @@ export class ParametrosTramosCargaTabComponent {
   @Input({ required: true }) columns!: DataGridColumn<TramoCargaParametro>[];
   @Input() loading = false;
   @Input() gridPersistenceKey = 'parametros.tramos-carga.dg';
-  @Input() periodoLabel = 'este periodo';
+  @Input() periodoLabel = 'este período';
   @Input() referenciaPeriodoLabel: string | null = null;
   @Input() verReferenciaPeriodoAnterior: (() => void) | null = null;
   @Input() refresh: (() => void) | null = null;

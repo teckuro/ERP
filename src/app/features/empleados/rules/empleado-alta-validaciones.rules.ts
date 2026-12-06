@@ -85,8 +85,8 @@ function mapPendiente(item: AltaValidacionPendienteInput): AltaValidacionVisible
     titulo: item.blocking ? 'Dato necesario pendiente' : 'Aviso para revisar',
     detalle: item.label,
     accionRecomendada: item.blocking
-      ? 'Completa este dato para poder finalizar el alta.'
-      : 'Puedes continuar, pero conviene revisarlo antes de finalizar.',
+      ? 'Complete este dato para poder finalizar el alta.'
+      : 'Puede continuar, pero conviene revisarlo antes de finalizar.',
     pasoSugerido: STEP_LABELS[item.paso],
     controlPath: item.controlPath,
     puedeCorregir: item.blocking,
@@ -109,7 +109,7 @@ function mapAplicabilidad(item: AltaAplicabilidadItem): AltaValidacionVisible | 
       detalle:
         'Qué revisar: La opción “Sin previsión” no habilita el cálculo de nómina para remuneraciones.',
       accionRecomendada:
-        'Selecciona AFP o IPS si el trabajador quedará habilitado para remuneraciones. Si corresponde a una excepción respaldada, mantén el caso bajo revisión administrativa.',
+        'Seleccione AFP o IPS si el trabajador quedará habilitado para remuneraciones. Si corresponde a una excepción respaldada, mantenga el caso bajo revisión administrativa.',
       pasoSugerido: 'Previsión y salud',
       controlPath: 'previsionSalud.tipoRegimenPrevisional',
       puedeCorregir: true,
@@ -162,15 +162,15 @@ function tituloAplicabilidad(tipo: AltaValidacionTipo, label: string): string {
 function accionAplicabilidad(tipo: AltaValidacionTipo): string | undefined {
   switch (tipo) {
     case 'not_applicable':
-      return 'No lo completes como error. El sistema lo deja fuera del flujo actual.';
+      return 'No lo complete como error. El sistema lo deja fuera del flujo actual.';
     case 'derived':
       return 'No requiere edición manual. El sistema lo define desde la relación laboral.';
     case 'review':
-      return 'Revisa el respaldo administrativo antes de finalizar.';
+      return 'Revise el respaldo administrativo antes de finalizar.';
     case 'warning':
       return 'Puede mantenerse bajo revisión si RRHH lo respalda.';
     case 'blocked':
-      return 'Guarda como borrador hasta que la fase correspondiente esté habilitada.';
+      return 'Guarde como borrador hasta que la fase correspondiente esté habilitada.';
     default:
       return undefined;
   }

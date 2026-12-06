@@ -11,7 +11,7 @@ describe('prenomina-validacion-ui.rules', () => {
   it('mapea hash mismatch sin código técnico', () => {
     expect(
       mensajeErrorPrenominaParaUsuario(
-        'No se pudo registrar la aprobacion operativa: El hash del resultado no coincide; vuelve a guardar antes de aprobar.',
+        'No se pudo registrar la aprobación operativa: El hash del resultado no coincide; vuelve a guardar antes de aprobar.',
       ),
     ).toBe('Los datos del período cambiaron. Guarde de nuevo la revisión antes de aprobar.');
   });
@@ -24,7 +24,7 @@ describe('prenomina-validacion-ui.rules', () => {
 
   it('quita prefijo No se pudo cuando el detalle es útil', () => {
     expect(
-      mensajeErrorPrenominaParaUsuario('No se pudo cerrar operativamente la nomina: Periodo invalido.'),
-    ).toBe('Periodo invalido.');
+      mensajeErrorPrenominaParaUsuario('No se pudo cerrar operativamente la nómina: Período inválido.'),
+    ).toBe('Período inválido.');
   });
 });

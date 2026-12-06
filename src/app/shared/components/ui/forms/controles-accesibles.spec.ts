@@ -11,7 +11,7 @@ import { SearchSelectComponent, type SearchSelectValue } from './search-select.c
     <label for="cargo">Cargo</label>
     <app-search-select
       id="cargo"
-      placeholder="Selecciona un cargo"
+      placeholder="Seleccione un cargo"
       [options]="opciones"
       [clearable]="true"
       [invalid]="invalido"
@@ -19,10 +19,10 @@ import { SearchSelectComponent, type SearchSelectValue } from './search-select.c
       (valueChange)="valor = $event"
     />
     <div class="sin-label">
-      <app-search-select placeholder="Selecciona un filtro" [options]="opciones" />
+      <app-search-select placeholder="Seleccione un filtro" [options]="opciones" />
     </div>
     <div class="con-nombre">
-      <app-search-select ariaLabel="Sucursal" placeholder="Selecciona" [options]="opciones" />
+      <app-search-select ariaLabel="Sucursal" placeholder="Seleccione" [options]="opciones" />
     </div>
     <label for="ingreso">Fecha de ingreso</label>
     <app-calendar-input id="ingreso" [invalid]="invalido" [ariaDescribedby]="describe" />
@@ -73,7 +73,7 @@ describe('accesibilidad de los controles compartidos', () => {
   });
 
   it('sin label usa el placeholder como nombre', () => {
-    expect(disparador('.sin-label').getAttribute('aria-label')).toBe('Selecciona un filtro');
+    expect(disparador('.sin-label').getAttribute('aria-label')).toBe('Seleccione un filtro');
   });
 
   it('un ariaLabel explícito tiene prioridad', () => {

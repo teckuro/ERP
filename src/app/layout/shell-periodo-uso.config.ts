@@ -6,7 +6,8 @@
  * - `aplica`: la pantalla muestra datos del período y se recarga al cambiarlo.
  * - `inicial`: lo toma como punto de partida, pero tiene su propio selector de
  *   período (y puede actualizar el global al elegir otro).
- * - `no-aplica`: la pantalla no depende del período.
+ * - `no-aplica`: la pantalla no depende del período. Una nómina abierta usa
+ *   el mes de la nómina y no cambia el global (F3).
  *
  * Al conectar una pantalla nueva a `PeriodoActivoService`, registrarla aquí.
  */
@@ -23,8 +24,9 @@ const REGLAS_USO_PERIODO: readonly ReglaUsoPeriodo[] = [
   { patron: /^(\/remuneraciones)?\/movimientos-variables(\/|$)/, uso: 'aplica' },
   { patron: /^\/remuneraciones\/(novedades-mensuales|movimientos)(\/|$)/, uso: 'aplica' },
   { patron: /^\/remuneraciones\/nominas$/, uso: 'inicial' },
-  { patron: /^\/remuneraciones\/(nominas\/.+|nomina-mensual-v2)(\/|$)/, uso: 'inicial' },
+  { patron: /^\/remuneraciones\/(nominas\/.+|nomina-mensual-v2)(\/|$)/, uso: 'no-aplica' },
   { patron: /^(\/remuneraciones)?\/liquidaciones(-oficiales)?$/, uso: 'inicial' },
+  { patron: /^\/remuneraciones\/(lre|previred)$/, uso: 'inicial' },
   { patron: /^\/parametros(\/|$)/, uso: 'inicial' },
 ];
 
@@ -37,7 +39,7 @@ export function resolverUsoPeriodo(url: string): UsoPeriodo {
 export const TEXTO_USO_PERIODO: Record<UsoPeriodo, { etiqueta: string; detalle: string }> = {
   aplica: {
     etiqueta: 'Aplica a esta pantalla',
-    detalle: 'Los datos que ves son de este mes. Si lo cambias, la pantalla se recarga.',
+    detalle: 'Los datos que ve son de este mes. Si lo cambia, la pantalla se recarga.',
   },
   inicial: {
     etiqueta: 'Solo como punto de partida',
@@ -45,11 +47,12 @@ export const TEXTO_USO_PERIODO: Record<UsoPeriodo, { etiqueta: string; detalle: 
   },
   'no-aplica': {
     etiqueta: 'No aplica a esta pantalla',
-    detalle: 'Lo que ves aquí no depende del mes. El cambio se usará en otras pantallas.',
+    detalle: 'Lo que ve aquí no depende de este mes. El cambio se usará en otras pantallas.',
   },
 };
 
 /** Texto del tooltip de ayuda del bloque de período. */
 export const AYUDA_PERIODO_TRABAJO =
-  'Mes con el que trabaja el ERP. Lo usan Resumen, Movimientos, Recurrentes y la ficha del empleado. ' +
-  'Nóminas, Liquidaciones y Parámetros tienen su propio selector y lo toman solo como valor inicial.';
+  'Mes con el que trabaja el ERP; se recuerda al volver a entrar. Lo usan Resumen, Movimientos, ' +
+  'Recurrentes y la ficha del empleado. Nóminas, Liquidaciones, Libro de remuneraciones, Previred ' +
+  'y Parámetros tienen su propio selector y lo toman solo como valor inicial. Abrir una nómina no lo cambia.';

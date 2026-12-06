@@ -2,6 +2,7 @@ import type { DataGridColumn } from '../../../shared/components/ui/data-grid/dat
 import { etiquetaPeriodoDesdeYm } from '../../../core/services/periodo-activo.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { ETIQUETAS_ESTADO_NOMINA } from '../../nomina-mensual/presenters/admin-nominas.presenter';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
 import type { LreLineaExport } from '../models/lre-export.model';
 
 export const PERSISTENCIA_GRILLA_LRE_EXPORT = 'lre-export-lineas-grid-v1';
@@ -87,13 +88,6 @@ export function etiquetaOpcionNominaLre(nomina: NominaPeriodoResumen): string {
 
 /** Fecha corta para auditoría de descarga (misma densidad que Previred). */
 export function formatearFechaExportacionLre(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return iso;
-  return new Intl.DateTimeFormat('es-CL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(fecha);
+  if (Number.isNaN(new Date(iso).getTime())) return iso;
+  return formatearFechaHora(iso);
 }

@@ -15,8 +15,8 @@ import {
   normalizarEntradaRecurrente,
 } from '../rules/entradas-mensuales-periodo.rules';
 
-const MSG_PERIODO_INVALIDO = 'El periodo debe tener formato YYYY-MM.';
-const MSG_PERSONA_INVALIDA = 'Debe indicar un trabajador valido.';
+const MSG_PERIODO_INVALIDO = 'El período debe tener formato YYYY-MM.';
+const MSG_PERSONA_INVALIDA = 'Debe indicar un trabajador válido.';
 
 function assertPeriodo(periodo: string): void {
   if (!esPeriodoRemuneracionValido(periodo)) {

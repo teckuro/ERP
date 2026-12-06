@@ -50,20 +50,20 @@ export function mensajeErrorSupabaseConocido(error: unknown, contexto = 'la oper
   }
 
   if (/sin empresa activa en la sesi[oó]n/i.test(texto)) {
-    return 'Tu sesión no tiene empresa asignada. Cierra sesión, vuelve a entrar o contacta al administrador.';
+    return 'Su sesión no tiene empresa asignada. Cierre sesión, vuelva a entrar o contacte al administrador.';
   }
 
   if (/solo consulta|no puedes modificar n[oó]minas/i.test(texto)) {
-    return 'Tu perfil es de solo consulta. No puedes modificar nóminas.';
+    return 'Su perfil es de solo consulta. No puede modificar nóminas.';
   }
 
   // RLS / permisos de escritura (SEC-08): el rol de consulta llega hasta la base y se rechaza.
   if (/row-level security|violates row level security|42501|permission denied|sin permiso para modificar/i.test(texto)) {
-    return 'Tu perfil es de solo consulta: puedes revisar la información, pero no guardar cambios.';
+    return 'Su perfil es de solo consulta: puede revisar la información, pero no guardar cambios.';
   }
 
   if (/el universo cambi[oó] desde la vista previa/i.test(texto)) {
-    return 'Los datos cambiaron mientras confirmabas. Cierra el modal, vuelve a abrirlo e intenta de nuevo.';
+    return 'Los datos cambiaron mientras confirmaba. Cierre el modal, vuelva a abrirlo e intente de nuevo.';
   }
 
   if (/la previsualizaci[oó]n no permite crear|sin trabajadores incluidos/i.test(texto)) {
@@ -71,7 +71,7 @@ export function mensajeErrorSupabaseConocido(error: unknown, contexto = 'la oper
   }
 
   if (/no fue posible recuperar la n[oó]mina/i.test(texto)) {
-    return 'La nómina se creó pero no pudimos abrirla en la bandeja. Recarga el Administrador de nóminas.';
+    return 'La nómina se creó pero no pudimos abrirla en la bandeja. Recargue el Administrador de nóminas.';
   }
 
   if (/jwt|session|not authenticated|401/i.test(texto)) {

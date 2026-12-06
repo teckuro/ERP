@@ -295,6 +295,41 @@ export function indiceMaximoPasoAccesibleEfectivo(
 }
 
 /**
+ * Índice del último paso completado combinando el estado de la nómina con el
+ * máximo persistido. Versión ligera de `indiceUltimoPasoCompletado` para
+ * callers que solo tienen la cabecera (estado + `maximoPasoCompletado`).
+ */
+export function indiceUltimoPasoCompletadoCabecera(
+  estado: EstadoNomina | null,
+  maximoPasoCompletado: PayrollStepId | null | undefined,
+): number {
+  if (!estado || estado === 'anulada') return -1;
+  const porEstado = indiceUltimoPasoCompletadoPorEstado(estado);
+  const porPersistido = maximoPasoCompletado ? ORDEN_PASOS_NOMINA.indexOf(maximoPasoCompletado) : -1;
+  const merged = Math.max(porEstado, porPersistido);
+  return estado === 'reabierta' ? Math.min(merged, porEstado) : merged;
+}
+
+/**
+ * G2 · Paso en el que se abre una nómina: el primer paso pendiente según su
+ * estado y el avance persistido, sin superar el techo navegable del estado.
+ * Una nómina en «Dotación lista» abre en Dotación; una calculada o cerrada,
+ * en Cierre. `null` si la nómina está anulada (el container usa su paso
+ * inicial).
+ */
+export function pasoSegunEstadoNomina(
+  estado: EstadoNomina | null,
+  maximoPasoCompletado: PayrollStepId | null | undefined,
+): PayrollStepId | null {
+  if (!estado || estado === 'anulada') return null;
+  const techo = indiceMaximoPasoAccesible(estado);
+  if (techo < 0) return null;
+  const completado = indiceUltimoPasoCompletadoCabecera(estado, maximoPasoCompletado);
+  const indice = Math.max(0, Math.min(completado + 1, techo));
+  return ORDEN_PASOS_NOMINA[indice] ?? null;
+}
+
+/**
  * Etiqueta breve por paso, pensada para tooltips y mensajes operativos
  * (versión recortada de `obtenerTituloPaso`, que produce títulos largos).
  */

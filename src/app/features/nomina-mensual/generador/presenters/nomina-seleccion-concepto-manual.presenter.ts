@@ -65,7 +65,7 @@ export function construirItemsPickerConceptoManual(
       categoria: 'ausencia',
       nombre: 'Ausencia del período',
       tipo: 'AUSENCIA',
-      busqueda: 'ausencia del periodo ausencia',
+      busqueda: 'ausencia del período ausencia',
     },
     {
       itemId: 'op:INFORMATIVO',
@@ -73,7 +73,7 @@ export function construirItemsPickerConceptoManual(
       categoria: 'informativo',
       nombre: 'Informativo del período',
       tipo: 'INFORMATIVO',
-      busqueda: 'informativo del periodo informativo',
+      busqueda: 'informativo del período informativo',
     },
   ];
 

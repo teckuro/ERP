@@ -145,7 +145,7 @@ export function buildExpedienteNominaPeriodo(input: BuildExpedienteNominaPeriodo
     visible: false,
     estado: 'sin_expediente',
     titulo: 'Sin expediente del período',
-    bajada: 'Genera la nómina mensual para registrar la versión revisable del período.',
+    bajada: 'Genere la nómina mensual para registrar la versión revisable del período.',
     mensajeEstado: null,
     snapshot: null,
     totales: null,

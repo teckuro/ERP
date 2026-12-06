@@ -5,7 +5,7 @@ export interface UsuarioResponsableActual {
   nombre: string;
 }
 
-export const USUARIO_RESPONSABLE_NO_DISPONIBLE = 'Usuario no disponible en esta sesion';
+export const USUARIO_RESPONSABLE_NO_DISPONIBLE = 'Usuario no disponible en esta sesión';
 
 export function resolverUsuarioResponsableActual(
   user: Pick<User, 'id' | 'email' | 'user_metadata'> | null | undefined,

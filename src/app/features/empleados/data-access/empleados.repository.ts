@@ -81,6 +81,40 @@ import {
   EmpleadoAptitudInvalidaError,
   evaluarCompletitudYAptitudEmpleado,
 } from '../utils/empleado-completitud.rules';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
+
+/** Palabras de nombres de columna que se muestran con tilde en el historial de la ficha. */
+const TILDES_CAMPO_HISTORIAL: Readonly<Record<string, string>> = {
+  codigo: 'código',
+  dias: 'días',
+  distribucion: 'distribución',
+  gratificacion: 'gratificación',
+  regimen: 'régimen',
+  prevision: 'previsión',
+  remuneracion: 'remuneración',
+  colacion: 'colación',
+  numero: 'número',
+  telefono: 'teléfono',
+  direccion: 'dirección',
+  institucion: 'institución',
+  deposito: 'depósito',
+  pais: 'país',
+  termino: 'término',
+  exclusion: 'exclusión',
+  observacion: 'observación',
+  razon: 'razón',
+  comuna: 'comuna',
+  periodo: 'período',
+  asignacion: 'asignación',
+  cesantia: 'cesantía',
+  categoria: 'categoría',
+  justificacion: 'justificación',
+  ubicacion: 'ubicación',
+  region: 'región',
+  limite: 'límite',
+  maximo: 'máximo',
+  minimo: 'mínimo',
+};
 
 type PersonaFactorRow = Tables<'vw_persona_factores'>;
 type PersonaRow = Tables<'persona'>;
@@ -308,7 +342,7 @@ export class EmpleadosRepository {
       throw buildRepositoryError('No fue posible cargar las comunas.', comunasResult.error.message);
     }
     if (paisesResult.error) {
-      throw buildRepositoryError('No fue posible cargar los paises.', paisesResult.error.message);
+      throw buildRepositoryError('No fue posible cargar los países.', paisesResult.error.message);
     }
 
     if (centrosCostoResult.error) {
@@ -353,7 +387,7 @@ export class EmpleadosRepository {
 
     if (regimenesResult.error) {
       throw buildRepositoryError(
-        'No fue posible cargar los regimenes previsionales.',
+        'No fue posible cargar los regímenes previsionales.',
         regimenesResult.error.message,
       );
     }
@@ -374,7 +408,7 @@ export class EmpleadosRepository {
 
     if (regimenesExCajaResult.error) {
       throw buildRepositoryError(
-        'No fue posible cargar los regimenes Ex-Caja.',
+        'No fue posible cargar los regímenes Ex-Caja.',
         regimenesExCajaResult.error.message,
       );
     }
@@ -612,7 +646,7 @@ export class EmpleadosRepository {
   ): Promise<EmpleadoFichaDetalle | null> {
     if (payload.relacionLaboral === 'HONORARIOS') {
       throw buildRepositoryError(
-        'Honorarios no participa en nomina dependiente.',
+        'Honorarios no participa en nómina dependiente.',
         'La modalidad HONORARIOS no puede habilitar aptitud para remuneraciones dependientes.',
       );
     }
@@ -776,7 +810,7 @@ export class EmpleadosRepository {
     const empresa = await this.empresaActiva.asegurarCargada();
     if (!empresa) {
       throw buildRepositoryError(
-        'No se encontro una empresa configurada para crear contratos.',
+        'No se encontró una empresa configurada para crear contratos.',
         this.empresaActiva.motivoSinEmpresa() ?? undefined,
       );
     }
@@ -801,9 +835,9 @@ export class EmpleadosRepository {
         error,
         {
           persona_id_comuna_fkey:
-            'La comuna seleccionada no esta disponible para registrar la ficha.',
+            'La comuna seleccionada no está disponible para registrar la ficha.',
           persona_id_tramo_carga_fkey:
-            'El tramo de carga seleccionado no esta disponible para registrar la ficha.',
+            'El tramo de carga seleccionado no está disponible para registrar la ficha.',
         },
         'No fue posible validar los datos personales seleccionados para la ficha.',
       );
@@ -834,9 +868,9 @@ export class EmpleadosRepository {
         error,
         {
           persona_id_comuna_fkey:
-            'La comuna seleccionada no esta disponible para registrar la ficha.',
+            'La comuna seleccionada no está disponible para registrar la ficha.',
           persona_id_tramo_carga_fkey:
-            'El tramo de carga seleccionado no esta disponible para registrar la ficha.',
+            'El tramo de carga seleccionado no está disponible para registrar la ficha.',
         },
         'No fue posible validar los datos personales seleccionados para la ficha.',
       );
@@ -872,9 +906,9 @@ export class EmpleadosRepository {
         error,
         {
           persona_id_comuna_fkey:
-            'La comuna seleccionada no esta disponible para registrar la ficha.',
+            'La comuna seleccionada no está disponible para registrar la ficha.',
           persona_id_tramo_carga_fkey:
-            'El tramo de carga seleccionado no esta disponible para registrar la ficha.',
+            'El tramo de carga seleccionado no está disponible para registrar la ficha.',
         },
         'No fue posible validar los datos personales seleccionados para la ficha.',
       );
@@ -962,7 +996,7 @@ export class EmpleadosRepository {
     }
 
     if (!data?.id_persona) {
-      throw buildRepositoryError('No se encontro el empleado solicitado.', '');
+      throw buildRepositoryError('No se encontró el empleado solicitado.', '');
     }
 
     const departamentos = await this.fetchDepartamentos([data.id_contrato]);
@@ -1088,12 +1122,12 @@ export class EmpleadosRepository {
         {
           contrato_id_persona_fkey:
             'No fue posible asociar el contrato a la ficha del colaborador.',
-          contrato_id_empresa_fkey: 'La empresa configurada para el contrato no esta disponible.',
-          contrato_id_sucursal_fkey: 'La sucursal seleccionada no esta disponible.',
-          contrato_id_departamento_empresa_fkey: 'El departamento seleccionado no esta disponible.',
+          contrato_id_empresa_fkey: 'La empresa configurada para el contrato no está disponible.',
+          contrato_id_sucursal_fkey: 'La sucursal seleccionada no está disponible.',
+          contrato_id_departamento_empresa_fkey: 'El departamento seleccionado no está disponible.',
           contrato_id_tipo_trabajador_fkey:
-            'El tipo de trabajador seleccionado no esta disponible.',
-          contrato_id_tipo_jornada_fkey: 'El tipo de jornada seleccionado no esta disponible.',
+            'El tipo de trabajador seleccionado no está disponible.',
+          contrato_id_tipo_jornada_fkey: 'El tipo de jornada seleccionado no está disponible.',
         },
         'No fue posible validar los datos laborales seleccionados para la ficha.',
       );
@@ -1118,11 +1152,11 @@ export class EmpleadosRepository {
         error,
         {
           remuneracion_id_contrato_fkey:
-            'No fue posible asociar la remuneracion al contrato del colaborador.',
+            'No fue posible asociar la remuneración al contrato del colaborador.',
           remuneracion_id_moneda_fkey:
-            'La moneda seleccionada para la remuneracion no esta disponible.',
+            'La moneda seleccionada para la remuneración no está disponible.',
         },
-        'No fue posible validar los datos de remuneracion seleccionados.',
+        'No fue posible validar los datos de remuneración seleccionados.',
       );
 
       if (foreignKeyError) {
@@ -1130,7 +1164,7 @@ export class EmpleadosRepository {
       }
 
       throw buildRepositoryError(
-        'No fue posible registrar la remuneracion del empleado.',
+        'No fue posible registrar la remuneración del empleado.',
         error.message,
       );
     }
@@ -1146,10 +1180,10 @@ export class EmpleadosRepository {
         error,
         {
           prevision_id_contrato_fkey:
-            'No fue posible asociar la prevision al contrato del colaborador.',
-          prevision_id_afp_fkey: 'La AFP seleccionada no esta disponible.',
+            'No fue posible asociar la previsión al contrato del colaborador.',
+          prevision_id_afp_fkey: 'La AFP seleccionada no está disponible.',
           prevision_id_regimen_previsional_fkey:
-            'El regimen previsional seleccionado no esta disponible.',
+            'El régimen previsional seleccionado no está disponible.',
         },
         'No fue posible validar los datos previsionales seleccionados.',
       );
@@ -1159,7 +1193,7 @@ export class EmpleadosRepository {
       }
 
       throw buildRepositoryError(
-        'No fue posible registrar la prevision del empleado.',
+        'No fue posible registrar la previsión del empleado.',
         error.message,
       );
     }
@@ -1181,9 +1215,9 @@ export class EmpleadosRepository {
           salud_trabajador_id_contrato_fkey:
             'No fue posible asociar la salud al contrato del colaborador.',
           salud_trabajador_id_salud_fkey:
-            'La institucion de salud seleccionada no esta disponible.',
+            'La institución de salud seleccionada no está disponible.',
           salud_trabajador_id_moneda_plan_fkey:
-            'La moneda seleccionada para el plan de salud no esta disponible.',
+            'La moneda seleccionada para el plan de salud no está disponible.',
         },
         'No fue posible validar los datos de salud seleccionados.',
       );
@@ -1211,7 +1245,7 @@ export class EmpleadosRepository {
         {
           cuenta2_afp_id_contrato_fkey:
             'No fue posible asociar la Cuenta 2 al contrato del colaborador.',
-          cuenta2_afp_id_moneda_fkey: 'La moneda seleccionada para Cuenta 2 no esta disponible.',
+          cuenta2_afp_id_moneda_fkey: 'La moneda seleccionada para Cuenta 2 no está disponible.',
         },
         'No fue posible validar los datos de Cuenta 2 seleccionados.',
       );
@@ -1243,7 +1277,7 @@ export class EmpleadosRepository {
           semana_corrida_id_contrato_fkey:
             'No fue posible asociar la semana corrida al contrato del colaborador.',
         },
-        'No fue posible validar la configuracion de semana corrida.',
+        'No fue posible validar la configuración de semana corrida.',
       );
 
       if (foreignKeyError) {
@@ -1251,7 +1285,7 @@ export class EmpleadosRepository {
       }
 
       throw buildRepositoryError(
-        'No fue posible registrar la configuracion de semana corrida del empleado.',
+        'No fue posible registrar la configuración de semana corrida del empleado.',
         error.message,
       );
     }
@@ -1273,7 +1307,7 @@ export class EmpleadosRepository {
           zona_extrema_id_contrato_fkey:
             'No fue posible asociar la zona extrema al contrato del colaborador.',
         },
-        'No fue posible validar la configuracion de zona extrema.',
+        'No fue posible validar la configuración de zona extrema.',
       );
 
       if (foreignKeyError) {
@@ -1281,7 +1315,7 @@ export class EmpleadosRepository {
       }
 
       throw buildRepositoryError(
-        'No fue posible registrar la configuracion de zona extrema del empleado.',
+        'No fue posible registrar la configuración de zona extrema del empleado.',
         error.message,
       );
     }
@@ -1301,9 +1335,9 @@ export class EmpleadosRepository {
         error,
         {
           apv_id_contrato_fkey: 'No fue posible asociar el APVI al contrato del colaborador.',
-          apv_id_institucion_apv_fkey: 'La institucion APVI seleccionada no esta disponible.',
-          apv_id_moneda_fkey: 'La moneda seleccionada para APVI no esta disponible.',
-          apv_id_forma_pago_apv_fkey: 'La forma de pago APVI seleccionada no esta disponible.',
+          apv_id_institucion_apv_fkey: 'La institucion APVI seleccionada no está disponible.',
+          apv_id_moneda_fkey: 'La moneda seleccionada para APVI no está disponible.',
+          apv_id_forma_pago_apv_fkey: 'La forma de pago APVI seleccionada no está disponible.',
         },
         'No fue posible validar los datos APVI seleccionados.',
       );
@@ -1327,9 +1361,9 @@ export class EmpleadosRepository {
         {
           cuenta_bancaria_id_persona_fkey:
             'No fue posible asociar la cuenta bancaria a la ficha del colaborador.',
-          cuenta_bancaria_id_banco_fkey: 'El banco seleccionado no esta disponible.',
+          cuenta_bancaria_id_banco_fkey: 'El banco seleccionado no está disponible.',
           cuenta_bancaria_id_tipo_cuenta_bancaria_fkey:
-            'El tipo de cuenta bancaria seleccionado no esta disponible.',
+            'El tipo de cuenta bancaria seleccionado no está disponible.',
         },
         'No fue posible validar los datos bancarios seleccionados.',
       );
@@ -1364,7 +1398,7 @@ export class EmpleadosRepository {
           contrato_centro_costo_id_contrato_fkey:
             'No fue posible asociar el centro de costo al contrato del colaborador.',
           contrato_centro_costo_id_centro_costo_fkey:
-            'El centro de costo seleccionado no esta disponible.',
+            'El centro de costo seleccionado no está disponible.',
         },
         'No fue posible validar el centro de costo seleccionado.',
       );
@@ -1729,6 +1763,30 @@ export class EmpleadosRepository {
     });
   }
 
+  /**
+   * CALC-SRV-01: lee las fichas ya congeladas de la nómina sin volver a congelarlas
+   * (no escribe). Las usa la comparación en el servidor para recalcular con los
+   * mismos insumos del cálculo guardado.
+   */
+  async leerFichasCongeladasNomina(nominaPeriodoId: string): Promise<EmpleadoFichaDetalle[]> {
+    const { data, error } = await this.supabase
+      .from('nomina_insumo_trabajador')
+      .select('id_persona, datos')
+      .eq('id_nomina_periodo', nominaPeriodoId);
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible leer los datos congelados de los trabajadores de la nómina.',
+        error.message,
+      );
+    }
+
+    return (data ?? []).flatMap((fila) => {
+      const ficha = this.fichaDesdeInsumoCongelado(fila.datos as unknown as InsumoFichaCongelado);
+      return ficha ? [ficha] : [];
+    });
+  }
+
   private fichaDesdeInsumoCongelado(datos: InsumoFichaCongelado | null): EmpleadoFichaDetalle | null {
     if (!datos?.persona || typeof datos.resumen?.id_persona !== 'number') {
       return null;
@@ -2018,10 +2076,10 @@ export class EmpleadosRepository {
       persona: 'Datos personales',
       contrato: 'Contrato',
       contrato_centro_costo: 'Centro de costo',
-      remuneracion: 'Remuneracion',
+      remuneracion: 'Remuneración',
       semana_corrida: 'Semana corrida',
       zona_extrema: 'Zona extrema',
-      prevision: 'Prevision',
+      prevision: 'Previsión',
       salud_trabajador: 'Salud',
       cuenta2_afp: 'Cuenta 2 AFP',
       apv: 'APVI',
@@ -2032,10 +2090,19 @@ export class EmpleadosRepository {
   }
 
   private historialCampoLabel(campo: string): string {
-    return campo
+    const conocidos: Record<string, string> = {
+      created_at: 'Fecha de creación',
+      updated_at: 'Fecha de actualización',
+    };
+    if (conocidos[campo]) {
+      return conocidos[campo];
+    }
+    const texto = campo
       .replace(/^id_/, '')
       .replace(/_/g, ' ')
-      .replace(/\b\w/g, (letter) => letter.toUpperCase());
+      .toLowerCase()
+      .replace(/\p{L}+/gu, (palabra) => TILDES_CAMPO_HISTORIAL[palabra] ?? palabra);
+    return texto.charAt(0).toUpperCase() + texto.slice(1);
   }
 
   private dateTimeText(value: string | null): string {
@@ -2049,10 +2116,7 @@ export class EmpleadosRepository {
       return formatDate(value);
     }
 
-    return new Intl.DateTimeFormat('es-CL', {
-      dateStyle: 'short',
-      timeStyle: 'short',
-    }).format(date);
+    return formatearFechaHora(date);
   }
 
   private async fetchLatestByContrato(
@@ -2335,7 +2399,7 @@ export class EmpleadosRepository {
       : await this.supabase.from('remuneracion').insert(data);
 
     if (result.error) {
-      throw buildRepositoryError('No fue posible guardar la remuneracion.', result.error.message);
+      throw buildRepositoryError('No fue posible guardar la remuneración.', result.error.message);
     }
   }
 
@@ -2354,7 +2418,7 @@ export class EmpleadosRepository {
       : await this.supabase.from('prevision').insert(data);
 
     if (result.error) {
-      throw buildRepositoryError('No fue posible guardar la prevision.', result.error.message);
+      throw buildRepositoryError('No fue posible guardar la previsión.', result.error.message);
     }
   }
 
@@ -2721,7 +2785,7 @@ function formatRutPartsFromInput(value: string): RutParts {
   const rut = clean.slice(0, -1);
 
   if (!rut || !dv) {
-    throw new Error('RUT invalido.');
+    throw new Error('RUT inválido.');
   }
 
   return { rut, dv };

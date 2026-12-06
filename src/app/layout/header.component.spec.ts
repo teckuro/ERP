@@ -77,7 +77,7 @@ describe('HeaderComponent', () => {
         label: 'Continuar',
         disabled: true,
         actionId: 'avanzarPaso',
-        tooltip: 'Completa Dotación para continuar.',
+        tooltip: 'Complete Dotación para continuar.',
       },
     });
     fixture.detectChanges();

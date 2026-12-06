@@ -59,7 +59,7 @@ test.describe('empleados — creación avanzada validaciones (UI, sin persistenc
     const lastIndex = (await mapItems.count()) - 1;
     await selectWizardStepByIndex(page, lastIndex);
     await expect(
-      page.getByText(/Cierra los registros pendientes|Completa los registros de la bitácora/i),
+      page.getByText(/Cierre los registros pendientes|Complete los registros de la bitácora/i),
     ).toBeVisible({ timeout: 15_000 });
   });
 

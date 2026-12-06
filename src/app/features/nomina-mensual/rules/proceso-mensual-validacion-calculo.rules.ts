@@ -42,7 +42,7 @@ export function buildValidacionCalculoPreliminarView(
     bloqueos.push({
       codigo: 'BLOQ-001',
       titulo: 'Período inválido',
-      descripcion: 'Selecciona un período válido antes de generar la nómina mensual.',
+      descripcion: 'Seleccione un período válido antes de generar la nómina mensual.',
       severidad: 'bloqueo',
       accionLabel: 'Seleccionar período válido',
     });
@@ -63,7 +63,7 @@ export function buildValidacionCalculoPreliminarView(
     bloqueos.push({
       codigo: 'BLOQ-002',
       titulo: 'No fue posible cargar la información',
-      descripcion: errorEjecucion ?? 'Reintenta la validación del período.',
+      descripcion: errorEjecucion ?? 'Reintente la validación del período.',
       severidad: 'bloqueo',
       accionLabel: 'Generar nómina',
       accionLocal: 'validarPeriodo',
@@ -77,8 +77,8 @@ export function buildValidacionCalculoPreliminarView(
         ? 'Nómina mensual guardada en el período'
         : 'Base de nómina generada',
       descripcion: tieneSnapshotPersistido && !tieneBasePersistida
-        ? 'La versión del período está guardada. Puedes continuar con la revisión sin volver a verificar el período.'
-        : 'La base del período está guardada. Puedes continuar con la revisión de trabajadores.',
+        ? 'La versión del período está guardada. Puede continuar con la revisión sin volver a verificar el período.'
+        : 'La base del período está guardada. Puede continuar con la revisión de trabajadores.',
       severidad: 'info',
     });
     return assembleValidacionCalculo({
@@ -89,12 +89,12 @@ export function buildValidacionCalculoPreliminarView(
       siguienteAccion: tieneSnapshotPersistido && !tieneBasePersistida
         ? {
             label: 'Revisar trabajadores',
-            descripcion: 'Continúa la revisión de la nómina mensual guardada.',
+            descripcion: 'Continúe la revisión de la nómina mensual guardada.',
             accionLocal: 'revisarBloqueos',
           }
         : {
             label: 'Revisar trabajadores',
-            descripcion: 'Continúa con la revisión del borrador generado.',
+            descripcion: 'Continúe con la revisión del borrador generado.',
             accionLocal: 'revisarBloqueos',
           },
     });
@@ -108,7 +108,7 @@ export function buildValidacionCalculoPreliminarView(
       estadoForzado: bloqueos.length ? 'bloqueado' : 'pendiente',
       razonDeshabilitado: bloqueos.length
         ? bloqueos[0].descripcion
-        : 'Verifica el período para revisar trabajadores y datos del mes.',
+        : 'Verifique el período para revisar trabajadores y datos del mes.',
       siguienteAccion: bloqueos.length
         ? {
             label: bloqueos[0].accionLabel ?? 'Verificar período',
@@ -118,7 +118,7 @@ export function buildValidacionCalculoPreliminarView(
         : {
             label: 'Verificar período',
             descripcion:
-              'Revisa trabajadores, parámetros, movimientos y recurrentes del período activo.',
+              'Revise trabajadores, parámetros, movimientos y recurrentes del período activo.',
             accionLocal: 'validarPeriodo',
           },
     });
@@ -143,7 +143,7 @@ export function buildValidacionCalculoPreliminarView(
     bloqueos.push({
       codigo: 'BLOQ-004',
       titulo: 'Parámetros del período pendientes',
-      descripcion: 'Revisa la fila oficial, configuración de la empresa, vigencias, calendario o reconciliación antes de calcular.',
+      descripcion: 'Revise la fila oficial, configuración de la empresa, vigencias, calendario o reconciliación antes de calcular.',
       severidad: 'bloqueo',
       accionLabel: 'Revisar parámetros',
       ruta: '/parametros',
@@ -154,7 +154,7 @@ export function buildValidacionCalculoPreliminarView(
     bloqueos.push({
       codigo: 'BLOQ-005',
       titulo: 'Nómina mensual no generada',
-      descripcion: 'Genera la nómina mensual para revisar trabajadores y entradas consideradas.',
+      descripcion: 'Genere la nómina mensual para revisar trabajadores y entradas consideradas.',
       severidad: 'bloqueo',
       accionLabel: 'Generar nómina',
       accionLocal: 'generarBase',
@@ -174,7 +174,7 @@ export function buildValidacionCalculoPreliminarView(
     bloqueos.push({
       codigo: 'BLOQ-006',
       titulo: 'Hay trabajadores bloqueados',
-      descripcion: 'Revisa los trabajadores bloqueados antes de confirmar.',
+      descripcion: 'Revise los trabajadores bloqueados antes de confirmar.',
       severidad: 'bloqueo',
       accionLabel: 'Revisar trabajadores',
     });
@@ -193,7 +193,7 @@ export function buildValidacionCalculoPreliminarView(
     advertencias.push({
       codigo: 'ADV-001',
       titulo: 'No hay movimientos del período registrados',
-      descripcion: 'Puedes continuar si este período no requiere bonos, descuentos, anticipos o ajustes.',
+      descripcion: 'Puede continuar si este período no requiere bonos, descuentos, anticipos o ajustes.',
       severidad: 'advertencia',
       accionLabel: 'Revisar movimientos',
       ruta: '/remuneraciones/novedades-mensuales',
@@ -204,7 +204,7 @@ export function buildValidacionCalculoPreliminarView(
     advertencias.push({
       codigo: 'ADV-002',
       titulo: 'No hay movimientos recurrentes activos',
-      descripcion: 'Puedes continuar si no aplican movimientos recurrentes para este período.',
+      descripcion: 'Puede continuar si no aplican movimientos recurrentes para este período.',
       severidad: 'advertencia',
       accionLabel: 'Revisar recurrentes',
       ruta: '/remuneraciones/haberes-descuentos',
@@ -228,7 +228,7 @@ export function buildValidacionCalculoPreliminarView(
     advertencias.push({
       codigo: 'ADV-004',
       titulo: 'Hay parámetros opcionales pendientes',
-      descripcion: 'Puedes calcular preliminarmente. Estos datos quedan para cierre o reconciliación.',
+      descripcion: 'Puede calcular preliminarmente. Estos datos quedan para cierre o reconciliación.',
       severidad: 'advertencia',
       accionLabel: 'Revisar parámetros',
       ruta: '/parametros',
@@ -342,7 +342,7 @@ function resolverSiguienteAccion(
   return {
     label: baseGenerada ? 'Calcular nómina preliminar' : 'Generar nómina',
     descripcion: baseGenerada
-      ? 'La revisión del período está al día. Continúa hacia la confirmación de la nómina mensual.'
+      ? 'La revisión del período está al día. Continúe hacia la confirmación de la nómina mensual.'
       : 'El período está listo para armar la nómina mensual del período.',
     accionLocal: baseGenerada ? 'confirmarNomina' : 'generarBase',
   };
@@ -368,10 +368,10 @@ function tituloMensajeOperativo(mensaje: ProcesoMensualMensaje): string {
   if (mensaje.area === 'TRABAJADORES') return 'Trabajadores por revisar';
   if (mensaje.area === 'HABERES_RECURRENTES') return 'Movimientos recurrentes por revisar';
   if (mensaje.area === 'ENTRADAS_MENSUALES' || mensaje.area === 'MOVIMIENTOS_VARIABLES') {
-    return 'Movimientos del periodo por revisar';
+    return 'Movimientos del período por revisar';
   }
-  if (mensaje.area === 'CONCEPTOS') return 'Conceptos de remuneracion por revisar';
-  return 'Nomina mensual por revisar';
+  if (mensaje.area === 'CONCEPTOS') return 'Conceptos de remuneración por revisar';
+  return 'Nómina mensual por revisar';
 }
 
 function accionArea(area: ProcesoMensualArea): { label: string; route: string } | null {

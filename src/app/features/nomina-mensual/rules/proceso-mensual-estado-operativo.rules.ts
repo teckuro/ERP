@@ -215,11 +215,11 @@ export function resolverEstadoOperativoProcesoMensual(
       return buildEstado(input, {
         estadoClave: 'aprobado_operativamente',
         titulo: 'Revisión registrada',
-        descripcion: 'La nómina quedó aprobada. Genera las liquidaciones del período antes de cerrarlo.',
+        descripcion: 'La nómina quedó aprobada. Genere las liquidaciones del período antes de cerrarlo.',
         severidad: 'info',
         accionPrincipal: ruta(
           'Generar liquidaciones',
-          'Emite las liquidaciones desde la nómina aprobada. El cierre del período es el paso final.',
+          'Emita las liquidaciones desde la nómina aprobada. El cierre del período es el paso final.',
           '/remuneraciones/liquidaciones',
         ),
         etapaActiva: 'liquidaciones',
@@ -230,11 +230,11 @@ export function resolverEstadoOperativoProcesoMensual(
     return buildEstado(input, {
       estadoClave: 'aprobado_operativamente',
       titulo: 'Liquidaciones emitidas',
-      descripcion: 'Las liquidaciones del período ya están emitidas. Cierra el proceso mensual para finalizar el período.',
+      descripcion: 'Las liquidaciones del período ya están emitidas. Cierre el proceso mensual para finalizar el período.',
       severidad: 'success',
       accionPrincipal: local(
         'Cerrar proceso mensual',
-        'Cierra el período como base oficial. Es el paso final del flujo.',
+        'Cierre el período como base oficial. Es el paso final del flujo.',
         'cerrarNomina',
         !input.puedeCerrar,
         input.razonNoPuedeCerrar,
@@ -253,14 +253,14 @@ export function resolverEstadoOperativoProcesoMensual(
       severidad: 'info',
       accionPrincipal: local(
         'Aprobar nómina',
-        'Registra la revisión de RRHH. Luego se emiten las liquidaciones y se cierra el período.',
+        'Registre la revisión de RRHH. Luego se emiten las liquidaciones y se cierra el período.',
         'aprobarResultado',
         !input.puedeAprobar,
         input.razonNoPuedeAprobar,
       ),
       etapaActiva: 'aprobar_cerrar',
       disclosureActivo: 'aprobacion',
-      queFaltaAhora: [info('FALTA_APROBACION_CIERRE', 'Aprobar nómina', 'Registra la revisión para dejar la versión lista para emitir liquidaciones.')],
+      queFaltaAhora: [info('FALTA_APROBACION_CIERRE', 'Aprobar nómina', 'Registre la revisión para dejar la versión lista para emitir liquidaciones.')],
     });
   }
 
@@ -271,7 +271,7 @@ export function resolverEstadoOperativoProcesoMensual(
         titulo: 'En revisión',
         descripcion: 'Hay trabajadores o datos del período con bloqueos. Resuélvelos antes de aprobar la nómina.',
         severidad: 'danger',
-        accionPrincipal: local('Revisar trabajadores', 'Corrige bloqueos y advertencias antes de aprobar la nómina mensual.', 'revisarBloqueos', false),
+        accionPrincipal: local('Revisar trabajadores', 'Corrija bloqueos y advertencias antes de aprobar la nómina mensual.', 'revisarBloqueos', false),
         etapaActiva: 'calculo',
         disclosureActivo: 'calculo',
         queFaltaAhora: [...input.bloqueosCalculo, ...input.advertenciasCalculo],
@@ -289,8 +289,8 @@ export function resolverEstadoOperativoProcesoMensual(
       accionPrincipal: local(
         conAdvertencias ? 'Revisar trabajadores' : 'Guardar revisión',
         conAdvertencias
-          ? 'Revisa advertencias por trabajador antes de confirmar.'
-          : 'Guarda esta versión revisada del período antes de registrar la revisión de RRHH.',
+          ? 'Revise advertencias por trabajador antes de confirmar.'
+          : 'Guarde esta versión revisada del período antes de registrar la revisión de RRHH.',
         conAdvertencias ? 'revisarBloqueos' : 'confirmarNomina',
         !input.puedeGuardarResultado,
         input.razonNoPuedeGuardar,
@@ -318,7 +318,7 @@ export function resolverEstadoOperativoProcesoMensual(
       queFaltaAhora: [
         accionBorrador.accionLocal === 'confirmarNomina'
           ? info('LISTO_CALCULO', 'Calcular nómina preliminar', 'Con la revisión al día, calcule para ver montos y guardar la revisión.')
-          : info('FALTA_CALCULO', 'Revisar trabajadores', 'Revisa trabajadores listos para nómina y continúa la revisión del período.'),
+          : info('FALTA_CALCULO', 'Revisar trabajadores', 'Revise trabajadores listos para nómina y continúe la revisión del período.'),
       ],
     });
   }
@@ -327,12 +327,12 @@ export function resolverEstadoOperativoProcesoMensual(
     return buildEstado(input, {
       estadoClave: 'pendiente_validacion',
       titulo: 'Sin verificar',
-      descripcion: 'Verifica trabajadores, parámetros, movimientos y recurrentes del período antes de generar la nómina.',
+      descripcion: 'Verifique trabajadores, parámetros, movimientos y recurrentes del período antes de generar la nómina.',
       severidad: 'neutral',
-      accionPrincipal: local('Verificar y generar nómina', 'Revisa el período y, si no hay bloqueos críticos, genera el borrador de nómina.', 'validarPeriodo', !input.periodoValido),
+      accionPrincipal: local('Verificar y generar nómina', 'Revise el período y, si no hay bloqueos críticos, genere el borrador de nómina.', 'validarPeriodo', !input.periodoValido),
       etapaActiva: 'validar',
       disclosureActivo: 'base',
-      queFaltaAhora: [info('VERIFICAR_PERIODO', 'Verificar período', 'Revisa el período activo antes de generar la nómina mensual.')],
+      queFaltaAhora: [info('VERIFICAR_PERIODO', 'Verificar período', 'Revise el período activo antes de generar la nómina mensual.')],
     });
   }
 
@@ -427,7 +427,7 @@ function construirTimeline(
       descripcion: revisionCompleta
         ? 'Trabajadores revisados'
         : input.calculoGenerado
-          ? 'Revision pendiente'
+          ? 'Revisión pendiente'
           : revisionActual
             ? 'Trabajadores por revisar'
             : 'Pendiente',
@@ -518,14 +518,14 @@ function accionPrincipalBorradorGenerado(
   if (revisionAlDia) {
     return local(
       'Calcular nómina preliminar',
-      'La revisión por trabajador está al día. Calcula para ver montos y guardar la revisión del período.',
+      'La revisión por trabajador está al día. Calcule para ver montos y guardar la revisión del período.',
       'confirmarNomina',
       !input.puedeCalcular,
     );
   }
   return local(
     'Revisar trabajadores',
-    'Revisa el borrador y continúa con la revisión por trabajador.',
+    'Revise el borrador y continúe con la revisión por trabajador.',
     'calcularPreliminar',
     !input.puedeCalcular,
   );
@@ -552,7 +552,7 @@ function resolverAccionPrincipalPeriodoConPendientes(
     );
   }
   if (!input.parametrosOperativos && bloqueosCriticos.some(bloqueoDestinoParametros)) {
-    return ruta('Revisar parámetros', 'Corrige los parámetros bloqueantes antes de avanzar.', '/parametros');
+    return ruta('Revisar parámetros', 'Corrija los parámetros bloqueantes antes de avanzar.', '/parametros');
   }
   const bloqueoConRuta = bloqueosCriticos.find((bloqueo) => bloqueo.ruta?.trim());
   if (bloqueoConRuta?.ruta) {

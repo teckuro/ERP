@@ -97,3 +97,6 @@ serviceAccount*.json
 supabase/functions/super-service/
 
 *.bak
+
+# CALC-SRV-01: bundle generado por scripts/build-fn-calcular-nomina.mjs
+supabase/functions/calcular-nomina/motor.bundle.mjs

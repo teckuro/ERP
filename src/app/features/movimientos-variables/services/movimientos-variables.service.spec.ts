@@ -243,7 +243,7 @@ describe('MovimientosVariablesService', () => {
     it('crear falla si el trabajador no existe', async () => {
       empleadosService.obtenerPorId.mockResolvedValueOnce(null);
 
-      await expect(service.crear(crearPayloadBase())).rejects.toThrow(/No se encontro el trabajador/);
+      await expect(service.crear(crearPayloadBase())).rejects.toThrow(/No se encontró el trabajador/);
       expect(repository.crear).not.toHaveBeenCalled();
     });
 
@@ -254,7 +254,7 @@ describe('MovimientosVariablesService', () => {
       expect(repository.crear).not.toHaveBeenCalled();
     });
 
-    it('crear falla si el trabajador no esta activo', async () => {
+    it('crear falla si el trabajador no está activo', async () => {
       empleadosService.obtenerPorId.mockResolvedValueOnce(empleadoFichaDetalleBase({ estado: 'suspendido' }));
 
       await expect(service.crear(crearPayloadBase())).rejects.toThrow(/Solo trabajadores activos/);
@@ -293,7 +293,7 @@ describe('MovimientosVariablesService', () => {
         }),
       );
 
-      await expect(service.crear(crearPayloadBase({ periodo: '2026-05' }))).rejects.toThrow(/no esta vigente/);
+      await expect(service.crear(crearPayloadBase({ periodo: '2026-05' }))).rejects.toThrow(/no está vigente/);
       expect(repository.crear).not.toHaveBeenCalled();
     });
   });

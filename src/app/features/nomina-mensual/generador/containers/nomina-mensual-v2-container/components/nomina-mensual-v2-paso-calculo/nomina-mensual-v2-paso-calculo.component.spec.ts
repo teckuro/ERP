@@ -19,6 +19,10 @@ import { NominaMensualV2PasoCalculoComponent } from './nomina-mensual-v2-paso-ca
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 import { DocumentoLiquidacionService } from '../../../../../../../core/services/documento-liquidacion.service';
 import { ParametrosGeneralesService } from '../../../../../../parametros-generales/services/parametros-generales.service';
+import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
+import { CALCULO_SERVIDOR_SOMBRA } from '../../../../../services/calculo-servidor-sombra.service';
+import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
+import { signal } from '@angular/core';
 
 /** Empresa y UF/UTM de la previsualización de liquidación: no se prueban aquí. */
 const stubsPreviewDocumento = [
@@ -29,6 +33,11 @@ const stubsPreviewDocumento = [
   {
     provide: ParametrosGeneralesService,
     useValue: { obtenerUltimoHastaPeriodo: vi.fn().mockResolvedValue(null) },
+  },
+  // CALC-SRV-01: sin verificación del servidor salvo que el test la defina.
+  {
+    provide: NominaCalculoVerificacionRepository,
+    useValue: { obtenerUltima: vi.fn().mockResolvedValue(null) },
   },
 ];
 
@@ -95,8 +104,8 @@ function liquidacionMock(parcial: Partial<LiquidacionCalculada> = {}): Liquidaci
     ],
     haberesNoImponibles: [],
     descuentosLegales: [
-      { codigo: 'AFP', descripcion: 'Cotizacion AFP Cuprum', monto: 124600, origen: 'afp_vigencia' },
-      { codigo: 'SALUD', descripcion: 'Cotizacion salud Fonasa', monto: 76241, origen: 'salud' },
+      { codigo: 'AFP', descripcion: 'Cotización AFP Cuprum', monto: 124600, origen: 'afp_vigencia' },
+      { codigo: 'SALUD', descripcion: 'Cotización salud Fonasa', monto: 76241, origen: 'salud' },
     ],
     descuentosVoluntarios: [],
     baseImponiblePrevisional: 1089157,
@@ -523,6 +532,89 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       cmp.calculando.set(true);
       expect(cmp.textoCtaCalculo()).toBe('Calculando…');
+    });
+  });
+  describe('verificación del servidor (CALC-SRV-01)', () => {
+    function verificacion(cambios: Partial<VerificacionCalculoServidor> = {}): VerificacionCalculoServidor {
+      return {
+        nominaPeriodoId: 'nom-1',
+        idCalculoPeriodo: 55,
+        coincide: true,
+        trabajadoresComparados: 1,
+        trabajadoresConDiferencia: 0,
+        verificadoAt: '2026-12-06T15:00:00Z',
+        diferencias: [],
+        ...cambios,
+      };
+    }
+
+    function crearConSombra(
+      enVivo: VerificacionCalculoServidor | null,
+      identidades: unknown[] = [],
+    ) {
+      TestBed.overrideProvider(NominaCalculoVerificacionRepository, {
+        useValue: {
+          obtenerUltima: vi.fn().mockResolvedValue(null),
+          listarIdentidades: vi.fn().mockResolvedValue(identidades),
+        },
+      });
+      TestBed.overrideProvider(CALCULO_SERVIDOR_SOMBRA, {
+        useValue: { comparar: vi.fn(), ultimaVerificacion: signal(enVivo) },
+      });
+      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
+      fixture.componentRef.setInput('nominaPeriodoId', 'nom-1');
+      return fixture.componentInstance;
+    }
+
+    it('avisa, sin bloquear, si el servidor obtuvo montos distintos en el cálculo vigente', () => {
+      const cmp = crearConSombra(verificacion({ coincide: false, trabajadoresConDiferencia: 2 }));
+      seedCalculoEnComponente(cmp);
+
+      const aviso = cmp.avisos().find((a) => a.id === 'verificacion-servidor');
+      expect(aviso?.tono).toBe('revisar');
+      expect(aviso?.texto).toContain('2 trabajadores');
+      expect(cmp.vistaVerificacion().verificado).toBe(false);
+      expect(cmp.puedeAvanzar()).toBe(true);
+    });
+
+    it('marca verificado si el servidor coincide con el cálculo vigente', () => {
+      const cmp = crearConSombra(verificacion());
+      seedCalculoEnComponente(cmp);
+
+      expect(cmp.vistaVerificacion().verificado).toBe(true);
+      expect(cmp.avisos().some((a) => a.id === 'verificacion-servidor')).toBe(false);
+    });
+
+    it('el ícono del aviso abre el modal con las diferencias de cada trabajador', async () => {
+      const cmp = crearConSombra(
+        verificacion({
+          coincide: false,
+          trabajadoresConDiferencia: 1,
+          diferencias: [{ idPersona: 2, campo: 'liquidoAPago', guardado: 900000, servidor: 888316 }],
+        }),
+        [{ idPersona: 2, rut: '25050001', nombre: 'Dependiente Activo' }],
+      );
+      seedCalculoEnComponente(cmp);
+      const aviso = cmp.avisos().find((a) => a.id === 'verificacion-servidor')!;
+      expect(aviso.accionIcono).toBeTruthy();
+
+      cmp.resolverAviso(aviso);
+      await vi.waitFor(() => expect(cmp.diferenciasModal()).not.toBeNull());
+
+      const [trabajador] = cmp.diferenciasModal()!;
+      expect(trabajador.nombre).toBe('Dependiente Activo');
+      expect(trabajador.lineas[0]).toMatchObject({ campo: 'Líquido a pago', diferencia: '-$11.684' });
+
+      cmp.cerrarDiferencias();
+      expect(cmp.diferenciasModal()).toBeNull();
+    });
+
+    it('ignora una verificación de otro cálculo', () => {
+      const cmp = crearConSombra(verificacion({ idCalculoPeriodo: 54, coincide: false, trabajadoresConDiferencia: 1 }));
+      seedCalculoEnComponente(cmp);
+
+      expect(cmp.avisos().some((a) => a.id === 'verificacion-servidor')).toBe(false);
+      expect(cmp.vistaVerificacion().verificado).toBe(false);
     });
   });
 });

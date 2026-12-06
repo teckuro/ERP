@@ -327,7 +327,7 @@ describe('NovedadesMensualesContainer', () => {
     expect(root.querySelector('.nm-periodo-estado')).toBeNull();
     expect(root.querySelector('.nm-grid-shell')).toBeTruthy();
     expect(text).toContain('Trabajadores');
-    expect(text).not.toContain('Periodo (YYYY-MM)');
+    expect(text).not.toContain('Período (YYYY-MM)');
     expect(text).not.toContain('Actualizar');
   });
 
@@ -529,7 +529,7 @@ describe('NovedadesMensualesContainer', () => {
       'Concepto',
       'Monto',
     ]);
-    expect(fixture.nativeElement.textContent).toContain('Debe indicar un trabajador valido.');
+    expect(fixture.nativeElement.textContent).toContain('Debe indicar un trabajador válido.');
   });
 
   it('guardar usa periodo global aunque el form tenga otro periodo accidental', async () => {

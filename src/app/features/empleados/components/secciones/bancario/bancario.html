@@ -25,7 +25,7 @@
         id="empleado-banco"
         data-field-path="bancario.idBanco"
         formControlName="idBanco"
-        placeholder="Selecciona un banco"
+        placeholder="Seleccione un banco"
         searchPlaceholder="Buscar banco"
         [options]="bancoSelectOptions"
         [invalid]="hasError('idBanco')"
@@ -47,7 +47,7 @@
       <app-search-select
         id="empleado-tipo-cuenta"
         formControlName="idTipoCuentaBancaria"
-        placeholder="Selecciona un tipo de cuenta"
+        placeholder="Seleccione un tipo de cuenta"
         searchPlaceholder="Buscar tipo de cuenta"
         [options]="tipoCuentaSelectOptions"
         [invalid]="hasError('idTipoCuentaBancaria')"
@@ -78,7 +78,7 @@
       @if (hasError('numeroCuenta', 'required')) {
         <p class="field-message">El número de cuenta es obligatorio.</p>
       } @else if (hasError('numeroCuenta', 'digitsOnly')) {
-        <p class="field-message">Ingresa solo números.</p>
+        <p class="field-message">Ingrese solo números.</p>
       } @else if (hasError('numeroCuenta', 'maxlength')) {
         <p class="field-message">El número de cuenta supera el largo permitido.</p>
       } @else {

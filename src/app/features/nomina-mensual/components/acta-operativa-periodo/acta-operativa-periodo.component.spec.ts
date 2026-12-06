@@ -9,7 +9,7 @@ const vm = (overrides: Partial<ActaOperativaPeriodoViewModel> = {}): ActaOperati
   estado: 'LISTA',
   modoCompacto: false,
   titulo: 'Lista para preparar acta',
-  descripcion: 'El periodo tiene contexto suficiente para preparar la evidencia.',
+  descripcion: 'El período tiene contexto suficiente para preparar la evidencia.',
   periodoLabel: 'Mayo 2026',
   estadoLabel: 'Lista',
   estadoTone: 'success',
@@ -21,14 +21,14 @@ const vm = (overrides: Partial<ActaOperativaPeriodoViewModel> = {}): ActaOperati
     { label: 'Parametros', valor: 'Listos', estado: 'listo' },
   ],
   decision: {
-    titulo: 'Decision operativa',
-    descripcion: 'El periodo esta listo para preparar respaldo.',
+    titulo: 'Decisión operativa',
+    descripcion: 'El período esta listo para preparar respaldo.',
   },
   evidencia: [
-    { label: 'Periodo revisado', estado: 'incluida' },
+    { label: 'Período revisado', estado: 'incluida' },
     { label: 'Estado de validaciones', estado: 'incluida' },
   ],
-  pendientes: ['Sin pendientes visibles en esta revision.'],
+  pendientes: ['Sin pendientes visibles en esta revisión.'],
   observaciones: [],
   alcance: 'Vista preparatoria sin persistencia formal en esta fase.',
   ...overrides,
@@ -54,7 +54,7 @@ describe('ActaOperativaPeriodoComponent', () => {
     expect(text).toContain('Acta operativa del período');
     expect(text).toContain('Lista');
     expect(text).toContain('Mayo 2026');
-    expect(text).toContain('Periodo revisado');
+    expect(text).toContain('Período revisado');
   });
 
   it('no emite CTA cuando esta bloqueada', async () => {
@@ -106,11 +106,11 @@ describe('ActaOperativaPeriodoComponent', () => {
       estadoTone: 'success',
       accionDisponible: false,
       preparada: true,
-      alcance: 'Acta preparada en esta sesion. La generacion formal se implementara en Liquidaciones oficiales.',
+      alcance: 'Acta preparada en esta sesión. La generación formal se implementara en Liquidaciones oficiales.',
     }));
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Acta preparada');
-    expect(text).toContain('generacion formal');
+    expect(text).toContain('generación formal');
     expect(text).toContain('Ir a Liquidaciones oficiales');
   });
 });

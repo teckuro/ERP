@@ -21,9 +21,9 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
   styleUrl: './auth-access.shared.css',
   template: `
     <app-auth-access-shell
-      brandEyebrow="Define tu"
+      brandEyebrow="Defina su"
       brandTitle="Nueva contraseña"
-      brandLead="Usa el enlace del correo para crear una clave nueva. Al guardar, cerramos la sesión temporal de recuperación."
+      brandLead="Use el enlace del correo para crear una clave nueva. Al guardar, cerramos la sesión temporal de recuperación."
       featurePrimaryIcon="lock"
       featurePrimaryTitle="Clave nueva"
       featurePrimaryLead="Mínimo 8 caracteres, distinta a la anterior"
@@ -41,7 +41,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
         <div class="login-card__header">
           <h2 id="update-password-title" class="login-card__title">Crear nueva contraseña</h2>
           <p class="login-card__lead">
-            Define una clave nueva para tu cuenta. Al guardar, cerraremos la sesión temporal del enlace.
+            Defina una clave nueva para su cuenta. Al guardar, cerraremos la sesión temporal del enlace.
           </p>
         </div>
 
@@ -81,7 +81,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
                 </button>
               </span>
               @if (showPasswordError()) {
-                <small>Usa al menos 8 caracteres.</small>
+                <small>Use al menos 8 caracteres.</small>
               }
             </label>
 
@@ -92,7 +92,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
                 type="password"
                 autocomplete="new-password"
                 formControlName="confirmPassword"
-                placeholder="Repite la nueva contraseña"
+                placeholder="Repita la nueva contraseña"
                 [class.login-input--invalid]="showConfirmPasswordError()"
                 [attr.aria-invalid]="showConfirmPasswordError()"
               />
@@ -143,7 +143,7 @@ export class ActualizarContrasenaPage implements OnInit {
     const recoveryReady = await this.auth.esperarSesionRecuperacion();
     this.recoverySessionReady.set(recoveryReady);
     if (!recoveryReady) {
-      this.mensajeError.set('El enlace de recuperacion no esta activo o ya expiro. Solicita uno nuevo.');
+      this.mensajeError.set('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
     }
   }
 
@@ -169,13 +169,13 @@ export class ActualizarContrasenaPage implements OnInit {
     this.mensajeError.set(null);
 
     if (!this.recoverySessionReady()) {
-      this.mensajeError.set('Solicita un nuevo enlace de recuperación antes de cambiar la contraseña.');
+      this.mensajeError.set('Solicite un nuevo enlace de recuperación antes de cambiar la contraseña.');
       return;
     }
 
     if (this.form.invalid || this.passwordsDoNotMatch()) {
       this.form.markAllAsTouched();
-      this.mensajeError.set('Revisa la nueva contraseña antes de guardar.');
+      this.mensajeError.set('Revise la nueva contraseña antes de guardar.');
       return;
     }
 
@@ -184,7 +184,7 @@ export class ActualizarContrasenaPage implements OnInit {
       await this.auth.actualizarContrasena(this.form.controls.password.value);
       await this.auth.logout();
       this.form.reset();
-      this.mensajeExito.set('Ya puedes iniciar sesión con tu nueva contraseña.');
+      this.mensajeExito.set('Ya puede iniciar sesión con su nueva contraseña.');
     } catch (error) {
       this.mensajeError.set(error instanceof Error ? error.message : 'No fue posible actualizar la contraseña.');
     } finally {

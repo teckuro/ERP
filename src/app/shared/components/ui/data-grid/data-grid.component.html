@@ -328,7 +328,7 @@
                 <span class="text-xs font-medium text-neutral-600">Mostrar</span>
                 <select
                   class="h-6 rounded-md border-0 bg-neutral-50 px-1.5 text-xs font-medium text-neutral-900 outline-none focus:ring-2 focus:ring-blue-500"
-                  aria-label="Cantidad de elementos por pagina"
+                  aria-label="Cantidad de elementos por página"
                   [disabled]="loading"
                   (change)="updatePageSize($event)"
                 >
@@ -390,14 +390,14 @@
                     <div
                       class="absolute right-0 top-10 z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-neutral-200 bg-white text-sm shadow-[0_8px_20px_rgba(15,23,42,0.08)] ring-1 ring-black/[0.02]"
                       role="menu"
-                      aria-label="Opciones de exportacion"
+                      aria-label="Opciones de exportación"
                     >
                       <div class="border-b border-neutral-100 bg-neutral-50 px-3 py-2.5">
                         <p class="text-xs font-medium uppercase text-neutral-500">
                           Exportar
                         </p>
                         <p class="mt-0.5 text-xs font-medium text-neutral-500">
-                          Elige el alcance de los datos
+                          Elija el alcance de los datos
                         </p>
                       </div>
 
@@ -411,7 +411,7 @@
                         >
                           <lucide-icon class="mt-0.5 h-3.5 w-3.5 text-neutral-500" [img]="downloadIcon"></lucide-icon>
                           <span>
-                            <span class="block text-xs font-medium text-neutral-800">Exportar pagina actual</span>
+                            <span class="block text-xs font-medium text-neutral-800">Exportar página actual</span>
                             <span class="mt-0.5 block text-xs text-neutral-500">Solo registros visibles</span>
                           </span>
                         </button>
@@ -596,7 +596,7 @@
               <span class="text-lg font-semibold text-red-600">!</span>
             </div>
             <h3 class="mb-1 text-lg font-medium text-neutral-900">{{ mensajeError }}</h3>
-            <p class="text-sm text-neutral-600">Intenta nuevamente para actualizar la informacion.</p>
+            <p class="text-sm text-neutral-600">Intente nuevamente para actualizar la información.</p>
             <button
               type="button"
               class="mt-4 inline-flex h-9 items-center rounded-md border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
@@ -632,7 +632,7 @@
                 <tr>
                   <th
                     scope="col"
-                    class="data-grid-row-number-cell data-grid-head-num border-b border-r border-neutral-200 text-[0.68rem] font-medium uppercase text-neutral-600"
+                    class="data-grid-row-number-cell data-grid-head-num border-b border-r border-neutral-200 text-[0.8rem] font-medium uppercase text-neutral-600"
                   >
                     N°
                   </th>
@@ -659,7 +659,7 @@
                   @for (column of visibleColumns; track column.id) {
                     <th
                       scope="col"
-                      class="data-grid-head-cell whitespace-nowrap border-b border-r border-neutral-200 text-[0.68rem] font-medium uppercase text-neutral-600 last:border-r-0"
+                      class="data-grid-head-cell whitespace-nowrap border-b border-r border-neutral-200 text-[0.8rem] font-medium uppercase text-neutral-600 last:border-r-0"
                       [ngClass]="[alignmentHeaderClass(column), column.headerClass ?? '', column.widthClass ?? '']"
                       [attr.aria-sort]="isSortable(column) ? sortAriaValue(column) : null"
                     >

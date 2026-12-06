@@ -229,8 +229,8 @@ export function buildNominaGuiaPanelCopy(
         ? `Cerrar proceso mensual de ${periodoEtiqueta}`
         : `Aprobar nómina de ${periodoEtiqueta}`,
       asideTexto: pendienteCierre
-        ? 'Cierra el período tras emitir las liquidaciones.'
-        : 'Registra la revisión de RRHH antes de emitir liquidaciones.',
+        ? 'Cierre el período tras emitir las liquidaciones.'
+        : 'Registre la revisión de RRHH antes de emitir liquidaciones.',
     };
   }
   if (frame === 'generando') {
@@ -249,7 +249,7 @@ export function buildNominaGuiaPanelCopy(
     variant: 'antes_generar',
     titulo: 'Antes de generar',
     parrafo:
-      'Primero verifica el período y luego genera la nómina mensual. Después podrás revisar trabajador por trabajador antes de confirmar.',
+      'Primero verifique el período y luego genere la nómina mensual. Después podrá revisar trabajador por trabajador antes de confirmar.',
     items: [
       'Trabajadores habilitados para el período.',
       'Parámetros mensuales.',
@@ -330,9 +330,9 @@ export function buildNominaFrameView(input: BuildNominaFrameViewInput): NominaVi
         chip: esBorrador ? 'Borrador generado' : 'En revisión',
         titulo: esBorrador ? 'Borrador de nómina mensual generado.' : 'Nómina en revisión.',
         texto: esBorrador
-          ? 'Revisa trabajadores listos para nomina, movimientos y recurrentes antes de continuar.'
-          : 'Revisa trabajadores con cambios, advertencias o bloqueos antes de confirmar la nómina mensual.',
-        info: `Hay ${trabajadoresCount} trabajadores en revision: ${resumenRevisionTrabajadores}.`,
+          ? 'Revise trabajadores listos para nómina, movimientos y recurrentes antes de continuar.'
+          : 'Revise trabajadores con cambios, advertencias o bloqueos antes de confirmar la nómina mensual.',
+        info: `Hay ${trabajadoresCount} trabajadores en revisión: ${resumenRevisionTrabajadores}.`,
       });
     }
     case 'con_pendientes':
@@ -389,7 +389,7 @@ export function buildNominaFrameView(input: BuildNominaFrameViewInput): NominaVi
       return base({
         chip: 'Sin generar',
         titulo: `Todavía no existe una nómina mensual para ${periodoEtiqueta}.`,
-        texto: 'Verifica el período y genera la nómina para revisar trabajadores, parámetros, movimientos y recurrentes antes de confirmar.',
+        texto: 'Verifique el período y genere la nómina para revisar trabajadores, parámetros, movimientos y recurrentes antes de confirmar.',
         info:
           advertenciasCount > 0
             ? `El período tiene ${advertenciasCount} advertencia${advertenciasCount === 1 ? '' : 's'} revisable${advertenciasCount === 1 ? '' : 's'} antes de generar.`
@@ -421,7 +421,7 @@ export function buildAlertasPeriodoResumen(input: {
   if (!input.tieneResultado) {
     return {
       modo: 'sin-evaluar',
-      mensaje: 'Verifica el período o genera la nómina para ver trabajadores que requieren revisión.',
+      mensaje: 'Verifique el período o genere la nómina para ver trabajadores que requieren revisión.',
       criticas: 0,
       advertencias: 0,
       mostrarDetalle: false,

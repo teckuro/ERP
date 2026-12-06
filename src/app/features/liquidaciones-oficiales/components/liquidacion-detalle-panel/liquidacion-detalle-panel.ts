@@ -9,6 +9,7 @@ import {
   etiquetaConceptoDetalle,
   resumirAportesEmpleador,
 } from '../../rules/liquidacion-detalle-panel.rules';
+import { formatearFecha } from '../../../../shared/dominio/fecha';
 
 export type LiquidacionDetallePanelModo = 'resumen' | 'detallado';
 
@@ -76,8 +77,7 @@ export class LiquidacionDetallePanelComponent {
 
   fechaCorta(value: string | null): string {
     if (!value) return 'No informado';
-    const d = new Date(value);
-    if (Number.isNaN(d.getTime())) return value;
-    return d.toLocaleDateString('es-CL');
+    if (Number.isNaN(new Date(value).getTime())) return value;
+    return formatearFecha(value);
   }
 }

@@ -128,6 +128,6 @@ describe('mapEmpleadoFormToPayload honorarios', () => {
       },
     } as never);
 
-    expect(() => mapEmpleadoFormToPayload(form, catalogos)).toThrow(/Debes seleccionar el banco de pago/i);
+    expect(() => mapEmpleadoFormToPayload(form, catalogos)).toThrow(/Debe seleccionar el banco de pago/i);
   });
 });

@@ -55,7 +55,7 @@ describe('liquidaciones-oficiales.rules', () => {
     };
     expect(determinarEstadoLiquidaciones({ snapshot, liquidacion })).toBe('generadas');
     expect(obtenerMotivoNoPuedeGenerar(snapshot, liquidacion)).toBe(
-      'Ya existen liquidaciones oficiales generadas para este periodo.',
+      'Ya existen liquidaciones oficiales generadas para este período.',
     );
   });
 
@@ -66,8 +66,8 @@ describe('liquidaciones-oficiales.rules', () => {
       conceptosSinCodigoLre: 1,
     })).toEqual([
       'La nómina mensual aprobada tenía advertencias visibles al aprobar.',
-      'Hay trabajadores sin conceptos materializados en la liquidacion.',
-      'Existen conceptos sin codigo LRE. LRE operativo queda para una fase posterior.',
+      'Hay trabajadores sin conceptos materializados en la liquidación.',
+      'Existen conceptos sin código LRE. LRE operativo queda para una fase posterior.',
     ]);
   });
 });

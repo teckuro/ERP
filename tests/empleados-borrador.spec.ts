@@ -50,7 +50,7 @@ test.describe('empleados — borrador avanzada (UI, sin persistencia)', () => {
 
     await page.locator('#empleado-rut').fill('11.111.111-0');
     await page.getByTestId('guardar-borrador-avanzado').click();
-    await expect(page.getByText('Ingresa un RUT valido antes de guardar el borrador.')).toBeVisible({
+    await expect(page.getByText('Ingrese un RUT valido antes de guardar el borrador.')).toBeVisible({
       timeout: 10_000,
     });
   });

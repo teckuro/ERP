@@ -28,7 +28,7 @@ export function validarResultadoSnapshotPreliminar(
     return [{
       codigo: 'SNAPSHOT_SIN_CALCULO',
       severidad: 'BLOQUEO',
-      mensaje: 'No existe calculo preliminar en memoria para guardar snapshot.',
+      mensaje: 'No existe cálculo preliminar en memoria para guardar snapshot.',
       origen: 'motor_calculo',
       campo: 'resultado',
     }];
@@ -38,7 +38,7 @@ export function validarResultadoSnapshotPreliminar(
     return [{
       codigo: 'SNAPSHOT_CALCULO_BLOQUEADO',
       severidad: 'BLOQUEO',
-      mensaje: 'El calculo preliminar tiene bloqueos. No se guarda snapshot.',
+      mensaje: 'El cálculo preliminar tiene bloqueos. No se guarda snapshot.',
       origen: 'motor_calculo',
       campo: 'estado',
     }, ...bloqueos];

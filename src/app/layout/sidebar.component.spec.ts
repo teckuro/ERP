@@ -4,6 +4,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import {
   BarChart3,
   Building2,
+  CalendarCheck,
   CalendarDays,
   CalendarPlus,
   ClipboardList,
@@ -11,12 +12,14 @@ import {
   FileText,
   HeartPulse,
   Home,
+  Landmark,
   LayoutDashboard,
   Layers,
   MessageCircle,
   Repeat,
   Settings,
   Shield,
+  SlidersHorizontal,
   Tags,
   UserCheck,
   Users,
@@ -52,6 +55,7 @@ describe('SidebarComponent', () => {
         LucideAngularModule.pick({
           BarChart3,
           Building2,
+          CalendarCheck,
           CalendarDays,
           CalendarPlus,
           ClipboardList,
@@ -59,12 +63,14 @@ describe('SidebarComponent', () => {
           FileText,
           HeartPulse,
           Home,
+          Landmark,
           LayoutDashboard,
           Layers,
           MessageCircle,
           Repeat,
           Settings,
           Shield,
+          SlidersHorizontal,
           Tags,
           UserCheck,
           Users,
@@ -106,15 +112,18 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
   });
 
-  it('usa el ancho del shell y grupos Principal y Gestión', () => {
+  it('usa el ancho del shell y los grupos del ciclo mensual', () => {
     const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
     expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
     const franjaUsuario = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
     expect(getComputedStyle(franjaUsuario).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Principal');
-    expect(text).toContain('Gestión');
-    expect(text).toContain('Administrador de nóminas');
+    expect(text).toContain('Inicio');
+    expect(text).toContain('Proceso del mes');
+    expect(text).toContain('Personas');
+    expect(text).toContain('Configuración');
+    expect(text).toContain('Nóminas');
+    expect(text).not.toContain('Reportes');
     expect(text).not.toContain('Trabajadores');
   });
 
@@ -191,19 +200,19 @@ describe('SidebarComponent', () => {
   });
 
   it('al navegar a una pantalla reabre su grupo aunque se hubiera plegado', async () => {
-    const toggleGestion = () =>
+    const toggleProceso = () =>
       [...(fixture.nativeElement.querySelectorAll('.erp-sidebar__section-toggle') as NodeListOf<HTMLButtonElement>)].find(
-        (b) => b.textContent?.includes('Gestión'),
+        (b) => b.textContent?.includes('Proceso del mes'),
       )!;
 
-    toggleGestion().click();
+    toggleProceso().click();
     fixture.detectChanges();
-    expect(toggleGestion().getAttribute('aria-expanded')).toBe('false');
+    expect(toggleProceso().getAttribute('aria-expanded')).toBe('false');
 
     await TestBed.inject(Router).navigateByUrl('/remuneraciones/novedades-mensuales');
     fixture.detectChanges();
-    expect(toggleGestion().getAttribute('aria-expanded')).toBe('true');
-    expect(toggleGestion().classList).toContain('has-active');
+    expect(toggleProceso().getAttribute('aria-expanded')).toBe('true');
+    expect(toggleProceso().classList).toContain('has-active');
   });
 
   it('el drawer móvil ignora el modo solo íconos de escritorio', () => {
@@ -220,13 +229,13 @@ describe('SidebarComponent', () => {
     const toggles = fixture.nativeElement.querySelectorAll(
       '.erp-sidebar__section-toggle',
     ) as NodeListOf<HTMLButtonElement>;
-    const gestion = [...toggles].find((b) => b.textContent?.includes('Gestión'))!;
-    expect(gestion.getAttribute('aria-expanded')).toBe('true');
+    const proceso = [...toggles].find((b) => b.textContent?.includes('Proceso del mes'))!;
+    expect(proceso.getAttribute('aria-expanded')).toBe('true');
     expect(fixture.nativeElement.textContent).toContain('Movimientos');
 
-    gestion.click();
+    proceso.click();
     fixture.detectChanges();
-    expect(gestion.getAttribute('aria-expanded')).toBe('false');
+    expect(proceso.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.nativeElement.textContent).not.toContain('Movimientos');
   });
 });

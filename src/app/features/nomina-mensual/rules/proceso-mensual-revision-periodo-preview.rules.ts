@@ -234,7 +234,7 @@ function resolveAcciones(input: BuildRevisionPeriodoPreviewInput): {
       secundaria: fichas ? { label: 'Revisar trabajadores', tipo: 'revisar_fichas' } : null,
       bajada: fichas
         ? `Hay ${metricas.criticos} bloqueo${metricas.criticos === 1 ? '' : 's'} crítico${metricas.criticos === 1 ? '' : 's'} y fichas por corregir.`
-        : 'Corrige los puntos críticos antes de generar la nómina mensual.',
+        : 'Corrija los puntos críticos antes de generar la nómina mensual.',
     };
   }
 

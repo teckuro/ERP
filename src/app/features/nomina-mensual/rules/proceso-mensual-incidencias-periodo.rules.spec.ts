@@ -267,7 +267,7 @@ describe('proceso-mensual-incidencias-periodo.rules', () => {
 
   it('oculta advertencia obsoleta de empresa Ley 16.744 aunque venga de cálculo o expediente', () => {
     const detalle =
-      'Falta datos de empresa Ley 16.744. se calcula solo tasa basica si existe.';
+      'Falta datos de empresa Ley 16.744. se calcula solo tasa básica si existe.';
     const view = buildIncidenciasPeriodo({
       bloqueosOperativos: [],
       advertenciasOperativas: [{

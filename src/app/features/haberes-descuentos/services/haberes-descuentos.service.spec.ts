@@ -69,7 +69,7 @@ function asignacionListadoBase(
     idConcepto: 99,
     idContrato: null,
     codigoConcepto: 'HD-001',
-    nombreConcepto: 'Asignacion prueba',
+    nombreConcepto: 'Asignación prueba',
     tipoConcepto: 'HABER',
     naturalezaConcepto: 'IMPONIBLE',
     codigoLre: null,
@@ -221,7 +221,7 @@ describe('HaberesDescuentosService', () => {
       },
     ]);
 
-    await expect(service.crear(payloadBase())).rejects.toThrow(/Ya existe una asignacion vigente/);
+    await expect(service.crear(payloadBase())).rejects.toThrow(/Ya existe una asignación vigente/);
     expect(repository.crearAsignacion).not.toHaveBeenCalled();
   });
 
@@ -230,7 +230,7 @@ describe('HaberesDescuentosService', () => {
 
     await expect(
       service.crear(payloadBase({ vigenciaInicio: '2026-06-01', vigenciaFin: '2026-05-31' })),
-    ).rejects.toThrow(/fecha de termino/);
+    ).rejects.toThrow(/fecha de término/);
     expect(repository.crearAsignacion).not.toHaveBeenCalled();
   });
 
@@ -316,7 +316,7 @@ describe('HaberesDescuentosService', () => {
     repository.obtenerAsignacionPorId.mockResolvedValue(null);
 
     await expect(service.cerrarAsignacion(10, '2026-05-03')).rejects.toThrow(
-      /No se encontro la asignacion recurrente/,
+      /No se encontró la asignación recurrente/,
     );
     expect(repository.cerrarAsignacion).not.toHaveBeenCalled();
   });
@@ -441,7 +441,7 @@ describe('HaberesDescuentosService', () => {
       });
 
       await expect(service.resolverSnapshotConceptoParaMovimientoVariableManual(12, refMayo2026)).rejects.toThrow(
-        /automaticos o de sistema/,
+        /automáticos o de sistema/,
       );
 
       repository.obtenerConceptoParaAsignacion.mockResolvedValue({
@@ -450,7 +450,7 @@ describe('HaberesDescuentosService', () => {
       });
 
       await expect(service.resolverSnapshotConceptoParaMovimientoVariableManual(12, refMayo2026)).rejects.toThrow(
-        /automaticos o de sistema/,
+        /automáticos o de sistema/,
       );
     });
   });

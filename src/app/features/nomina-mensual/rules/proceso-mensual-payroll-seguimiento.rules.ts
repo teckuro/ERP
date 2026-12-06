@@ -161,7 +161,7 @@ export function construirItemsSeguimientoParametrosNomina(input: EntradaSeguimie
   return [{
     titulo: requiereRevision ? 'Parámetros del período' : 'Parámetros revisados',
     descripcion: parametrosListos == null
-      ? 'Genera la nómina mensual para evaluar parámetros del período.'
+      ? 'Genere la nómina mensual para evaluar parámetros del período.'
       : requiereRevision
         ? 'Revise catálogos y valores del período en el resumen de pendientes.'
         : 'Los parámetros mínimos del período están disponibles para la nómina.',

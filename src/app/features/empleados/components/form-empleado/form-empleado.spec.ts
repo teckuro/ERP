@@ -156,7 +156,7 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
 
     expect(summary.blockingPending).toBeGreaterThan(0);
     expect(component.tipoUiPasoAsistente(2)).toBe('pendiente');
-    expect(component.cargoVisible()).toBe('Sin informacion');
+    expect(component.cargoVisible()).toBe('Sin información');
   });
 
   it('sueldo base cero no completa Jornada y remuneracion', async () => {

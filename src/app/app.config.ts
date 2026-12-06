@@ -112,6 +112,7 @@ import {
 
 import { routes } from './app.routes';
 import { SUPABASE_CLIENT, createSupabaseClient } from './core/services/supabase.service';
+import { provideCalculoServidorSombra } from './features/nomina-mensual/services/calculo-servidor-sombra.service';
 import { ADMIN_NOMINAS_LUCIDE_ICONS } from './features/nomina-mensual/containers/administrador-nominas-container/lucide/admin-nominas-lucide.icons';
 
 registerLocaleData(localeEsCl);
@@ -123,6 +124,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     { provide: SUPABASE_CLIENT, useFactory: createSupabaseClient },
+    provideCalculoServidorSombra(),
     importProvidersFrom(
       LucideAngularModule.pick({
         Activity,

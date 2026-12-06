@@ -69,7 +69,7 @@ export class AdminUsuariosClient {
       data: { session },
     } = await this.supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new Error('Debes iniciar sesión para administrar usuarios.');
+      throw new Error('Debe iniciar sesión para administrar usuarios.');
     }
 
     const { data, error } = await this.supabase.functions.invoke<AdminUsuariosResponse>(
@@ -97,7 +97,7 @@ export class AdminUsuariosClient {
         /* cuerpo no JSON */
       }
       if (response.status === 404) {
-        return 'La administración de usuarios no está disponible en el servidor. Contacta a soporte.';
+        return 'La administración de usuarios no está disponible en el servidor. Contacte a soporte.';
       }
     }
     return 'No fue posible completar la operación de usuarios.';

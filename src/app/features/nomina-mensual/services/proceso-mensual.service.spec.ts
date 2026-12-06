@@ -172,6 +172,7 @@ describe('ProcesoMensualService', () => {
     listarParaNomina: ReturnType<typeof vi.fn>;
     obtenerPorId: ReturnType<typeof vi.fn>;
     congelarFichasNomina: ReturnType<typeof vi.fn>;
+    leerFichasCongeladasNomina: ReturnType<typeof vi.fn>;
   };
   let haberes: {
     listarConceptosMantenimiento: ReturnType<typeof vi.fn>;
@@ -213,6 +214,7 @@ describe('ProcesoMensualService', () => {
     empleados = {
       listarParaNomina: vi.fn(),
       congelarFichasNomina: vi.fn().mockResolvedValue([]),
+      leerFichasCongeladasNomina: vi.fn().mockResolvedValue([]),
       listar: vi.fn().mockResolvedValue([
         { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
         { id: 2, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 20, estadoFicha: 'VALIDO' },
@@ -275,7 +277,7 @@ describe('ProcesoMensualService', () => {
           estado: 'aprobado_operativamente',
           fecha: '2026-05-05T11:00:00.000Z',
           usuarioId: null,
-          usuarioLabel: 'Usuario no disponible en esta sesion',
+          usuarioLabel: 'Usuario no disponible en esta sesión',
           advertencias: params.advertencias,
           metadata: {},
         },
@@ -287,7 +289,7 @@ describe('ProcesoMensualService', () => {
           estado: 'cerrado_operativamente',
           fecha: '2026-05-05T12:00:00.000Z',
           usuarioId: null,
-          usuarioLabel: 'Usuario no disponible en esta sesion',
+          usuarioLabel: 'Usuario no disponible en esta sesión',
           observacion: null,
           metadata: params.metadata,
         },
@@ -567,6 +569,24 @@ describe('ProcesoMensualService', () => {
     const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
 
     expect(empleados.congelarFichasNomina).toHaveBeenCalledWith('nom-1');
+    expect(empleados.obtenerPorId).not.toHaveBeenCalled();
+    expect(r.liquidaciones.length).toBe(2);
+  });
+
+  it('con leer-congelados usa los insumos ya congelados sin volver a congelar (CALC-SRV-01)', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (id: number) => Promise<unknown>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    empleados.leerFichasCongeladasNomina.mockResolvedValue(fichas);
+    empleados.obtenerPorId.mockClear();
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, {
+      nominaPeriodoId: 'nom-1',
+      insumosFicha: 'leer-congelados',
+    });
+
+    expect(empleados.leerFichasCongeladasNomina).toHaveBeenCalledWith('nom-1');
+    expect(empleados.congelarFichasNomina).not.toHaveBeenCalled();
     expect(empleados.obtenerPorId).not.toHaveBeenCalled();
     expect(r.liquidaciones.length).toBe(2);
   });

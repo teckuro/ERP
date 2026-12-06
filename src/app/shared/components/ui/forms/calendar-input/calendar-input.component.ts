@@ -111,7 +111,7 @@ interface CalendarDay {
               <lucide-icon [img]="previousIcon"></lucide-icon>
             </button>
 
-            <div class="calendar-period" aria-label="Mes y ano visible">
+            <div class="calendar-period" aria-label="Mes y año visible">
               <select
                 class="calendar-period-select"
                 aria-label="Seleccionar mes"
@@ -125,7 +125,7 @@ interface CalendarDay {
 
               <select
                 class="calendar-period-select calendar-period-select--year"
-                aria-label="Seleccionar ano"
+                aria-label="Seleccionar año"
                 [value]="visibleYear"
                 (change)="selectVisibleYear($event)"
               >

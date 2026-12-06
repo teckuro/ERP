@@ -64,7 +64,7 @@ export class MovimientosVariablesRepository {
       .order('id_movimiento_variable', { ascending: true });
 
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del periodo');
+      lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del período');
     }
 
     return (data ?? []).map((row) => mapRowToMovimientoVariable(row as MovimientoVariableMensualRow));
@@ -147,7 +147,7 @@ export class MovimientosVariablesRepository {
     const dupRows = await this.listarDuplicadosOperativos(payload.idPersona, payload.idConcepto, payload.periodo);
     const dup = existeDuplicadoMovimientoVariable(input, filasDuplicadoDesdeMovimientos(dupRows));
     if (dup) {
-      throw new Error('Ya existe un movimiento operativo para el mismo trabajador, concepto y periodo.');
+      throw new Error('Ya existe un movimiento operativo para el mismo trabajador, concepto y período.');
     }
 
     const insert = mapCrearPayloadToInsert(payload);
@@ -194,7 +194,7 @@ export class MovimientosVariablesRepository {
     );
     const dup = existeDuplicadoMovimientoVariable(merged, filasDuplicadoDesdeMovimientos(dupRows));
     if (dup) {
-      throw new Error('Ya existe un movimiento operativo para el mismo trabajador, concepto y periodo.');
+      throw new Error('Ya existe un movimiento operativo para el mismo trabajador, concepto y período.');
     }
 
     const patch = mapActualizarPayloadToUpdate(payload);

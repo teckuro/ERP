@@ -157,7 +157,7 @@ export class HaberesDescuentosService {
   ): Promise<SnapshotConceptoMovimientoVariable> {
     const meta = await this.repository.obtenerConceptoParaAsignacion(idConcepto);
     if (!meta) {
-      throw new Error('No se pudo validar el concepto de remuneracion seleccionado.');
+      throw new Error('No se pudo validar el concepto de remuneración seleccionado.');
     }
     if (
       esConceptoReservadoContrato({
@@ -178,7 +178,7 @@ export class HaberesDescuentosService {
       throw new Error('Los aportes del empleador no se registran como movimientos del mes del trabajador.');
     }
     if (meta.esSistema || meta.calculoAutomatico) {
-      throw new Error('Los conceptos automaticos o de sistema no se cargan manualmente.');
+      throw new Error('Los conceptos automáticos o de sistema no se cargan manualmente.');
     }
     const input: ConceptoAsignableInput = {
       tipo: meta.tipo ?? '',
@@ -244,7 +244,7 @@ export class HaberesDescuentosService {
     );
 
     if (!resultado.valido) {
-      throw new Error(resultado.motivos[0] ?? 'La asignacion recurrente no cumple las reglas de vigencia.');
+      throw new Error(resultado.motivos[0] ?? 'La asignación recurrente no cumple las reglas de vigencia.');
     }
   }
 
@@ -270,7 +270,7 @@ export class HaberesDescuentosService {
   async cerrarAsignacion(idAsignacion: number, fechaCierre?: string | Date): Promise<void> {
     const asignacion = await this.repository.obtenerAsignacionPorId(idAsignacion);
     if (!asignacion) {
-      throw new Error('No se encontro la asignacion recurrente.');
+      throw new Error('No se encontró la asignación recurrente.');
     }
 
     const ref = inicioDiaReferencia(new Date());
@@ -288,7 +288,7 @@ export class HaberesDescuentosService {
     );
 
     if (!resultado.valido) {
-      throw new Error(resultado.motivos[0] ?? 'No se pudo cerrar la asignacion recurrente.');
+      throw new Error(resultado.motivos[0] ?? 'No se pudo cerrar la asignación recurrente.');
     }
 
     await this.repository.cerrarAsignacion(idAsignacion, {
@@ -335,7 +335,7 @@ export class HaberesDescuentosService {
     }
     if (payload.vigenciaInicio && payload.vigenciaFin) {
       if (payload.vigenciaFin < payload.vigenciaInicio) {
-        throw new Error('La fecha de termino no puede ser anterior a la fecha de inicio.');
+        throw new Error('La fecha de término no puede ser anterior a la fecha de inicio.');
       }
     }
     if (!payload.vigenciaInicio && payload.vigenciaFin) {
@@ -353,7 +353,7 @@ export class HaberesDescuentosService {
         throw new Error('El porcentaje no puede superar 100.');
       }
     } else {
-      throw new Error('Tipo de valor invalido.');
+      throw new Error('Tipo de valor inválido.');
     }
   }
 

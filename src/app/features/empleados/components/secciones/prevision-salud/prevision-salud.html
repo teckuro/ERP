@@ -41,13 +41,13 @@
             <app-search-select
               id="empleado-tipo-regimen-previsional"
               formControlName="tipoRegimenPrevisional"
-              placeholder="Selecciona una opción"
+              placeholder="Seleccione una opción"
               searchPlaceholder="Buscar tipo de previsión"
               [options]="tiposRegimenSelectOptions"
               [invalid]="hasError('tipoRegimenPrevisional')"
             ></app-search-select>
             @if (hasError('tipoRegimenPrevisional', 'required')) {
-              <p class="field-message">Debes seleccionar el tipo de previsión.</p>
+              <p class="field-message">Debe seleccionar el tipo de previsión.</p>
             } @else {
               <p class="field-message"></p>
             }
@@ -103,7 +103,7 @@
             <app-search-select
               id="empleado-afp"
               formControlName="idAfp"
-              placeholder="Selecciona una AFP"
+              placeholder="Seleccione una AFP"
               searchPlaceholder="Buscar AFP"
               [options]="afpSelectOptions"
               [invalid]="hasError('idAfp')"
@@ -133,7 +133,7 @@
               [invalid]="hasError('idMonedaCuenta2')"
             ></app-search-select>
             @if (hasError('idMonedaCuenta2', 'required')) {
-              <p class="field-message">Selecciona la moneda si informas Cuenta 2.</p>
+              <p class="field-message">Seleccione la moneda si informa Cuenta 2.</p>
             } @else {
               <p class="field-message"></p>
             }
@@ -157,7 +157,7 @@
               [class]="controlClass('valorCuenta2')"
             />
             @if (hasError('valorCuenta2', 'required')) {
-              <p class="field-message">Ingresa el valor si informas Cuenta 2.</p>
+              <p class="field-message">Ingrese el valor si informa Cuenta 2.</p>
             } @else if (hasError('valorCuenta2', 'min')) {
               <p class="field-message">El valor de Cuenta 2 no puede ser negativo.</p>
             } @else {
@@ -193,7 +193,7 @@
             <app-search-select
               id="empleado-entidad-previsional-ips"
               formControlName="idEntidadPrevisionalIps"
-              placeholder="Selecciona una entidad"
+              placeholder="Seleccione una entidad"
               searchPlaceholder="Buscar entidad IPS"
               [options]="entidadIpsSelectOptions"
               [invalid]="hasError('idEntidadPrevisionalIps')"
@@ -217,7 +217,7 @@
             <app-search-select
               id="empleado-nombre-ex-caja"
               formControlName="idExCajaPrevisional"
-              placeholder="Selecciona una Ex-Caja"
+              placeholder="Seleccione una Ex-Caja"
               searchPlaceholder="Buscar Ex-Caja"
               [options]="exCajaSelectOptions"
               [invalid]="hasError('idExCajaPrevisional')"
@@ -241,7 +241,7 @@
             <app-search-select
               id="empleado-regimen-ex-caja"
               formControlName="idRegimenExCaja"
-              placeholder="Selecciona un régimen"
+              placeholder="Seleccione un régimen"
               searchPlaceholder="Buscar régimen Ex-Caja"
               [options]="regimenExCajaSelectOptions"
               [invalid]="hasError('idRegimenExCaja')"
@@ -279,7 +279,7 @@
             } @else if (hasError('tasaExCaja', 'min')) {
               <p class="field-message">La tasa Ex-Caja no puede ser negativa.</p>
             } @else {
-              <p class="field-message">Ingresa la tasa informada para este trabajador.</p>
+              <p class="field-message">Ingrese la tasa informada para este trabajador.</p>
             }
           </div>
         </div>
@@ -309,7 +309,7 @@
             <app-search-select
               id="empleado-salud"
               formControlName="idSalud"
-              placeholder="Selecciona una institución"
+              placeholder="Seleccione una institución"
               searchPlaceholder="Buscar institución de salud"
               [options]="saludSelectOptions"
               [invalid]="hasError('idSalud')"
@@ -333,7 +333,7 @@
             <app-search-select
               id="empleado-moneda-plan"
               formControlName="idMonedaPlan"
-              placeholder="Selecciona una moneda"
+              placeholder="Seleccione una moneda"
               searchPlaceholder="Buscar moneda"
               [options]="monedaPlanSelectOptions"
               [invalid]="hasError('idMonedaPlan')"
@@ -434,7 +434,7 @@
 
         <app-card-content className="prevision-card-content">
           <p class="apvi-step-lead">
-            Completa estos datos solo si el trabajador tiene APVI configurado.
+            Complete estos datos solo si el trabajador tiene APVI configurado.
           </p>
           <div
             class="prevision-grid prevision-grid--three prevision-grid--apvi"
@@ -452,7 +452,7 @@
               <app-search-select
                 id="empleado-institucion-apv"
                 formControlName="idInstitucionApv"
-                placeholder="Selecciona una institución"
+                placeholder="Seleccione una institución"
                 searchPlaceholder="Buscar institución APVI"
                 [options]="institucionApvSelectOptions"
                 [invalid]="hasError('idInstitucionApv')"
@@ -476,7 +476,7 @@
               <app-search-select
                 id="empleado-moneda-apv"
                 formControlName="idMonedaApv"
-                placeholder="Selecciona una moneda"
+                placeholder="Seleccione una moneda"
                 searchPlaceholder="Buscar moneda"
                 [options]="monedaApvSelectOptions"
                 [invalid]="hasError('idMonedaApv')"
@@ -526,7 +526,7 @@
               <app-search-select
                 id="empleado-forma-pago-apv"
                 formControlName="idFormaPagoApv"
-                placeholder="Selecciona una forma de pago"
+                placeholder="Seleccione una forma de pago"
                 searchPlaceholder="Buscar forma de pago"
                 [options]="formaPagoApvSelectOptions"
                 [invalid]="hasError('idFormaPagoApv')"
@@ -543,7 +543,7 @@
                 <label
                   for="empleado-deposito-convenido-apvi"
                 >
-                  Deposito Convenido APVI
+                  Depósito Convenido APVI
                 </label>
                 @if (isRequired('depositoConvenidoApvi')) {
                   <app-empleado-field-required />
@@ -558,9 +558,9 @@
                 [class]="controlClass('depositoConvenidoApvi')"
               />
               @if (hasError('depositoConvenidoApvi', 'required')) {
-                <p class="field-message">El deposito convenido APVI es obligatorio.</p>
+                <p class="field-message">El depósito convenido APVI es obligatorio.</p>
               } @else if (hasError('depositoConvenidoApvi', 'min')) {
-                <p class="field-message">El deposito convenido APVI no puede ser negativo.</p>
+                <p class="field-message">El depósito convenido APVI no puede ser negativo.</p>
               } @else {
                 <p class="field-message"></p>
               }

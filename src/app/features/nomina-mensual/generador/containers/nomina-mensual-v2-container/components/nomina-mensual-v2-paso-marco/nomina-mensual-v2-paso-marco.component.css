@@ -117,6 +117,14 @@
   cursor: pointer;
 }
 
+.paso-marco__aviso-accion--icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  padding: 0;
+}
+
 .paso-marco__aviso-accion:focus-visible {
   outline: 2px solid var(--erp-primary, #2563eb);
   outline-offset: 2px;

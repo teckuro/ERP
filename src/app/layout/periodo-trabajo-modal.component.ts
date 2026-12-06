@@ -462,7 +462,7 @@ export class PeriodoTrabajoModalComponent implements AfterViewInit {
   readonly hayCambio = computed(() => this.seleccionYm() !== this.periodoActivo.periodoYm());
   readonly etiquetaSeleccion = computed(() => etiquetaPeriodoDesdeYm(this.seleccionYm()));
   readonly avisoAlAplicar = computed(() =>
-    this.hayCambio() ? AVISO_AL_APLICAR[this.presencia.usoPeriodo()] : 'Elige un mes y pulsa Aplicar.',
+    this.hayCambio() ? AVISO_AL_APLICAR[this.presencia.usoPeriodo()] : 'Elija un mes y pulse Aplicar.',
   );
 
   ngAfterViewInit(): void {

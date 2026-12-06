@@ -6,6 +6,7 @@
 
 import type { EstadoNomina } from '../models/nomina-periodo.models';
 import type { NominaLiquidacionResumen } from '../models/nomina-consolidacion.models';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
 
 export type ClasificacionLiquidacionInterna = 'vigente' | 'superada' | 'congelada';
 
@@ -77,12 +78,6 @@ export function liquidacionReferenciaCobertura(
 
 export function formatearFechaLiquidacion(iso: string): string {
   if (!iso) return '';
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '';
-  const dia = fecha.getDate().toString().padStart(2, '0');
-  const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-  const anio = fecha.getFullYear();
-  const hh = fecha.getHours().toString().padStart(2, '0');
-  const mm = fecha.getMinutes().toString().padStart(2, '0');
-  return `${dia}/${mes}/${anio} ${hh}:${mm}`;
+  const texto = formatearFechaHora(iso);
+  return texto === '—' ? '' : texto;
 }

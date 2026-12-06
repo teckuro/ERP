@@ -12,6 +12,7 @@ import type {
 import type { LiquidacionAccionUiEstado, LiquidacionAccionUiTipo } from '../rules/liquidaciones-acciones-ui.rules';
 import type { LiquidacionRevisionActorMetadata } from '../rules/liquidaciones-revision-auditoria.rules';
 import { etiquetaFormaPago, parseFormaPago } from '../rules/liquidaciones-pago.rules';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
 
 export type TonoHistorialRevision = 'neutral' | 'ok' | 'warning' | 'danger';
 
@@ -111,14 +112,9 @@ const METADATA_ACTOR_KEYS: Record<LiquidacionAccionUiTipo, string> = {
 };
 
 function formatearFechaHoraCorta(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '';
-  const dia = fecha.getDate().toString().padStart(2, '0');
-  const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-  const anio = fecha.getFullYear();
-  const hh = fecha.getHours().toString().padStart(2, '0');
-  const mm = fecha.getMinutes().toString().padStart(2, '0');
-  return `${dia}/${mes}/${anio} ${hh}:${mm}`;
+  if (!iso) return '';
+  const texto = formatearFechaHora(iso);
+  return texto === '—' ? '' : texto;
 }
 
 function formatearFechaHoraLarga(iso: string): string {

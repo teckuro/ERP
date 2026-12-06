@@ -9,11 +9,11 @@ import {
 
 const bloqueoParametros: ProcesoMensualPendienteVm = {
   codigo: 'BLOQ-004',
-  titulo: 'Faltan parametros minimos',
-  descripcion: 'Revisa parametros obligatorios.',
+  titulo: 'Faltan parámetros minimos',
+  descripcion: 'Revise parámetros obligatorios.',
   severidad: 'danger',
   ruta: '/parametros',
-  accionLabel: 'Revisar parametros',
+  accionLabel: 'Revisar parámetros',
 };
 
 function inputBase(overrides: Partial<ProcesoMensualEstadoOperativoInput> = {}): ProcesoMensualEstadoOperativoInput {
@@ -85,14 +85,14 @@ describe('proceso-mensual-estado-operativo.rules', () => {
       bloqueoParametros,
       {
         codigo: 'BLOQ-002',
-        titulo: 'Calculo bloqueado',
-        descripcion: 'Revisa el periodo.',
+        titulo: 'Cálculo bloqueado',
+        descripcion: 'Revise el período.',
         severidad: 'danger',
       },
       {
         codigo: 'BLOQ-006',
         titulo: 'Trabajador bloqueado',
-        descripcion: 'Revisa trabajadores.',
+        descripcion: 'Revise trabajadores.',
         severidad: 'danger',
       },
     ]);
@@ -105,8 +105,8 @@ describe('proceso-mensual-estado-operativo.rules', () => {
       parametrosOperativos: true,
       bloqueosPrevalidacion: [{
         codigo: 'BLOQ-002',
-        titulo: 'Periodo con bloqueos',
-        descripcion: 'Revisa la nomina del periodo.',
+        titulo: 'Período con bloqueos',
+        descripcion: 'Revise la nómina del período.',
         severidad: 'danger',
       }],
     }));
@@ -125,7 +125,7 @@ describe('proceso-mensual-estado-operativo.rules', () => {
         {
           codigo: 'BLOQ-006',
           titulo: 'Hay trabajadores bloqueados',
-          descripcion: 'Revisa trabajadores.',
+          descripcion: 'Revise trabajadores.',
           severidad: 'danger',
         },
       ],
@@ -143,7 +143,7 @@ describe('proceso-mensual-estado-operativo.rules', () => {
       bloqueosPrevalidacion: [{
         codigo: 'BLOQ-005',
         titulo: 'Base no generada',
-        descripcion: 'Genera la base.',
+        descripcion: 'Genere la base.',
         severidad: 'danger',
         accionLocal: 'generarBase',
       }],
@@ -197,7 +197,7 @@ describe('proceso-mensual-estado-operativo.rules', () => {
       bloqueosCalculo: [{
         codigo: 'CALC-BLOQ',
         titulo: 'Trabajador bloqueado',
-        descripcion: 'Revisa trabajador.',
+        descripcion: 'Revise trabajador.',
         severidad: 'danger',
       }],
     }));
@@ -277,13 +277,13 @@ describe('proceso-mensual-estado-operativo.rules', () => {
         {
           codigo: 'TRABAJADORES_BLOQUEADOS_NOMINA',
           titulo: 'Trabajadores bloqueados',
-          descripcion: 'Revisa trabajadores.',
+          descripcion: 'Revise trabajadores.',
           severidad: 'danger',
         },
         {
           codigo: 'ENTRADAS_BLOQUEANTES',
           titulo: 'Entradas bloqueantes',
-          descripcion: 'Revisa movimientos.',
+          descripcion: 'Revise movimientos.',
           severidad: 'danger',
         },
       ],

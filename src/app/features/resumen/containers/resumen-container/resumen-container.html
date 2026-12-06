@@ -31,34 +31,42 @@
             </div>
           </header>
 
-          <section
-            class="res-action"
-            [class.res-action--warning]="snapshot().accionRecomendada.tone === 'warning'"
-            [class.res-action--primary]="snapshot().accionRecomendada.tone === 'primary'"
-            aria-label="Acción recomendada"
-          >
-            <span class="res-action__icon" aria-hidden="true">
-              <lucide-icon [name]="iconoAccion(snapshot().accionRecomendada.ruta)"></lucide-icon>
-            </span>
-            <div class="res-action__copy">
-              <h2 class="res-action__title">
-                <span class="res-action__eyebrow">
-                  {{ snapshot().accionRecomendada.tone === 'warning' ? 'Acción requerida' : 'Acción recomendada' }}:
-                </span>
-                {{ snapshot().accionRecomendada.etiqueta }}
-              </h2>
-              <p class="res-action__detail">{{ snapshot().accionRecomendada.detalle }}</p>
-            </div>
-            <button
-              type="button"
-              class="res-action__cta"
-              [class.res-action__cta--warning]="snapshot().accionRecomendada.tone === 'warning'"
-              (click)="ir(snapshot().accionRecomendada.ruta)"
+          @if (checklist().siguiente; as siguiente) {
+            <section
+              class="res-action"
+              [class.res-action--primary]="siguiente.estado !== 'revisar'"
+              aria-label="Siguiente paso del mes"
             >
-              {{ etiquetaCta(snapshot().accionRecomendada.tone, snapshot().accionRecomendada.etiqueta) }}
-              <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
-            </button>
-          </section>
+              <span class="res-action__icon" aria-hidden="true">
+                <lucide-icon [name]="iconoEstadoPaso(siguiente.estado)"></lucide-icon>
+              </span>
+              <div class="res-action__copy">
+                <h2 class="res-action__title">
+                  <span class="res-action__eyebrow">Siguiente paso:</span>
+                  {{ siguiente.titulo }}
+                </h2>
+                <p class="res-action__detail">{{ siguiente.detalle }}</p>
+              </div>
+              <a
+                class="res-action__cta"
+                [routerLink]="siguiente.ruta"
+                [queryParams]="siguiente.queryParams ?? null"
+              >
+                {{ siguiente.accion }}
+                <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
+              </a>
+            </section>
+          } @else {
+            <section class="res-action res-action--primary res-action--listo" aria-label="Siguiente paso del mes">
+              <span class="res-action__icon" aria-hidden="true">
+                <lucide-icon name="check-circle-2"></lucide-icon>
+              </span>
+              <div class="res-action__copy">
+                <h2 class="res-action__title">{{ periodoActivo.etiqueta() }} está cerrado</h2>
+                <p class="res-action__detail">Todos los pasos del mes están listos.</p>
+              </div>
+            </section>
+          }
         </div>
 
         <section class="res-kpis" aria-label="Datos clave del período">
@@ -229,68 +237,36 @@
           </div>
 
           <aside class="res-work__side" aria-label="Operación del período">
-            <section class="res-panel res-inbox" aria-label="Bandeja inteligente">
+            <section class="res-panel res-check" aria-labelledby="res-check-titulo">
               <header class="res-panel__head">
                 <div>
-                  <h2>Bandeja</h2>
-                  <p>Pendientes del período</p>
+                  <h2 id="res-check-titulo">Checklist de {{ periodoActivo.etiqueta() }}</h2>
+                  <p>{{ checklist().listos }} de {{ checklist().total }} pasos listos</p>
                 </div>
-                <span class="res-inbox__count" [class.is-empty]="snapshot().atencion.length === 0">
-                  {{ snapshot().atencion.length }}
-                </span>
               </header>
-
-              @if (snapshot().atencion.length === 0) {
-                <div class="res-inbox__ok" role="status">
-                  <lucide-icon name="check-circle-2" aria-hidden="true"></lucide-icon>
-                  <div>
-                    <strong>Sin pendientes</strong>
-                    <p>Nada espera revisión.</p>
-                  </div>
-                </div>
-              } @else {
-                <p class="res-inbox__orden">Ordenadas por prioridad</p>
-                <ul class="res-inbox__lista">
-                  @for (item of atencionPreview(); track item.id) {
-                    <li>
-                      <button type="button" [class]="claseAtencion(item.tone)" (click)="ir(item.ruta)">
-                        <span class="res-inbox-item__icon" aria-hidden="true">
-                          <lucide-icon [name]="item.icon"></lucide-icon>
-                        </span>
-                        <span class="res-inbox-item__copy">
-                          <span class="res-inbox-item__title">
-                            <strong>{{ item.titulo }}</strong>
-                            <span [class]="'res-prio res-prio--' + item.prioridad">
-                              {{ etiquetaPrioridad(item.prioridad) }}
-                            </span>
-                          </span>
-                          <small>{{ item.detalle }}</small>
-                        </span>
-                        <lucide-icon
-                          class="res-inbox-item__go"
-                          name="chevron-right"
-                          aria-hidden="true"
-                        ></lucide-icon>
-                      </button>
-                    </li>
-                  }
-                </ul>
-                @if (tieneMasTareas()) {
-                  <p class="res-inbox__more-hint">
-                    +{{ snapshot().atencion.length - atencionPreview().length }} más
-                  </p>
+              <ol class="res-check__lista">
+                @for (paso of checklist().pasos; track paso.id) {
+                  <li>
+                    <a
+                      [class]="'res-check__item res-check__item--' + paso.estado"
+                      [routerLink]="paso.ruta"
+                      [queryParams]="paso.queryParams ?? null"
+                      [attr.aria-current]="paso.id === checklist().siguiente?.id ? 'step' : null"
+                    >
+                      <lucide-icon
+                        class="res-check__icono"
+                        [name]="iconoEstadoPaso(paso.estado)"
+                        aria-hidden="true"
+                      ></lucide-icon>
+                      <span class="res-check__copy">
+                        <strong>{{ paso.titulo }}</strong>
+                        <small>{{ paso.detalle }}</small>
+                      </span>
+                      <span class="res-check__estado">{{ etiquetaEstadoPaso(paso.estado) }}</span>
+                    </a>
+                  </li>
                 }
-              }
-
-              <button
-                type="button"
-                class="res-inbox__more"
-                [disabled]="!puedeAbrirTareas()"
-                (click)="abrirModalTareas()"
-              >
-                Ver todas las tareas
-                <lucide-icon name="chevron-right" aria-hidden="true"></lucide-icon>
-              </button>
+              </ol>
             </section>
 
             <nav class="res-panel res-accesos" aria-label="Accesos relevantes">
@@ -326,56 +302,4 @@
     }
   </div>
 
-  @if (modalTareasAbierto()) {
-    <app-message-box
-      variant="info"
-      mode="modal"
-      width="md"
-      eyebrow="Bandeja del período"
-      title="Todas las tareas"
-      [message]="mensajeModalTareas()"
-      [actions]="accionesModalTareas"
-      panelClass="res-tareas-modal"
-      (dismiss)="cerrarModalTareas()"
-      (actionSelect)="cerrarModalTareas()"
-    >
-      <div class="res-tareas-modal__body">
-        @if (snapshot().atencion.length === 0) {
-          <div class="res-inbox__ok" role="status">
-            <lucide-icon name="check-circle-2" aria-hidden="true"></lucide-icon>
-            <div>
-              <strong>Sin pendientes</strong>
-              <p>El período no tiene ítems esperando revisión.</p>
-            </div>
-          </div>
-        } @else {
-          <ul class="res-tareas-modal__lista">
-            @for (item of snapshot().atencion; track item.id) {
-              <li>
-                <button type="button" [class]="claseAtencion(item.tone)" (click)="irDesdeTarea(item)">
-                  <span class="res-inbox-item__icon" aria-hidden="true">
-                    <lucide-icon [name]="item.icon"></lucide-icon>
-                  </span>
-                  <span class="res-inbox-item__copy">
-                    <span class="res-inbox-item__title">
-                      <strong>{{ item.titulo }}</strong>
-                      <span [class]="'res-prio res-prio--' + item.prioridad">
-                        {{ etiquetaPrioridad(item.prioridad) }}
-                      </span>
-                    </span>
-                    <small>{{ item.detalle }}</small>
-                  </span>
-                  <lucide-icon
-                    class="res-inbox-item__go"
-                    name="chevron-right"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                </button>
-              </li>
-            }
-          </ul>
-        }
-      </div>
-    </app-message-box>
-  }
 </section>

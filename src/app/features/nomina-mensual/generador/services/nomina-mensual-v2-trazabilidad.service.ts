@@ -166,7 +166,7 @@ export class NominaMensualV2TrazabilidadService {
         || usuarioMetadata.nombre
         || 'Usuario no disponible en esta sesión',
       fechaEvento: liquidacion.fechaGeneracion,
-      descripcion: 'Liquidaciones generadas desde nomina confirmada',
+      descripcion: 'Liquidaciones generadas desde nómina confirmada',
       idSnapshotRelacionado: String(liquidacion.idCalculoPeriodo),
       integridad: { estadoIntegridad: 'registrado' },
       metadataPublica: {

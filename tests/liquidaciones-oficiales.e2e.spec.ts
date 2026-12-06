@@ -19,7 +19,7 @@ test.describe('liquidaciones oficiales', () => {
     await page.goto('/login?returnUrl=/remuneraciones/liquidaciones');
     await page.locator('#login-email').fill(process.env['E2E_SUPABASE_AUTH_EMAIL']!);
     await page.locator('#login-password').fill(process.env['E2E_SUPABASE_AUTH_PASSWORD']!);
-    await page.getByRole('button', { name: 'Iniciar sesion' }).click();
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     await page.waitForURL('**/remuneraciones/liquidaciones', { timeout: 60_000 });
 
     const periodoInput = page.locator('input[type="month"]');

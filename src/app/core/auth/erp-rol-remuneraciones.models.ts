@@ -22,7 +22,7 @@ export interface PermisosNominaMensual {
 }
 
 export const MENSAJE_SIN_PERMISO_ADMIN_NOMINA =
-  'No tienes permiso para esta acción. Requiere rol de administración de remuneraciones.';
+  'No tiene permiso para esta acción. Requiere rol de administración de remuneraciones.';
 
 export const MENSAJE_SOLO_LECTURA_NOMINA =
-  'Tu perfil es de solo consulta. No puedes modificar nóminas.';
+  'Su perfil es de solo consulta. No puede modificar nóminas.';

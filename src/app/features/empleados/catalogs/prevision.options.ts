@@ -16,6 +16,6 @@ export const TIPO_REGIMEN_OPTIONS: readonly TipoRegimenOption[] = [
   },
   {
     value: 'NINGUNA',
-    label: 'Sin prevision',
+    label: 'Sin previsión',
   },
 ];

@@ -38,7 +38,7 @@ function previewParcial(totales: NominaCreatePreview['totales']): Pick<NominaCre
 
 describe('nomina-creacion-ui.rules', () => {
   it('etiquetaPeriodoLegible formatea AAAA-MM en español', () => {
-    expect(etiquetaPeriodoLegible('2026-07')).toMatch(/julio.*2026/i);
+    expect(etiquetaPeriodoLegible('2026-07')).toBe('Julio 2026');
     expect(etiquetaPeriodoLegible('invalido')).toBe('invalido');
   });
 

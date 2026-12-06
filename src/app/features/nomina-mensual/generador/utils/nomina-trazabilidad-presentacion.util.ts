@@ -6,6 +6,7 @@ import type {
   ResumenAuditoriaPasoNomina,
 } from '../models/nomina-trazabilidad.models';
 import type { PayrollStepId } from '../../models/nomina-generador.models';
+import { formatearFechaHora } from '../../../../shared/dominio/fecha';
 
 /** Copy visible de integridad. Nunca implica validación en frontend. */
 export function etiquetaIntegridadVisible(
@@ -27,7 +28,7 @@ export function etiquetaIntegridadVisible(
   }
 }
 
-const NOMBRES_GENERICOS = new Set(['sistema', 'rrhh', '—', 'â€”', '-']);
+const NOMBRES_GENERICOS = new Set(['sistema', 'rrhh', '—', '\u00e2\u20ac\u201d' /* «—» leído como Latin-1 */, '-']);
 
 export function obtenerInicialesResponsable(usuarioNombre: string | null | undefined): string | undefined {
   if (!usuarioNombre?.trim()) return undefined;
@@ -144,15 +145,8 @@ export function etiquetaEstadoAuditoriaPaso(estado: EstadoAuditoriaPasoNomina): 
 
 export function formatoFechaTrazabilidad(iso: string | null | undefined): string {
   if (!iso) return 'Sin registro';
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString('es-CL', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
+  if (Number.isNaN(new Date(iso).getTime())) return iso;
+  return formatearFechaHora(iso);
 }
 
 export function formatoHoraCorta(iso: string | null | undefined): string {

@@ -75,7 +75,7 @@ describe('pendienteRepiteDetalle', () => {
     expect(
       pendienteRepiteDetalle(
         'Datos oficiales cargados. Falta configuración cliente.',
-        'Falta configuracion cliente del periodo.',
+        'Falta configuración cliente del período.',
       ),
     ).toBe(true);
   });
@@ -84,7 +84,7 @@ describe('pendienteRepiteDetalle', () => {
     expect(
       pendienteRepiteDetalle(
         'Datos oficiales cargados. Falta la configuración de la empresa.',
-        'Falta la configuración de la empresa para este período. Créala en Configuración cliente.',
+        'Falta la configuración de la empresa para este período. Créela en Configuración cliente.',
       ),
     ).toBe(true);
   });

@@ -34,7 +34,7 @@ function resultado(over: Partial<MotorCalculoPeriodoResultado> = {}): MotorCalcu
       descuentosLegales: [
         { codigo: 'AFP', descripcion: 'AFP', monto: 100000, origen: 'afp_vigencia' },
         { codigo: 'SALUD', descripcion: 'Salud', monto: 70000, origen: 'salud' },
-        { codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico', monto: 10000, origen: 'tabla_impuesto_unico' },
+        { codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto único', monto: 10000, origen: 'tabla_impuesto_unico' },
       ],
       descuentosVoluntarios: [],
       baseImponiblePrevisional: 900000,

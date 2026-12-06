@@ -64,9 +64,9 @@ export class EmpleadoAltaModalOrquestador {
       kind: 'draft-catalog-wait',
       variant: 'warning',
       eyebrow: 'Revisión administrativa',
-      title: 'Espera a que cargue el formulario',
+      title: 'Espere a que cargue el formulario',
       message:
-        'La información base aún se está preparando. Intenta guardar el borrador en unos segundos.',
+        'La información base aún se está preparando. Intente guardar el borrador en unos segundos.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal:
           'Esperar a que terminen de cargar catálogos y datos base del formulario.',
@@ -92,7 +92,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Registro actualizado',
       title: 'Empleado registrado correctamente',
       message:
-        'La ficha quedó en estado «En proceso». Puedes completar contrato, previsión y banco desde la ficha del empleado.',
+        'La ficha quedó en estado «En proceso». Puede completar contrato, previsión y banco desde la ficha del empleado.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal:
           'La creación básica quedó registrada con los datos personales y de contacto ingresados.',
@@ -119,7 +119,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Error de guardado',
       title: 'No fue posible registrar la ficha',
       message:
-        'El registro no se completó. Revisa el detalle y vuelve a intentarlo.',
+        'El registro no se completó. Revise el detalle y vuelva a intentarlo.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal: delegado.mensajeErrorNormalizado(mensaje),
         detailItems: pasoSugerido ? [`Revisar: ${pasoSugerido}`] : undefined,
@@ -166,7 +166,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Revisión administrativa',
       title: 'Formulario en preparación',
       message:
-        'Los catálogos y datos base aún se están cargando. Espera unos segundos e intenta guardar de nuevo.',
+        'Los catálogos y datos base aún se están cargando. Espere unos segundos e intente guardar de nuevo.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal:
           'Esperar a que termine la carga de catálogos antes de registrar la ficha.',
@@ -334,7 +334,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Registro actualizado',
       title: esBorradorNuevo ? 'Borrador guardado' : 'Borrador actualizado',
       message:
-        'La ficha quedó guardada. Puedes seguir completando la bitácora ahora o retomarla más tarde.',
+        'La ficha quedó guardada. Puede seguir completando la bitácora ahora o retomarla más tarde.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal: esBorradorNuevo
           ? 'El borrador quedó registrado con los datos mínimos ingresados hasta ahora.'
@@ -373,7 +373,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Revisión administrativa',
       title: 'La ficha no está lista para finalizar',
       message:
-        'Aún hay registros de la bitácora con datos obligatorios pendientes. Ciérralos antes de finalizar el alta.',
+        'Aún hay registros de la bitácora con datos obligatorios pendientes. Ciérrelos antes de finalizar el alta.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal: buildPendientePrincipalDesdeFieldItems(fieldItems),
         porQueImporta:
@@ -401,7 +401,7 @@ export class EmpleadoAltaModalOrquestador {
         eyebrow: 'Decisión requerida',
         title: 'Finalizar boleta de honorarios',
         message:
-          'La bitácora del prestador está lista para cerrar. Revisa servicio, monto y datos de pago antes de confirmar.',
+          'La bitácora del prestador está lista para cerrar. Revise servicio, monto y datos de pago antes de confirmar.',
         sections: buildModalSectionsBitacora({
           pendientePrincipal:
             'Confirmar el cierre del registro a honorarios con la bitácora en estado listo.',
@@ -428,7 +428,7 @@ export class EmpleadoAltaModalOrquestador {
       eyebrow: 'Decisión requerida',
       title: 'Finalizar alta del trabajador',
       message:
-        'La bitácora laboral está lista para cerrar el alta. Revisa que la información sea correcta antes de confirmar.',
+        'La bitácora laboral está lista para cerrar el alta. Revise que la información sea correcta antes de confirmar.',
       sections: buildModalSectionsBitacora({
         pendientePrincipal:
           'Confirmar el cierre del alta con los registros de la bitácora en estado listo.',

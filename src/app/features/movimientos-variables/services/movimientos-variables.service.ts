@@ -23,29 +23,29 @@ import {
   type MovimientoVariableInput,
 } from '../rules/movimiento-variable-validacion.rules';
 
-const MSG_PERIODO_INVALIDO = 'El periodo debe tener formato YYYY-MM.';
+const MSG_PERIODO_INVALIDO = 'El período debe tener formato YYYY-MM.';
 const MSG_TRABAJADOR = 'Debe seleccionar un trabajador.';
 const MSG_CONCEPTO = 'Debe seleccionar un concepto.';
-const MSG_NO_ENCONTRADO = 'No se encontro el movimiento del mes.';
+const MSG_NO_ENCONTRADO = 'No se encontró el movimiento del mes.';
 const MSG_NO_MODIFICA = 'El movimiento del mes no puede modificarse en su estado actual.';
 const MSG_NO_ANULA = 'El movimiento del mes no puede anularse en su estado actual.';
-const MSG_DUPLICADO = 'Ya existe un movimiento del mes operativo para este trabajador, concepto y periodo.';
-const MSG_ID_MOVIMIENTO = 'Debe indicar un movimiento valido.';
-const MSG_TRABAJADOR_NO_ENCONTRADO = 'No se encontro el trabajador seleccionado.';
+const MSG_DUPLICADO = 'Ya existe un movimiento del mes operativo para este trabajador, concepto y período.';
+const MSG_ID_MOVIMIENTO = 'Debe indicar un movimiento válido.';
+const MSG_TRABAJADOR_NO_ENCONTRADO = 'No se encontró el trabajador seleccionado.';
 const MSG_TRABAJADOR_NO_APTO =
   'El trabajador no esta apto para registrar movimientos del mes.';
 const MSG_TRABAJADOR_NO_ACTIVO =
-  'Solo trabajadores activos pueden registrar movimientos del mes en esta version.';
+  'Solo trabajadores activos pueden registrar movimientos del mes en esta versión.';
 const MSG_CONTRATO_SIN_INGRESO =
   'El contrato del trabajador no tiene fecha de ingreso registrada.';
 const MSG_CONTRATO_NO_VIGENTE_EN_PERIODO =
-  'El contrato del trabajador no esta vigente en el periodo del movimiento.';
+  'El contrato del trabajador no está vigente en el período del movimiento.';
 
 const ESTADOS_SIN_EDICION = new Set<MovimientoVariableEstado>(['ANULADO', 'BLOQUEADO', 'INCLUIDO_EN_PROCESO']);
 
 function assertValidacion(valido: boolean, motivos: string[]): void {
   if (!valido) {
-    throw new Error(motivos[0] ?? 'Los datos del movimiento no son validos.');
+    throw new Error(motivos[0] ?? 'Los datos del movimiento no son válidos.');
   }
 }
 

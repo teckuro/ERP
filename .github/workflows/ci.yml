@@ -38,6 +38,10 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      # Tildes, mojibake y caracteres invisibles en src/. La deuda previa vive en scripts/text-hygiene-baseline.json.
+      - name: Textos (lint:texto)
+        run: npm run lint:texto
+
       - name: Tests unitarios
         run: npx ng test --watch=false
 

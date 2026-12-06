@@ -12,10 +12,17 @@
       resumenEtiqueta="Resumen del cálculo"
       [metricas]="metricas()"
       [avisos]="avisos()"
+      (avisoAccion)="resolverAviso($event)"
     >
       @if (calculoDisponible() && nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
         <span pasoAcciones class="paso-calc__fecha">
-          Calculado el {{ fecha | date: 'dd-MM-yyyy HH:mm' }}
+          Calculado el {{ fecha | fecha: 'hora' }}
+          @if (vistaVerificacion().verificado) {
+            <span
+              class="paso-calc__verificado"
+              title="El servidor recalculó esta nómina y obtuvo los mismos montos."
+            >· Verificado por el servidor</span>
+          }
         </span>
       }
       <app-button
@@ -195,6 +202,53 @@
     (action)="cerrarModalCalculoNoVigente()"
     (dismiss)="cerrarModalCalculoNoVigente()"
   ></app-message-box>
+}
+
+@if (diferenciasModal(); as trabajadores) {
+  <app-message-box
+    mode="modal"
+    variant="warning"
+    width="lg"
+    title="Diferencias encontradas por el servidor"
+    message="El servidor recalculó la nómina con los mismos datos y obtuvo estos valores distintos. Recalcule; si persisten, revise la ficha y los movimientos de cada trabajador."
+    primaryLabel="Cerrar"
+    (action)="cerrarDiferencias()"
+    (dismiss)="cerrarDiferencias()"
+  >
+    <div class="paso-calc__diferencias">
+      @for (trabajador of trabajadores; track trabajador.idPersona) {
+        <table class="paso-calc__diferencias-tabla">
+          <caption>
+            <strong>{{ trabajador.nombre }}</strong>
+            <span>{{ trabajador.rut }}</span>
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Concepto</th>
+              <th scope="col">Cálculo guardado</th>
+              <th scope="col">Servidor</th>
+              <th scope="col">Diferencia</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linea of trabajador.lineas; track linea.campo) {
+              <tr>
+                <th scope="row">{{ linea.campo }}</th>
+                <td>{{ linea.guardado }}</td>
+                <td>{{ linea.servidor }}</td>
+                <td>{{ linea.diferencia }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+      @if (diferenciasIncompletas()) {
+        <p class="paso-calc__diferencias-nota">
+          Se muestran las primeras diferencias registradas; hay más trabajadores con diferencias.
+        </p>
+      }
+    </div>
+  </app-message-box>
 }
 
 @if (error(); as msg) {

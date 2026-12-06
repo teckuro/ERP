@@ -10,3 +10,6 @@ verify_jwt = true
 [auth.email.template.recovery]
 subject = "Restablecer contraseña — ERP Remuneraciones"
 content_path = "./supabase/templates/recovery.html"
+
+[functions.calcular-nomina]
+verify_jwt = true

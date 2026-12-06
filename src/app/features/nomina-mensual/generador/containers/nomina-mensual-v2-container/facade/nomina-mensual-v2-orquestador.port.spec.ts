@@ -46,7 +46,7 @@ describe('NominaMensualV2OrquestadorPort', () => {
       usuarioId: null,
       usuarioNombre: 'RRHH',
       fechaEvento: '2026-05-01T10:00:00.000Z',
-      descripcion: 'Periodo anterior',
+      descripcion: 'Período anterior',
       integridad: { estadoIntegridad: 'registrado' },
       origen: 'local',
     });

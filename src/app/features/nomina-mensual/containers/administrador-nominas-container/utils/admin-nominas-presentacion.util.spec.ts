@@ -82,7 +82,7 @@ describe('admin-nominas-presentacion.util — formatearActualizada', () => {
   });
 
   it('Test 19 — diferencia de varios días formatea como dd/mm/yyyy', () => {
-    expect(formatearActualizada('2026-05-15T10:00:00.000Z', ahora)).toBe('15/05/2026');
+    expect(formatearActualizada('2026-05-15T10:00:00.000Z', ahora)).toBe('15-05-2026');
   });
 
   it('Test 20 — entrada vacía o inválida retorna cadena vacía', () => {
@@ -137,11 +137,11 @@ describe('admin-nominas-presentacion.util — proximoPasoToIcon', () => {
 });
 
 describe('admin-nominas-presentacion.util — formatearActualizadaCompleta', () => {
-  it('Test 25 — devuelve cadena dd/mm/yyyy HH:mm en zona local', () => {
+  it('Test 25 — devuelve cadena dd-mm-aaaa hh:mm en zona local', () => {
     const fecha = new Date(2026, 5, 4, 9, 7, 0); // junio = mes 5
     const iso = fecha.toISOString();
     const formato = formatearActualizadaCompleta(iso);
-    expect(formato).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+    expect(formato).toMatch(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/);
   });
 
   it('Test 26 — entrada vacía/invalida devuelve cadena vacía', () => {

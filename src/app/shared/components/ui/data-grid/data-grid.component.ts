@@ -140,7 +140,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   @Input() headerShowActiveFiltersCount = false;
   /** Empty state cuando hay filtros activos pero 0 resultados. */
   @Input() emptyTitleWhenFiltered = 'No se encontraron registros con los filtros aplicados.';
-  @Input() emptyDescriptionWhenFiltered = 'Ajusta o limpia los filtros para ampliar los resultados.';
+  @Input() emptyDescriptionWhenFiltered = 'Ajuste o limpie los filtros para ampliar los resultados.';
   @Input() primaryActionLabel = '';
   /** Deshabilita el CTA primario de la toolbar (p. ej. falta contexto previo). */
   @Input() primaryActionDisabled = false;
@@ -962,7 +962,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   get bulkConfirmationMessage(): string {
-    return `Confirma "${this.pendingBulkAction?.label ?? 'la acción'}" sobre la selección actual.`;
+    return `Confirme "${this.pendingBulkAction?.label ?? 'la acción'}" sobre la selección actual.`;
   }
 
   get bulkConfirmationPrimaryLabel(): string {
@@ -1052,7 +1052,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     if (result.status === 'success') {
       this.clearSelection();
       this.showNotice(
-        'Accion completada',
+        'Acción completada',
         result.message || `${result.processed} de ${result.total} ${this.selectionLabel} procesados correctamente.`,
         'success',
       );
@@ -1070,7 +1070,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     }
 
     this.showNotice(
-      'No se pudo completar la accion',
+      'No se pudo completar la acción',
       result.message || `No se procesaron los ${result.total} ${this.selectionLabel} seleccionados.`,
       'error',
     );
@@ -1298,7 +1298,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     if (this.visibleFilters.some((filter) => this.isInvalidDateRangeFilter(filter))) {
       this.showNotice(
         'Rango inválido',
-        'Revisa el filtro de fecha: “Hasta” no puede ser menor que “Desde”.',
+        'Revise el filtro de fecha: “Hasta” no puede ser menor que “Desde”.',
         'error',
       );
       return;
@@ -1524,7 +1524,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     const page = Number(this.pageInput);
 
     if (!Number.isInteger(page) || page < 1 || page > this.totalPages) {
-      this.pageInputError = `La pagina debe estar entre 1 y ${this.totalPages}.`;
+      this.pageInputError = `La página debe estar entre 1 y ${this.totalPages}.`;
       return;
     }
 
