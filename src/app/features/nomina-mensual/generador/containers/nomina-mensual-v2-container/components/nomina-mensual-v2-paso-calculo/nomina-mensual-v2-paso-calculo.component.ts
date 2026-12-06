@@ -32,6 +32,10 @@ import type {
 } from '../../../../../models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { NominaPeriodoCalculoAdapterService } from '../../../../../services/nomina-periodo-calculo-adapter.service';
+import { CALCULO_SERVIDOR_SOMBRA } from '../../../../../services/calculo-servidor-sombra.service';
+import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
+import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
+import { presentarVerificacionServidor } from '../../../../presenters/paso-calculo-verificacion.presenter';
 import {
   DocumentoLiquidacionService,
   type DocumentoLiquidacionEmpresa,
@@ -127,6 +131,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   private readonly servicio = inject(NominaPeriodoService);
   private readonly orquestador = inject(NominaMensualV2OrquestadorPort);
   private readonly trazabilidadService = inject(NominaMensualV2TrazabilidadService);
+  private readonly verificaciones = inject(NominaCalculoVerificacionRepository);
+  private readonly sombraServidor = inject(CALCULO_SERVIDOR_SOMBRA, { optional: true });
 
   readonly nominaPeriodoId = input<string | null>(null);
   readonly preparacionExterna = input(false);
@@ -145,6 +151,23 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly error = signal<string | null>(null);
   readonly totalesRectificacion = signal<TotalesRectificacionVista | null>(null);
   readonly diffRecalculo = signal<DiffRecalculoView | null>(null);
+  /** CALC-SRV-01: última verificación del servidor leída de la base. */
+  private readonly verificacionGuardada = signal<VerificacionCalculoServidor | null>(null);
+
+  /** La más reciente entre la leída de la base y la que acaba de responder el servidor. */
+  private readonly verificacion = computed<VerificacionCalculoServidor | null>(() => {
+    const id = this.nominaPeriodoId();
+    const enVivo = this.sombraServidor?.ultimaVerificacion();
+    const guardada = this.verificacionGuardada();
+    const vivoAplica = enVivo && enVivo.nominaPeriodoId === id ? enVivo : null;
+    if (!vivoAplica) return guardada;
+    if (!guardada) return vivoAplica;
+    return vivoAplica.verificadoAt >= guardada.verificadoAt ? vivoAplica : guardada;
+  });
+
+  readonly vistaVerificacion = computed(() =>
+    presentarVerificacionServidor(this.verificacion(), this.resumenCalculo()?.idCalculoPeriodo),
+  );
 
   readonly esRectificacion = computed(() => this.nomina()?.naturaleza === 'rectificacion');
 
@@ -247,16 +270,19 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   });
 
   readonly avisos = computed<PasoAviso[]>(() => {
+    const avisos: PasoAviso[] = [];
     const valid = this.preValidacion();
-    if (!valid || valid.puedeCalcular) return [];
-    const recalculo = this.calculoDisponible();
-    return [
-      {
+    if (valid && !valid.puedeCalcular) {
+      const recalculo = this.calculoDisponible();
+      avisos.push({
         id: 'incidencias',
         tono: recalculo ? 'revisar' : 'bloqueo',
         texto: `Resuelva las incidencias críticas en Dotación antes de ${recalculo ? 'recalcular' : 'calcular'}.`,
-      },
-    ];
+      });
+    }
+    const avisoServidor = this.calculoDisponible() ? this.vistaVerificacion().aviso : null;
+    if (avisoServidor) avisos.push(avisoServidor);
+    return avisos;
   });
 
   readonly filtrosGrilla = computed(() => construirFiltrosCalculo(this.filasGrilla()));
@@ -319,8 +345,10 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       if (nomina?.evidenciaCalculo?.calculoVigente) {
         await this.cargarGrilla(true);
         await this.cargarDiffRecalculo(nominaPeriodoId);
+        await this.cargarVerificacion(nominaPeriodoId);
       } else {
         this.diffRecalculo.set(null);
+        this.verificacionGuardada.set(null);
       }
     } catch (error) {
       const mensaje = error instanceof Error ? error.message : 'Error desconocido';
@@ -457,6 +485,15 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         integridad: { estadoIntegridad: 'registrado' },
       }),
     );
+  }
+
+  /** CALC-SRV-01: no bloquea el paso si la tabla aún no existe o falla la lectura. */
+  private async cargarVerificacion(nominaPeriodoId: string): Promise<void> {
+    try {
+      this.verificacionGuardada.set(await this.verificaciones.obtenerUltima(nominaPeriodoId));
+    } catch {
+      this.verificacionGuardada.set(null);
+    }
   }
 
   private async cargarDiffRecalculo(nominaPeriodoId: string): Promise<void> {

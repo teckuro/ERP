@@ -6,11 +6,14 @@
  * base como el usuario que llama (su JWT y su RLS), así que solo ve su empresa.
  *
  * Fase 1 (POST JSON `{ nominaPeriodoId, modo: 'comparar' }`): recalcula la nómina y
- * la compara con el cálculo que guardó el navegador. No guarda nada del resultado.
- * Si difieren, deja el detalle en los logs de la función.
+ * la compara con el cálculo que guardó el navegador. No toca el cálculo guardado:
+ * registra la comparación en `nomina_calculo_verificacion` (con service_role, para
+ * que nadie pueda marcar su propio cálculo como verificado) y la devuelve.
  *
  * Despliegue: `npm run fn:calcular-nomina:deploy` (genera el bundle y despliega).
  */
+
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { corsPreflightResponse, resolveCors } from '../_shared/cors.ts';
 import { checkRateLimit, clientKeyFromRequest } from '../_shared/rate-limit.ts';
@@ -63,7 +66,8 @@ Deno.serve(async (req) => {
 
   const supabaseUrl = Deno.env.get('SUPABASE_URL') ?? '';
   const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY') ?? '';
-  if (!supabaseUrl || !supabaseAnonKey) {
+  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '';
+  if (!supabaseUrl || !supabaseAnonKey || !serviceRoleKey) {
     return jsonResponse(corsHeaders, { error: 'Función no configurada en el servidor' }, 503);
   }
 
@@ -118,5 +122,36 @@ Deno.serve(async (req) => {
     // Sin RUT ni nombres: solo ids y montos.
     console.warn('calcular-nomina: DIFERENCIA', JSON.stringify({ nominaPeriodoId, ms, ...comparacion }));
   }
-  return jsonResponse(corsHeaders, { comparacion });
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
+  const { data: verificacion, error: errorRegistro } = await admin
+    .from('nomina_calculo_verificacion')
+    .insert({
+      id_empresa: salida.idEmpresa,
+      id_nomina_periodo: nominaPeriodoId,
+      id_calculo_periodo: salida.idCalculoPeriodo,
+      coincide: comparacion.coincide,
+      trabajadores_comparados: comparacion.trabajadoresComparados,
+      trabajadores_con_diferencia: comparacion.trabajadoresConDiferencia,
+      diferencias: comparacion.diferencias,
+      totales: comparacion.totales,
+      duracion_ms: ms,
+      verificado_por: salida.usuarioId,
+    })
+    .select('id, verificado_at')
+    .single();
+  if (errorRegistro) {
+    console.error('calcular-nomina: no se pudo registrar la verificación', errorRegistro.message);
+  }
+
+  return jsonResponse(corsHeaders, {
+    comparacion,
+    verificacion: verificacion
+      ? {
+          id: verificacion.id,
+          verificadoAt: verificacion.verificado_at,
+          idCalculoPeriodo: salida.idCalculoPeriodo,
+        }
+      : null,
+  });
 });

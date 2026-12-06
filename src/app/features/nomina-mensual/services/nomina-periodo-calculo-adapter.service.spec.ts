@@ -1,3 +1,4 @@
+import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -111,7 +112,7 @@ describe('NominaPeriodoCalculoAdapterService', () => {
       generarCalculoPeriodo: vi.fn().mockResolvedValue(resultado),
       guardarSnapshotPreliminar: vi.fn().mockResolvedValue({ ok: true, snapshot: { idCalculoPeriodo: 5 }, issues: [] }),
     };
-    const sombra = { comparar: vi.fn() };
+    const sombra = { comparar: vi.fn(), ultimaVerificacion: signal(null) };
     TestBed.configureTestingModule({
       providers: [
         NominaPeriodoCalculoAdapterService,

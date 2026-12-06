@@ -39,7 +39,16 @@ export interface CalcularNominaServidorEntrada {
 }
 
 export type CalcularNominaServidorSalida =
-  | { ok: true; comparacion: ComparacionCalculoServidor }
+  | {
+      ok: true;
+      comparacion: ComparacionCalculoServidor;
+      /** Empresa de la nómina (leída con la RLS del usuario). */
+      idEmpresa: number;
+      /** Snapshot comparado. */
+      idCalculoPeriodo: number | null;
+      /** Usuario validado por Auth. */
+      usuarioId: string;
+    }
   | { ok: false; status: number; error: string };
 
 /**
@@ -55,11 +64,12 @@ export async function compararCalculoNominaEnServidor(
   });
 
   // setSession valida el token contra Auth. Sin refresh token: la función dura segundos.
-  const { error: errorSesion } = await cliente.auth.setSession({
+  const { data: sesion, error: errorSesion } = await cliente.auth.setSession({
     access_token: entrada.accessToken,
     refresh_token: 'sin-refresh',
   });
-  if (errorSesion) {
+  const usuarioId = sesion?.user?.id;
+  if (errorSesion || !usuarioId) {
     return { ok: false, status: 401, error: 'Sesión no válida.' };
   }
 
@@ -72,14 +82,27 @@ export async function compararCalculoNominaEnServidor(
     // AuthService lee la sesión del cliente; la empresa activa sale de su JWT.
     await auth.getSession();
 
-    const guardado = await adaptador.obtenerResultadoPersistido(entrada.nominaPeriodoId);
+    const [resumen, guardado] = await Promise.all([
+      adaptador.obtenerResumenCalculo(entrada.nominaPeriodoId),
+      adaptador.obtenerResultadoPersistido(entrada.nominaPeriodoId),
+    ]);
     if (!guardado) {
       return { ok: false, status: 409, error: 'La nómina no tiene un cálculo guardado para comparar.' };
     }
-    const { resultado } = await adaptador.calcularResultado(entrada.nominaPeriodoId, {
+    const { nomina, resultado } = await adaptador.calcularResultado(entrada.nominaPeriodoId, {
       insumosFicha: 'leer-congelados',
     });
-    return { ok: true, comparacion: compararCalculoServidor(guardado, resultado) };
+    const idEmpresa = Number(nomina.empresaId);
+    if (!Number.isInteger(idEmpresa) || idEmpresa <= 0) {
+      return { ok: false, status: 422, error: 'La nómina no tiene empresa.' };
+    }
+    return {
+      ok: true,
+      comparacion: compararCalculoServidor(guardado, resultado),
+      idEmpresa,
+      idCalculoPeriodo: resumen?.idCalculoPeriodo ?? null,
+      usuarioId,
+    };
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : String(error);
     return { ok: false, status: 422, error: mensaje };

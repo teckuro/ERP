@@ -86,6 +86,7 @@ describe('compararCalculoServidor', () => {
     );
 
     expect(comparacion.coincide).toBe(false);
+    expect(comparacion.trabajadoresConDiferencia).toBe(2);
     expect(comparacion.diferencias).toEqual([
       { idPersona: 1, campo: 'liquidoAPago', guardado: 2000000, servidor: 731600 },
       { idPersona: 2, campo: 'estado', guardado: 'calculado_preliminar', servidor: 'con_advertencias' },
@@ -113,5 +114,6 @@ describe('compararCalculoServidor', () => {
     );
     expect(comparacion.coincide).toBe(false);
     expect(comparacion.diferencias).toHaveLength(MAX_DIFERENCIAS_REPORTADAS);
+    expect(comparacion.trabajadoresConDiferencia).toBe(80);
   });
 });

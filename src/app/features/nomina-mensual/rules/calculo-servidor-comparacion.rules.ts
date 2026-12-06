@@ -37,6 +37,8 @@ export interface DiferenciaCalculoTrabajador {
 export interface ComparacionCalculoServidor {
   coincide: boolean;
   trabajadoresComparados: number;
+  /** Trabajadores con al menos una diferencia (cuenta todos, aunque se acote la lista). */
+  trabajadoresConDiferencia: number;
   diferencias: DiferenciaCalculoTrabajador[];
   totales: {
     guardado: { haberes: number; descuentos: number; liquido: number };
@@ -83,6 +85,7 @@ export function compararCalculoServidor(
   return {
     coincide: diferencias.length === 0,
     trabajadoresComparados: ids.length,
+    trabajadoresConDiferencia: new Set(diferencias.map((d) => d.idPersona)).size,
     diferencias: diferencias.slice(0, MAX_DIFERENCIAS_REPORTADAS),
     totales: {
       guardado: totalesDe(guardado),

@@ -16,6 +16,12 @@
       @if (calculoDisponible() && nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
         <span pasoAcciones class="paso-calc__fecha">
           Calculado el {{ fecha | date: 'dd-MM-yyyy HH:mm' }}
+          @if (vistaVerificacion().verificado) {
+            <span
+              class="paso-calc__verificado"
+              title="El servidor recalculó esta nómina y obtuvo los mismos montos."
+            >· Verificado por el servidor</span>
+          }
         </span>
       }
       <app-button
