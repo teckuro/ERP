@@ -29,7 +29,7 @@ export class NovedadesMensualesRepository {
       .eq('periodo', periodo.trim())
       .order('id_novedad_remuneracion_periodo', { ascending: true });
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'listar novedades del periodo');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'listar novedades del período');
     return (data ?? []).map((row) => mapRowToNovedadMensual(row));
   }
 

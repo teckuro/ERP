@@ -91,7 +91,7 @@ const issueRow = {
   codigo: 'INFO_RESULTADO',
   severidad: 'INFO',
   origen: 'calculo',
-  mensaje: 'Informacion guardada.',
+  mensaje: 'Información guardada.',
   campo: null,
   entidad_id: null,
   created_at: '2026-05-05T10:00:00.000Z',
@@ -198,7 +198,7 @@ function snapshotParaGuardar(overrides: Record<string, unknown> = {}) {
         codigo: 'INFO_RESULTADO',
         severidad: 'INFO',
         origen: 'calculo',
-        mensaje: 'Informacion guardada.',
+        mensaje: 'Información guardada.',
         campo: null,
         entidadId: null,
       }],
@@ -342,7 +342,7 @@ describe('NominaCalculoSnapshotRepository', () => {
 
     const repo = TestBed.inject(NominaCalculoSnapshotRepository);
     await expect(repo.guardarBaseNominaBorrador(snapshotParaGuardar({ estado: 'borrador' }))).rejects.toThrow(
-      'Ya existe una nomina generada para el periodo.',
+      'Ya existe una nómina generada para el período.',
     );
     expect(from).toHaveBeenCalledTimes(1);
   });
@@ -393,7 +393,7 @@ describe('NominaCalculoSnapshotRepository', () => {
     expect(rpcPayload.p_cabecera.aprobacion_operativa_estado).toBeUndefined();
     expect(rpcPayload.p_trabajadores[0]).toMatchObject({ trabajador_index: 0, id_persona: 1 });
     expect(rpcPayload.p_conceptos[0]).toMatchObject({ trabajador_index: 0, nombre_concepto_snapshot: 'Sueldo base' });
-    expect(rpcPayload.p_observaciones[0]).toMatchObject({ trabajador_index: 0, mensaje: 'Informacion guardada.' });
+    expect(rpcPayload.p_observaciones[0]).toMatchObject({ trabajador_index: 0, mensaje: 'Información guardada.' });
     expect(rpcPayload.p_trazabilidad[0]).toMatchObject({ trabajador_index: 0, codigo: 'LIQUIDO_PRELIMINAR' });
     // F09: la RPC recibe la nómina para scopear el reemplazo del activo.
     expect(rpcPayload.p_id_nomina_periodo).toBe('nomina-uuid-1');
@@ -639,7 +639,7 @@ describe('NominaCalculoSnapshotRepository', () => {
 
     const repo = TestBed.inject(NominaCalculoSnapshotRepository);
     await expect(repo.cerrarNominaOperativa({ idCalculoPeriodo: 1, periodo: '2026-05' })).rejects.toThrow(
-      'No se pudo cerrar operativamente la nomina. No se realizaron cambios parciales.',
+      'No se pudo cerrar operativamente la nómina. No se realizaron cambios parciales.',
     );
   });
 
@@ -766,7 +766,7 @@ describe('NominaCalculoSnapshotRepository', () => {
     expect(completo?.cabecera.periodo).toBe('2026-05');
     expect(completo?.trabajadores[0].nombreCompletoSnapshot).toBe('Ana Perez');
     expect(completo?.trabajadores[0].conceptos[0].nombreConceptoSnapshot).toBe('Sueldo base');
-    expect(completo?.observaciones[0].mensaje).toBe('Informacion guardada.');
+    expect(completo?.observaciones[0].mensaje).toBe('Información guardada.');
     expect(completo?.trazabilidad[0].codigo).toBe('LIQUIDO_PRELIMINAR');
     expect(completo?.resumen.totalConceptos).toBe(1);
   });

@@ -35,9 +35,9 @@
             [class]="controlClass('rut')"
           />
           @if (hasIdentityError()) {
-            <p class="field-message">Ingresa RUT o pasaporte.</p>
+            <p class="field-message">Ingrese RUT o pasaporte.</p>
           } @else if (hasError('rut', 'rut')) {
-            <p class="field-message">Ingresa un RUT válido, por ejemplo 12.345.678-5.</p>
+            <p class="field-message">Ingrese un RUT válido, por ejemplo 12.345.678-5.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -55,7 +55,7 @@
             [class]="controlClass('pasaporte')"
           />
           @if (hasError('pasaporte', 'passport')) {
-            <p class="field-message">Ingresa un pasaporte válido de 5 a 30 caracteres.</p>
+            <p class="field-message">Ingrese un pasaporte válido de 5 a 30 caracteres.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -81,7 +81,7 @@
           } @else if (hasError('fechaNacimiento', 'futureDate')) {
             <p class="field-message">La fecha de nacimiento no puede ser futura.</p>
           } @else if (hasError('fechaNacimiento', 'date')) {
-            <p class="field-message">Ingresa una fecha de nacimiento válida.</p>
+            <p class="field-message">Ingrese una fecha de nacimiento válida.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -98,7 +98,7 @@
             id="empleado-sexo"
             fieldPath="datosPersonales.sexo"
             formControlName="sexo"
-            placeholder="Selecciona sexo"
+            placeholder="Seleccione sexo"
             searchPlaceholder="Buscar sexo"
             [options]="sexoSelectOptions"
             [invalid]="hasError('sexo')"
@@ -150,7 +150,7 @@
           @if (hasError('nombres', 'required')) {
             <p class="field-message">Los nombres son obligatorios.</p>
           } @else if (hasError('nombres', 'personName')) {
-            <p class="field-message">Usa solo letras, espacios, apóstrofes o guiones.</p>
+            <p class="field-message">Use solo letras, espacios, apóstrofes o guiones.</p>
           } @else if (hasError('nombres', 'maxlength')) {
             <p class="field-message">Los nombres superan el largo permitido.</p>
           } @else {
@@ -176,7 +176,7 @@
           @if (hasError('apellidoPaterno', 'required')) {
             <p class="field-message">El apellido paterno es obligatorio.</p>
           } @else if (hasError('apellidoPaterno', 'personName')) {
-            <p class="field-message">Usa solo letras, espacios, apóstrofes o guiones.</p>
+            <p class="field-message">Use solo letras, espacios, apóstrofes o guiones.</p>
           } @else if (hasError('apellidoPaterno', 'maxlength')) {
             <p class="field-message">El apellido paterno supera el largo permitido.</p>
           } @else {
@@ -196,7 +196,7 @@
             [class]="controlClass('apellidoMaterno')"
           />
           @if (hasError('apellidoMaterno', 'personName')) {
-            <p class="field-message">Usa solo letras, espacios, apóstrofes o guiones.</p>
+            <p class="field-message">Use solo letras, espacios, apóstrofes o guiones.</p>
           } @else if (hasError('apellidoMaterno', 'maxlength')) {
             <p class="field-message">El apellido materno supera el largo permitido.</p>
           } @else {
@@ -233,7 +233,7 @@
                 id="empleado-idPais"
                 fieldPath="datosPersonales.idPais"
                 formControlName="idPais"
-                placeholder="Selecciona un país"
+                placeholder="Seleccione un país"
                 searchPlaceholder="Buscar país"
                 [options]="paisSelectOptions"
                 [invalid]="hasError('idPais')"
@@ -260,7 +260,7 @@
                 id="empleado-estadoCivil"
                 fieldPath="datosPersonales.estadoCivil"
                 formControlName="estadoCivil"
-                placeholder="Selecciona un estado civil"
+                placeholder="Seleccione un estado civil"
                 searchPlaceholder="Buscar estado civil"
                 [options]="estadoCivilSelectOptions"
                 [invalid]="hasError('estadoCivil')"
@@ -302,7 +302,7 @@
                 @if (hasContactoError('email', 'required')) {
                   <p class="field-message">El correo es obligatorio.</p>
                 } @else if (hasContactoError('email', 'email')) {
-                  <p class="field-message">Ingresa un correo válido.</p>
+                  <p class="field-message">Ingrese un correo válido.</p>
                 } @else if (hasContactoError('email', 'maxlength')) {
                   <p class="field-message">El correo supera el largo permitido.</p>
                 } @else {
@@ -332,7 +332,7 @@
                 } @else if (
                   hasContactoError('telefono', 'phoneFormat') || hasContactoError('telefono', 'maxlength')
                 ) {
-                  <p class="field-message">Ingresa un teléfono válido.</p>
+                  <p class="field-message">Ingrese un teléfono válido.</p>
                 } @else {
                   <p class="field-message"></p>
                 }
@@ -365,7 +365,7 @@
               id="empleado-idPais"
               fieldPath="datosPersonales.idPais"
               formControlName="idPais"
-              placeholder="Selecciona un país"
+              placeholder="Seleccione un país"
               searchPlaceholder="Buscar país"
               [options]="paisSelectOptions"
               [invalid]="hasError('idPais')"
@@ -388,7 +388,7 @@
               id="empleado-estadoCivil"
               fieldPath="datosPersonales.estadoCivil"
               formControlName="estadoCivil"
-              placeholder="Selecciona un estado civil"
+              placeholder="Seleccione un estado civil"
               searchPlaceholder="Buscar estado civil"
               [options]="estadoCivilSelectOptions"
               [invalid]="hasError('estadoCivil')"
@@ -435,7 +435,7 @@
               @if (hasContactoError('email', 'required')) {
                 <p class="field-message">El correo es obligatorio.</p>
               } @else if (hasContactoError('email', 'email')) {
-                <p class="field-message">Ingresa un correo válido.</p>
+                <p class="field-message">Ingrese un correo válido.</p>
               } @else if (hasContactoError('email', 'maxlength')) {
                 <p class="field-message">El correo supera el largo permitido.</p>
               } @else {
@@ -465,7 +465,7 @@
               } @else if (
                 hasContactoError('telefono', 'phoneFormat') || hasContactoError('telefono', 'maxlength')
               ) {
-                <p class="field-message">Ingresa un teléfono válido.</p>
+                <p class="field-message">Ingrese un teléfono válido.</p>
               } @else {
                 <p class="field-message"></p>
               }

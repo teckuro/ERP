@@ -55,7 +55,7 @@ describe('proceso-mensual-payroll-seguimiento.rules', () => {
 
     expect(rows).toHaveLength(1);
     expect(rows[0].trabajador).toBe('Ana Pérez');
-    expect(rows[0].estado).toBe('Listo para calculo');
+    expect(rows[0].estado).toBe('Listo para cálculo');
   });
 
   it('usa expediente cuando no hay base ni trazabilidad de trabajadores', () => {

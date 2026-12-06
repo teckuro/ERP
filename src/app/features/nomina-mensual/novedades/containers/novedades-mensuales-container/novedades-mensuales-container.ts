@@ -320,7 +320,7 @@ function formInicial(periodo: string): NovedadForm {
 }
 
 const MENSAJE_SOLO_LECTURA_MOVIMIENTOS =
-  'Tu perfil es de solo consulta: puedes revisar los movimientos, pero no registrarlos ni aprobarlos.';
+  'Su perfil es de solo consulta: puede revisar los movimientos, pero no registrarlos ni aprobarlos.';
 
 export interface AccionFilaGestion {
   id: string;
@@ -684,7 +684,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     },
     {
       id: 'acciones',
-      header: 'Accion',
+      header: 'Acción',
       align: 'center',
       sortable: false,
       hideable: false,
@@ -1095,7 +1095,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       this.filas.set([]);
       this.mensaje.set({
         variant: 'warning',
-        title: 'Periodo no valido',
+        title: 'Período no válido',
         message: 'Use el formato YYYY-MM para consultar movimientos del mes.',
       });
       return;
@@ -1112,7 +1112,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     } catch (err) {
       this.filas.set([]);
       this.recurrentesPeriodo.set([]);
-      this.mostrarError(err, 'No se pudieron cargar los movimientos del periodo.');
+      this.mostrarError(err, 'No se pudieron cargar los movimientos del período.');
     } finally {
       this.loading.set(false);
     }
@@ -1666,7 +1666,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
 
   mensajeDescartarCambios(tipo: 'mensual' | 'recurrente'): string {
     const alcance = tipo === 'mensual' ? 'el movimiento del mes' : 'el recurrente';
-    return `Si cierras ahora, se perderán los datos de ${alcance} sin guardar.`;
+    return `Si cierra ahora, se perderán los datos de ${alcance} sin guardar.`;
   }
 
   seccionesDescartarCambios(tipo: 'mensual' | 'recurrente'): MessageBoxSection[] {
@@ -1683,7 +1683,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       },
       {
         title: 'Acción recomendada',
-        text: 'Seguir editando si aún debes registrar o ajustar el movimiento.',
+        text: 'Seguir editando si aún debe registrar o ajustar el movimiento.',
         tone: 'info',
       },
     ];
@@ -1702,7 +1702,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       },
       {
         title: 'Acción recomendada',
-        text: 'Finalizar solo si confirmas que no debe seguir aplicándose.',
+        text: 'Finalizar solo si confirma que no debe seguir aplicándose.',
         tone: 'info',
       },
     ];
@@ -2415,13 +2415,13 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   emptyGestionDescripcion(filtro: GestionFiltro): string {
     switch (filtro) {
       case 'mensual':
-        return 'Agrega un movimiento del mes para este trabajador.';
+        return 'Agregue un movimiento del mes para este trabajador.';
       case 'recurrente':
-        return 'Registra un recurrente que impacte el período activo.';
+        return 'Registre un recurrente que impacte el período activo.';
       case 'revision':
         return 'No hay movimientos pendientes de revisión en este filtro.';
       default:
-        return 'Agrega un movimiento del mes o un recurrente para este trabajador.';
+        return 'Agregue un movimiento del mes o un recurrente para este trabajador.';
     }
   }
 
@@ -2528,7 +2528,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   vigenciaRecurrenteEtiqueta(item: HaberDescuentoAsignacionPrevalidacionMensualFila): string {
     const { vigenciaInicio, vigenciaFin } = item.asignacion;
     const desde = vigenciaInicio ? this.formatearFecha(vigenciaInicio) : 'sin inicio';
-    const hasta = vigenciaFin ? this.formatearFecha(vigenciaFin) : 'sin termino';
+    const hasta = vigenciaFin ? this.formatearFecha(vigenciaFin) : 'sin término';
     return `${desde} a ${hasta}`;
   }
 
@@ -2575,7 +2575,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       this.observacionAccion.set('');
       this.mensaje.set({
         variant: 'success',
-        title: 'Accion registrada',
+        title: 'Acción registrada',
         message: mensajeExito,
       });
       await this.cargarNovedades();
@@ -2734,7 +2734,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       errores.periodicidad = 'Seleccione una periodicidad válida.';
     }
     if (!payload.vigenciaInicio) {
-      errores.vigenciaInicio = 'Indica la fecha desde.';
+      errores.vigenciaInicio = 'Indique la fecha desde.';
     }
     if (payload.vigenciaFin && payload.vigenciaInicio && payload.vigenciaFin < payload.vigenciaInicio) {
       errores.vigenciaFin = 'La fecha hasta debe ser mayor o igual a la fecha desde.';

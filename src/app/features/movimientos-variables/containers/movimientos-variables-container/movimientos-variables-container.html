@@ -2,13 +2,13 @@
   <div class="mv-grid-shell">
     <section class="mv-franja-operativa" aria-label="Contexto del listado">
       <p class="mv-lead">
-        Cargue montos puntuales por trabajador y concepto para el periodo activo. El selector de concepto usa
+        Cargue montos puntuales por trabajador y concepto para el período activo. El selector de concepto usa
         el mismo universo asignable que Asignaciones recurrentes.
       </p>
       <div class="mv-period-inline" aria-live="polite">
-        <span class="mv-period-global-k">Periodo activo</span>
+        <span class="mv-period-global-k">Período activo</span>
         <span class="mv-period-global-v">{{ periodoActivo.etiqueta() }}</span>
-        <span class="mv-period-hint">Cambia el periodo desde la cabecera global.</span>
+        <span class="mv-period-hint">Cambie el período desde la cabecera global.</span>
       </div>
     </section>
 
@@ -31,9 +31,9 @@
       [gridHeight]="'100%'"
       cardClassName="mv-grid-card erp-fullscreen-grid-card"
       emptyTitle="No hay movimientos del mes registrados"
-      emptyDescription="Todavia no hay bonos, descuentos, anticipos, ausencias o ajustes para el periodo activo."
+      emptyDescription="Todavía no hay bonos, descuentos, anticipos, ausencias o ajustes para el período activo."
       emptyTitleWhenFiltered="No hay movimientos que coincidan con los filtros."
-      emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia filtros para ver más resultados."
+      emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie filtros para ver más resultados."
     >
       <ng-template appDataGridCell="estado" let-row>
         @switch (row.estado) {

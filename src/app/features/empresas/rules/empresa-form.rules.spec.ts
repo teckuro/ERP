@@ -6,7 +6,7 @@ describe('empresa-form.rules', () => {
     payload.razonSocial = '';
     const result = validarEmpresaForm(payload, '12345678-9');
     expect(result.valido).toBe(false);
-    expect(result.errores).toContain('Indica la razón social.');
+    expect(result.errores).toContain('Indique la razón social.');
   });
 
   it('exige organismo mutual cuando aplica mutual', () => {
@@ -20,7 +20,7 @@ describe('empresa-form.rules', () => {
     };
     const result = validarEmpresaForm(payload, '12.345.678-9');
     expect(result.valido).toBe(false);
-    expect(result.errores).toContain('Selecciona el organismo mutual.');
+    expect(result.errores).toContain('Seleccione el organismo mutual.');
   });
 
   it('acepta empresa sin mutual', () => {

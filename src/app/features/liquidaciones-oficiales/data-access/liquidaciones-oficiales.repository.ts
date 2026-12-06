@@ -50,7 +50,7 @@ export class LiquidacionesOficialesRepository {
       query = query.eq('id_calculo_periodo', idCalculoPeriodo);
     }
     const { data, error } = await query.maybeSingle();
-    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la liquidación oficial del periodo');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la liquidación oficial del período');
     return data ? mapPeriodoRow(data) : null;
   }
 

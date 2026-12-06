@@ -23,10 +23,10 @@ import {
   type ResultadoValidacionNovedadMensual,
 } from '../rules/novedades-mensuales.rules';
 
-const MSG_NO_ENCONTRADA = 'No se encontro la novedad mensual.';
+const MSG_NO_ENCONTRADA = 'No se encontró la novedad mensual.';
 const MSG_ID_NOVEDAD = 'Debe indicar una novedad mensual valida.';
-const MSG_PERIODO = 'El periodo debe tener formato YYYY-MM.';
-const MSG_PERSONA = 'Debe indicar un trabajador valido.';
+const MSG_PERIODO = 'El período debe tener formato YYYY-MM.';
+const MSG_PERSONA = 'Debe indicar un trabajador válido.';
 
 function assertValidacion(resultado: ResultadoValidacionNovedadMensual): void {
   if (!resultado.valido) {

@@ -79,7 +79,7 @@ describe('EmpleadoAltaModalOrquestador', () => {
     orquestador.abrirModalBorradorInvalido([
       {
         id: 'borrador.rut',
-        message: 'Ingresa RUT',
+        message: 'Ingrese RUT',
         controlPath: 'datosPersonales.rut',
         wizardStep: 0,
         sectionTitle: 'Identificacion',

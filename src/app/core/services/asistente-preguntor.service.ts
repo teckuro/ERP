@@ -30,12 +30,12 @@ export class AsistentePreguntorService {
   async consultar(pregunta: string): Promise<string> {
     const texto = pregunta.trim();
     if (!texto) {
-      throw new AsistentePreguntorError('Escribe una pregunta.');
+      throw new AsistentePreguntorError('Escriba una pregunta.');
     }
 
     const { data: { session } } = await this.supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new AsistentePreguntorError('Debes iniciar sesión para usar el preguntor.');
+      throw new AsistentePreguntorError('Debe iniciar sesión para usar el preguntor.');
     }
 
     const { data, error } = await this.supabase.functions.invoke<PreguntorRespuesta>(
@@ -86,12 +86,12 @@ export class AsistentePreguntorService {
         case 404:
           return (
             `La función "${fn}" no existe en Supabase. ` +
-            'Revisa asistentePreguntorFunction en app-config.json (super-service).'
+            'Revise asistentePreguntorFunction en app-config.json (super-service).'
           );
         case 500:
           return (
             `La función "${fn}" falló al ejecutarse (error 500). ` +
-            'Edge Functions → super-service → Logs. Pega index.ts de supabase/functions/erp-asistente-preguntor y Deploy.'
+            'Edge Functions → super-service → Logs. Pegue index.ts de supabase/functions/erp-asistente-preguntor y Deploy.'
           );
         case 503:
           return (
@@ -99,7 +99,7 @@ export class AsistentePreguntorService {
             'No la pongas en index.ts; añade el secret y redeploy.'
           );
         default:
-          return `Error del asistente (HTTP ${response.status}). Revisa los logs de "${fn}".`;
+          return `Error del asistente (HTTP ${response.status}). Revise los logs de "${fn}".`;
       }
     }
 
@@ -107,7 +107,7 @@ export class AsistentePreguntorService {
     if (msg.includes('Failed to send a request to the Edge Function')) {
       return (
         `No se pudo contactar la función "${fn}". ` +
-        'Comprueba que esté desplegada, que app-config.json tenga el nombre correcto y que NVIDIA_API_KEY esté en Secrets.'
+        'Compruebe que esté desplegada, que app-config.json tenga el nombre correcto y que NVIDIA_API_KEY esté en Secrets.'
       );
     }
 

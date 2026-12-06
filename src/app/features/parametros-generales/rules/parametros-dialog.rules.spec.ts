@@ -9,6 +9,7 @@ import {
   buildParametrosFormularioInvalidoDialog,
   buildParametrosReconciliacionDiferenciasDialog,
   detalleDiferenciasOficialesCliente,
+  etiquetaCampoParametro,
 } from './parametros-dialog.rules';
 
 describe('parametros-dialog.rules', () => {
@@ -124,10 +125,22 @@ describe('parametros-dialog.rules', () => {
       { campo: 'saludCcaf', oficial: 4.2, cliente: 4 },
     ]);
 
-    expect(detalle).toContain('UF: $41.439,89 oficial, $41.000,00 en tu configuración');
-    expect(detalle).toContain('Tope AFP (UF): 90 UF oficial, 87,8 UF en tu configuración');
-    expect(detalle).toContain('SIS: 1,79 % oficial, 1,5 % en tu configuración');
+    expect(detalle).toContain('UF: $41.439,89 oficial, $41.000,00 en su configuración');
+    expect(detalle).toContain('Tope AFP (UF): 90 UF oficial, 87,8 UF en su configuración');
+    expect(detalle).toContain('SIS: 1,79 % oficial, 1,5 % en su configuración');
     expect(detalle).toContain('Salud CCAF');
     expect(detalle).not.toContain('saludCcaf');
+  });
+});
+
+describe('etiquetaCampoParametro', () => {
+  it('usa la etiqueta de RRHH y nunca el nombre interno', () => {
+    expect(etiquetaCampoParametro('sueldoMinimo18a65')).toBe('Sueldo mínimo 18 a 65');
+    expect(etiquetaCampoParametro('uf')).toBe('UF');
+    expect(etiquetaCampoParametro('immGratificacion')).toBe('IMM gratificación');
+  });
+
+  it('separa en palabras un campo sin etiqueta', () => {
+    expect(etiquetaCampoParametro('topeNuevoCampo')).toBe('Tope nuevo campo');
   });
 });

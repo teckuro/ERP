@@ -131,9 +131,9 @@ describe('MovimientosVariablesContainer', () => {
     fixture.detectChanges();
 
     expect(fixture.nativeElement.querySelector('input[type="month"]')).toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Periodo activo');
+    expect(fixture.nativeElement.textContent).toContain('Período activo');
     expect(fixture.nativeElement.textContent).toContain('Mayo 2026');
-    expect(fixture.nativeElement.textContent).toContain('Cambia el periodo desde la cabecera global.');
+    expect(fixture.nativeElement.textContent).toContain('Cambie el período desde la cabecera global.');
   });
 
   it('buscar usa periodo global', async () => {

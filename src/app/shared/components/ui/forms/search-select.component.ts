@@ -550,7 +550,7 @@ export class SearchSelectComponent implements ControlValueAccessor, OnDestroy {
   @Input() ariaLabel = '';
   /** Id del mensaje de error o de ayuda del campo. */
   @Input() ariaDescribedby = '';
-  @Input() placeholder = 'Selecciona una opcion';
+  @Input() placeholder = 'Seleccione una opción';
   @Input() searchPlaceholder = 'Buscar...';
   @Input() searchInputName = '';
   @Input() emptyText = 'Sin resultados';

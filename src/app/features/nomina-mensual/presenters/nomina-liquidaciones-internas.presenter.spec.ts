@@ -58,6 +58,6 @@ describe('nomina-liquidaciones-internas.presenter', () => {
 
   it('formatea fecha de generación', () => {
     const texto = formatearFechaLiquidacion('2026-06-15T10:30:00Z');
-    expect(texto).toMatch(/^\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}$/);
+    expect(texto).toMatch(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/);
   });
 });

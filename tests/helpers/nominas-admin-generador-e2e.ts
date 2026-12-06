@@ -55,7 +55,7 @@ export async function loginNominasConCredenciales(
   await page.goto(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesion' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.waitForURL(`**${returnUrl}`, { timeout: NOMINAS_E2E_TIMEOUT_MS });
   await expect(page.getByRole('heading', { name: 'Administrador de nóminas' })).toBeVisible();
 

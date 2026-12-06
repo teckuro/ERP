@@ -180,7 +180,7 @@ export class ParametroCifraComponent {
     }
     const errores = control.errors ?? {};
     if (errores['required']) {
-      return 'Ingresa un valor.';
+      return 'Ingrese un valor.';
     }
     if (errores['min']) {
       return 'No puede ser negativo.';

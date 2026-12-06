@@ -45,7 +45,7 @@ export function buildParametrosFormularioInvalidoDialog(
     kind: 'alerta',
     variant: 'warning',
     title: 'Hay campos por corregir',
-    message: 'Revisa los campos marcados en rojo antes de guardar.',
+    message: 'Revise los campos marcados en rojo antes de guardar.',
     detail: detalle,
     primaryLabel: 'Aceptar',
   };
@@ -57,7 +57,7 @@ export function buildParametrosPeriodoDuplicadoDialog(periodo: string): Parametr
     variant: 'warning',
     title: 'Período ya registrado',
     message: `Ya hay parámetros guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Puedes modificar el registro existente desde el botón "Modificar".',
+    detail: 'Puede modificar el registro existente desde el botón "Modificar".',
     primaryLabel: 'Aceptar',
   };
 }
@@ -68,7 +68,7 @@ export function buildParametrosExitoGuardadoDialog(periodo: string): ParametrosD
     variant: 'success',
     title: 'Parámetros guardados',
     message: `Parámetros guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Continúa con la configuración de la empresa para cerrar el período.',
+    detail: 'Continúe con la configuración de la empresa para cerrar el período.',
     primaryLabel: 'Aceptar',
   };
 }
@@ -79,7 +79,7 @@ export function buildParametrosExitoActualizacionDialog(periodo: string): Parame
     variant: 'success',
     title: 'Parámetros actualizados',
     message: `Cambios guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Revisa los pendientes desde el resumen de cierre del período.',
+    detail: 'Revise los pendientes desde el resumen de cierre del período.',
     primaryLabel: 'Aceptar',
   };
 }
@@ -121,7 +121,7 @@ export function buildParametrosErrorGuardadoDialog(mensajeError: string): Parame
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudo guardar',
-    message: 'No se pudo guardar el período. Reintenta en unos segundos.',
+    message: 'No se pudo guardar el período. Reintente en unos segundos.',
     detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
     primaryLabel: 'Aceptar',
   };
@@ -132,7 +132,7 @@ export function buildParametrosErrorActualizacionDialog(mensajeError: string): P
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudo actualizar',
-    message: 'No se pudo actualizar el período. Reintenta en unos segundos.',
+    message: 'No se pudo actualizar el período. Reintente en unos segundos.',
     detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
     primaryLabel: 'Aceptar',
   };
@@ -143,7 +143,7 @@ export function buildParametrosErrorClienteConfigDialog(mensajeError: string): P
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudo guardar la configuración',
-    message: 'No se pudo guardar la configuración de la empresa. Reintenta en unos segundos.',
+    message: 'No se pudo guardar la configuración de la empresa. Reintente en unos segundos.',
     detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
     primaryLabel: 'Aceptar',
   };
@@ -166,7 +166,7 @@ export function buildParametrosPeriodoInexistenteConfigDialog(periodo: string): 
     variant: 'warning',
     title: 'Período no habilitado',
     message: 'Falta crear el período en Remuneraciones antes de configurarlo.',
-    detail: `Crea el período ${etiquetaPeriodo(periodo)} en Remuneraciones para continuar.`,
+    detail: `Cree el período ${etiquetaPeriodo(periodo)} en Remuneraciones para continuar.`,
     primaryLabel: 'Aceptar',
   };
 }
@@ -193,7 +193,7 @@ export function buildParametrosErrorCargaDialog(detalleTecnico: string, periodo:
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudieron cargar los parámetros',
-    message: `No se pudieron cargar los parámetros para ${periodoLabel}. Reintenta en unos segundos.`,
+    message: `No se pudieron cargar los parámetros para ${periodoLabel}. Reintente en unos segundos.`,
     detail,
     primaryLabel: 'Aceptar',
   };
@@ -205,7 +205,7 @@ export function buildParametrosPeriodoNoCoincideDialog(periodoDatos: string, per
     variant: 'error',
     title: 'Datos del período no coinciden',
     message: `Los datos cargados no corresponden a ${etiquetaPeriodo(periodoSeleccionado)}.`,
-    detail: `Período en datos: ${etiquetaPeriodo(periodoDatos)}. Vuelve a seleccionar el período para forzar la recarga.`,
+    detail: `Período en datos: ${etiquetaPeriodo(periodoDatos)}. Vuelva a seleccionar el período para forzar la recarga.`,
     primaryLabel: 'Aceptar',
   };
 }
@@ -218,7 +218,7 @@ export function buildParametrosExitoSincronizacionDialog(refresco: boolean): Par
     message: refresco
       ? 'Los parámetros del período se actualizaron desde la base de datos.'
       : 'Los parámetros del período se sincronizaron correctamente.',
-    detail: 'Continúa con la revisión del cierre del período.',
+    detail: 'Continúe con la revisión del cierre del período.',
     primaryLabel: 'Aceptar',
   };
 }
@@ -229,7 +229,7 @@ export function buildParametrosErrorSincronizacionSinDatosDialog(): ParametrosDi
     variant: 'warning',
     title: 'Sin datos para sincronizar',
     message: 'No hay parámetros normativos disponibles para este período.',
-    detail: 'Verifica que el proceso normativo del mes se haya ejecutado.',
+    detail: 'Verifique que el proceso normativo del mes se haya ejecutado.',
     primaryLabel: 'Aceptar',
   };
 }
@@ -240,7 +240,7 @@ export function buildParametrosConfirmacionModificacionDialog(periodo: string): 
     kind: 'confirmar-guardado',
     variant: 'warning',
     title: 'Confirmar modificación',
-    message: 'Confirma que los valores corresponden al cierre del período.',
+    message: 'Confirme que los valores corresponden al cierre del período.',
     sections: [
       {
         title: 'Cambio principal',
@@ -249,7 +249,7 @@ export function buildParametrosConfirmacionModificacionDialog(periodo: string): 
       },
       {
         title: 'Acción',
-        text: 'Esta acción sobrescribe los valores guardados. Confirma solo si los datos están revisados.',
+        text: 'Esta acción sobrescribe los valores guardados. Confirme solo si los datos están revisados.',
         tone: 'info',
       },
     ],
@@ -268,7 +268,7 @@ export function buildParametrosDecisionConfigClienteDialog(
     variant: 'confirm',
     title: 'Configurar el período',
     message: `No hay configuración de la empresa para ${periodoLabel}.`,
-    detail: 'Elige una base para continuar. La configuración se crea solo al guardar.',
+    detail: 'Elija una base para continuar. La configuración se crea solo al guardar.',
     primaryLabel: 'Crear desde cero',
     secondaryLabel: actions[0]?.label,
     secondaryAction: actions[0]?.action,
@@ -285,7 +285,7 @@ export function buildParametrosSinConfigClienteAnteriorDialog(periodo: string): 
     variant: 'info',
     title: 'Sin configuración previa',
     message: 'No hay una configuración anterior de la empresa para reutilizar como base.',
-    detail: `Período: ${etiquetaPeriodo(periodo)}. Puedes crear la configuración desde cero.`,
+    detail: `Período: ${etiquetaPeriodo(periodo)}. Puede crear la configuración desde cero.`,
     primaryLabel: 'Crear desde cero',
     secondaryLabel: 'Cancelar',
   };
@@ -300,9 +300,9 @@ export function buildParametrosConfirmarAbandonarEdicionDialog(
     variant: 'confirm',
     title: 'Cambios sin guardar',
     message: cancelar
-      ? '¿Quieres descartar los cambios que hiciste?'
-      : '¿Quieres descartar los cambios y cambiar de período?',
-    detail: 'Los datos editados se perderán si continúas.',
+      ? '¿Quiere descartar los cambios que hizo?'
+      : '¿Quiere descartar los cambios y cambiar de período?',
+    detail: 'Los datos editados se perderán si continúa.',
     primaryLabel: cancelar ? 'Descartar cambios' : 'Descartar y cambiar',
     secondaryLabel: 'Seguir editando',
   };
@@ -347,6 +347,32 @@ export const ETIQUETAS_CAMPO_DIFERENCIA: Partial<Record<keyof ParametroGeneral, 
   trabajoMenosPesadoEmpleador: 'Trabajo menos pesado empleador',
   trabajoMenosPesadoTrabajador: 'Trabajo menos pesado trabajador',
 };
+
+const ETIQUETAS_CAMPO_FORMULARIO: Readonly<Record<string, string>> = {
+  periodo: 'Período',
+  gratificacion: 'Gratificación',
+  immGratificacion: 'IMM gratificación',
+  descuentosBasePorDia: 'Descuentos en base diaria',
+  fechaActualizacion: 'Fecha de actualización',
+};
+
+/**
+ * Nombre legible de un campo de Parámetros para mensajes y diálogos (`sueldoMinimo18a65` → «Sueldo mínimo 18 a 65»).
+ * Un campo sin etiqueta se separa en palabras: nunca se muestra el nombre interno.
+ */
+export function etiquetaCampoParametro(campo: string): string {
+  const conocida =
+    ETIQUETAS_CAMPO_DIFERENCIA[campo as keyof ParametroGeneral] ?? ETIQUETAS_CAMPO_FORMULARIO[campo];
+  if (conocida) {
+    return conocida;
+  }
+  const palabras = campo
+    .replace(/_/g, ' ')
+    .replace(/([a-z])([A-Z0-9])/g, '$1 $2')
+    .trim()
+    .toLowerCase();
+  return palabras.charAt(0).toUpperCase() + palabras.slice(1);
+}
 
 const CAMPOS_EN_PESOS = new Set<keyof ParametroGeneral>([
   'uf',
@@ -399,7 +425,7 @@ export function detalleDiferenciasOficialesCliente(
   const periodoLabel = etiquetaPeriodo(periodo);
 
   if (diferencias.length === 0) {
-    return `Período ${periodoLabel}. Puedes mantener tu configuración, alinearla con los oficiales o revisar las diferencias más tarde.`;
+    return `Período ${periodoLabel}. Puede mantener su configuración, alinearla con los oficiales o revisar las diferencias más tarde.`;
   }
 
   const encabezado: string[] = [`Período ${periodoLabel}`];
@@ -411,14 +437,14 @@ export function detalleDiferenciasOficialesCliente(
   const extremas = diferenciasConDesviacionExtrema(diferencias);
   if (extremas.length > 0) {
     const etiquetas = extremas
-      .map((d) => ETIQUETAS_CAMPO_DIFERENCIA[d.campo] ?? String(d.campo))
+      .map((d) => etiquetaCampoParametro(String(d.campo)))
       .join(', ');
     encabezado.push(`El valor guardado se aparta mucho del oficial del mes (${etiquetas}).`);
   }
 
   const lineas = diferencias.map((d) => {
-    const etiqueta = ETIQUETAS_CAMPO_DIFERENCIA[d.campo] ?? String(d.campo);
-    return `• ${etiqueta}: ${formatearValorDiferencia(d.campo, d.oficial)} oficial, ${formatearValorDiferencia(d.campo, d.cliente)} en tu configuración`;
+    const etiqueta = etiquetaCampoParametro(String(d.campo));
+    return `• ${etiqueta}: ${formatearValorDiferencia(d.campo, d.oficial)} oficial, ${formatearValorDiferencia(d.campo, d.cliente)} en su configuración`;
   });
 
   return [...encabezado, '', 'Campos distintos:', ...lineas].join('\n');
@@ -434,11 +460,11 @@ export function buildParametrosReconciliacionDiferenciasDialog(
     kind: 'reconciliacion-diferencias',
     variant: esPostGuardado ? 'success' : 'warning',
     title: esPostGuardado
-      ? 'Guardado. Revisa las diferencias'
+      ? 'Guardado. Revise las diferencias'
       : 'Diferencias con los datos oficiales',
     message: esPostGuardado
       ? 'La configuración de la empresa quedó guardada, pero difiere de los datos oficiales del mes. No se actualizará nada automáticamente.'
-      : 'Tu configuración de la empresa difiere de los datos oficiales del mes. No se actualizará nada automáticamente.',
+      : 'Su configuración de la empresa difiere de los datos oficiales del mes. No se actualizará nada automáticamente.',
     detail: detalleDiferenciasOficialesCliente(periodo, diferencias, opciones),
     primaryLabel: 'Mantener mi configuración',
     secondaryLabel: 'Actualizar con oficiales',

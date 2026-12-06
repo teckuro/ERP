@@ -27,7 +27,7 @@ function liquidacionMock(parcial: Partial<LiquidacionCalculada> = {}): Liquidaci
       },
       {
         codigo: 'GRATIFICACION_ART_50',
-        descripcion: 'Gratificacion legal art. 50',
+        descripcion: 'Gratificación legal art. 50',
         monto: 159157,
         origen: 'motor_gratificacion_art_50',
         imponible: true,
@@ -38,14 +38,14 @@ function liquidacionMock(parcial: Partial<LiquidacionCalculada> = {}): Liquidaci
     descuentosLegales: [
       {
         codigo: 'AFP',
-        descripcion: 'Cotizacion AFP trabajador',
+        descripcion: 'Cotización AFP trabajador',
         monto: 121168,
         origen: 'afp_vigencia',
       },
-      { codigo: 'SALUD', descripcion: 'Cotizacion salud Fonasa', monto: 74141, origen: 'salud' },
+      { codigo: 'SALUD', descripcion: 'Cotización salud Fonasa', monto: 74141, origen: 'salud' },
       {
         codigo: 'AFC',
-        descripcion: 'Seguro de cesantia trabajador',
+        descripcion: 'Seguro de cesantía trabajador',
         monto: 6355,
         origen: 'afc_parametro',
       },

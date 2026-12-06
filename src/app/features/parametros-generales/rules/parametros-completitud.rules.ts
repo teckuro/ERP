@@ -64,7 +64,7 @@ function ubicacionParametros(area: ParametrosAreaId, tab?: ParametrosTabId): str
 }
 
 const EN_CONFIG_EMPRESA = ubicacionParametros('configuracionCliente');
-const CARGA_OFICIAL = 'Revisa la carga de parámetros oficiales del período.';
+const CARGA_OFICIAL = 'Revise la carga de parámetros oficiales del período.';
 
 /**
  * Mensajes de completitud: dicen qué falta y dónde completarlo.
@@ -72,24 +72,24 @@ const CARGA_OFICIAL = 'Revisa la carga de parámetros oficiales del período.';
  * constantes, nunca contra el texto literal.
  */
 export const MENSAJES_COMPLETITUD = {
-  sinDatosOficiales: `Faltan los datos oficiales del período. Cárgalos en ${ubicacionParametros('datosOficiales', 'valores')}.`,
-  sinTramosCarga: `Faltan los tramos de asignación familiar del período. Revísalos en ${ubicacionParametros('datosOficiales', 'tramosCarga')}.`,
-  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revísalos en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
-  sinTablaImpuesto: `Falta la tabla de impuesto único del período. Revísala en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
-  sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créala en ${EN_CONFIG_EMPRESA}.`,
-  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínelo en ${EN_CONFIG_EMPRESA}.`,
-  sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingrésalo en ${EN_CONFIG_EMPRESA}.`,
-  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínelo en ${EN_CONFIG_EMPRESA}.`,
+  sinDatosOficiales: `Faltan los datos oficiales del período. Cárguelos en ${ubicacionParametros('datosOficiales', 'valores')}.`,
+  sinTramosCarga: `Faltan los tramos de asignación familiar del período. Revíselos en ${ubicacionParametros('datosOficiales', 'tramosCarga')}.`,
+  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revíselos en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
+  sinTablaImpuesto: `Falta la tabla de impuesto único del período. Revísela en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
+  sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créela en ${EN_CONFIG_EMPRESA}.`,
+  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínalo en ${EN_CONFIG_EMPRESA}.`,
+  sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingréselo en ${EN_CONFIG_EMPRESA}.`,
+  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínalo en ${EN_CONFIG_EMPRESA}.`,
   sinCcaf: `Falta seleccionar la CCAF de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
   sinMutual: `Falta seleccionar la mutual de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
   sinAfp: `No hay tasas de AFP vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
   sinSalud: `No hay instituciones de salud vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'salud')}.`,
   sinAfc: `No hay tasas de AFC vigentes para el período. ${CARGA_OFICIAL}`,
-  sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísala en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
+  sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísela en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
   sinTrabajoPesado: `No hay tasas de trabajo pesado vigentes para el período. ${CARGA_OFICIAL}`,
   sinReformaPensiones: `Faltan los parámetros vigentes de la reforma de pensiones. ${CARGA_OFICIAL}`,
-  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revísalos en ${EN_CONFIG_EMPRESA} y decide cuál usar.`,
-  fallaTecnica: 'Los parámetros del período no se cargaron bien. Recarga la página y, si el error sigue, avisa a soporte.',
+  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en ${EN_CONFIG_EMPRESA} y decide cuál usar.`,
+  fallaTecnica: 'Los parámetros del período no se cargaron bien. Recargue la página y, si el error sigue, avise a soporte.',
 } as const;
 
 /** Inicio de los pendientes por dato faltante: `${PREFIJO_FALTA_CONFIG_EMPRESA}: <dato>. …` */
@@ -97,7 +97,7 @@ export const PREFIJO_FALTA_CONFIG_EMPRESA = 'Falta en la configuración de la em
 
 /** Pendiente de un dato operativo de la configuración de la empresa, con su nombre legible. */
 export function mensajeFaltaCampoConfigEmpresa(campo: string): string {
-  return `${PREFIJO_FALTA_CONFIG_EMPRESA}: ${etiquetaCampoOficial(campo)}. Ingresa el valor en ${EN_CONFIG_EMPRESA}.`;
+  return `${PREFIJO_FALTA_CONFIG_EMPRESA}: ${etiquetaCampoOficial(campo)}. Ingrese el valor en ${EN_CONFIG_EMPRESA}.`;
 }
 
 export type OficialComparacionOrigen = 'fila_exacta' | 'ultimo_hasta_periodo' | 'referencia_visual';

@@ -142,7 +142,7 @@ describe('proceso-mensual-resultado-preliminar.rules', () => {
         asignacionesRecurrentesIncluidas: 0,
         movimientosDelMesIncluidos: 0,
         parametrosEstado: 'listos',
-        observacionParametros: 'Parametros listos',
+        observacionParametros: 'Parámetros listos',
         trabajadores: [{
           idPersona: 1,
           trabajadorLabel: 'Ana Perez',
@@ -151,7 +151,7 @@ describe('proceso-mensual-resultado-preliminar.rules', () => {
           estado: 'listo',
           asignacionesRecurrentes: 0,
           movimientosDelMes: 0,
-          observacion: 'Listo para nomina',
+          observacion: 'Listo para nómina',
         }, {
           idPersona: 2,
           trabajadorLabel: 'Luis Soto',
@@ -160,7 +160,7 @@ describe('proceso-mensual-resultado-preliminar.rules', () => {
           estado: 'excluido',
           asignacionesRecurrentes: 0,
           movimientosDelMes: 0,
-          observacion: 'Contrato fuera del periodo',
+          observacion: 'Contrato fuera del período',
         }],
       },
       puedeGuardarPreliminar: true,
@@ -191,7 +191,7 @@ describe('proceso-mensual-resultado-preliminar.rules', () => {
         asignacionesRecurrentesIncluidas: 0,
         movimientosDelMesIncluidos: 0,
         parametrosEstado: 'listos',
-        observacionParametros: 'Parametros listos',
+        observacionParametros: 'Parámetros listos',
         trabajadores: [{
           idPersona: 1,
           trabajadorLabel: 'Ana Perez',
@@ -200,7 +200,7 @@ describe('proceso-mensual-resultado-preliminar.rules', () => {
           estado: 'listo',
           asignacionesRecurrentes: 0,
           movimientosDelMes: 0,
-          observacion: 'Listo para nomina',
+          observacion: 'Listo para nómina',
         }, {
           idPersona: 2,
           trabajadorLabel: 'Luis Soto',

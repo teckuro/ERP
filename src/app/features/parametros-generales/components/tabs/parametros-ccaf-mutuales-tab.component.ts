@@ -110,7 +110,7 @@ export class ParametrosCcafMutualesTabComponent {
   @Input({ required: true }) organismosLeyColumns!: DataGridColumn<OrganismoLey16744>[];
 
   @Input() loading = false;
-  @Input() periodoLabel = 'este periodo';
+  @Input() periodoLabel = 'este período';
   @Input() gridPersistenceKeyCcaf = 'parametros.ccaf.dg';
   @Input() gridPersistenceKeyMutuales = 'parametros.mutuales.dg';
 

@@ -38,6 +38,7 @@ import {
   licenciaMedicaRequiereAtencion,
 } from '../../rules/licencia-medica-novedades.rules';
 import { LicenciasMedicasService } from '../../services/licencias-medicas.service';
+import { formatearFecha, formatearFechaHora } from '../../../../shared/dominio/fecha';
 
 const LM_ALERTA_SESSION_KEY = 'lm-alerta-pendientes-dismissed';
 
@@ -139,7 +140,9 @@ export class LicenciasMedicasContainer implements OnInit {
       header: 'Vigencia',
       sortable: false,
       format: (_v, row) =>
-        row.fechaInicio && row.fechaTermino ? `${row.fechaInicio} – ${row.fechaTermino}` : '—',
+        row.fechaInicio && row.fechaTermino
+          ? `${formatearFecha(row.fechaInicio)} – ${formatearFecha(row.fechaTermino)}`
+          : '—',
     },
     {
       id: 'dias',
@@ -168,7 +171,7 @@ export class LicenciasMedicasContainer implements OnInit {
       header: 'Recibida',
       field: 'fechaCreacion',
       sortable: true,
-      format: (v) => (v ? new Date(String(v)).toLocaleString('es-CL') : '—'),
+      format: (v) => formatearFechaHora(v ? String(v) : null),
     },
   ];
 

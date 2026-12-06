@@ -14,15 +14,15 @@ function liquidacionMock(parcial: Partial<LiquidacionCalculada> = {}): Liquidaci
     nombreCompleto: 'Dependiente Activo Auditoria',
     haberesImponibles: [
       { codigo: 'SUELDO_BASE', descripcion: 'Sueldo base', monto: 900000, origen: 'contrato', imponible: true, tributable: true },
-      { codigo: 'GRATIFICACION_ART_50', descripcion: 'Gratificacion legal art. 50', monto: 189157, origen: 'motor', imponible: true, tributable: true },
+      { codigo: 'GRATIFICACION_ART_50', descripcion: 'Gratificación legal art. 50', monto: 189157, origen: 'motor', imponible: true, tributable: true },
     ],
     haberesNoImponibles: [
       { codigo: 'COLACION', descripcion: 'Colacion', monto: 20000, origen: 'haber_recurrente', imponible: false, tributable: false },
     ],
     descuentosLegales: [
-      { codigo: 'AFP', descripcion: 'Cotizacion AFP trabajador', monto: 124600, origen: 'afp_vigencia' },
-      { codigo: 'SALUD', descripcion: 'Cotizacion salud Fonasa', monto: 76241, origen: 'salud' },
-      { codigo: 'AFC', descripcion: 'Seguro de cesantia trabajador', monto: 6535, origen: 'afc_parametro' },
+      { codigo: 'AFP', descripcion: 'Cotización AFP trabajador', monto: 124600, origen: 'afp_vigencia' },
+      { codigo: 'SALUD', descripcion: 'Cotización salud Fonasa', monto: 76241, origen: 'salud' },
+      { codigo: 'AFC', descripcion: 'Seguro de cesantía trabajador', monto: 6535, origen: 'afc_parametro' },
     ],
     descuentosVoluntarios: [],
     baseImponiblePrevisional: 1089157,

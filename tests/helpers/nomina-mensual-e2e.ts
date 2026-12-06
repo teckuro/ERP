@@ -13,10 +13,10 @@ export async function loginNominaThroughUi(page: Page): Promise<void> {
 
   applyNominaE2eFastTimeouts(page);
   await page.goto('/login?returnUrl=/remuneraciones/proceso-mensual');
-  await expect(page.getByRole('heading', { name: 'Iniciar sesion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesion' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.waitForURL('**/remuneraciones/proceso-mensual', { timeout: NOMINA_E2E_TIMEOUT_MS });
   await expect(page.locator('app-proceso-mensual-container')).toBeVisible({ timeout: NOMINA_E2E_TIMEOUT_MS });
 }

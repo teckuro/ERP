@@ -43,7 +43,7 @@
         <div class="hd-worker-panel hd-worker-panel--summary">
           @if (!personaIdSeleccionada()) {
             <div class="hd-empty-worker" role="status">
-              <p>Selecciona un trabajador para ver que movimientos recurrentes impactan su nomina del periodo.</p>
+              <p>Seleccione un trabajador para ver qué movimientos recurrentes impactan su nómina del período.</p>
             </div>
           } @else if (empleadoActual(); as emp) {
             <div class="hd-worker-detail">
@@ -100,9 +100,9 @@
             cardClassName="hd-rec-grid-card erp-fullscreen-grid-card"
             (refresh)="refrescar()"
             emptyTitle="No hay movimientos recurrentes activos"
-            emptyDescription="Puedes registrar bonos, asignaciones o descuentos que se repitan mes a mes."
+            emptyDescription="Puede registrar bonos, asignaciones o descuentos que se repitan mes a mes."
             emptyTitleWhenFiltered="No hay recurrentes que coincidan con los filtros."
-            emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia filtros para ver más resultados."
+            emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie filtros para ver más resultados."
           >
             <ng-template appDataGridCell="tipoConcepto" let-row>
               @if (row.tipoConcepto === 'HABER') {

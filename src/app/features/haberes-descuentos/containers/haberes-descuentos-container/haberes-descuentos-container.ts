@@ -414,7 +414,7 @@ export class HaberesDescuentosContainer implements OnInit {
   abrirNuevo(): void {
     const pid = this.personaIdSeleccionada();
     if (!pid) {
-      this.mostrarErrorValidacion('Selecciona un trabajador antes de agregar una asignación.');
+      this.mostrarErrorValidacion('Seleccione un trabajador antes de agregar una asignación.');
       return;
     }
     this.dialogEditId.set(null);
@@ -488,18 +488,18 @@ export class HaberesDescuentosContainer implements OnInit {
   async guardarDialogo(): Promise<void> {
     const pid = this.personaIdSeleccionada();
     if (!pid) {
-      this.mostrarErrorValidacion('Selecciona un trabajador.');
+      this.mostrarErrorValidacion('Seleccione un trabajador.');
       return;
     }
     const payload = this.armarPayloadAsignacion(pid);
     if (!payload) {
-      this.mostrarErrorValidacion('Selecciona un concepto.');
+      this.mostrarErrorValidacion('Seleccione un concepto.');
       return;
     }
 
     const perRaw = this.formPeriodicidad().trim();
     if (!perRaw || !PERIODICIDADES_HD.includes(perRaw as (typeof PERIODICIDADES_HD)[number])) {
-      this.mostrarErrorValidacion('Selecciona una periodicidad válida.');
+      this.mostrarErrorValidacion('Seleccione una periodicidad válida.');
       return;
     }
 
@@ -532,15 +532,15 @@ export class HaberesDescuentosContainer implements OnInit {
         await this.haberesDescuentosService.crear(payload);
         this.modalMsg.set({
           variant: 'success',
-          title: 'Asignacion recurrente creada',
-          message: 'La asignacion recurrente fue registrada correctamente para el trabajador.',
+          title: 'Asignación recurrente creada',
+          message: 'La asignación recurrente fue registrada correctamente para el trabajador.',
           detail: nombreDetalle,
         });
       } else {
         await this.haberesDescuentosService.actualizar(editId, payload);
         this.modalMsg.set({
           variant: 'success',
-          title: 'Asignacion recurrente actualizada',
+          title: 'Asignación recurrente actualizada',
           message: 'Los cambios fueron guardados correctamente.',
           detail: nombreDetalle,
         });
@@ -587,8 +587,8 @@ export class HaberesDescuentosContainer implements OnInit {
       await this.cargarAsignaciones(pid);
       this.modalMsg.set({
         variant: 'success',
-        title: 'Asignacion cerrada',
-        message: 'Asignacion cerrada correctamente.',
+        title: 'Asignación cerrada',
+        message: 'Asignación cerrada correctamente.',
         detail: ctx.nombre,
       });
     } catch (err) {

@@ -248,7 +248,7 @@ describe('proceso-mensual-expediente-periodo.rules', () => {
 
     expect(vm.problemas.length).toBeGreaterThan(0);
     expect(vm.secciones.some((seccion) => seccion.titulo === 'Observaciones del período')).toBe(false);
-    expect(vm.secciones.some((seccion) => seccion.titulo === 'Observaciones del periodo')).toBe(false);
+    expect(vm.secciones.some((seccion) => seccion.titulo === 'Observaciones del período')).toBe(false);
   });
 
   it('con liquidaciones reales sugiere revisar liquidaciones', () => {

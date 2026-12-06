@@ -129,7 +129,7 @@ describe('NovedadesMensualesService', () => {
   it('rechazar exige observacion', async () => {
     repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'pendiente_revision' }));
 
-    await expect(service.rechazarNovedad(1, '')).rejects.toThrow(/observacion/);
+    await expect(service.rechazarNovedad(1, '')).rejects.toThrow(/observación/);
     expect(repository.cambiarEstado).not.toHaveBeenCalled();
   });
 

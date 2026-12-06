@@ -14,7 +14,7 @@
       <div>
         <h2 id="adm-nom-modal-rect-title" class="adm-nom-modal__title">Crear rectificación</h2>
         <p class="adm-nom-modal__subtitle">
-          {{ nominaOrigen().empresaNombre }} · {{ nominaOrigen().periodo }} · Original cerrada
+          {{ nominaOrigen().empresaNombre }} · {{ nominaOrigen().periodo | periodo }} · Original cerrada
         </p>
       </div>
       <button type="button" class="adm-nom-modal__close" (click)="cerrarModal()" aria-label="Cerrar">

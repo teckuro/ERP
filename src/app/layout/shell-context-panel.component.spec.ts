@@ -100,13 +100,13 @@ describe('ShellContextPanelComponent', () => {
         label: 'Continuar',
         disabled: true,
         actionId: 'avanzarPaso',
-        tooltip: 'Completa Dotación para continuar.',
+        tooltip: 'Complete Dotación para continuar.',
       },
     });
     fixture.detectChanges();
 
     expect(query('.erp-shell-panel__chip')?.textContent).toContain('Sin generar');
-    expect(query('.erp-shell-panel__hint')?.textContent).toContain('Completa Dotación para continuar.');
+    expect(query('.erp-shell-panel__hint')?.textContent).toContain('Complete Dotación para continuar.');
     expect(query('[data-testid="avanzarPaso"]')).toBeNull();
   });
 

@@ -1250,7 +1250,7 @@ export class ParametrosGeneralesRepository {
       tasa_empleador: tasaEmpleador,
       vigencia_inicio: vigenciaInicio,
       vigencia_fin: null,
-      observacion: 'Configurado desde parametros',
+      observacion: 'Configurado desde parámetros',
       periodo,
     };
   }
@@ -1303,7 +1303,7 @@ export class ParametrosGeneralesRepository {
       tasa_empleador: tasaEmpleador,
       tasa_total: tasaTrabajador !== null && tasaEmpleador !== null ? tasaTrabajador + tasaEmpleador : null,
       requiere_dictamen_cen: true,
-      fuente: 'Configurado desde parametros',
+      fuente: 'Configurado desde parámetros',
       vigente: true,
       vigencia_inicio: vigenciaInicio,
       vigencia_fin: null,

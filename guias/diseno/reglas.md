@@ -173,8 +173,8 @@ Referencia: WCAG 2.2, nivel AA.
 | Pesos con decimales | `$38.123,45` | `formatearClpDecimal()` |
 | Porcentaje | `10,00 %` | `es-CL`, dos decimales |
 | UF, UTM, UTA | con la unidad escrita | nunca `$` para UF |
-| Fecha | `dd-mm-aaaa` en pantalla; ISO en el modelo | formateador del módulo, locale `es-CL` |
-| Período | «Noviembre 2026» en pantalla; `aaaa-mm` en el modelo | `etiquetaPeriodoDesdeYm()` de `core/services/periodo-activo.service.ts` |
+| Fecha | `dd-mm-aaaa` en pantalla (`dd-mm-aaaa hh:mm` con hora); ISO en el modelo | pipe `fecha` (`fecha: 'hora'`) de `shared/pipes/`; en TypeScript, `formatearFecha()` / `formatearFechaHora()` de `shared/dominio/fecha.ts` |
+| Período | «Noviembre 2026» en pantalla; `aaaa-mm` en el modelo | pipe `periodo` de `shared/pipes/`; en TypeScript, `formatearPeriodo()` de `shared/dominio/periodo.ts` |
 
 Los montos no se abrevian («1,2 M»): se muestran completos. Los archivos de exportación (Previred, LRE) tienen su propio formato legal y no usan estos helpers.
 

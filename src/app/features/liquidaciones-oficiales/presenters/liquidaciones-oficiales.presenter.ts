@@ -7,6 +7,7 @@ import type {
   DataGridColumn,
   DataGridFilter,
 } from '../../../shared/components/ui/data-grid/data-grid.types';
+import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import type { LiquidacionTrabajador } from '../models/liquidacion-oficial.model';
 import type {
   EstadoNomina,
@@ -38,8 +39,8 @@ export const COLUMNAS_SELECCION_NOMINA_LIQUIDACION: DataGridColumn<NominaPeriodo
     header: 'Período',
     field: 'periodo',
     type: 'text',
-    width: '6.5rem',
-    minWidth: '6rem',
+    width: '9rem',
+    minWidth: '8rem',
     priorityResponsive: 'primary',
     hideable: false,
     filterable: false,
@@ -240,7 +241,7 @@ export const COLUMNAS_TRABAJADORES_LIQUIDACION: DataGridColumn<LiquidacionTrabaj
 
 export function etiquetaOpcionNominaLiquidacion(fila: NominaPeriodoResumen): string {
   const estado = ETIQUETAS_ESTADO_NOMINA[fila.estado] ?? fila.estado;
-  return `${fila.periodo} · ${fila.empresaNombre} · ${estado}`;
+  return `${formatearPeriodo(fila.periodo)} · ${fila.empresaNombre} · ${estado}`;
 }
 
 export function etiquetaOpcionVersionLiquidacion(fila: FilaLiquidacionInterna): string {
@@ -255,6 +256,7 @@ function textoBusquedaNominaLiquidacion(fila: NominaPeriodoResumen): string {
   return normalizarTextoBusquedaLiquidacion([
     fila.empresaNombre,
     fila.periodo,
+    formatearPeriodo(fila.periodo),
     ETIQUETAS_ESTADO_NOMINA[fila.estado],
   ].join(' '));
 }
@@ -293,7 +295,7 @@ export function crearFiltrosSeleccionNominaLiquidacion(
       type: 'select',
       operator: 'equals',
       emptyLabel: 'Todos los períodos',
-      options: periodos.map((p) => ({ label: p, value: p })),
+      options: periodos.map((p) => ({ label: formatearPeriodo(p), value: p })),
     });
   }
 

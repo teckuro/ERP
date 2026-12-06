@@ -501,7 +501,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       this.aplicarAutodeteccionPerfilLaboral();
     } catch {
       this.catalogosError.set(
-        "No fue posible preparar la informacion requerida para el formulario. Intenta nuevamente.",
+        "No fue posible preparar la información requerida para el formulario. Intente nuevamente.",
       );
     } finally {
       this.cargandoCatalogos.set(false);
@@ -575,7 +575,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         this.modalOrquestador.abrirModalEsperaCatalogosBasico();
       } else {
         this.mensajeError.set(
-          "La informacion base del formulario aun se esta cargando. Espera unos segundos e intenta nuevamente.",
+          "La información base del formulario aún se está cargando. Espere unos segundos e intente nuevamente.",
         );
       }
       return;
@@ -680,7 +680,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       return this.mensajeErrorNormalizado(detalle);
     }
     return this.esModoBasico()
-      ? "El registro no se completó. Revisa el detalle y vuelve a intentarlo."
+      ? "El registro no se completó. Revise el detalle y vuelva a intentarlo."
       : "La ficha avanzada no se guardó porque hay una condición que debe revisarse antes de finalizar.";
   }
 
@@ -702,24 +702,24 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       normalizedMessage.includes("sin previsión") &&
       normalizedMessage.includes("afp")
     ) {
-      return "Vuelve al paso Previsión y salud. Selecciona AFP o IPS si el trabajador quedará habilitado para remuneraciones, o mantén el caso como revisión administrativa si corresponde a una excepción respaldada.";
+      return "Vuelva al paso Previsión y salud. Seleccione AFP o IPS si el trabajador quedará habilitado para remuneraciones, o mantenga el caso como revisión administrativa si corresponde a una excepción respaldada.";
     }
 
     if (
       normalizedMessage.includes("rut") &&
       normalizedMessage.includes("existe")
     ) {
-      return "Revisa el listado de empleados antes de crear una nueva ficha. Si corresponde, continúa la ficha existente.";
+      return "Revise el listado de empleados antes de crear una nueva ficha. Si corresponde, continúe la ficha existente.";
     }
 
     if (
       normalizedMessage.includes("rls") ||
       normalizedMessage.includes("supabase")
     ) {
-      return "Revisa la configuración de base de datos y permisos antes de intentar guardar nuevamente.";
+      return "Revise la configuración de base de datos y permisos antes de intentar guardar nuevamente.";
     }
 
-    return "Revisa el paso indicado o la información marcada como pendiente. Luego intenta guardar nuevamente.";
+    return "Revise el paso indicado o la información marcada como pendiente. Luego intente guardar nuevamente.";
   }
 
   pasoSugeridoError(message: string): string | null {
@@ -757,7 +757,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
   seccionesRutDuplicado(rut: string): MessageBoxSection[] {
     return buildMsgboxErrorSimple({
-      accion: `Revisa el listado o edita la ficha existente antes de crear una nueva. RUT ${rut}.`,
+      accion: `Revise el listado o edite la ficha existente antes de crear una nueva. RUT ${rut}.`,
     });
   }
 
@@ -777,7 +777,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       return [
         {
           title: "Acción recomendada",
-          text: "Completa contrato, previsión, salud, banco y remuneración desde la ficha del empleado cuando corresponda.",
+          text: "Complete contrato, previsión, salud, banco y remuneración desde la ficha del empleado cuando corresponda.",
           items,
           tone: "info",
         },
@@ -787,7 +787,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return [
       {
         title: "Acción recomendada",
-        text: "Puedes revisar o completar información adicional desde la ficha del empleado.",
+        text: "Puede revisar o completar información adicional desde la ficha del empleado.",
         items,
         tone: "info",
       },
@@ -1473,7 +1473,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   }): string {
     switch (row.kind) {
       case "errores":
-        return "Corrige este registro antes de cerrar la ficha.";
+        return "Corrija este registro antes de cerrar la ficha.";
       case "pendiente":
         return "Faltan datos o revisión administrativa en este registro.";
       case "opcional":
@@ -1818,7 +1818,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       const detalle = await this.empleadosService.obtenerPorId(id);
       if (!detalle) {
         this.catalogosError.set(
-          "No se encontro la ficha indicada para continuar el alta.",
+          "No se encontró la ficha indicada para continuar el alta.",
         );
         return;
       }
@@ -1827,7 +1827,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         detalle.pasoAltaAvanzada === undefined
       ) {
         this.catalogosError.set(
-          "Esta ficha no tiene un borrador de creacion avanzada guardado. Usa la ficha del empleado para completar por secciones.",
+          "Esta ficha no tiene un borrador de creación avanzada guardado. Use la ficha del empleado para completar por secciones.",
         );
         return;
       }
@@ -2666,7 +2666,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
   cargoVisible(): string {
     const cargo = this.form.controls.contrato.controls.cargo.value.trim();
-    return cargo && !this.esCargoTecnico(cargo) ? cargo : "Sin informacion";
+    return cargo && !this.esCargoTecnico(cargo) ? cargo : "Sin información";
   }
 
   sucursalVisible(): string {
@@ -2956,13 +2956,13 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
     if (error instanceof Error) {
       if (error.message.toLowerCase().includes("row-level security")) {
-        return "Supabase bloqueo la escritura por politicas RLS. Ejecuta bd/base/v11/run_all.sql (esquema por partes) o el monolito crear_sql_v6_11_integrada.sql y vuelve a intentar.";
+        return "Supabase bloqueó la escritura por políticas RLS. Ejecute bd/base/v11/run_all.sql (esquema por partes) o el monolito crear_sql_v6_11_integrada.sql y vuelva a intentar.";
       }
 
       return error.message;
     }
 
-    return "No fue posible registrar la ficha. Revisa la informacion e intenta nuevamente.";
+    return "No fue posible registrar la ficha. Revise la información e intente nuevamente.";
   }
 
   private obtenerSeccion(tabId: IdPestana) {

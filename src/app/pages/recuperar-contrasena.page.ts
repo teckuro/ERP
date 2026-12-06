@@ -21,30 +21,30 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
   styleUrl: './auth-access.shared.css',
   template: `
     <app-auth-access-shell
-      brandEyebrow="Recupera el"
+      brandEyebrow="Recupere el"
       brandTitle="Acceso al ERP"
-      brandLead="Te enviaremos un enlace seguro a tu correo corporativo para definir una nueva contraseña."
+      brandLead="Le enviaremos un enlace seguro a su correo corporativo para definir una nueva contraseña."
       featurePrimaryIcon="mail"
       featurePrimaryTitle="Enlace seguro"
       featurePrimaryLead="El correo solo se envía si la cuenta está activa"
       featureSecondaryIcon="lock"
       featureSecondaryTitle="Sesión temporal"
-      featureSecondaryLead="El enlace caduca y no reutiliza tu clave anterior"
-      supportTitle="¿Necesitas ayuda?"
+      featureSecondaryLead="El enlace caduca y no reutiliza su clave anterior"
+      supportTitle="¿Necesita ayuda?"
       [showSupport]="!mensajeExito()"
     >
       <div class="login-card">
         @if (mensajeExito()) {
           <div class="login-result" role="status">
             <p class="login-result__status">Correo enviado</p>
-            <h2 id="recovery-title" class="login-card__title">Revisa tu bandeja</h2>
+            <h2 id="recovery-title" class="login-card__title">Revise su bandeja</h2>
 
             <p class="login-card__lead">Si hay una cuenta activa, el enlace llegó a:</p>
             <p class="login-result__email" [attr.title]="emailEnviado()">{{ emailEnviado() }}</p>
 
             <p class="login-result__hint">
-              Abre el mensaje, pulsa <strong>Elegir nueva contraseña</strong> y define la clave en el
-              ERP. Revisa spam si no aparece en unos minutos.
+              Abra el mensaje, pulse <strong>Elegir nueva contraseña</strong> y defina la clave en el
+              ERP. Revise spam si no aparece en unos minutos.
             </p>
 
             <p class="login-result__note">Por seguridad no confirmamos si el correo existe.</p>
@@ -67,7 +67,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
           <div class="login-card__header">
             <h2 id="recovery-title" class="login-card__title">Recuperar contraseña</h2>
             <p class="login-card__lead">
-              Indica el correo corporativo. Si la cuenta está activa, enviaremos un enlace seguro.
+              Indique el correo corporativo. Si la cuenta está activa, enviaremos un enlace seguro.
             </p>
           </div>
 
@@ -90,7 +90,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
                 [attr.aria-invalid]="showEmailError()"
               />
               @if (showEmailError()) {
-                <small>Ingresa un correo válido.</small>
+                <small>Ingrese un correo válido.</small>
               }
             </label>
 
@@ -145,7 +145,7 @@ export class RecuperarContrasenaPage {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.mensajeError.set('Ingresa el correo corporativo registrado.');
+      this.mensajeError.set('Ingrese el correo corporativo registrado.');
       return;
     }
 

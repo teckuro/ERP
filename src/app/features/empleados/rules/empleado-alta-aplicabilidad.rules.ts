@@ -146,7 +146,7 @@ export function evaluarAltaAplicabilidad(input: AltaAplicabilidadInput): EstadoA
     (input.esMenorEdad || input.esMayor65 || input.tieneCondicionesEspeciales || regimenNinguna);
 
   const campos = construirCamposAplicabilidad([
-    construirElementoAplicabilidad('relacionLaboral', 'relacionLaboral', 2, 'required', 'Relación laboral', 'Define si la ficha sigue flujo de contrato dependiente o boleta de honorarios.'),
+    construirElementoAplicabilidad('relacionLaboral', 'relacionLaboral', 2, 'required', 'Relación laboral', 'Defina si la ficha sigue flujo de contrato dependiente o boleta de honorarios.'),
     construirElementoAplicabilidad(
       'tipoTrabajador',
       'relacionLaboral',
@@ -175,7 +175,7 @@ export function evaluarAltaAplicabilidad(input: AltaAplicabilidadInput): EstadoA
       'Tipo de contrato',
       esHonorarios
         ? 'No corresponde contrato laboral dependiente en boleta de honorarios.'
-        : 'Define indefinido, plazo fijo, obra/servicio u otro tratamiento laboral.',
+        : 'Defina indefinido, plazo fijo, obra/servicio u otro tratamiento laboral.',
     ),
     construirElementoAplicabilidad(
       'fechaContrato',
@@ -381,7 +381,7 @@ export function evaluarAltaAplicabilidad(input: AltaAplicabilidadInput): EstadoA
       'required',
       'Resumen final',
       esHonorarios
-        ? 'Finaliza la ficha administrativa de honorarios.'
+        ? 'Finalice la ficha administrativa de honorarios.'
         : 'Revisión final antes de crear ficha activa o en proceso.',
     ),
   ]);

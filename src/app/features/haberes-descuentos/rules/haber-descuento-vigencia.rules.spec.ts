@@ -124,7 +124,7 @@ describe('validarRangoAsignacionRecurrente', () => {
     );
 
     expect(result.valido).toBe(false);
-    expect(result.motivos[0]).toContain('Ya existe una asignacion vigente');
+    expect(result.motivos[0]).toContain('Ya existe una asignación vigente');
   });
 
   it('bloquea rangos superpuestos de misma persona y concepto', () => {
@@ -206,7 +206,7 @@ describe('validarRangoAsignacionRecurrente', () => {
     );
 
     expect(result.valido).toBe(false);
-    expect(result.motivos[0]).toContain('fecha de termino');
+    expect(result.motivos[0]).toContain('fecha de término');
   });
 });
 
@@ -277,14 +277,14 @@ describe('validarCierreAsignacion', () => {
     expect(result.vigenciaFinResultante).toBe('2026-05-15');
   });
 
-  it('bloquea asignacion sin fecha inicio valida', () => {
+  it('bloquea asignacion sin fecha inicio válida', () => {
     const result = validarCierreAsignacion(
       { ...rango({ vigenciaInicio: null }), fechaCierre: '2026-05-15' },
       ref,
     );
 
     expect(result.valido).toBe(false);
-    expect(result.motivos[0]).toContain('fecha de inicio valida');
+    expect(result.motivos[0]).toContain('fecha de inicio válida');
   });
 
   it('bloquea cierre con fecha futura', () => {

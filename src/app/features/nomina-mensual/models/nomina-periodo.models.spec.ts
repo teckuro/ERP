@@ -40,7 +40,7 @@ describe('nomina-periodo.models — helpers de creación y reglas de segmentos',
   });
 
   it('rechaza periodos mensuales invalidos', () => {
-    expect(() => derivarIdentidadNominaMensual('2026-13')).toThrow(/periodo mensual invalido/i);
+    expect(() => derivarIdentidadNominaMensual('2026-13')).toThrow(/período mensual inválido/i);
   });
 
   it('Test 3 — crearSegmento retorna sub-grupo con ordinal explícito y total derivado', () => {

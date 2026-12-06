@@ -10,6 +10,7 @@
  */
 
 import type { EventoAuditoriaNomina } from '../../../models/nomina-periodo.models';
+import { formatearFechaHora } from '../../../../../shared/dominio/fecha';
 
 /** Mapa enum técnico → etiqueta humana administrativa. */
 const ETIQUETA_ACCION: Record<EventoAuditoriaNomina['accion'], string> = {
@@ -72,14 +73,9 @@ export interface FilaHistorialAdministrativo {
  * si el ISO es nulo o inválido, para que el binding no muestre `Invalid Date`.
  */
 function formatearFechaHoraCorta(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '';
-  const dia = fecha.getDate().toString().padStart(2, '0');
-  const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-  const anio = fecha.getFullYear();
-  const hh = fecha.getHours().toString().padStart(2, '0');
-  const mm = fecha.getMinutes().toString().padStart(2, '0');
-  return `${dia}/${mes}/${anio} ${hh}:${mm}`;
+  if (!iso) return '';
+  const texto = formatearFechaHora(iso);
+  return texto === '—' ? '' : texto;
 }
 
 function formatearFechaHoraLarga(iso: string): string {

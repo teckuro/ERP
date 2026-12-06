@@ -234,7 +234,7 @@ export class ParametrosRemuneracionesTabComponent {
   @Input() editable = false;
   @Input() hasPeriodoData = true;
   @Input() hasClienteConfig = false;
-  @Input() periodoLabel = 'este periodo';
+  @Input() periodoLabel = 'este período';
   @Input() referenciaPeriodoLabel: string | null = null;
   @Input() fechaActualizacionLabel: string | null = null;
   @Input() enviarFormulario: (() => void) | null = null;

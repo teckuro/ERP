@@ -25,8 +25,8 @@ import { PageFrameComponent } from './page-frame.component';
 })
 class HostTestComponent {
   eyebrow: string | null = 'Remuneraciones';
-  title: string | null = 'Administrador de nominas';
-  subtitle: string | null = '3 borradores, 1 en revision';
+  title: string | null = 'Administrador de nóminas';
+  subtitle: string | null = '3 borradores, 1 en revisión';
   density: 'compact' | 'comfortable' = 'compact';
   tone: 'page' | 'workspace' = 'page';
 

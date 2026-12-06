@@ -71,7 +71,7 @@ export interface IdentidadNominaMensual {
 export function derivarIdentidadNominaMensual(periodo: string): IdentidadNominaMensual {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodo);
   if (!match) {
-    throw new Error(`Periodo mensual invalido: ${periodo}.`);
+    throw new Error(`Período mensual inválido: ${periodo}.`);
   }
 
   const anio = Number(match[1]);

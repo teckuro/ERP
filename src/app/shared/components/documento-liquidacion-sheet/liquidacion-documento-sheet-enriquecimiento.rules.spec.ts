@@ -224,11 +224,11 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
   });
 
   it('normaliza etiquetas RRHH de conceptos', () => {
-    expect(normalizarEtiquetaConceptoDocumento('Cotizacion AFP trabajador')).toBe('Previsión (AFP)');
-    expect(normalizarEtiquetaConceptoDocumento('Seguro de cesantia trabajador')).toBe(
+    expect(normalizarEtiquetaConceptoDocumento('Cotización AFP trabajador')).toBe('Previsión (AFP)');
+    expect(normalizarEtiquetaConceptoDocumento('Seguro de cesantía trabajador')).toBe(
       'Seguro de cesantía',
     );
-    expect(normalizarEtiquetaConceptoDocumento('Gratificacion legal art. 50')).toBe(
+    expect(normalizarEtiquetaConceptoDocumento('Gratificación legal art. 50')).toBe(
       'Gratificación legal',
     );
   });

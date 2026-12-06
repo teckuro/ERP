@@ -44,14 +44,14 @@ describe('LoginPage', () => {
     const { fixture } = await setup();
     const text = fixture.nativeElement.textContent;
 
-    expect(text).toContain('Iniciar sesion');
+    expect(text).toContain('Iniciar sesión');
     expect(fixture.nativeElement.querySelector('#login-email')).not.toBeNull();
     expect(fixture.nativeElement.querySelector('#login-password')).not.toBeNull();
   });
 
   it('expone enlace publico para recuperar contrasena', async () => {
     const { fixture } = await setup();
-    const link = fixture.nativeElement.querySelector('a[aria-label="Recuperar contrasena"]') as HTMLAnchorElement;
+    const link = fixture.nativeElement.querySelector('a[aria-label="Recuperar contraseña"]') as HTMLAnchorElement;
 
     expect(link).not.toBeNull();
     expect(link.getAttribute('href')).toBe('/recuperar-contrasena');
@@ -64,7 +64,7 @@ describe('LoginPage', () => {
     fixture.detectChanges();
 
     expect(auth.login).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Ingresa correo y contrasena para iniciar sesion.');
+    expect(fixture.nativeElement.textContent).toContain('Ingrese correo y contraseña para iniciar sesión.');
   });
 
   it('muestra error operativo en login fallido', async () => {
@@ -77,7 +77,7 @@ describe('LoginPage', () => {
     await component.submit();
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain('No se pudo iniciar sesion. Revisa el correo y la contrasena.');
+    expect(fixture.nativeElement.textContent).toContain('No se pudo iniciar sesión. Revise el correo y la contraseña.');
     expect(fixture.nativeElement.textContent).not.toContain('raw auth error');
   });
 

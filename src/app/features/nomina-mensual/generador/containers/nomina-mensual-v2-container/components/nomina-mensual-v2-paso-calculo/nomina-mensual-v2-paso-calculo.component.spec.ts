@@ -104,8 +104,8 @@ function liquidacionMock(parcial: Partial<LiquidacionCalculada> = {}): Liquidaci
     ],
     haberesNoImponibles: [],
     descuentosLegales: [
-      { codigo: 'AFP', descripcion: 'Cotizacion AFP Cuprum', monto: 124600, origen: 'afp_vigencia' },
-      { codigo: 'SALUD', descripcion: 'Cotizacion salud Fonasa', monto: 76241, origen: 'salud' },
+      { codigo: 'AFP', descripcion: 'Cotización AFP Cuprum', monto: 124600, origen: 'afp_vigencia' },
+      { codigo: 'SALUD', descripcion: 'Cotización salud Fonasa', monto: 76241, origen: 'salud' },
     ],
     descuentosVoluntarios: [],
     baseImponiblePrevisional: 1089157,

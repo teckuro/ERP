@@ -59,7 +59,7 @@ import {
         @if (modoConsulta()) {
           <p class="erp-modo-consulta" role="status">
             <strong>Modo consulta</strong>
-            <span>Perfil de solo lectura: puedes recorrer todo el ERP, pero no guardar cambios.</span>
+            <span>Perfil de solo lectura: puede recorrer todo el ERP, pero no guardar cambios.</span>
           </p>
         }
         <div class="app-outlet-scroll erp-shell-scroll">

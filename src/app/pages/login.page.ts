@@ -34,7 +34,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
             <p>Bienvenido al</p>
             <h1>Sistema ERP</h1>
             <span>
-              Acceso seguro a la plataforma de gestion empresarial. Inicia sesion con tus credenciales corporativas.
+              Acceso seguro a la plataforma de gestión empresarial. Inicie sesión con sus credenciales corporativas.
             </span>
           </div>
 
@@ -44,7 +44,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                 <lucide-icon name="lock"></lucide-icon>
               </span>
               <span>
-                <strong>Conexion Segura</strong>
+                <strong>Conexión segura</strong>
                 <small>Cifrado SSL/TLS de extremo a extremo</small>
               </span>
             </div>
@@ -53,8 +53,8 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                 <lucide-icon name="check"></lucide-icon>
               </span>
               <span>
-                <strong>Proteccion de Datos</strong>
-                <small>Cumplimiento con estandares de seguridad</small>
+                <strong>Protección de datos</strong>
+                <small>Cumplimiento con estándares de seguridad</small>
               </span>
             </div>
           </div>
@@ -72,8 +72,8 @@ import { getSupportMailtoHref } from '../config/runtime-config';
 
           <div class="login-card">
             <div class="login-card__header">
-              <h2 id="login-title" class="login-card__title">Iniciar sesion</h2>
-              <p class="login-card__lead">Accede al sistema con tus credenciales corporativas</p>
+              <h2 id="login-title" class="login-card__title">Iniciar sesión</h2>
+              <p class="login-card__lead">Acceda al sistema con sus credenciales corporativas</p>
             </div>
 
             <div class="login-card__divider" aria-hidden="true"></div>
@@ -95,19 +95,19 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                   [attr.aria-invalid]="showEmailError()"
                 />
                 @if (showEmailError()) {
-                  <small>Ingresa un correo valido.</small>
+                  <small>Ingrese un correo válido.</small>
                 }
               </label>
 
               <label class="login-field" for="login-password">
-                <span>Contrasena</span>
+                <span>Contraseña</span>
                 <span class="login-password">
                   <input
                     id="login-password"
                     [type]="showPassword() ? 'text' : 'password'"
                     autocomplete="current-password"
                     formControlName="password"
-                    placeholder="Ingresa tu contrasena"
+                    placeholder="Ingrese su contraseña"
                     [class.login-input--invalid]="showPasswordError()"
                     [attr.aria-invalid]="showPasswordError()"
                   />
@@ -115,13 +115,13 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                     class="login-password__toggle"
                     type="button"
                     (click)="togglePasswordVisibility()"
-                    [attr.aria-label]="showPassword() ? 'Ocultar contrasena' : 'Mostrar contrasena'"
+                    [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
                   >
                     <lucide-icon [name]="showPassword() ? 'unlock' : 'eye'"></lucide-icon>
                   </button>
                 </span>
                 @if (showPasswordError()) {
-                  <small>Ingresa la contrasena.</small>
+                  <small>Ingrese la contraseña.</small>
                 }
               </label>
 
@@ -133,9 +133,9 @@ import { getSupportMailtoHref } from '../config/runtime-config';
                       <lucide-icon name="check"></lucide-icon>
                     }
                   </span>
-                  Mantener sesion iniciada
+                  Mantener sesión iniciada
                 </label>
-                <a routerLink="/recuperar-contrasena" aria-label="Recuperar contrasena">Olvidaste tu contrasena?</a>
+                <a routerLink="/recuperar-contrasena" aria-label="Recuperar contraseña">¿Olvidó su contraseña?</a>
               </div>
 
               <button
@@ -165,9 +165,9 @@ import { getSupportMailtoHref } from '../config/runtime-config';
           <div class="login-support">
             <lucide-icon name="mail" aria-hidden="true"></lucide-icon>
             <p>
-              <strong>¿Necesitas acceso o tienes problemas?</strong>
+              <strong>¿Necesita acceso o tiene problemas?</strong>
               <span>
-                Contacta al
+                Contacte al
                 <a [href]="supportMailtoHref">administrador del sistema</a>
               </span>
             </p>
@@ -916,7 +916,7 @@ export class LoginPage implements OnInit {
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.mensajeError.set('Ingresa correo y contrasena para iniciar sesion.');
+      this.mensajeError.set('Ingrese correo y contraseña para iniciar sesión.');
       return;
     }
 
@@ -926,7 +926,7 @@ export class LoginPage implements OnInit {
       await this.auth.login(email, password);
       await this.router.navigateByUrl(this.safeReturnUrl());
     } catch {
-      this.mensajeError.set('No se pudo iniciar sesion. Revisa el correo y la contrasena.');
+      this.mensajeError.set('No se pudo iniciar sesión. Revise el correo y la contraseña.');
     } finally {
       this.isSubmitting.set(false);
     }

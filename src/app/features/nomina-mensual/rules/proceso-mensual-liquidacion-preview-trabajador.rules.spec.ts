@@ -30,7 +30,7 @@ describe('buildLiquidacionPreviewTrabajador', () => {
         ],
         descuentosLegales: [
           { codigo: 'AFP', descripcion: 'Cotización AFP', monto: 200_000, origen: 'motor', imponible: false, tributable: false },
-          { codigo: 'AFC', descripcion: 'Seguro de cesantia trabajador', monto: 4_800, origen: 'afc_parametro', imponible: false, tributable: false },
+          { codigo: 'AFC', descripcion: 'Seguro de cesantía trabajador', monto: 4_800, origen: 'afc_parametro', imponible: false, tributable: false },
         ],
         descuentosVoluntarios: [
           { codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto único', monto: 1_219_765, origen: 'motor', imponible: false, tributable: false },

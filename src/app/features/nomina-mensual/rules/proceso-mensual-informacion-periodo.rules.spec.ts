@@ -10,7 +10,7 @@ function validacionBase(overrides: Partial<ValidacionCalculoPreliminarView> = {}
     puedeCalcular: true,
     siguienteAccion: {
       label: 'Generar nómina',
-      descripcion: 'Valida el período.',
+      descripcion: 'Valide el período.',
       accionLocal: 'validarPeriodo',
     },
     bloqueos: [],
@@ -150,7 +150,7 @@ describe('proceso-mensual-informacion-periodo.rules', () => {
           {
             codigo: 'ADV-001',
             titulo: 'No hay movimientos del período registrados',
-            descripcion: 'Puedes continuar si este período no requiere bonos.',
+            descripcion: 'Puede continuar si este período no requiere bonos.',
             severidad: 'advertencia',
             accionLabel: 'Revisar movimientos',
             ruta: '/remuneraciones/novedades-mensuales',

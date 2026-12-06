@@ -37,10 +37,10 @@ async function loginIfNeeded(page: Page) {
     'Faltan E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD para capturar Creacion avanzada.',
   );
 
-  await expect(page.locator('#login-title')).toContainText('Iniciar sesion');
+  await expect(page.locator('#login-title')).toContainText('Iniciar sesión');
   await page.locator('#login-email').fill(credentials.email);
   await page.locator('#login-password').fill(credentials.password);
-  await page.getByRole('button', { name: /iniciar sesion/i }).click();
+  await page.getByRole('button', { name: /iniciar sesión/i }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
   await page.goto('/empleados/nuevo');
@@ -48,7 +48,7 @@ async function loginIfNeeded(page: Page) {
 
   if (page.url().includes('/login') || (await page.locator('#login-title').isVisible().catch(() => false))) {
     throw new Error(
-      'No se pudo abrir Creacion avanzada: la sesion no quedo autenticada. Revisa E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD.',
+      'No se pudo abrir Creacion avanzada: la sesion no quedo autenticada. Revise E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD.',
     );
   }
 }

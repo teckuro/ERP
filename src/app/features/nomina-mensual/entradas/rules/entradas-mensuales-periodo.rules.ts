@@ -179,7 +179,7 @@ export function normalizarEntradaRecurrente(
   }
 
   const bloqueaProceso = fila.estadoVigencia === 'INVALIDA';
-  const warnings = bloqueaProceso ? ['Asignacion recurrente con vigencia invalida.'] : [];
+  const warnings = bloqueaProceso ? ['Asignación recurrente con vigencia inválida.'] : [];
   return {
     idEntrada: `recurrente:${asignacion.idAsignacion}`,
     origen: 'recurrente',

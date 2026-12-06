@@ -65,7 +65,7 @@ describe('empleado-alta-diagnostico.rules', () => {
         severity: 'error',
         blocking: true,
         label: 'RUT',
-        detalle: 'Ingresa un RUT valido antes de activar la ficha.',
+        detalle: 'Ingrese un RUT válido antes de activar la ficha.',
         controlPath: 'datosPersonales.rut',
         complete: false,
         visible: true,
@@ -75,7 +75,7 @@ describe('empleado-alta-diagnostico.rules', () => {
     const faltante = {
       claveBloque: 'general' as const,
       etiquetaBloque: 'General',
-      mensaje: 'Ingresa un RUT valido antes de activar la ficha.',
+      mensaje: 'Ingrese un RUT válido antes de activar la ficha.',
       severidad: 'critico' as const,
     };
     expect(wizardStepDesdeFaltanteAlta(faltante, items)).toBe(0);

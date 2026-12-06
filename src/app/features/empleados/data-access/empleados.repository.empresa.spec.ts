@@ -32,10 +32,10 @@ describe('EmpleadosRepository.obtenerEmpresaIdParaContrato', () => {
   });
 
   it('falla con el motivo de la sesión si no hay empresa activa', async () => {
-    const { repository } = crearRepositorio(null, 'No hay empresa asignada en tu sesión.');
+    const { repository } = crearRepositorio(null, 'No hay empresa asignada en su sesión.');
 
     await expect(repository.obtenerEmpresaIdParaContrato()).rejects.toThrow(
-      /No se encontro una empresa configurada para crear contratos\. No hay empresa asignada en tu sesión\./,
+      /No se encontró una empresa configurada para crear contratos\. No hay empresa asignada en su sesión\./,
     );
   });
 });

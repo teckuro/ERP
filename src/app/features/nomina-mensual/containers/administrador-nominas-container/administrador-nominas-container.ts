@@ -87,6 +87,7 @@ import {
   etiquetaCadenaEnOriginal,
   etiquetaSublineaRectificacion,
 } from '../../presenters/nomina-rectificacion-ui.presenter';
+import { PeriodoPipe } from '../../../../shared/pipes/periodo.pipe';
 
 type AccionAdministrativa = 'eliminar' | 'reabrir';
 
@@ -101,6 +102,7 @@ interface AccionAdministrativaPendiente {
   imports: [
     CommonModule,
     LucideAngularModule,
+    PeriodoPipe,
     DataGridComponent,
     DataGridCellDirective,
     ButtonComponent,

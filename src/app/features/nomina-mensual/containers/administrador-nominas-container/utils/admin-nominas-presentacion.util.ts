@@ -12,6 +12,7 @@ import type {
   TipoNomina,
 } from '../../../models/nomina-periodo.models';
 import type { PayrollStepId } from '../../../models/nomina-generador.models';
+import { formatearFecha, formatearFechaHora } from '../../../../../shared/dominio/fecha';
 
 const ETIQUETA_PROXIMO_PASO: Record<string, string> = {
   parametros: 'Completar parámetros',
@@ -243,7 +244,7 @@ export function desgloseIncidencias(fila: {
 /**
  * Formato humano de fecha de actualización. Si la fecha cae en el mismo día,
  * muestra "Hoy"; si fue ayer, "Ayer"; si fue dentro de la semana, "Hace N
- * días"; en otro caso, formato `dd/mm/yyyy`.
+ * días"; en otro caso, formato `dd-mm-aaaa`.
  */
 export function formatearActualizada(iso: string | undefined, ahora: Date = new Date()): string {
   if (!iso) return '';
@@ -257,26 +258,18 @@ export function formatearActualizada(iso: string | undefined, ahora: Date = new 
   if (diffDias === 1) return 'Ayer';
   if (diffDias < 7) return `Hace ${diffDias} días`;
 
-  const dia = fecha.getDate().toString().padStart(2, '0');
-  const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-  const anio = fecha.getFullYear();
-  return `${dia}/${mes}/${anio}`;
+  return formatearFecha(fecha);
 }
 
 /**
- * Fecha completa para tooltip: `dd/mm/yyyy HH:mm`. Devuelve cadena vacía si
+ * Fecha completa para tooltip: `dd-mm-aaaa hh:mm`. Devuelve cadena vacía si
  * el ISO es nulo o inválido, para que `[title]` no quede como tooltip vacío.
  */
 export function formatearActualizadaCompleta(iso: string | undefined): string {
   if (!iso) return '';
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return '';
-  const dia = fecha.getDate().toString().padStart(2, '0');
-  const mes = (fecha.getMonth() + 1).toString().padStart(2, '0');
-  const anio = fecha.getFullYear();
-  const hh = fecha.getHours().toString().padStart(2, '0');
-  const mm = fecha.getMinutes().toString().padStart(2, '0');
-  return `${dia}/${mes}/${anio} ${hh}:${mm}`;
+  return formatearFechaHora(fecha);
 }
 
 // ---------------------------------------------------------------------------

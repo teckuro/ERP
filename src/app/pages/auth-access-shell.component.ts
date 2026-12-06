@@ -73,7 +73,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
               <p>
                 <strong>{{ supportTitle() }}</strong>
                 <span>
-                  Contacta al
+                  Contacte al
                   <a [href]="mailtoHref">administrador del sistema</a>
                 </span>
               </p>
@@ -90,18 +90,18 @@ export class AuthAccessShellComponent {
   readonly brandEyebrow = input('Bienvenido al');
   readonly brandTitle = input('Sistema ERP');
   readonly brandLead = input(
-    'Acceso seguro a la plataforma de gestion empresarial. Inicia sesion con tus credenciales corporativas.',
+    'Acceso seguro a la plataforma de gestión empresarial. Inicie sesión con sus credenciales corporativas.',
   );
 
   readonly featurePrimaryIcon = input('lock');
-  readonly featurePrimaryTitle = input('Conexion Segura');
+  readonly featurePrimaryTitle = input('Conexión segura');
   readonly featurePrimaryLead = input('Cifrado SSL/TLS de extremo a extremo');
 
   readonly featureSecondaryIcon = input('check');
-  readonly featureSecondaryTitle = input('Proteccion de Datos');
-  readonly featureSecondaryLead = input('Cumplimiento con estandares de seguridad');
+  readonly featureSecondaryTitle = input('Protección de datos');
+  readonly featureSecondaryLead = input('Cumplimiento con estándares de seguridad');
 
-  readonly supportTitle = input('¿Necesitas ayuda?');
+  readonly supportTitle = input('¿Necesita ayuda?');
   /** Asunto del mailto (el correo sale de app-config.supportEmail). */
   readonly supportMailSubject = input('Acceso ERP Remuneraciones');
   /** Oculta la franja de ayuda inferior (p. ej. estado «correo enviado»). */

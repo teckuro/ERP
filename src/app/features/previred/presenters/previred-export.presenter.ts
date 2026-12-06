@@ -2,6 +2,7 @@ import type { DataGridColumn } from '../../../shared/components/ui/data-grid/dat
 import { etiquetaPeriodoDesdeYm } from '../../../core/services/periodo-activo.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { ETIQUETAS_ESTADO_NOMINA } from '../../nomina-mensual/presenters/admin-nominas.presenter';
+import { formatearFechaHora } from '../../../shared/dominio/fecha';
 import type { PreviredLineaExport } from '../models/previred-export.model';
 
 export const PERSISTENCIA_GRILLA_PREVIRED_EXPORT = 'previred-export-lineas-grid-v1';
@@ -90,10 +91,5 @@ export function formatearMontoPrevired(monto: number): string {
 }
 
 export function formatearFechaExportacionPrevired(iso: string): string {
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return '—';
-  return new Intl.DateTimeFormat('es-CL', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(fecha);
+  return formatearFechaHora(iso);
 }

@@ -39,7 +39,7 @@ export function obtenerMotivoNoPuedeGenerar(
   snapshot: LiquidacionesSnapshotPrevalidacion | null,
   liquidacion: LiquidacionPeriodo | null,
 ): string | null {
-  if (liquidacion) return 'Ya existen liquidaciones oficiales generadas para este periodo.';
+  if (liquidacion) return 'Ya existen liquidaciones oficiales generadas para este período.';
   if (!snapshot?.idCalculoPeriodo) return 'No se pudo consultar una nómina mensual aprobada para este período.';
   // Orden del flujo: aprobar -> emitir -> cerrar. Se emite con la nómina aprobada (antes del cierre).
   if (snapshot.cerradoOperativamente) {
@@ -62,10 +62,10 @@ export function clasificarAdvertenciasLiquidacion(params: {
     advertencias.push('La nómina mensual aprobada tenía advertencias visibles al aprobar.');
   }
   if ((params.trabajadoresSinConceptos ?? 0) > 0) {
-    advertencias.push('Hay trabajadores sin conceptos materializados en la liquidacion.');
+    advertencias.push('Hay trabajadores sin conceptos materializados en la liquidación.');
   }
   if ((params.conceptosSinCodigoLre ?? 0) > 0) {
-    advertencias.push('Existen conceptos sin codigo LRE. LRE operativo queda para una fase posterior.');
+    advertencias.push('Existen conceptos sin código LRE. LRE operativo queda para una fase posterior.');
   }
   return advertencias;
 }

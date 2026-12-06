@@ -64,13 +64,13 @@ const expedienteTrabajadores: ExpedienteNominaPeriodoView['trabajadores'] = [
 const baseTrabajadores: BaseNominaTrazabilidad['trabajadores'] = [
   {
     idPersona: 5,
-    trabajadorLabel: 'Elena Vera',
+    trabajadorLabel: 'Elena Verá',
     rutLabel: '55.555.555-5',
     contratoLabel: 'Contrato',
     estado: 'excluido',
     asignacionesRecurrentes: 0,
     movimientosDelMes: 0,
-    observacion: 'Sin calculo',
+    observacion: 'Sin cálculo',
   },
 ];
 
@@ -99,7 +99,7 @@ const incidencias: IncidenciaPeriodo[] = [
     id: 'PARAM-UF',
     severidad: 'bloqueo',
     ambito: 'parametros',
-    titulo: 'Parametro global',
+    titulo: 'Parámetro global',
     detalle: 'No debe repetirse en trabajador',
     origen: 'prevalidacion',
     prioridad: 10,
@@ -119,7 +119,7 @@ function input(overrides: Partial<BuildNominaMasivaInput> = {}): BuildNominaMasi
         tipo: 'Haber',
         monto: '$50.000',
         estado: 'Aprobado',
-        accion: 'Sin accion pendiente',
+        accion: 'Sin acción pendiente',
       },
     ],
     filasRecurrentes: [
@@ -129,7 +129,7 @@ function input(overrides: Partial<BuildNominaMasivaInput> = {}): BuildNominaMasi
         periodicidad: 'Mensual',
         monto: '$25.000',
         estado: 'Considerada',
-        accion: 'Sin accion pendiente',
+        accion: 'Sin acción pendiente',
       },
     ],
     incidencias,

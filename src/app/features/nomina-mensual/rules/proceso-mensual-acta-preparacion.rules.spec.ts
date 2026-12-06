@@ -194,7 +194,7 @@ describe('proceso-mensual-acta-preparacion.rules', () => {
       }],
       accionPrincipal: {
         label: 'Revisar parámetros',
-        descripcion: 'Corrige parámetros',
+        descripcion: 'Corrija parámetros',
         tipo: 'ruta',
         ruta: '/parametros',
       },
@@ -215,7 +215,7 @@ describe('proceso-mensual-acta-preparacion.rules', () => {
       informacionPeriodo: {
         tone: 'warning',
         titulo: 'Revisión del período antes de generar',
-        bajada: 'Corrige los puntos críticos antes de generar la nómina mensual.',
+        bajada: 'Corrija los puntos críticos antes de generar la nómina mensual.',
         secciones: [{
           titulo: 'Críticos',
           items: ['Parámetros del período pendientes: Falta UF'],
@@ -423,7 +423,7 @@ describe('proceso-mensual-acta-preparacion.rules', () => {
     const revision: InformacionPeriodoView = {
       tone: 'warning',
       titulo: 'Revisión requerida antes de continuar',
-      bajada: 'Hay puntos del período que debes revisar antes de confirmar o guardar.',
+      bajada: 'Hay puntos del período que debe revisar antes de confirmar o guardar.',
     };
     expect(informacionDebeAbrirModalEnPreparacion(revision, true)).toBe(false);
   });

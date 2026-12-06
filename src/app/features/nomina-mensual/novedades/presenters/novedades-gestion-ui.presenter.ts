@@ -24,7 +24,7 @@ export function breadcrumbGestionModalHijo(input: NovedadesBreadcrumbModalInput)
 export function leyendaEstadosGestion(): NovedadesLeyendaEstado[] {
   return [
     { etiqueta: 'Borrador', hint: 'Editable; aún no entra a revisión.' },
-    { etiqueta: 'Pendiente revisión', hint: 'Espera aprobación u observación.' },
+    { etiqueta: 'Pendiente revisión', hint: 'Espere aprobación u observación.' },
     { etiqueta: 'Aprobada', hint: 'Lista para el cálculo del mes.' },
     { etiqueta: 'Observada', hint: 'Requiere corrección antes de aprobar.' },
   ];

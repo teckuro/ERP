@@ -28,7 +28,7 @@ export function parseIdPersonaFromUrl(url: string): number | null {
 }
 
 async function loginIfRedirected(page: Page): Promise<void> {
-  const loginHeading = page.getByRole('heading', { name: 'Iniciar sesion' });
+  const loginHeading = page.getByRole('heading', { name: 'Iniciar sesión' });
   if (!(await loginHeading.isVisible({ timeout: 1000 }).catch(() => false))) {
     return;
   }
@@ -40,7 +40,7 @@ async function loginIfRedirected(page: Page): Promise<void> {
 
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesion' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page.getByText('Sesion activa')).toBeVisible({ timeout: 30_000 });
   await page.waitForLoadState('networkidle');
 }

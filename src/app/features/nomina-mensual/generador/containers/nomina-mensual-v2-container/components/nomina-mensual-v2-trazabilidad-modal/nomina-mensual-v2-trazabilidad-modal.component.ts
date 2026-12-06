@@ -443,7 +443,7 @@ export class NominaMensualV2TrazabilidadModalComponent {
   }
 
   private valorUsuario(value: string | null | undefined): string {
-    if (!value || value === '—' || value === 'â€”') return 'Sin responsable registrado';
+    if (!value || value === '—' || value === '\u00e2\u20ac\u201d' /* «—» leído como Latin-1 */) return 'Sin responsable registrado';
     return value;
   }
 
@@ -460,7 +460,7 @@ export class NominaMensualV2TrazabilidadModalComponent {
 
   private humanizarParametro(value: string): string {
     const limpio = value.replace(/[_-]+/g, ' ').replace(/\s+/g, ' ').trim();
-    if (!limpio) return 'Sin informacion';
+    if (!limpio) return 'Sin información';
     return limpio.charAt(0).toUpperCase() + limpio.slice(1);
   }
 

@@ -5,7 +5,7 @@
     (primaryAction)="onCrearEmpleado()"
     [filtersCollapsible]="true"
     emptyTitleWhenFiltered="No se encontraron empleados con los filtros aplicados."
-    emptyDescriptionWhenFiltered="Ajusta la búsqueda o limpia los filtros para ver más resultados."
+    emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
     [columns]="columns"
     [rows]="empleados"
     [filters]="filters"
@@ -32,7 +32,7 @@
     (retry)="refresh.emit()"
     (refresh)="refresh.emit()"
     emptyTitle="Aún no hay empleados registrados."
-    emptyDescription="Crea el primer empleado para comenzar a gestionar remuneraciones."
+    emptyDescription="Cree el primer empleado para comenzar a gestionar remuneraciones."
   >
     <ng-template appDataGridCell="nombre" let-empleado>
       <div class="employee-name-cell" [title]="empleado.nombre">

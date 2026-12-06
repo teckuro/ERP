@@ -65,10 +65,10 @@ describe('AuthService', () => {
 
     const service = TestBed.inject(AuthService);
     await expect(service.login('rrhh@empresa.cl', 'super-secret')).rejects.toThrow(
-      'No se pudo iniciar sesion. Revisa el correo y la contrasena.',
+      'No se pudo iniciar sesión. Revise el correo y la contraseña.',
     );
 
-    await expect(service.login('', '')).rejects.toThrow('Ingresa correo y contrasena para iniciar sesion.');
+    await expect(service.login('', '')).rejects.toThrow('Ingrese correo y contraseña para iniciar sesión.');
   });
 
   it('SEC-06: tras 5 fallos de login aplica cooldown UX sin llamar Auth', async () => {
@@ -85,7 +85,7 @@ describe('AuthService', () => {
     const service = TestBed.inject(AuthService);
     for (let i = 0; i < 5; i++) {
       await expect(service.login('rrhh@empresa.cl', 'bad')).rejects.toThrow(
-        'No se pudo iniciar sesion. Revisa el correo y la contrasena.',
+        'No se pudo iniciar sesión. Revise el correo y la contraseña.',
       );
     }
 
@@ -185,7 +185,7 @@ describe('AuthService', () => {
 
     const service = TestBed.inject(AuthService);
     await expect(service.actualizarContrasena('nueva-clave')).rejects.toThrow(
-      'El enlace de recuperacion no esta activo o ya expiro',
+      'El enlace de recuperación no está activo o ya expiró',
     );
 
     for (const listener of authListeners) {

@@ -17,7 +17,7 @@ describe('buildRepositoryError', () => {
     );
 
     expect(error.message).toBe(
-      'No fue posible guardar la ficha. Tu perfil es de solo consulta: puedes revisar la información, pero no guardar cambios.',
+      'No fue posible guardar la ficha. Su perfil es de solo consulta: puede revisar la información, pero no guardar cambios.',
     );
     expect(error.message).not.toContain('persona');
   });

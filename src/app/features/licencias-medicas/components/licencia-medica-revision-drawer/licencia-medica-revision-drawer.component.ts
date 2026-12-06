@@ -28,6 +28,7 @@ import {
   pendientesRevisionLicencia,
   periodosIntersectadosLicencia,
 } from '../../rules/licencia-medica-novedades.rules';
+import { formatearPeriodo } from '../../../../shared/dominio/periodo';
 
 @Component({
   selector: 'app-licencia-medica-revision-drawer',
@@ -81,6 +82,10 @@ export class LicenciaMedicaRevisionDrawerComponent implements OnChanges {
 
   readonly periodosImpactados = computed(() =>
     periodosIntersectadosLicencia(this.fechaInicio(), this.fechaTermino()),
+  );
+
+  readonly periodosImpactadosTexto = computed(() =>
+    this.periodosImpactados().map(formatearPeriodo).join(', '),
   );
 
   readonly faltantes = computed(() =>

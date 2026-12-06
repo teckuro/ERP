@@ -98,7 +98,7 @@ describe('tabla-empleados-listado.presenter', () => {
 
   it('etiquetas y formato', () => {
     expect(etiquetaEstadoEmpleado('activo')).toBe('Activo');
-    expect(formatearFechaIngresoListado('01/05/2024')).toContain('2024');
+    expect(formatearFechaIngresoListado('01/05/2024')).toBe('01-05-2024');
     expect(crearAccionesMasivasEstadoEmpleado().length).toBeGreaterThan(3);
   });
 });

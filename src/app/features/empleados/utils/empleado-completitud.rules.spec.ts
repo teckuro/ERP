@@ -115,7 +115,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
 
     expect(evaluacion.estadoFicha).toBe('INCOMPLETO');
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
-    expect(evaluacion.seccionesPendientes).toContain('alta basica');
+    expect(evaluacion.seccionesPendientes).toContain('alta básica');
   });
 
   it('borrador avanzado con paso guardado queda incompleto y no apto', () => {
@@ -217,7 +217,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
           bloqueo.includes('Sin prevision') || bloqueo.includes('AFP') || bloqueo.includes('IPS'),
       ),
     ).toBe(true);
-    expect(evaluacion.seccionesPendientes).toContain('prevision y salud');
+    expect(evaluacion.seccionesPendientes).toContain('previsión y salud');
   });
 
   it('AFP con salud completa queda apta', () => {
@@ -246,7 +246,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
 
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
     expect(evaluacion.bloqueos).toContain(
-      'Desde el 26 de abril de 2026 el maximo ordinario vigente es 42 horas semanales. Si corresponde una excepcion, debe modelarse antes de cerrar el alta.',
+      'Desde el 26 de abril de 2026 el máximo ordinario vigente es 42 horas semanales. Si corresponde una excepción, debe modelarse antes de cerrar el alta.',
     );
   });
 
@@ -299,7 +299,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
           horasSemanales: 45,
           excluidoLimiteJornada: true,
           causalExclusionJornada: 'ALTA_RESPONSABILIDAD',
-          justificacionExclusionJornada: 'Cargo de administracion superior sin fiscalizacion inmediata.',
+          justificacionExclusionJornada: 'Cargo de administración superior sin fiscalización inmediata.',
         }),
       ),
     );
@@ -349,7 +349,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
 
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
     expect(evaluacion.bloqueos).toContain(
-      'La excepcion maxima para gerentes o personas con titulo profesional o tecnico es de dos anos; sobre ese limite no debe finalizarse el alta.',
+      'La excepción máxima para gerentes o personas con título profesional o técnico es de dos años; sobre ese límite no debe finalizarse el alta.',
     );
   });
 
@@ -391,7 +391,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
     });
 
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
-    expect(evaluacion.seccionesPendientes).toContain('prevision y salud');
+    expect(evaluacion.seccionesPendientes).toContain('previsión y salud');
   });
 
   it('IPS con salud completa queda apta y no exige APVI', () => {
@@ -429,7 +429,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
     expect(evaluacion.estadoFicha).toBe('INCOMPLETO');
     expect(evaluacion.seccionesPendientes).toContain('alta avanzada');
-    expect(evaluacion.seccionesPendientes).toContain('prevision y salud');
+    expect(evaluacion.seccionesPendientes).toContain('previsión y salud');
   });
 
   it('paso_alta_avanzada distinto de null bloquea aptitud aunque los datos esten completos', () => {
@@ -474,7 +474,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
     const item = diagnostico.bloqueos.find((bloqueo) => bloqueo.id === 'prevision.regime');
 
     expect(item?.tabFicha).toBe('prevision');
-    expect(item?.detalle).toContain('Sin prevision');
+    expect(item?.detalle).toContain('Sin previsión');
   });
 
   it('diagnostico compartido mantiene honorarios sin exigir campos dependientes', () => {

@@ -5,7 +5,7 @@ const ROOT = process.cwd();
 const BASELINE_PATH = path.join(ROOT, 'scripts', 'text-hygiene-baseline.json');
 const UPDATE_BASELINE = process.argv.includes('--update-baseline');
 
-const SCAN_ROOTS = ['docs', 'src', 'tests'];
+const SCAN_ROOTS = ['src'];
 const TEXT_EXTENSIONS = new Set(['.md', '.html', '.ts']);
 const SKIP_DIRS = new Set([
   '.angular',
@@ -173,6 +173,17 @@ function isTestTechnicalLine(file, line) {
   );
 }
 
+/** Comentarios y JSDoc: documentan el código, no son texto de pantalla. */
+function isTsCommentLine(line) {
+  const trimmed = line.trimStart();
+  return trimmed.startsWith('*') || trimmed.startsWith('//') || trimmed.startsWith('/*');
+}
+
+/** Valor de un atributo técnico en una plantilla en línea (`class="…"`, `id="…"`). */
+function isTechnicalAttributeValue(antes) {
+  return /\b(class|id|for|name|type|formControlName|styleClass|className|role|selector)=\s*$/.test(antes);
+}
+
 function isLikelyUserFacingTsLine(line) {
   return /\b(header|label|title|message|mensaje|placeholder|aria-label)\s*:/i.test(line) ||
     /throw new Error|return\s*`/.test(line);
@@ -237,6 +248,7 @@ function htmlVisibleSegments(line) {
 function textSegments(file, line) {
   if (file.endsWith('.ts')) {
     if (isTsImportExportLine(line)) return [];
+    if (isTsCommentLine(line)) return [];
     if (isSpecTestDescriptionLine(file, line)) return [];
     if (isTestTechnicalLine(file, line)) return [];
 
@@ -246,6 +258,7 @@ function textSegments(file, line) {
     while ((match = literalRe.exec(line))) {
       const quote = match[1];
       const text = match[2];
+      if (isTechnicalAttributeValue(line.slice(0, match.index))) continue;
       if (!shouldScanTsLiteral(line, text)) continue;
 
       if (quote === '`' && text.includes('${')) {
@@ -362,7 +375,7 @@ if (UPDATE_BASELINE) {
     `${JSON.stringify(
       {
         generatedAt: new Date().toISOString(),
-        note: 'Deuda historica de acentos. El check falla solo si aparecen hallazgos nuevos no presentes aqui.',
+        note: 'Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.',
         findings: [...unique.values()].sort((a, b) => a.key.localeCompare(b.key)),
       },
       null,

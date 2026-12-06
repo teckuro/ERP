@@ -230,7 +230,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
 
   async ngOnInit(): Promise<void> {
     if (!Number.isInteger(this.empleadoId) || this.empleadoId <= 0) {
-      this.mensajeError.set('Identificador de empleado invalido.');
+      this.mensajeError.set('Identificador de empleado inválido.');
       this.isLoading.set(false);
       return;
     }
@@ -250,7 +250,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       this.empleado.set(employee);
 
       if (!this.empleado()) {
-        this.mensajeError.set('No se encontro la ficha solicitada.');
+        this.mensajeError.set('No se encontró la ficha solicitada.');
       } else {
         this.patchFormFromEmployee(this.empleado()!);
       }
@@ -269,7 +269,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       }
     } else if (this.hasCurrentSectionChanges()) {
       const shouldDiscard = window.confirm(
-        'Hay cambios sin guardar en la seccion actual. Deseas descartarlos?',
+        'Hay cambios sin guardar en la sección actual. ¿Desea descartarlos?',
       );
 
       if (!shouldDiscard) {
@@ -459,7 +459,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     controls.forEach((control) => control.updateValueAndValidity({ emitEvent: false }));
 
     if (controls.some((control) => control.invalid)) {
-      this.mensajeErrorSeccion.set('Revisa los campos marcados antes de guardar esta sección.');
+      this.mensajeErrorSeccion.set('Revise los campos marcados antes de guardar esta sección.');
       return;
     }
 
@@ -495,7 +495,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       this.mensajeErrorSeccion.set(
         error instanceof Error
           ? error.message
-          : 'No fue posible guardar la sección. Intenta nuevamente.',
+          : 'No fue posible guardar la sección. Intente nuevamente.',
       );
     } finally {
       this.isSavingSection.set(false);
@@ -760,7 +760,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       return 'Revisión sugerida según edad o condiciones del período activo.';
     }
 
-    return 'Perfil estándar para el período activo. Declara condiciones solo con respaldo.';
+    return 'Perfil estándar para el período activo. Declare condiciones solo con respaldo.';
   }
 
   deteccionesAutomaticasPerfilLaboral(): readonly DeteccionAutomaticaPerfilLaboral[] {
@@ -1569,42 +1569,42 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       case 'ubicacion':
         return ['Direccion', 'Numero', 'Departamento', 'Comuna', 'Observaciones'];
       case 'relacion':
-        return ['Relacion laboral'];
+        return ['Relación laboral'];
       case 'contrato':
         return [
           'Tipo trabajador',
           'Tipo jornada',
           'Fecha ingreso',
           'Fecha contrato',
-          'Fecha termino',
+          'Fecha término',
           'Departamento',
           'Sucursal',
           'Tipo contrato',
-          'Seguro cesantia',
+          'Seguro cesantía',
         ];
       case 'centro-costo':
         return ['Centro de costo', 'Cargo', 'Estado'];
       case 'remuneracion':
         return [
           'Horas semanales',
-          'Dias semanales',
+          'Días semanales',
           'Sueldo base',
           'Moneda',
           'Gratificacion',
           'Sueldo variable',
-          'Distribucion jornada',
-          'Tiempo colacion',
-          'Gratificacion proporcional',
+          'Distribución jornada',
+          'Tiempo colación',
+          'Gratificación proporcional',
         ];
       case 'cargas':
         return ['Cargas', 'Tramo de cargas'];
       case 'zona-extrema':
         return ['Zona extrema activa', 'Territorio', 'Porcentaje'];
       case 'semana-corrida':
-        return ['Semana corrida activa', 'Dias laborables'];
+        return ['Semana corrida activa', 'Días laborables'];
       case 'regimen':
         return [
-          'Regimen previsional',
+          'Régimen previsional',
           'AFP',
           'Moneda Cuenta 2',
           'Valor Cuenta 2',
@@ -1613,29 +1613,29 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
           'Valor plan',
           'Adicional AUGE/GES',
           'Tiene APV',
-          'Institucion APV',
+          'Institución APV',
           'Moneda APV',
           'Monto APV',
           'Forma pago APV',
-          'Deposito convenido APVI',
+          'Depósito convenido APVI',
         ];
       case 'afp':
         return ['AFP', 'Moneda Cuenta 2', 'Valor Cuenta 2'];
       case 'ips':
-        return ['Nombre Ex-Caja', 'Regimen Ex-Caja', 'Tasa Ex-Caja'];
+        return ['Nombre Ex-Caja', 'Régimen Ex-Caja', 'Tasa Ex-Caja'];
       case 'salud':
         return ['Salud', 'Moneda plan', 'Valor plan', 'Adicional AUGE/GES'];
       case 'apvi':
         return [
           'Tiene APV',
-          'Institucion APV',
+          'Institución APV',
           'Moneda APV',
           'Monto APV',
           'Forma pago APV',
-          'Deposito convenido APVI',
+          'Depósito convenido APVI',
         ];
       case 'cuenta':
-        return ['Banco', 'Tipo de cuenta', 'Numero de cuenta'];
+        return ['Banco', 'Tipo de cuenta', 'Número de cuenta'];
       case 'condiciones-especiales':
         return ['Condiciones especiales'];
       default:
