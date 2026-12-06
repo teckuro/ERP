@@ -101,6 +101,19 @@ function asArray<T>(value: readonly T[] | null | undefined): T[] {
   return Array.isArray(value) ? [...value] : [];
 }
 
+/**
+ * De dónde salen las fichas con nómina: 'congelar' (por defecto) vuelve a congelar
+ * los insumos de la dotación; 'leer-congelados' usa los ya congelados sin escribir
+ * (CALC-SRV-01: comparación en el servidor con los insumos del cálculo guardado).
+ */
+export type InsumosFichaCalculo = 'congelar' | 'leer-congelados';
+
+export interface OpcionesCalculoMotor {
+  nominaPeriodoId?: string | null;
+  movimientosNomina?: readonly MovimientoNomina[];
+  insumosFicha?: InsumosFichaCalculo;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ProcesoMensualService {
   private readonly supabase = injectSupabase();
@@ -252,10 +265,7 @@ export class ProcesoMensualService {
   async generarCalculoPeriodo(
     periodo: string,
     trabajadorIds?: readonly number[],
-    opciones: {
-      nominaPeriodoId?: string | null;
-      movimientosNomina?: readonly MovimientoNomina[];
-    } = {},
+    opciones: OpcionesCalculoMotor = {},
   ): Promise<MotorCalculoPeriodoResultado> {
     const p = periodo.trim();
     // F09: con nómina el resultado en memoria se aísla por nominaPeriodoId
@@ -263,10 +273,7 @@ export class ProcesoMensualService {
     const claveCache = opciones.nominaPeriodoId ?? p;
     // movimientosNomina: manuales del paso Movimientos y recurrentes omitidos
     // (antes no llegaban al armado del input y no afectaban el cálculo).
-    const input = await this.construirInputMotorPeriodo(p, trabajadorIds, {
-      nominaPeriodoId: opciones.nominaPeriodoId,
-      movimientosNomina: opciones.movimientosNomina,
-    });
+    const input = await this.construirInputMotorPeriodo(p, trabajadorIds, opciones);
     const resultado = generarCalculoPreliminarPeriodo(input, new Date().toISOString());
     this.calculosPorPeriodo.set(claveCache, resultado);
     this.insumosCalculoPorPeriodo.set(claveCache, {
@@ -281,12 +288,13 @@ export class ProcesoMensualService {
     periodo: string,
     trabajadorIds: readonly number[],
     reglaAnticipo: ReglaAnticipo,
-    opciones: { nominaPeriodoId?: string | null } = {},
+    opciones: Pick<OpcionesCalculoMotor, 'nominaPeriodoId' | 'insumosFicha'> = {},
   ): Promise<MotorCalculoPeriodoResultado> {
     const p = periodo.trim();
     const claveCache = opciones.nominaPeriodoId ?? p;
     const input = await this.construirInputMotorPeriodo(p, trabajadorIds, {
       nominaPeriodoId: opciones.nominaPeriodoId,
+      insumosFicha: opciones.insumosFicha,
     });
     const resultado = generarCalculoAnticipoPeriodo({
       periodo: p,
@@ -309,7 +317,7 @@ export class ProcesoMensualService {
     snapshotOrigen: NominaSnapshotCompletoView;
     nominaOrigenId: string;
     versionCalculoOrigen: number;
-    opciones?: { nominaPeriodoId?: string | null };
+    opciones?: OpcionesCalculoMotor;
   }): Promise<MotorCalculoPeriodoResultado> {
     const p = args.periodo.trim();
     const claveCache = args.opciones?.nominaPeriodoId ?? p;
@@ -1101,10 +1109,7 @@ export class ProcesoMensualService {
   private async construirInputMotorPeriodo(
     periodo: string,
     trabajadorIds?: readonly number[],
-    opciones: {
-      nominaPeriodoId?: string | null;
-      movimientosNomina?: readonly MovimientoNomina[];
-    } = {},
+    opciones: OpcionesCalculoMotor = {},
   ): Promise<MotorCalculoInput> {
     const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo),
@@ -1130,6 +1135,7 @@ export class ProcesoMensualService {
     const fichas = await this.cargarFichasCalculo(
       aptos.map((e) => e.id),
       opciones.nominaPeriodoId ?? null,
+      opciones.insumosFicha ?? 'congelar',
     );
     const trabajadores = fichas.filter((f): f is NonNullable<typeof f> => f != null).map(trabajadorSnapshotDesdeFicha);
 
@@ -1180,11 +1186,14 @@ export class ProcesoMensualService {
   private async cargarFichasCalculo(
     idsPersona: readonly number[],
     nominaPeriodoId: string | null,
+    insumosFicha: InsumosFichaCalculo,
   ): Promise<(EmpleadoFichaDetalle | null)[]> {
     let congeladas = new Map<number, EmpleadoFichaDetalle>();
     if (nominaPeriodoId && idsPersona.length > 0) {
       try {
-        const fichas = await this.empleados.congelarFichasNomina(nominaPeriodoId);
+        const fichas = insumosFicha === 'leer-congelados'
+          ? await this.empleados.leerFichasCongeladasNomina(nominaPeriodoId)
+          : await this.empleados.congelarFichasNomina(nominaPeriodoId);
         congeladas = new Map(fichas.map((ficha) => [ficha.id, ficha]));
       } catch {
         congeladas = new Map();

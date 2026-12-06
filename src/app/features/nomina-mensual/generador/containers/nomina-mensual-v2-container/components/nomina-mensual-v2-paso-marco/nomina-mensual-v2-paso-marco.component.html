@@ -21,7 +21,17 @@
     [attr.role]="aviso.tono === 'bloqueo' ? 'alert' : 'status'"
   >
     <span>{{ aviso.texto }}</span>
-    @if (aviso.accion) {
+    @if (aviso.accion && aviso.accionIcono) {
+      <button
+        type="button"
+        class="paso-marco__aviso-accion paso-marco__aviso-accion--icono"
+        [title]="aviso.accion"
+        [attr.aria-label]="aviso.accion"
+        (click)="avisoAccion.emit(aviso)"
+      >
+        <lucide-icon [img]="aviso.accionIcono" [size]="14" aria-hidden="true"></lucide-icon>
+      </button>
+    } @else if (aviso.accion) {
       <button type="button" class="paso-marco__aviso-accion" (click)="avisoAccion.emit(aviso)">
         {{ aviso.accion }}
       </button>

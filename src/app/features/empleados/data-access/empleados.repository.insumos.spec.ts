@@ -154,6 +154,43 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(fichasCongeladas).toEqual([{ ...fichaEnVivo!, historial: [] }]);
   });
 
+  it('lee las fichas ya congeladas sin llamar a la RPC que congela (CALC-SRV-01)', async () => {
+    const rpc = vi.fn();
+    const repository = crearRepositorio(
+      crearSupabaseFalso(
+        {
+          nomina_insumo_trabajador: [
+            {
+              id_persona: 2,
+              datos: {
+                resumen: FILAS.vw_persona_factores,
+                departamento: null,
+                persona: FILAS.persona,
+                contrato: FILAS.contrato,
+                cuenta_bancaria: null,
+                remuneracion: FILAS.remuneracion,
+                prevision: FILAS.prevision,
+                salud_trabajador: FILAS.salud_trabajador,
+                contrato_centro_costo: null,
+                semana_corrida: null,
+                zona_extrema: null,
+                apv: null,
+                cuenta2_afp: null,
+                condiciones: null,
+              },
+            },
+          ],
+        },
+        rpc,
+      ),
+    );
+
+    const fichas = await repository.leerFichasCongeladasNomina('nom-1');
+
+    expect(rpc).not.toHaveBeenCalled();
+    expect(fichas.map((ficha) => ficha.id)).toEqual([2]);
+  });
+
   it('por lote arma la misma ficha que la lectura individual (REQ-020)', async () => {
     const repository = crearRepositorio(
       crearSupabaseFalso({

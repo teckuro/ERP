@@ -109,6 +109,45 @@
   font-size: 14px;
 }
 
+.paso-calc__diferencias {
+  display: grid;
+  gap: 12px;
+  max-height: 60vh;
+  overflow: auto;
+}
+
+.paso-calc__diferencias-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--erp-text-sm, 0.72rem);
+}
+
+.paso-calc__diferencias-tabla caption {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding-bottom: 4px;
+  text-align: left;
+}
+
+.paso-calc__diferencias-tabla th,
+.paso-calc__diferencias-tabla td {
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--bitacora-border, #d7dde5);
+  text-align: left;
+}
+
+.paso-calc__diferencias-tabla td,
+.paso-calc__diferencias-tabla thead th:not(:first-child) {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.paso-calc__diferencias-nota {
+  margin: 0;
+  color: var(--bitacora-muted, #647084);
+}
+
 .paso-calc__fecha {
   align-self: center;
   color: var(--bitacora-muted, #647084);
