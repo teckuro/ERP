@@ -59,7 +59,7 @@ export class ParametrosTramosRentaTabComponent {
   @Input() loading = false;
   @Input() gridPersistenceKeyTabla = 'parametros.tabla-impuesto.dg';
   @Input() gridPersistenceKeyTramos = 'parametros.tramos-impuesto.dg';
-  @Input() periodoLabel = 'este periodo';
+  @Input() periodoLabel = 'este período';
   @Input() referenciaTramosPeriodoLabel: string | null = null;
   @Input() referenciaTablaPeriodoLabel: string | null = null;
   @Input() verReferenciaPeriodoAnterior: (() => void) | null = null;

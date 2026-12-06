@@ -59,15 +59,15 @@ function asArray<T>(value: readonly T[] | null | undefined): T[] {
 function descripcionEstadoGuardado(estado: ResultadoPreliminarEstado): string {
   switch (estado) {
     case 'no_guardado':
-      return 'Revisa la nómina mensual y prepárala como versión revisable si corresponde.';
+      return 'Revise la nómina mensual y prepárela como versión revisable si corresponde.';
     case 'guardado':
       return 'La nómina mensual revisada quedó guardada como versión revisable. No emite liquidaciones ni confirma el período.';
     case 'actualizado_sin_guardar':
-      return 'Volviste a calcular despues del ultimo guardado. Guarda esta nueva version si quieres conservarla.';
+      return 'Volvió a calcular después del último guardado. Guarde esta nueva versión si quiere conservarla.';
     case 'error_guardado':
-      return 'No se pudo guardar la nómina mensual revisada. Intenta nuevamente o revisa las observaciones.';
+      return 'No se pudo guardar la nómina mensual revisada. Intente nuevamente o revise las observaciones.';
     case 'con_bloqueos':
-      return 'No puedes preparar esta nómina mensual. Hay bloqueos que deben resolverse.';
+      return 'No puede preparar esta nómina mensual. Hay bloqueos que deben resolverse.';
     case 'sin_resultado':
     default:
       return 'Primero revisa trabajadores, montos y observaciones antes de confirmar.';
@@ -135,19 +135,19 @@ function razonNoPuedeGuardarResultado(
   input: BuildResultadoPreliminarInput,
   bloqueos: ResultadoObservacionView[],
 ): string {
-  if (!input.periodoValido) return 'El periodo seleccionado no es valido.';
+  if (!input.periodoValido) return 'El período seleccionado no es válido.';
   if (input.nominaCerradaOperativamente) {
     return 'El proceso mensual del período está cerrado. Para modificarlo, será necesario reabrir el período en una fase posterior.';
   }
   if (!input.calculo) return 'Primero revisa la nómina.';
-  if (input.errorEjecucion) return 'Hay un error tecnico activo que debes resolver antes de guardar.';
+  if (input.errorEjecucion) return 'Hay un error técnico activo que debe resolver antes de guardar.';
   if (bloqueos.length > 0) return 'El resultado tiene bloqueos que deben revisarse.';
   const snapshot = input.snapshotActivo;
   if (snapshot && snapshot.estado !== 'borrador' && input.identificadorResultadoGuardadoActual === snapshot.hashSnapshot) {
     return 'No hay cambios para guardar. La nómina mensual revisada actual ya está guardada.';
   }
   if (input.guardandoSnapshot) return 'El guardado de la nómina mensual revisada está en curso.';
-  return 'Genera una nómina mensual revisada sin bloqueos antes de guardar.';
+  return 'Genere una nómina mensual revisada sin bloqueos antes de guardar.';
 }
 
 function ultimoGuardadoDesdeSnapshot(
@@ -157,9 +157,9 @@ function ultimoGuardadoDesdeSnapshot(
   return {
     versionLabel: snapshot.idCalculoPeriodo
       ? `Disponible como referencia interna ${snapshot.idCalculoPeriodo}`
-      : 'Version numerica no disponible en esta etapa.',
+      : 'Versión numerica no disponible en esta etapa.',
     fechaGuardadoLabel: formatoFechaHoraNomina(snapshot.fechaGeneracion),
-    versionCalculoLabel: snapshot.versionMotor || 'Version no disponible',
+    versionCalculoLabel: snapshot.versionMotor || 'Versión no disponible',
     identificadorTecnicoLabel: snapshot.hashSnapshot || 'Referencia interna no disponible',
     estadoLabel: etiquetaEstadoSnapshot(snapshot.estado),
     trabajadoresCalculados: snapshot.totalTrabajadores,
@@ -167,7 +167,7 @@ function ultimoGuardadoDesdeSnapshot(
     trabajadoresOmitidos: snapshot.totalBloqueados,
     totalLiquidoLabel: formatoMontoNomina(snapshot.totalLiquido),
     advertenciasLabel: advertencias > 0
-      ? `Este resultado se guardo con ${advertencias} advertencia(s) no bloqueante(s).`
+      ? `Este resultado se guardó con ${advertencias} advertencia(s) no bloqueante(s).`
       : 'Resultado guardado sin advertencias.',
   };
 }
@@ -307,7 +307,7 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
           }]
         : [],
       detalleTecnico: {
-        versionCalculo: snapshot?.versionMotor ?? 'Version no disponible',
+        versionCalculo: snapshot?.versionMotor ?? 'Versión no disponible',
         identificadorTecnico: snapshot?.hashSnapshot ?? 'Referencia interna no disponible',
         generadoEn: snapshot?.fechaGeneracion ?? 'Fecha no disponible',
       },
@@ -318,7 +318,7 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
         razonNoPuedeGuardar: guardado
           ? 'No hay cambios para guardar. La nómina mensual revisada actual ya está guardada.'
           : 'Primero revisa la nómina.',
-        helperGuardar: 'Guarda una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
+        helperGuardar: 'Guarde una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
         modoGuardadoLabel: 'Al guardar, se reemplazará la nómina mensual revisada activa del período.',
       },
     };
@@ -379,7 +379,7 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
     }
     bloqueos.push({
       codigo: String(omitido.view.idPersona),
-      titulo: 'Trabajador omitido del calculo',
+      titulo: 'Trabajador omitido del cálculo',
       descripcion: omitido.view.observacionLabel,
       accionLabel: 'Revisar trabajadores',
     });
@@ -409,10 +409,10 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
     informaciones: [{
       codigo: 'RESULTADO_GENERADO',
       titulo: 'Nómina mensual revisada generada',
-      descripcion: 'Revisa trabajadores, observaciones y totales antes de confirmar.',
+      descripcion: 'Revise trabajadores, observaciones y totales antes de confirmar.',
     }],
     detalleTecnico: {
-      versionCalculo: snapshot?.versionMotor ?? 'Version no disponible',
+      versionCalculo: snapshot?.versionMotor ?? 'Versión no disponible',
       identificadorTecnico: snapshot?.hashSnapshot ?? 'Referencia interna no disponible',
       generadoEn: calculo.generadoEn,
     },
@@ -423,7 +423,7 @@ export function buildResultadoPreliminarView(input: BuildResultadoPreliminarInpu
       razonNoPuedeGuardar: puedeGuardarPreliminar
         ? undefined
         : razonNoPuedeGuardarResultado(input, bloqueos),
-      helperGuardar: 'Guarda una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
+      helperGuardar: 'Guarde una versión revisable del cálculo. No emite liquidaciones ni confirma el período.',
       modoGuardadoLabel: 'Al guardar, se reemplazará la nómina mensual revisada activa del período.',
     },
   };

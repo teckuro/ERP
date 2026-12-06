@@ -186,6 +186,8 @@ import { bindShellPageContext } from '../../../../layout/shell-page-context.bind
 import { PreviredExportacionModalComponent } from '../../../previred/components/previred-exportacion-modal/previred-exportacion-modal.component';
 import { puedeExportarPreviredNomina } from '../../../previred/rules/previred-exportacion-ui.rules';
 import { construirActaVaciaLiquidaciones } from '../../rules/liquidaciones-vacio.rules';
+import { formatearPeriodo } from '../../../../shared/dominio/periodo';
+import { PeriodoPipe } from '../../../../shared/pipes/periodo.pipe';
 
 export type LiquidacionFeedbackAccionUi = {
 
@@ -234,6 +236,8 @@ export type LiquidacionFeedbackAccionUi = {
     LiquidacionesModalHistorialNominaComponent,
 
     PreviredExportacionModalComponent,
+
+    PeriodoPipe,
 
   ],
 
@@ -497,7 +501,7 @@ export class LiquidacionesOficialesContainer {
 
     const badge = estadoNominaToBadge(nomina.estado);
 
-    return `${nomina.periodo} · ${nomina.empresaNombre} · ${badge.label}`;
+    return `${formatearPeriodo(nomina.periodo)} · ${nomina.empresaNombre} · ${badge.label}`;
 
   });
 
@@ -1197,7 +1201,7 @@ export class LiquidacionesOficialesContainer {
   abrirExportPreviredNomina(fila: NominaPeriodoResumen): void {
     if (!puedeExportarPreviredNomina(fila)) return;
     this.nominaExportPreviredId.set(fila.id);
-    this.etiquetaExportPrevired.set(`${fila.empresaNombre} · ${fila.periodo}`);
+    this.etiquetaExportPrevired.set(`${fila.empresaNombre} · ${formatearPeriodo(fila.periodo)}`);
     this.modalExportPreviredAbierto.set(true);
   }
 
@@ -1206,7 +1210,7 @@ export class LiquidacionesOficialesContainer {
     const id = this.nominaPeriodoId();
     if (!nomina || !id || !this.puedeExportarPrevired()) return;
     this.nominaExportPreviredId.set(id);
-    this.etiquetaExportPrevired.set(this.etiquetaNominaActiva() ?? `${nomina.empresaNombre} · ${nomina.periodo}`);
+    this.etiquetaExportPrevired.set(this.etiquetaNominaActiva() ?? `${nomina.empresaNombre} · ${formatearPeriodo(nomina.periodo)}`);
     this.modalExportPreviredAbierto.set(true);
   }
 
@@ -1472,7 +1476,7 @@ export class LiquidacionesOficialesContainer {
       case 'documento_enviado':
         return 'Documento marcado como entregado.';
       case 'rectificacion_solicitada':
-        return 'Rectificación solicitada: corrige desde Nómina mensual o una futura reliquidación antes de emitir una nueva versión.';
+        return 'Rectificación solicitada: corrija desde Nómina mensual o una futura reliquidación antes de emitir una nueva versión.';
       default:
         return 'Estado actualizado.';
 

@@ -93,7 +93,7 @@ export interface ProcesoMensualHechosPrevalidacion {
   monedaContratoPorPersona: Record<string, string | null>;
 }
 
-const MSG_PERIODO_INVALIDO = 'El periodo debe tener formato YYYY-MM.';
+const MSG_PERIODO_INVALIDO = 'El período debe tener formato YYYY-MM.';
 
 function conteosPorEstadoMv(
   filas: MovimientoVariableListadoFila[],
@@ -470,10 +470,10 @@ export function construirPrevalidacionMensual(hechos: ProcesoMensualHechosPreval
         'RECURRENTES_INVALIDAS',
         'HABERES_RECURRENTES',
         'BLOQUEO',
-        'Existen asignaciones recurrentes con vigencia inválida. Corrige antes del cálculo.',
+        'Existen asignaciones recurrentes con vigencia inválida. Corrija antes del cálculo.',
       );
       itemRec = 'CON_PROBLEMAS';
-      partes.push(`${rc.invalidas} invalida(s)`);
+      partes.push(`${rc.invalidas} inválida(s)`);
     }
     partes.push(`${rc.aplicables} aplicable(s) al mes`);
     partes.push(`${rc.fueraDelMes} abierta(s) fuera del mes`);

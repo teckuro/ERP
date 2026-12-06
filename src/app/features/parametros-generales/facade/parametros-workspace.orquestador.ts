@@ -40,7 +40,7 @@ import {
   resolverOpcionesBaseConfigCliente,
 } from '../rules/parametros-completitud.rules';
 import {
-  ETIQUETAS_CAMPO_DIFERENCIA,
+  etiquetaCampoParametro,
   buildParametrosConfirmacionModificacionDialog,
   buildParametrosConfirmarAbandonarEdicionDialog,
   buildParametrosDecisionConfigClienteDialog,
@@ -197,7 +197,7 @@ export class ParametrosWorkspaceOrquestador {
   /** Tooltip del botón Sincronizar (solo visible cuando aún no hay datos cargados). */
   readonly sincronizarTooltip = computed(() => {
     if (this.parametrosUiBloqueada()) {
-      return 'Espera a que termine la operación actual.';
+      return 'Espere a que termine la operación actual.';
     }
     return 'Carga los datos normativos oficiales para este período.';
   });
@@ -359,7 +359,7 @@ export class ParametrosWorkspaceOrquestador {
     }
     switch (this.periodoCargaEstado()) {
       case 'error':
-        return 'No se completó la carga mensual. Revisa el detalle de carga.';
+        return 'No se completó la carga mensual. Revise el detalle de carga.';
       case 'editando':
         return 'Los cambios se aplican al guardar.';
       case 'cargado':
@@ -678,7 +678,7 @@ export class ParametrosWorkspaceOrquestador {
       return 'Editando configuración de la empresa.';
     }
     if (!this.hasAnySyncedData()) {
-      return 'Aún no hay carga oficial. Puedes capturar valores tentativos; la carga de fin de mes los actualizará.';
+      return 'Aún no hay carga oficial. Puede capturar valores tentativos; la carga de fin de mes los actualizará.';
     }
     const referencia = this.referenciaVisualPrincipalLabelCapitalizado();
     if (referencia && this.periodoEstadoDetalle().includes(referencia)) {
@@ -1106,30 +1106,9 @@ export class ParametrosWorkspaceOrquestador {
 
   private nombresCamposInvalidos(): string[] {
     const controles = this.form.controls;
-    const etiquetas: string[] = [];
-    for (const key of Object.keys(controles) as Array<keyof typeof controles>) {
-      const control = controles[key];
-      if (!control.invalid) {
-        continue;
-      }
-      const etiqueta =
-        ETIQUETAS_CAMPO_DIFERENCIA[key as keyof ParametroGeneral] ?? this.etiquetaCampoExtra(key as string) ?? null;
-      etiquetas.push(etiqueta ?? String(key));
-    }
-    return etiquetas;
-  }
-
-  private etiquetaCampoExtra(campo: string): string | null {
-    switch (campo) {
-      case 'gratificacion':
-        return 'Gratificación';
-      case 'immGratificacion':
-        return 'IMM gratificación';
-      case 'periodo':
-        return 'Período';
-      default:
-        return null;
-    }
+    return (Object.keys(controles) as Array<keyof typeof controles>)
+      .filter((key) => controles[key].invalid)
+      .map((key) => etiquetaCampoParametro(String(key)));
   }
 
   private mostrarPeriodoDuplicado(periodo: string): void {
@@ -1398,7 +1377,7 @@ export class ParametrosWorkspaceOrquestador {
       'revisar_despues',
       OBSERVACIONES_RECONCILIACION.revisarDespues,
       'La revisión de diferencias quedó postergada.',
-      'Nada se actualizó automáticamente. Puedes volver a revisar la configuración de la empresa cuando corresponda.',
+      'Nada se actualizó automáticamente. Puede volver a revisar la configuración de la empresa cuando corresponda.',
     );
   }
 
@@ -1845,7 +1824,7 @@ export class ParametrosWorkspaceOrquestador {
   /** Tooltip del botón Modificar según el estado del período. */
   modificarTooltipConsulta(): string {
     if (this.generalesEditando()) {
-      return 'Edición en curso. Usa Guardar o Cancelar en la banda.';
+      return 'Edición en curso. Use Guardar o Cancelar en la banda.';
     }
     if (this.isLoading() || this.isLoadingPlantilla()) {
       return 'Cargando datos del período…';
@@ -1857,16 +1836,16 @@ export class ParametrosWorkspaceOrquestador {
       return 'Guardando cambios…';
     }
     if (this.cargaBloqueadaPorError()) {
-      return 'No se completó la carga del período. Reintenta antes de modificar.';
+      return 'No se completó la carga del período. Reintente antes de modificar.';
     }
     if (!this.datosFormularioListos()) {
-      return 'Espera a que el período termine de cargar.';
+      return 'Espere a que el período termine de cargar.';
     }
     if (this.periodoCargaEstado() === 'cerrado') {
       return 'Período cerrado: solo lectura. Requiere reapertura auditada.';
     }
     if (this.activeArea() === 'cierrePeriodo') {
-      return 'Usa las acciones del resumen de cierre para completar la configuración.';
+      return 'Use las acciones del resumen de cierre para completar la configuración.';
     }
     if (!this.hasAnySyncedData()) {
       return 'Captura valores tentativos del cliente para este período. La carga oficial de fin de mes los actualizará y te mostrará las diferencias.';

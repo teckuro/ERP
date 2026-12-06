@@ -112,7 +112,7 @@ export interface ValidacionFormularioPerfil {
 
 export function validarEmailUsuario(email: string): ValidacionCampo {
   const valor = email.trim().toLowerCase();
-  if (!valor) return { valido: false, mensaje: 'Ingresa el correo del usuario.' };
+  if (!valor) return { valido: false, mensaje: 'Ingrese el correo del usuario.' };
   if (!EMAIL_USUARIO_RE.test(valor)) {
     return { valido: false, mensaje: 'El correo no tiene un formato válido.' };
   }
@@ -121,7 +121,7 @@ export function validarEmailUsuario(email: string): ValidacionCampo {
 
 export function validarNombreUsuario(nombre: string): ValidacionCampo {
   const valor = nombre.trim();
-  if (!valor) return { valido: false, mensaje: 'Ingresa el nombre completo del usuario.' };
+  if (!valor) return { valido: false, mensaje: 'Ingrese el nombre completo del usuario.' };
   if (valor.length < 3) {
     return { valido: false, mensaje: 'El nombre debe tener al menos 3 caracteres.' };
   }
@@ -129,7 +129,7 @@ export function validarNombreUsuario(nombre: string): ValidacionCampo {
 }
 
 export function validarPasswordTemporal(password: string): ValidacionCampo {
-  if (!password) return { valido: false, mensaje: 'Define una contraseña temporal.' };
+  if (!password) return { valido: false, mensaje: 'Defina una contraseña temporal.' };
   if (password.length < 8) {
     return { valido: false, mensaje: 'La contraseña temporal debe tener al menos 8 caracteres.' };
   }
@@ -187,7 +187,7 @@ export function validarFormularioCrearUsuario(input: {
   if (!password.valido) errores.password = password.mensaje;
 
   if (input.idPerfil == null) {
-    errores.idPerfil = 'Selecciona un perfil de acceso.';
+    errores.idPerfil = 'Seleccione un perfil de acceso.';
   }
 
   const valido = Object.values(errores).every((mensaje) => mensaje == null);
@@ -210,7 +210,7 @@ export function validarFormularioPerfil(input: {
 
   const nombre = input.nombre.trim();
   if (!nombre) {
-    errores.nombre = 'Ingresa el nombre del perfil.';
+    errores.nombre = 'Ingrese el nombre del perfil.';
   } else if (nombre.length < 3) {
     errores.nombre = 'El nombre debe tener al menos 3 caracteres.';
   } else {

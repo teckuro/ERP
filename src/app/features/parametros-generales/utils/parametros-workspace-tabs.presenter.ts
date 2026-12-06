@@ -178,7 +178,7 @@ export function tituloRegistroTabActivo(tabId: ParametrosTabId): string {
     case 'tramosCarga':
       return 'Tramos de cargas familiares';
     case 'impuestoUnico':
-      return 'Impuesto unico de segunda categoria';
+      return 'Impuesto único de segunda categoría';
     case 'salud':
       return 'Instituciones de salud';
     case 'prevision':

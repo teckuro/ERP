@@ -79,7 +79,7 @@ function buildAptitudErrorMessage(evaluacion: EvaluacionCompletitudEmpleado): st
 
   const suffix =
     evaluacion.bloqueos.length > 1
-      ? ` Ademas hay ${evaluacion.bloqueos.length - 1} bloqueo(s) pendiente(s).`
+      ? ` Además hay ${evaluacion.bloqueos.length - 1} bloqueo(s) pendiente(s).`
       : '';
   return `${firstBlock}${suffix}`;
 }

@@ -98,7 +98,7 @@ function resolveEmpleadoCatalogFallbacks(
       rawValue.bancario.idTipoCuentaBancaria,
       'el tipo de cuenta bancaria',
     );
-    numeroCuenta = requireText(rawValue.bancario.numeroCuenta, 'el numero de cuenta bancaria');
+    numeroCuenta = requireText(rawValue.bancario.numeroCuenta, 'el número de cuenta bancaria');
   } else {
     idBanco =
       rawValue.bancario.idBanco && rawValue.bancario.idBanco > 0
@@ -154,7 +154,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     sexo: requireSexo(rawValue.datosPersonales.sexo),
     estadoCivil: requireEstadoCivil(rawValue.datosPersonales.estadoCivil),
     pasaporte: rawValue.datosPersonales.pasaporte.trim() || null,
-    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el pais'),
+    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el país'),
     email: rawValue.contacto.email,
     telefono: rawValue.contacto.telefono,
     direccion: rawValue.contacto.direccion,
@@ -166,7 +166,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     idDepartamentoEmpresa: rawValue.contrato.idDepartamentoEmpresa,
     idCentroCosto: rawValue.contrato.idCentroCosto,
     relacionLaboral: 'HONORARIOS',
-    cargo: requireText(rawValue.contrato.cargo, 'el servicio o funcion del prestador'),
+    cargo: requireText(rawValue.contrato.cargo, 'el servicio o función del prestador'),
     fechaContrato: fb.fechaContrato,
     tipoContrato: fb.tipoContrato,
     idTipoTrabajador: fb.idTipoTrabajador,
@@ -263,7 +263,7 @@ export function mapEmpleadoFormToPayload(
     sexo: requireSexo(rawValue.datosPersonales.sexo),
     estadoCivil: requireEstadoCivil(rawValue.datosPersonales.estadoCivil),
     pasaporte: rawValue.datosPersonales.pasaporte.trim() || null,
-    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el pais'),
+    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el país'),
     email: rawValue.contacto.email,
     telefono: rawValue.contacto.telefono,
     direccion: rawValue.contacto.direccion,
@@ -368,7 +368,7 @@ export function mapEmpleadoFormToPayload(
         : null,
     idRegimenExCaja:
       tipoPrevision === 'IPS'
-        ? requireSelection(rawValue.previsionSalud.idRegimenExCaja, 'el regimen Ex-Caja')
+        ? requireSelection(rawValue.previsionSalud.idRegimenExCaja, 'el régimen Ex-Caja')
         : null,
     nombreExCaja:
       tipoPrevision === 'IPS'
@@ -376,14 +376,14 @@ export function mapEmpleadoFormToPayload(
         : null,
     regimenExCaja:
       tipoPrevision === 'IPS'
-        ? requireText(rawValue.previsionSalud.regimenExCaja, 'el regimen Ex-Caja')
+        ? requireText(rawValue.previsionSalud.regimenExCaja, 'el régimen Ex-Caja')
         : null,
     tasaExCaja:
       tipoPrevision === 'IPS'
         ? requireNumber(rawValue.previsionSalud.tasaExCaja, 'la tasa Ex-Caja')
         : null,
     idSalud: requiereSalud
-      ? requireSelection(rawValue.previsionSalud.idSalud, 'la institucion de salud')
+      ? requireSelection(rawValue.previsionSalud.idSalud, 'la institución de salud')
       : null,
     tipoSalud,
     idMonedaPlan: requiereSalud
@@ -401,7 +401,7 @@ export function mapEmpleadoFormToPayload(
         : null,
     tieneApv: tieneApvi,
     idInstitucionApv: tieneApvi
-      ? requireSelection(rawValue.previsionSalud.idInstitucionApv, 'la institucion APVI')
+      ? requireSelection(rawValue.previsionSalud.idInstitucionApv, 'la institución APVI')
       : null,
     idMonedaApv: tieneApvi
       ? requireSelection(rawValue.previsionSalud.idMonedaApv, 'la moneda APVI')
@@ -411,7 +411,7 @@ export function mapEmpleadoFormToPayload(
       ? requireSelection(rawValue.previsionSalud.idFormaPagoApv, 'la forma de pago APVI')
       : null,
     depositoConvenidoApvi: tieneApvi
-      ? requireNumber(rawValue.previsionSalud.depositoConvenidoApvi, 'el deposito convenido APVI')
+      ? requireNumber(rawValue.previsionSalud.depositoConvenidoApvi, 'el depósito convenido APVI')
       : null,
     idBanco: requireSelection(rawValue.bancario.idBanco, 'el banco'),
     idTipoCuentaBancaria: requireSelection(
@@ -444,7 +444,7 @@ export function mapEmpleadoFormToPayloadBasico(form: EmpleadoFormGroup): CrearEm
     departamentoDireccion: rawValue.contacto.departamentoDireccion.trim() || null,
     observacionesDireccion: rawValue.contacto.observacionesDireccion.trim() || null,
     idComuna: rawValue.contacto.idComuna,
-    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el pais'),
+    idPais: requireSelection(rawValue.datosPersonales.idPais, 'el país'),
     idSucursal: null,
     idDepartamentoEmpresa: null,
     idCentroCosto: null,
@@ -687,7 +687,7 @@ function resolveRegimenPrevisionalId(
   );
 
   if (!regimen) {
-    throw new Error(`No se encontro el catalogo para el regimen ${tipo}.`);
+    throw new Error(`No se encontró el catálogo para el régimen ${tipo}.`);
   }
 
   return regimen.value;
@@ -714,7 +714,7 @@ function resolveTipoSalud(
 
 function requireSexo(value: EmpleadoSexo | null): EmpleadoSexo {
   if (value === null) {
-    throw new Error('Debes seleccionar el sexo.');
+    throw new Error('Debe seleccionar el sexo.');
   }
 
   return value;
@@ -722,7 +722,7 @@ function requireSexo(value: EmpleadoSexo | null): EmpleadoSexo {
 
 function requireEstadoCivil(value: TipoEstadoCivil | null): TipoEstadoCivil {
   if (value === null) {
-    throw new Error('Debes seleccionar el estado civil.');
+    throw new Error('Debe seleccionar el estado civil.');
   }
 
   return value;
@@ -730,7 +730,7 @@ function requireEstadoCivil(value: TipoEstadoCivil | null): TipoEstadoCivil {
 
 function requireTipoContrato(value: TipoContrato | null): TipoContrato {
   if (value === null) {
-    throw new Error('Debes seleccionar el tipo de contrato.');
+    throw new Error('Debe seleccionar el tipo de contrato.');
   }
 
   return value;
@@ -738,7 +738,7 @@ function requireTipoContrato(value: TipoContrato | null): TipoContrato {
 
 function requireTipoGratificacion(value: TipoGratificacion | null): TipoGratificacion {
   if (value === null) {
-    throw new Error('Debes seleccionar el tipo de gratificacion.');
+    throw new Error('Debe seleccionar el tipo de gratificación.');
   }
 
   return value;
@@ -746,7 +746,7 @@ function requireTipoGratificacion(value: TipoGratificacion | null): TipoGratific
 
 function requireSelection(value: number | null, label: string): number {
   if (value === null) {
-    throw new Error(`Debes seleccionar ${label}.`);
+    throw new Error(`Debe seleccionar ${label}.`);
   }
 
   return value;
@@ -756,7 +756,7 @@ function requireTipoRegimenPrevisional(
   value: TipoRegimenPrevisional | null,
 ): TipoRegimenPrevisional {
   if (value === null) {
-    throw new Error('Debes seleccionar el tipo de regimen previsional.');
+    throw new Error('Debe seleccionar el tipo de régimen previsional.');
   }
 
   return value;
@@ -766,7 +766,7 @@ function requireText(value: string, label: string): string {
   const normalized = value.trim();
 
   if (!normalized) {
-    throw new Error(`Debes ingresar ${label}.`);
+    throw new Error(`Debe ingresar ${label}.`);
   }
 
   return normalized;
@@ -774,7 +774,7 @@ function requireText(value: string, label: string): string {
 
 function requireNumber(value: number | null, label: string): number {
   if (value === null || Number.isNaN(value)) {
-    throw new Error(`Debes ingresar ${label}.`);
+    throw new Error(`Debe ingresar ${label}.`);
   }
 
   return value;
@@ -782,7 +782,7 @@ function requireNumber(value: number | null, label: string): number {
 
 function requireNonEmptyArray(value: number[], label: string): number[] {
   if (!Array.isArray(value) || value.length === 0) {
-    throw new Error(`Debes seleccionar ${label}.`);
+    throw new Error(`Debe seleccionar ${label}.`);
   }
 
   return value;

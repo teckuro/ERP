@@ -43,13 +43,13 @@ export class AuthService implements OnDestroy {
   async login(email: string, password: string): Promise<void> {
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password) {
-      throw new Error('Ingresa correo y contrasena para iniciar sesion.');
+      throw new Error('Ingrese correo y contraseña para iniciar sesión.');
     }
 
     const cooldownSec = this.loginCooldownRemainingSec();
     if (cooldownSec > 0) {
       throw new Error(
-        `Demasiados intentos fallidos. Espera ${cooldownSec} segundos e intenta nuevamente.`,
+        `Demasiados intentos fallidos. Espere ${cooldownSec} segundos e intente nuevamente.`,
       );
     }
 
@@ -60,7 +60,7 @@ export class AuthService implements OnDestroy {
 
     if (error || !data.session) {
       this.recordLoginFailure();
-      throw new Error('No se pudo iniciar sesion. Revisa el correo y la contrasena.');
+      throw new Error('No se pudo iniciar sesión. Revise el correo y la contraseña.');
     }
 
     this.clearLoginFailures();
@@ -80,7 +80,7 @@ export class AuthService implements OnDestroy {
   async solicitarRecuperacionContrasena(email: string): Promise<void> {
     const normalizedEmail = email.trim();
     if (!normalizedEmail) {
-      throw new Error('Ingresa el correo registrado para recuperar la contrasena.');
+      throw new Error('Ingrese el correo registrado para recuperar la contraseña.');
     }
 
     const { error } = await this.supabase.auth.resetPasswordForEmail(normalizedEmail, {
@@ -88,18 +88,18 @@ export class AuthService implements OnDestroy {
     });
 
     if (error) {
-      throw new Error('No fue posible enviar el correo de recuperacion. Intenta nuevamente.');
+      throw new Error('No fue posible enviar el correo de recuperación. Intente nuevamente.');
     }
   }
 
   async actualizarContrasena(password: string): Promise<void> {
     const normalizedPassword = password.trim();
     if (normalizedPassword.length < 8) {
-      throw new Error('La nueva contrasena debe tener al menos 8 caracteres.');
+      throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
     }
 
     if (!this.tieneSesionRecuperacion()) {
-      throw new Error('El enlace de recuperacion no esta activo o ya expiro. Solicita uno nuevo.');
+      throw new Error('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
     }
 
     const { data, error } = await this.supabase.auth.updateUser({
@@ -107,7 +107,7 @@ export class AuthService implements OnDestroy {
     });
 
     if (error || !data.user) {
-      throw new Error('No fue posible actualizar la contrasena. Solicita un nuevo enlace.');
+      throw new Error('No fue posible actualizar la contraseña. Solicite un nuevo enlace.');
     }
 
     const session = await this.getSession();
@@ -122,7 +122,7 @@ export class AuthService implements OnDestroy {
     this.readyState.set(true);
 
     if (error) {
-      throw new Error('No se pudo cerrar la sesion. Intenta nuevamente.');
+      throw new Error('No se pudo cerrar la sesión. Intente nuevamente.');
     }
   }
 

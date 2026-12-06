@@ -65,7 +65,7 @@ describe('admin-nominas-auditoria.presenter — etiquetas y mapper', () => {
       eventoMock({ createdAt: '2026-06-15T13:42:00Z' }),
     ]);
     expect(filas).toHaveLength(1);
-    expect(filas[0].fechaCorta).toMatch(/\d{2}\/\d{2}\/\d{4}\s\d{2}:\d{2}/);
+    expect(filas[0].fechaCorta).toMatch(/^\d{2}-\d{2}-\d{4} \d{2}:\d{2}$/);
     expect(filas[0].fechaLarga.length).toBeGreaterThan(0);
   });
 

@@ -28,10 +28,10 @@ const credencialesPresentes = Boolean(EMAIL) && Boolean(PASSWORD);
 
 async function loginViaUi(page: Page, returnUrl = '/empleados'): Promise<void> {
   await page.goto(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
-  await expect(page.getByRole('heading', { name: 'Iniciar sesion' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
   await page.locator('#login-email').fill(EMAIL);
   await page.locator('#login-password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Iniciar sesion' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
 }
 

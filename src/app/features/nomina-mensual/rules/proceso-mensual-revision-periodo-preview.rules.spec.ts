@@ -12,7 +12,7 @@ function validacionBase(overrides: Partial<ValidacionCalculoPreliminarView> = {}
     puedeCalcular: true,
     siguienteAccion: {
       label: 'Generar nómina',
-      descripcion: 'Valida el período.',
+      descripcion: 'Valide el período.',
       accionLocal: 'validarPeriodo',
     },
     bloqueos: [],

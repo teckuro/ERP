@@ -26,7 +26,7 @@
           @if (hasError('email', 'required')) {
             <p class="field-message">El correo es obligatorio.</p>
           } @else if (hasError('email', 'email')) {
-            <p class="field-message">Ingresa un correo válido.</p>
+            <p class="field-message">Ingrese un correo válido.</p>
           } @else if (hasError('email', 'maxlength')) {
             <p class="field-message">El correo supera el largo permitido.</p>
           } @else {
@@ -54,7 +54,7 @@
           @if (hasError('telefono', 'required')) {
             <p class="field-message">El teléfono es obligatorio.</p>
           } @else if (hasError('telefono', 'phoneFormat')) {
-            <p class="field-message">Ingresa un teléfono válido.</p>
+            <p class="field-message">Ingrese un teléfono válido.</p>
           } @else if (hasError('telefono', 'maxlength')) {
             <p class="field-message">El teléfono supera el largo permitido.</p>
           } @else {
@@ -103,7 +103,7 @@
 
         <div class="form-field">
           <div class="field-label-row">
-            <label for="empleado-numero-direccion">Numero</label>
+            <label for="empleado-numero-direccion">Número</label>
           </div>
           <input
             id="empleado-numero-direccion"
@@ -115,7 +115,7 @@
             [class]="controlClass('numeroDireccion')"
           />
           @if (hasError('numeroDireccion', 'digitsOnly')) {
-            <p class="field-message">Ingresa solo números.</p>
+            <p class="field-message">Ingrese solo números.</p>
           } @else if (hasError('numeroDireccion', 'maxlength')) {
             <p class="field-message">El número supera el largo permitido.</p>
           } @else {
@@ -151,13 +151,13 @@
           <app-search-select
             id="empleado-comuna"
             formControlName="idComuna"
-            placeholder="Selecciona una comuna"
+            placeholder="Seleccione una comuna"
             searchPlaceholder="Buscar comuna"
             [options]="comunaSelectOptions"
             [invalid]="hasError('idComuna')"
           ></app-search-select>
           @if (hasError('idComuna', 'required')) {
-            <p class="field-message">Selecciona una comuna.</p>
+            <p class="field-message">Seleccione una comuna.</p>
           } @else if (!comunas.length) {
             <p class="field-message field-message--warning">
               No hay comunas cargadas desde Supabase.

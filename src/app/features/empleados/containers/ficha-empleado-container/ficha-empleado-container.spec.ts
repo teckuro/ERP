@@ -183,7 +183,7 @@ describe('FichaEmpleadoContainer', () => {
               tiposRegimenPrevisional: [
                 { value: 'AFP', label: 'AFP' },
                 { value: 'IPS', label: 'IPS' },
-                { value: 'NINGUNA', label: 'Sin prevision' },
+                { value: 'NINGUNA', label: 'Sin previsión' },
               ],
               regimenesPrevisionales: [
                 { value: 1, label: 'AFP' },
@@ -203,7 +203,7 @@ describe('FichaEmpleadoContainer', () => {
       tiposRegimenPrevisional: [
         { value: 'AFP', label: 'AFP' },
         { value: 'IPS', label: 'IPS' },
-        { value: 'NINGUNA', label: 'Sin prevision' },
+        { value: 'NINGUNA', label: 'Sin previsión' },
       ],
       regimenesPrevisionales: [
         { value: 1, label: 'AFP' },
@@ -403,11 +403,11 @@ describe('FichaEmpleadoContainer', () => {
       estadoFicha: 'INCOMPLETO',
       aptoParaRemuneraciones: false,
       bloqueos: [
-        'La opcion "Sin prevision" no habilita calculo de nomina. Selecciona AFP o IPS antes de validar para remuneraciones.',
+        'La opción "Sin previsión" no habilita cálculo de nómina. Seleccione AFP o IPS antes de validar para remuneraciones.',
       ],
       advertencias: [],
       defaultsTecnicosDetectados: [],
-      seccionesPendientes: ['prevision y salud'],
+      seccionesPendientes: ['previsión y salud'],
       completitud: {
         porcentaje: 80,
         bloquesCompletos: 4,

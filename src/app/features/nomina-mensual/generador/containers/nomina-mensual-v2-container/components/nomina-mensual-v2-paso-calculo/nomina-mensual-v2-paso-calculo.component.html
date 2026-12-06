@@ -15,7 +15,7 @@
     >
       @if (calculoDisponible() && nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
         <span pasoAcciones class="paso-calc__fecha">
-          Calculado el {{ fecha | date: 'dd-MM-yyyy HH:mm' }}
+          Calculado el {{ fecha | fecha: 'hora' }}
         </span>
       }
       <app-button

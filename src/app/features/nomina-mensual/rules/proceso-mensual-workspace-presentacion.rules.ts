@@ -243,7 +243,7 @@ function estadoNominaPeriodo(input: NominaConfiguracionPeriodoInput): Pick<Nomin
       accion: puedeGenerar ? 'generar_nomina' : 'verificar_periodo',
       accionLabel: puedeGenerar ? 'Generar nómina' : 'Verificar período',
       disabled: !puedeGenerar,
-      disabledReason: puedeGenerar ? null : 'Primero verifica el período',
+      disabledReason: puedeGenerar ? null : 'Primero verifique el período',
       prioridad: input.tienePrevalidacion,
     };
   }

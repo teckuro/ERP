@@ -85,7 +85,7 @@ export function humanizarBloqueoCompletitudFicha(bloqueo: string): string {
     return 'Completar contrato activo.';
   }
   if (normalized.includes('apvi') || normalized.includes('tiene apvi')) {
-    return 'Completar APVI o desactivar la opcion.';
+    return 'Completar APVI o desactivar la opción.';
   }
   if (normalized.includes('cargo') || normalized.includes('sin cargo')) return 'Definir un cargo real.';
   if (normalized.includes('jornada') || normalized.includes('trabajador')) return 'Completar jornada laboral.';
@@ -98,7 +98,7 @@ export function humanizarBloqueoCompletitudFicha(bloqueo: string): string {
     normalized.includes('regimen') ||
     normalized.includes('institucion de salud')
   ) {
-    return 'Completar prevision y salud.';
+    return 'Completar previsión y salud.';
   }
   if (normalized.includes('draft') || normalized.includes('temporal') || normalized.includes('reemplaza la cuenta')) {
     return 'Reemplazar la cuenta bancaria temporal.';
@@ -219,7 +219,7 @@ export function buildDetalleCorreccionFicha(
   if (empleado.pasoAltaAvanzada !== null) return 'Continuar alta avanzada.';
   if (empleado.estadoFicha === 'BORRADOR') return 'Completar la ficha en borrador.';
   if (empleado.estadoFicha === 'INCOMPLETO') {
-    return 'Revisar datos personales, contrato, remuneracion, prevision y pago.';
+    return 'Revisar datos personales, contrato, remuneración, previsión y pago.';
   }
   if (!empleado.aptoParaRemuneraciones) return 'Completar la ficha para habilitar remuneraciones.';
   return 'Revisar la ficha del trabajador.';
@@ -238,7 +238,7 @@ export function evaluarAptitudOperativaNominaTrabajador(
   if (empleado.estado !== 'activo') {
     const etiqueta = ETIQUETA_ESTADO_LABORAL[empleado.estado] ?? empleado.estado;
     motivos.push(`Estado laboral: ${etiqueta}`);
-    detalles.push('Activar el trabajador antes de incluirlo en nomina.');
+    detalles.push('Activar el trabajador antes de incluirlo en nómina.');
   }
   if (!aptoFicha) {
     motivos.push(motivoFichaTrabajador(empleado));
@@ -250,7 +250,7 @@ export function evaluarAptitudOperativaNominaTrabajador(
   }
   if (entradasBloqueantes > 0) {
     motivos.push(`${entradasBloqueantes} entrada(s) bloqueante(s)`);
-    detalles.push('Corregir movimientos o recurrentes bloqueantes del periodo.');
+    detalles.push('Corregir movimientos o recurrentes bloqueantes del período.');
   }
 
   const listoParaNomina =

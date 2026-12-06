@@ -7,7 +7,7 @@ export function validarEmpresaForm(payload: EmpresaFormPayload, rutCompleto: str
 
   const razonSocial = payload.razonSocial?.trim();
   if (!razonSocial) {
-    errores.push('Indica la razón social.');
+    errores.push('Indique la razón social.');
     erroresCampo.razonSocial = 'Requerido';
   }
 
@@ -18,7 +18,7 @@ export function validarEmpresaForm(payload: EmpresaFormPayload, rutCompleto: str
       payload.dv = rut.dv;
     }
   } catch {
-    errores.push('Revisa el RUT de la empresa.');
+    errores.push('Revise el RUT de la empresa.');
     erroresCampo.rutCompleto = 'Formato inválido';
   }
 
@@ -26,19 +26,19 @@ export function validarEmpresaForm(payload: EmpresaFormPayload, rutCompleto: str
     try {
       parseRut(`${payload.representanteLegalRut}${payload.representanteLegalDv}`);
     } catch {
-      errores.push('Revisa el RUT del representante legal.');
+      errores.push('Revise el RUT del representante legal.');
       erroresCampo.representanteLegalRut = 'Formato inválido';
     }
   }
 
   if (payload.aplicaMutual) {
     if (!payload.idOrganismoMutual) {
-      errores.push('Selecciona el organismo mutual.');
+      errores.push('Seleccione el organismo mutual.');
       erroresCampo.idOrganismoMutual = 'Requerido';
     }
     if (payload.vigenciaInicio && payload.vigenciaFin && payload.vigenciaFin < payload.vigenciaInicio) {
       errores.push('La vigencia de mutual no puede terminar antes de iniciar.');
-      erroresCampo.vigenciaFin = 'Revisa fechas';
+      erroresCampo.vigenciaFin = 'Revise fechas';
     }
     if (payload.tasaAdicionalDiferenciada != null && payload.tasaAdicionalDiferenciada < 0) {
       errores.push('La tasa adicional no puede ser negativa.');

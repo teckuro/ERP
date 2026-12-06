@@ -1,3 +1,5 @@
+import { etiquetaPeriodoDesdeYm } from '../../core/services/periodo-activo.service';
+
 /** Rango de años aceptado para un periodo de remuneración. */
 const ANIO_MIN = 2000;
 const ANIO_MAX = 2100;
@@ -12,4 +14,14 @@ export function esPeriodoRemuneracionValido(periodo: string | null | undefined):
   if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) return false;
   const anio = Number(valor.slice(0, 4));
   return anio >= ANIO_MIN && anio <= ANIO_MAX;
+}
+
+/**
+ * Período en pantalla: `2026-05` o `2026-05-01` → «Mayo 2026». Ausente: `—`.
+ * Es lo que usa el pipe `periodo`; sirve también para armar textos en TypeScript.
+ */
+export function formatearPeriodo(valor: string | null | undefined): string {
+  const texto = valor?.trim();
+  if (!texto) return '—';
+  return etiquetaPeriodoDesdeYm(/^\d{4}-\d{2}-\d{2}$/.test(texto) ? texto.slice(0, 7) : texto);
 }

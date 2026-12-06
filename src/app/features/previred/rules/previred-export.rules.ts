@@ -101,7 +101,7 @@ export function mapearTrabajadorAPrevired(
       registrarObservacion(
         concepto,
         'mapeo_provisional',
-        'Usa código provisional; confirme mapeo en catálogo Previred.',
+        'Use código provisional; confirme mapeo en catálogo Previred.',
       );
     }
 

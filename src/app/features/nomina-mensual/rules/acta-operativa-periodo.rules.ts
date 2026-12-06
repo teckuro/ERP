@@ -47,7 +47,7 @@ export function buildActaOperativaPeriodoViewModel(input: BuildActaOperativaPeri
     preparada: estado === 'PREPARADA',
     contexto: modoCompacto ? [] : buildContexto(input),
     decision: {
-      titulo: modoCompacto ? 'Respaldo operativo' : 'Decision operativa',
+      titulo: modoCompacto ? 'Respaldo operativo' : 'Decisión operativa',
       descripcion: modoCompacto
         ? 'El acta respalda la evidencia cuando el período ya fue revisado.'
         : decisionEstado(estado),
@@ -57,10 +57,10 @@ export function buildActaOperativaPeriodoViewModel(input: BuildActaOperativaPeri
       ? ['Primero valida el período para habilitar el respaldo operativo.']
       : pendientes.length
         ? pendientes
-        : ['Sin pendientes visibles en esta revision.'],
+        : ['Sin pendientes visibles en esta revisión.'],
     observaciones,
     alcance: estado === 'PREPARADA'
-      ? 'Acta preparada en esta sesion. La generacion formal se implementara en Liquidaciones oficiales.'
+      ? 'Acta preparada en esta sesión. La generación formal se implementara en Liquidaciones oficiales.'
       : 'Vista preparatoria sin persistencia formal en esta fase.',
   };
 }
@@ -79,20 +79,20 @@ function resolveEstado(
 function buildContexto(input: BuildActaOperativaPeriodoInput): ActaOperativaDato[] {
   return [
     { label: 'Periodo', valor: input.periodoLabel || 'No disponible en esta fase', estado: input.periodoValido ? 'listo' : 'pendiente' },
-    { label: 'Estado periodo', valor: input.estadoPeriodoLabel || 'Pendiente de validacion', estado: input.tieneValidacionMinima ? 'listo' : 'pendiente' },
-    { label: 'Parametros', valor: input.parametrosLabel || 'Pendiente de validacion', estado: estadoDato(input.parametrosLabel) },
-    { label: 'Trabajadores', valor: input.trabajadoresLabel || 'Pendiente de validacion', estado: estadoDato(input.trabajadoresLabel) },
+    { label: 'Estado período', valor: input.estadoPeriodoLabel || 'Pendiente de validación', estado: input.tieneValidacionMinima ? 'listo' : 'pendiente' },
+    { label: 'Parametros', valor: input.parametrosLabel || 'Pendiente de validación', estado: estadoDato(input.parametrosLabel) },
+    { label: 'Trabajadores', valor: input.trabajadoresLabel || 'Pendiente de validación', estado: estadoDato(input.trabajadoresLabel) },
     { label: 'Movimientos', valor: input.movimientosLabel || 'No disponible en esta fase', estado: estadoDato(input.movimientosLabel) },
-    { label: 'Asignaciones', valor: input.asignacionesLabel || 'Pendiente de validacion', estado: estadoDato(input.asignacionesLabel) },
+    { label: 'Asignaciones', valor: input.asignacionesLabel || 'Pendiente de validación', estado: estadoDato(input.asignacionesLabel) },
     { label: 'Resultado preliminar', valor: input.resultadoPreliminarLabel || 'No disponible en esta fase', estado: input.resultadoGuardado ? 'listo' : 'pendiente' },
   ];
 }
 
 function buildEvidencia(input: BuildActaOperativaPeriodoInput, observaciones: string[]): ActaOperativaEvidencia[] {
   return [
-    { label: 'Periodo revisado', detalle: input.periodoLabel || 'No disponible en esta fase', estado: input.periodoValido ? 'incluida' : 'pendiente' },
-    { label: 'Estado de validaciones', detalle: input.estadoPeriodoLabel || 'Pendiente de validacion', estado: input.tieneValidacionMinima ? 'incluida' : 'pendiente' },
-    { label: 'Resumen de trabajadores', detalle: input.trabajadoresLabel || 'Pendiente de validacion', estado: input.trabajadoresLabel ? 'incluida' : 'pendiente' },
+    { label: 'Período revisado', detalle: input.periodoLabel || 'No disponible en esta fase', estado: input.periodoValido ? 'incluida' : 'pendiente' },
+    { label: 'Estado de validaciones', detalle: input.estadoPeriodoLabel || 'Pendiente de validación', estado: input.tieneValidacionMinima ? 'incluida' : 'pendiente' },
+    { label: 'Resumen de trabajadores', detalle: input.trabajadoresLabel || 'Pendiente de validación', estado: input.trabajadoresLabel ? 'incluida' : 'pendiente' },
     { label: 'Movimientos y asignaciones', detalle: `${input.movimientosLabel || 'No disponible en esta fase'} / ${input.asignacionesLabel || 'Pendiente de validacion'}`, estado: 'incluida' },
     {
       label: observaciones.length ? 'Observaciones pendientes' : 'Sin observaciones bloqueantes visibles',
@@ -132,28 +132,28 @@ function tituloEstado(estado: ActaOperativaEstado): string {
 function descripcionEstado(estado: ActaOperativaEstado): string {
   switch (estado) {
     case 'PREPARADA':
-      return 'La evidencia operativa quedo preparada en esta sesion. La persistencia y consulta formal se implementaran en la fase de Liquidaciones oficiales.';
+      return 'La evidencia operativa quedó preparada en esta sesión. La persistencia y consulta formal se implementaran en la fase de Liquidaciones oficiales.';
     case 'LISTA':
-      return 'El periodo tiene contexto suficiente para preparar la evidencia que acompanara la generacion de liquidaciones oficiales.';
+      return 'El período tiene contexto suficiente para preparar la evidencia que acompanara la generación de liquidaciones oficiales.';
     case 'REQUIERE_REVISION':
-      return 'El periodo tiene revisiones pendientes. Puedes dejar el acta preparada como respaldo operativo, indicando que liquidaciones debe revisar estas observaciones.';
+      return 'El período tiene revisiones pendientes. Puede dejar el acta preparada como respaldo operativo, indicando que liquidaciones debe revisar estas observaciones.';
     case 'BLOQUEADA':
     default:
-      return 'Corrige los bloqueos críticos antes de preparar evidencia para liquidaciones.';
+      return 'Corrija los bloqueos críticos antes de preparar evidencia para liquidaciones.';
   }
 }
 
 function decisionEstado(estado: ActaOperativaEstado): string {
   switch (estado) {
     case 'PREPARADA':
-      return 'El periodo ya cuenta con una evidencia visual preparada para continuar la revision en Liquidaciones oficiales.';
+      return 'El período ya cuenta con una evidencia visual preparada para continuar la revisión en Liquidaciones oficiales.';
     case 'LISTA':
-      return 'El periodo esta listo para preparar el respaldo operativo previo a liquidaciones.';
+      return 'El período esta listo para preparar el respaldo operativo previo a liquidaciones.';
     case 'REQUIERE_REVISION':
-      return 'El periodo puede avanzar con respaldo visual, pero las observaciones deben quedar visibles para revision.';
+      return 'El período puede avanzar con respaldo visual, pero las observaciones deben quedar visibles para revisión.';
     case 'BLOQUEADA':
     default:
-      return 'El periodo aun necesita validacion antes de preparar evidencia para liquidaciones.';
+      return 'El período aun necesita validación antes de preparar evidencia para liquidaciones.';
   }
 }
 
@@ -164,7 +164,7 @@ function etiquetaEstado(estado: ActaOperativaEstado): string {
     case 'LISTA':
       return 'Lista';
     case 'REQUIERE_REVISION':
-      return 'Requiere revision';
+      return 'Requiere revisión';
     case 'BLOQUEADA':
     default:
       return 'Bloqueada';

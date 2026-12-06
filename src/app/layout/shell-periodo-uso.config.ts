@@ -37,7 +37,7 @@ export function resolverUsoPeriodo(url: string): UsoPeriodo {
 export const TEXTO_USO_PERIODO: Record<UsoPeriodo, { etiqueta: string; detalle: string }> = {
   aplica: {
     etiqueta: 'Aplica a esta pantalla',
-    detalle: 'Los datos que ves son de este mes. Si lo cambias, la pantalla se recarga.',
+    detalle: 'Los datos que ve son de este mes. Si lo cambia, la pantalla se recarga.',
   },
   inicial: {
     etiqueta: 'Solo como punto de partida',

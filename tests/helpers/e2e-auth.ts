@@ -4,14 +4,14 @@ import { expect } from '@playwright/test';
 /** Login Supabase si la ruta redirige a `/login` (credenciales en `.env`). */
 export async function ensureLoggedIn(page: Page): Promise<void> {
   await loginIfRedirected(page);
-  if (await page.getByRole('heading', { name: 'Iniciar sesion' }).isVisible({ timeout: 500 }).catch(() => false)) {
+  if (await page.getByRole('heading', { name: 'Iniciar sesión' }).isVisible({ timeout: 500 }).catch(() => false)) {
     await page.reload({ waitUntil: 'networkidle' });
     await loginIfRedirected(page);
   }
 }
 
 async function loginIfRedirected(page: Page): Promise<void> {
-  const loginHeading = page.getByRole('heading', { name: 'Iniciar sesion' });
+  const loginHeading = page.getByRole('heading', { name: 'Iniciar sesión' });
   if (!(await loginHeading.isVisible({ timeout: 1500 }).catch(() => false))) {
     return;
   }
@@ -23,8 +23,8 @@ async function loginIfRedirected(page: Page): Promise<void> {
 
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesion' }).click();
-  await expect(page.getByRole('heading', { name: 'Iniciar sesion' })).toBeHidden({ timeout: 45_000 });
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeHidden({ timeout: 45_000 });
   await expect(page.getByRole('button', { name: 'Salir' })).toBeVisible({ timeout: 45_000 });
   await page.waitForLoadState('networkidle');
 }

@@ -10,6 +10,7 @@ import {
   proximoPasoToLabel,
 } from '../containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import type { PasoSiguienteNomina } from '../models/nomina-periodo.models';
+import { etiquetaPeriodoDesdeYm } from '../../../core/services/periodo-activo.service';
 
 export type TabCreacionPreview = 'incluidos' | 'excluidos' | 'conflictos';
 
@@ -37,11 +38,9 @@ const PASO_CREACION_A_BANDEJA: Record<SiguientePasoCreacion, PasoSiguienteNomina
   dotacion: 'dotacion',
 };
 
+/** «Julio 2026», igual que el pipe `periodo`. Un texto que no es `aaaa-mm` se devuelve tal cual. */
 export function etiquetaPeriodoLegible(periodo: string): string {
-  const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(periodo);
-  if (!match) return periodo;
-  const fecha = new Date(Number(match[1]), Number(match[2]) - 1, 1);
-  return fecha.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' });
+  return etiquetaPeriodoDesdeYm(periodo);
 }
 
 export function buscarNominaCoincidenteBandeja(

@@ -32,7 +32,7 @@ export function etiquetaPendienteVisual(severidad: ProcesoMensualEstadoSeveridad
 export function etiquetaEstadoBaseTrabajador(estado: BaseNominaTrabajadorEstado): string {
   switch (estado) {
     case 'listo':
-      return 'Listo para calculo';
+      return 'Listo para cálculo';
     case 'con_observaciones':
       return 'Con observaciones';
     case 'bloqueado':
@@ -103,7 +103,7 @@ export function etiquetaEstadoSnapshot(estado: NominaCalculoPeriodoSnapshot['est
     case 'observado':
       return 'Observado';
     case 'listo_para_revision':
-      return 'Listo para revision';
+      return 'Listo para revisión';
     case 'aprobado_para_liquidacion':
       return 'Aprobado para fase posterior';
     case 'anulado':

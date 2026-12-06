@@ -62,20 +62,20 @@ function descripcionRevisionAprobacion(estado: RevisionAprobacionEstado): string
     case 'aprobado':
       return 'La revisión de nómina está lista para la confirmación oficial.';
     case 'aprobado_desactualizado':
-      return 'La confirmación anterior quedó desactualizada porque existe un resultado posterior. Guarda y confirma nuevamente el resultado actualizado.';
+      return 'La confirmación anterior quedó desactualizada porque existe un resultado posterior. Guarde y confirme nuevamente el resultado actualizado.';
     case 'pendiente_guardado':
       return 'El resultado calculado debe guardarse antes de confirmar la nómina.';
     case 'pendiente_revision':
-      return 'La version revisable esta lista para confirmacion de RRHH, con advertencias visibles.';
+      return 'La versión revisable esta lista para confirmación de RRHH, con advertencias visibles.';
     case 'actualizado_sin_guardar':
-      return 'Hay una revisión de nómina más reciente que la última guardada. Guarda la versión actual antes de confirmarla.';
+      return 'Hay una revisión de nómina más reciente que la última guardada. Guarde la versión actual antes de confirmarla.';
     case 'no_apto':
       return 'Existen bloqueos que impiden confirmar este resultado.';
     case 'listo':
-      return 'La version revisable esta lista para confirmacion de RRHH.';
+      return 'La versión revisable esta lista para confirmación de RRHH.';
     case 'sin_resultado_guardado':
     default:
-      return 'Guarda una version revisable antes de confirmar la nomina.';
+      return 'Guarde una versión revisable antes de confirmar la nómina.';
   }
 }
 
@@ -95,17 +95,17 @@ function checklistRevisionAprobacion(input: {
       descripcion: input.hayGuardado
         ? 'Existe una versión revisable activa para este período.'
         : input.hayResultadoActual
-          ? 'Guarda la revisión de la nómina para que quede disponible.'
+          ? 'Guarde la revisión de la nómina para que quede disponible.'
           : 'Primero revisa y guarda una nómina mensual.',
       estado: input.hayGuardado ? 'Completo' : 'Pendiente',
     },
     {
       titulo: 'Resultado guardado vigente',
       descripcion: input.actualizadoSinGuardar
-        ? 'El calculo actual es mas reciente que la version guardada.'
+        ? 'El cálculo actual es mas reciente que la versión guardada.'
         : input.hayGuardado
-          ? 'La version guardada coincide con el ultimo resultado disponible.'
-          : 'Se evaluara despues del guardado.',
+          ? 'La versión guardada coincide con el último resultado disponible.'
+          : 'Se evaluara después del guardado.',
       estado: !input.hayGuardado ? 'Pendiente' : input.actualizadoSinGuardar ? 'Requiere atencion' : 'Completo',
     },
     {
@@ -119,14 +119,14 @@ function checklistRevisionAprobacion(input: {
       titulo: 'Sin bloqueos operativos',
       descripcion: input.bloqueos.length
         ? 'Hay bloqueos que requieren correccion antes de avanzar.'
-        : 'No hay bloqueos visibles en la revision operativa.',
+        : 'No hay bloqueos visibles en la revisión operativa.',
       estado: input.bloqueos.length ? 'Requiere atencion' : input.hayGuardado ? 'Completo' : 'Pendiente',
     },
     {
-      titulo: 'Advertencias visibles para decision RRHH',
+      titulo: 'Advertencias visibles para decisión RRHH',
       descripcion: input.advertencias.length
         ? 'Las advertencias quedan visibles para decidir si se corrigen o se aceptan operativamente.'
-        : 'No hay advertencias pendientes en la version revisada.',
+        : 'No hay advertencias pendientes en la versión revisada.',
       estado: !input.hayGuardado ? 'Pendiente' : input.advertencias.length ? 'Requiere atencion' : 'Completo',
     },
     {
@@ -138,7 +138,7 @@ function checklistRevisionAprobacion(input: {
     },
     {
       titulo: 'Acciones legales pendientes para fase posterior',
-      descripcion: 'Liquidaciones oficiales, cierre, Previred, LRE y bancos no se ejecutan en esta revision.',
+      descripcion: 'Liquidaciones oficiales, cierre, Previred, LRE y bancos no se ejecutan en esta revisión.',
       estado: 'No aplica',
     },
   ];
@@ -157,7 +157,7 @@ function razonNoPuedeAprobar(input: {
   if (input.nominaCerradaOperativamente) {
     return 'El proceso mensual del período está cerrado. Para modificarlo, será necesario reabrir el período en una fase posterior.';
   }
-  if (!input.periodoValido) return 'El periodo no es valido para confirmar la nómina.';
+  if (!input.periodoValido) return 'El período no es válido para confirmar la nómina.';
   if (!input.hayResultadoActual && !input.hayGuardado) return 'Primero revisa la nómina mensual.';
   if (!input.hayGuardado) return 'Primero guarda la nómina mensual revisada.';
   if (input.actualizadoSinGuardar) return 'Hay un resultado actualizado sin guardar.';

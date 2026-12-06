@@ -38,7 +38,7 @@ export class NominaPeriodoDiagnosticoRepository {
       p_fingerprint: fingerprint ?? null,
     });
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'guardar el diagnóstico del periodo');
+      lanzarErrorSupabaseRepositorio(error, 'guardar el diagnóstico del período');
     }
   }
 
@@ -47,7 +47,7 @@ export class NominaPeriodoDiagnosticoRepository {
       p_periodo: periodo.trim(),
     });
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'consultar el diagnóstico del periodo');
+      lanzarErrorSupabaseRepositorio(error, 'consultar el diagnóstico del período');
     }
     if (!data) {
       return null;
@@ -62,7 +62,7 @@ export class NominaPeriodoDiagnosticoRepository {
       p_motivo: motivo,
     });
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'cerrar el diagnóstico del periodo');
+      lanzarErrorSupabaseRepositorio(error, 'cerrar el diagnóstico del período');
     }
   }
 

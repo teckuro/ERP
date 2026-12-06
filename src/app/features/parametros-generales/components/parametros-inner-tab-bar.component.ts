@@ -26,7 +26,7 @@ export interface ParametrosInnerTabItem {
           (ngModelChange)="onSelectFromSearch($event)"
           [options]="tabSelectOptions"
           searchPlaceholder="Buscar seccion"
-          placeholder="Selecciona"
+          placeholder="Seleccione"
         ></app-search-select>
       </div>
       <div class="param-inner-tabs__buttons parametros-inner-tabs__buttons" role="tablist">

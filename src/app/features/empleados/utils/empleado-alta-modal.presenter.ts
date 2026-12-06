@@ -8,54 +8,54 @@ import type {
 /** Mensajes de negocio al finalizar o listar bloqueos; no exponer detalle técnico de BD. */
 export const MENSAJES_FINALIZAR_ALTA: Partial<Record<string, string>> = {
   'personal.identity':
-    'Ingresa un RUT válido o un identificador extranjero válido.',
-  'contract.position': 'Ingresa el cargo o función que tendrá el trabajador.',
+    'Ingrese un RUT válido o un identificador extranjero válido.',
+  'contract.position': 'Ingrese el cargo o función que tendrá el trabajador.',
   'honorarios.service':
-    'Ingresa el servicio o función que prestará la persona a honorarios.',
+    'Ingrese el servicio o función que prestará la persona a honorarios.',
   'honorarios.amount':
-    'Ingresa el monto bruto pactado para la boleta de honorarios.',
-  'honorarios.currency': 'Selecciona la moneda del monto bruto de honorarios.',
+    'Ingrese el monto bruto pactado para la boleta de honorarios.',
+  'honorarios.currency': 'Seleccione la moneda del monto bruto de honorarios.',
   'contract.branch':
-    'Selecciona la sucursal u organización donde prestará servicios.',
+    'Seleccione la sucursal u organización donde prestará servicios.',
   'contract.worker-type':
-    'Selecciona el tipo de trabajador que corresponde al contrato.',
-  'contract.schedule-type': 'Selecciona el tipo de jornada pactada.',
-  'contract.contract-type': 'Selecciona el tipo de contrato laboral.',
-  'contract.start-date': 'Ingresa la fecha de ingreso del trabajador.',
-  'contract.document-date': 'Ingresa la fecha del contrato.',
+    'Seleccione el tipo de trabajador que corresponde al contrato.',
+  'contract.schedule-type': 'Seleccione el tipo de jornada pactada.',
+  'contract.contract-type': 'Seleccione el tipo de contrato laboral.',
+  'contract.start-date': 'Ingrese la fecha de ingreso del trabajador.',
+  'contract.document-date': 'Ingrese la fecha del contrato.',
   'contract.end-date':
-    'Completa la fecha de término cuando el contrato no sea indefinido.',
-  'contract.salary': 'Ingresa un sueldo base válido para remuneraciones.',
-  'contract.currency': 'Selecciona la moneda de remuneración.',
-  'contract.weekly-hours': 'Completa las horas semanales pactadas.',
-  'contract.weekly-days': 'Completa los días semanales de trabajo.',
-  'prevision.regime': 'Selecciona el régimen previsional del trabajador.',
-  'prevision.afp': 'Selecciona la AFP cuando el régimen previsional sea AFP.',
-  'prevision.health': 'Selecciona la institución de salud del trabajador.',
-  'prevision.health-currency': 'Selecciona la moneda del plan de salud.',
-  'prevision.health-plan': 'Ingresa el valor del plan de salud.',
+    'Complete la fecha de término cuando el contrato no sea indefinido.',
+  'contract.salary': 'Ingrese un sueldo base válido para remuneraciones.',
+  'contract.currency': 'Seleccione la moneda de remuneración.',
+  'contract.weekly-hours': 'Complete las horas semanales pactadas.',
+  'contract.weekly-days': 'Complete los días semanales de trabajo.',
+  'prevision.regime': 'Seleccione el régimen previsional del trabajador.',
+  'prevision.afp': 'Seleccione la AFP cuando el régimen previsional sea AFP.',
+  'prevision.health': 'Seleccione la institución de salud del trabajador.',
+  'prevision.health-currency': 'Seleccione la moneda del plan de salud.',
+  'prevision.health-plan': 'Ingrese el valor del plan de salud.',
   'prevision.apv-institution':
-    'Selecciona la institución APVI o desactiva APVI si no corresponde.',
+    'Seleccione la institución APVI o desactive APVI si no corresponde.',
   'prevision.apv-currency':
-    'Selecciona la moneda APVI o desactiva APVI si no corresponde.',
+    'Seleccione la moneda APVI o desactive APVI si no corresponde.',
   'prevision.apv-amount':
-    'Ingresa el monto APVI o desactiva APVI si no corresponde.',
+    'Ingrese el monto APVI o desactive APVI si no corresponde.',
   'prevision.apv-payment':
-    'Selecciona la forma de pago APVI o desactiva APVI si no corresponde.',
+    'Seleccione la forma de pago APVI o desactive APVI si no corresponde.',
   'prevision.apv-agreement':
-    'Completa el depósito convenido APVI o desactiva APVI si no corresponde.',
-  'prevision.ips-name': 'Ingresa la entidad o ex caja del régimen IPS.',
-  'prevision.ips-regime': 'Ingresa el régimen IPS que corresponde.',
-  'prevision.ips-rate': 'Ingresa la tasa IPS que corresponde.',
-  'prevision.health-ges': 'Ingresa el adicional Auge o GES del plan de salud.',
+    'Complete el depósito convenido APVI o desactive APVI si no corresponde.',
+  'prevision.ips-name': 'Ingrese la entidad o ex caja del régimen IPS.',
+  'prevision.ips-regime': 'Ingrese el régimen IPS que corresponde.',
+  'prevision.ips-rate': 'Ingrese la tasa IPS que corresponde.',
+  'prevision.health-ges': 'Ingrese el adicional Auge o GES del plan de salud.',
   'prevision.account2-currency':
-    'Completa la moneda de Cuenta 2 AFP o deja Cuenta 2 sin monto.',
+    'Complete la moneda de Cuenta 2 AFP o deje Cuenta 2 sin monto.',
   'prevision.account2-value':
-    'Completa el valor de Cuenta 2 AFP o deja Cuenta 2 sin monto.',
-  'bank.bank': 'Selecciona el banco para el pago por transferencia.',
-  'bank.account-type': 'Selecciona el tipo de cuenta bancaria.',
+    'Complete el valor de Cuenta 2 AFP o deje Cuenta 2 sin monto.',
+  'bank.bank': 'Seleccione el banco para el pago por transferencia.',
+  'bank.account-type': 'Seleccione el tipo de cuenta bancaria.',
   'bank.account-number':
-    'Ingresa una cuenta bancaria real y reemplaza cualquier dato temporal.',
+    'Ingrese una cuenta bancaria real y reemplace cualquier dato temporal.',
 };
 
 /** CTA primaria genérica en modales con pendientes bloqueantes (Siguiente, borrador, finalizar). */
@@ -127,7 +127,7 @@ export function buildNextStepBlockingModalContent(
         tone: 'attention',
       },
       {
-        text: 'Podrás continuar, pero este registro quedará pendiente hasta que completes los datos obligatorios.',
+        text: 'Podrá continuar, pero este registro quedará pendiente hasta que complete los datos obligatorios.',
         tone: 'info',
       },
     ],
@@ -381,7 +381,7 @@ export function pendientesCierreDesdeReglas(
   if (out.length === 0 && sinMensaje > 0) {
     out.push({
       id: 'cierre.generico',
-      mensaje: 'Revisa las etapas con pendientes o errores antes de finalizar.',
+      mensaje: 'Revise las etapas con pendientes o errores antes de finalizar.',
       wizardStep: 9,
     });
   }

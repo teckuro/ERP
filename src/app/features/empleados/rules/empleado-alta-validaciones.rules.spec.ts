@@ -49,7 +49,7 @@ describe('evaluarAltaValidacionesVisibles', () => {
           id: 'contract.start-date',
           paso: 2,
           area: 'Fechas',
-          label: 'Ingresa la fecha de ingreso',
+          label: 'Ingrese la fecha de ingreso',
           controlPath: 'contrato.fechaIngreso',
           blocking: true,
           severity: 'error',

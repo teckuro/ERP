@@ -7,12 +7,12 @@ const baseInput = (overrides: Partial<BuildActaOperativaPeriodoInput> = {}): Bui
   periodoValido: true,
   tieneValidacionMinima: true,
   actaPreparadaEnSesion: false,
-  estadoPeriodoLabel: 'Periodo validado',
+  estadoPeriodoLabel: 'Período validado',
   parametrosLabel: 'Listos',
-  trabajadoresLabel: '2 listos para nomina / 0 bloqueados',
+  trabajadoresLabel: '2 listos para nómina / 0 bloqueados',
   movimientosLabel: '1 aprobados / 0 pendientes',
   asignacionesLabel: '1 aplicables / 0 por revisar',
-  resultadoPreliminarLabel: 'Guardado para revision',
+  resultadoPreliminarLabel: 'Guardado para revisión',
   resultadoGuardado: true,
   bloqueos: [],
   advertencias: [],
@@ -32,13 +32,13 @@ describe('buildActaOperativaPeriodoViewModel', () => {
   });
 
   it('queda bloqueada con bloqueos criticos', () => {
-    const vm = buildActaOperativaPeriodoViewModel(baseInput({ bloqueos: ['Parametros incompletos'] }));
+    const vm = buildActaOperativaPeriodoViewModel(baseInput({ bloqueos: ['Parámetros incompletos'] }));
     expect(vm.estado).toBe('BLOQUEADA');
-    expect(vm.pendientes).toContain('Parametros incompletos');
+    expect(vm.pendientes).toContain('Parámetros incompletos');
   });
 
   it('queda en revision con advertencias sin bloqueos', () => {
-    const vm = buildActaOperativaPeriodoViewModel(baseInput({ advertencias: ['Movimiento pendiente de revision'] }));
+    const vm = buildActaOperativaPeriodoViewModel(baseInput({ advertencias: ['Movimiento pendiente de revisión'] }));
     expect(vm.estado).toBe('REQUIERE_REVISION');
     expect(vm.accionDisponible).toBe(true);
   });
@@ -62,7 +62,7 @@ describe('buildActaOperativaPeriodoViewModel', () => {
       resultadoGuardado: false,
     }));
     expect(vm.evidencia.map((item) => item.label)).toContain('Resumen de trabajadores');
-    expect(vm.contexto.find((item) => item.label === 'Trabajadores')?.valor).toBe('Pendiente de validacion');
-    expect(vm.contexto.find((item) => item.label === 'Asignaciones')?.valor).toBe('Pendiente de validacion');
+    expect(vm.contexto.find((item) => item.label === 'Trabajadores')?.valor).toBe('Pendiente de validación');
+    expect(vm.contexto.find((item) => item.label === 'Asignaciones')?.valor).toBe('Pendiente de validación');
   });
 });

@@ -641,7 +641,7 @@ export class NominaPeriodoService {
     const tipoOperativo = (mov.tipo ?? '').trim().toUpperCase();
     if (!(TIPOS_MOVIMIENTO_SIN_CONCEPTO as readonly string[]).includes(tipoOperativo)) {
       throw new Error(
-        'Para ausencias e informativos usa el tipo operativo correspondiente (Ausencia / Informativo).',
+        'Para ausencias e informativos use el tipo operativo correspondiente (Ausencia / Informativo).',
       );
     }
     return { ...mov, tipo: tipoOperativo, conceptoId: undefined };

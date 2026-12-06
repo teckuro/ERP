@@ -44,7 +44,7 @@ describe('RecuperarContrasenaPage', () => {
     fixture.detectChanges();
 
     expect(auth.solicitarRecuperacionContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Ingresa el correo corporativo registrado.');
+    expect(fixture.nativeElement.textContent).toContain('Ingrese el correo corporativo registrado.');
   });
 
   it('solicita correo de recuperacion y muestra estado seguro', async () => {
@@ -56,7 +56,7 @@ describe('RecuperarContrasenaPage', () => {
 
     expect(auth.solicitarRecuperacionContrasena).toHaveBeenCalledWith('rrhh@empresa.cl');
     expect(fixture.nativeElement.textContent).toContain('Correo enviado');
-    expect(fixture.nativeElement.textContent).toContain('Revisa tu bandeja');
+    expect(fixture.nativeElement.textContent).toContain('Revise su bandeja');
     expect(fixture.nativeElement.textContent).toContain('rrhh@empresa.cl');
     expect(fixture.nativeElement.textContent).toContain('Ir al inicio de sesión');
     expect(fixture.nativeElement.querySelector('.login-support')).toBeNull();

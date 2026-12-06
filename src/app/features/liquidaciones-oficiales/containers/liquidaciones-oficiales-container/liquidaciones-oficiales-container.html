@@ -9,7 +9,7 @@
       >
       <div class="liq-origen__main">
         <div class="liq-origen__row">
-          <strong class="liq-origen__title">{{ origen.empresa }} · {{ origen.periodo }}</strong>
+          <strong class="liq-origen__title">{{ origen.empresa }} · {{ origen.periodo | periodo }}</strong>
           <span class="liq-origen__chip liq-origen__chip--{{ origen.estadoVariant }}">{{ origen.estadoLabel }}</span>
           @if (origen.versionLabel) {
             <span class="liq-origen__chip">{{ origen.versionLabel }}</span>
@@ -130,10 +130,10 @@
             <button
               type="button"
               class="liq-entrada__row-hit"
-              [title]="'Abrir liquidaciones ' + fila.periodo"
+              [title]="'Abrir liquidaciones de ' + (fila.periodo | periodo)"
               (click)="seleccionarNominaDesdeEntrada(fila)"
             >
-              <span class="liq-entrada__periodo">{{ fila.periodo }}</span>
+              <span class="liq-entrada__periodo">{{ fila.periodo | periodo }}</span>
             </button>
           </ng-template>
 
@@ -181,8 +181,8 @@
                   type="button"
                   class="liq-row-action"
                   data-testid="liquidaciones:exportar-previred-fila"
-                  [title]="'Descargar Previred · ' + fila.empresaNombre + ' · ' + fila.periodo"
-                  [attr.aria-label]="'Descargar Previred · ' + fila.empresaNombre + ' · ' + fila.periodo"
+                  [title]="'Descargar Previred · ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
+                  [attr.aria-label]="'Descargar Previred · ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
                   (click)="abrirExportPreviredNomina(fila)"
                 >
                   <lucide-icon name="upload" aria-hidden="true"></lucide-icon>
@@ -191,8 +191,8 @@
               <button
                 type="button"
                 class="liq-row-action"
-                [title]="'Ver historial de ' + fila.empresaNombre + ' · ' + fila.periodo"
-                [attr.aria-label]="'Ver historial de liquidaciones de ' + fila.empresaNombre + ' · ' + fila.periodo"
+                [title]="'Ver historial de ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
+                [attr.aria-label]="'Ver historial de liquidaciones de ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
                 (click)="abrirHistorialNomina(fila)"
               >
                 <lucide-icon name="history" aria-hidden="true"></lucide-icon>
@@ -200,8 +200,8 @@
               <button
                 type="button"
                 class="liq-row-action liq-row-action--primary"
-                [title]="'Abrir liquidaciones de ' + fila.empresaNombre + ' · ' + fila.periodo"
-                [attr.aria-label]="'Abrir liquidaciones de ' + fila.empresaNombre + ' · ' + fila.periodo"
+                [title]="'Abrir liquidaciones de ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
+                [attr.aria-label]="'Abrir liquidaciones de ' + fila.empresaNombre + ' · ' + (fila.periodo | periodo)"
                 (click)="seleccionarNominaDesdeEntrada(fila)"
               >
                 <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
@@ -616,7 +616,7 @@
       variant="warning"
       mode="modal"
       title="{{ liquidacionesInternas().length > 0 ? 'Regenerar liquidaciones' : 'Generar liquidaciones' }}"
-      message="Confirma la materialización de comprobantes internos desde la nómina aprobada."
+      message="Confirme la materialización de comprobantes internos desde la nómina aprobada."
       [sections]="seccionesConfirmacionRegeneracionInterna()"
       secondaryLabel="Cancelar"
       primaryLabel="{{ regenerandoInterna() ? 'Procesando…' : (liquidacionesInternas().length > 0 ? 'Regenerar' : 'Generar') }}"

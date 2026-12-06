@@ -154,13 +154,13 @@ describe('proceso-mensual-detalle-modal.rules', () => {
         bloqueosOperativos: [{
           codigo: 'PARAM_UF',
           titulo: 'Parametros',
-          descripcion: 'Falta UF del periodo',
+          descripcion: 'Falta UF del período',
           severidad: 'danger',
         }],
         expedienteProblemas: [{
           severidad: 'bloqueo',
           titulo: 'PARAM_UF',
-          detalle: 'Falta UF del periodo',
+          detalle: 'Falta UF del período',
         }],
       }),
     });
@@ -208,11 +208,11 @@ describe('proceso-mensual-detalle-modal.rules', () => {
   it('corrige parametros bloqueados que venian como revisados', () => {
     const lista = mapParametroItemsParaRevision([
       {
-        titulo: 'Parametros base',
-        descripcion: 'Parametros revisados',
+        titulo: 'Parámetros base',
+        descripcion: 'Parámetros revisados',
         estado: 'Listo',
         estadoClase: 'payroll-state-chip payroll-state-chip--success',
-        accion: 'Revisar parametros',
+        accion: 'Revisar parámetros',
       },
     ], 'bloqueo');
 

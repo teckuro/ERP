@@ -25,7 +25,7 @@ export class EmpresasService {
     const normalizado = this.normalizarPayload(payload, rutCompleto);
     const validacion = validarEmpresaForm(normalizado, rutCompleto);
     if (!validacion.valido) {
-      throw new Error(validacion.errores[0] ?? 'Revisa los datos de la empresa.');
+      throw new Error(validacion.errores[0] ?? 'Revise los datos de la empresa.');
     }
 
     if (idEmpresa == null) {

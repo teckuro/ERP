@@ -204,14 +204,14 @@ export function validarRangoAsignacionRecurrente(
   const rangoCandidata = normalizarRango(candidata);
 
   if (rangoCandidata.fechaInvalida || !rangoCandidata.inicio) {
-    motivos.push('Debe informar una fecha de inicio valida para la asignacion recurrente.');
+    motivos.push('Debe informar una fecha de inicio válida para la asignación recurrente.');
   }
   if (
     rangoCandidata.inicio &&
     rangoCandidata.fin &&
     rangoCandidata.fin.getTime() < rangoCandidata.inicio.getTime()
   ) {
-    motivos.push('La fecha de termino no puede ser anterior a la fecha de inicio.');
+    motivos.push('La fecha de término no puede ser anterior a la fecha de inicio.');
   }
 
   if (motivos.length > 0 || estado === 'CERRADA') {
@@ -229,7 +229,7 @@ export function validarRangoAsignacionRecurrente(
     (existente) => clasificarVigenciaAsignacion(existente, fechaReferencia) === 'ACTIVA',
   );
   if (estado === 'ACTIVA' && hayDuplicadoActivo) {
-    motivos.push('Ya existe una asignacion vigente para este concepto en el trabajador.');
+    motivos.push('Ya existe una asignación vigente para este concepto en el trabajador.');
   }
 
   const haySolapamiento = comparables.some((existente) => {
@@ -247,7 +247,7 @@ export function validarRangoAsignacionRecurrente(
   });
 
   if (haySolapamiento && !motivos.includes('Ya existe una asignacion vigente para este concepto en el trabajador.')) {
-    motivos.push('El rango de vigencia se superpone con una asignacion existente del mismo concepto.');
+    motivos.push('El rango de vigencia se superpone con una asignación existente del mismo concepto.');
   }
 
   return {
@@ -270,19 +270,19 @@ export function validarCierreAsignacion(
   const ref = inicioDiaLocal(fechaReferencia);
 
   if (estadoActual === 'CERRADA') {
-    motivos.push('La asignacion ya se encuentra cerrada.');
+    motivos.push('La asignación ya se encuentra cerrada.');
   }
 
   if (estadoActual === 'VENCIDA') {
-    motivos.push('La asignacion ya se encuentra vencida o cerrada.');
+    motivos.push('La asignación ya se encuentra vencida o cerrada.');
   }
 
   if (rango.fechaInvalida || !rango.inicio) {
-    motivos.push('No se puede cerrar la asignacion porque no tiene fecha de inicio valida.');
+    motivos.push('No se puede cerrar la asignación porque no tiene fecha de inicio válida.');
   }
 
   if (rango.inicio && rango.fin && rango.fin.getTime() < rango.inicio.getTime()) {
-    motivos.push('No se puede cerrar la asignacion porque su vigencia actual es incoherente.');
+    motivos.push('No se puede cerrar la asignación porque su vigencia actual es incoherente.');
   }
 
   if (fechaCierreInvalida || !fechaCierre) {

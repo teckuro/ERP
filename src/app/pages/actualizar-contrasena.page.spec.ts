@@ -61,7 +61,7 @@ describe('ActualizarContrasenaPage', () => {
     fixture.detectChanges();
 
     expect(auth.actualizarContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Solicita un nuevo enlace');
+    expect(fixture.nativeElement.textContent).toContain('Solicite un nuevo enlace');
   });
 
   it('valida coincidencia de contrasenas', async () => {
@@ -75,7 +75,7 @@ describe('ActualizarContrasenaPage', () => {
     fixture.detectChanges();
 
     expect(auth.actualizarContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Revisa la nueva contraseña antes de guardar.');
+    expect(fixture.nativeElement.textContent).toContain('Revise la nueva contraseña antes de guardar.');
   });
 
   it('actualiza contrasena y cierra sesion temporal', async () => {

@@ -87,7 +87,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.rut',
-        'Ingresa un RUT válido o identificador extranjero antes de guardar el borrador.',
+        'Ingrese un RUT válido o identificador extranjero antes de guardar el borrador.',
         'datosPersonales.rut',
         0,
         SECCION_IDENTIFICACION,
@@ -99,7 +99,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.nombres',
-        'Ingresa los nombres del trabajador antes de guardar el borrador.',
+        'Ingrese los nombres del trabajador antes de guardar el borrador.',
         'datosPersonales.nombres',
         0,
         SECCION_IDENTIFICACION,
@@ -111,7 +111,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.apellido-paterno',
-        'Ingresa el apellido paterno antes de guardar el borrador.',
+        'Ingrese el apellido paterno antes de guardar el borrador.',
         'datosPersonales.apellidoPaterno',
         0,
         SECCION_IDENTIFICACION,
@@ -134,7 +134,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.fecha-nacimiento',
-        'Ingresa la fecha de nacimiento antes de guardar el borrador.',
+        'Ingrese la fecha de nacimiento antes de guardar el borrador.',
         'datosPersonales.fechaNacimiento',
         0,
         SECCION_IDENTIFICACION,
@@ -146,7 +146,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.pais',
-        'Selecciona país o nacionalidad antes de guardar el borrador.',
+        'Seleccione país o nacionalidad antes de guardar el borrador.',
         'datosPersonales.idPais',
         0,
         SECCION_IDENTIFICACION,
@@ -158,7 +158,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.sexo',
-        'Selecciona sexo registral antes de guardar el borrador.',
+        'Seleccione sexo registral antes de guardar el borrador.',
         'datosPersonales.sexo',
         0,
         SECCION_IDENTIFICACION,
@@ -170,7 +170,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.estado-civil',
-        'Selecciona el estado civil antes de guardar el borrador.',
+        'Seleccione el estado civil antes de guardar el borrador.',
         'datosPersonales.estadoCivil',
         0,
         SECCION_IDENTIFICACION,
@@ -184,7 +184,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.email',
-        'Ingresa el correo de contacto antes de guardar el borrador.',
+        'Ingrese el correo de contacto antes de guardar el borrador.',
         'contacto.email',
         0,
         SECCION_CONTACTO,
@@ -195,7 +195,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.email-formato',
-        'Ingresa un correo de contacto válido antes de guardar el borrador.',
+        'Ingrese un correo de contacto válido antes de guardar el borrador.',
         'contacto.email',
         0,
         SECCION_CONTACTO,
@@ -209,7 +209,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.telefono',
-        'Ingresa el teléfono de contacto antes de guardar el borrador.',
+        'Ingrese el teléfono de contacto antes de guardar el borrador.',
         'contacto.telefono',
         0,
         SECCION_CONTACTO,
@@ -220,7 +220,7 @@ export function collectBorradorAvanzadoIssues(
     out.push(
       issue(
         'borrador.telefono-formato',
-        'Ingresa un teléfono de contacto válido antes de guardar el borrador.',
+        'Ingrese un teléfono de contacto válido antes de guardar el borrador.',
         'contacto.telefono',
         0,
         SECCION_CONTACTO,

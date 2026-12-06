@@ -159,7 +159,7 @@ export function puedeCambiarEstadoNovedad(
       errores: [
         error(
           'NOVEDAD_TRANSICION_INVALIDA',
-          `Transicion de novedad no permitida: ${estadoActual} -> ${estadoDestino}.`,
+          `Transición de novedad no permitida: ${estadoActual} -> ${estadoDestino}.`,
         ),
       ],
     };
@@ -214,14 +214,14 @@ export function validarNovedadMensualInput(
   const moneda = normalizarMoneda(input.moneda);
 
   if (!esPeriodoRemuneracionValido(input.periodo)) {
-    errores.push(error('NOVEDAD_PERIODO_INVALIDO', 'El periodo debe tener formato YYYY-MM.'));
+    errores.push(error('NOVEDAD_PERIODO_INVALIDO', 'El período debe tener formato YYYY-MM.'));
   }
   if (input.idPersona == null || input.idPersona <= 0) {
-    errores.push(error('NOVEDAD_PERSONA_REQUERIDA', 'Debe indicar un trabajador valido.'));
+    errores.push(error('NOVEDAD_PERSONA_REQUERIDA', 'Debe indicar un trabajador válido.'));
   }
   const requiereConcepto = esCategoriaNovedadMensualValida(categoria) && requiereConceptoCatalogo(categoria);
   if (requiereConcepto && (input.idConcepto == null || input.idConcepto <= 0)) {
-    errores.push(error('NOVEDAD_CONCEPTO_REQUERIDO', 'Debe indicar un concepto valido.'));
+    errores.push(error('NOVEDAD_CONCEPTO_REQUERIDO', 'Debe indicar un concepto válido.'));
   }
   if (
     esCategoriaNovedadMensualValida(categoria)
@@ -243,22 +243,22 @@ export function validarNovedadMensualInput(
     && requiereMotivoAusencia(categoria)
     && (input.cantidad == null || input.cantidad <= 0)
   ) {
-    errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'Debe indicar la cantidad de dias.'));
+    errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'Debe indicar la cantidad de días.'));
   }
   if (options.concepto && input.idConcepto != null && esConceptoReservadoContrato(options.concepto)) {
     errores.push(error('NOVEDAD_CONCEPTO_RESERVADO', motivoConceptoReservadoContrato(options.concepto)));
   }
   if (!esCategoriaNovedadMensualValida(categoria)) {
-    errores.push(error('NOVEDAD_CATEGORIA_INVALIDA', 'La categoria de la novedad no es valida.'));
+    errores.push(error('NOVEDAD_CATEGORIA_INVALIDA', 'La categoría de la novedad no es válida.'));
   }
   if (!esTipoMovimientoNovedadMensualValido(tipoMovimiento)) {
-    errores.push(error('NOVEDAD_TIPO_MOVIMIENTO_INVALIDO', 'El tipo de movimiento no es valido.'));
+    errores.push(error('NOVEDAD_TIPO_MOVIMIENTO_INVALIDO', 'El tipo de movimiento no es válido.'));
   }
   if (!esOrigenNovedadMensualValido(origen)) {
-    errores.push(error('NOVEDAD_ORIGEN_INVALIDO', 'El origen de la novedad no es valido.'));
+    errores.push(error('NOVEDAD_ORIGEN_INVALIDO', 'El origen de la novedad no es válido.'));
   }
   if (!esEstadoNovedadMensualValido(estado)) {
-    errores.push(error('NOVEDAD_ESTADO_INVALIDO', 'El estado de la novedad no es valido.'));
+    errores.push(error('NOVEDAD_ESTADO_INVALIDO', 'El estado de la novedad no es válido.'));
   }
   if (input.cantidad != null && (!Number.isFinite(input.cantidad) || input.cantidad <= 0)) {
     errores.push(error('NOVEDAD_CANTIDAD_INVALIDA', 'La cantidad debe ser mayor que cero cuando se informa.'));
@@ -267,7 +267,7 @@ export function validarNovedadMensualInput(
     errores.push(error('NOVEDAD_MONTO_INVALIDO', 'El monto debe ser mayor o igual a cero cuando se informa.'));
   }
   if (!/^[A-Z]{3}$/.test(moneda)) {
-    errores.push(error('NOVEDAD_MONEDA_INVALIDA', 'La moneda debe usar codigo ISO de tres letras.'));
+    errores.push(error('NOVEDAD_MONEDA_INVALIDA', 'La moneda debe usar código ISO de tres letras.'));
   }
 
   if (options.paraAprobacion && esCategoriaNovedadMensualValida(categoria) && esTipoMovimientoNovedadMensualValido(tipoMovimiento)) {
@@ -289,7 +289,7 @@ export function validarObservacionRechazo(observacion: string | null | undefined
   if (!observacion?.trim()) {
     return {
       valido: false,
-      errores: [error('NOVEDAD_OBSERVACION_REQUERIDA', 'Debe indicar una observacion para rechazar la novedad.')],
+      errores: [error('NOVEDAD_OBSERVACION_REQUERIDA', 'Debe indicar una observación para rechazar la novedad.')],
     };
   }
   return { valido: true, errores: [] };

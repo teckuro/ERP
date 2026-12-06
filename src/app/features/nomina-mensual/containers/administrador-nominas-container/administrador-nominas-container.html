@@ -74,7 +74,7 @@
           <span
             class="adm-nom__cell-periodo"
             [title]="tooltipAvanceFila(fila)"
-          >{{ fila.periodo }}</span>
+          >{{ fila.periodo | periodo }}</span>
           @if (etiquetaMetaNomina(fila); as meta) {
             <span class="adm-nom__cell-meta">{{ meta }}</span>
             <span class="adm-nom__cell-meta adm-nom__cell-meta--rango">
@@ -92,7 +92,7 @@
                   type="button"
                   class="adm-nom__row-action"
                   title="Ver rectificaciones"
-                  [attr.aria-label]="'Ver rectificaciones de ' + fila.empresaNombre + ' ' + fila.periodo"
+                  [attr.aria-label]="'Ver rectificaciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
                   (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
                 >
                   <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
@@ -169,7 +169,7 @@
               class="adm-nom__row-action"
               (click)="abrirResumen(fila)"
               title="Ver resumen"
-              [attr.aria-label]="'Ver resumen de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Ver resumen de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
             >
               <lucide-icon name="eye" aria-hidden="true"></lucide-icon>
             </button>
@@ -179,7 +179,7 @@
               type="button"
               class="adm-nom__row-action adm-nom__row-action--danger"
               title="Eliminar nómina"
-              [attr.aria-label]="'Eliminar nómina de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Eliminar nómina de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('eliminar', fila)"
             >
               <lucide-icon name="trash-2" aria-hidden="true"></lucide-icon>
@@ -190,7 +190,7 @@
               type="button"
               class="adm-nom__row-action"
               title="Reabrir nómina"
-              [attr.aria-label]="'Reabrir nómina de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Reabrir nómina de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('reabrir', fila)"
             >
               <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
@@ -201,7 +201,7 @@
               type="button"
               class="adm-nom__row-action"
               title="Crear rectificación"
-              [attr.aria-label]="'Crear rectificación de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Crear rectificación de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
               (click)="abrirRectificacion(fila)"
             >
               <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
@@ -212,7 +212,7 @@
               type="button"
               class="adm-nom__row-action"
               title="Consultar cierre original"
-              [attr.aria-label]="'Consultar cierre original de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Consultar cierre original de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
               (click)="consultarOriginal(fila)"
             >
               <lucide-icon name="lock" aria-hidden="true"></lucide-icon>
@@ -223,7 +223,7 @@
               type="button"
               class="adm-nom__row-action"
               [class.adm-nom__row-action--disabled]="liquidacionesDeshabilitadas(fila)"
-              [attr.aria-label]="'Ver liquidaciones de ' + fila.empresaNombre + ' ' + fila.periodo"
+              [attr.aria-label]="'Ver liquidaciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
               [disabled]="liquidacionesDeshabilitadas(fila)"
               [attr.aria-disabled]="liquidacionesDeshabilitadas(fila) ? true : null"
               [title]="liquidacionesDeshabilitadas(fila) ? 'Sin evidencia de cálculo disponible' : 'Ver liquidaciones'"
@@ -237,7 +237,7 @@
             class="adm-nom__row-action"
             (click)="abrirHistorial(fila)"
             title="Ver historial administrativo"
-            [attr.aria-label]="'Ver historial administrativo de ' + fila.empresaNombre + ' ' + fila.periodo"
+            [attr.aria-label]="'Ver historial administrativo de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
           >
             <lucide-icon name="history" aria-hidden="true"></lucide-icon>
           </button>
@@ -246,7 +246,7 @@
             class="adm-nom__row-action adm-nom__row-action--primary"
             (click)="abrirGenerador(fila)"
             [title]="etiquetaAccionPrimariaFila(fila)"
-            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' de ' + fila.empresaNombre + ' ' + fila.periodo"
+            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
           >
             <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
           </button>

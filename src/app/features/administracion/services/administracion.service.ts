@@ -88,7 +88,7 @@ export class AdministracionService {
   async subirLogo(archivo: File): Promise<string> {
     const empresa = await this.empresaActiva.asegurarCargada();
     if (!empresa) {
-      throw new Error('No hay empresa asignada en tu sesión.');
+      throw new Error('No hay empresa asignada en su sesión.');
     }
     const tipo = archivo.type.toLowerCase();
     if (tipo !== 'image/png' && tipo !== 'image/jpeg' && tipo !== 'image/jpg') {

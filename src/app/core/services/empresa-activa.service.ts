@@ -98,7 +98,7 @@ export class EmpresaActivaService {
       const idDesdeJwt = this.resolverIdEmpresaDesdeJwt();
       if (idDesdeJwt == null) {
         this.motivoSinEmpresaState.set(
-          'No hay empresa asignada en tu sesión. Contacta al administrador para configurar el acceso.',
+          'No hay empresa asignada en su sesión. Contacte al administrador para configurar el acceso.',
         );
         this.state.set(null);
         return null;
@@ -118,7 +118,7 @@ export class EmpresaActivaService {
 
       if (error || !data) {
         this.motivoSinEmpresaState.set(
-          'No fue posible cargar la empresa asignada a tu sesión.',
+          'No fue posible cargar la empresa asignada a su sesión.',
         );
         this.state.set(null);
         return null;

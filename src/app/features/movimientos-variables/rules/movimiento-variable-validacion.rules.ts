@@ -61,21 +61,21 @@ export function validarMovimientoVariableInput(
   const motivos: string[] = [];
 
   if (input.idPersona == null || input.idPersona <= 0) {
-    motivos.push('Debe indicar un trabajador valido (idPersona).');
+    motivos.push('Debe indicar un trabajador válido (idPersona).');
   }
   if (input.idConcepto == null || input.idConcepto <= 0) {
-    motivos.push('Debe indicar un concepto valido (idConcepto).');
+    motivos.push('Debe indicar un concepto válido (idConcepto).');
   }
   if (!esPeriodoRemuneracionValido(input.periodo)) {
-    motivos.push('El periodo debe tener formato YYYY-MM y ser un mes valido.');
+    motivos.push('El período debe tener formato YYYY-MM y ser un mes válido.');
   }
   if (!esMontoMovimientoVariableValido(input.monto)) {
-    motivos.push('El monto debe ser un numero finito mayor que cero.');
+    motivos.push('El monto debe ser un número finito mayor que cero.');
   }
 
   const estado = input.estado ?? 'BORRADOR';
   if (!esEstadoMovimientoVariableValido(estado)) {
-    motivos.push('El estado del movimiento no es valido.');
+    motivos.push('El estado del movimiento no es válido.');
   }
 
   if (concepto != null) {
@@ -84,7 +84,7 @@ export function validarMovimientoVariableInput(
       motivos.push('El concepto debe ser tipo HABER o DESCUENTO para movimiento puntual v1.');
     }
     if (concepto.calculoAutomatico === true) {
-      motivos.push('No se permiten conceptos con calculo automatico para movimiento puntual manual en v1.');
+      motivos.push('No se permiten conceptos con cálculo automático para movimiento puntual manual en v1.');
     }
     if (concepto.esSistema === true) {
       motivos.push('No se permiten conceptos de sistema para movimiento puntual manual en v1.');

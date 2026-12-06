@@ -8,7 +8,7 @@
   <app-card className="labor-block">
     <div class="labor-block-head">
       <h4>Relación laboral</h4>
-      <p>Selecciona la modalidad de relación laboral del colaborador.</p>
+      <p>Seleccione la modalidad de relación laboral del colaborador.</p>
     </div>
     <div class="relation-grid">
       @for (option of opcionesRelacionLaboral; track option.value) {
@@ -25,7 +25,7 @@
     @if (esModoHonorarios) {
       <div class="labor-inline-note" role="status">
         <strong>Modalidad: honorarios</strong>
-        <span>Completa servicio, fecha, monto y datos de pago.</span>
+        <span>Complete servicio, fecha, monto y datos de pago.</span>
       </div>
     }
   </app-card>
@@ -36,7 +36,7 @@
     <div class="labor-block-head">
       <h4>{{ esModoHonorarios ? 'Datos del servicio' : 'Contrato' }}</h4>
       @if (esModoHonorarios) {
-        <p>Completa servicio, fecha y ubicación administrativa.</p>
+        <p>Complete servicio, fecha y ubicación administrativa.</p>
       }
     </div>
     <div
@@ -197,7 +197,7 @@
   <app-card className="labor-block labor-block--household">
     <div class="labor-block-head">
       <h4>Casa particular</h4>
-      <p>Registra las condiciones propias del contrato y su estado administrativo ante la DT.</p>
+      <p>Registre las condiciones propias del contrato y su estado administrativo ante la DT.</p>
     </div>
     @if (domicilioReferencia) {
       <div class="labor-inline-note" role="status">
@@ -235,12 +235,12 @@
 
       <div class="form-field form-field--wide">
         <div class="field-label-row">
-          <label for="empleado-casa-domicilio">Domicilio especifico de labores</label>
+          <label for="empleado-casa-domicilio">Domicilio específico de labores</label>
           @if (esRequerido('casaParticularDomicilioEspecifico')) {
             <app-empleado-field-required />
           }
         </div>
-        <input id="empleado-casa-domicilio" type="text" formControlName="casaParticularDomicilioEspecifico" placeholder="Direccion donde se prestan las labores" [class]="claseControl('casaParticularDomicilioEspecifico')" />
+        <input id="empleado-casa-domicilio" type="text" formControlName="casaParticularDomicilioEspecifico" placeholder="Dirección donde se prestan las labores" [class]="claseControl('casaParticularDomicilioEspecifico')" />
         <p class="field-message"></p>
       </div>
 
@@ -313,7 +313,7 @@
         <app-search-select
           id="empleado-departamento"
           formControlName="idDepartamentoEmpresa"
-          placeholder="Selecciona un departamento"
+          placeholder="Seleccione un departamento"
           searchPlaceholder="Buscar departamento"
           [options]="departamentosSelectOptions"
           [invalid]="tieneError('idDepartamentoEmpresa')"
@@ -337,7 +337,7 @@
         <app-search-select
           id="empleado-sucursal"
           formControlName="idSucursal"
-          placeholder="Selecciona una sucursal"
+          placeholder="Seleccione una sucursal"
           searchPlaceholder="Buscar sucursal"
           [options]="sucursalesSelectOptions"
           [invalid]="tieneError('idSucursal')"
@@ -389,7 +389,7 @@
           <app-search-select
             id="empleado-id-moneda"
             formControlName="idMoneda"
-            placeholder="Selecciona una moneda"
+            placeholder="Seleccione una moneda"
             searchPlaceholder="Buscar moneda"
             [options]="monedasSelectOptions"
             [invalid]="tieneError('idMoneda')"
@@ -402,7 +402,7 @@
   <app-card className="labor-block labor-block--schedule">
     <div class="labor-block-head">
       <h4>Jornada laboral</h4>
-      <p>Indica la jornada pactada para efectos de control y cálculo.</p>
+      <p>Indique la jornada pactada para efectos de control y cálculo.</p>
     </div>
     <div class="labor-grid labor-grid--schedule">
       <div class="form-field">
@@ -417,7 +417,7 @@
         <app-search-select
           id="empleado-tipo-jornada"
           formControlName="idTipoJornada"
-          placeholder="Selecciona una jornada"
+          placeholder="Seleccione una jornada"
           searchPlaceholder="Buscar jornada"
           [options]="tiposJornadaSelectOptions"
           [invalid]="tieneError('idTipoJornada')"
@@ -445,7 +445,7 @@
           [class]="claseControl('horasSemanales')"
         />
         @if (tieneError('horasSemanales')) {
-          <p class="field-message">Ingresa horas semanales válidas (mínimo 1).</p>
+          <p class="field-message">Ingrese horas semanales válidas (mínimo 1).</p>
         } @else {
           <p class="field-message">
             Jornada ordinaria: máximo administrativo 42 horas semanales (vigencia 26-abr-2026). Parcial o menor: 30 horas. Si aplica exclusión, documenta causal y respaldo.
@@ -469,7 +469,7 @@
           [class]="claseControl('diasSemanales')"
         />
         @if (tieneError('diasSemanales')) {
-          <p class="field-message">Ingresa una cantidad válida entre 1 y 7.</p>
+          <p class="field-message">Ingrese una cantidad válida entre 1 y 7.</p>
         } @else {
           <p class="field-message"></p>
         }
@@ -477,11 +477,11 @@
 
       <div class="form-field form-field--wide form-field--checkbox labor-toggle-field">
         <div class="field-label-row">
-          <label for="empleado-excluido-jornada">Excluido de limite de jornada</label>
+          <label for="empleado-excluido-jornada">Excluido de límite de jornada</label>
         </div>
         <label class="employee-checkbox-row">
           <input id="empleado-excluido-jornada" type="checkbox" formControlName="excluidoLimiteJornada" />
-          <span>Aplicar excepcion art. 22</span>
+          <span>Aplicar excepción art. 22</span>
         </label>
         @if (estaExcluidoLimiteJornada) {
           <p class="field-message field-message--warning">Las horas sobre 42 quedan como advertencia y deben respaldarse contractualmente.</p>
@@ -514,7 +514,7 @@
               <app-empleado-field-required />
             }
           </div>
-          <input id="empleado-justificacion-exclusion" type="text" formControlName="justificacionExclusionJornada" placeholder="Describe respaldo contractual y razon de exclusion" [class]="claseControl('justificacionExclusionJornada')" />
+          <input id="empleado-justificacion-exclusion" type="text" formControlName="justificacionExclusionJornada" placeholder="Describa respaldo contractual y razón de exclusión" [class]="claseControl('justificacionExclusionJornada')" />
           <p class="field-message"></p>
         </div>
       }
@@ -524,7 +524,7 @@
   <app-card className="labor-block labor-block--distribution">
     <div class="labor-block-head">
       <h4>Distribución y colación</h4>
-      <p>Registra la distribución acordada y el tiempo de colación informado.</p>
+      <p>Registre la distribución acordada y el tiempo de colación informado.</p>
     </div>
     <div class="labor-grid labor-grid--distribution">
       <div class="form-field form-field--wide">
@@ -565,7 +565,7 @@
   <app-card className="labor-block labor-block--base-pay">
     <div class="labor-block-head">
       <h4>Remuneración base</h4>
-      <p>Define la base remuneracional pactada para el contrato.</p>
+      <p>Defina la base remuneracional pactada para el contrato.</p>
     </div>
     <div class="labor-grid labor-grid--base-pay">
       <div class="form-field">
@@ -597,7 +597,7 @@
         <app-search-select
           id="empleado-id-moneda"
           formControlName="idMoneda"
-          placeholder="Selecciona una moneda"
+          placeholder="Seleccione una moneda"
           searchPlaceholder="Buscar moneda"
           [options]="monedasSelectOptions"
           [invalid]="tieneError('idMoneda')"
@@ -658,7 +658,7 @@
           >
           @if (grillaAvanzada) {
             <app-empleado-field-tip
-              text="Marca si el colaborador puede recibir remuneraciones variables."
+              text="Marque si el colaborador puede recibir remuneraciones variables."
               ariaLabel="Ayuda: sueldo variable"
             ></app-empleado-field-tip>
           }
@@ -678,7 +678,7 @@
   <app-card className="labor-block labor-block--loads">
     <div class="labor-block-head">
       <h4>Asignación familiar</h4>
-      <p>Selecciona el tramo para visualizar el valor asociado según parámetros del período.</p>
+      <p>Seleccione el tramo para visualizar el valor asociado según parámetros del período.</p>
     </div>
     <div class="labor-grid labor-grid--loads">
       <div class="form-field form-field--compact">
@@ -707,7 +707,7 @@
         <app-search-select
           id="empleado-tramo-carga"
           formControlName="idTramoCarga"
-          placeholder="Selecciona un tramo"
+          placeholder="Seleccione un tramo"
           searchPlaceholder="Buscar tramo"
           [options]="tramosCargaSelectOptions"
           [invalid]="tieneError('idTramoCarga')"
@@ -738,7 +738,7 @@
   <app-card className="labor-block labor-block--zone">
     <div class="labor-block-head">
       <h4>Zona extrema</h4>
-      <p>Activa esta opción solo si el colaborador aplica a una asignación por territorio especial.</p>
+      <p>Active esta opción solo si el colaborador aplica a una asignación por territorio especial.</p>
     </div>
     <div class="labor-grid labor-grid--zone">
       <div class="form-field form-field--checkbox labor-toggle-field">
@@ -772,7 +772,7 @@
             [class]="claseControl('zonaExtremaTerritorio')"
           />
           @if (tieneError('zonaExtremaTerritorio')) {
-            <p class="field-message">Ingresa territorio.</p>
+            <p class="field-message">Ingrese territorio.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -794,7 +794,7 @@
             [class]="claseControl('zonaExtremaPorcentaje')"
           />
           @if (tieneError('zonaExtremaPorcentaje')) {
-            <p class="field-message">Ingresa porcentaje.</p>
+            <p class="field-message">Ingrese porcentaje.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -802,7 +802,7 @@
       } @else {
         <div class="form-field zone-extrema-note">
           <p class="field-message field-message--muted">
-            Activa “Zona extrema” para ingresar territorio y porcentaje.
+            Active “Zona extrema” para ingresar territorio y porcentaje.
           </p>
         </div>
       }
@@ -814,7 +814,7 @@
   <app-card className="labor-block labor-block--week">
     <div class="labor-block-head">
       <h4>Semana corrida</h4>
-      <p>Marca los días pactados para evaluar semana corrida cuando corresponda.</p>
+      <p>Marque los días pactados para evaluar semana corrida cuando corresponda.</p>
     </div>
     <div class="labor-grid labor-grid--week">
       <div class="form-field form-field--checkbox labor-toggle-field">
@@ -856,7 +856,7 @@
           </div>
           @if (tieneError('semanaCorridaDiasLaborables')) {
             <p class="field-message">
-              Selecciona al menos un día laborable cuando semana corrida esté activa.
+              Seleccione al menos un día laborable cuando semana corrida esté activa.
             </p>
           } @else {
             <p class="field-message"></p>
@@ -865,7 +865,7 @@
       } @else {
         <div class="form-field week-running-note">
           <p class="field-message field-message--muted">
-            Activa semana corrida para seleccionar los días.
+            Active semana corrida para seleccionar los días.
           </p>
         </div>
       }

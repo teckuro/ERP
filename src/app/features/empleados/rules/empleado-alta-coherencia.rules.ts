@@ -102,17 +102,17 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
 
   let seguro: EstadoDerivadoCoherenciaAlta = {
     label: 'Pendiente',
-    detail: 'Selecciona tipo de contrato para evaluar Seguro de Cesantía.',
+    detail: 'Seleccione tipo de contrato para evaluar Seguro de Cesantía.',
     tone: 'review',
   };
   let jornada: EstadoDerivadoCoherenciaAlta = {
     label: 'Pendiente',
-    detail: 'Completa jornada y fecha de ingreso para evaluar coherencia laboral.',
+    detail: 'Complete jornada y fecha de ingreso para evaluar coherencia laboral.',
     tone: 'review',
   };
   let prevision: EstadoDerivadoCoherenciaAlta = {
     label: 'Pendiente',
-    detail: 'Selecciona régimen previsional para revisar coherencia administrativa.',
+    detail: 'Seleccione régimen previsional para revisar coherencia administrativa.',
     tone: 'review',
   };
 
@@ -172,7 +172,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
         severity: 'warning',
         title: 'Plazo del contrato supera dos años',
         detail:
-          'El plazo entre ingreso y término supera dos años. Revisa si corresponde otro tipo de contrato o respaldo excepcional.',
+          'El plazo entre ingreso y término supera dos años. Revise si corresponde otro tipo de contrato o respaldo excepcional.',
         summary: 'Plazo contractual mayor a dos años.',
         recommendedActionLabel: 'Revisar fechas del contrato',
       });
@@ -249,7 +249,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
   } else if (esPensionado && !esPensionadoParcial) {
     seguro = {
       label: 'Revisión pensionado',
-      detail: 'Pensionado detectado. Revisa si corresponde excluir Seguro de Cesantía.',
+      detail: 'Pensionado detectado. Revise si corresponde excluir Seguro de Cesantía.',
       tone: 'warning',
     };
     if (input.seguroCesantia) {
@@ -309,7 +309,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
   } else if (input.tipoContrato === 'CASA_PARTICULAR') {
     seguro = {
       label: 'Revisión requerida',
-      detail: 'Casa particular requiere tratamiento previsional/AFC específico. Mantén revisión administrativa.',
+      detail: 'Casa particular requiere tratamiento previsional/AFC específico. Mantenga revisión administrativa.',
       tone: 'review',
     };
   }
@@ -332,16 +332,16 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
   const maxHoras = esMenor || esJornadaParcial ? JORNADA_ESPECIAL_MAX_30 : JORNADA_ORDINARIA_MAX_2026;
   const aplicaLimiteHoras = !jornadaExcluida && !casaPuertasAdentro;
   const motivoJornada = jornadaExcluida
-    ? 'Jornada excluida de limite ordinario. Mantener respaldo contractual y causal documentada.'
+    ? 'Jornada excluida de límite ordinario. Mantener respaldo contractual y causal documentada.'
     : casaPuertasAdentro
-      ? 'Casa particular puertas adentro. Revisar distribucion y descansos pactados.'
+      ? 'Casa particular puertas adentro. Revisar distribución y descansos pactados.'
       : esMenor
         ? 'Menor de 18 años. Jornada máxima administrativa: 30 horas semanales.'
         : esJornadaParcial
           ? 'Jornada parcial detectada. Máximo administrativo: 30 horas semanales.'
           : 'Jornada ordinaria vigente. Máximo administrativo: 42 horas semanales.';
   jornada = {
-    label: input.horasSemanales === null ? 'Pendiente' : !aplicaLimiteHoras ? 'Revision documentada' : input.horasSemanales <= maxHoras ? 'OK' : 'Revision requerida',
+    label: input.horasSemanales === null ? 'Pendiente' : !aplicaLimiteHoras ? 'Revisión documentada' : input.horasSemanales <= maxHoras ? 'OK' : 'Revisión requerida',
     detail: motivoJornada,
     tone: input.horasSemanales === null ? 'review' : !aplicaLimiteHoras ? 'review' : input.horasSemanales <= maxHoras ? 'ok' : 'warning',
   };
@@ -391,7 +391,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
       stepIndex: 8,
       severity: 'warning',
       title: 'Menor de edad sin condición administrativa confirmada',
-      detail: 'El sistema detectó menor de 18 años. Revisa trabajador adolescente protegido y respaldo/autorización de menor.',
+      detail: 'El sistema detectó menor de 18 años. Revise trabajador adolescente protegido y respaldo/autorización de menor.',
       summary: 'Menor de 18 años sin condición especial o autorización registrada.',
       recommendedActionLabel: 'Marcar trabajador adolescente protegido',
       action: 'marcarTrabajadorAdolescenteProtegido',

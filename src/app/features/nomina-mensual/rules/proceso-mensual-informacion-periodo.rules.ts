@@ -176,7 +176,7 @@ export function buildInformacionPeriodoView(input: BuildInformacionPeriodoInput)
       bajada: humanizarErrorEjecucion(errorEjecucion),
       puntos: asArray(paraContinuar).length
         ? asArray(paraContinuar).map((item) => `${item.titulo}: ${item.detalle}`)
-        : ['Revisa el período y vuelve a intentar la acción recomendada.'],
+        : ['Revise el período y vuelva a intentar la acción recomendada.'],
       accionPrincipal: {
         label: validacionCalculo.siguienteAccion.label || 'Reintentar',
         destino: 'reintentar',
@@ -208,7 +208,7 @@ export function buildInformacionPeriodoView(input: BuildInformacionPeriodoInput)
     return {
       tone: 'warning',
       titulo: nominaFrame === 'con_pendientes' ? 'Nómina generada con pendientes' : 'Revisión requerida antes de continuar',
-      bajada: 'Hay puntos del período que debes revisar antes de confirmar o guardar.',
+      bajada: 'Hay puntos del período que debe revisar antes de confirmar o guardar.',
       secciones: [
         {
           titulo: 'Qué revisar',
@@ -232,7 +232,7 @@ export function buildInformacionPeriodoView(input: BuildInformacionPeriodoInput)
     return {
       tone: 'info',
       titulo: 'Nómina generada con advertencias',
-      bajada: 'Puedes continuar revisando trabajadores y movimientos del período.',
+      bajada: 'Puede continuar revisando trabajadores y movimientos del período.',
       secciones: [
         {
           titulo: 'Advertencias visibles',
@@ -351,7 +351,7 @@ function buildVerificacionPeriodoInformacionView(
     return {
       tone: 'success',
       titulo: 'Período listo para generar',
-      bajada: 'No hay bloqueos críticos. Puedes generar la nómina mensual del período.',
+      bajada: 'No hay bloqueos críticos. Puede generar la nómina mensual del período.',
       resumenVerificacion: resumen,
       accionPrincipal: input.puedeGenerarNomina
         ? { label: 'Generar nómina', destino: 'generar_nomina' }
@@ -374,7 +374,7 @@ function buildVerificacionPeriodoInformacionView(
       bloqueos[0].accionLocal,
     );
     const destinoRevision = mapDetalleTabToDestino(tabDestino);
-    const bajadaCriticos = 'Corrige los puntos críticos antes de generar la nómina mensual.';
+    const bajadaCriticos = 'Corrija los puntos críticos antes de generar la nómina mensual.';
     return {
       tone: 'warning',
       titulo: 'Revisión del período antes de generar',
@@ -421,8 +421,8 @@ function buildVerificacionPeriodoInformacionView(
     tone: 'info',
     titulo: 'Revisión del período antes de generar',
     bajada: input.puedeGenerarNomina
-      ? 'Hay advertencias que puedes revisar o continuar para generar la nómina.'
-      : 'Revisa las advertencias del período antes de continuar.',
+      ? 'Hay advertencias que puede revisar o continuar para generar la nómina.'
+      : 'Revise las advertencias del período antes de continuar.',
     secciones,
     resumenVerificacion: resumen,
     accionPrincipal: input.puedeGenerarNomina

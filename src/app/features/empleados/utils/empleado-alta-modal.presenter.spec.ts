@@ -102,13 +102,13 @@ describe('empleado-alta-modal.presenter', () => {
         id: 'personal.identity',
         wizardStep: 0,
         sourcePath: 'datosPersonales.rut',
-        label: 'Ingresa un RUT valido',
+        label: 'Ingrese un RUT válido',
       }),
       regla({
         id: 'personal.birthdate',
         wizardStep: 0,
         sourcePath: 'datosPersonales.fechaNacimiento',
-        label: 'Ingresa la fecha de nacimiento',
+        label: 'Ingrese la fecha de nacimiento',
       }),
     ]);
     const content = buildNextStepBlockingModalContent('Datos personales', items);
@@ -119,7 +119,7 @@ describe('empleado-alta-modal.presenter', () => {
     expect(content.message).not.toContain('aún tiene');
     expect(content.sections[0]?.title).toBe('Campos pendientes');
     expect(content.sections[0]?.items).toEqual(['RUT', 'Fecha de nacimiento']);
-    expect(content.sections[1]?.text).toContain('Podrás continuar');
+    expect(content.sections[1]?.text).toContain('Podrá continuar');
     expect(content.sections[1]?.tone).toBe('info');
   });
 });

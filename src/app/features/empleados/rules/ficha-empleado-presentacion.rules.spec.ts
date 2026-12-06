@@ -158,7 +158,7 @@ describe('ficha-empleado-presentacion.rules', () => {
   it('registro apto con la ficha incompleta no se muestra como apta', () => {
     const vm = buildFichaEstadoPanelVm({
       evaluacion: evaluacionMock({
-        bloqueos: ['Selecciona la comuna del domicilio contractual'],
+        bloqueos: ['Seleccione la comuna del domicilio contractual'],
         seccionesPendientes: ['identidad'],
         completitud: {
           ...COMPLETA,
@@ -234,7 +234,7 @@ describe('ficha-empleado-presentacion.rules', () => {
   it('arma hint de accion para completar pago', () => {
     const vm = buildFichaEstadoPanelVm({
       evaluacion: evaluacionMock({
-        bloqueos: ['Reemplaza la cuenta bancaria temporal.'],
+        bloqueos: ['Reemplace la cuenta bancaria temporal.'],
         seccionesPendientes: ['pago'],
         pendientes: [pendiente('pago', 'Reemplace la cuenta bancaria temporal.')],
       }),

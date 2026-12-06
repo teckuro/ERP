@@ -583,7 +583,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     return [
       {
         title: 'Qué pierde vigencia',
-        text: `El cálculo (versión ${version || '—'}) quedará no vigente y deberás recalcular.`,
+        text: `El cálculo (versión ${version || '—'}) quedará no vigente y deberá recalcular.`,
         tone: 'attention' as const,
       },
       {
