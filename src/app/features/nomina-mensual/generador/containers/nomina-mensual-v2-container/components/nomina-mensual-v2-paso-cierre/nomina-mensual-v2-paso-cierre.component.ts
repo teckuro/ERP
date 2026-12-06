@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Cierre — F3 fusion (F3e-6) + F12/F14/F15/F16.
  *
@@ -715,8 +716,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       this.consolidaciones.set(consolidaciones);
       this.liquidaciones.set(liquidaciones);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el resumen de cierre: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el resumen de cierre'));
     } finally {
       this.cargando.set(false);
     }
@@ -765,8 +765,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         }
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible registrar la resolución: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'registrar la resolución'));
     } finally {
       this.procesandoDecision.set(null);
     }
@@ -795,8 +794,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         }
       }
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible aceptar la advertencia: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'aceptar la advertencia'));
     } finally {
       this.procesandoDecision.set(null);
     }
@@ -814,8 +812,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       await this.cargar(id);
       this.nominaCabeceraCambiada.emit({ trazabilidad: { tipo: 'aprobacion', motivo: 'Nómina aprobada.' } });
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible aprobar la nómina: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'aprobar la nómina'));
     } finally {
       this.ejecutando.set(false);
     }
@@ -837,8 +834,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       );
       await this.cargar(id);
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible aplicar la conciliación: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'aplicar la conciliación'));
     } finally {
       this.ejecutando.set(false);
     }
@@ -862,8 +858,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         trazabilidad: { tipo: 'liquidaciones', motivo: 'Liquidaciones generadas.' },
       });
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible generar liquidaciones: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'generar liquidaciones'));
     } finally {
       this.ejecutando.set(false);
     }
@@ -908,8 +903,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         },
       });
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cerrar la nómina: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'cerrar la nómina'));
     } finally {
       this.ejecutando.set(false);
     }
@@ -982,8 +976,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       this.mostrarReabrir.set(false);
       this.motivoReapertura.set('');
     } catch (error) {
-      const msg = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible reabrir la nómina: ${msg}`);
+      this.error.set(mensajeErrorAccion(error, 'reabrir la nómina'));
     } finally {
       this.ejecutando.set(false);
     }

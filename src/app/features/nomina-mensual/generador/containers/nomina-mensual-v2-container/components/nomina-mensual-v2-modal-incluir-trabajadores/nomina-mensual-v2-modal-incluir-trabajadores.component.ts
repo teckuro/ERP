@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Modal "Agregar trabajadores" — F07 paginación servidor.
  */
@@ -141,8 +142,7 @@ export class NominaMensualV2ModalIncluirTrabajadoresComponent {
       this.filas.set(listado.filas);
       this.totalFiltrado.set(listado.total);
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.errorMensaje.set(`No fue posible cargar los trabajadores: ${mensaje}`);
+      this.errorMensaje.set(mensajeErrorAccion(error, 'cargar los trabajadores'));
       if (refrescarResumen) {
         this.resumen.set(RESUMEN_VACIO);
       }

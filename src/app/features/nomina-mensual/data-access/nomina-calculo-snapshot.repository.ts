@@ -5,7 +5,7 @@ import {
   usuarioResponsableDisponible,
 } from '../../../core/auth/auth-user-label';
 import type { Database, Json } from '../../../core/models/database.types';
-import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import { lanzarErrorSupabaseRepositorio, mensajeErrorAccion } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type {
   AprobacionOperativaPersistida,
@@ -535,8 +535,8 @@ export class NominaCalculoSnapshotRepository {
     });
     if (error || !data) {
       throw new Error(
-        error?.message
-          ? `No se pudo registrar la aprobación operativa: ${error.message}`
+        error
+          ? mensajeErrorAccion(error, 'registrar la aprobación operativa')
           : 'No se pudo registrar la aprobación operativa. No se realizaron cambios parciales.',
       );
     }

@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Cálculo — Generador V2 (rediseño NOIA-CALC-DESGLOSE-01).
  *
@@ -369,8 +370,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         this.verificacionGuardada.set(null);
       }
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible preparar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'preparar el cálculo'));
     } finally {
       this.cargando.set(false);
     }
@@ -402,8 +402,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     try {
       await this.cargarGrilla(false);
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el cálculo'));
     } finally {
       this.cargando.set(false);
     }
@@ -443,8 +442,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         ),
       );
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el desglose: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el desglose'));
       this.cerrarDetalle();
     } finally {
       this.detalleCargando.update((s) => {
@@ -486,8 +484,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       this.registrarEventoCalculoTrazabilidad(resultado);
       this.nominaCabeceraCambiada.emit();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible ejecutar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'ejecutar el cálculo'));
     } finally {
       this.calculando.set(false);
     }
