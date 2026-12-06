@@ -1209,7 +1209,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     }
 
     const [year, month, day] = value.slice(0, 10).split('-');
-    return year && month && day ? `${day}/${month}/${year}` : value;
+    return year && month && day ? `${day}-${month}-${year}` : value;
   }
 
   private minutesText(value: number | null | undefined): string {

@@ -118,7 +118,7 @@
       </span>
       <app-calendar-input
         [id]="idCampo('desde')"
-        placeholder="dd/mm/aaaa"
+        placeholder="dd-mm-aaaa"
         [invalid]="!!errorCampo('vigenciaInicio')"
         [disabled]="disabled"
         [ngModel]="formulario.vigenciaInicio"
@@ -137,7 +137,7 @@
       </span>
       <app-calendar-input
         [id]="idCampo('hasta')"
-        placeholder="dd/mm/aaaa"
+        placeholder="dd-mm-aaaa"
         [min]="minFechaHasta"
         [invalid]="!!errorCampo('vigenciaFin')"
         [disabled]="disabled"

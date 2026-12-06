@@ -128,7 +128,7 @@
         <app-calendar-input
           id="empleado-fecha-ingreso"
           formControlName="fechaIngreso"
-          placeholder="dd/mm/aaaa"
+          placeholder="dd-mm-aaaa"
           [invalid]="tieneError('fechaIngreso')"
           [max]="hoy"
         ></app-calendar-input>
@@ -152,7 +152,7 @@
           <app-calendar-input
             id="empleado-fecha-contrato"
             formControlName="fechaContrato"
-            placeholder="dd/mm/aaaa"
+            placeholder="dd-mm-aaaa"
             [invalid]="tieneError('fechaContrato')"
             [max]="hoy"
           ></app-calendar-input>
@@ -175,7 +175,7 @@
           <app-calendar-input
             id="empleado-fecha-termino"
             formControlName="fechaTermino"
-            placeholder="dd/mm/aaaa"
+            placeholder="dd-mm-aaaa"
             [invalid]="tieneError('fechaTermino')"
             [min]="minFechaTermino"
             [max]="hoy"
@@ -279,7 +279,7 @@
               <app-empleado-field-required />
             }
           </div>
-          <app-calendar-input id="empleado-casa-registro-fecha" formControlName="casaParticularRegistroDtFecha" placeholder="dd/mm/aaaa" [invalid]="tieneError('casaParticularRegistroDtFecha')" [max]="hoy"></app-calendar-input>
+          <app-calendar-input id="empleado-casa-registro-fecha" formControlName="casaParticularRegistroDtFecha" placeholder="dd-mm-aaaa" [invalid]="tieneError('casaParticularRegistroDtFecha')" [max]="hoy"></app-calendar-input>
           <p class="field-message"></p>
         </div>
 
