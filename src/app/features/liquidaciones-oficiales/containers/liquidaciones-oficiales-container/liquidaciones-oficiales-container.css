@@ -14,9 +14,9 @@
   --erp-border-strong: #c7d0c4;
   --erp-ink: #172033;
   --erp-muted: #647084;
-  --erp-primary: #2563eb;
-  --erp-primary-hover: #1d4ed8;
-  --erp-primary-ring: rgba(37, 99, 235, 0.14);
+  --erp-primary: #1f4e8c;
+  --erp-primary-hover: #193f72;
+  --erp-primary-ring: rgba(31, 78, 140, 0.14);
   --erp-review-soft: #fffbeb;
   --erp-review-border: #f59e0b;
   --erp-danger-soft: #fef2f2;
@@ -534,7 +534,7 @@
 }
 
 .liq-entrada__chip--info {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .liq-entrada__chip--success {
@@ -778,7 +778,7 @@
 
 .liq-acta-vacia__action:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
 }
 
 .liq-acta-vacia__action--primary {

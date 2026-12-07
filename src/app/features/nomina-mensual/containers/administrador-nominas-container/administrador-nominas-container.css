@@ -35,8 +35,8 @@
   --adm-nom-ink: #172033;
   --adm-nom-muted: #647084;
   --adm-nom-text-secondary: #475569;
-  --adm-nom-primary: #2563eb;
-  --adm-nom-primary-hover: #1d4ed8;
+  --adm-nom-primary: #1f4e8c;
+  --adm-nom-primary-hover: #193f72;
   --adm-nom-info: #1e40af;
   --adm-nom-info-soft: #f8fafc;
   --adm-nom-info-border: #e8edf2;
@@ -433,14 +433,14 @@
 }
 
 .adm-nom__row-action--primary {
-  background: var(--erp-primary, #2563eb);
+  background: var(--erp-primary, #1f4e8c);
   color: #fff;
-  border-color: var(--erp-primary, #2563eb);
+  border-color: var(--erp-primary, #1f4e8c);
 }
 
 .adm-nom__row-action--primary:hover {
-  background: var(--erp-primary-hover, #1d4ed8);
-  border-color: var(--erp-primary-hover, #1d4ed8);
+  background: var(--erp-primary-hover, #193f72);
+  border-color: var(--erp-primary-hover, #193f72);
   color: #fff;
 }
 
@@ -492,9 +492,9 @@
 }
 
 .adm-nom__motivo textarea:focus {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
-  border-color: #2563eb;
+  border-color: #1f4e8c;
 }
 
 .adm-nom__motivo textarea:disabled {

@@ -95,7 +95,7 @@
 
 .flow-tab:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
 }
 
 .flow-tab-num {
@@ -123,7 +123,7 @@
 .flow-tab.is-active .flow-tab-num {
   border-color: #e8edf2;
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .flow-tab--invalid .flow-tab-state {
@@ -263,7 +263,7 @@
     display: inline-flex;
     border-color: #bfdbfe;
     background: #fff;
-    color: #1d4ed8;
+    color: #193f72;
   }
 }
 
@@ -506,7 +506,7 @@
   --check-border: #e2e8f0;
   --check-state-border: #dbeafe;
   --check-state-bg: #f8fafc;
-  --check-state-color: #2563eb;
+  --check-state-color: #1f4e8c;
 }
 
 .resumen-checklist-item.is-na {
@@ -581,7 +581,7 @@
   background: #ffffff;
   min-height: 28px;
   padding: 4px 12px;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: 0.72rem;
   font-weight: 600;
   cursor: pointer;

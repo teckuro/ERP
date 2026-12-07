@@ -205,7 +205,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
         display: none;
         width: 50%;
         overflow: hidden;
-        background: linear-gradient(135deg, #0f2a44 0%, #1b3a5b 40%, #2563eb 100%);
+        background: linear-gradient(135deg, #0f2a44 0%, #1b3a5b 40%, #1f4e8c 100%);
         color: #ffffff;
       }
 
@@ -403,7 +403,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
       .login-access__mobile-mark {
         height: 40px;
         width: 40px;
-        background: linear-gradient(135deg, #0f2a44 0%, #2563eb 100%);
+        background: linear-gradient(135deg, #0f2a44 0%, #1f4e8c 100%);
         color: #ffffff;
       }
 
@@ -494,9 +494,9 @@ import { getSupportMailtoHref } from '../config/runtime-config';
       }
 
       .login-field input:focus {
-        border-color: #2563eb;
+        border-color: #1f4e8c;
         box-shadow:
-          0 0 0 3px rgba(37, 99, 235, 0.12),
+          0 0 0 3px rgba(31, 78, 140, 0.12),
           0 1px 2px 0 rgba(0, 0, 0, 0.05);
         outline: none;
       }
@@ -560,7 +560,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
 
       .login-options a,
       .login-support a {
-        color: #2563eb;
+        color: #1f4e8c;
         font-size: 0.875rem;
         font-weight: 600;
         text-decoration: none;
@@ -609,12 +609,12 @@ import { getSupportMailtoHref } from '../config/runtime-config';
       }
 
       .login-remember input:checked + span {
-        border-color: #2563eb;
-        background: #2563eb;
+        border-color: #1f4e8c;
+        background: #1f4e8c;
       }
 
       .login-remember input:focus-visible + span {
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
       }
 
       .login-remember lucide-icon {
@@ -631,9 +631,9 @@ import { getSupportMailtoHref } from '../config/runtime-config';
         gap: 8px;
         border: 0;
         border-radius: 8px;
-        background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+        background: linear-gradient(180deg, #1f4e8c 0%, #193f72 100%);
         box-shadow:
-          0 2px 8px rgba(37, 99, 235, 0.25),
+          0 2px 8px rgba(31, 78, 140, 0.25),
           0 1px 3px rgba(0, 0, 0, 0.1);
         color: #ffffff;
         cursor: pointer;
@@ -649,7 +649,7 @@ import { getSupportMailtoHref } from '../config/runtime-config';
 
       .login-submit:hover:not(:disabled) {
         box-shadow:
-          0 4px 12px rgba(37, 99, 235, 0.35),
+          0 4px 12px rgba(31, 78, 140, 0.35),
           0 2px 4px rgba(0, 0, 0, 0.1);
         transform: translateY(-1px);
       }

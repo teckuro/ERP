@@ -75,7 +75,7 @@ app-liquidaciones-modal-seleccion-nomina app-message-box.message-box-host-modal 
 
 .liq-seleccion-nomina__periodo.is-active {
   font-weight: 700;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .liq-seleccion-nomina__empresa {
@@ -113,8 +113,8 @@ app-liquidaciones-modal-seleccion-nomina app-message-box.message-box-host-modal 
 
 .liq-seleccion-nomina__btn {
   min-height: 26px;
-  border: 1px solid #2563eb;
-  background: #2563eb;
+  border: 1px solid #1f4e8c;
+  background: #1f4e8c;
   color: #ffffff;
   padding: 0 10px;
   font-size: 11px;
@@ -142,9 +142,9 @@ app-liquidaciones-modal-seleccion-nomina app-message-box.message-box-host-modal 
 }
 
 .liq-row-action--primary {
-  background: #2563eb;
+  background: #1f4e8c;
   color: #fff;
-  border-color: #2563eb;
+  border-color: #1f4e8c;
 }
 
 .liq-row-action.is-active {

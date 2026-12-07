@@ -92,7 +92,7 @@
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  color: #2563eb;
+  color: #1f4e8c;
   cursor: pointer;
 }
 
@@ -193,7 +193,7 @@
 }
 
 .nmv2-paso-parametros__notice--revision .nmv2-paso-parametros__notice-link {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 /* Lista plana de áreas full-bleed: sin border-radius ni bordes laterales,
@@ -331,7 +331,7 @@
 
 .nmv2-paso-parametros__row:hover .nmv2-paso-parametros__row-action,
 .nmv2-paso-parametros__row:focus-visible .nmv2-paso-parametros__row-action {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 /* Loading inline (placeholder filas grises) -------------------------------- */

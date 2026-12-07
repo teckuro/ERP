@@ -4,7 +4,7 @@
   --dot-border: var(--bitacora-border, #dadfd7);
   --dot-ink: var(--bitacora-text, #172033);
   --dot-muted: var(--bitacora-muted, #647084);
-  --dot-primary: var(--erp-primary, #2563eb);
+  --dot-primary: var(--erp-primary, #1f4e8c);
 
   display: flex;
   flex: 1 1 auto;
@@ -71,10 +71,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
   background: var(--bitacora-surface, #ffffff);
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   cursor: pointer;
 }
 
@@ -88,7 +88,7 @@
 }
 
 .paso-dotacion__icono:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 

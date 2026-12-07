@@ -200,7 +200,7 @@ import {
 
       .periodo-mensual__picker[open] .periodo-mensual__trigger,
       .periodo-mensual.is-open .periodo-mensual__trigger {
-        border-color: #1d4ed8;
+        border-color: #193f72;
         box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
         background: #fff;
       }
@@ -309,7 +309,7 @@ import {
 
       .periodo-mensual__year-trigger.is-open,
       .periodo-mensual__year-trigger:focus-visible {
-        border-color: #1d4ed8;
+        border-color: #193f72;
         box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
         outline: none;
         background: #fff;
@@ -474,7 +474,7 @@ import {
       }
 
       .periodo-mensual__month.is-selected {
-        background: #1d4ed8;
+        background: #193f72;
         color: #fff;
       }
 

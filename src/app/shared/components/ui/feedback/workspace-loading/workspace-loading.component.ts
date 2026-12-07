@@ -107,7 +107,7 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         height: 2rem;
         margin-bottom: 1.1rem;
         border: 2px solid #e4e9f2;
-        border-top-color: var(--erp-primary, #2563eb);
+        border-top-color: var(--erp-primary, #1f4e8c);
         border-radius: 999px;
         animation: erp-workspace-loading-spin 0.75s linear infinite;
       }

@@ -234,8 +234,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-field:focus,
       .select-field.is-open {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+        border-color: #1f4e8c;
+        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
         outline: none;
       }
 
@@ -269,7 +269,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-field.is-open .select-chevron {
         transform: rotate(180deg);
-        color: #2563eb;
+        color: #1f4e8c;
       }
 
       .select-icon-button,
@@ -303,7 +303,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-icon-button:focus-visible {
-        outline: 2px solid var(--erp-primary, #2563eb);
+        outline: 2px solid var(--erp-primary, #1f4e8c);
         outline-offset: 1px;
       }
 
@@ -362,8 +362,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-search:focus-within {
-        border-color: #2563eb;
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+        border-color: #1f4e8c;
+        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
       }
 
       .select-search input {
@@ -445,7 +445,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-option.is-selected .select-option-marker {
-        background: #2563eb;
+        background: #1f4e8c;
       }
 
       .select-option:disabled {
@@ -480,7 +480,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         height: 18px;
         align-items: center;
         justify-content: center;
-        color: #2563eb;
+        color: #1f4e8c;
       }
 
       .select-check ::ng-deep svg {

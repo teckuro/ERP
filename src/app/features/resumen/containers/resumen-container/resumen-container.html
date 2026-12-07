@@ -121,8 +121,8 @@
                 >
                   <defs>
                     <linearGradient id="resChartFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
-                      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
+                      <stop offset="0%" stop-color="#1f4e8c" stop-opacity="0.28" />
+                      <stop offset="100%" stop-color="#1f4e8c" stop-opacity="0.02" />
                     </linearGradient>
                   </defs>
                   <g class="res-chart__grid" stroke="#e8ecf1" stroke-width="1">
@@ -156,7 +156,7 @@
                   <polyline
                     class="res-chart__line res-chart__line--now"
                     fill="none"
-                    stroke="#2563eb"
+                    stroke="#1f4e8c"
                     stroke-width="3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
@@ -169,7 +169,7 @@
                       </circle>
                     }
                   </g>
-                  <g class="res-chart__dots res-chart__dots--now" fill="#2563eb" stroke="#fff" stroke-width="1.5">
+                  <g class="res-chart__dots res-chart__dots--now" fill="#1f4e8c" stroke="#fff" stroke-width="1.5">
                     @for (dot of chartVista().dots; track $index) {
                       <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4.5">
                         <title>{{ dot.title }}</title>

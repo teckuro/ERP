@@ -12,8 +12,8 @@
   --hd-ink: #172033;
   --hd-muted: #647084;
   --hd-text-secondary: #475569;
-  --hd-primary: #2563eb;
-  --hd-primary-hover: #1d4ed8;
+  --hd-primary: #1f4e8c;
+  --hd-primary-hover: #193f72;
   --hd-info: #1e40af;
   --hd-info-soft: #f8fafc;
   --hd-info-border: #e8edf2;
@@ -108,7 +108,7 @@
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #2563eb;
+  color: #1f4e8c;
   margin-bottom: 0.2rem;
 }
 
@@ -139,14 +139,14 @@
 }
 
 .hd-lead-link {
-  color: #2563eb;
+  color: #1f4e8c;
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
 
 .hd-lead-link:hover {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .hd-view-panel {
@@ -166,7 +166,7 @@
   border-radius: 6px;
   background: #f8fafc;
   padding: 0.55rem 0.7rem;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: 0.8125rem;
   line-height: 1.4;
 }
@@ -348,14 +348,14 @@
   background: none;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: #2563eb;
+  color: #1f4e8c;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.15rem;
 }
 
 .hd-link-btn:hover {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 /* Chips */
@@ -396,7 +396,7 @@
 
 .hd-chip--info {
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
   border-color: #e8edf2;
 }
 
@@ -426,7 +426,7 @@
 
 .hd-chip--activo {
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
   border-color: #e8edf2;
 }
 
@@ -607,7 +607,7 @@
 }
 
 .hd-back-link:hover {
-  color: #2563eb;
+  color: #1f4e8c;
   text-decoration: underline;
   text-underline-offset: 0.12rem;
 }

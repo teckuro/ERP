@@ -96,7 +96,7 @@
 .prevision-status-chip.is-ips {
   border-color: #e8edf2;
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .prevision-status-chip.is-none {
@@ -218,7 +218,7 @@
 }
 
 .prevision-impact.is-optional strong {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .prevision-impact.is-na strong {

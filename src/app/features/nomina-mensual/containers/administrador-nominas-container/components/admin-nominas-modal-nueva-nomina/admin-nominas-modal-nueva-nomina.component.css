@@ -237,7 +237,7 @@
 }
 
 .adm-nom-modal__input:focus {
-  border-color: #2563eb;
+  border-color: #1f4e8c;
   box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
 }
 

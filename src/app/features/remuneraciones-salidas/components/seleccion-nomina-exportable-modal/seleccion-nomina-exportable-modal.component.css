@@ -73,7 +73,7 @@
 
 .sal-ext-seleccion__periodo.is-active {
   font-weight: 700;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .sal-ext-seleccion__empresa {
@@ -132,9 +132,9 @@
 }
 
 .sal-ext-row-action--primary {
-  background: #2563eb;
+  background: #1f4e8c;
   color: #fff;
-  border-color: #2563eb;
+  border-color: #1f4e8c;
 }
 
 .sal-ext-row-action.is-active {

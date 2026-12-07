@@ -388,7 +388,7 @@ app-nomina-mensual-v2-container > .nmv2-page {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: 13px;
   font-weight: 700;
   cursor: pointer;
@@ -412,7 +412,7 @@ app-nomina-mensual-v2-container > .nmv2-page {
 
 .icon-btn:hover {
   border-color: #e8edf2;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 body.nmv2-trazabilidad-scroll-lock {
@@ -670,7 +670,7 @@ body.nmv2-trazabilidad-scroll-lock {
 }
 
 .nmv2-trazabilidad-timeline__btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
 }
 
@@ -705,7 +705,7 @@ body.nmv2-trazabilidad-scroll-lock {
   border: 1px solid #cbd5e1;
   border-radius: 6px;
   background: #fff;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;

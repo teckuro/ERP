@@ -15,7 +15,7 @@
   --sal-ext-border: #d7dde5;
   --sal-ext-ink: #172033;
   --sal-ext-muted: #647084;
-  --sal-ext-primary: #2563eb;
+  --sal-ext-primary: #1f4e8c;
   --sal-ext-danger: #b91c1c;
   --sal-ext-review: #f59e0b;
   --sal-ext-review-soft: #fffbeb;
@@ -271,7 +271,7 @@
 }
 
 .sal-ext-empty__action:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 

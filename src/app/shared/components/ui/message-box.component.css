@@ -225,15 +225,15 @@
 }
 
 .noia-msgbox__action--primary {
-  border-color: var(--erp-primary, #2563eb);
-  background: var(--erp-primary, #2563eb);
+  border-color: var(--erp-primary, #1f4e8c);
+  background: var(--erp-primary, #1f4e8c);
   color: #ffffff;
   font-weight: 600;
 }
 
 .noia-msgbox__action--primary:hover {
-  border-color: var(--erp-primary-hover, #1d4ed8);
-  background: var(--erp-primary-hover, #1d4ed8);
+  border-color: var(--erp-primary-hover, #193f72);
+  background: var(--erp-primary-hover, #193f72);
 }
 
 .noia-msgbox__action--danger {

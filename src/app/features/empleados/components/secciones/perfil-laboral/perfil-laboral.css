@@ -53,7 +53,7 @@
   border: 1px solid #e8edf2;
   border-radius: 999px;
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: var(--erp-text-xs, 0.665rem);
   font-weight: 600;
   line-height: 1.25;
@@ -183,7 +183,7 @@
   width: 16px;
   height: 16px;
   margin-top: 2px;
-  accent-color: #2563eb;
+  accent-color: #1f4e8c;
 }
 
 .perfil-condition-main {
@@ -264,8 +264,8 @@
 }
 
 .employee-textarea:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+  border-color: #1f4e8c;
+  box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.1);
   outline: none;
 }
 
@@ -422,7 +422,7 @@
 }
 
 .perfil-auto-detected strong {
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: var(--erp-text-sm, 0.72rem);
   font-weight: 600;
   line-height: 1.35;
@@ -449,7 +449,7 @@
 .perfil-condition-topline small.perfil-auto-chip {
   border-color: #e8edf2;
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .perfil-condition-reason {
@@ -459,7 +459,7 @@
   border: 1px solid #e8edf2;
   border-radius: 8px;
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: var(--erp-text-xs, 0.665rem);
   font-weight: 500;
   line-height: 1.35;

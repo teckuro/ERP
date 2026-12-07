@@ -120,7 +120,7 @@
 
 .res-action--primary .res-action__icon {
   background: #dbeafe;
-  color: #1d4ed8;
+  color: #193f72;
 }
 
 .res-action__icon lucide-icon {
@@ -152,7 +152,7 @@
 }
 
 .res-action--primary .res-action__eyebrow {
-  color: #1d4ed8;
+  color: #193f72;
 }
 
 .res-action__detail {
@@ -184,7 +184,7 @@
 }
 
 .res-action__cta:focus-visible {
-  outline: 2px solid #1d4ed8;
+  outline: 2px solid #193f72;
   outline-offset: 2px;
 }
 
@@ -203,11 +203,11 @@
 }
 
 .res-action--primary .res-action__cta {
-  background: #2563eb;
+  background: #1f4e8c;
 }
 
 .res-action--primary .res-action__cta:hover {
-  background: #1d4ed8;
+  background: #193f72;
 }
 
 /* KPIs ---------------------------------------------------------------------- */
@@ -309,7 +309,7 @@
 
 .res-kpi--info .res-kpi__icon {
   background: #eff6ff;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .res-kpi--success .res-kpi__icon {
@@ -402,7 +402,7 @@
 .res-panel__link {
   border: 0;
   background: transparent;
-  color: #2563eb;
+  color: #1f4e8c;
   font: inherit;
   font-size: 0.6875rem;
   font-weight: 600;
@@ -446,7 +446,7 @@
   width: 12px;
   height: 2px;
   border-radius: 999px;
-  background: #2563eb;
+  background: #1f4e8c;
 }
 
 .res-chart__leg--prev::before {
@@ -608,7 +608,7 @@
 }
 
 .res-check__item:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
 }
 
@@ -655,7 +655,7 @@
 
 .res-check__item--pendiente .res-check__icono,
 .res-check__item--pendiente .res-check__estado {
-  color: #1d4ed8;
+  color: #193f72;
 }
 
 .res-check__item--revisar .res-check__icono,
@@ -718,7 +718,7 @@
   flex: 0 0 auto;
   border-radius: 4px;
   background: #eff6ff;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .res-acceso__icon lucide-icon {
@@ -816,7 +816,7 @@
 }
 
 .res-eco--info strong {
-  color: #1d4ed8;
+  color: #193f72;
 }
 
 .res-eco--success strong {
@@ -849,7 +849,7 @@
 }
 
 .res-footer__refresh:hover {
-  color: #2563eb;
+  color: #1f4e8c;
   background: #eff6ff;
 }
 

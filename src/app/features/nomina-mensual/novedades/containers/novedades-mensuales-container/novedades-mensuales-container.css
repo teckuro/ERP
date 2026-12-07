@@ -21,7 +21,7 @@
   --nm-muted: #647084;
   --nm-subtle: #8a94a6;
   --nm-soft: #fafaf7;
-  --nm-primary: #2563eb;
+  --nm-primary: #1f4e8c;
   --nm-primary-soft: #f8fafc;
   --nm-primary-border: #e8edf2;
   --nm-review: #a16207;
@@ -385,15 +385,15 @@
 }
 
 .nm-grid-icon-btn--assign {
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   border-color: #e8edf2;
   background: #f8fafc;
 }
 
 .nm-grid-icon-btn--assign:hover {
-  border-color: var(--erp-primary-hover, #1d4ed8);
+  border-color: var(--erp-primary-hover, #193f72);
   background: #dbeafe;
-  color: var(--erp-primary-hover, #1d4ed8);
+  color: var(--erp-primary-hover, #193f72);
 }
 
 :host ::ng-deep .nm-grid-icon-btn lucide-icon svg {

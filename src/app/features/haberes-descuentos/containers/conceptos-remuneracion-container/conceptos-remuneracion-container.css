@@ -342,7 +342,7 @@
 
 .hd-chip--usuario {
   background: #f8fafc;
-  color: #2563eb;
+  color: #1f4e8c;
   border-color: #e8edf2;
 }
 
@@ -971,8 +971,8 @@
 
 .hd-input:focus-visible {
   outline: none;
-  border-color: #2563eb;
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.25);
+  border-color: #1f4e8c;
+  box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.25);
 }
 
 .hd-check {
@@ -1028,14 +1028,14 @@
 }
 
 .hd-btn--primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #ffffff;
 }
 
 .hd-btn--primary:hover {
-  border-color: #2563eb;
-  background: #1d4ed8;
+  border-color: #1f4e8c;
+  background: #193f72;
 }
 
 .hd-modal--wide {

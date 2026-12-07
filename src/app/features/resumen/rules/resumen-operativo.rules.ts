@@ -562,7 +562,7 @@ export function construirComposicionCosto(
         label: 'Haberes',
         monto: haberes,
         porcentaje: pct(haberes),
-        color: '#2563eb',
+        color: '#1f4e8c',
       },
       {
         id: 'descuentos',

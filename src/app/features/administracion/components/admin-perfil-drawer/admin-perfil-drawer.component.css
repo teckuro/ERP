@@ -118,7 +118,7 @@ app-admin-perfil-drawer app-message-box.message-box-host-modal {
 }
 
 .adm-input:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
 }
 

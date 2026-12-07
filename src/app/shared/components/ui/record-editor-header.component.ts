@@ -105,7 +105,7 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
       .record-header-status--info {
         border-color: #bfdbfe;
         background: #eff6ff;
-        color: #1d4ed8;
+        color: #193f72;
       }
 
       .record-header-status--neutral {

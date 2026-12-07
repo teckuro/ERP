@@ -184,7 +184,7 @@ export interface StepperItem {
       .stepper-item.is-active .stepper-circle {
         border-color: #bfdbfe;
         background: #eff6ff;
-        color: #1d4ed8;
+        color: #193f72;
       }
 
       .stepper-item.is-active .stepper-label {
@@ -192,7 +192,7 @@ export interface StepperItem {
       }
 
       .stepper-item.is-active .stepper-state {
-        color: #1d4ed8;
+        color: #193f72;
       }
 
       .stepper-item.is-complete .stepper-circle {

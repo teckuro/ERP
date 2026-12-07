@@ -65,7 +65,7 @@
 }
 
 .nmv2-page .nomina-workflow-header .nmv2-stepper__back:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 2px;
 }
 
@@ -175,7 +175,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step:focus-visible {
   z-index: 1;
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: -2px;
 }
 
@@ -192,7 +192,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step--active::after,
 .nmv2-page .nomina-workflow-header .step.active::after {
-  background: #2563eb;
+  background: #1f4e8c;
 }
 
 .nmv2-page .nomina-workflow-header .step-index,
@@ -225,8 +225,8 @@
 
 .nmv2-page .nomina-workflow-header .step.active .step-number,
 .nmv2-page .nomina-workflow-header .step.nomina-step--active .step-number {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #fff;
 }
 
