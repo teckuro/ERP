@@ -460,10 +460,9 @@
   min-height: 12.5rem;
 }
 
-.res-chart__body.is-empty .res-chart__area,
-.res-chart__body.is-empty .res-chart__line,
-.res-chart__body.is-empty .res-chart__dots {
-  opacity: 0.35;
+.res-estado-vacio {
+  flex: 1 1 auto;
+  min-height: 12.5rem;
 }
 
 .res-chart__svg {
@@ -471,32 +470,6 @@
   width: 100%;
   height: 100%;
   min-height: 12.5rem;
-}
-
-.res-empty-overlay {
-  position: absolute;
-  inset: auto 0 8px;
-  display: grid;
-  place-content: center;
-  margin: 0;
-  padding: 4px 8px;
-  text-align: center;
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: #64748b;
-  pointer-events: none;
-}
-
-.res-empty-overlay--compose {
-  position: static;
-  inset: auto;
-  place-content: start;
-  padding: 0;
-  text-align: left;
-  width: 100%;
-  flex: 0 0 auto;
-  order: 3;
-  background: transparent;
 }
 
 /* Compose + indicadores (mismo panel) -------------------------------------- */
@@ -530,14 +503,6 @@
   align-items: center;
   gap: 10px 14px;
   min-height: 0;
-}
-
-.res-compose__body.is-empty .res-donut__ring {
-  opacity: 0.55;
-}
-
-.res-compose__body.is-empty .res-donut__center strong {
-  color: #94a3b8;
 }
 
 .res-donut {
