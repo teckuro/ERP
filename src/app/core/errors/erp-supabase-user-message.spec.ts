@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   lanzarErrorSupabaseRepositorio,
+  mensajeErrorAccion,
   mensajeErrorParaUsuario,
   mensajeErrorSupabaseParaUsuario,
 } from './erp-supabase-user-message';
@@ -109,5 +110,28 @@ describe('lanzarErrorSupabaseRepositorio', () => {
     expect(() => lanzarErrorSupabaseRepositorio(new Error('JWT expired'), 'guardar el movimiento')).toThrow(
       'sesión',
     );
+  });
+});
+
+describe('mensajeErrorAccion', () => {
+  it('conserva el motivo de negocio con la acción delante', () => {
+    expect(mensajeErrorAccion(new Error('la nómina ya está cerrada'), 'aprobar la nómina')).toBe(
+      'No se pudo aprobar la nómina. La nómina ya está cerrada.',
+    );
+  });
+
+  it('no repite un mensaje que ya está redactado para el usuario', () => {
+    const yaListo = 'No se pudo consultar la dotación. Intente de nuevo o contacte a soporte.';
+    expect(mensajeErrorAccion(new Error(yaListo), 'cargar la dotación')).toBe(yaListo);
+  });
+
+  it('oculta el texto técnico y dice qué hacer', () => {
+    expect(
+      mensajeErrorAccion(new Error('duplicate key value violates unique constraint "x"'), 'guardar'),
+    ).toBe('No se pudo guardar. Intente de nuevo y, si el problema continúa, contacte a soporte.');
+  });
+
+  it('traduce los casos conocidos', () => {
+    expect(mensajeErrorAccion(new Error('Failed to fetch'), 'cargar el cálculo')).toMatch(/conexión/);
   });
 });

@@ -22,6 +22,7 @@ import {
   type FiltroCategoriaConceptoManual,
   type ItemPickerConceptoManual,
 } from '../../../../presenters/nomina-seleccion-concepto-manual.presenter';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 export type SeleccionConceptoManualEvento =
   | {
@@ -39,7 +40,7 @@ export type SeleccionConceptoManualEvento =
 @Component({
   selector: 'app-nomina-mensual-v2-modal-seleccion-concepto',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, WorkspaceLoadingComponent],
+  imports: [CommonModule, FormsModule, LucideAngularModule, WorkspaceLoadingComponent, EstadoVacioComponent],
   templateUrl: './nomina-mensual-v2-modal-seleccion-concepto.component.html',
   styleUrl: './nomina-mensual-v2-modal-seleccion-concepto.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

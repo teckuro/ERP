@@ -149,6 +149,18 @@ export function buildParametrosErrorClienteConfigDialog(mensajeError: string): P
   };
 }
 
+/** El período no tiene datos oficiales propios: no hay valores que copiar a la configuración de la empresa. */
+export function buildParametrosSinOficialesPeriodoDialog(periodo: string): ParametrosDialogState {
+  return {
+    kind: 'alerta',
+    variant: 'warning',
+    title: 'Faltan los datos oficiales del período',
+    message: `${etiquetaPeriodo(periodo)} aún no tiene datos oficiales cargados, así que no hay valores para actualizar la configuración de la empresa.`,
+    detail: 'Cargue los datos oficiales del mes y vuelva a intentarlo, o mantenga la configuración actual de la empresa.',
+    primaryLabel: 'Aceptar',
+  };
+}
+
 export function buildParametrosSoloConfigClienteEditableDialog(): ParametrosDialogState {
   return {
     kind: 'alerta',
@@ -456,6 +468,9 @@ export function buildParametrosReconciliacionDiferenciasDialog(
   opciones?: DetalleDiferenciasOficialesOpciones & { contexto?: 'post-guardado' | 'apertura' },
 ): ParametrosDialogState {
   const esPostGuardado = opciones?.contexto === 'post-guardado';
+  // Si la comparación usa la referencia de otro mes, el período no tiene oficiales propios:
+  // «Actualizar con oficiales» no tiene qué copiar, así que no se ofrece.
+  const sinOficialesDelPeriodo = !!opciones?.periodoReferenciaOficial?.trim();
   return {
     kind: 'reconciliacion-diferencias',
     variant: esPostGuardado ? 'success' : 'warning',
@@ -467,8 +482,9 @@ export function buildParametrosReconciliacionDiferenciasDialog(
       : 'Su configuración de la empresa difiere de los datos oficiales del mes. No se actualizará nada automáticamente.',
     detail: detalleDiferenciasOficialesCliente(periodo, diferencias, opciones),
     primaryLabel: 'Mantener mi configuración',
-    secondaryLabel: 'Actualizar con oficiales',
-    secondaryAction: 'actualizar-con-oficiales',
+    ...(sinOficialesDelPeriodo
+      ? {}
+      : { secondaryLabel: 'Actualizar con oficiales', secondaryAction: 'actualizar-con-oficiales' as const }),
     tertiaryLabel: 'Revisar después',
     tertiaryAction: 'revisar-despues',
   };

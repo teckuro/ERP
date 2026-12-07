@@ -38,7 +38,8 @@
         (volverPasoAnterior)="intentarIrAPaso($event)"
       />
 
-      @if (contextoNomina().items.length > 0) {
+      <!-- En Cálculo el contexto vive en el modal «Versiones del cálculo»: entre el stepper y la grilla queda una sola línea. -->
+      @if (contextoNomina().items.length > 0 && currentStep() !== 'calculation') {
         <div class="nmv2-context-franja" role="status" aria-label="Contexto de la nómina">
           @for (item of contextoNomina().items; track item.id) {
             <div class="nmv2-context-franja__item">
@@ -151,6 +152,15 @@
 
       <app-nomina-mensual-v2-trazabilidad-modal />
       <app-nomina-mensual-v2-trazabilidad-drawer />
+
+      @if (operacionBloqueante(); as operacion) {
+        <app-workspace-loading
+          class="nmv2-page__loading"
+          scope="viewport"
+          [title]="operacion.titulo"
+          [message]="operacion.mensaje"
+        />
+      }
 
       @if (preparacionOverlayActiva()) {
         <app-workspace-loading

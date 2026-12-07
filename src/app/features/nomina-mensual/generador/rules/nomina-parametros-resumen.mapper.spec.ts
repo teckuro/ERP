@@ -271,6 +271,7 @@ function completitudMock(
     porcentaje: 80,
     grupos: { ...defaultGrupos, ...(gruposPartial ?? {}) },
     pendientes: partial.pendientes ?? [],
+    pendientesPorGrupo: partial.pendientesPorGrupo ?? { oficialesMensuales: [], configuracionCliente: [], vigencias: [] },
     advertencias: partial.advertencias ?? [],
     errores: partial.errores ?? [],
     diferencias: partial.diferencias ?? [],

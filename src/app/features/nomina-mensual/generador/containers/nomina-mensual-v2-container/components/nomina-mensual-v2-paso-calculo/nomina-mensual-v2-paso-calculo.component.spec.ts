@@ -186,6 +186,7 @@ function configurarTestBed(
           obtenerResumenCalculo:
             overrides.obtenerResumenCalculo ?? vi.fn().mockResolvedValue(null),
           obtenerDetalleTrabajadorCalculo: vi.fn().mockResolvedValue(null),
+          listarPrevisionTrabajadores: vi.fn().mockResolvedValue(new Map()),
         },
       },
       {
@@ -303,6 +304,9 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
               conBloqueos: 0,
             }),
             obtenerDetalleTrabajadorCalculo: vi.fn(),
+            listarPrevisionTrabajadores: vi.fn().mockResolvedValue(
+              new Map([[filaListado.idPersona, { afp: 'Cuprum', salud: 'Fonasa' }]]),
+            ),
           },
         },
         {
@@ -337,6 +341,8 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
     expect(cmp.puedeAvanzar()).toBe(true);
     expect(cmp.textoCtaCalculo()).toBe('Recalcular');
     expect(cmp.filasGrilla()).toHaveLength(1);
+    expect(cmp.filasGrilla()[0].afp).toBe('Cuprum');
+    expect(cmp.filasGrilla()[0].salud).toBe('Fonasa');
   });
 
   it('activa la banda de cálculo no vigente con version > 0 y calculoVigente = false', () => {
@@ -525,6 +531,21 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       const grid = (fixture.nativeElement as HTMLElement).querySelector('app-data-grid');
       expect(grid).not.toBeNull();
+    });
+
+    it('el ícono de versiones abre el modal con el contexto del cálculo', () => {
+      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
+      const cmp = fixture.componentInstance;
+      seedCalculoEnComponente(cmp);
+      fixture.detectChanges();
+
+      const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Ver versiones del cálculo"]');
+      expect(boton).not.toBeNull();
+      boton!.click();
+      fixture.detectChanges();
+
+      expect(cmp.versionesAbierto()).toBe(true);
+      expect(document.body.textContent ?? '').toContain('Versiones del cálculo');
     });
 
     it('cambia el texto del CTA según el estado (Calcular nómina / Recalcular / Calculando…)', () => {

@@ -1,3 +1,9 @@
+:host {
+  --adm-cadena-border: var(--bitacora-border);
+  --adm-cadena-muted: var(--bitacora-muted);
+  --adm-cadena-surface-soft: var(--bitacora-surface-soft);
+}
+
 .adm-nom-cadena {
   display: flex;
   flex-direction: column;
@@ -10,9 +16,9 @@
   gap: 10px;
   width: 100%;
   padding: 10px 12px;
-  border: 1px solid var(--erp-border);
+  border: 1px solid var(--adm-cadena-border);
   border-radius: 6px;
-  background: var(--erp-surface-soft);
+  background: var(--adm-cadena-surface-soft);
   text-align: left;
   cursor: pointer;
 }
@@ -25,13 +31,13 @@
 .adm-nom-cadena__origen small {
   display: block;
   font-size: 11px;
-  color: var(--erp-muted);
+  color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__vacio {
   margin: 0;
   font-size: 12px;
-  color: var(--erp-muted);
+  color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__lista {
@@ -50,7 +56,7 @@
   align-items: center;
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid var(--erp-border);
+  border: 1px solid var(--adm-cadena-border);
   border-radius: 6px;
   background: var(--erp-surface);
   text-align: left;
@@ -60,7 +66,7 @@
 .adm-nom-cadena__indice {
   font-size: 11px;
   font-weight: 700;
-  color: var(--erp-muted);
+  color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__copy strong {
@@ -71,7 +77,7 @@
 .adm-nom-cadena__copy small {
   display: block;
   font-size: 11px;
-  color: var(--erp-muted);
+  color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__estado {
@@ -87,7 +93,7 @@
 .adm-nom-cadena__estado--info {
   background: #f3f7fc;
   border-color: #dde7f3;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .adm-nom-cadena__estado--success {
@@ -103,12 +109,12 @@
 }
 
 .adm-nom-cadena__estado--danger {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #faf1f0;
+  border-color: #e7cfcc;
   color: #8c4a44;
 }
 
 .adm-nom-cadena__fecha {
   font-size: 11px;
-  color: var(--erp-muted);
+  color: var(--adm-cadena-muted);
 }

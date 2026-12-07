@@ -127,6 +127,29 @@ function extraerTextoError(error: unknown): string {
 }
 
 /**
+ * Mensaje para el fallo de una acción concreta («aprobar la nómina»): dice qué no se pudo
+ * hacer y qué hacer ahora. Conserva el motivo de negocio (validaciones de RPC o triggers),
+ * traduce los casos conocidos (sesión, permisos, red) y nunca muestra texto técnico.
+ */
+export function mensajeErrorAccion(error: unknown, accion: string): string {
+  const accionLimpia = accion.replace(/\.\s*$/, '').trim() || 'completar la operación';
+  const conocido = mensajeErrorSupabaseConocido(error, accionLimpia);
+  if (conocido) {
+    return conocido;
+  }
+  const motivo = extraerTextoError(error).trim();
+  if (motivo && !esMensajeTecnico(motivo)) {
+    // Ya es un mensaje completo para el usuario (lo armó un repositorio o la base).
+    if (/^(no se pudo|no fue posible)\b/i.test(motivo)) {
+      return motivo;
+    }
+    const conPunto = /[.!?]$/.test(motivo) ? motivo : `${motivo}.`;
+    return `No se pudo ${accionLimpia}. ${conPunto.charAt(0).toUpperCase()}${conPunto.slice(1)}`;
+  }
+  return `No se pudo ${accionLimpia}. Intente de nuevo y, si el problema continúa, contacte a soporte.`;
+}
+
+/**
  * CALC-SRV-02: los triggers de verificación del cálculo marcan su error con un HINT
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */

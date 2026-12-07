@@ -123,14 +123,14 @@
 }
 
 .toolbar-button--primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #ffffff;
 }
 
 .toolbar-button--primary:hover {
-  border-color: #2563eb;
-  background: #1d4ed8;
+  border-color: #1f4e8c;
+  background: #193f72;
 }
 
 .toolbar-button:hover:not(:disabled) {
@@ -253,7 +253,7 @@
   width: 1rem;
   height: 1rem;
   flex: 0 0 auto;
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .listado-content {

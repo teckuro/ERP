@@ -235,17 +235,17 @@ interface CalendarDay {
       }
 
       .calendar-field:focus-within {
-        border-color: #2563eb;
+        border-color: #1f4e8c;
         box-shadow: 0 0 0 3px #eff6ff;
       }
 
       .calendar-field.is-invalid {
-        border-color: #dc2626;
+        border-color: #a3403a;
       }
 
       .calendar-field.is-invalid:focus-within {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 3px #fef2f2;
+        border-color: #a3403a;
+        box-shadow: 0 0 0 3px #faf1f0;
       }
 
       input {
@@ -411,7 +411,7 @@ interface CalendarDay {
       }
 
       .calendar-period-select:focus {
-        border-color: #2563eb;
+        border-color: #1f4e8c;
         box-shadow: 0 0 0 2px #eff6ff;
       }
 
@@ -474,7 +474,7 @@ interface CalendarDay {
       .calendar-day:hover:not(:disabled) {
         border-color: #cbd5e1;
         background: #f9fafb;
-        color: #1d4ed8;
+        color: #193f72;
       }
 
       .calendar-day.is-muted {
@@ -482,13 +482,13 @@ interface CalendarDay {
       }
 
       .calendar-day.is-today {
-        border-color: #2563eb;
-        color: #1d4ed8;
+        border-color: #1f4e8c;
+        color: #193f72;
       }
 
       .calendar-day.is-selected {
-        border-color: #2563eb;
-        background: #2563eb;
+        border-color: #1f4e8c;
+        background: #1f4e8c;
         color: #ffffff;
       }
 
@@ -544,7 +544,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
 
   @Input() id = '';
   @Input() fieldPath = '';
-  @Input() placeholder = 'dd/mm/aaaa';
+  @Input() placeholder = 'dd-mm-aaaa';
   @Input() insetLabel = '';
   /** Label lateral dentro del control (ej. Desde/Hasta). */
   @Input() sideLabel = '';
@@ -928,7 +928,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
       return this.normalizeDateValue(normalized);
     }
 
-    const chileMatch = normalized.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const chileMatch = normalized.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})$/);
     if (!chileMatch) {
       return '';
     }
@@ -952,7 +952,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     }
 
     const [year, month, day] = value.split('-');
-    return `${day}/${month}/${year}`;
+    return `${day}-${month}-${year}`;
   }
 
   private parseIsoDate(value: string): Date {
@@ -966,7 +966,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     const month = digits.slice(2, 4);
     const year = digits.slice(4, 8);
 
-    return [day, month, year].filter(Boolean).join('/');
+    return [day, month, year].filter(Boolean).join('-');
   }
 
   private startOfMonth(date: Date): Date {

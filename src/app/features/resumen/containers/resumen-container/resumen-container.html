@@ -101,7 +101,17 @@
                   <span class="res-chart__leg res-chart__leg--prev">{{ snapshot().evolucion.anioAnterior }}</span>
                 </div>
               </header>
-              <div class="res-chart__body" [class.is-empty]="!snapshot().evolucion.hayDatos">
+              @if (!snapshot().evolucion.hayDatos) {
+                <app-estado-vacio
+                  class="res-estado-vacio"
+                  titulo="Aún no hay costo de remuneraciones"
+                  kicker=""
+                  iconoNombre="trending-up"
+                >
+                  El gráfico aparece cuando se liquide la primera nómina de los últimos meses.
+                </app-estado-vacio>
+              } @else {
+              <div class="res-chart__body">
                 <svg
                   class="res-chart__svg"
                   viewBox="0 0 720 268"
@@ -111,8 +121,8 @@
                 >
                   <defs>
                     <linearGradient id="resChartFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.28" />
-                      <stop offset="100%" stop-color="#2563eb" stop-opacity="0.02" />
+                      <stop offset="0%" stop-color="#1f4e8c" stop-opacity="0.28" />
+                      <stop offset="100%" stop-color="#1f4e8c" stop-opacity="0.02" />
                     </linearGradient>
                   </defs>
                   <g class="res-chart__grid" stroke="#e8ecf1" stroke-width="1">
@@ -136,7 +146,7 @@
                   <polyline
                     class="res-chart__line res-chart__line--prev"
                     fill="none"
-                    stroke="#93c5fd"
+                    stroke="#b5c4d8"
                     stroke-width="2.25"
                     stroke-dasharray="5 5"
                     stroke-linecap="round"
@@ -146,20 +156,20 @@
                   <polyline
                     class="res-chart__line res-chart__line--now"
                     fill="none"
-                    stroke="#2563eb"
+                    stroke="#1f4e8c"
                     stroke-width="3"
                     stroke-linecap="round"
                     stroke-linejoin="round"
                     [attr.points]="chartVista().pointsActual"
                   />
-                  <g class="res-chart__dots res-chart__dots--prev" fill="#93c5fd">
+                  <g class="res-chart__dots res-chart__dots--prev" fill="#b5c4d8">
                     @for (dot of chartVista().dotsPrev; track $index) {
                       <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3">
                         <title>{{ dot.title }}</title>
                       </circle>
                     }
                   </g>
-                  <g class="res-chart__dots res-chart__dots--now" fill="#2563eb" stroke="#fff" stroke-width="1.5">
+                  <g class="res-chart__dots res-chart__dots--now" fill="#1f4e8c" stroke="#fff" stroke-width="1.5">
                     @for (dot of chartVista().dots; track $index) {
                       <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4.5">
                         <title>{{ dot.title }}</title>
@@ -167,11 +177,9 @@
                     }
                   </g>
                 </svg>
-                @if (!snapshot().evolucion.hayDatos) {
-                  <p class="res-empty-overlay" role="status">Sin costo en el período</p>
-                }
               </div>
               <p class="res-panel__foot">{{ notaEvolucion() }}</p>
+              }
             </article>
 
             <article class="res-panel res-compose" aria-label="Composición e indicadores">
@@ -180,7 +188,17 @@
                   <header class="res-panel__head">
                     <h2>Composición del costo</h2>
                   </header>
-                  <div class="res-compose__body" [class.is-empty]="!snapshot().composicion.hayDatos">
+                  @if (!snapshot().composicion.hayDatos) {
+                    <app-estado-vacio
+                      class="estado-vacio--compacto"
+                      titulo="Sin costo en el período"
+                      kicker=""
+                      [icono]="iconoComposicion"
+                    >
+                      La composición se muestra cuando la nómina del período tenga liquidaciones.
+                    </app-estado-vacio>
+                  } @else {
+                  <div class="res-compose__body">
                     <div class="res-donut" aria-hidden="true">
                       <div class="res-donut__ring" [ngStyle]="donutStyle()"></div>
                       <div class="res-donut__center">
@@ -197,12 +215,8 @@
                         </li>
                       }
                     </ul>
-                    @if (!snapshot().composicion.hayDatos) {
-                      <p class="res-empty-overlay res-empty-overlay--compose" role="status">
-                        Sin costo en el período · se muestra $0
-                      </p>
-                    }
                   </div>
+                  }
                 </div>
 
                 <div class="res-compose__block res-compose__block--eco" aria-label="Indicadores económicos">

@@ -11,6 +11,7 @@ import {
   etiquetaEstadoItem,
   type AccionItemMovimiento,
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 export interface SolicitudItemMovimiento {
   accion: AccionItemMovimiento;
@@ -20,7 +21,7 @@ export interface SolicitudItemMovimiento {
 @Component({
   selector: 'app-nomina-detalle-movimientos',
   standalone: true,
-  imports: [PuedeEscribirDirective],
+  imports: [PuedeEscribirDirective, EstadoVacioComponent],
   templateUrl: './nomina-mensual-v2-detalle-movimientos.component.html',
   styleUrl: './nomina-mensual-v2-detalle-movimientos.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -85,27 +85,27 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
       }
 
       .record-header-status--draft {
-        border-color: #f8d99a;
-        background: #fffbeb;
+        border-color: #e6d8b8;
+        background: #faf7ef;
         color: #92400e;
       }
 
       .record-header-status--success {
-        border-color: #bbf7d0;
-        background: #f0fdf4;
+        border-color: #c9dccf;
+        background: #f3f7f4;
         color: #166534;
       }
 
       .record-header-status--warning {
-        border-color: #fed7aa;
-        background: #fff7ed;
+        border-color: #e8d6c3;
+        background: #faf5ef;
         color: #9a3412;
       }
 
       .record-header-status--info {
-        border-color: #bfdbfe;
+        border-color: #cbd6e4;
         background: #eff6ff;
-        color: #1d4ed8;
+        color: #193f72;
       }
 
       .record-header-status--neutral {

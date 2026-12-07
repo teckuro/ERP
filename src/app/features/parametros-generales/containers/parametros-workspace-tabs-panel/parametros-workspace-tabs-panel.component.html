@@ -29,20 +29,10 @@
 }
 
 <div class="parametros-tab-body" role="region" aria-label="Contenido de la sección">
-  @if (ws.activeArea() !== 'cierrePeriodo' && ws.activeRecordDetail()) {
-    <section class="param-franja-operativa" aria-label="Contexto de la sección activa">
-      <p>
-        <span class="param-eyebrow">{{ ws.activeRecordKind() }}</span>
-        {{ ws.activeRecordDetail() }}
-      </p>
-    </section>
-  }
-
   @if (ws.activeArea() === 'cierrePeriodo') {
     <section class="parametros-cierre" aria-label="Cierre del período">
-      <div class="parametros-cierre-hero">
+      <header class="parametros-cierre-head">
         <div class="parametros-cierre-copy">
-          <span class="param-eyebrow">{{ ws.periodoSeleccionadoLabel() }}</span>
           <h3>{{ ws.periodoEstadoTitulo() }}</h3>
           <p>{{ ws.cierreImpacto() }}</p>
         </div>
@@ -50,65 +40,70 @@
           <span>Completitud</span>
           <strong>{{ ws.completitudParametros().porcentaje }}&nbsp;%</strong>
         </div>
-      </div>
+        @if (ws.cierreAccionVisible()) {
+          <app-tooltip
+            preferredPlacement="top"
+            text="Lo lleva a la sección que falta completar. Si el período aún no está listo, puede tardar un momento en preparar la edición."
+          >
+            <button type="button" class="parametros-cierre-action" (click)="ws.ejecutarAccionCierre()">
+              {{ ws.cierreAccionSiguienteLabel() }}
+            </button>
+          </app-tooltip>
+        }
+      </header>
 
-      <div class="parametros-cierre-grid">
-        <article class="parametros-cierre-summary">
-          <div class="parametros-cierre-summary__head">
-            <span class="param-eyebrow">Pendiente principal</span>
-            @if (ws.cierreAccionVisible()) {
-              <div class="parametros-cierre-summary__actions">
-                <app-tooltip
-                  preferredPlacement="top"
-                  text="Te lleva directo a la sección que falta completar. Si el período aún no está listo, puede tardar un momento en preparar la edición."
-                >
-                  <button type="button" class="parametros-cierre-action" (click)="ws.ejecutarAccionCierre()">
-                    {{ ws.cierreAccionSiguienteLabel() }}
-                  </button>
-                </app-tooltip>
-              </div>
-            }
-          </div>
-          <p>{{ ws.cierrePendientePrincipal() }}</p>
-        </article>
-      </div>
-
-      <section class="parametros-cierre-groups" aria-label="Resumen de completitud">
-        @for (grupo of ws.cierreGrupos(); track grupo.id) {
-          <article class="parametros-cierre-group" [class.parametros-cierre-group--ok]="grupo.completo">
-            <div>
-              <strong>{{ grupo.label }}</strong>
-              <span>{{ grupo.detail }}</span>
-            </div>
-            <div class="parametros-cierre-meter">
-              <strong>{{ grupo.completos }} de {{ grupo.total }}</strong>
-              <span>{{ grupo.porcentaje }}&nbsp;%</span>
-            </div>
-            <div
-              class="parametros-cierre-bar"
-              role="progressbar"
-              [attr.aria-label]="'Avance ' + grupo.label"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-valuenow]="grupo.porcentaje"
+      <div class="parametros-cierre-layout">
+        <nav class="parametros-cierre-groups" aria-label="Grupos del período">
+          @for (grupo of ws.cierreGrupos(); track grupo.id) {
+            <button
+              type="button"
+              class="parametros-cierre-group"
+              [class.parametros-cierre-group--ok]="grupo.completo"
+              [class.parametros-cierre-group--activo]="ws.cierreGrupoActivo().id === grupo.id"
+              [attr.aria-current]="ws.cierreGrupoActivo().id === grupo.id ? 'true' : null"
+              (click)="ws.elegirGrupoCierre(grupo.id)"
             >
-              <span [style.width.%]="grupo.porcentaje"></span>
-            </div>
-          </article>
-        }
-      </section>
-
-      <section class="parametros-cierre-alertas" aria-label="Pendientes del período">
-        @if (ws.cierreAlertas().length === 0) {
-          <p>No hay pendientes visibles para el período.</p>
-        } @else {
-          @for (alerta of ws.cierreAlertas(); track alerta.kind + alerta.mensaje) {
-            <p [class]="'parametros-cierre-alerta parametros-cierre-alerta--' + alerta.kind">
-              {{ alerta.mensaje }}
-            </p>
+              <span class="parametros-cierre-group__text">
+                <strong>{{ grupo.label }}</strong>
+                <span>{{ grupo.detail }}</span>
+              </span>
+              <span class="parametros-cierre-meter">{{ grupo.completos }} de {{ grupo.total }}</span>
+              <span
+                class="parametros-cierre-bar"
+                role="progressbar"
+                [attr.aria-label]="'Avance ' + grupo.label"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="grupo.porcentaje"
+              >
+                <span [style.transform]="'scaleX(' + grupo.porcentaje / 100 + ')'"></span>
+              </span>
+            </button>
           }
+        </nav>
+
+        @if (ws.cierreDetalleGrupo(); as detalle) {
+          <aside class="parametros-cierre-panel" [attr.aria-label]="'Pendientes de ' + detalle.grupo.label">
+            <div class="parametros-cierre-panel__head">
+              <h4>{{ detalle.grupo.label }}</h4>
+              @if (detalle.areaDestino) {
+                <button type="button" class="parametros-cierre-panel__link" (click)="ws.abrirAreaGrupoCierre()">
+                  Ir a {{ detalle.areaDestinoLabel }}
+                </button>
+              }
+            </div>
+            @if (detalle.items.length === 0) {
+              <p class="parametros-cierre-vacio">Este grupo no tiene pendientes.</p>
+            } @else {
+              <ul class="parametros-cierre-items">
+                @for (item of detalle.items; track item) {
+                  <li>{{ item }}</li>
+                }
+              </ul>
+            }
+          </aside>
         }
-      </section>
+      </div>
     </section>
   } @else {
     @switch (ws.activeTab()) {

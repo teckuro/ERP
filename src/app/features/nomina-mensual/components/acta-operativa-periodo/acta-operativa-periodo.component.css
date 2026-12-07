@@ -221,8 +221,8 @@
 }
 
 .nom-acta__evidence-item[data-state='revision'] .nom-acta__evidence-state {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 
@@ -233,8 +233,8 @@
 }
 
 .nom-acta__evidence-item[data-state='pendiente'] .nom-acta__evidence-state {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 

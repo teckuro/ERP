@@ -423,15 +423,15 @@ export function obtenerTituloPaso(paso: PayrollStepId): string {
 export function obtenerSubtituloPaso(paso: PayrollStepId): string {
   switch (paso) {
     case 'parameters':
-      return 'Configuración normativa y operativa requerida antes de generar la dotación.';
+      return 'Revise los parámetros del período antes de preparar la nómina.';
     case 'dotacion':
-      return 'Trabajadores incluidos en este período. Trabaje por excepción: incidencias, segmentos y datos faltantes.';
+      return 'Defina qué trabajadores entran en la nómina y resuelva sus observaciones.';
     case 'movements':
-      return 'Recurrentes aplicados, movimientos manuales y omisiones del mes.';
+      return 'Registre los haberes, descuentos y ausencias del mes.';
     case 'calculation':
-      return 'Procese el cálculo y revise el desglose por trabajador antes de cerrar.';
+      return 'Calcule la nómina y revise el resultado de cada trabajador.';
     case 'closure':
-      return 'Apruebe el cierre operativo y genere las liquidaciones del período.';
+      return 'Revise los requisitos, apruebe la nómina y genere las liquidaciones.';
   }
 }
 

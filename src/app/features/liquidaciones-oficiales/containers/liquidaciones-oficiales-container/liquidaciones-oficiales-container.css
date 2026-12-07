@@ -14,16 +14,16 @@
   --erp-border-strong: #c7d0c4;
   --erp-ink: #172033;
   --erp-muted: #647084;
-  --erp-primary: #2563eb;
-  --erp-primary-hover: #1d4ed8;
-  --erp-primary-ring: rgba(37, 99, 235, 0.14);
-  --erp-review-soft: #fffbeb;
-  --erp-review-border: #f59e0b;
-  --erp-danger-soft: #fef2f2;
-  --erp-danger-border: #fca5a5;
-  --erp-danger: #b91c1c;
-  --erp-ok-soft: #f0fdf4;
-  --erp-ok-border: #86efac;
+  --erp-primary: #1f4e8c;
+  --erp-primary-hover: #193f72;
+  --erp-primary-ring: rgba(31, 78, 140, 0.14);
+  --erp-review-soft: #faf7ef;
+  --erp-review-border: #a77b2c;
+  --erp-danger-soft: #faf1f0;
+  --erp-danger-border: #e0bcb8;
+  --erp-danger: #963a34;
+  --erp-ok-soft: #f3f7f4;
+  --erp-ok-border: #b7cfbf;
 }
 
 .liq-page {
@@ -255,16 +255,6 @@
 }
 
 /* ---- Notas de estado ---- */
-
-.liq-empty-inline {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--erp-surface-soft);
-  padding: 8px 10px;
-  color: var(--erp-muted);
-  font-size: 0.8125rem;
-}
 
 .liq-status-note {
   margin: 0;
@@ -544,11 +534,11 @@
 }
 
 .liq-entrada__chip--info {
-  color: #2563eb;
+  color: #1f4e8c;
 }
 
 .liq-entrada__chip--success {
-  color: #047857;
+  color: #3a6b4c;
 }
 
 .liq-entrada__chip--warning {
@@ -556,7 +546,7 @@
 }
 
 .liq-entrada__chip--danger {
-  color: #b91c1c;
+  color: #963a34;
 }
 
 /* ---- Botones icono (patrón administrador nóminas) ---- */
@@ -631,7 +621,7 @@
 .liq-row-action.is-active {
   background: var(--erp-ok-soft);
   border-color: var(--erp-ok-border);
-  color: #047857;
+  color: #3a6b4c;
 }
 
 :host ::ng-deep .liq-entrada__grid {
@@ -788,7 +778,7 @@
 
 .liq-acta-vacia__action:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.18);
+  box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
 }
 
 .liq-acta-vacia__action--primary {
@@ -968,7 +958,7 @@
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--erp-text);
+  color: var(--erp-ink);
 }
 
 .liq-version-diff__grid {
@@ -1020,7 +1010,7 @@
 }
 
 .liq-version-diff__delta.is-negative {
-  color: var(--erp-danger, #b91c1c);
+  color: var(--erp-danger, #963a34);
 }
 
 /* ---- Historial de versiones (disclosure) ---- */
@@ -1116,11 +1106,11 @@
 }
 
 .liq-trabajadores-grid__state--ok {
-  color: #047857;
+  color: #3a6b4c;
 }
 
 .liq-trabajadores-grid__state--danger {
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .liq-trabajadores-grid__actions {

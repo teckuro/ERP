@@ -65,9 +65,9 @@
         message="Consultando el catálogo asignable del período."
       />
     } @else if (itemsVisibles().length === 0) {
-      <p class="sel-conc__empty">
+      <app-estado-vacio class="estado-vacio--compacto" titulo="Sin conceptos" kicker="Filtro sin resultados">
         No hay conceptos que coincidan. Revise el catálogo o la vigencia del período.
-      </p>
+      </app-estado-vacio>
     } @else {
       <ul class="sel-conc__list">
         @for (item of itemsVisibles(); track trackItem($index, item)) {

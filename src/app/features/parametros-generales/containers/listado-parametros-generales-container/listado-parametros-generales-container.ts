@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../core/errors/erp-supabase-user-message';
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 
@@ -24,7 +25,7 @@ export class ListadoParametrosGeneralesContainer implements OnInit {
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => ({
       breadcrumbs: [{ label: 'Parámetros' }],
-      pageSubtitle: 'Listado histórico de parámetros por período.',
+      pageSubtitle: 'Historial de parámetros legales por período.',
     }));
   }
 
@@ -39,11 +40,7 @@ export class ListadoParametrosGeneralesContainer implements OnInit {
     try {
       this.rows.set(await this.service.listar());
     } catch (err) {
-      const detalle =
-        err && typeof err === 'object' && 'message' in err
-          ? String((err as { message?: unknown }).message ?? '').trim()
-          : '';
-      this.errorCargaDetalle.set(detalle || 'Error desconocido.');
+      this.errorCargaDetalle.set(mensajeErrorAccion(err, 'cargar el listado de parámetros generales'));
     } finally {
       this.isLoading.set(false);
     }

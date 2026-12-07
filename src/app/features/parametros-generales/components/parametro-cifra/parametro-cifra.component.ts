@@ -122,14 +122,14 @@ import {
       }
 
       .unit-field:has(.param-input.ng-invalid.ng-touched) {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+        border-color: #a3403a;
+        box-shadow: 0 0 0 2px rgba(163, 64, 58, 0.12);
       }
 
       .param-cifra__error {
         display: block;
         margin-top: 4px;
-        color: #b91c1c;
+        color: #963a34;
         font-size: 0.68rem;
         font-weight: 600;
         line-height: 1.3;

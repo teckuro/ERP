@@ -15,21 +15,6 @@
   min-height: 0;
 }
 
-.paso-calc__vacio-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.paso-calc__vacio-desc {
-  margin: 0;
-  font-size: 12px;
-  color: #64748b;
-  line-height: 1.55;
-  max-width: 56ch;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Botones                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -104,7 +89,7 @@
 }
 
 .paso-calc__cell-monto.is-strong {
-  color: #2563eb;
+  color: #1f4e8c;
   font-weight: 700;
   font-size: 14px;
 }
@@ -148,24 +133,6 @@
   color: var(--bitacora-muted, #647084);
 }
 
-.paso-calc__fecha {
-  align-self: center;
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.72rem);
-}
-
-.paso-calc__cambios {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 16px;
-  margin: 0;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--bitacora-border, #dadfd7);
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.72rem);
-  font-variant-numeric: tabular-nums;
-}
-
 .paso-calc__acciones-fila {
   display: inline-flex;
   gap: 6px;
@@ -178,10 +145,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
   background: var(--bitacora-surface, #ffffff);
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   cursor: pointer;
 }
 
@@ -195,7 +162,7 @@
 }
 
 .paso-calc__icono:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 
@@ -207,14 +174,6 @@
 .paso-calc__liquido strong {
   font-size: var(--erp-title-sm, 0.92rem);
   font-variant-numeric: tabular-nums;
-}
-
-.paso-calc__nota {
-  margin: 0;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--bitacora-border, #dadfd7);
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.72rem);
 }
 
 .paso-calc__grid-wrapper {
@@ -230,14 +189,6 @@
 }
 
 /* Columnas separadas por una sola línea: el borde sobrante queda recortado. */
-
-.paso-calc__vacio {
-  margin: 0;
-  padding: 10px 12px;
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.72rem);
-  text-align: left;
-}
 
 .paso-calc__estado-pill {
   display: inline-flex;
@@ -264,3 +215,53 @@
 }
 
 /* Acción de fila con el color de los botones del sistema. */
+
+/* Modal «Versiones del cálculo» */
+.paso-calc__versiones {
+  align-self: center;
+}
+
+.paso-calc__versiones-datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 16px;
+  margin: 0;
+}
+
+.paso-calc__versiones-datos dt {
+  color: var(--bitacora-muted, #647084);
+  font-size: var(--erp-text-xs, 0.68rem);
+  font-weight: 600;
+}
+
+.paso-calc__versiones-datos dd {
+  margin: 2px 0 0;
+  color: var(--erp-ink, #172033);
+  font-size: var(--erp-text-sm, 0.76rem);
+  font-weight: 600;
+}
+
+.paso-calc__versiones-cambios {
+  margin-top: 12px;
+  border-top: 1px solid var(--bitacora-border, #dadfd7);
+  padding-top: 10px;
+}
+
+.paso-calc__versiones-cambios h4 {
+  margin: 0 0 6px;
+  font-size: var(--erp-text-sm, 0.76rem);
+  font-weight: 700;
+}
+
+.paso-calc__versiones-cambios ul {
+  margin: 0;
+  padding-left: 18px;
+  font-size: var(--erp-text-sm, 0.76rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.paso-calc__versiones-nota {
+  margin: 12px 0 0;
+  color: var(--bitacora-muted, #647084);
+  font-size: var(--erp-text-sm, 0.76rem);
+}

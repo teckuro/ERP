@@ -65,7 +65,7 @@
 }
 
 .nmv2-page .nomina-workflow-header .nmv2-stepper__back:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 2px;
 }
 
@@ -83,7 +83,7 @@
   height: 30px;
   border-radius: 999px;
   background: #e8edf2;
-  color: #1e40af;
+  color: #24477a;
   border: 1px solid #d7dde5;
   font-size: 11px;
   font-weight: 600;
@@ -102,7 +102,7 @@
 .nmv2-page .nomina-workflow-header .nmv2-stepper__user-btn:hover {
   background: #f3f7fc;
   border-color: #dde7f3;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .nmv2-page .nomina-workflow-header .nmv2-stepper__user-btn:focus-visible {
@@ -175,7 +175,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step:focus-visible {
   z-index: 1;
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: -2px;
 }
 
@@ -192,7 +192,7 @@
 
 .nmv2-page .nomina-workflow-header .step.nomina-step--active::after,
 .nmv2-page .nomina-workflow-header .step.active::after {
-  background: #2563eb;
+  background: #1f4e8c;
 }
 
 .nmv2-page .nomina-workflow-header .step-index,
@@ -225,8 +225,8 @@
 
 .nmv2-page .nomina-workflow-header .step.active .step-number,
 .nmv2-page .nomina-workflow-header .step.nomina-step--active .step-number {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #fff;
 }
 
@@ -316,15 +316,15 @@
 }
 
 .step-status--ready {
-  border-color: #86efac;
-  background: #ecfdf5;
-  color: #3f6b52;
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: #64748b;
 }
 
 .step-status--warning {
-  border-color: #fcd34d;
-  background: #fef3c7;
-  color: #7d6231;
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #475569;
 }
 
 /* Pasos congelados V11: lectura clara de "no disponible aún" sin gritar. */
@@ -384,7 +384,7 @@
 }
 
 .nmv2-page .nomina-workflow-header .step.nomina-step.nomina-step--blocked .step-number {
-  background: #fee2e2;
+  background: #f8ecea;
   color: #8c4a44;
 }
 
@@ -398,8 +398,8 @@
 }
 
 .nmv2-page .nomina-workflow-header .step.nomina-step.nomina-step--warning .step-number {
-  background: #fef3c7;
-  color: #7d6231;
+  background: #f1f5f9;
+  color: #475569;
 }
 
 @media (max-width: 760px) {

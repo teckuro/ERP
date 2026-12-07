@@ -112,13 +112,13 @@ import {
 
       .erp-ambiente--dev {
         background: #e0ecff;
-        border-bottom: 1px solid #b6ccf5;
+        border-bottom: 1px solid #cbd6e4;
         color: #1e3a8a;
       }
 
       .erp-ambiente--prod {
-        background: #fee2e2;
-        border-bottom: 1px solid #f5b5b5;
+        background: #f8ecea;
+        border-bottom: 1px solid #e0bcb8;
         color: #7f1d1d;
       }
 
@@ -131,7 +131,7 @@ import {
         margin: 0;
         padding: 0.45rem 1.25rem;
         background: #fff8e1;
-        border-bottom: 1px solid #f0d98c;
+        border-bottom: 1px solid #e6d8b8;
         color: #5b4708;
         font-size: 0.8125rem;
         line-height: 1.4;

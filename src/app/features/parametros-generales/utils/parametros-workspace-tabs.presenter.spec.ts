@@ -93,7 +93,7 @@ describe('pendienteRepiteDetalle', () => {
     expect(
       pendienteRepiteDetalle(
         'Período parcial.',
-        'Falta seleccionar la CCAF de la empresa. Elígela en Configuración cliente.',
+        'Falta seleccionar la CCAF de la empresa. Elíjala en Configuración cliente.',
       ),
     ).toBe(false);
   });

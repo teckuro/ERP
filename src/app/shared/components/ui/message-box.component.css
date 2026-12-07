@@ -225,26 +225,26 @@
 }
 
 .noia-msgbox__action--primary {
-  border-color: var(--erp-primary, #2563eb);
-  background: var(--erp-primary, #2563eb);
+  border-color: var(--erp-primary, #1f4e8c);
+  background: var(--erp-primary, #1f4e8c);
   color: #ffffff;
   font-weight: 600;
 }
 
 .noia-msgbox__action--primary:hover {
-  border-color: var(--erp-primary-hover, #1d4ed8);
-  background: var(--erp-primary-hover, #1d4ed8);
+  border-color: var(--erp-primary-hover, #193f72);
+  background: var(--erp-primary-hover, #193f72);
 }
 
 .noia-msgbox__action--danger {
   border-color: #e4b4b4;
   background: #ffffff;
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .noia-msgbox__action--danger:hover {
-  border-color: #dc2626;
-  background: #fef2f2;
+  border-color: #a3403a;
+  background: #faf1f0;
 }
 
 .noia-msgbox__action--ghost {

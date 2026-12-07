@@ -71,7 +71,7 @@
     </ng-template>
     <ng-template appDataGridCell="estado" let-row>
       <div class="nm-estado-cell">
-        <span [class]="claseEstadoTrabajador(row.estado)">{{ row.estado }}</span>
+        <span [class]="claseEstadoTrabajador(row.estado)">{{ etiquetaEstadoTrabajador(row.estado) }}</span>
         @if (row.revisar > 0) {
           <button
             type="button"

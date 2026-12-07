@@ -17,6 +17,7 @@ import type {
   MessageBoxVariantInput,
 } from '../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -80,6 +81,7 @@ interface PreviredAlertaInlineVm {
     LucideAngularModule,
     MessageBoxComponent,
     WorkspaceLoadingComponent,
+    EstadoVacioComponent,
     DataGridComponent,
     SeleccionNominaExportableModalComponent,
   ],

@@ -374,6 +374,27 @@ describe('ProcesoMensualService', () => {
     expect(parametros.obtenerUltimoHastaPeriodo).toHaveBeenCalledWith('2026-05');
   });
 
+  it('bloquea si un trabajador activo no apto está en el período', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+      { id: 3, estado: 'activo', aptoParaRemuneraciones: false, idContrato: 30, estadoFicha: 'INCOMPLETO' },
+    ] as never);
+    const svc = TestBed.inject(ProcesoMensualService);
+    const r = await svc.ejecutarPrevalidaciones('2026-05');
+    expect(r.bloqueos.some((b) => b.codigo === 'TRABAJADORES_BLOQUEADOS_NOMINA')).toBe(true);
+  });
+
+  it('con dotación solo revisa a sus trabajadores: una ficha incompleta fuera de ella no bloquea', async () => {
+    empleados.listar.mockResolvedValue([
+      { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
+      { id: 3, estado: 'activo', aptoParaRemuneraciones: false, idContrato: 30, estadoFicha: 'INCOMPLETO' },
+    ] as never);
+    const svc = TestBed.inject(ProcesoMensualService);
+    const r = await svc.ejecutarPrevalidaciones('2026-05', [1]);
+    expect(r.bloqueos.some((b) => b.codigo === 'TRABAJADORES_BLOQUEADOS_NOMINA')).toBe(false);
+    expect(r.resumen.trabajadoresActivosAptos).toBe(1);
+  });
+
   it('marca parametros no operativos si la fila oficial tiene UF vacia', async () => {
     parametros.obtenerUltimoHastaPeriodo.mockResolvedValue({ ...filaPgMock, uf: null });
     const svc = TestBed.inject(ProcesoMensualService);

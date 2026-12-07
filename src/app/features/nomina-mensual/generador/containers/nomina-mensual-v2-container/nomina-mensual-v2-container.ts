@@ -147,6 +147,27 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     () => this.generadorPreparando() && this.nominaCargaEstado() === 'ready',
   );
 
+  /**
+   * Bloquea toda la pantalla mientras el paso activo guarda o calcula
+   * (confirmar dotación, cargar movimientos, calcular, aprobar o cerrar):
+   * un clic en otro paso o en el menú a mitad de la operación dejaría la nómina a medias.
+   */
+  readonly operacionBloqueante = computed(() => {
+    if (!this.pasoOperacionEnCurso()) return null;
+    switch (this.currentStep()) {
+      case 'dotacion':
+        return { titulo: 'Guardando dotación', mensaje: 'Espere mientras se confirma la dotación del período.' };
+      case 'movements':
+        return { titulo: 'Guardando movimientos', mensaje: 'Espere mientras se registran los movimientos del período.' };
+      case 'calculation':
+        return { titulo: 'Calculando nómina', mensaje: 'Espere mientras se calculan y verifican las remuneraciones.' };
+      case 'closure':
+        return { titulo: 'Procesando cierre', mensaje: 'Espere mientras se completa la acción de cierre.' };
+      default:
+        return null;
+    }
+  });
+
   /** Trabajador a abrir en detalle al saltar desde Validación → Dotación. */
   readonly trabajadorDetalleDotacion = signal<string | null>(null);
 
@@ -174,12 +195,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   readonly contextoNomina = computed(() => construirContextoGeneradorNomina(this.nominaCargada()));
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
-  readonly pageSubtitle = computed(() => {
-    const pasoSub = obtenerSubtituloPaso(this.currentStep());
-    const resumen = this.contextoNomina().resumenLinea;
-    if (!resumen) return pasoSub;
-    return `${resumen} — ${pasoSub}`;
-  });
+  readonly pageSubtitle = computed(() => obtenerSubtituloPaso(this.currentStep()));
   readonly primaryActionLabel = computed(() => obtenerEtiquetaAccionPrincipal(this.currentStep()));
 
   readonly parametrosPasoOcupado = computed(() => {
@@ -785,11 +801,13 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         ? (completitud.razon ?? null)
         : null;
     const operacionEnCurso = this.pasoOperacionEnCurso();
+    const periodoNomina = ctxNomina.items.find((item) => item.id === 'periodo')?.value ?? '';
 
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Administrador de nóminas', path: '/remuneraciones/nominas' },
+        ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
         { label: this.pageTitle() },
       ],
       pageTitle: this.pageTitle(),
@@ -853,8 +871,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private pasoOperacionEnCurso(): boolean {
     const paso = this.currentStep();
     switch (paso) {
-      case 'dotacion':
-        return this.pasoDotacion()?.confirmando() ?? false;
+      case 'dotacion': {
+        const dotacion = this.pasoDotacion();
+        return !!dotacion && (dotacion.confirmando() || dotacion.aplicandoInclusion() || dotacion.aplicandoMasiva());
+      }
       case 'movements':
         return this.pasoMovimientos()?.aplicando() ?? false;
       case 'calculation':

@@ -130,18 +130,18 @@
 }
 
 .liq-detail-panel__chip--review {
-  background: #fffbeb;
+  background: #faf7ef;
   color: #b45309;
 }
 
 .liq-detail-panel__chip--ok {
-  background: #f0fdf4;
-  color: #047857;
+  background: #f3f7f4;
+  color: #3a6b4c;
 }
 
 .liq-detail-panel__chip--danger {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: #faf1f0;
+  color: #963a34;
 }
 
 .liq-detail-panel__header-actions {
@@ -176,13 +176,13 @@
 }
 
 .liq-detail-panel__icon-btn--close:hover {
-  color: #b91c1c;
-  border-color: #fecaca;
-  background: #fef2f2;
+  color: #963a34;
+  border-color: #e7cfcc;
+  background: #faf1f0;
 }
 
 .liq-detail-panel__icon-btn:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
 }
 
@@ -239,7 +239,7 @@
 }
 
 .liq-detail-panel__alert--review {
-  background: #fffbeb;
+  background: #faf7ef;
   color: #92400e;
 }
 
@@ -344,32 +344,6 @@
   color: var(--erp-muted, #647084);
   font-size: 0.7rem;
   line-height: 1.4;
-}
-
-.liq-detail-panel__placeholder {
-  display: grid;
-  gap: 4px;
-  min-height: 8rem;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  margin: 0;
-  border: 0;
-  background: var(--erp-surface-soft, #f8fafc);
-  padding: 12px;
-  color: var(--erp-muted, #647084);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
-.liq-detail-panel__placeholder strong {
-  color: var(--erp-ink, #172033);
-  font-size: 0.8125rem;
-}
-
-.liq-detail-panel__placeholder span {
-  max-width: 14rem;
-  font-size: 0.7rem;
 }
 
 @media (max-width: 480px) {

@@ -143,8 +143,13 @@ export class ProcesoMensualService {
 
   /**
    * Orquesta lecturas y devuelve prevalidacion. No calcula remuneraciones ni liquidaciones.
+   * Con `trabajadorIds` (dotación de la nómina) la revisión de trabajadores se limita a ellos:
+   * una ficha incompleta fuera de la dotación no bloquea el cálculo.
    */
-  async ejecutarPrevalidaciones(periodo: string): Promise<ProcesoMensualPrevalidacion> {
+  async ejecutarPrevalidaciones(
+    periodo: string,
+    trabajadorIds?: readonly number[],
+  ): Promise<ProcesoMensualPrevalidacion> {
     const p = periodo.trim();
     if (!esPeriodoRemuneracionValido(p)) {
       return construirPrevalidacionMensual(this.hechosMinimos(p));
@@ -161,7 +166,7 @@ export class ProcesoMensualService {
       this.parametrosGenerales.listarCatalogos(p),
     ]);
 
-    return construirPrevalidacionMensual(this.mapearHechosDesdeSettled(p, settled));
+    return construirPrevalidacionMensual(this.mapearHechosDesdeSettled(p, settled, trabajadorIds));
   }
 
   /**
@@ -597,8 +602,10 @@ export class ProcesoMensualService {
   private mapearHechosDesdeSettled(
     periodo: string,
     settled: PromiseSettledResult<unknown>[],
+    trabajadorIds?: readonly number[],
   ): ProcesoMensualHechosPrevalidacion {
     const [rUlt, rPer, rCfg, rEmp, rConc, rEntradas, rRec, rCat] = settled;
+    const alcance = trabajadorIds ? new Set(trabajadorIds) : null;
     const paramHechos = this.mapearHechosParametrosCompletosDesdeSettled(periodo, [rUlt, rPer, rCfg, rCat]);
 
     let empleadosActivosAptos = 0;
@@ -608,7 +615,9 @@ export class ProcesoMensualService {
     let errorEmpleados: string | undefined;
     let listadoEmpleados: Awaited<ReturnType<EmpleadosService['listar']>> = [];
     if (rEmp.status === 'fulfilled') {
-      listadoEmpleados = rEmp.value as Awaited<ReturnType<EmpleadosService['listar']>>;
+      listadoEmpleados = (rEmp.value as Awaited<ReturnType<EmpleadosService['listar']>>).filter(
+        (empleado) => !alcance || alcance.has(empleado.id),
+      );
     } else {
       lecturaEmpleados = 'error';
       errorEmpleados = rEmp.reason instanceof Error ? rEmp.reason.message : String(rEmp.reason);
@@ -1112,7 +1121,7 @@ export class ProcesoMensualService {
     opciones: OpcionesCalculoMotor = {},
   ): Promise<MotorCalculoInput> {
     const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos] = await Promise.all([
-      this.ejecutarPrevalidaciones(periodo),
+      this.ejecutarPrevalidaciones(periodo, trabajadorIds),
       this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
       this.empleados.listarParaNomina(periodo),

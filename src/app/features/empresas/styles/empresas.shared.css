@@ -1,7 +1,7 @@
 ﻿/*
  * Estilos compartidos del módulo Empresas.
  *
- * Paleta alineada con NOIA: primario `#2563eb`; neutros `#d7dde5` / `#f8fafc`.
+ * Paleta alineada con NOIA: primario `#1f4e8c`; neutros `#d7dde5` / `#f8fafc`.
  */
 
 .emp-form-shell {
@@ -9,9 +9,9 @@
   --emp-muted: #647084;
   --emp-line: #d7dde5;
   --emp-soft: #f8fafc;
-  --emp-primary: #2563eb;
+  --emp-primary: #1f4e8c;
   --emp-primary-soft: #f8fafc;
-  --emp-danger: #b91c1c;
+  --emp-danger: #963a34;
 
   border: 1px solid var(--emp-line);
   border-radius: 8px;

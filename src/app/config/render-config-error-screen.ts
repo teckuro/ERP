@@ -57,8 +57,8 @@ export function renderConfigErrorScreen(message: string): void {
         margin: 0 0 1rem;
         padding: 0.625rem 0.75rem;
         border-radius: 4px;
-        background: #fef2f2;
-        color: #b91c1c;
+        background: #faf1f0;
+        color: #963a34;
       }
       .erp-config-error__steps {
         margin: 0 0 0.75rem;

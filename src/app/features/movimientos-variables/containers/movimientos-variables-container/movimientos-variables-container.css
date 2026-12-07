@@ -14,9 +14,9 @@
   --mv-ink: #172033;
   --mv-muted: #647084;
   --mv-text-secondary: #475569;
-  --mv-primary: #2563eb;
-  --mv-primary-hover: #1d4ed8;
-  --mv-info: #1e40af;
+  --mv-primary: #1f4e8c;
+  --mv-primary-hover: #193f72;
+  --mv-info: #24477a;
   --mv-info-soft: #f8fafc;
   --mv-info-border: #e8edf2;
 }
@@ -153,15 +153,15 @@
 }
 
 .mv-chip--ok {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
+  background: #f1f6f2;
+  color: #3a6b4c;
+  border-color: #c9dccf;
 }
 
 .mv-chip--warn {
-  background: #fffbeb;
+  background: #faf7ef;
   color: #b45309;
-  border-color: #fde68a;
+  border-color: #e6d8b8;
 }
 
 .mv-chip--muted {
@@ -198,7 +198,7 @@
 .mv-action-btn:hover:not(:disabled) {
   border-color: #d7dde5;
   background: #f8fafc;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .mv-action-btn:disabled {
@@ -207,7 +207,7 @@
 }
 
 .mv-action-btn--danger:hover:not(:disabled) {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #b91c1c;
+  border-color: #e0bcb8;
+  background: #faf1f0;
+  color: #963a34;
 }

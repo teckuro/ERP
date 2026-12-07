@@ -31,26 +31,11 @@
   overflow: hidden;
 }
 
-.lm-franja-operativa {
-  flex: 0 0 auto;
-  border-bottom: 1px solid #d7dde5;
-  background: #fff;
-  padding: 10px 14px;
-}
-
-.lm-franja-operativa__lead {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  color: #475569;
-  max-width: 52rem;
-}
-
 .lm-link {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: inherit;
   cursor: pointer;
   text-align: left;

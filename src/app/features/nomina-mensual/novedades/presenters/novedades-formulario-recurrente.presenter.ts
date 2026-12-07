@@ -62,7 +62,7 @@ function formatearFechaUi(iso: string): string {
   if (!year || !month || !day) {
     return iso;
   }
-  return `${day}/${month}/${year}`;
+  return `${day}-${month}-${year}`;
 }
 
 export function pendientesFormularioRecurrenteIndividual(

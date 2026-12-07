@@ -149,6 +149,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   /** Para accesibilidad: refleja si el popover del primary action está abierto. */
   @Input() primaryActionMenuOpen = false;
   @Input() showExportAction = false;
+  /** Muestra el botón «Refrescar grilla» también en la barra operativa (emite `refresh`). */
+  @Input() showRefreshAction = false;
   @Input() selectable = false;
   @Input() selectionLabel = 'registros';
   /**

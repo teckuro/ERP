@@ -6,9 +6,10 @@ name: sync-parametros-v611
 
 on:
   schedule:
-    # Días 3, 6 y 9 a las 12:00 UTC. PreviRed publica los indicadores en los primeros
-    # días del mes; las corridas extra son reintentos (el SQL es reejecutable).
-    - cron: "0 12 3,6,9 * *"
+    # Días 15, 18 y 22 a las 12:00 UTC. PreviRed sube el PDF del mes cerca del día 13
+    # (oct-2026: 14-oct, nov-2026: 13-nov); antes de eso las URLs devuelven HTML y
+    # --strict-sources falla. Las corridas extra son reintentos (el SQL es reejecutable).
+    - cron: "0 12 15,18,22 * *"
   workflow_dispatch:
     inputs:
       periodo:

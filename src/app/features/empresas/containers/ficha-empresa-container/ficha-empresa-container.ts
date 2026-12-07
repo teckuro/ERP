@@ -81,9 +81,9 @@ export class FichaEmpresaContainer implements OnInit {
   /** Subtítulo: RUT formateado o copy operativo según el contexto. */
   readonly subtituloShell = computed(() => {
     if (this.esNueva()) {
-      return 'Registre los datos mínimos. La mutual se configura solo si la empresa cotiza.';
+      return 'Registre los datos mínimos de la empresa. La mutual solo se configura si cotiza.';
     }
-    return this.rutCompleto() ? `RUT ${this.rutCompleto()}` : 'Revise y actualice los datos operativos.';
+    return 'Datos de la empresa usados en las remuneraciones.';
   });
 
   /** Mensaje único agrupado de validación (varios campos → una línea). */
