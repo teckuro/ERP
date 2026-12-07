@@ -325,13 +325,13 @@
   --bitacora-text: #172033;
   --bitacora-muted: #647084;
   --bitacora-subtle: #8a94a6;
-  --bitacora-primary: #2563eb;
+  --bitacora-primary: #1f4e8c;
   --bitacora-primary-soft: #f8fafc;
   --bitacora-ok: #166534;
-  --bitacora-ok-soft: #f0fdf4;
-  --bitacora-danger: #b91c1c;
-  --bitacora-danger-soft: #fef2f2;
-  --bitacora-review-soft: #fffbeb;
+  --bitacora-ok-soft: #f3f7f4;
+  --bitacora-danger: #963a34;
+  --bitacora-danger-soft: #faf1f0;
+  --bitacora-review-soft: #faf7ef;
 }
 
 .advanced-create-inner {
@@ -620,8 +620,8 @@
 }
 
 .advanced-wizard-map__item.is-active .advanced-wizard-map__state { border-color: #bfd3ef; background: var(--bitacora-primary-soft); color: var(--bitacora-primary); }
-.advanced-wizard-map__item.is-complete .advanced-wizard-map__state { border-color: #bbf7d0; background: var(--bitacora-ok-soft); color: var(--bitacora-ok); }
-.advanced-wizard-map__item.is-invalid .advanced-wizard-map__state { border-color: #fecaca; background: var(--bitacora-danger-soft); color: var(--bitacora-danger); }
+.advanced-wizard-map__item.is-complete .advanced-wizard-map__state { border-color: #c9dccf; background: var(--bitacora-ok-soft); color: var(--bitacora-ok); }
+.advanced-wizard-map__item.is-invalid .advanced-wizard-map__state { border-color: #e7cfcc; background: var(--bitacora-danger-soft); color: var(--bitacora-danger); }
 .advanced-wizard-map__item.is-na .advanced-wizard-map__state { border-color: #e3e7df; background: var(--bitacora-surface-soft); color: var(--bitacora-subtle); }
 
 .advanced-wizard-content {
@@ -670,7 +670,7 @@
   padding: 5px 7px;
   border: 1px solid #e2e8f0;
   border-radius: 6px;
-  background: #fffbeb;
+  background: #faf7ef;
   min-width: 0;
 }
 

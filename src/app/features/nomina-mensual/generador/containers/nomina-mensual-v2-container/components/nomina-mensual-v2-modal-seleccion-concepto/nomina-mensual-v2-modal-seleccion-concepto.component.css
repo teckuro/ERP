@@ -222,14 +222,14 @@
 }
 
 .sel-conc__pill[data-categoria='haber'] {
-  border-color: #86efac;
-  background: #f0fdf4;
+  border-color: #b7cfbf;
+  background: #f3f7f4;
   color: #3f6b52;
 }
 
 .sel-conc__pill[data-categoria='descuento'] {
-  border-color: #fca5a5;
-  background: #fef2f2;
+  border-color: #e0bcb8;
+  background: #faf1f0;
   color: #8c4a44;
 }
 

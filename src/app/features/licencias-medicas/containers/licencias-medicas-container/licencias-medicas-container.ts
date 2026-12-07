@@ -215,10 +215,7 @@ export class LicenciasMedicasContainer implements OnInit {
     return {
       breadcrumbs: [{ label: 'Licencias médicas' }],
       pageTitle: 'Licencias médicas',
-      pageSubtitle:
-        pendientes > 0
-          ? `${pendientes} licencia(s) con datos pendientes de revisión.`
-          : 'Revise folio, trabajador y vigencia antes de vincular movimientos del mes.',
+      pageSubtitle: 'Licencias médicas recibidas por correo o registradas a mano.',
       primaryAction:
         pendientes > 0
           ? {

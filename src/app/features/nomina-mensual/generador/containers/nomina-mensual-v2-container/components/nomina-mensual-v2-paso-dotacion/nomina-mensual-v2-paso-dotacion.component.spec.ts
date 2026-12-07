@@ -478,7 +478,11 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
     });
     const nativo = fixture.nativeElement as HTMLElement;
 
-    expect(nativo.querySelector('.paso-marco__acciones')?.textContent).toContain(
+    // «Agregar trabajadores» vive en la barra de la grilla, no sobre la pantalla.
+    expect(nativo.querySelector('.paso-marco__acciones')?.textContent ?? '').not.toContain(
+      'Agregar trabajadores',
+    );
+    expect(nativo.querySelector('app-data-grid .data-grid-primary-action')?.textContent).toContain(
       'Agregar trabajadores',
     );
     expect(nativo.querySelector('.paso-marco__aviso')?.textContent).toContain('bloqueados');
@@ -513,7 +517,7 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
     expect(fixture.componentInstance.avisos().map((a) => a.id)).toEqual(['motivo']);
   });
 
-  it('un clic sobre el botón deshabilitado no abre el selector', async () => {
+  it('«Agregar trabajadores» de la grilla abre el selector solo si no está cargando', async () => {
     const fixture = await montar({
       total: 3,
       listos: 3,
@@ -521,16 +525,16 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
       conCriticos: 0,
       bloqueados: 0,
     });
-    // El clic llega al host: el botón interno deshabilitado no recibe eventos.
-    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLElement>(
-      '.paso-marco__acciones app-button',
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      'app-data-grid .data-grid-primary-action',
     )!;
 
     fixture.componentInstance.loading.set(true);
-    boton.click();
-    expect(fixture.componentInstance.pickerAbierto()).toBe(false);
+    fixture.detectChanges();
+    expect(boton.disabled).toBe(true);
 
     fixture.componentInstance.loading.set(false);
+    fixture.detectChanges();
     boton.click();
     expect(fixture.componentInstance.pickerAbierto()).toBe(true);
   });

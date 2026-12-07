@@ -95,6 +95,23 @@ describe('ParametrosWorkspaceOrquestador', () => {
     expect(presentacion.activeArea()).toBe('catalogosVigencias');
   });
 
+  it('avisa una sola vez por período cuando el mes no tiene carga oficial', () => {
+    const orq = crearOrquestador();
+    orq.isLoading.set(false);
+    vi.spyOn(orq, 'periodoCargaEstado').mockReturnValue('referencia_anterior');
+    expect(orq.avisoSinCargaOficial()?.titulo).toBe('Sin carga oficial del mes');
+
+    orq.cerrarAvisoSinCargaOficial();
+    expect(orq.avisoSinCargaOficial()).toBeNull();
+  });
+
+  it('no avisa cuando el mes ya tiene carga oficial', () => {
+    const orq = crearOrquestador();
+    orq.isLoading.set(false);
+    vi.spyOn(orq, 'periodoCargaEstado').mockReturnValue('cargado');
+    expect(orq.avisoSinCargaOficial()).toBeNull();
+  });
+
   it('inicia en area Cierre del periodo', () => {
     const orq = crearOrquestador();
     expect(orq.activeArea()).toBe('cierrePeriodo');

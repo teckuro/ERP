@@ -76,7 +76,7 @@
         width: 16px;
         height: 16px;
         flex-shrink: 0;
-        accent-color: #2563eb;
+        accent-color: #1f4e8c;
       }
 
       .parametros-page .param-checkbox-inline:has(input:disabled),
@@ -285,7 +285,7 @@
       .radio-row input {
         width: 16px;
         height: 16px;
-        accent-color: #2563eb;
+        accent-color: #1f4e8c;
       }
 
       .param-field .unit-field,
@@ -320,7 +320,7 @@
 
       .parametros-page .unit-field.unit-field--suffix:focus-within {
         border-color: var(--prm-blue);
-        box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
       }
 
       .parametros-page .unit-field.unit-field--suffix:has(.param-input:is([readonly], :disabled)) {

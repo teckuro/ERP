@@ -199,7 +199,7 @@
         </div>
       }
 
-      @if (showHeader && toolbarLayout === 'operativa' && (serverSide ? totalRowCount > 0 : filteredRows.length > 0)) {
+      @if (showHeader && toolbarLayout === 'operativa' && (showRefreshAction || !!primaryActionLabel || (serverSide ? totalRowCount > 0 : filteredRows.length > 0))) {
         <div class="data-grid-toolbar data-grid-toolbar--operativa" aria-label="Paginación de la grilla">
           <div class="data-grid-toolbar--operativa__page">
             <span class="data-grid-toolbar--operativa__label">Página</span>
@@ -287,6 +287,18 @@
             </div>
 
             <div class="data-grid-toolbar--operativa__tools data-grid-overlay-root" data-grid-overlay-root>
+              @if (showRefreshAction) {
+                <button
+                  type="button"
+                  class="data-grid-toolbar-icon-btn"
+                  aria-label="Refrescar grilla"
+                  title="Refrescar grilla"
+                  [disabled]="loading"
+                  (click)="refresh.emit()"
+                >
+                  <lucide-icon [img]="refreshIcon"></lucide-icon>
+                </button>
+              }
               <button
                 type="button"
                 class="data-grid-toolbar-icon-btn"
@@ -1008,10 +1020,11 @@
                 >
                   Limpiar filtros
                 </button>
-              } @else if (primaryActionLabel) {
+              } @else if (primaryActionLabel && toolbarLayout !== 'operativa') {
                 <button
                   type="button"
                   class="data-grid-state-action data-grid-state-action--primary"
+                  [disabled]="primaryActionDisabled"
                   (click)="primaryAction.emit()"
                 >
                   <lucide-icon class="h-4 w-4" [img]="plusIcon"></lucide-icon>

@@ -134,7 +134,7 @@
 
 .lm-req {
   font-weight: 600;
-  color: #dc2626;
+  color: #a3403a;
 }
 
 .lm-input {
@@ -177,8 +177,8 @@ select.lm-input {
 }
 
 .lm-btn--primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #fff;
 }
 

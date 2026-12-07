@@ -195,12 +195,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   readonly contextoNomina = computed(() => construirContextoGeneradorNomina(this.nominaCargada()));
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
-  readonly pageSubtitle = computed(() => {
-    const pasoSub = obtenerSubtituloPaso(this.currentStep());
-    const resumen = this.contextoNomina().resumenLinea;
-    if (!resumen) return pasoSub;
-    return `${resumen} — ${pasoSub}`;
-  });
+  readonly pageSubtitle = computed(() => obtenerSubtituloPaso(this.currentStep()));
   readonly primaryActionLabel = computed(() => obtenerEtiquetaAccionPrincipal(this.currentStep()));
 
   readonly parametrosPasoOcupado = computed(() => {
@@ -806,11 +801,13 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         ? (completitud.razon ?? null)
         : null;
     const operacionEnCurso = this.pasoOperacionEnCurso();
+    const periodoNomina = ctxNomina.items.find((item) => item.id === 'periodo')?.value ?? '';
 
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Administrador de nóminas', path: '/remuneraciones/nominas' },
+        ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
         { label: this.pageTitle() },
       ],
       pageTitle: this.pageTitle(),

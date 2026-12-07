@@ -53,6 +53,19 @@ describe('HeaderComponent', () => {
     );
   });
 
+  it('muestra la descripción de la pantalla en un ícono, no como texto bajo el título', () => {
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Licencias médicas' }],
+      pageTitle: 'Licencias médicas',
+      pageSubtitle: 'Revise folio, trabajador y vigencia.',
+    });
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.erp-shell-header__title p')).toBeNull();
+    const info = fixture.nativeElement.querySelector('.erp-shell-header__info') as HTMLButtonElement | null;
+    expect(info?.getAttribute('aria-label')).toContain('Revise folio, trabajador y vigencia.');
+  });
+
   const cta = () => fixture.nativeElement.querySelector('.erp-shell-header__cta') as HTMLButtonElement | null;
 
   it('muestra la acción principal y dispara su handler', () => {

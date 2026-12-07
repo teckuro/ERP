@@ -1,7 +1,7 @@
 :host {
   --dm-border: var(--bitacora-border, #dadfd7);
   --dm-muted: var(--bitacora-muted, #647084);
-  --dm-primary: var(--erp-primary, #2563eb);
+  --dm-primary: var(--erp-primary, #1f4e8c);
 
   display: block;
 }

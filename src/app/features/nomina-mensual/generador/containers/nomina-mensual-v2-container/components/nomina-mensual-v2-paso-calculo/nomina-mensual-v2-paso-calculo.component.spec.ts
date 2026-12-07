@@ -527,6 +527,21 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(grid).not.toBeNull();
     });
 
+    it('el ícono de versiones abre el modal con el contexto del cálculo', () => {
+      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
+      const cmp = fixture.componentInstance;
+      seedCalculoEnComponente(cmp);
+      fixture.detectChanges();
+
+      const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Ver versiones del cálculo"]');
+      expect(boton).not.toBeNull();
+      boton!.click();
+      fixture.detectChanges();
+
+      expect(cmp.versionesAbierto()).toBe(true);
+      expect(document.body.textContent ?? '').toContain('Versiones del cálculo');
+    });
+
     it('cambia el texto del CTA según el estado (Calcular nómina / Recalcular / Calculando…)', () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;

@@ -9,8 +9,8 @@
   --prm-separator: var(--prm-line);
   --prm-soft: #f8fafc;
   --prm-panel: #ffffff;
-  --prm-blue: #2563eb;
-  --prm-blue-hover: #1d4ed8;
+  --prm-blue: #1f4e8c;
+  --prm-blue-hover: #193f72;
   --prm-blue-soft: #f8fafc;
   --prm-chip-muted: #64748b;
   --prm-chip-line: #e5e7eb;
@@ -23,7 +23,7 @@
   --prm-field-stack-gap: 5px;
   --prm-field-row-gap: 12px;
   --prm-grid-gap-inline: 14px;
-  --prm-inline-soft-ring: rgba(37, 99, 235, 0.17);
+  --prm-inline-soft-ring: rgba(31, 78, 140, 0.17);
   --prm-soft-muted-zone: #f8fafc;
   --prm-input-border: #d1d5db;
   --prm-field-readonly-bg: #f8fafc;
@@ -212,8 +212,8 @@
 
 .param-select:focus,
 .param-input:focus {
-  border-color: #2563eb;
-  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.14);
+  border-color: #1f4e8c;
+  box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
 }
 
 .param-input[readonly],
@@ -414,7 +414,7 @@ select.param-input {
 
 .folder-tab:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
 }
 
 @media (max-width: 760px) {
@@ -442,7 +442,7 @@ select.param-input {
 }
 
 .folder-tab--active::before {
-  background: var(--prm-blue, #2563eb);
+  background: var(--prm-blue, #1f4e8c);
   transform: scale(1.08);
 }
 
@@ -512,9 +512,9 @@ select.param-input {
   display: inline-flex;
   min-height: 30px;
   align-items: center;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
-  background: var(--erp-primary, #2563eb);
+  background: var(--erp-primary, #1f4e8c);
   padding: 0 12px;
   color: #ffffff;
   cursor: pointer;
@@ -531,7 +531,7 @@ select.param-input {
 .parametros-cierre-action:focus-visible,
 .parametros-cierre-group:focus-visible,
 .parametros-cierre-panel__link:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 
@@ -568,7 +568,7 @@ select.param-input {
 }
 
 .parametros-cierre-group--activo {
-  border-color: var(--erp-primary, #2563eb);
+  border-color: var(--erp-primary, #1f4e8c);
   background: #f8fafc;
 }
 
@@ -609,13 +609,13 @@ select.param-input {
 .parametros-cierre-bar > span {
   display: block;
   height: 100%;
-  background: var(--prm-blue, #2563eb);
+  background: var(--prm-blue, #1f4e8c);
   transform-origin: left center;
   transition: transform 240ms ease;
 }
 
 .parametros-cierre-group--ok .parametros-cierre-bar > span {
-  background: #16a34a;
+  background: #3f7a55;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -653,7 +653,7 @@ select.param-input {
   border: 0;
   background: none;
   padding: 0;
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   cursor: pointer;
   font-size: 0.74rem;
   font-weight: 600;

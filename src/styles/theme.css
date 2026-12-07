@@ -204,7 +204,7 @@
   padding: 0;
   border: 0;
   background: transparent;
-  color: #dc2626;
+  color: #a3403a;
   font-size: 0.82rem;
   font-weight: 600;
   letter-spacing: 0;
@@ -216,11 +216,11 @@
   margin: 0;
   font-size: 0.75rem;
   line-height: 1.35;
-  color: #dc2626;
+  color: #a3403a;
 }
 
 .field-message--warning {
-  color: #d97706;
+  color: #a77b2c;
 }
 
 .field-message:empty::before {

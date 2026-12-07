@@ -178,18 +178,21 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     expect(cmp.statsGlobales().totalPendientes).toBe(0);
   });
 
-  it('sin nómina activa, el clic en «Agregar movimiento manual» no abre el modal', () => {
+  it('sin nómina activa, «Agregar movimiento» no abre el modal', () => {
     configurarTestBed(servicio);
     const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
     const abrir = vi.spyOn(fixture.componentInstance, 'abrirModalManual');
     fixture.detectChanges();
 
-    const botones = (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLElement>(
-      '.paso-marco__acciones app-button',
+    const nativo = fixture.nativeElement as HTMLElement;
+    // «Agregar movimiento» vive en la barra de la grilla, no sobre la pantalla.
+    expect(nativo.querySelector('.paso-marco__acciones')?.textContent ?? '').not.toContain(
+      'Agregar movimiento',
     );
-    botones[1].click();
+    const boton = nativo.querySelector<HTMLButtonElement>('app-data-grid .data-grid-primary-action');
+    boton?.click();
 
-    expect(botones[1].textContent).toContain('Agregar movimiento manual');
+    expect(boton === null || boton.disabled).toBe(true);
     expect(abrir).not.toHaveBeenCalled();
   });
 

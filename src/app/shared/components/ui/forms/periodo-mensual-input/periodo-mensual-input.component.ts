@@ -200,18 +200,18 @@ import {
 
       .periodo-mensual__picker[open] .periodo-mensual__trigger,
       .periodo-mensual.is-open .periodo-mensual__trigger {
-        border-color: #1d4ed8;
+        border-color: #193f72;
         box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
         background: #fff;
       }
 
       .periodo-mensual.is-invalid .periodo-mensual__trigger {
-        border-color: #fca5a5;
+        border-color: #e0bcb8;
       }
 
       .periodo-mensual.is-invalid .periodo-mensual__picker[open] .periodo-mensual__trigger {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 2px #fef2f2;
+        border-color: #a3403a;
+        box-shadow: 0 0 0 2px #faf1f0;
       }
 
       .periodo-mensual.is-disabled {
@@ -309,7 +309,7 @@ import {
 
       .periodo-mensual__year-trigger.is-open,
       .periodo-mensual__year-trigger:focus-visible {
-        border-color: #1d4ed8;
+        border-color: #193f72;
         box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
         outline: none;
         background: #fff;
@@ -419,8 +419,8 @@ import {
 
       .periodo-mensual__year-option.is-selected {
         background: #eff6ff;
-        border-color: #93c5fd;
-        color: #1e40af;
+        border-color: #b5c4d8;
+        color: #24477a;
         font-weight: 600;
       }
 
@@ -474,7 +474,7 @@ import {
       }
 
       .periodo-mensual__month.is-selected {
-        background: #1d4ed8;
+        background: #193f72;
         color: #fff;
       }
 

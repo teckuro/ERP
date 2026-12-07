@@ -98,14 +98,14 @@
 }
 
 .ficha-edit-modal__action--primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #ffffff;
 }
 
 .ficha-edit-modal__action--primary:hover:not(:disabled) {
-  border-color: #2563eb;
-  background: #1d4ed8;
+  border-color: #1f4e8c;
+  background: #193f72;
 }
 
 .ficha-edit-modal__action--secondary {
@@ -242,7 +242,7 @@
 
 .ficha-edit-modal__body .ficha-edit-form app-empleado-field-required,
 .ficha-edit-modal__body .ficha-edit-form .erp-field-help-tip__trigger--required {
-  color: #dc2626;
+  color: #a3403a;
 }
 
 @media (max-width: 900px) {

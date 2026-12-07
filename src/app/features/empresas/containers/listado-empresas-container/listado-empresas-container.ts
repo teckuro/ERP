@@ -64,13 +64,7 @@ export class ListadoEmpresasContainer implements OnInit {
   readonly filters = EMPRESA_GRID_FILTERS;
   readonly persistenceKey = EMPRESA_GRID_PERSISTENCE_KEY;
 
-  readonly subtitulo = computed(() => {
-    const total = this.filas().length;
-    if (total === 0) {
-      return 'Aún no hay empresas registradas en el sistema.';
-    }
-    return `${total} empresa${total === 1 ? '' : 's'} registrada${total === 1 ? '' : 's'}.`;
-  });
+  readonly subtitulo = computed(() => 'Empresas registradas y sus datos para remuneraciones.');
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());

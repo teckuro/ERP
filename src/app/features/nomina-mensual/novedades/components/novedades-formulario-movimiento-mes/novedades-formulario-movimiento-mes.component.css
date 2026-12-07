@@ -8,7 +8,7 @@ app-novedades-formulario-movimiento-mes {
   --nfm-muted: var(--nm-muted, #647084);
   --nfm-review: var(--nm-review, #a16207);
   --nfm-surface-soft: var(--nm-surface-soft, #fafaf7);
-  --nfm-danger: var(--nm-danger, #b91c1c);
+  --nfm-danger: var(--nm-danger, #963a34);
 }
 
 .nfm-form {

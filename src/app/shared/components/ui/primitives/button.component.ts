@@ -59,13 +59,13 @@ type ButtonSize = 'sm' | 'md' | 'lg';
       }
 
       .erp-button--primary:hover:not(:disabled) {
-        border-color: var(--erp-primary-hover, #1d4ed8);
-        background: var(--erp-primary-hover, #1d4ed8);
+        border-color: var(--erp-primary-hover, #193f72);
+        background: var(--erp-primary-hover, #193f72);
       }
 
       .erp-button--primary:active:not(:disabled) {
-        border-color: var(--erp-primary-hover, #1d4ed8);
-        background: var(--erp-primary-hover, #1d4ed8);
+        border-color: var(--erp-primary-hover, #193f72);
+        background: var(--erp-primary-hover, #193f72);
       }
 
       .erp-button:focus-visible {

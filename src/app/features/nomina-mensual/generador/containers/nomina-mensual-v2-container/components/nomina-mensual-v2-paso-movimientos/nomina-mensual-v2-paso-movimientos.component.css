@@ -96,10 +96,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
   background: var(--bitacora-surface, #ffffff);
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   cursor: pointer;
 }
 
@@ -113,7 +113,7 @@
 }
 
 .paso-mov__icono:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 
@@ -132,7 +132,7 @@
 .paso-mov__link {
   background: none;
   border: none;
-  color: #2563eb;
+  color: #1f4e8c;
   cursor: pointer;
   font-size: 12px;
   text-decoration: underline;
@@ -401,10 +401,10 @@
   gap: 6px;
   min-height: 28px;
   padding: 0 12px;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
   background: var(--bitacora-surface, #ffffff);
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   font-size: var(--erp-text-sm, 0.72rem);
   font-weight: 600;
   white-space: nowrap;
@@ -417,12 +417,12 @@
 }
 
 .paso-mov__btn.is-primary {
-  background: var(--erp-primary, #2563eb);
+  background: var(--erp-primary, #1f4e8c);
   color: #ffffff;
 }
 
 .paso-mov__btn.is-primary:hover:not(:disabled) {
-  background: var(--erp-primary-hover, #1d4ed8);
+  background: var(--erp-primary-hover, #193f72);
 }
 
 .paso-mov__btn:not(.is-primary):hover:not(:disabled) {
@@ -435,7 +435,7 @@
 }
 
 .paso-mov__btn:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 

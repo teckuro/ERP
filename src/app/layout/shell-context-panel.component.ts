@@ -388,14 +388,14 @@ const NOMBRES_MES = [
       }
 
       .erp-shell-panel__chip--success {
-        border: 0.5px solid #86efac;
-        background: #ecfdf5;
+        border: 0.5px solid #b7cfbf;
+        background: #f1f6f2;
         color: #065f46;
       }
 
       .erp-shell-panel__chip--danger {
-        border: 0.5px solid #fecaca;
-        background: #fef2f2;
+        border: 0.5px solid #e7cfcc;
+        background: #faf1f0;
         color: #991b1b;
       }
 

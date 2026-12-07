@@ -22,17 +22,6 @@
         Sin pendientes por cargar
       }
     </app-button>
-    <app-button
-      *erpPuedeEscribir="'nominas'"
-      pasoAcciones
-      size="sm"
-      variant="secondary"
-      title="Agregue un haber, descuento o ausencia a cualquier trabajador."
-      [disabled]="!nominaPeriodoId() || aplicando()"
-      (click)="nominaPeriodoId() && !aplicando() && abrirModalManual()"
-    >
-      Agregar movimiento manual
-    </app-button>
 
     <div class="paso-mov__grid-wrapper">
       <app-data-grid
@@ -54,6 +43,10 @@
         className="paso-mov__data-grid"
         cardClassName="paso-mov__data-grid-card"
         toolbarLayout="operativa"
+        [primaryActionLabel]="puedeEditarNominas() ? 'Agregar movimiento' : ''"
+        primaryActionTooltip="Agregue un haber, descuento o ausencia a cualquier trabajador."
+        [primaryActionDisabled]="!nominaPeriodoId() || aplicando()"
+        (primaryAction)="nominaPeriodoId() && !aplicando() && abrirModalManual()"
         emptyTitle="Aún no hay trabajadores con movimientos visibles"
         emptyDescription="Defina la dotación o agregue un movimiento manual."
         emptyTitleWhenFiltered="Sin trabajadores que coincidan con el filtro"

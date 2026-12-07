@@ -9,8 +9,8 @@
   --cie-border: var(--bitacora-border, #dadfd7);
   --cie-ink: var(--bitacora-text, #172033);
   --cie-muted: var(--bitacora-muted, #647084);
-  --cie-primary: var(--erp-primary, #2563eb);
-  --cie-primary-hover: var(--erp-primary-hover, #1d4ed8);
+  --cie-primary: var(--erp-primary, #1f4e8c);
+  --cie-primary-hover: var(--erp-primary-hover, #193f72);
   --cie-listo: #5f8f72;
   --cie-revisar: #b08d4f;
   --cie-bloqueo: #a8615b;

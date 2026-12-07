@@ -301,14 +301,14 @@
 }
 
 .file-validation-feedback--success {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
+  border-color: #c9dccf;
+  background: #f1f6f2;
   color: #166534;
 }
 
 .file-validation-feedback--error {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: #e7cfcc;
+  background: #faf1f0;
   color: #991b1b;
 }
 
@@ -500,8 +500,8 @@
 }
 
 .file-chip.is-active {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
+  border-color: #c9dccf;
+  background: #f1f6f2;
   color: #166534;
 }
 
@@ -512,14 +512,14 @@
 }
 
 .file-chip.is-warning {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 
 .file-chip.is-danger {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: #e7cfcc;
+  background: #faf1f0;
   color: #991b1b;
 }
 
@@ -530,8 +530,8 @@
 }
 
 .file-chip.is-complete {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
+  border-color: #c9dccf;
+  background: #f1f6f2;
   color: #166534;
 }
 
