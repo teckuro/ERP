@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Dotación — F07 paginación servidor.
  *
@@ -245,8 +246,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       if (secuencia !== this.secuenciaCarga) return;
       this.vista.set(filasResult);
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.errorCarga.set(`No fue posible cargar la dotación: ${mensaje}`);
+      this.errorCarga.set(mensajeErrorAccion(error, 'cargar la dotación'));
       if (refrescarResumen) {
         this.resumen.set(RESUMEN_VACIO);
       }
@@ -306,9 +306,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       await this.servicio.aplicarAccionMasiva(id, ids, preview.accion);
       await this.cargar(true);
     } catch (error) {
-      this.errorMensaje.set(
-        error instanceof Error ? error.message : 'No fue posible aplicar la acción.',
-      );
+      this.errorMensaje.set(mensajeErrorAccion(error, 'aplicar la acción a los trabajadores seleccionados'));
     } finally {
       this.aplicandoMasiva.set(false);
     }
@@ -337,11 +335,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       this.pickerAbierto.set(false);
       await this.cargar(true);
     } catch (error) {
-      this.errorMensaje.set(
-        error instanceof Error
-          ? `No fue posible incluir los trabajadores: ${error.message}`
-          : 'No fue posible incluir los trabajadores.',
-      );
+      this.errorMensaje.set(mensajeErrorAccion(error, 'incluir los trabajadores'));
     } finally {
       this.aplicandoInclusion.set(false);
     }
@@ -408,9 +402,9 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       await this.servicio.confirmarDotacion(id);
       return { ok: true };
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.errorMensaje.set(`No fue posible confirmar la dotación: ${mensaje}`);
-      return { ok: false, razon: `No fue posible confirmar la dotación: ${mensaje}` };
+      const mensaje = mensajeErrorAccion(error, 'confirmar la dotación');
+      this.errorMensaje.set(mensaje);
+      return { ok: false, razon: mensaje };
     } finally {
       this.confirmando.set(false);
     }

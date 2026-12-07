@@ -199,5 +199,5 @@ export function formatDate(value: string): string {
     return value;
   }
 
-  return `${day}/${month}/${year}`;
+  return `${day}-${month}-${year}`;
 }

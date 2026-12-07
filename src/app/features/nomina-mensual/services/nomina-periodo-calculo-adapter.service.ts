@@ -242,6 +242,13 @@ export class NominaPeriodoCalculoAdapterService {
     };
   }
 
+  /** AFP y salud vigentes de cada trabajador para rotular la grilla del cálculo. */
+  listarPrevisionTrabajadores(
+    idsPersona: readonly number[],
+  ): Promise<Map<number, { afp: string | null; salud: string | null }>> {
+    return this.snapshotRepo.listarPrevisionPersonas(idsPersona);
+  }
+
   /** F09: diffs entre recálculos consecutivos persistidos de la nómina. */
   obtenerDiffsRecalculo(nominaPeriodoId: string): Promise<DiffCalculoVersionResultado[]> {
     return this.snapshotRepo.obtenerDiffsVersionesCalculoNomina(nominaPeriodoId);

@@ -12,6 +12,8 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { ChartPie } from 'lucide-angular/src/icons';
+import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -83,12 +85,20 @@ const ACCESOS_RELEVANTES: readonly ResumenAccesoRapido[] = [
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
-  imports: [CommonModule, RouterLink, LucideAngularModule, WorkspaceLoadingComponent, MessageBoxComponent],
+  imports: [
+    CommonModule,
+    RouterLink,
+    LucideAngularModule,
+    WorkspaceLoadingComponent,
+    MessageBoxComponent,
+    EstadoVacioComponent,
+  ],
   templateUrl: './resumen-container.html',
   styleUrl: './resumen-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResumenContainer implements OnInit {
+  readonly iconoComposicion = ChartPie;
   private readonly router = inject(Router);
   private readonly auth = inject(AuthService);
   readonly periodoActivo = inject(PeriodoActivoService);

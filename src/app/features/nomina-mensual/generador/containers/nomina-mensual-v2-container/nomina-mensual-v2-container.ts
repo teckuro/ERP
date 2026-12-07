@@ -147,6 +147,27 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     () => this.generadorPreparando() && this.nominaCargaEstado() === 'ready',
   );
 
+  /**
+   * Bloquea toda la pantalla mientras el paso activo guarda o calcula
+   * (confirmar dotación, cargar movimientos, calcular, aprobar o cerrar):
+   * un clic en otro paso o en el menú a mitad de la operación dejaría la nómina a medias.
+   */
+  readonly operacionBloqueante = computed(() => {
+    if (!this.pasoOperacionEnCurso()) return null;
+    switch (this.currentStep()) {
+      case 'dotacion':
+        return { titulo: 'Guardando dotación', mensaje: 'Espere mientras se confirma la dotación del período.' };
+      case 'movements':
+        return { titulo: 'Guardando movimientos', mensaje: 'Espere mientras se registran los movimientos del período.' };
+      case 'calculation':
+        return { titulo: 'Calculando nómina', mensaje: 'Espere mientras se calculan y verifican las remuneraciones.' };
+      case 'closure':
+        return { titulo: 'Procesando cierre', mensaje: 'Espere mientras se completa la acción de cierre.' };
+      default:
+        return null;
+    }
+  });
+
   /** Trabajador a abrir en detalle al saltar desde Validación → Dotación. */
   readonly trabajadorDetalleDotacion = signal<string | null>(null);
 
@@ -853,8 +874,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private pasoOperacionEnCurso(): boolean {
     const paso = this.currentStep();
     switch (paso) {
-      case 'dotacion':
-        return this.pasoDotacion()?.confirmando() ?? false;
+      case 'dotacion': {
+        const dotacion = this.pasoDotacion();
+        return !!dotacion && (dotacion.confirmando() || dotacion.aplicandoInclusion() || dotacion.aplicandoMasiva());
+      }
       case 'movements':
         return this.pasoMovimientos()?.aplicando() ?? false;
       case 'calculation':

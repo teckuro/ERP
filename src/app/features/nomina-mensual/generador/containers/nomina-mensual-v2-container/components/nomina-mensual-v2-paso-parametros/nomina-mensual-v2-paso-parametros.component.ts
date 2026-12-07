@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -758,7 +759,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
     if (/row-level security|RLS|permission denied/i.test(detalle)) {
       return 'No fue posible guardar la configuración de parámetros. Su sesión no tiene permiso de escritura. Inicie sesión nuevamente o pida acceso a administración.';
     }
-    return detalle || 'No fue posible guardar la configuración de parámetros.';
+    return mensajeErrorAccion(error, 'guardar la configuración de parámetros');
   }
 
   private mensajeErrorPreparacion(error: unknown): string {
@@ -766,7 +767,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
     if (/row-level security|RLS|permission denied/i.test(detalle)) {
       return 'No fue posible consultar o guardar la configuración de parámetros por permisos de la sesión.';
     }
-    return detalle || 'No fue posible preparar la nómina con la configuración guardada.';
+    return mensajeErrorAccion(error, 'preparar la nómina con la configuración guardada');
   }
 
   private obtenerEstadoPendientesPasoParametros(): EstadoPendientesPasoParametros {

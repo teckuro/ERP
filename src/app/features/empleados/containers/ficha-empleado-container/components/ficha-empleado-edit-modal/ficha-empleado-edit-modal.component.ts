@@ -37,8 +37,12 @@ export class FichaEmpleadoEditModalComponent {
     }
   }
 
-  @HostListener('document:keydown.escape')
-  onEscape(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscape(event?: Event): void {
+    // Si otro modal (la confirmación de descarte) ya atendió Escape, no se vuelve a preguntar.
+    if (event?.defaultPrevented || this.facade.confirmacionDescarte()) {
+      return;
+    }
     this.cerrarEdicion();
   }
 

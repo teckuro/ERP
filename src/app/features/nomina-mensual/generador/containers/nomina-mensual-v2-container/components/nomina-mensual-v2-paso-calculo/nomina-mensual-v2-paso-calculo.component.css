@@ -15,21 +15,6 @@
   min-height: 0;
 }
 
-.paso-calc__vacio-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #0f172a;
-}
-
-.paso-calc__vacio-desc {
-  margin: 0;
-  font-size: 12px;
-  color: #64748b;
-  line-height: 1.55;
-  max-width: 56ch;
-}
-
 /* -------------------------------------------------------------------------- */
 /* Botones                                                                    */
 /* -------------------------------------------------------------------------- */
@@ -230,14 +215,6 @@
 }
 
 /* Columnas separadas por una sola línea: el borde sobrante queda recortado. */
-
-.paso-calc__vacio {
-  margin: 0;
-  padding: 10px 12px;
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.72rem);
-  text-align: left;
-}
 
 .paso-calc__estado-pill {
   display: inline-flex;

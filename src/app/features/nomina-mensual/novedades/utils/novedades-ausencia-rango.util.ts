@@ -83,7 +83,7 @@ export function formatearRangoFechasUi(
     if (!match) {
       return '';
     }
-    return `${match[3]}/${match[2]}/${match[1]}`;
+    return `${match[3]}-${match[2]}-${match[1]}`;
   };
   const desde = fmt(fechaDesde);
   const hasta = fmt(fechaHasta);

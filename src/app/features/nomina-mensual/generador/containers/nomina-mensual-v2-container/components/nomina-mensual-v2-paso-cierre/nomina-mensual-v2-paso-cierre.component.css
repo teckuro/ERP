@@ -293,22 +293,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-.paso-cierre__empty {
-  margin: 0;
-  padding: 8px 12px;
-  color: var(--cie-muted);
-}
-
 /* Incidencias ---------------------------------------------------------------- */
 
 .paso-cierre__incidencias {
   display: flex;
   flex-direction: column;
   border-bottom: 1px solid var(--cie-border);
-}
-
-.paso-cierre__incidencias > .paso-cierre__empty {
-  padding: 8px 12px;
 }
 
 .paso-cierre__inc-filters {

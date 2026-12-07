@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../core/errors/erp-supabase-user-message';
 /**
  * Servicio productivo de Plantillas de ciclos.
  *
@@ -63,8 +64,7 @@ export class NominaPlantillaCicloService {
       return data;
     } catch (e) {
       if (generacion === this.generacionSesion()) {
-        const msg = e instanceof Error ? e.message : 'Error desconocido al listar plantillas';
-        this._error.set(msg);
+        this._error.set(mensajeErrorAccion(e, 'cargar las plantillas de nómina'));
       }
       throw e;
     } finally {

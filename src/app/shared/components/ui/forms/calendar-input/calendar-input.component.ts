@@ -544,7 +544,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
 
   @Input() id = '';
   @Input() fieldPath = '';
-  @Input() placeholder = 'dd/mm/aaaa';
+  @Input() placeholder = 'dd-mm-aaaa';
   @Input() insetLabel = '';
   /** Label lateral dentro del control (ej. Desde/Hasta). */
   @Input() sideLabel = '';
@@ -928,7 +928,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
       return this.normalizeDateValue(normalized);
     }
 
-    const chileMatch = normalized.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const chileMatch = normalized.match(/^(\d{2})[-/.](\d{2})[-/.](\d{4})$/);
     if (!chileMatch) {
       return '';
     }
@@ -952,7 +952,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     }
 
     const [year, month, day] = value.split('-');
-    return `${day}/${month}/${year}`;
+    return `${day}-${month}-${year}`;
   }
 
   private parseIsoDate(value: string): Date {
@@ -966,7 +966,7 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     const month = digits.slice(2, 4);
     const year = digits.slice(4, 8);
 
-    return [day, month, year].filter(Boolean).join('/');
+    return [day, month, year].filter(Boolean).join('-');
   }
 
   private startOfMonth(date: Date): Date {

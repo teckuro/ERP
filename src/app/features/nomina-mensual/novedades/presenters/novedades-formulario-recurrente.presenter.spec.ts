@@ -52,13 +52,13 @@ describe('novedades-formulario-recurrente.presenter', () => {
 
     expect(resumen.principal).toContain('Ana Pérez');
     expect(resumen.principal).toContain('CLP 50.000');
-    expect(resumen.principal).toContain('01/05/2026');
+    expect(resumen.principal).toContain('01-05-2026');
     expect(resumen.mostrarPeriodo).toBe(false);
     expect(resumen.pendientes).toEqual([]);
   });
 
   it('expone etiquetas de periodicidad en español', () => {
     expect(etiquetaPeriodicidadHd('MENSUAL')).toBe('Mensual');
-    expect(formatearRangoVigenciaRecurrente('2026-05-01', '')).toBe('desde 01/05/2026');
+    expect(formatearRangoVigenciaRecurrente('2026-05-01', '')).toBe('desde 01-05-2026');
   });
 });

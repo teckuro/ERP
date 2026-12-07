@@ -94,9 +94,9 @@
           </div>
 
           @if (incidenciasFiltradas().length === 0) {
-            <p class="paso-cierre__empty">
+            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin incidencias" kicker="">
               No hay incidencias para los criterios seleccionados.
-            </p>
+            </app-estado-vacio>
           } @else {
             <ul class="paso-cierre__inc-list">
               @for (inc of incidenciasFiltradas(); track inc.id) {
@@ -270,7 +270,9 @@
               </tbody>
             </table>
           } @else {
-            <p class="paso-cierre__empty">{{ textoSinLiquidaciones() }}</p>
+            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin liquidaciones" kicker="">
+              {{ textoSinLiquidaciones() }}
+            </app-estado-vacio>
           }
 
           @if (ofreceConciliacion()) {

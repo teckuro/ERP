@@ -46,10 +46,7 @@ Se corrige al trabajar en esa pantalla.
 
 | Dónde | Incumple |
 |-------|----------|
-| `admin-nominas-modal-rectificacion.component.css` y `admin-nominas-modal-cadena-rectificacion.component.css`: usan `--erp-border`, `--erp-surface-soft` y `--erp-muted`, que ningún ancestro define. Los bordes no se dibujan. | V-3 |
-| `liquidaciones-modal-historial-trabajador.component.css`: 5 usos de `--erp-ink-muted`, que no existe. `liquidaciones-oficiales-container.css`: `--erp-text`, que tampoco. | V-3 |
 | `liquidaciones-oficiales-container.css`: redefine tokens con nombre global (`--erp-primary`, `--erp-border`…) en vez de un prefijo propio. | V-2 |
-| `ficha-empleado-presentacion.facade.ts`: 2 `window.confirm`. | I-3 |
 | `contacto.css` (empleados): `outline: 0` sin estilo de foco en el mismo archivo. | A-7 |
 | 16 plantillas con `role="dialog"` en `features/`: 14 no mueven el foco y 9 no manejan Escape en su propia plantilla o clase (revisar si lo hace el container). | A-6 |
 | 4 archivos en uso animan `width`: `form-empleado.css`, `parametros-workspace-container.css`, el paso Cierre de nómina v2 y el modal de nueva nómina. | M-2 |

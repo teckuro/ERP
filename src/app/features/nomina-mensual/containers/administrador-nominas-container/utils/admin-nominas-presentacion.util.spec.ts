@@ -69,8 +69,8 @@ describe('admin-nominas-presentacion.util — mapeos de badge', () => {
   });
 
   it('Test 17d — formatearRangoLegal compacta fechas del ciclo', () => {
-    expect(formatearRangoLegal('2026-06-01', '2026-06-30')).toBe('01–30/06/2026');
-    expect(formatearRangoLegal('2026-05-16', '2026-05-31')).toBe('16–31/05/2026');
+    expect(formatearRangoLegal('2026-06-01', '2026-06-30')).toBe('01-06 – 30-06-2026');
+    expect(formatearRangoLegal('2026-05-16', '2026-05-31')).toBe('16-05 – 31-05-2026');
   });
 });
 

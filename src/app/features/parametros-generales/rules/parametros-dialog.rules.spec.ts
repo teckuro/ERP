@@ -8,6 +8,7 @@ import {
   buildParametrosExitoClienteConfigDialog,
   buildParametrosFormularioInvalidoDialog,
   buildParametrosReconciliacionDiferenciasDialog,
+  buildParametrosSinOficialesPeriodoDialog,
   detalleDiferenciasOficialesCliente,
   etiquetaCampoParametro,
 } from './parametros-dialog.rules';
@@ -142,5 +143,26 @@ describe('etiquetaCampoParametro', () => {
 
   it('separa en palabras un campo sin etiqueta', () => {
     expect(etiquetaCampoParametro('topeNuevoCampo')).toBe('Tope nuevo campo');
+  });
+
+  it('no ofrece «Actualizar con oficiales» si el período solo tiene la referencia de otro mes', () => {
+    const conPropios = buildParametrosReconciliacionDiferenciasDialog('2026-07', [
+      { campo: 'uf', oficial: 40844.79, cliente: 40820.31 },
+    ]);
+    const conReferencia = buildParametrosReconciliacionDiferenciasDialog(
+      '2026-12',
+      [{ campo: 'uf', oficial: 41439.89, cliente: 40820.31 }],
+      { periodoReferenciaOficial: '2026-11' },
+    );
+    expect(conPropios.secondaryAction).toBe('actualizar-con-oficiales');
+    expect(conReferencia.secondaryAction).toBeUndefined();
+    expect(conReferencia.secondaryLabel).toBeUndefined();
+  });
+
+  it('explica que faltan los oficiales del período sin pedir reintentar', () => {
+    const dialogo = buildParametrosSinOficialesPeriodoDialog('2026-12');
+    expect(dialogo.title).toBe('Faltan los datos oficiales del período');
+    expect(dialogo.message).toContain('Diciembre 2026');
+    expect(dialogo.message).not.toMatch(/reintente/i);
   });
 });

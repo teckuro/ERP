@@ -1,3 +1,4 @@
+import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import {
 
   ChangeDetectionStrategy,
@@ -210,6 +211,7 @@ export type LiquidacionFeedbackAccionUi = {
   imports: [
 
     CommonModule,
+    EstadoVacioComponent,
 
     RouterLink,
 

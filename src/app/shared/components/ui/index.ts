@@ -19,5 +19,6 @@ export * from './forms/calendar-input/calendar-input-years.util';
 export * from './feedback/message-box/message-box.types';
 export * from './feedback/message-box/message-box.component';
 export * from './feedback/workspace-loading/workspace-loading.component';
+export * from './feedback/estado-vacio/estado-vacio.component';
 
 export * from './data-grid';

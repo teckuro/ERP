@@ -180,6 +180,7 @@ function configurarTestBed(
           obtenerResumenCalculo:
             overrides.obtenerResumenCalculo ?? vi.fn().mockResolvedValue(null),
           obtenerDetalleTrabajadorCalculo: vi.fn().mockResolvedValue(null),
+          listarPrevisionTrabajadores: vi.fn().mockResolvedValue(new Map()),
         },
       },
       {
@@ -297,6 +298,9 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
               conBloqueos: 0,
             }),
             obtenerDetalleTrabajadorCalculo: vi.fn(),
+            listarPrevisionTrabajadores: vi.fn().mockResolvedValue(
+              new Map([[filaListado.idPersona, { afp: 'Cuprum', salud: 'Fonasa' }]]),
+            ),
           },
         },
         {
@@ -331,6 +335,8 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
     expect(cmp.puedeAvanzar()).toBe(true);
     expect(cmp.textoCtaCalculo()).toBe('Recalcular');
     expect(cmp.filasGrilla()).toHaveLength(1);
+    expect(cmp.filasGrilla()[0].afp).toBe('Cuprum');
+    expect(cmp.filasGrilla()[0].salud).toBe('Fonasa');
   });
 
   it('activa la banda de cálculo no vigente con version > 0 y calculoVigente = false', () => {

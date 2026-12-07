@@ -238,14 +238,6 @@
   color: #64748b;
 }
 
-.sel-conc__empty {
-  margin: 0;
-  padding: 24px 16px;
-  font-size: 13px;
-  color: #64748b;
-  text-align: center;
-}
-
 .sel-conc__footer {
   display: flex;
   align-items: center;

@@ -474,7 +474,9 @@
       && !cargaNominaInternaInicial()
       && filasLiquidacionesInternas().length === 0
     ) {
-      <p class="liq-empty-inline" role="status">Revise el mensaje en pantalla para continuar.</p>
+      <app-estado-vacio titulo="Esta nómina aún no tiene liquidaciones" kicker="">
+        Genere las liquidaciones en el paso Cierre de la nómina para verlas aquí.
+      </app-estado-vacio>
     }
     @if (cargaNominaInternaOverlay()) {
       <app-workspace-loading

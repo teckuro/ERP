@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Cálculo — Generador V2 (rediseño NOIA-CALC-DESGLOSE-01).
  *
@@ -97,6 +98,7 @@ import { ButtonComponent } from '../../../../../../../shared/components/ui/primi
 import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
 import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-detalle-calculo/nomina-mensual-v2-detalle-calculo.component';
 import { FechaPipe } from '../../../../../../../shared/pipes/fecha.pipe';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   trabajadoresCalculados: 0,
@@ -112,6 +114,7 @@ const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   standalone: true,
   imports: [
     PuedeEscribirDirective,
+    EstadoVacioComponent,
     NominaMensualV2PasoMarcoComponent,
     NominaMensualV2PasoDetalleComponent,
     NominaMensualV2DetalleCalculoComponent,
@@ -369,8 +372,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         this.verificacionGuardada.set(null);
       }
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible preparar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'preparar el cálculo'));
     } finally {
       this.cargando.set(false);
     }
@@ -386,7 +388,16 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         ? this.calculoAdapter.obtenerResumenCalculo(id)
         : Promise.resolve(this.resumenCalculo()),
     ]);
-    this.filasGrilla.set(pagina.filas.map((fila) => presentarFilaCalculoListado(fila)));
+    const prevision = await this.calculoAdapter
+      .listarPrevisionTrabajadores(pagina.filas.map((fila) => fila.idPersona))
+      .catch(() => new Map<number, { afp: string | null; salud: string | null }>());
+    this.filasGrilla.set(
+      pagina.filas.map((fila) => {
+        const presentada = presentarFilaCalculoListado(fila);
+        const datos = prevision.get(fila.idPersona);
+        return datos ? { ...presentada, afp: datos.afp, salud: datos.salud } : presentada;
+      }),
+    );
     this.totalFiltrado.set(pagina.total);
     if (refrescarResumen) {
       this.resumenCalculo.set(resumen ?? RESUMEN_CALCULO_VACIO);
@@ -402,8 +413,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     try {
       await this.cargarGrilla(false);
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el cálculo'));
     } finally {
       this.cargando.set(false);
     }
@@ -431,8 +441,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       );
       if (!detalle) return;
       const filaCompleta = presentarFilaCalculo(detalle.liquidacion, {
-        afp: inferirAfp(detalle.liquidacion),
-        salud: inferirSalud(detalle.liquidacion),
+        afp: inferirAfp(detalle.liquidacion) ?? fila.afp,
+        salud: inferirSalud(detalle.liquidacion) ?? fila.salud,
         sueldoBase: detalle.trabajador.sueldoBase,
       });
       this.filasGrilla.update((filas) =>
@@ -443,8 +453,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         ),
       );
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el desglose: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el desglose'));
       this.cerrarDetalle();
     } finally {
       this.detalleCargando.update((s) => {
@@ -486,8 +495,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       this.registrarEventoCalculoTrazabilidad(resultado);
       this.nominaCabeceraCambiada.emit();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible ejecutar el cálculo: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'ejecutar el cálculo'));
     } finally {
       this.calculando.set(false);
     }
@@ -619,8 +627,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
           filas.map((f) => {
             if (f.trabajadorId !== fila.trabajadorId) return f;
             const completa = presentarFilaCalculo(detalle.liquidacion, {
-              afp: inferirAfp(detalle.liquidacion),
-              salud: inferirSalud(detalle.liquidacion),
+              afp: inferirAfp(detalle.liquidacion) ?? f.afp,
+              salud: inferirSalud(detalle.liquidacion) ?? f.salud,
               sueldoBase: detalle.trabajador.sueldoBase,
             });
             return {

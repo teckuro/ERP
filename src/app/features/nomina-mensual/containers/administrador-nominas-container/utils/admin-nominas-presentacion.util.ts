@@ -116,12 +116,9 @@ export function formatearRangoLegal(fechaInicio: string, fechaFin: string): stri
   const mmFin = fin.mes.toString().padStart(2, '0');
 
   if (inicio.anio === fin.anio) {
-    if (inicio.mes === fin.mes) {
-      return `${ddIni}–${ddFin}/${mmFin}/${fin.anio}`;
-    }
-    return `${ddIni}/${mmIni} – ${ddFin}/${mmFin}/${fin.anio}`;
+    return `${ddIni}-${mmIni} – ${ddFin}-${mmFin}-${fin.anio}`;
   }
-  return `${ddIni}/${mmIni}/${inicio.anio} – ${ddFin}/${mmFin}/${fin.anio}`;
+  return `${ddIni}-${mmIni}-${inicio.anio} – ${ddFin}-${mmFin}-${fin.anio}`;
 }
 
 function parseIsoLocal(iso: string): { dia: number; mes: number; anio: number } | null {

@@ -29,6 +29,6 @@ describe('novedades-ausencia-rango.util', () => {
   });
 
   it('formatea rango para UI', () => {
-    expect(formatearRangoFechasUi('2026-05-03', '2026-05-07')).toBe('03/05/2026 – 07/05/2026');
+    expect(formatearRangoFechasUi('2026-05-03', '2026-05-07')).toBe('03-05-2026 – 07-05-2026');
   });
 });

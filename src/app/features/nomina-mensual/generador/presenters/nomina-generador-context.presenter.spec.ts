@@ -31,6 +31,8 @@ describe('nomina-generador-context.presenter', () => {
     expect(ctx.resumenLinea).toContain('Demo SpA');
     expect(ctx.resumenLinea).toContain('Calculada');
     expect(ctx.resumenLinea).toContain('v2');
+    expect(ctx.items.find((i) => i.id === 'periodo')?.value).toBe('Junio 2026');
+    expect(ctx.resumenLinea).toContain('Junio 2026');
   });
 
   it('incluye meta de rectificación cuando aplica', () => {

@@ -256,16 +256,6 @@
 
 /* ---- Notas de estado ---- */
 
-.liq-empty-inline {
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  background: var(--erp-surface-soft);
-  padding: 8px 10px;
-  color: var(--erp-muted);
-  font-size: 0.8125rem;
-}
-
 .liq-status-note {
   margin: 0;
   border: 0;
@@ -968,7 +958,7 @@
   margin: 0 0 0.5rem;
   font-size: 0.8125rem;
   font-weight: 600;
-  color: var(--erp-text);
+  color: var(--erp-ink);
 }
 
 .liq-version-diff__grid {
