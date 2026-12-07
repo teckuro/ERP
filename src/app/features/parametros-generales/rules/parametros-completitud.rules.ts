@@ -55,7 +55,11 @@ export interface ParametrosCompletitudResultado {
   errores: string[];
   diferencias: ParametrosDiferenciaCompletitud[];
   reconciliacionPendiente: boolean;
+  /** Los mismos pendientes, separados por el grupo que los origina (para el detalle por grupo). */
+  pendientesPorGrupo: Record<ParametrosGrupoConPendientes, string[]>;
 }
+
+export type ParametrosGrupoConPendientes = 'oficialesMensuales' | 'configuracionCliente' | 'vigencias';
 
 /** Ruta visible en el workspace de Parámetros, con los mismos nombres que usa el menú. */
 function ubicacionParametros(area: ParametrosAreaId, tab?: ParametrosTabId): string {
@@ -80,15 +84,15 @@ export const MENSAJES_COMPLETITUD = {
   sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínalo en ${EN_CONFIG_EMPRESA}.`,
   sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingréselo en ${EN_CONFIG_EMPRESA}.`,
   sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínalo en ${EN_CONFIG_EMPRESA}.`,
-  sinCcaf: `Falta seleccionar la CCAF de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
-  sinMutual: `Falta seleccionar la mutual de la empresa. Elígela en ${EN_CONFIG_EMPRESA}.`,
+  sinCcaf: `Falta seleccionar la CCAF de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
+  sinMutual: `Falta seleccionar la mutual de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
   sinAfp: `No hay tasas de AFP vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
   sinSalud: `No hay instituciones de salud vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'salud')}.`,
   sinAfc: `No hay tasas de AFC vigentes para el período. ${CARGA_OFICIAL}`,
   sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísela en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
   sinTrabajoPesado: `No hay tasas de trabajo pesado vigentes para el período. ${CARGA_OFICIAL}`,
   sinReformaPensiones: `Faltan los parámetros vigentes de la reforma de pensiones. ${CARGA_OFICIAL}`,
-  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en ${EN_CONFIG_EMPRESA} y decide cuál usar.`,
+  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en ${EN_CONFIG_EMPRESA} y decida cuál usar.`,
   fallaTecnica: 'Los parámetros del período no se cargaron bien. Recargue la página y, si el error sigue, avise a soporte.',
 } as const;
 
@@ -254,13 +258,15 @@ const CAMPOS_COMPARABLES: Array<keyof ParametroGeneral> = [
 export function evaluarCompletitudParametrosMensual(
   input: EvaluarCompletitudParametrosInput,
 ): ParametrosCompletitudResultado {
-  const pendientes: string[] = [];
+  const pendientesOficiales: string[] = [];
+  const pendientesConfig: string[] = [];
+  const pendientesVigencias: string[] = [];
   const advertencias: string[] = [];
   const errores: string[] = [];
 
-  const oficiales = evaluarOficiales(input, pendientes);
-  const config = evaluarConfigCliente(input, pendientes);
-  const vigencias = evaluarVigencias(input, pendientes);
+  const oficiales = evaluarOficiales(input, pendientesOficiales);
+  const config = evaluarConfigCliente(input, pendientesConfig);
+  const vigencias = evaluarVigencias(input, pendientesVigencias);
   const baselineComparacion = input.oficialParaComparacion ?? input.oficial;
   const diferencias = compararOficialCliente(baselineComparacion, input.clienteConfig);
   const consistenciaEvaluable = Boolean(input.oficial && input.clienteConfig);
@@ -296,16 +302,16 @@ export function evaluarCompletitudParametrosMensual(
       gruposAplicables.reduce((acc, [id, g]) => acc + (g.porcentaje * PESOS[id]) / 100, 0) * (100 / pesosAplicables),
     ));
 
-  const pendientesHumanizados = pendientes.map((p) => {
-    const trimmed = p.trim();
-    const endsWithDot = trimmed.endsWith('.');
-    const isOficialMissingOrZero = /^(Falta dato oficial|Dato oficial en cero):/i.test(trimmed);
-    if (!isOficialMissingOrZero) return p;
-
-    const out = humanizarFaltaDatoOficial(trimmed);
-    if (!endsWithDot) return out;
-    return out.trim().endsWith('.') ? out : `${out.trim()}.`;
-  });
+  const pendientesPorGrupo: Record<ParametrosGrupoConPendientes, string[]> = {
+    oficialesMensuales: pendientesOficiales.map(humanizarPendienteOficial),
+    configuracionCliente: pendientesConfig,
+    vigencias: pendientesVigencias,
+  };
+  const pendientesHumanizados = [
+    ...pendientesPorGrupo.oficialesMensuales,
+    ...pendientesPorGrupo.configuracionCliente,
+    ...pendientesPorGrupo.vigencias,
+  ];
 
   return {
     estadoCalculado: resolverEstado(input.periodoRemuneracion?.estado ?? null, grupos, errores, reconciliacionPendiente),
@@ -316,7 +322,17 @@ export function evaluarCompletitudParametrosMensual(
     errores,
     diferencias,
     reconciliacionPendiente,
+    pendientesPorGrupo,
   };
+}
+
+function humanizarPendienteOficial(pendiente: string): string {
+  const trimmed = pendiente.trim();
+  if (!/^(Falta dato oficial|Dato oficial en cero):/i.test(trimmed)) return pendiente;
+
+  const out = humanizarFaltaDatoOficial(trimmed);
+  if (!trimmed.endsWith('.')) return out;
+  return out.trim().endsWith('.') ? out : `${out.trim()}.`;
 }
 
 function evaluarOficiales(
@@ -332,7 +348,10 @@ function evaluarOficiales(
     pendientes.push(MENSAJES_COMPLETITUD.sinDatosOficiales);
   }
 
-  completos += contarCampos(input.oficial, CAMPOS_OFICIALES_OBLIGATORIOS, pendientes, (campo) => `Falta dato oficial: ${campo}.`);
+  // Sin la fila oficial del mes basta un pendiente: listar cada dato faltante repetiría lo mismo.
+  completos += input.oficial
+    ? contarCampos(input.oficial, CAMPOS_OFICIALES_OBLIGATORIOS, pendientes, (campo) => `Falta dato oficial: ${campo}.`)
+    : 0;
   completos += sumaArray(input.catalogos.tramosCarga, MENSAJES_COMPLETITUD.sinTramosCarga, pendientes);
   completos += sumaArray(input.catalogos.tramosImpuesto, MENSAJES_COMPLETITUD.sinTramosImpuesto, pendientes);
   completos += sumaArray(input.catalogos.tablaImpuestoUnico, MENSAJES_COMPLETITUD.sinTablaImpuesto, pendientes);
@@ -342,16 +361,18 @@ function evaluarOficiales(
 
 function evaluarConfigCliente(
   input: EvaluarCompletitudParametrosInput,
-  pendientes: string[],
+  pendientesGrupo: string[],
 ): ParametrosCompletitudGrupo {
   let total = 6 + CAMPOS_CLIENTE_OPERATIVOS.length;
   let completos = 0;
   const cfg = input.clienteConfig;
+  // Sin configuración del período basta un pendiente: cada dato faltante repetiría lo mismo.
+  const pendientes: string[] = cfg ? pendientesGrupo : [];
 
   if (cfg) {
     completos += 1;
   } else {
-    pendientes.push(MENSAJES_COMPLETITUD.sinConfigEmpresa);
+    pendientesGrupo.push(MENSAJES_COMPLETITUD.sinConfigEmpresa);
   }
 
   completos += cfg?.gratificacion !== null && cfg?.gratificacion !== undefined ? 1 : 0;
