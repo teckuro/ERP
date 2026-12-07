@@ -9,7 +9,7 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
 
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye, FileText, History } from 'lucide-angular/src/icons';
+import { Eye, FileStack, FileText } from 'lucide-angular/src/icons';
 import { construirContextoGeneradorNomina } from '../../../../presenters/nomina-generador-context.presenter';
 import {
   ChangeDetectionStrategy,
@@ -85,7 +85,7 @@ import type { TotalesRectificacionVista } from '../../../../../rules/proceso-men
 import { NominaMensualV2OrquestadorPort } from '../../facade/nomina-mensual-v2-orquestador.port';
 import { NominaMensualV2TrazabilidadService } from '../../../../services/nomina-mensual-v2-trazabilidad.service';
 import {
-  ultimoDiffRecalculoConCambios,
+  resumenUltimoRecalculo,
   type DiffRecalculoView,
 } from '../../../../presenters/nomina-calculo-version-diff.presenter';
 import { formatearClp } from '../../../../../../../shared/dominio/moneda';
@@ -202,7 +202,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly esRectificacion = computed(() => this.nomina()?.naturaleza === 'rectificacion');
 
   /** Modal «Versiones del cálculo»: contexto de la nómina, fecha, verificación y cambios del último recálculo. */
-  readonly iconoVersiones = History;
+  readonly iconoVersiones = FileStack;
   readonly versionesAbierto = signal(false);
   readonly contextoVersiones = computed(() => construirContextoGeneradorNomina(this.nomina()).items);
 
@@ -262,6 +262,10 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   });
 
   readonly versionCalculo = computed(() => this.nomina()?.evidenciaCalculo?.versionCalculo ?? 0);
+  readonly tituloVersiones = computed(() => {
+    const version = this.versionCalculo();
+    return version > 0 ? `Versiones del cálculo (vigente: versión ${version})` : 'Versiones del cálculo';
+  });
 
   readonly mostrarDiffRecalculo = computed(
     () => this.calculoDisponible() && this.versionCalculo() > 1 && !!this.diffRecalculo(),
@@ -580,7 +584,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   private async cargarDiffRecalculo(nominaPeriodoId: string): Promise<void> {
     try {
       const diffs = await this.calculoAdapter.obtenerDiffsRecalculo(nominaPeriodoId);
-      this.diffRecalculo.set(ultimoDiffRecalculoConCambios(diffs));
+      this.diffRecalculo.set(resumenUltimoRecalculo(diffs));
     } catch {
       this.diffRecalculo.set(null);
     }
