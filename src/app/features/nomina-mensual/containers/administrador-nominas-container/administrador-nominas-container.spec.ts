@@ -151,12 +151,13 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     await fixture.componentInstance.cargarResumenes();
     fixture.detectChanges();
 
-    const barra = (fixture.nativeElement as HTMLElement).querySelector('.adm-nom__barra')!;
-    const nueva = Array.from(barra.querySelectorAll<HTMLButtonElement>('app-button button'))
-      .find((boton) => boton.textContent?.includes('Nueva nómina'));
-    // Refrescar vive en la barra de la grilla, no en la barra de la pantalla.
-    expect(barra.querySelector('[aria-label="Actualizar listado"]')).toBeNull();
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-data-grid [aria-label="Refrescar grilla"]')).not.toBeNull();
+    const raiz = fixture.nativeElement as HTMLElement;
+    // «Nueva nómina» y Refrescar viven en la barra de la grilla, no sobre la pantalla.
+    expect(raiz.querySelector('.adm-nom__barra')).toBeNull();
+    expect(raiz.querySelector('.adm-nom__kpis')).toBeNull();
+    const nueva = Array.from(raiz.querySelectorAll<HTMLButtonElement>('app-data-grid button'))
+      .find((boton) => boton.textContent?.trim() === 'Nueva nómina');
+    expect(raiz.querySelector('app-data-grid [aria-label="Refrescar grilla"]')).not.toBeNull();
     expect(nueva?.disabled).toBe(false);
 
     nueva!.click();
@@ -564,18 +565,6 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(cmp.historialNomina()).toBeNull();
     expect(cmp.historialEventos()).toHaveLength(0);
     expect(cmp.historialError()).toBeNull();
-  });
-
-  it('Test 52 — F18a: franja KPI operativa visible tras cargar resúmenes', async () => {
-    configurar({ servicio });
-    const fixture = TestBed.createComponent(AdministradorNominasContainer);
-    const cmp = fixture.componentInstance;
-    await cmp.cargarResumenes();
-    fixture.detectChanges();
-
-    const kpis = fixture.nativeElement.querySelector('.adm-nom__kpis');
-    expect(kpis).toBeTruthy();
-    expect(cmp.kpis().items).toHaveLength(4);
   });
 
   it('Test 53 — F18a: sub-renglón Avance visible cuando mostrarEnCurso es true', async () => {

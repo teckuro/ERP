@@ -48,7 +48,6 @@ import {
 } from '../../presenters/admin-nominas.presenter';
 import { nominaRequiereAccion } from '../../rules/nomina-periodo-state.rules';
 import {
-  calcularKpisAdminNominas,
   desgloseIncidencias,
   estadoNominaToBadge,
   etiquetaMaximoPasoCompletado,
@@ -193,7 +192,6 @@ export class AdministradorNominasContainer {
   readonly puedeConsultarOriginalFila = puedeConsultarOriginal;
   readonly etiquetaSublineaRectificacion = etiquetaSublineaRectificacion;
   readonly etiquetaCadenaEnOriginal = etiquetaCadenaEnOriginal;
-  readonly kpis = computed(() => calcularKpisAdminNominas(this.resumenes()));
 
   readonly puedeCrearNomina = computed(() => this.capabilities.puedeEscribirNomina());
 

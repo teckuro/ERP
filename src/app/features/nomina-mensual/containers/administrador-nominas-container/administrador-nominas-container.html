@@ -15,28 +15,6 @@
   <div class="adm-nom__grid-shell" aria-labelledby="adm-nom-grid-title">
     <h2 id="adm-nom-grid-title" class="sr-only">Listado de nóminas</h2>
 
-    <div class="adm-nom__barra">
-      @if (resumenes().length > 0) {
-        <div class="adm-nom__kpis" role="status" aria-label="Resumen operativo de nóminas">
-          @for (item of kpis().items; track item.id) {
-            <div class="adm-nom__kpi" [class]="'adm-nom__kpi--' + item.tone">
-              <strong>{{ item.value }}</strong>
-              <small>{{ item.label }}</small>
-            </div>
-          }
-        </div>
-      }
-      <app-button
-        class="adm-nom__nueva"
-        size="sm"
-        [disabled]="cargando() || !puedeCrearNomina()"
-        [attr.title]="tooltipCrearNomina() || null"
-        (click)="!cargando() && abrirNuevaNomina()"
-      >
-        Nueva nómina
-      </app-button>
-    </div>
-
     <app-data-grid
         title=""
         toolbarLayout="operativa"
@@ -52,6 +30,10 @@
         loadingLabel="Cargando nóminas…"
         [gridHeight]="'100%'"
         [showRefreshAction]="true"
+        [primaryActionLabel]="puedeCrearNomina() ? 'Nueva nómina' : ''"
+        [primaryActionDisabled]="cargando()"
+        [primaryActionTooltip]="tooltipCrearNomina()"
+        (primaryAction)="!cargando() && abrirNuevaNomina()"
         (refresh)="cargarResumenes()"
         emptyTitle="Aún no hay nóminas"
         emptyDescription="Cree la primera nómina del período con «Nueva nómina»."
