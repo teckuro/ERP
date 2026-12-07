@@ -1,9 +1,5 @@
 @if (orquestador.trazabilidadDrawerAbierto()) {
-  <div
-    class="nmv2-trazabilidad-drawer-backdrop"
-    aria-hidden="true"
-    (click)="cerrar()"
-  ></div>
+  <div class="nmv2-trazabilidad-drawer-backdrop" aria-hidden="true" (click)="cerrar()"></div>
   <aside
     class="nmv2-trazabilidad-drawer"
     role="dialog"
@@ -11,68 +7,93 @@
     aria-labelledby="nmv2-trazabilidad-drawer-title"
     (click)="$event.stopPropagation()"
   >
-    <header class="nmv2-trazabilidad-drawer__header">
-      <div class="nmv2-trazabilidad-drawer__header-copy">
-        <p class="nmv2-trazabilidad-drawer__eyebrow">Bitácora del período</p>
-        <h2 id="nmv2-trazabilidad-drawer-title">Trazabilidad</h2>
-        <p>Acciones registradas en el flujo de la nómina.</p>
-      </div>
-      <button type="button" class="icon-btn" (click)="cerrar()" aria-label="Cerrar trazabilidad">
+    <header class="nmv2-traz__head">
+      <h2 id="nmv2-trazabilidad-drawer-title">Trazabilidad</h2>
+      <app-tooltip text="Acciones registradas en cada paso de la nómina, con su fecha y responsable.">
+        <span class="nmv2-traz__info" tabindex="0" aria-label="Acerca de la trazabilidad">
+          <lucide-icon name="info" aria-hidden="true"></lucide-icon>
+        </span>
+      </app-tooltip>
+      <button type="button" class="icon-btn nmv2-traz__cerrar" title="Cerrar" (click)="cerrar()" aria-label="Cerrar trazabilidad">
         <lucide-icon name="x" aria-hidden="true"></lucide-icon>
       </button>
     </header>
 
-    <div class="nmv2-trazabilidad-drawer__body">
+    @if (orquestador.eventosTrazabilidad().length > 0) {
+      <div class="nmv2-traz__filtros" role="group" aria-label="Filtrar por paso">
+        <button
+          type="button"
+          class="nmv2-traz__filtro"
+          [attr.aria-pressed]="pasoFiltro() === null"
+          (click)="filtrarPaso(null)"
+        >
+          Todos
+        </button>
+        @for (grupo of gruposDisponibles(); track grupo.paso) {
+          <button
+            type="button"
+            class="nmv2-traz__filtro"
+            [attr.aria-pressed]="pasoFiltro() === grupo.paso"
+            (click)="filtrarPaso(grupo.paso)"
+          >
+            {{ tituloPaso(grupo.paso) }}
+          </button>
+        }
+      </div>
+    }
+
+    <div class="nmv2-traz__body">
       @if (orquestador.eventosTrazabilidad().length === 0) {
-        <div class="nmv2-trazabilidad-drawer__empty">
-          <lucide-icon name="history" aria-hidden="true"></lucide-icon>
+        <div class="nmv2-traz__vacio">
           <strong>Sin acciones registradas</strong>
-          <span>Aparecerán al confirmar pasos de la nómina.</span>
+          Aparecerán al confirmar los pasos de la nómina.
         </div>
       } @else {
-        <ol class="nmv2-trazabilidad-timeline">
-          @for (evento of orquestador.eventosTrazabilidad(); track evento.idEvento) {
-            <li
-              class="nmv2-trazabilidad-timeline__item"
-              [class.nmv2-trazabilidad-timeline__item--invalid]="evento.integridad.estadoIntegridad === 'invalidado'"
-            >
-              <span class="nmv2-trazabilidad-timeline__rail" aria-hidden="true">
-                <span class="nmv2-trazabilidad-timeline__marker">
-                  <lucide-icon
-                    [name]="evento.integridad.estadoIntegridad === 'invalidado' ? 'octagon-x' : 'circle-check'"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                </span>
+        @for (grupo of gruposVisibles(); track grupo.paso) {
+          <section class="nmv2-traz__grupo" [attr.aria-label]="'Paso ' + tituloPaso(grupo.paso)">
+            <div class="nmv2-traz__grupo-head">
+              <strong>{{ tituloPaso(grupo.paso) }}</strong>
+              <small>{{ grupo.eventos.length }} {{ grupo.eventos.length === 1 ? 'acción' : 'acciones' }}</small>
+              <span class="nmv2-traz__grupo-acciones">
+                <button
+                  type="button"
+                  class="nmv2-traz__icono"
+                  title="Responsable del paso"
+                  [attr.aria-label]="'Responsable del paso ' + tituloPaso(grupo.paso)"
+                  (click)="abrirDetallePaso(grupo.paso, 'owner')"
+                >
+                  <lucide-icon name="user-round" aria-hidden="true"></lucide-icon>
+                </button>
+                <button
+                  type="button"
+                  class="nmv2-traz__icono"
+                  title="Control del paso"
+                  [attr.aria-label]="'Control del paso ' + tituloPaso(grupo.paso)"
+                  (click)="abrirDetallePaso(grupo.paso, 'integrity')"
+                >
+                  <lucide-icon name="shield-check" aria-hidden="true"></lucide-icon>
+                </button>
               </span>
-              <div class="nmv2-trazabilidad-timeline__content">
-                <div class="nmv2-trazabilidad-timeline__head">
-                  <strong class="nmv2-trazabilidad-timeline__paso">{{ tituloPaso(evento.paso) }}</strong>
-                  <span
-                    class="nmv2-trazabilidad-timeline__chip"
-                    [class.nmv2-trazabilidad-timeline__chip--invalid]="evento.integridad.estadoIntegridad === 'invalidado'"
-                  >
-                    {{ etiquetaIntegridad(evento.integridad.estadoIntegridad, evento.origen) }}
-                  </span>
-                </div>
-                <p class="nmv2-trazabilidad-timeline__desc">{{ evento.descripcion }}</p>
-                <p class="nmv2-trazabilidad-timeline__meta">
-                  {{ evento.usuarioNombre }} · {{ formatoFecha(evento.fechaEvento) }}
-                </p>
-                <div class="nmv2-trazabilidad-timeline__actions">
-                  <button type="button" class="nmv2-trazabilidad-timeline__btn" (click)="abrirDetallePaso(evento.paso, 'history')">
-                    Bitácora
-                  </button>
-                  <button type="button" class="nmv2-trazabilidad-timeline__btn" (click)="abrirDetallePaso(evento.paso, 'owner')">
-                    Responsable
-                  </button>
-                  <button type="button" class="nmv2-trazabilidad-timeline__btn" (click)="abrirDetallePaso(evento.paso, 'integrity')">
-                    Control
-                  </button>
-                </div>
-              </div>
-            </li>
-          }
-        </ol>
+            </div>
+            <ol class="nmv2-traz__lista">
+              @for (evento of grupo.eventos; track evento.idEvento) {
+                <li
+                  class="nmv2-traz__evento"
+                  [class.nmv2-traz__evento--invalido]="evento.integridad.estadoIntegridad === 'invalidado'"
+                >
+                  <span class="nmv2-traz__fecha">{{ formatoFecha(evento.fechaEvento) }}</span>
+                  <div class="nmv2-traz__texto">
+                    <p>{{ evento.descripcion }}</p>
+                    <small [attr.title]="evento.usuarioNombre">{{ evento.usuarioNombre }}</small>
+                    @if (evento.integridad.estadoIntegridad === 'invalidado') {
+                      <span class="nmv2-traz__invalido">Invalidado por un cambio posterior</span>
+                    }
+                  </div>
+                </li>
+              }
+            </ol>
+          </section>
+        }
       }
     </div>
   </aside>

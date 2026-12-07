@@ -52,6 +52,12 @@ describe('nomina-trazabilidad.mapper', () => {
     expect(eventos[0].integridad.fingerprintPublico).toBe('9F3A-21C8');
   });
 
+  it('no muestra el identificador interno del usuario como nombre', () => {
+    const snapshot = snapshotBase({ usuarioGenerador: '454b71db-9813-4f24-a2f9-1a761ee04790' });
+    const eventos = mapSnapshotsToEventosTrazabilidad([snapshot], snapshot);
+    expect(eventos[0].usuarioNombre).toBe('Usuario sin nombre registrado');
+  });
+
   it('prioriza eventos servidor sobre mock', () => {
     const servidor = mapSnapshotsToEventosTrazabilidad([snapshotBase()], snapshotBase());
     const mock = [{
