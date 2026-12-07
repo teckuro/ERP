@@ -419,6 +419,12 @@ export class LiquidacionesOficialesContainer {
 
   readonly iconoVersiones = FileStack;
 
+  /** «vN» de la versión vigente, para el ícono de versiones de la cabecera. */
+  readonly etiquetaVersionActiva = computed(() => {
+    const numero = this.filaVersionActiva()?.version;
+    return numero ? `v${numero}` : null;
+  });
+
   readonly avisoDotacionIncompletaOculto = signal(false);
 
   readonly sinComprobantesModalOculto = signal(false);

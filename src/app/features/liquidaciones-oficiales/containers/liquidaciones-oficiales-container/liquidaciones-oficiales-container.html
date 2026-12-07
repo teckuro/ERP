@@ -54,8 +54,8 @@
               (click)="versionesModalAbierto.set(true)"
             >
               <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
-              @if (filaVersionActiva(); as activa) {
-                <span class="liq-icon-btn__numero" aria-hidden="true">v{{ activa.version }}</span>
+              @if (etiquetaVersionActiva(); as etiqueta) {
+                <span class="liq-icon-btn__numero" aria-hidden="true">{{ etiqueta }}</span>
               }
             </button>
           }
