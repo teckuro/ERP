@@ -789,6 +789,8 @@ describe('NovedadesMensualesContainer', () => {
 
     const incompleta = component.trabajadoresMovimientos().find((row) => row.idPersona === 11);
     expect(incompleta?.estado).toBe('Incompleto');
+    expect(component.etiquetaEstadoTrabajador(incompleta!.estado)).toBe('Ficha incompleta');
+    expect(incompleta?.contrato).toBe('Sin contrato vigente');
     expect(component.trabajadorSeleccionBloqueado(incompleta!)).toBe(true);
   });
 
