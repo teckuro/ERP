@@ -74,10 +74,6 @@
       <strong class="liq-detail-panel__liquido-valor">{{ money(trabajador.liquidoPagar) }}</strong>
     </div>
 
-    <p class="liq-detail-panel__cuadratura">
-      Haberes − Descuentos =
-      <strong>{{ money(trabajador.totalHaberes) }} − {{ money(trabajador.totalDescuentos) }}</strong>
-    </p>
     @if (!cuadraturaOk()) {
       <p class="liq-detail-panel__alert liq-detail-panel__alert--review">
         Revisar con nómina mensual: los totales no cuadran.
@@ -170,13 +166,6 @@
       }
     </div>
 
-    <p class="liq-detail-panel__note">
-      @if (esDetallado()) {
-        Ficha materializada desde nómina mensual aprobada. Sin recálculo ni edición de montos.
-      } @else {
-        Resumen operativo. Amplíe para ver datos laborales, base/tasa y aportes del empleador.
-      }
-    </p>
   } @else {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Seleccione un trabajador" kicker="">
       El detalle de haberes, descuentos y líquido se muestra al elegir una fila.
