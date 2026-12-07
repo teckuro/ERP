@@ -337,11 +337,19 @@ function resolverUsuarioSnapshot(
   usuarioMetadata: { id: string | null; nombre: string } | null = leerUsuarioResponsableSnapshot(snapshot),
 ): { id: string | null; nombre: string } {
   if (usuarioMetadata?.nombre) return usuarioMetadata;
+  const generador = snapshot.usuarioGenerador?.trim() ?? '';
   return {
     id: snapshot.usuarioGenerador ?? null,
-    nombre: snapshot.usuarioGenerador || 'Usuario no disponible en esta sesión',
+    // Un identificador interno no le dice nada a la persona: se muestra un texto legible.
+    nombre: !generador
+      ? 'Usuario no disponible en esta sesión'
+      : PATRON_UUID.test(generador)
+        ? 'Usuario sin nombre registrado'
+        : generador,
   };
 }
+
+const PATRON_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function leerUsuarioResponsableSnapshot(
   snapshot: NominaCalculoPeriodoSnapshot,
