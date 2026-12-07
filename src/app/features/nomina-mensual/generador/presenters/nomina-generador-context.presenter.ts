@@ -11,6 +11,7 @@ import {
   formatearRangoLegal,
 } from '../../containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import { estadoNominaToLabel } from '../../presenters/admin-nominas.presenter';
+import { formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type {
   EstadoNomina,
   NominaPeriodo,
@@ -69,7 +70,7 @@ export function construirContextoGeneradorNomina(
 
   const items: ContextoGeneradorNominaItem[] = [
     { id: 'empresa', label: 'Empresa', value: nomina.empresaNombre },
-    { id: 'periodo', label: 'Período', value: nomina.periodo },
+    { id: 'periodo', label: 'Período', value: formatearPeriodo(nomina.periodo) || nomina.periodo },
   ];
 
   if (rango) {
@@ -85,7 +86,7 @@ export function construirContextoGeneradorNomina(
 
   const partesResumen = [
     nomina.empresaNombre,
-    nomina.periodo,
+    formatearPeriodo(nomina.periodo) || nomina.periodo,
     meta || null,
     estadoLabel,
     version > 0 ? `v${version}` : null,
