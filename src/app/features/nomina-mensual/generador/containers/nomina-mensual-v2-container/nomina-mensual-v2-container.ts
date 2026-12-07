@@ -801,11 +801,13 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         ? (completitud.razon ?? null)
         : null;
     const operacionEnCurso = this.pasoOperacionEnCurso();
+    const periodoNomina = ctxNomina.items.find((item) => item.id === 'periodo')?.value ?? '';
 
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Administrador de nóminas', path: '/remuneraciones/nominas' },
+        ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
         { label: this.pageTitle() },
       ],
       pageTitle: this.pageTitle(),
