@@ -39,6 +39,20 @@
           ></app-message-box>
         }
 
+        @if (orq.avisoSinCargaOficial(); as aviso) {
+          <app-message-box
+            mode="modal"
+            variant="warning"
+            width="md"
+            [title]="aviso.titulo"
+            [message]="aviso.mensaje"
+            [detail]="aviso.detalle"
+            primaryLabel="Entendido"
+            (action)="orq.cerrarAvisoSinCargaOficial()"
+            (dismiss)="orq.cerrarAvisoSinCargaOficial()"
+          ></app-message-box>
+        }
+
         <app-parametros-workspace-tabs-panel />
       </div>
     </app-card-content>
