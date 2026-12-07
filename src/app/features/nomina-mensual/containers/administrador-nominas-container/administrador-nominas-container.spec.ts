@@ -422,28 +422,16 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(cmp.accionDetalle('reabrir')).toBe('');
   });
 
-  it('Test 45 — subtitulo prioriza incidencias críticas sin repetir el conteo de la grilla (NOIA)', async () => {
+  it('Test 45 — el ⓘ de la cabecera describe la pantalla sin conteos', async () => {
     servicio.listarResumenes.mockReset().mockResolvedValue([
-      resumenMock({ id: 'a', estado: 'borrador', totalIncidenciasCriticas: 0, totalAdvertencias: 0 }),
       resumenMock({ id: 'b', estado: 'dotacion_generada', totalIncidenciasCriticas: 2 }),
-      resumenMock({ id: 'c', estado: 'cerrada', totalIncidenciasCriticas: 0 }),
     ]);
     configurar({ servicio });
     const fixture = TestBed.createComponent(AdministradorNominasContainer);
     const cmp = fixture.componentInstance;
     await cmp.cargarResumenes();
 
-    expect(cmp.subtitulo()).toBe('1 nómina con incidencias críticas pendientes.');
-  });
-
-  it('Test 46 — subtitulo sin nominas en sistema orienta a crear la primera', async () => {
-    servicio.listarResumenes.mockReset().mockResolvedValue([]);
-    configurar({ servicio });
-    const fixture = TestBed.createComponent(AdministradorNominasContainer);
-    const cmp = fixture.componentInstance;
-    await cmp.cargarResumenes();
-
-    expect(cmp.subtitulo()).toBe('Cree la primera nómina para iniciar el período.');
+    expect(cmp.subtitulo()).toBe('Cree, abra y administre las nóminas de cada período.');
   });
 
   it('Test 47 — esFilaPrioritaria marca filas con criticas o que requieren accion', () => {

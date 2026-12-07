@@ -195,12 +195,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   readonly contextoNomina = computed(() => construirContextoGeneradorNomina(this.nominaCargada()));
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
-  readonly pageSubtitle = computed(() => {
-    const pasoSub = obtenerSubtituloPaso(this.currentStep());
-    const resumen = this.contextoNomina().resumenLinea;
-    if (!resumen) return pasoSub;
-    return `${resumen} — ${pasoSub}`;
-  });
+  readonly pageSubtitle = computed(() => obtenerSubtituloPaso(this.currentStep()));
   readonly primaryActionLabel = computed(() => obtenerEtiquetaAccionPrincipal(this.currentStep()));
 
   readonly parametrosPasoOcupado = computed(() => {
