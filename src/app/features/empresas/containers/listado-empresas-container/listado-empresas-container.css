@@ -109,9 +109,9 @@
 }
 
 .emp-list__chip--success {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #d1fae5;
+  background: #f1f6f2;
+  color: #3a6b4c;
+  border-color: #e4eee7;
 }
 
 .emp-list__chip--muted {

@@ -93,7 +93,7 @@ const ARROW_EDGE_PADDING = 8;
       .erp-field-help-tip__trigger:focus-visible {
         outline: none;
         box-shadow: 0 0 0 2px var(--erp-field-help-tip-focus-ring, #eff6ff);
-        color: var(--erp-field-help-tip-focus, #2563eb);
+        color: var(--erp-field-help-tip-focus, #1f4e8c);
       }
 
       .erp-field-help-tip__icon {

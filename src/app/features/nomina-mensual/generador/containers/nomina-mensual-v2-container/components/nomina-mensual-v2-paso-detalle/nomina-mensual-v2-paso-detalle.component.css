@@ -4,7 +4,7 @@
   --pd-border: var(--bitacora-border, #dadfd7);
   --pd-ink: var(--bitacora-text, #172033);
   --pd-muted: var(--bitacora-muted, #647084);
-  --pd-primary: var(--erp-primary, #2563eb);
+  --pd-primary: var(--erp-primary, #1f4e8c);
 }
 
 .paso-detalle {

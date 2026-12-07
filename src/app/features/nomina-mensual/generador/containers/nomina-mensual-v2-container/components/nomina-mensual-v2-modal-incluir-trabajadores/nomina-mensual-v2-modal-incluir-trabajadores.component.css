@@ -106,8 +106,8 @@
   gap: 6px;
   padding: 6px 12px;
   border-radius: 6px;
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
+  background: #f1f6f2;
+  border: 1px solid #c9dccf;
   color: #3f6b52;
   font-size: 13px;
 }
@@ -133,8 +133,8 @@
   margin: 0;
   padding: 8px 12px;
   border-radius: 6px;
-  background: #fef2f2;
-  border: 1px solid #fecaca;
+  background: #faf1f0;
+  border: 1px solid #e7cfcc;
   color: #8c4a44;
   font-size: 13px;
 }
@@ -168,8 +168,8 @@
 }
 
 .incluir-modal__pill.is-elegible {
-  background: #ecfdf5;
-  border: 1px solid #bbf7d0;
+  background: #f1f6f2;
+  border: 1px solid #c9dccf;
   color: #3f6b52;
 }
 

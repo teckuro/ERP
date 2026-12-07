@@ -73,7 +73,7 @@ interface EstadoPendientesPasoParametros {
 
 const coloresDonutPorTono: Record<DonutTonoPresentacion, string> = {
   exito: '#3d6b4f',
-  revision: '#d97706',
+  revision: '#a77b2c',
   bloqueo: '#9a5555',
   neutral: '#64748b',
 };

@@ -171,7 +171,7 @@ export interface TabbarItem {
 
       .tabbar-button:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
       }
 
       .tabbar-button.is-active {
@@ -219,7 +219,7 @@ export interface TabbarItem {
       }
 
       .tabbar-button.is-active .tabbar-status-dot {
-        background: #2563eb;
+        background: #1f4e8c;
       }
 
       .tabbar-button.is-complete .tabbar-status-dot {
@@ -227,7 +227,7 @@ export interface TabbarItem {
       }
 
       .tabbar-button.is-invalid .tabbar-status-dot {
-        background: #b91c1c;
+        background: #963a34;
       }
 
       .tabbar-button.is-upcoming .tabbar-status-dot {

@@ -89,7 +89,7 @@
 }
 
 .paso-calc__cell-monto.is-strong {
-  color: #2563eb;
+  color: #1f4e8c;
   font-weight: 700;
   font-size: 14px;
 }
@@ -145,10 +145,10 @@
   width: 28px;
   height: 28px;
   padding: 0;
-  border: 1px solid var(--erp-primary, #2563eb);
+  border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
   background: var(--bitacora-surface, #ffffff);
-  color: var(--erp-primary, #2563eb);
+  color: var(--erp-primary, #1f4e8c);
   cursor: pointer;
 }
 
@@ -162,7 +162,7 @@
 }
 
 .paso-calc__icono:focus-visible {
-  outline: 2px solid var(--erp-primary, #2563eb);
+  outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
 }
 

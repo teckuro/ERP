@@ -187,8 +187,8 @@ app-admin-nominas-modal-historial-nomina app-message-box.message-box-host-modal 
 }
 
 .adm-nom-historial__icon--danger {
-  background: #fef2f2;
-  border-color: #fecaca;
+  background: #faf1f0;
+  border-color: #e7cfcc;
   color: #8c4a44;
 }
 

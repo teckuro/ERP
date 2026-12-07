@@ -3,9 +3,9 @@
   --liq-lote-muted: var(--bitacora-muted, #57534e);
   --liq-lote-text: var(--bitacora-text, #1c1917);
   --liq-lote-soft: var(--bitacora-surface-soft, #fafaf9);
-  --liq-lote-focus: var(--erp-primary, #2563eb);
-  --liq-lote-danger: #b91c1c;
-  --liq-lote-warning-bg: #fffbeb;
+  --liq-lote-focus: var(--erp-primary, #1f4e8c);
+  --liq-lote-danger: #963a34;
+  --liq-lote-warning-bg: #faf7ef;
   --liq-lote-warning-ink: #92400e;
 }
 

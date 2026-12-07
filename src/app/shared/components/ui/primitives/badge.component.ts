@@ -32,27 +32,27 @@ type BadgeSize = 'sm' | 'md';
       }
 
       :host(.erp-badge--success) {
-        border-color: #bbf7d0;
-        background: #f0fdf4;
+        border-color: #c9dccf;
+        background: #f3f7f4;
         color: #166534;
       }
 
       :host(.erp-badge--warning) {
-        border-color: #fde68a;
-        background: #fffbeb;
+        border-color: #e6d8b8;
+        background: #faf7ef;
         color: #a16207;
       }
 
       :host(.erp-badge--error) {
-        border-color: #fecaca;
-        background: #fef2f2;
-        color: #b91c1c;
+        border-color: #e7cfcc;
+        background: #faf1f0;
+        color: #963a34;
       }
 
       :host(.erp-badge--info) {
-        border-color: #bfdbfe;
+        border-color: #cbd6e4;
         background: #eff6ff;
-        color: #1e40af;
+        color: #24477a;
       }
     `,
   ],

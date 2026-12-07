@@ -48,7 +48,7 @@
 .adm-tabs__tab.is-active {
   border-color: #e2e8f0;
   background: #fff;
-  color: #2563eb;
+  color: #1f4e8c;
   margin-bottom: -1px;
 }
 
@@ -111,7 +111,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: #2563eb;
+  color: #1f4e8c;
   font-size: inherit;
   cursor: pointer;
   text-align: left;
@@ -124,9 +124,9 @@
 .adm-chip {
   display: inline-block;
   border-radius: 999px;
-  background: #ecfdf5;
+  background: #f1f6f2;
   padding: 2px 8px;
-  color: #047857;
+  color: #3a6b4c;
   font-size: 11px;
   font-weight: 600;
 }
@@ -163,14 +163,14 @@
 }
 
 .adm-btn.is-primary {
-  border-color: #2563eb;
-  background: #2563eb;
+  border-color: #1f4e8c;
+  background: #1f4e8c;
   color: #fff;
 }
 
 .adm-btn.is-primary:hover:not(:disabled) {
-  background: #1d4ed8;
-  border-color: #1d4ed8;
+  background: #193f72;
+  border-color: #193f72;
 }
 
 .adm-btn.is-primary:disabled {
@@ -184,7 +184,7 @@
 }
 
 .adm-btn.is-danger {
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .adm-doc-panel {
@@ -242,8 +242,8 @@
 .adm-doc-split__aviso {
   margin: 0;
   padding: 8px 14px;
-  border-bottom: 1px solid #fde68a;
-  background: #fffbeb;
+  border-bottom: 1px solid #e6d8b8;
+  background: #faf7ef;
   font-size: 12px;
   color: #92400e;
 }
@@ -356,7 +356,7 @@
 }
 
 .adm-input:focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid #1f4e8c;
   outline-offset: 1px;
 }
 

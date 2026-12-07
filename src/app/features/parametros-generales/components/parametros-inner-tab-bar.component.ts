@@ -149,7 +149,7 @@ export interface ParametrosInnerTabItem {
 
       .param-inner-tab:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+        box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
       }
 
       .param-inner-tab--active {

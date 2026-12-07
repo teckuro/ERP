@@ -87,7 +87,7 @@
 }
 
 .alta-bitacora-console__section--alert {
-  background: #fffbeb;
+  background: #faf7ef;
 }
 
 .alta-bitacora-console__section-title {
@@ -174,14 +174,14 @@
 }
 
 .alta-bitacora-console__review--attention {
-  border-color: #f59e0b;
-  background: #fffbeb;
+  border-color: #a77b2c;
+  background: #faf7ef;
   color: #b45309;
 }
 
 .alta-bitacora-console__review--attention:hover {
-  border-color: #d97706;
-  background: #fef3c7;
+  border-color: #a77b2c;
+  background: #f7f1e3;
 }
 
 .alta-bitacora-console__apply {
