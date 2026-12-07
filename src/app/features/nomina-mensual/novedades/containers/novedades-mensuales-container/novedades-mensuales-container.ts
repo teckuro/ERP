@@ -559,7 +559,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
           trabajador: empleado.nombre,
           rut: empleado.rut,
           cargo: empleado.cargo || 'Sin cargo',
-          contrato: empleado.idContrato ? `Contrato ${empleado.idContrato}` : 'Sin contrato visible',
+          contrato: etiquetaContratoMovimiento(empleado),
           movimientosMes: movimientosPersona.length,
           recurrentes: recurrentesPersona.length,
           revisar,
@@ -956,7 +956,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
         { value: 'Listo', label: 'Listo' },
         { value: 'Sin movimientos', label: 'Sin movimientos' },
         { value: 'Revisar', label: 'Revisar' },
-        { value: 'Incompleto', label: 'Incompleto' },
+        { value: 'Incompleto', label: 'Ficha incompleta' },
       ],
     },
     {
@@ -1551,6 +1551,10 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       partes.push(row.recurrentes === 1 ? '1 recurrente' : row.recurrentes + ' recurrentes');
     }
     return partes.length > 0 ? partes.join(' · ') : '—';
+  }
+
+  etiquetaEstadoTrabajador(estado: TrabajadorMovimientoRow['estado']): string {
+    return etiquetaEstadoTrabajadorMovimiento(estado);
   }
 
   claseEstadoTrabajador(estado: TrabajadorMovimientoRow['estado']): string {
@@ -2619,7 +2623,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
         trabajador: empleado.nombre,
         rut: empleado.rut,
         cargo: empleado.cargo || 'Sin cargo',
-        contrato: empleado.idContrato ? `Contrato ${empleado.idContrato}` : 'Sin contrato visible',
+        contrato: etiquetaContratoMovimiento(empleado),
         movimientosMes: 0,
         recurrentes: 0,
         revisar: 0,
@@ -2958,4 +2962,17 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       .replace(/novedades/gi, 'movimientos')
       .replace(/novedad/gi, 'movimiento');
   }
+}
+
+/** Texto de la columna Contrato: nunca el id interno (T-2). */
+function etiquetaContratoMovimiento(empleado: Pick<EmpleadoListado, 'idContrato' | 'fechaIngreso'>): string {
+  if (!empleado.idContrato) {
+    return 'Sin contrato vigente';
+  }
+  return empleado.fechaIngreso ? `Vigente desde ${empleado.fechaIngreso}` : 'Vigente';
+}
+
+/** Etiqueta del estado del trabajador en Movimientos. */
+export function etiquetaEstadoTrabajadorMovimiento(estado: string): string {
+  return estado === 'Incompleto' ? 'Ficha incompleta' : estado;
 }
