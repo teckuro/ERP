@@ -214,23 +214,8 @@ export class AdministradorNominasContainer {
       ?? 'Ajuste la búsqueda o limpie los filtros para ver más resultados.',
   );
 
-  readonly subtitulo = computed(() => {
-    const resumenes = this.resumenes();
-    if (resumenes.length === 0) {
-      return 'Cree la primera nómina para iniciar el período.';
-    }
-    const requierenAccion = resumenes.filter(
-      (fila) => nominaRequiereAccion(fila.estado) && (fila.requiereAccion ?? true),
-    ).length;
-    const conCriticas = resumenes.filter((fila) => fila.totalIncidenciasCriticas > 0).length;
-    if (conCriticas > 0) {
-      return `${conCriticas} nómina${conCriticas === 1 ? '' : 's'} con incidencias críticas pendientes.`;
-    }
-    if (requierenAccion > 0) {
-      return `${requierenAccion} nómina${requierenAccion === 1 ? '' : 's'} requiere${requierenAccion === 1 ? '' : 'n'} seguimiento.`;
-    }
-    return 'Revise el avance de cada nómina y continúe cuando corresponda.';
-  });
+  /** Texto del ícono ⓘ de la cabecera: qué se hace en esta pantalla. */
+  readonly subtitulo = computed(() => 'Cree, abra y administre las nóminas de cada período.');
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
