@@ -1,5 +1,5 @@
 /**
- * CALC-SRV-01: corre el cálculo de nómina del ERP fuera del navegador.
+ * CALC-SRV-01/03: corre el cálculo de nómina del ERP fuera del navegador.
  *
  * `scripts/build-fn-calcular-nomina.mjs` empaqueta este archivo con Angular y
  * supabase-js en un solo módulo para la Edge Function `calcular-nomina`. Usa los
@@ -102,6 +102,127 @@ export async function compararCalculoNominaEnServidor(
       idEmpresa,
       idCalculoPeriodo: resumen?.idCalculoPeriodo ?? null,
       usuarioId,
+    };
+  } catch (error) {
+    const mensaje = error instanceof Error ? error.message : String(error);
+    return { ok: false, status: 422, error: mensaje };
+  } finally {
+    injector.destroy();
+  }
+}
+
+/** Entrada del modo calcular: además del usuario, la clave service_role para guardar. */
+export interface GuardarCalculoServidorEntrada extends CalcularNominaServidorEntrada {
+  serviceRoleKey: string;
+}
+
+export type GuardarCalculoServidorSalida =
+  | {
+      ok: true;
+      idEmpresa: number;
+      idCalculoPeriodo: number | null;
+      usuarioId: string;
+      totalTrabajadores: number;
+      totalHaberes: number;
+      totalDescuentos: number;
+      totalLiquido: number;
+    }
+  | { ok: false; status: number; error: string };
+
+/**
+ * RPC que solo puede hacer el servidor (CALC-SRV-03). El adaptador las llama con su
+ * nombre de siempre; el cliente del servidor las desvía a `<nombre>_servidor` con
+ * service_role y la identidad del usuario. La base rechaza el cálculo por otro camino.
+ */
+export const RPC_SOLO_SERVIDOR: ReadonlySet<string> = new Set([
+  'guardar_nomina_calculo_snapshot',
+  'transicionar_nomina_periodo',
+]);
+
+/** Payload del JWT (ya verificado por el gateway y por Auth en setSession). */
+export function claimsDelJwt(token: string): Record<string, unknown> | null {
+  try {
+    const base64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const relleno = base64 + '='.repeat((4 - (base64.length % 4)) % 4);
+    const payload: unknown = JSON.parse(atob(relleno));
+    return payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Cliente que se comporta como el del usuario salvo en `RPC_SOLO_SERVIDOR`, que van
+ * por el cliente service_role a `<nombre>_servidor` con `p_claims`.
+ */
+export function clienteConRpcDeServidor(
+  usuario: SupabaseClient<Database>,
+  servicio: SupabaseClient<Database>,
+  claims: Record<string, unknown>,
+): SupabaseClient<Database> {
+  const rpc = (nombre: string, args?: Record<string, unknown>, opciones?: unknown) => {
+    if (!RPC_SOLO_SERVIDOR.has(nombre)) {
+      return (usuario.rpc as (...a: unknown[]) => unknown)(nombre, args, opciones);
+    }
+    return (servicio.rpc as (...a: unknown[]) => unknown)(
+      `${nombre}_servidor`,
+      { p_claims: claims, ...(args ?? {}) },
+      opciones,
+    );
+  };
+  return new Proxy(usuario, {
+    get(objetivo, propiedad) {
+      if (propiedad === 'rpc') return rpc;
+      const valor = Reflect.get(objetivo, propiedad, objetivo);
+      return typeof valor === 'function' ? valor.bind(objetivo) : valor;
+    },
+  });
+}
+
+/**
+ * Modo calcular (CALC-SRV-03): calcula y guarda la nómina como lo hacía el navegador,
+ * con el mismo adaptador. Lee y escribe como el usuario; solo el guardado del cálculo y
+ * la transición a «calculada» pasan por las RPC de servidor.
+ */
+export async function calcularYGuardarNominaEnServidor(
+  entrada: GuardarCalculoServidorEntrada,
+): Promise<GuardarCalculoServidorSalida> {
+  const opcionesCliente = {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+  };
+  const usuario = createClient<Database>(entrada.supabaseUrl, entrada.supabaseAnonKey, opcionesCliente);
+  const { data: sesion, error: errorSesion } = await usuario.auth.setSession({
+    access_token: entrada.accessToken,
+    refresh_token: 'sin-refresh',
+  });
+  const usuarioId = sesion?.user?.id;
+  const claims = claimsDelJwt(entrada.accessToken);
+  if (errorSesion || !usuarioId || !claims || claims['sub'] !== usuarioId) {
+    return { ok: false, status: 401, error: 'Sesión no válida.' };
+  }
+
+  const servicio = createClient<Database>(entrada.supabaseUrl, entrada.serviceRoleKey, opcionesCliente);
+  const injector = crearInjectorServidor(clienteConRpcDeServidor(usuario, servicio, claims));
+  try {
+    const { auth, adaptador } = runInInjectionContext(injector, () => ({
+      auth: inject(AuthService),
+      adaptador: inject(NominaPeriodoCalculoAdapterService),
+    }));
+    await auth.getSession();
+
+    const { resultado, idCalculoPeriodo, idEmpresa } = await adaptador.calcular(entrada.nominaPeriodoId);
+    if (idEmpresa == null) {
+      return { ok: false, status: 422, error: 'La nómina no tiene empresa.' };
+    }
+    return {
+      ok: true,
+      idEmpresa,
+      idCalculoPeriodo: idCalculoPeriodo ?? null,
+      usuarioId,
+      totalTrabajadores: resultado.resumen.totalTrabajadoresCalculados,
+      totalHaberes: resultado.resumen.totalHaberes,
+      totalDescuentos: resultado.resumen.totalDescuentos,
+      totalLiquido: resultado.resumen.totalLiquidoPreliminar,
     };
   } catch (error) {
     const mensaje = error instanceof Error ? error.message : String(error);

@@ -48,8 +48,8 @@ describe('NominaMensualV2TrazabilidadDrawerComponent (NOIA-NMV2-REPAIR-12)', () 
               },
             ]),
             cerrarTrazabilidadCompleta: () => drawerAbierto.set(false),
+            trazabilidadPasoActivo: pasoModal,
             abrirTrazabilidadPaso: (paso: string, tipo: string) => {
-              drawerAbierto.set(false);
               pasoModal.set(paso);
               tipoModal.set(tipo);
             },
@@ -98,7 +98,7 @@ describe('NominaMensualV2TrazabilidadDrawerComponent (NOIA-NMV2-REPAIR-12)', () 
     expect(filtro.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('el ícono de responsable abre el detalle del paso y cierra el panel', () => {
+  it('el ícono de responsable abre el detalle del paso sin cerrar el panel', () => {
     const fixture = TestBed.createComponent(NominaMensualV2TrazabilidadDrawerComponent);
     fixture.detectChanges();
 
@@ -107,6 +107,29 @@ describe('NominaMensualV2TrazabilidadDrawerComponent (NOIA-NMV2-REPAIR-12)', () 
 
     expect(pasoModal()).toBe('dotacion');
     expect(tipoModal()).toBe('owner');
+    expect(drawerAbierto()).toBe(true);
+  });
+
+  it('Escape con el detalle abierto no cierra el panel', () => {
+    const fixture = TestBed.createComponent(NominaMensualV2TrazabilidadDrawerComponent);
+    fixture.detectChanges();
+    pasoModal.set('dotacion');
+
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    expect(drawerAbierto()).toBe(true);
+
+    pasoModal.set(null);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(drawerAbierto()).toBe(false);
+  });
+
+  it('Escape ya atendido por otro modal no cierra el panel', () => {
+    const fixture = TestBed.createComponent(NominaMensualV2TrazabilidadDrawerComponent);
+    fixture.detectChanges();
+    const evento = new KeyboardEvent('keydown', { key: 'Escape', cancelable: true });
+    evento.preventDefault();
+
+    fixture.componentInstance.cerrarConEscape(evento);
+    expect(drawerAbierto()).toBe(true);
   });
 });

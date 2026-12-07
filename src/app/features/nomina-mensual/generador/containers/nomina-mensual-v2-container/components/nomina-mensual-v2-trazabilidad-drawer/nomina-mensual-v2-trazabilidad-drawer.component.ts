@@ -75,15 +75,19 @@ export class NominaMensualV2TrazabilidadDrawerComponent {
     this.orquestador.cerrarTrazabilidadCompleta();
   }
 
-  @HostListener('document:keydown.escape')
-  cerrarConEscape(): void {
+  /** Escape cierra primero el modal hijo (responsable/control); el panel sigue abierto. */
+  @HostListener('document:keydown.escape', ['$event'])
+  cerrarConEscape(event?: Event): void {
+    if (event?.defaultPrevented || this.orquestador.trazabilidadPasoActivo() !== null) {
+      return;
+    }
     if (this.orquestador.trazabilidadDrawerAbierto()) {
       this.cerrar();
     }
   }
 
+  /** El detalle del paso se abre sobre el panel: al cerrarlo se vuelve a la trazabilidad. */
   abrirDetallePaso(paso: PayrollStepId, tipo: TipoModalDetallePasoNomina = 'history'): void {
-    this.orquestador.cerrarTrazabilidadCompleta();
     this.orquestador.abrirTrazabilidadPaso(paso, tipo);
   }
 }

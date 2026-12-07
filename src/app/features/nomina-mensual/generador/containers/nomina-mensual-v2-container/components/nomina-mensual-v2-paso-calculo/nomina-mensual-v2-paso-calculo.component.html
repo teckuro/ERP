@@ -18,13 +18,16 @@
         <button
           pasoAcciones
           type="button"
-          class="paso-calc__icono paso-calc__versiones"
-          title="Versiones del cálculo"
+          class="paso-calc__versiones"
+          [title]="tituloVersiones()"
           aria-label="Ver versiones del cálculo"
           aria-haspopup="dialog"
           (click)="versionesAbierto.set(true)"
         >
           <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
+          @if (versionCalculo() > 0) {
+            <span class="paso-calc__versiones-numero" aria-hidden="true">v{{ versionCalculo() }}</span>
+          }
         </button>
       }
       <app-button
@@ -200,17 +203,19 @@
       }
       <div>
         <dt>Verificación</dt>
-        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : 'Sin verificación del servidor.' }}</dd>
+        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : vistaVerificacion().verificando ? 'Verificando en el servidor…' : 'Sin verificación del servidor.' }}</dd>
       </div>
     </dl>
     @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
       <section class="paso-calc__versiones-cambios" aria-label="Cambios del último recálculo">
         <h4>{{ diff.titulo }}</h4>
-        <ul>
-          @for (campo of diff.campos; track campo.id) {
-            <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
-          }
-        </ul>
+        @if (diff.campos.length > 0) {
+          <ul>
+            @for (campo of diff.campos; track campo.id) {
+              <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
+            }
+          </ul>
+        }
       </section>
     }
     @if (esRectificacion()) {

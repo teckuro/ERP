@@ -3981,6 +3981,32 @@ export type Database = {
           },
         ]
       }
+      nomina_politica_calculo: {
+        Row: {
+          actualizado_at: string
+          id_empresa: number
+          verificacion_servidor_obligatoria: boolean
+        }
+        Insert: {
+          actualizado_at?: string
+          id_empresa: number
+          verificacion_servidor_obligatoria?: boolean
+        }
+        Update: {
+          actualizado_at?: string
+          id_empresa?: number
+          verificacion_servidor_obligatoria?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomina_politica_calculo_id_empresa_fkey"
+            columns: ["id_empresa"]
+            isOneToOne: true
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
+          },
+        ]
+      }
       nomina_preparacion: {
         Row: {
           activo: boolean
