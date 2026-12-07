@@ -206,11 +206,13 @@
     @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
       <section class="paso-calc__versiones-cambios" aria-label="Cambios del último recálculo">
         <h4>{{ diff.titulo }}</h4>
-        <ul>
-          @for (campo of diff.campos; track campo.id) {
-            <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
-          }
-        </ul>
+        @if (diff.campos.length > 0) {
+          <ul>
+            @for (campo of diff.campos; track campo.id) {
+              <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
+            }
+          </ul>
+        }
       </section>
     }
     @if (esRectificacion()) {

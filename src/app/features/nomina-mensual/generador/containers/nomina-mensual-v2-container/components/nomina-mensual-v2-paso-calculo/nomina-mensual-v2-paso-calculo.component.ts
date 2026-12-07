@@ -84,7 +84,7 @@ import type { TotalesRectificacionVista } from '../../../../../rules/proceso-men
 import { NominaMensualV2OrquestadorPort } from '../../facade/nomina-mensual-v2-orquestador.port';
 import { NominaMensualV2TrazabilidadService } from '../../../../services/nomina-mensual-v2-trazabilidad.service';
 import {
-  ultimoDiffRecalculoConCambios,
+  resumenUltimoRecalculo,
   type DiffRecalculoView,
 } from '../../../../presenters/nomina-calculo-version-diff.presenter';
 import { formatearClp } from '../../../../../../../shared/dominio/moneda';
@@ -560,7 +560,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   private async cargarDiffRecalculo(nominaPeriodoId: string): Promise<void> {
     try {
       const diffs = await this.calculoAdapter.obtenerDiffsRecalculo(nominaPeriodoId);
-      this.diffRecalculo.set(ultimoDiffRecalculoConCambios(diffs));
+      this.diffRecalculo.set(resumenUltimoRecalculo(diffs));
     } catch {
       this.diffRecalculo.set(null);
     }

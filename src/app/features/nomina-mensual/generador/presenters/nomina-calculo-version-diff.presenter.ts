@@ -43,7 +43,9 @@ export function presentarDiffRecalculo(diff: DiffCalculoVersionResultado): DiffR
   if (!diff.hayCambios) return null;
   return {
     id: `${diff.versionAnterior}-${diff.versionActual}`,
-    titulo: `Cambios entre recálculo v${diff.versionAnterior} y v${diff.versionActual}`,
+    // Sin números de versión: la secuencia de snapshots no coincide con la «Versión vigente»
+    // de la nómina (version_calculo), y mostrar ambas confundía.
+    titulo: 'Cambios respecto del cálculo anterior',
     campos: diff.campos.map((campo) => ({
       id: campo.campo,
       label: ETIQUETAS_CAMPO[campo.campo],
@@ -63,10 +65,22 @@ export function presentarDiffsRecalculo(
     .filter((v): v is DiffRecalculoView => v != null);
 }
 
-/** Resumen compacto del último recálculo (el diff más reciente con cambios). */
-export function ultimoDiffRecalculoConCambios(
+export const TITULO_RECALCULO_SIN_CAMBIOS = 'El último recálculo obtuvo los mismos totales que el cálculo anterior.';
+
+/**
+ * Qué cambió en el último recálculo (el cálculo vigente contra el anterior). Si no cambió
+ * nada lo dice, en vez de mostrar un cambio más antiguo como si fuera el último.
+ */
+export function resumenUltimoRecalculo(
   diffs: readonly DiffCalculoVersionResultado[],
 ): DiffRecalculoView | null {
-  const vistas = presentarDiffsRecalculo(diffs);
-  return vistas.length > 0 ? vistas[vistas.length - 1]! : null;
+  const ultimo = diffs[diffs.length - 1];
+  if (!ultimo) return null;
+  return (
+    presentarDiffRecalculo(ultimo) ?? {
+      id: `${ultimo.versionAnterior}-${ultimo.versionActual}`,
+      titulo: TITULO_RECALCULO_SIN_CAMBIOS,
+      campos: [],
+    }
+  );
 }
