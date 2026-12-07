@@ -4,35 +4,18 @@
       <h2 class="period-label">
         Parámetros del período <span class="period-label__mes">{{ ws.periodoGlobal.etiqueta() }}</span>
       </h2>
-      <span
-        class="period-chip"
-        role="status"
-        [attr.aria-label]="'Estado mensual: ' + ws.periodoEstadoChip()"
-        [ngClass]="ws.periodoEstadoChipClass()"
-        >{{ ws.periodoEstadoChip() }}</span
-      >
-    </div>
-
-    <div class="parametros-period-band__meta" aria-label="Estado mensual">
-      <span class="parametros-period-band__meta-item parametros-period-band__meta-item--lead">
-        {{ ws.periodoEstadoDetalle() }}
-      </span>
-
-      @if (ws.periodoReferenciaAnteriorLabel(); as refLabel) {
-        <span class="parametros-period-band__meta-item">
-          Referencia disponible: <strong>{{ refLabel }}</strong>
+      <app-tooltip preferredPlacement="bottom" [text]="ws.periodoBandaAyuda()">
+        <span
+          class="period-chip"
+          role="status"
+          tabindex="0"
+          [attr.aria-label]="'Estado mensual: ' + ws.periodoEstadoChip() + '. ' + ws.periodoBandaAyuda()"
+          [ngClass]="ws.periodoEstadoChipClass()"
+        >
+          {{ ws.periodoEstadoChip() }}
+          <lucide-icon class="period-chip__info" name="info" aria-hidden="true"></lucide-icon>
         </span>
-      }
-
-      @if (ws.periodoBandaPendienteVisible()) {
-        <span class="parametros-period-band__meta-item">
-          Siguiente: <strong>{{ ws.cierrePendientePrincipal() }}</strong>
-        </span>
-      }
-
-      @if (ws.periodoContextoHint(); as hint) {
-        <span class="parametros-period-band__meta-item">{{ hint }}</span>
-      }
+      </app-tooltip>
     </div>
 
     <div class="parametros-period-band__actions" aria-label="Acciones del período">
