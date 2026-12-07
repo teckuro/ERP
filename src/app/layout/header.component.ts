@@ -225,6 +225,14 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__inner--with-title .erp-shell-header__lead {
         justify-self: start;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      /* El título centrado ya nombra la pantalla: no se repite en la ruta. */
+      .erp-shell-header__crumb-item--duplicate {
+        display: none;
       }
 
       .erp-shell-header__title {
@@ -439,9 +447,6 @@ import { ShellPageContextService } from './shell-page-context.service';
           text-align: left;
         }
 
-        .erp-shell-header__crumb-item--duplicate {
-          display: none;
-        }
       }
 
       /* Angosto: de la ruta quedan el nivel padre y la ubicación actual. */
