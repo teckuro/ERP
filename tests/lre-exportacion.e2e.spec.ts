@@ -43,19 +43,19 @@ test.describe('LRE — exportación borrador CSV', () => {
       await abrirPrimeraNominaExportableLre(page);
     }
 
-    const resumen = page.locator('.lre-operativa');
-    await expect(resumen).toBeVisible();
-
-    const lineasTexto = await resumen.locator('dt', { hasText: 'Líneas' }).locator('..').locator('dd').innerText();
-    const lineas = Number(lineasTexto.trim());
-    if (lineas === 0) {
-      test.skip(true, 'Liquidación sin conceptos con código LRE. Recalcule snapshot y regenere liquidaciones.');
+    const libro = page.locator('.lre-libro-grid');
+    await expect(libro).toBeVisible();
+    const filas = libro.locator('tr.data-grid-row');
+    if ((await filas.count()) === 0) {
+      test.skip(true, 'Liquidación sin trabajadores. Regenere liquidaciones.');
       return;
     }
 
-    await page.getByTestId('lre:ver-lineas').click();
-    await expect(page.locator('.lre-lineas-grid')).toBeVisible();
-    await expect(page.locator('.lre-lineas-grid')).toContainText('2101');
-    await expect(page.getByTestId('lre:descargar-csv')).toBeVisible();
+    // El aviso de observaciones se abre solo al entrar si hay pendientes.
+    const aviso = page.getByRole('button', { name: 'Cerrar' });
+    if (await aviso.isVisible().catch(() => false)) await aviso.click();
+
+    await libro.locator('.lre-libro-grid__worker').first().click();
+    await expect(page.locator('.sal-ext-detalle')).toContainText('2101');
   });
 });

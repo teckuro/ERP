@@ -7,6 +7,42 @@ export interface LreLineaExport {
   tipo: string;
 }
 
+/** Fila del libro: un trabajador con sus montos por código y sus datos de identificación. */
+export interface LreTrabajadorLibro {
+  idLiquidacionTrabajador: number;
+  rut: string;
+  nombreTrabajador: string;
+  cargo: string | null;
+  diasTrabajados: number | null;
+  sueldoBase: number;
+  baseImponible: number;
+  totalHaberes: number;
+  cotizacionAfp: number;
+  cotizacionSalud: number;
+  seguroCesantia: number;
+  impuesto: number;
+  totalDescuentos: number;
+  liquido: number;
+  lineas: LreLineaExport[];
+  /** Columnas 11xx (código → valor). Vacío si aún no se cargaron los datos de la ficha. */
+  identificacion: Record<string, string>;
+  pendientes: LreDatoPendienteExport[];
+}
+
+export interface LreDatoPendienteExport {
+  codigo: string;
+  campo: string;
+  motivo: string;
+}
+
+/** Concepto de la liquidación que no entra al libro porque le falta el código LRE. */
+export interface LreConceptoSinCodigo {
+  nombreConcepto: string;
+  nombreTrabajador: string;
+  rut: string;
+  monto: number;
+}
+
 export interface LreBorradorExport {
   periodo: string;
   empresaNombre: string;
@@ -16,7 +52,15 @@ export interface LreBorradorExport {
   totalTrabajadores: number;
   lineas: LreLineaExport[];
   conceptosSinCodigoLre: number;
+  /** Conceptos completos: todos los conceptos exportables tienen código LRE. */
   listoParaEnvio: boolean;
+  /** Una fila por trabajador (vista del libro). */
+  trabajadores?: LreTrabajadorLibro[];
+  conceptosSinCodigo?: LreConceptoSinCodigo[];
+  /** Trabajadores con datos de identificación pendientes para la DT. */
+  trabajadoresConPendientes?: number;
+  /** Se cargaron los datos de la ficha y de la empresa (columnas 11xx). */
+  identificacionCargada?: boolean;
 }
 
 export type LreCanalExportacion = 'csv_borrador' | 'formato_dt_v1' | 'formato_oficial_dt';

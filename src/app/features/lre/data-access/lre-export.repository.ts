@@ -11,6 +11,22 @@ import type {
 type Tables = Database['public']['Tables'];
 type LreExportacionRow = Tables['nomina_lre_exportacion']['Row'];
 
+export interface LreFichaTrabajadorRow {
+  id_persona: number | null;
+  id_contrato: number | null;
+  fingreso: string | null;
+  fretiro: string | null;
+  tipo_prevision: string | null;
+  regimen_previsional_nombre: string | null;
+  afp_nombre: string | null;
+  salud_tipo: string | null;
+  salud_nombre_full: string | null;
+  seguro_cesantia: boolean | null;
+  cargas: number | null;
+  tipo_jornada_nombre: string | null;
+  tipo_trabajador_nombre: string | null;
+}
+
 export interface RegistrarExportacionLreParams {
   idLiquidacionPeriodo: number;
   idNominaPeriodo: string | null;
@@ -47,6 +63,35 @@ export class LreExportRepository {
       registro: data ? mapExportacionRow(data) : null,
       tablaDesplegada: true,
     };
+  }
+
+  /** Datos de la ficha para las columnas 11xx, por persona (y contrato si viene). */
+  async obtenerDatosIdentificacion(idsPersona: readonly number[]): Promise<LreFichaTrabajadorRow[]> {
+    if (idsPersona.length === 0) return [];
+    const { data, error } = await this.supabase
+      .from('vw_persona_factores')
+      .select(
+        'id_persona, id_contrato, fingreso, fretiro, tipo_prevision, regimen_previsional_nombre, afp_nombre, salud_tipo, salud_nombre_full, seguro_cesantia, cargas, tipo_jornada_nombre, tipo_trabajador_nombre',
+      )
+      .in('id_persona', [...new Set(idsPersona)]);
+    if (error) {
+      if (esTablaInexistente(error)) return [];
+      lanzarErrorSupabaseRepositorio(error, 'leer los datos de identificación de los trabajadores');
+    }
+    return (data ?? []) as LreFichaTrabajadorRow[];
+  }
+
+  /** Comuna de la empresa: es la comuna de prestación de servicios del LRE (1105 y 1106). */
+  async obtenerComunaEmpresa(idEmpresa: number): Promise<string | null> {
+    const { data, error } = await this.supabase
+      .from('empresa')
+      .select('comuna')
+      .eq('id_empresa', idEmpresa)
+      .maybeSingle();
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'leer la comuna de la empresa');
+    }
+    return data?.comuna?.trim() || null;
   }
 
   async registrarExportacion(
