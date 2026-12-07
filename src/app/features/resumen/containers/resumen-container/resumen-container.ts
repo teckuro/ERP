@@ -324,7 +324,7 @@ export class ResumenContainer implements OnInit {
     return {
       breadcrumbs: [{ label: 'Resumen' }],
       pageTitle: 'Resumen',
-      pageSubtitle: `Período ${this.periodoActivo.etiqueta()}`,
+      pageSubtitle: 'Estado del período y tareas pendientes del mes.',
     };
   }
 

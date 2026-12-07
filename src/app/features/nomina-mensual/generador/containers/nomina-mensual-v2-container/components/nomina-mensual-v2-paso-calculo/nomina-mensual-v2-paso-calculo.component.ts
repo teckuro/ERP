@@ -9,7 +9,8 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
 
 import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye, FileText } from 'lucide-angular/src/icons';
+import { Eye, FileText, History } from 'lucide-angular/src/icons';
+import { construirContextoGeneradorNomina } from '../../../../presenters/nomina-generador-context.presenter';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -191,6 +192,11 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   );
 
   readonly esRectificacion = computed(() => this.nomina()?.naturaleza === 'rectificacion');
+
+  /** Modal «Versiones del cálculo»: contexto de la nómina, fecha, verificación y cambios del último recálculo. */
+  readonly iconoVersiones = History;
+  readonly versionesAbierto = signal(false);
+  readonly contextoVersiones = computed(() => construirContextoGeneradorNomina(this.nomina()).items);
 
   readonly filaPreviewAbierta = signal<string | null>(null);
   readonly liquidacionPreviewCargada = signal<LiquidacionCalculada | null>(null);

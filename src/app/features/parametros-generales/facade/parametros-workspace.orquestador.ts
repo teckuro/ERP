@@ -743,6 +743,50 @@ export class ParametrosWorkspaceOrquestador {
     return '';
   });
 
+  /** Todo lo que explica el estado del período, para el tooltip del chip (la banda no lo escribe en línea). */
+  readonly periodoBandaAyuda = computed(() => {
+    const partes = [this.periodoEstadoDetalle()];
+    const referencia = this.periodoReferenciaAnteriorLabel();
+    if (referencia && !partes.some((parte) => parte.includes(referencia))) {
+      partes.push(`Referencia disponible: ${referencia}.`);
+    }
+    if (this.periodoBandaPendienteVisible()) {
+      partes.push(`Siguiente: ${this.cierrePendientePrincipal()}`);
+    }
+    const hint = this.periodoContextoHint();
+    if (hint && !partes.some((parte) => parte.includes(hint))) {
+      partes.push(hint);
+    }
+    return partes.filter((parte) => parte.trim().length > 0).join(' ');
+  });
+
+  /** Períodos cuyo aviso «sin carga oficial» ya se cerró en esta sesión. */
+  private readonly avisoSinCargaCerrado = signal<ReadonlySet<string>>(new Set());
+
+  /** Aviso al entrar a un mes sin carga oficial propia: se muestra una vez por período. */
+  readonly avisoSinCargaOficial = computed(() => {
+    const estado = this.periodoCargaEstado();
+    const sinCarga = estado === 'referencia_anterior' || estado === 'configuracion_parcial' || estado === 'sin_base';
+    const periodo = this.selectedPeriodo();
+    if (!sinCarga || this.isLoading() || this.generalesEditando() || this.dialogState() || this.avisoSinCargaCerrado().has(periodo)) {
+      return null;
+    }
+    const mes = this.periodoSeleccionadoLabel();
+    const referencia = this.referenciaVisualPrincipalLabelCapitalizado() ?? this.periodoReferenciaAnteriorLabel();
+    const base = referencia
+      ? `${mes} aún no tiene carga oficial. Los valores que se muestran son de ${referencia}, solo como referencia.`
+      : `${mes} aún no tiene carga oficial ni un mes anterior que sirva de referencia.`;
+    const detalle = estado === 'configuracion_parcial'
+      ? 'La configuración de la empresa ya está guardada; la carga oficial de fin de mes completará el resto.'
+      : 'Puede capturar valores tentativos con «Modificar»; la carga oficial de fin de mes los actualizará.';
+    return { titulo: 'Sin carga oficial del mes', mensaje: base, detalle };
+  });
+
+  cerrarAvisoSinCargaOficial(): void {
+    const periodo = this.selectedPeriodo();
+    this.avisoSinCargaCerrado.update((cerrados) => new Set([...cerrados, periodo]));
+  }
+
   readonly referenciaParametrosGeneralesLabel = computed(() =>
     this.formatReferenciaMensualLabel(this.referenciasMensuales().parametrosGenerales),
   );
