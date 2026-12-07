@@ -689,6 +689,10 @@ export class ParametrosWorkspaceOrquestador {
 
   private completitudDetalle(base: string): string {
     const completitud = this.completitudParametros();
+    // En Cierre del período los pendientes ya se listan en el panel: la banda no los repite.
+    if (this.activeArea() === 'cierrePeriodo') {
+      return base;
+    }
     // Si está parcial o pendiente, no mostrar "100%"
     if (this.periodoCargaEstado() === 'parcial' || this.periodoCargaEstado() === 'pendiente') {
       const pendiente = completitud.pendientes[0] ?? completitud.advertencias[0] ?? '';
