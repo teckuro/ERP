@@ -54,7 +54,7 @@ import type {
 } from '../../facade/nomina-mensual-v2-navegacion';
 import { NominaMensualV2ModalIncluirTrabajadoresComponent } from '../nomina-mensual-v2-modal-incluir-trabajadores/nomina-mensual-v2-modal-incluir-trabajadores.component';
 import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
-import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
 import {
   NominaMensualV2PasoMarcoComponent,
   type PasoAviso,
@@ -78,7 +78,6 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
   selector: 'app-nomina-mensual-v2-paso-dotacion',
   standalone: true,
   imports: [
-    PuedeEscribirDirective,
     ButtonComponent,
     NominaMensualV2PasoMarcoComponent,
     NominaMensualV2PasoDetalleComponent,
@@ -98,6 +97,8 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
   readonly iconoVer = Eye;
 
   private readonly servicio = inject(NominaPeriodoService);
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  readonly puedeEditarNominas = computed(() => this.permisos.permisosModulos()['nominas']?.editar ?? false);
 
 
   readonly nominaPeriodoId = input<string | null>(null);
