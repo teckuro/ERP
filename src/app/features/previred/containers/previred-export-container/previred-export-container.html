@@ -82,23 +82,22 @@
         (action)="reintentarCarga()"
       />
     } @else if (nominasExportables().length === 0) {
-      <section class="sal-ext-empty" aria-label="Sin nóminas exportables">
-        <div class="sal-ext-empty__panel">
-          <div class="sal-ext-empty__mark" aria-hidden="true">
-            <lucide-icon [name]="emptyVm().icon" aria-hidden="true"></lucide-icon>
-          </div>
-          <p class="sal-ext-empty__kicker">{{ emptyVm().kicker }}</p>
-          <h2 class="sal-ext-empty__title">{{ emptyVm().title }}</h2>
-          <p class="sal-ext-empty__text">{{ emptyVm().description }}</p>
-          <a
-            class="sal-ext-empty__action"
-            [routerLink]="rutaLiquidaciones().path"
-            [queryParams]="rutaLiquidaciones().queryParams"
-          >
-            {{ emptyVm().primaryLabel }}
-          </a>
-        </div>
-      </section>
+      <app-estado-vacio
+        class="sal-ext-estado-vacio"
+        [titulo]="emptyVm().title"
+        [kicker]="emptyVm().kicker"
+        [iconoNombre]="emptyVm().icon"
+      >
+        {{ emptyVm().description }}
+        <a
+          estadoVacioAccion
+          class="sal-ext-empty__action"
+          [routerLink]="rutaLiquidaciones().path"
+          [queryParams]="rutaLiquidaciones().queryParams"
+        >
+          {{ emptyVm().primaryLabel }}
+        </a>
+      </app-estado-vacio>
     } @else {
       @if (alertaInline(); as alerta) {
         <div class="prev-alerta-inline">

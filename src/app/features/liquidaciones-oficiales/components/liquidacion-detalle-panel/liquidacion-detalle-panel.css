@@ -346,32 +346,6 @@
   line-height: 1.4;
 }
 
-.liq-detail-panel__placeholder {
-  display: grid;
-  gap: 4px;
-  min-height: 8rem;
-  align-content: center;
-  justify-items: center;
-  text-align: center;
-  margin: 0;
-  border: 0;
-  background: var(--erp-surface-soft, #f8fafc);
-  padding: 12px;
-  color: var(--erp-muted, #647084);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
-
-.liq-detail-panel__placeholder strong {
-  color: var(--erp-ink, #172033);
-  font-size: 0.8125rem;
-}
-
-.liq-detail-panel__placeholder span {
-  max-width: 14rem;
-  font-size: 0.7rem;
-}
-
 @media (max-width: 480px) {
   .liq-detail-panel__header,
   .liq-detail-panel__concepts li {
