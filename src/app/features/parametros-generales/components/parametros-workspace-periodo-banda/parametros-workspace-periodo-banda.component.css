@@ -121,19 +121,19 @@ app-parametros-workspace-periodo-banda {
 
 .period-chip--success {
   border-color: var(--prm-line, #e5e7eb);
-  background: #ecfdf5;
+  background: #f1f6f2;
   color: #166534;
 }
 
 .period-chip--warning {
   border-color: var(--prm-line, #e5e7eb);
-  background: #fffbeb;
+  background: #faf7ef;
   color: #92400e;
 }
 
 .period-chip--error {
   border-color: var(--prm-line, #e5e7eb);
-  background: #fef2f2;
+  background: #faf1f0;
   color: #991b1b;
 }
 

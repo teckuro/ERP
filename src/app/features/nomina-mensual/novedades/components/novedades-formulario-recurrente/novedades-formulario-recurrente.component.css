@@ -7,7 +7,7 @@ app-novedades-formulario-recurrente {
   --nfm-ink: var(--nm-ink, #172033);
   --nfm-muted: var(--nm-muted, #647084);
   --nfm-surface-soft: var(--nm-surface-soft, #fafaf7);
-  --nfm-danger: var(--nm-danger, #b91c1c);
+  --nfm-danger: var(--nm-danger, #963a34);
 }
 
 .nfm-form {

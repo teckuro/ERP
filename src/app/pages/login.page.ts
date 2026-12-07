@@ -445,9 +445,9 @@ import { getSupportMailtoHref } from '../config/runtime-config';
 
       .login-error {
         margin: -12px 0 20px;
-        border: 1px solid #fecaca;
+        border: 1px solid #e7cfcc;
         border-radius: 8px;
-        background: #fef2f2;
+        background: #faf1f0;
         color: #991b1b;
         font-size: 0.8125rem;
         font-weight: 500;
@@ -502,12 +502,12 @@ import { getSupportMailtoHref } from '../config/runtime-config';
       }
 
       .login-field input.login-input--invalid {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.1);
+        border-color: #a3403a;
+        box-shadow: 0 0 0 3px rgba(163, 64, 58, 0.1);
       }
 
       .login-field small {
-        color: #dc2626;
+        color: #a3403a;
         font-size: 0.8125rem;
         font-weight: 500;
         letter-spacing: 0;

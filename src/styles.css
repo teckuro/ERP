@@ -2493,3 +2493,24 @@ app-message-box .message-detail:not(.erp-md) code {
     flex: 1 1 auto;
   }
 }
+
+/* Grillas: los íconos de las filas van en gris, sin color (sobrio). */
+app-data-grid tbody lucide-icon,
+app-data-grid tbody svg.lucide {
+  color: #64748b !important;
+}
+
+app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child) {
+  border-color: #d7dde5 !important;
+  background-color: #ffffff !important;
+  color: #64748b !important;
+}
+
+app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover {
+  border-color: #cbd5e1 !important;
+  background-color: #f1f5f9 !important;
+}
+
+app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover lucide-icon {
+  color: #334155 !important;
+}

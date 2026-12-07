@@ -130,20 +130,20 @@ app-admin-perfil-drawer app-message-box.message-box-host-modal {
 
 .adm-field.has-error .adm-input,
 .adm-input.is-invalid {
-  border-color: #dc2626;
+  border-color: #a3403a;
 }
 
 .adm-field-error {
   margin: 0;
   font-size: 12px;
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .adm-field-error--bloque {
   padding: 8px 10px;
-  border: 1px solid #fecaca;
+  border: 1px solid #e7cfcc;
   border-radius: 6px;
-  background: #fef2f2;
+  background: #faf1f0;
 }
 
 .adm-check {
@@ -221,9 +221,9 @@ app-admin-perfil-drawer app-message-box.message-box-host-modal {
 .adm-chip {
   display: inline-block;
   border-radius: 999px;
-  background: #ecfdf5;
+  background: #f1f6f2;
   padding: 2px 8px;
-  color: #047857;
+  color: #3a6b4c;
   font-size: 11px;
   font-weight: 600;
   white-space: nowrap;

@@ -211,18 +211,18 @@ app-liquidaciones-modal-historial-nomina app-message-box.message-box-host-modal 
 }
 
 .liq-historial-trab__icon--ok {
-  background: #ecfdf5;
-  color: #047857;
+  background: #f1f6f2;
+  color: #3a6b4c;
 }
 
 .liq-historial-trab__icon--warning {
-  background: #fffbeb;
+  background: #faf7ef;
   color: #b45309;
 }
 
 .liq-historial-trab__icon--danger {
-  background: #fef2f2;
-  color: #b91c1c;
+  background: #faf1f0;
+  color: #963a34;
 }
 
 .liq-historial-trab__usuario,

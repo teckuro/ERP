@@ -178,12 +178,12 @@
 }
 
 .mv-dialog-btn--danger {
-  border-color: #dc2626;
-  background: #b91c1c;
+  border-color: #a3403a;
+  background: #963a34;
   color: #ffffff;
 }
 
 .mv-dialog-btn--danger:hover:not(:disabled) {
-  border-color: #b91c1c;
+  border-color: #963a34;
   background: #991b1b;
 }

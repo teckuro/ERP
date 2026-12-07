@@ -240,11 +240,11 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-field.is-invalid {
-        border-color: #dc2626;
+        border-color: #a3403a;
       }
 
       .select-field.is-invalid:focus {
-        box-shadow: 0 0 0 2px #fef2f2;
+        box-shadow: 0 0 0 2px #faf1f0;
       }
 
       .select-field.has-value {
@@ -430,7 +430,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-option.is-selected {
         background: #eff6ff;
-        color: #1e40af;
+        color: #24477a;
       }
 
       .select-option-marker {

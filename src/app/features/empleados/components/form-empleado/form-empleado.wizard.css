@@ -127,15 +127,15 @@
 }
 
 .flow-tab--invalid .flow-tab-state {
-  border-color: #fecaca;
+  border-color: #e7cfcc;
   background: #fff7f7;
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .flow-tab--complete .flow-tab-state {
-  border-color: #86efac;
-  background: #f0fdf4;
-  color: #15803d;
+  border-color: #b7cfbf;
+  background: #f3f7f4;
+  color: #3a6b4c;
 }
 
 .flow-tab--na .flow-tab-state {
@@ -255,25 +255,25 @@
   .advanced-wizard-content .advanced-stepper-scroll .flow-tab.is-active {
     min-width: 7.5rem;
     max-width: 9rem;
-    border-color: #93c5fd;
+    border-color: #b5c4d8;
     background: #eff6ff;
   }
 
   .advanced-wizard-content .advanced-stepper-scroll .flow-tab.is-active .flow-tab-state {
     display: inline-flex;
-    border-color: #bfdbfe;
+    border-color: #cbd6e4;
     background: #fff;
     color: #193f72;
   }
 }
 
 .flow-tab--complete:not(.is-active) {
-  border-color: #bbf7d0;
+  border-color: #c9dccf;
   background: #ffffff;
 }
 
 .flow-tab--invalid:not(.is-active) {
-  border-color: #fecaca;
+  border-color: #e7cfcc;
   background: #ffffff;
 }
 
@@ -484,27 +484,27 @@
 }
 
 .resumen-checklist-item.is-complete {
-  --check-border: #bbf7d0;
-  --check-num-bg: #dcfce7;
-  --check-num-color: #15803d;
-  --check-state-border: #bbf7d0;
-  --check-state-bg: #ecfdf5;
-  --check-state-color: #15803d;
+  --check-border: #c9dccf;
+  --check-num-bg: #eaf2ec;
+  --check-num-color: #3a6b4c;
+  --check-state-border: #c9dccf;
+  --check-state-bg: #f1f6f2;
+  --check-state-color: #3a6b4c;
 }
 
 .resumen-checklist-item.is-error {
-  --check-border: #fecaca;
+  --check-border: #e7cfcc;
   --check-bg: #fffafa;
-  --check-num-bg: #fee2e2;
-  --check-num-color: #b91c1c;
-  --check-state-border: #fecaca;
-  --check-state-bg: #fef2f2;
-  --check-state-color: #b91c1c;
+  --check-num-bg: #f8ecea;
+  --check-num-color: #963a34;
+  --check-state-border: #e7cfcc;
+  --check-state-bg: #faf1f0;
+  --check-state-color: #963a34;
 }
 
 .resumen-checklist-item.is-optional {
   --check-border: #e2e8f0;
-  --check-state-border: #dbeafe;
+  --check-state-border: #e9eef5;
   --check-state-bg: #f8fafc;
   --check-state-color: #1f4e8c;
 }

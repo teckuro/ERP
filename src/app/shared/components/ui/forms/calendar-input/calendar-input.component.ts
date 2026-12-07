@@ -240,12 +240,12 @@ interface CalendarDay {
       }
 
       .calendar-field.is-invalid {
-        border-color: #dc2626;
+        border-color: #a3403a;
       }
 
       .calendar-field.is-invalid:focus-within {
-        border-color: #dc2626;
-        box-shadow: 0 0 0 3px #fef2f2;
+        border-color: #a3403a;
+        box-shadow: 0 0 0 3px #faf1f0;
       }
 
       input {

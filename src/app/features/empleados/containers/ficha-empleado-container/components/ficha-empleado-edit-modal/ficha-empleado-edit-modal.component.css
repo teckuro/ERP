@@ -242,7 +242,7 @@
 
 .ficha-edit-modal__body .ficha-edit-form app-empleado-field-required,
 .ficha-edit-modal__body .ficha-edit-form .erp-field-help-tip__trigger--required {
-  color: #dc2626;
+  color: #a3403a;
 }
 
 @media (max-width: 900px) {

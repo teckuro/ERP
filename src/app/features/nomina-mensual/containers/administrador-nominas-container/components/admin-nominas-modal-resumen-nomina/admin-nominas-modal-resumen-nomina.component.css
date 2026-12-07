@@ -46,7 +46,7 @@ app-admin-nominas-modal-resumen-nomina .noia-msgbox--modal.noia-msgbox--lg {
 
 .adm-nom-resumen__chip--info {
   background: #f3f7fc;
-  color: #1e40af;
+  color: #24477a;
   border-color: #dde7f3;
 }
 
@@ -63,9 +63,9 @@ app-admin-nominas-modal-resumen-nomina .noia-msgbox--modal.noia-msgbox--lg {
 }
 
 .adm-nom-resumen__chip--danger {
-  background: #fef2f2;
+  background: #faf1f0;
   color: #8c4a44;
-  border-color: #fecaca;
+  border-color: #e7cfcc;
 }
 
 .adm-nom-resumen__meta {
@@ -103,7 +103,7 @@ app-admin-nominas-modal-resumen-nomina .noia-msgbox--modal.noia-msgbox--lg {
 .adm-nom-resumen__situacion--pendiente {
   background: #f3f7fc;
   border-color: #dde7f3;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .adm-nom-resumen__situacion--info {
@@ -194,9 +194,9 @@ app-admin-nominas-modal-resumen-nomina .noia-msgbox--modal.noia-msgbox--lg {
 }
 
 .adm-nom-resumen__item--danger {
-  background: #fef2f2;
+  background: #faf1f0;
   color: #8c4a44;
-  border: 1px solid #fecaca;
+  border: 1px solid #e7cfcc;
 }
 
 .adm-nom-resumen__item--warning {

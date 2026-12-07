@@ -25,15 +25,15 @@
   --nm-primary-soft: #f8fafc;
   --nm-primary-border: #e8edf2;
   --nm-review: #a16207;
-  --nm-review-soft: #fffbeb;
-  --nm-review-border: #fde68a;
+  --nm-review-soft: #faf7ef;
+  --nm-review-border: #e6d8b8;
   --nm-ok: #166534;
-  --nm-ok-soft: #f0fdf4;
-  --nm-ok-border: #bbf7d0;
-  --nm-danger: #b91c1c;
-  --nm-danger-soft: #fef2f2;
-  --nm-danger-border: #fecaca;
-  --nm-info: #1e40af;
+  --nm-ok-soft: #f3f7f4;
+  --nm-ok-border: #c9dccf;
+  --nm-danger: #963a34;
+  --nm-danger-soft: #faf1f0;
+  --nm-danger-border: #e7cfcc;
+  --nm-info: #24477a;
   --nm-info-soft: #f8fafc;
   --nm-info-border: #e8edf2;
 }
@@ -376,7 +376,7 @@
 .nm-grid-icon-btn:hover {
   border-color: #d7dde5;
   background: #f8fafc;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .nm-grid-icon-btn:focus-visible {
@@ -392,7 +392,7 @@
 
 .nm-grid-icon-btn--assign:hover {
   border-color: var(--erp-primary-hover, #193f72);
-  background: #dbeafe;
+  background: #e9eef5;
   color: var(--erp-primary-hover, #193f72);
 }
 
@@ -1244,14 +1244,14 @@
 }
 
 .nm-chip--ok {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
-  color: #047857;
+  border-color: #c9dccf;
+  background: #f1f6f2;
+  color: #3a6b4c;
 }
 
 .nm-chip--warn {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #b45309;
 }
 
@@ -1591,10 +1591,10 @@
 
 .nm-form-alert {
   margin-bottom: 0.75rem;
-  border: 1px solid #fecaca;
+  border: 1px solid #e7cfcc;
   border-radius: 6px;
-  background: #fef2f2;
-  color: #b91c1c;
+  background: #faf1f0;
+  color: #963a34;
   font-size: var(--nm-text-sm);
   font-weight: 500;
   line-height: 1.4;
@@ -1604,7 +1604,7 @@
 .nm-field-error {
   display: block;
   margin-top: 0.2rem;
-  color: #dc2626;
+  color: #a3403a;
   font-size: var(--nm-text-xs);
   font-weight: 500;
   line-height: 1.3;

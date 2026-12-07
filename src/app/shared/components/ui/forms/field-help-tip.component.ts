@@ -107,13 +107,13 @@ const ARROW_EDGE_PADDING = 8;
       }
 
       .erp-field-help-tip__trigger--required {
-        color: var(--form-error, #dc2626);
+        color: var(--form-error, #a3403a);
         cursor: default;
       }
 
       .erp-field-help-tip__trigger--required:focus-visible {
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-error, #dc2626) 18%, transparent);
-        color: var(--form-error, #dc2626);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-error, #a3403a) 18%, transparent);
+        color: var(--form-error, #a3403a);
       }
 
       .erp-field-help-tip__icon--required svg {

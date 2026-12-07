@@ -22,8 +22,8 @@
 
 .advanced-draft-button:hover:not(:disabled) {
   border-color: #d7dde5;
-  background: #dbeafe;
-  color: #1e40af;
+  background: #e9eef5;
+  color: #24477a;
 }
 
 .advanced-draft-button:focus-visible {
@@ -90,13 +90,13 @@
 }
 
 .advanced-action-modal__section--blocking {
-  border-color: #fecaca;
-  background: #fef2f2;
+  border-color: #e7cfcc;
+  background: #faf1f0;
 }
 
 .advanced-action-modal__section--warning {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
 }
 
 .advanced-action-modal__section--info {
@@ -156,9 +156,9 @@
 }
 
 .coherence-summary-panel {
-  border: 1px solid #fde68a;
+  border: 1px solid #e6d8b8;
   border-radius: 8px;
-  background: #fffbeb;
+  background: #faf7ef;
   color: #111827;
 }
 
@@ -227,7 +227,7 @@
 
 .coherence-summary-card.is-warning,
 .coherence-summary-card.is-review {
-  border-color: #fde68a;
+  border-color: #e6d8b8;
 }
 
 @media (max-width: 980px) {
@@ -363,12 +363,12 @@
 }
 
 .contract-diagnosis-card.is-review {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
 }
 
 .contract-diagnosis-card.is-review span {
-  border-color: #fde68a;
+  border-color: #e6d8b8;
   background: #ffffff;
   color: #92400e;
 }
@@ -512,7 +512,7 @@
 }
 
 .resumen-pendientes-negocio {
-  border-color: #f6d58d;
+  border-color: #e6d8b8;
   background: var(--bitacora-review-soft);
 }
 

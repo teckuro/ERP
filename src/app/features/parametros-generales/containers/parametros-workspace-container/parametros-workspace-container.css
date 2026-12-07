@@ -615,7 +615,7 @@ select.param-input {
 }
 
 .parametros-cierre-group--ok .parametros-cierre-bar > span {
-  background: #16a34a;
+  background: #3f7a55;
 }
 
 @media (prefers-reduced-motion: reduce) {

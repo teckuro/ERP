@@ -214,8 +214,8 @@
 }
 
 .period-chip.period-chip--warning {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 
@@ -812,7 +812,7 @@
   display: inline-flex;
   min-height: 18px;
   align-items: center;
-  border: 1px solid #dbeafe;
+  border: 1px solid #e9eef5;
   border-radius: 999px;
   background: #f8fafc;
   padding: 0 8px;

@@ -289,7 +289,7 @@
   height: 0.48rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #dbeafe;
+  background: #e9eef5;
 }
 
 .completion-track span {
@@ -362,11 +362,11 @@
 .employee-action-menu__item--danger {
   margin-top: 0.2rem;
   border-top: 1px solid #f1f5f9;
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .employee-action-menu__item--danger:hover {
-  background: #fef2f2;
+  background: #faf1f0;
   color: #991b1b;
 }
 

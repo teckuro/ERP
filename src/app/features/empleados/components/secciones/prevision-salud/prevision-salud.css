@@ -88,9 +88,9 @@
 }
 
 .prevision-status-chip.is-afp {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
-  color: #15803d;
+  border-color: #c9dccf;
+  background: #f1f6f2;
+  color: #3a6b4c;
 }
 
 .prevision-status-chip.is-ips {
@@ -106,8 +106,8 @@
 }
 
 .prevision-status-chip.is-pending {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 
@@ -160,7 +160,7 @@
 }
 
 .prevision-state-note.is-neutral {
-  border-color: #dbeafe;
+  border-color: #e9eef5;
   background: #f8fafc;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .prevision-impact.is-enabled {
-  border-color: #bbf7d0;
+  border-color: #c9dccf;
   background: #fbfffd;
 }
 
@@ -214,7 +214,7 @@
 }
 
 .prevision-impact.is-enabled strong {
-  color: #15803d;
+  color: #3a6b4c;
 }
 
 .prevision-impact.is-optional strong {

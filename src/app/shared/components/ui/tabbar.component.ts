@@ -227,7 +227,7 @@ export interface TabbarItem {
       }
 
       .tabbar-button.is-invalid .tabbar-status-dot {
-        background: #b91c1c;
+        background: #963a34;
       }
 
       .tabbar-button.is-upcoming .tabbar-status-dot {

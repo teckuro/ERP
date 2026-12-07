@@ -89,7 +89,7 @@
   background: #f3f7fc;
   font-size: 12px;
   line-height: 1.45;
-  color: #1e40af;
+  color: #24477a;
 }
 
 .adm-nom-modal__totales {
@@ -303,8 +303,8 @@
 .adm-nom-modal__error {
   margin: -4px 0 4px;
   padding: 8px 10px;
-  border: 1px solid #fecaca;
-  background: #fef2f2;
+  border: 1px solid #e7cfcc;
+  background: #faf1f0;
   border-radius: 6px;
   font-size: 12px;
   color: #8c4a44;

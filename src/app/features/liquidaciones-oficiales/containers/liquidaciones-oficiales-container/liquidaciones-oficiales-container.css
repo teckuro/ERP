@@ -17,13 +17,13 @@
   --erp-primary: #1f4e8c;
   --erp-primary-hover: #193f72;
   --erp-primary-ring: rgba(31, 78, 140, 0.14);
-  --erp-review-soft: #fffbeb;
-  --erp-review-border: #f59e0b;
-  --erp-danger-soft: #fef2f2;
-  --erp-danger-border: #fca5a5;
-  --erp-danger: #b91c1c;
-  --erp-ok-soft: #f0fdf4;
-  --erp-ok-border: #86efac;
+  --erp-review-soft: #faf7ef;
+  --erp-review-border: #a77b2c;
+  --erp-danger-soft: #faf1f0;
+  --erp-danger-border: #e0bcb8;
+  --erp-danger: #963a34;
+  --erp-ok-soft: #f3f7f4;
+  --erp-ok-border: #b7cfbf;
 }
 
 .liq-page {
@@ -538,7 +538,7 @@
 }
 
 .liq-entrada__chip--success {
-  color: #047857;
+  color: #3a6b4c;
 }
 
 .liq-entrada__chip--warning {
@@ -546,7 +546,7 @@
 }
 
 .liq-entrada__chip--danger {
-  color: #b91c1c;
+  color: #963a34;
 }
 
 /* ---- Botones icono (patrón administrador nóminas) ---- */
@@ -621,7 +621,7 @@
 .liq-row-action.is-active {
   background: var(--erp-ok-soft);
   border-color: var(--erp-ok-border);
-  color: #047857;
+  color: #3a6b4c;
 }
 
 :host ::ng-deep .liq-entrada__grid {
@@ -1010,7 +1010,7 @@
 }
 
 .liq-version-diff__delta.is-negative {
-  color: var(--erp-danger, #b91c1c);
+  color: var(--erp-danger, #963a34);
 }
 
 /* ---- Historial de versiones (disclosure) ---- */
@@ -1106,11 +1106,11 @@
 }
 
 .liq-trabajadores-grid__state--ok {
-  color: #047857;
+  color: #3a6b4c;
 }
 
 .liq-trabajadores-grid__state--danger {
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .liq-trabajadores-grid__actions {

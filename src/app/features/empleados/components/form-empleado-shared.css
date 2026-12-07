@@ -10,10 +10,10 @@
   --form-text: #111827;
   --form-muted: #6b7280;
   --form-disabled: #9ca3af;
-  --form-error: #dc2626;
-  --form-error-soft: #fef2f2;
-  --form-warning: #f59e0b;
-  --form-warning-soft: #fffbeb;
+  --form-error: #a3403a;
+  --form-error-soft: #faf1f0;
+  --form-warning: #a77b2c;
+  --form-warning-soft: #faf7ef;
 }
 
 .is-hidden {

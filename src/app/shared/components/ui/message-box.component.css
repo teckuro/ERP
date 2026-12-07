@@ -239,12 +239,12 @@
 .noia-msgbox__action--danger {
   border-color: #e4b4b4;
   background: #ffffff;
-  color: #b91c1c;
+  color: #963a34;
 }
 
 .noia-msgbox__action--danger:hover {
-  border-color: #dc2626;
-  background: #fef2f2;
+  border-color: #a3403a;
+  background: #faf1f0;
 }
 
 .noia-msgbox__action--ghost {

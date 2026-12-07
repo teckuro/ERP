@@ -85,8 +85,8 @@
 }
 
 .perfil-status.is-warning {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
 }
 
 .perfil-status.is-review {
@@ -281,13 +281,13 @@
 
 
 .perfil-empty-state.is-standard {
-  border-color: #bbf7d0;
-  background: #ecfdf5;
+  border-color: #c9dccf;
+  background: #f1f6f2;
 }
 
 .perfil-empty-state.is-review {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
 }
 
 .perfil-empty-state.is-neutral {
@@ -309,8 +309,8 @@
 }
 
 .perfil-alerts {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-color: #e6d8b8;
+  background: #faf7ef;
   color: #92400e;
 }
 

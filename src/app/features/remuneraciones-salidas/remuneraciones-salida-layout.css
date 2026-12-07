@@ -16,11 +16,11 @@
   --sal-ext-ink: #172033;
   --sal-ext-muted: #647084;
   --sal-ext-primary: #1f4e8c;
-  --sal-ext-danger: #b91c1c;
-  --sal-ext-review: #f59e0b;
-  --sal-ext-review-soft: #fffbeb;
-  --sal-ext-ok-soft: #f0fdf4;
-  --sal-ext-danger-soft: #fef2f2;
+  --sal-ext-danger: #963a34;
+  --sal-ext-review: #a77b2c;
+  --sal-ext-review-soft: #faf7ef;
+  --sal-ext-ok-soft: #f3f7f4;
+  --sal-ext-danger-soft: #faf1f0;
 }
 
 .sal-ext-page {
@@ -344,7 +344,7 @@
 }
 
 .sal-ext-status-note__btn:hover {
-  background: #fffbeb;
+  background: #faf7ef;
 }
 
 .sal-ext-sr-only {
@@ -538,7 +538,7 @@
 }
 
 .sal-ext-origen__metrics--icons .sal-ext-origen__metrics--ok dd {
-  color: #15803d;
+  color: #3a6b4c;
 }
 
 .sal-ext-origen__metrics--icons .sal-ext-origen__metrics--danger dd {
@@ -671,7 +671,7 @@
 }
 
 .sal-ext-resumen__ok dd {
-  color: #15803d;
+  color: #3a6b4c;
 }
 
 .sal-ext-grid-block {
