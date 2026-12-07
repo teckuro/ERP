@@ -278,6 +278,20 @@ describe('FichaEmpleadoContainer', () => {
     expect(component.pendingItemsEvaluados(employee)).toEqual(['Ingrese el monto bruto de honorarios.']);
   });
 
+  it('con cambios sin guardar pide confirmación en un MessageBox antes de cambiar de pestaña (I-3)', () => {
+    component['patchFormFromEmployee'](empleado());
+    (component as unknown as { hasCurrentSectionChanges: () => boolean }).hasCurrentSectionChanges = () => true;
+    const tabInicial = component.tabActivo();
+
+    expect(component.selectTab('pago')).toBe(false);
+    expect(component.tabActivo()).toBe(tabInicial);
+    expect(component.confirmacionDescarte()?.mensaje).toMatch(/cambios sin guardar/i);
+
+    component.confirmarDescarte();
+    expect(component.confirmacionDescarte()).toBeNull();
+    expect(component.tabActivo()).toBe('pago');
+  });
+
   it('cuenta DRAFT se muestra como pendiente visual en ficha', () => {
     const employee = empleado();
     employee.formValue.bancario['numeroCuenta'] = 'DRAFT-XYZ';

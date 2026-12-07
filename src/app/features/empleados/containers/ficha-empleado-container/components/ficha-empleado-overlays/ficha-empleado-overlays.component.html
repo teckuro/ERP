@@ -100,4 +100,18 @@
       (dismiss)="f.dismissSectionSuccess()"
     ></app-message-box>
   }
+
+  @if (f.confirmacionDescarte(); as descarte) {
+    <app-message-box
+      mode="modal"
+      variant="decision"
+      title="Cambios sin guardar"
+      [message]="descarte.mensaje"
+      primaryLabel="Descartar cambios"
+      secondaryLabel="Seguir editando"
+      (action)="f.confirmarDescarte()"
+      (secondary)="f.cancelarDescarte()"
+      (dismiss)="f.cancelarDescarte()"
+    ></app-message-box>
+  }
 }

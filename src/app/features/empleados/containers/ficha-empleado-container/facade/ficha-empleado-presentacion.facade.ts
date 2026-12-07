@@ -121,6 +121,8 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
   readonly isSavingSection = signal(false);
   readonly isValidatingPayroll = signal(false);
   readonly mensajeError = signal<string | null>(null);
+  /** Confirmación pendiente para descartar cambios sin guardar (reemplaza window.confirm, I-3). */
+  readonly confirmacionDescarte = signal<{ mensaje: string; alConfirmar: () => void } | null>(null);
   readonly mensajeErrorSeccion = signal<string | null>(null);
   readonly tituloExitoSeccion = signal<string | null>(null);
   readonly mensajeExitoSeccion = signal<string | null>(null);
@@ -262,23 +264,47 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     }
   }
 
+  /**
+   * Cambia de pestaña. Con cambios sin guardar pide confirmación y devuelve `false`;
+   * si el usuario confirma, el cambio se completa después.
+   */
   selectTab(idTab: TabFichaEmpleado): boolean {
     if (this.editingBlock()) {
-      if (!this.requestCerrarEdicion()) {
+      if (this.hasCurrentSectionChanges()) {
+        this.pedirDescarte('Hay cambios sin guardar en este registro. ¿Desea descartarlos?', () => {
+          this.cancelEditing();
+          this.aplicarCambioTab(idTab);
+        });
         return false;
       }
+      this.cancelEditing();
     } else if (this.hasCurrentSectionChanges()) {
-      const shouldDiscard = window.confirm(
-        'Hay cambios sin guardar en la sección actual. ¿Desea descartarlos?',
-      );
-
-      if (!shouldDiscard) {
-        return false;
-      }
-
-      this.restoreForm();
+      this.pedirDescarte('Hay cambios sin guardar en la sección actual. ¿Desea descartarlos?', () => {
+        this.restoreForm();
+        this.aplicarCambioTab(idTab);
+      });
+      return false;
     }
 
+    this.aplicarCambioTab(idTab);
+    return true;
+  }
+
+  confirmarDescarte(): void {
+    const pendiente = this.confirmacionDescarte();
+    this.confirmacionDescarte.set(null);
+    pendiente?.alConfirmar();
+  }
+
+  cancelarDescarte(): void {
+    this.confirmacionDescarte.set(null);
+  }
+
+  private pedirDescarte(mensaje: string, alConfirmar: () => void): void {
+    this.confirmacionDescarte.set({ mensaje, alConfirmar });
+  }
+
+  private aplicarCambioTab(idTab: TabFichaEmpleado): void {
     this.tabActivo.set(idTab);
     this.editingTab.set(null);
     this.editingBlock.set(null);
@@ -286,7 +312,6 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
     this.mensajeErrorSeccion.set(null);
     this.tituloExitoSeccion.set(null);
     this.mensajeExitoSeccion.set(null);
-    return true;
   }
 
   startEditing(blockId: string | null = null): void {
@@ -323,14 +348,15 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
       return true;
     }
 
-    if (this.hasCurrentSectionChanges()) {
-      const shouldDiscard = window.confirm(
-        'Hay cambios sin guardar en este registro. ¿Desea descartarlos?',
-      );
+    if (this.confirmacionDescarte()) {
+      return false;
+    }
 
-      if (!shouldDiscard) {
-        return false;
-      }
+    if (this.hasCurrentSectionChanges()) {
+      this.pedirDescarte('Hay cambios sin guardar en este registro. ¿Desea descartarlos?', () =>
+        this.cancelEditing(),
+      );
+      return false;
     }
 
     this.cancelEditing();
