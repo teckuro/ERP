@@ -7,17 +7,6 @@
     [avisos]="avisos()"
     (avisoAccion)="resolverAviso($event)"
   >
-    <app-button
-      *erpPuedeEscribir="'nominas'"
-      pasoAcciones
-      size="sm"
-      variant="primary"
-      [disabled]="!nominaPeriodoId() || loading()"
-      (click)="!loading() && abrirPicker()"
-    >
-      Agregar trabajadores
-    </app-button>
-
     <app-data-grid
       title=""
       [columns]="columnas"
@@ -39,6 +28,9 @@
       [trackBy]="trackFila"
       [persistenceKey]="persistenceKey"
       toolbarLayout="operativa"
+      [primaryActionLabel]="puedeEditarNominas() ? 'Agregar trabajadores' : ''"
+      [primaryActionDisabled]="!nominaPeriodoId() || loading()"
+      (primaryAction)="!loading() && abrirPicker()"
       [gridHeight]="'100%'"
       [serverSide]="true"
       [totalRowCount]="vista().total"
