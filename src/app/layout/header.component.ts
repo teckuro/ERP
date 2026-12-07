@@ -258,7 +258,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__info:focus-visible {
-        outline: 2px solid var(--erp-primary, #2563eb);
+        outline: 2px solid var(--erp-primary, #1f4e8c);
         outline-offset: 1px;
       }
 
