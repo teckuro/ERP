@@ -2,10 +2,6 @@
   @if (mostrarToolbar()) {
   <header class="sal-ext-toolbar" aria-label="Exportación Previred">
     <div class="sal-ext-toolbar__fields">
-      <div class="sal-ext-toolbar__lead">
-        <strong>Exportación Previred</strong>
-      </div>
-
       <div class="sal-ext-toolbar__field">
         <span>Nómina con liquidación</span>
         <div class="sal-ext-nomina-trigger">
@@ -49,19 +45,9 @@
           [disabled]="registrandoDescarga() || cargandoBorrador()"
           (click)="solicitarDescargaCsv()"
         >
-          CSV borrador
+          CSV de revisión
         </button>
       }
-      <button
-        type="button"
-        class="sal-ext-icon-btn"
-        title="Actualizar borrador"
-        aria-label="Actualizar borrador"
-        [disabled]="!nominaSeleccionadaId() || cargandoBorrador()"
-        (click)="recargarBorrador()"
-      >
-        <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-      </button>
     </div>
   </header>
   }
@@ -114,96 +100,197 @@
       }
 
       @if (borrador(); as datos) {
-        <section class="prev-operativa" aria-label="Estado del borrador Previred">
-          @if (contextoOrigen(); as origen) {
-            <div class="prev-operativa__origen sal-ext-origen">
-              <div class="sal-ext-origen__main">
-                <p class="sal-ext-origen__eyebrow">{{ origen.eyebrow }}</p>
+        @if (contextoOrigen(); as origen) {
+          <section class="sal-ext-origen" aria-label="Origen de la exportación Previred">
+            <div class="sal-ext-origen__main">
+              <div class="sal-ext-origen__row">
                 <strong class="sal-ext-origen__title">{{ origen.titulo }}</strong>
-                <span class="sal-ext-origen__meta">
-                  <span class="sal-ext-origen__chip sal-ext-origen__chip--{{ origen.estadoVariant }}">
-                    {{ origen.estadoLabel }}
-                  </span>
-                  <span class="sal-ext-origen__chip">{{ origen.versionLabel }}</span>
+                <span class="sal-ext-origen__chip sal-ext-origen__chip--{{ origen.estadoVariant }}">
+                  {{ origen.estadoLabel }}
                 </span>
+                <span class="sal-ext-origen__chip">{{ origen.versionLabel }}</span>
+                @if (archivo105(); as archivo) {
+                  <span
+                    class="sal-ext-origen__chip"
+                    [class.sal-ext-origen__chip--success]="archivo.listoParaEnvio105"
+                    [class.sal-ext-origen__chip--warning]="!archivo.listoParaEnvio105"
+                    data-testid="previred:estado-105"
+                  >
+                    {{ archivo.listoParaEnvio105 ? 'Archivo 105 listo' : 'Archivo 105 por revisar' }}
+                  </span>
+                }
               </div>
+            </div>
+            <div class="sal-ext-origen__aside">
               @if (resumenBorrador(); as resumen) {
-                <dl class="prev-resumen sal-ext-resumen sal-ext-origen__metrics">
+                <dl class="sal-ext-origen__metrics sal-ext-origen__metrics--icons" aria-label="Resumen de la exportación">
                   <div>
-                    <dt>Trabajadores</dt>
+                    <dt title="Trabajadores">
+                      <lucide-icon name="users" aria-hidden="true"></lucide-icon>
+                      <span class="sal-ext-sr-only">Trabajadores</span>
+                    </dt>
                     <dd>{{ resumen.trabajadores }}</dd>
                   </div>
                   <div>
-                    <dt>Movimientos</dt>
-                    <dd>{{ resumen.lineas }}</dd>
+                    <dt title="Imponible total">
+                      <lucide-icon name="banknote" aria-hidden="true"></lucide-icon>
+                      <span class="sal-ext-sr-only">Imponible total</span>
+                    </dt>
+                    <dd>{{ montoClp(totalImponible()) }}</dd>
                   </div>
-                  @if (archivo105(); as archivo) {
-                    <div [class.sal-ext-resumen__ok]="archivo.listoParaEnvio105">
-                      <dt>Archivo 105</dt>
-                      <dd>{{ archivo.listoParaEnvio105 ? 'Listo' : (archivo.trabajadoresSinDatos > 0 ? archivo.trabajadoresSinDatos + ' sin datos' : 'Por revisar') }}</dd>
-                    </div>
-                  }
-                  @if (resumen.sinCodigo > 0) {
-                    <div class="sal-ext-resumen__danger">
-                      <dt>Sin código</dt>
-                      <dd>{{ resumen.sinCodigo }}</dd>
-                    </div>
-                  }
-                  @if (resumen.sinMapeo > 0) {
-                    <div class="sal-ext-resumen__warn">
-                      <dt>Mapeo prov.</dt>
-                      <dd>{{ resumen.sinMapeo }}</dd>
-                    </div>
-                  }
                 </dl>
               }
+              @if (ultimaExportacion(); as exportacion) {
+                <span
+                  class="sal-ext-icon-btn sal-ext-icon-btn--info"
+                  tabindex="0"
+                  role="note"
+                  [title]="'Última descarga: ' + formatearFechaExportacionPrevired(exportacion.exportadoEn) + ' · ' + exportacion.usuarioLabel"
+                  [attr.aria-label]="'Última descarga: ' + formatearFechaExportacionPrevired(exportacion.exportadoEn) + ', ' + exportacion.usuarioLabel"
+                >
+                  <lucide-icon name="clock-3" aria-hidden="true"></lucide-icon>
+                </span>
+              }
+              @if (totalAdvertencias() > 0) {
+                <button
+                  type="button"
+                  class="sal-ext-icon-btn sal-ext-icon-btn--alerta"
+                  data-testid="previred:ver-advertencias"
+                  [title]="(tieneBloqueoExportacion() ? 'Hay bloqueos para exportar: ' : 'Revisar antes de descargar: ') + totalAdvertencias() + ' observación(es)'"
+                  aria-label="Revisar observaciones de la exportación"
+                  aria-haspopup="dialog"
+                  (click)="abrirModalAdvertencias()"
+                >
+                  <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
+                  <span>{{ totalAdvertencias() }}</span>
+                </button>
+              }
             </div>
-          }
-
-          <div class="prev-operativa__acciones">
-            @if (datos.lineas.length) {
-              <button
-                type="button"
-                class="prev-operativa__btn"
-                data-testid="previred:ver-movimientos"
-                title="Ver movimientos del borrador"
-                (click)="abrirModalMovimientos()"
-              >
-                <lucide-icon name="list" aria-hidden="true"></lucide-icon>
-                Ver movimientos ({{ datos.lineas.length }})
-              </button>
-            }
-            @if (totalAdvertencias() > 0) {
-              <button
-                type="button"
-                class="prev-operativa__btn prev-operativa__btn--warn"
-                data-testid="previred:ver-advertencias"
-                [title]="tieneBloqueoExportacion() ? 'Hay bloqueos para exportar' : 'Revisar advertencias antes de descargar'"
-                (click)="abrirModalAdvertencias()"
-              >
-                <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
-                Revisar advertencias ({{ totalAdvertencias() }})
-              </button>
-            }
-            @if (ultimaExportacion(); as exportacion) {
-              <p class="prev-operativa__audit" [title]="origenNotaOperativa()">
-                <lucide-icon name="clock-3" aria-hidden="true"></lucide-icon>
-                Última descarga: {{ formatearFechaExportacionPrevired(exportacion.exportadoEn) }}
-                · {{ exportacion.usuarioLabel }}
-              </p>
-            } @else if (origenNotaOperativa(); as nota) {
-              <p class="prev-operativa__audit">{{ nota }}</p>
-            }
-          </div>
-        </section>
-
-        @if (!datos.lineas.length) {
-          <app-message-box
-            variant="blocked"
-            title="Sin líneas exportables"
-            message="La liquidación no tiene movimientos exportables para Previred. Revise el catálogo y los mapeos de conceptos en Liquidaciones oficiales."
-          />
+          </section>
         }
+
+        <div class="sal-ext-workspace" [class.sal-ext-workspace--con-detalle]="!!trabajadorSeleccionado()">
+          <div class="sal-ext-grid-block__wrap sal-ext-workspace__grilla">
+            <app-data-grid
+              title=""
+              [columns]="columnasTrabajadores"
+              [rows]="trabajadoresPrevired()"
+              [filters]="filtrosTrabajadores"
+              [filtersEnabled]="true"
+              [persistenceKey]="persistenciaTrabajadores"
+              toolbarLayout="operativa"
+              headerCountDisplay="text"
+              headerCountNoun="trabajadores"
+              [showRefreshAction]="true"
+              (refresh)="recargarBorrador()"
+              [trackBy]="trackTrabajador"
+              [gridHeight]="'100%'"
+              emptyTitle="Sin trabajadores en la liquidación"
+              emptyDescription="Genere las liquidaciones de la nómina para preparar Previred."
+              className="prev-trabajadores-grid"
+              cardClassName="prev-trabajadores-grid__card erp-fullscreen-grid-card"
+            >
+              <ng-template appDataGridCell="trabajador" let-fila="row">
+                <button
+                  type="button"
+                  class="prev-trabajadores-grid__worker"
+                  [class.is-selected]="trabajadorSeleccionado()?.idLiquidacionTrabajador === fila.idLiquidacionTrabajador"
+                  [title]="'Ver detalle de ' + fila.nombreTrabajador"
+                  (click)="seleccionarTrabajador(fila)"
+                >
+                  {{ fila.nombreTrabajador }}
+                </button>
+              </ng-template>
+              <ng-template appDataGridCell="afp" let-fila="row">{{ fila.afp || '—' }}</ng-template>
+              <ng-template appDataGridCell="salud" let-fila="row">{{ fila.salud || '—' }}</ng-template>
+              <ng-template appDataGridCell="imponible" let-fila="row">{{ montoClp(fila.baseImponible) }}</ng-template>
+              <ng-template appDataGridCell="cotAfp" let-fila="row">{{ montoClp(fila.cotizacionAfp) }}</ng-template>
+              <ng-template appDataGridCell="cotSalud" let-fila="row">{{ montoClp(fila.cotizacionSalud) }}</ng-template>
+              <ng-template appDataGridCell="cotAfc" let-fila="row">{{ montoClp(fila.cotizacionCesantia) }}</ng-template>
+              <ng-template appDataGridCell="estado" let-fila="row">
+                @let estado = estadoFila(fila);
+                <span
+                  class="prev-trabajadores-grid__estado prev-trabajadores-grid__estado--{{ estado }}"
+                  [title]="tituloAdvertenciasFila(fila)"
+                >
+                  {{ etiquetaEstadoFila[estado] }}
+                </span>
+              </ng-template>
+            </app-data-grid>
+          </div>
+
+          @if (trabajadorSeleccionado(); as trabajador) {
+            <aside class="sal-ext-detalle" aria-label="Detalle del trabajador en Previred">
+              <header class="sal-ext-detalle__header">
+                <div>
+                  <h3>{{ trabajador.nombreTrabajador }}</h3>
+                  <p>{{ trabajador.rut }}</p>
+                </div>
+                <button
+                  type="button"
+                  class="sal-ext-icon-btn"
+                  title="Cerrar detalle"
+                  aria-label="Cerrar detalle"
+                  (click)="cerrarDetalle()"
+                >
+                  <lucide-icon name="x" aria-hidden="true"></lucide-icon>
+                </button>
+              </header>
+
+              <div class="sal-ext-detalle__cuerpo">
+                @if (trabajador.advertencias.length > 0 || observacionesSeleccionado().length > 0) {
+                  <section class="sal-ext-detalle__seccion" aria-label="Observaciones del trabajador">
+                    <h4>Observaciones</h4>
+                    <ul class="sal-ext-detalle__pendientes">
+                      @for (adv of trabajador.advertencias; track $index) {
+                        <li>
+                          <strong>{{ adv.nivel === 'bloqueo' ? 'Bloqueo' : 'Revisar' }}</strong>
+                          <span>{{ adv.mensaje }}</span>
+                        </li>
+                      }
+                      @for (obs of observacionesSeleccionado(); track $index) {
+                        <li>
+                          <strong>{{ obs.nombreConcepto }} ({{ montoClp(obs.monto) }})</strong>
+                          <span>{{ obs.motivo }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+
+                <section class="sal-ext-detalle__seccion" aria-label="Ficha previsional">
+                  <h4>Ficha previsional</h4>
+                  <dl class="sal-ext-detalle__datos">
+                    <div><dt>AFP</dt><dd>{{ trabajador.afp || '—' }}</dd></div>
+                    <div><dt>Salud</dt><dd>{{ trabajador.salud || '—' }}</dd></div>
+                    <div>
+                      <dt>Seguro de cesantía</dt>
+                      <dd>{{ trabajador.seguroCesantia == null ? '—' : (trabajador.seguroCesantia ? 'Sí' : 'No') }}</dd>
+                    </div>
+                    <div><dt>Días trabajados</dt><dd>{{ trabajador.diasTrabajados ?? '—' }}</dd></div>
+                  </dl>
+                </section>
+
+                <section class="sal-ext-detalle__seccion" aria-label="Movimientos Previred">
+                  <h4>Movimientos</h4>
+                  <ul class="sal-ext-detalle__lista">
+                    @for (linea of movimientosSeleccionado(); track $index) {
+                      <li>
+                        <span>
+                          <small>{{ linea.codigoMovimiento }}</small>
+                          {{ linea.glosa }}
+                        </span>
+                        <strong [class.is-descuento]="linea.tipo !== 'haber'">{{ montoClp(linea.monto) }}</strong>
+                      </li>
+                    } @empty {
+                      <li class="sal-ext-detalle__vacio">Sin movimientos exportables.</li>
+                    }
+                  </ul>
+                </section>
+              </div>
+            </aside>
+          }
+        </div>
       } @else if (!cargandoBorrador() && !nominaSeleccionadaId()) {
         <app-message-box
           variant="info"
@@ -219,7 +306,7 @@
         class="sal-ext-body__overlay"
         [fill]="true"
         title="Actualizando borrador"
-        message="Estamos refrescando los movimientos exportables de la nómina seleccionada."
+        message="Estamos refrescando la exportación de la nómina seleccionada."
       />
     }
   </div>
@@ -248,40 +335,12 @@
       [title]="tieneBloqueoExportacion() ? 'No se puede exportar' : 'Revisar antes de exportar'"
       [message]="mensajeModalAdvertencias()"
       [sections]="seccionesAdvertencia()"
-      primaryLabel="Entendido"
-      (action)="cerrarModalAdvertencias()"
+      [primaryLabel]="borrador()?.conceptosObservacion?.length ? 'Ir a conceptos' : 'Entendido'"
+      secondaryLabel="Cerrar"
+      (action)="borrador()?.conceptosObservacion?.length ? irAConceptos() : cerrarModalAdvertencias()"
+      (secondary)="cerrarModalAdvertencias()"
       (dismiss)="cerrarModalAdvertencias()"
     />
-  }
-
-  @if (modalMovimientosAbierto() && borrador(); as datos) {
-    <app-message-box
-      mode="modal"
-      variant="info"
-      width="lg"
-      panelClass="prev-mov-modal"
-      eyebrow="Previred"
-      title="Movimientos exportables"
-      [message]="etiquetaNominaActiva()"
-      (dismiss)="cerrarModalMovimientos()"
-    >
-      <div class="prev-mov-modal__grid-wrap">
-        <app-data-grid
-          title=""
-          [columns]="columnas"
-          [rows]="datos.lineas"
-          [persistenceKey]="persistenciaGrilla"
-          [filtersEnabled]="true"
-          toolbarLayout="operativa"
-          headerCountDisplay="text"
-          headerCountNoun="movimientos"
-          [gridHeight]="'100%'"
-          emptyTitle="No hay líneas para mostrar."
-          className="prev-movimientos-grid"
-          cardClassName="prev-movimientos-grid__card"
-        />
-      </div>
-    </app-message-box>
   }
 
   @if (modalConfirmarDescargaAbierto()) {

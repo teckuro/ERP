@@ -54,6 +54,24 @@ export type PreviredCanalExportacion =
   | 'archivo_oficial_rem_v1'
   | 'archivo_oficial_105_posicion';
 
+/** Fila por trabajador de la pantalla Previred (ficha, montos y si entra al archivo 105). */
+export interface PreviredTrabajadorFila {
+  idLiquidacionTrabajador: number;
+  rut: string;
+  nombreTrabajador: string;
+  afp: string | null;
+  salud: string | null;
+  seguroCesantia: boolean | null;
+  diasTrabajados: number | null;
+  baseImponible: number;
+  cotizacionAfp: number;
+  cotizacionSalud: number;
+  cotizacionCesantia: number;
+  /** Entra al archivo 105 (tiene ficha y RUT válidos). */
+  exportable: boolean;
+  advertencias: PreviredAdvertencia[];
+}
+
 export interface PreviredArchivo105Resumen {
   formato: string;
   periodo: string;
@@ -64,6 +82,7 @@ export interface PreviredArchivo105Resumen {
   conceptosSinCampoArchivo: number;
   trabajadoresSinDatos: number;
   advertencias: PreviredAdvertencia[];
+  trabajadores?: PreviredTrabajadorFila[];
 }
 
 export interface PreviredExportacionRegistro {

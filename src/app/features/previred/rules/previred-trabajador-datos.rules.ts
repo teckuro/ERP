@@ -20,6 +20,9 @@ export interface PreviredTrabajadorEnriquecido {
   cargasInvalidas: number;
   tramoAsignacionFamiliar: string;
   centroCosto: string | null;
+  /** Nombres de la ficha, para mostrar en pantalla. */
+  afpNombre?: string | null;
+  saludNombre?: string | null;
 }
 
 export interface PreviredParametrosEmpresa {
@@ -228,6 +231,8 @@ export function mapearFilaPersonaFactores(
     cargasInvalidas: 0,
     tramoAsignacionFamiliar: 'D',
     centroCosto: null,
+    afpNombre: row.afp_nombre?.trim() || null,
+    saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
   };
 }
 

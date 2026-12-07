@@ -249,6 +249,7 @@ function mapArchivo105Resumen(exportacion: PreviredArchivo105Export): PreviredAr
     conceptosSinCampoArchivo: exportacion.conceptosSinCampoArchivo,
     trabajadoresSinDatos: exportacion.trabajadoresSinDatos,
     advertencias: exportacion.advertencias,
+    trabajadores: exportacion.trabajadores,
   };
 }
 

@@ -7,7 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { LucideAngularModule } from 'lucide-angular';
 
@@ -19,6 +19,7 @@ import type {
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
+import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
@@ -26,12 +27,18 @@ import type {
   PreviredArchivo105Resumen,
   PreviredBorradorExport,
   PreviredExportacionRegistro,
+  PreviredTrabajadorFila,
 } from '../../models/previred-export.model';
 import {
-  COLUMNAS_PREVIRED_EXPORT,
-  PERSISTENCIA_GRILLA_PREVIRED_EXPORT,
+  COLUMNAS_PREVIRED_TRABAJADORES,
+  ETIQUETA_ESTADO_FILA_PREVIRED,
+  PERSISTENCIA_GRILLA_PREVIRED_TRABAJADORES,
+  crearFiltrosTrabajadoresPrevired,
+  estadoFilaPrevired,
   formatearFechaExportacionPrevired,
+  formatearMontoPrevired,
 } from '../../presenters/previred-export.presenter';
+import { seccionesDetalleConceptosObservacion } from '../../presenters/previred-exportacion-modal.presenter';
 import {
   descargarArchivoOficialPrevired,
   puedeDescargarArchivoOficialPrevired,
@@ -83,6 +90,7 @@ interface PreviredAlertaInlineVm {
     WorkspaceLoadingComponent,
     EstadoVacioComponent,
     DataGridComponent,
+    DataGridCellDirective,
     SeleccionNominaExportableModalComponent,
   ],
   templateUrl: './previred-export-container.html',
@@ -95,6 +103,7 @@ export class PreviredExportContainer {
   private readonly service = inject(PreviredExportService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   private readonly queryParams = toSignal(this.route.queryParams, { initialValue: {} });
 
@@ -110,14 +119,40 @@ export class PreviredExportContainer {
   readonly feedbackDescarga = signal<string | null>(null);
   readonly modalNominaAbierto = signal(false);
   readonly modalAdvertenciasAbierto = signal(false);
-  readonly modalMovimientosAbierto = signal(false);
+  readonly trabajadorSeleccionado = signal<PreviredTrabajadorFila | null>(null);
+  /** Liquidación cuyo aviso de observaciones ya se mostró al entrar. */
+  private avisoMostradoPara: number | null = null;
   readonly modalConfirmarDescargaAbierto = signal(false);
   readonly descargaPendiente = signal<PreviredDescargaPendiente | null>(null);
   readonly avisoFaseBd = signal<string | null>(null);
   readonly avisoNominaQuery = signal<string | null>(null);
 
-  readonly columnas = COLUMNAS_PREVIRED_EXPORT;
-  readonly persistenciaGrilla = PERSISTENCIA_GRILLA_PREVIRED_EXPORT;
+  readonly columnasTrabajadores = COLUMNAS_PREVIRED_TRABAJADORES;
+  readonly filtrosTrabajadores = crearFiltrosTrabajadoresPrevired();
+  readonly persistenciaTrabajadores = PERSISTENCIA_GRILLA_PREVIRED_TRABAJADORES;
+  readonly etiquetaEstadoFila = ETIQUETA_ESTADO_FILA_PREVIRED;
+  readonly estadoFila = estadoFilaPrevired;
+  readonly montoClp = (valor: number | null | undefined): string =>
+    `$${formatearMontoPrevired(Math.round(Number(valor ?? 0)))}`;
+  readonly trackTrabajador = (_: number, fila: PreviredTrabajadorFila) => fila.idLiquidacionTrabajador;
+
+  readonly trabajadoresPrevired = computed(() => this.archivo105()?.trabajadores ?? []);
+
+  readonly totalImponible = computed(() =>
+    this.trabajadoresPrevired().reduce((acc, t) => acc + t.baseImponible, 0),
+  );
+
+  readonly movimientosSeleccionado = computed(() => {
+    const t = this.trabajadorSeleccionado();
+    if (!t) return [];
+    return (this.borrador()?.lineas ?? []).filter((l) => l.rut === t.rut);
+  });
+
+  readonly observacionesSeleccionado = computed(() => {
+    const t = this.trabajadorSeleccionado();
+    if (!t) return [];
+    return (this.borrador()?.conceptosObservacion ?? []).filter((o) => o.rut === t.rut);
+  });
   readonly persistenciaSeleccionNomina = PERSISTENCIA_SELECCION_NOMINA_PREVIRED;
   readonly formatearFechaExportacionPrevired = formatearFechaExportacionPrevired;
 
@@ -195,11 +230,17 @@ export class PreviredExportContainer {
     const advertencias = this.advertenciasConsolidadas();
     if (!advertencias.length) return [];
 
-    return advertencias.map((advertencia) => ({
-      title: advertencia.nivel === 'bloqueo' ? 'Bloqueo' : 'Revisión',
-      tone: advertencia.nivel === 'bloqueo' ? 'danger' : 'attention',
-      items: [advertencia.mensaje],
-    }));
+    const bloqueos = advertencias.filter((a) => a.nivel === 'bloqueo').map((a) => a.mensaje);
+    const revision = advertencias.filter((a) => a.nivel !== 'bloqueo').map((a) => a.mensaje);
+    const secciones: MessageBoxSection[] = [];
+    if (bloqueos.length) {
+      secciones.push({ title: 'Impiden descargar el archivo', tone: 'danger', items: bloqueos });
+    }
+    if (revision.length) {
+      secciones.push({ title: 'Para revisar', tone: 'attention', items: revision });
+    }
+    secciones.push(...seccionesDetalleConceptosObservacion(this.borrador()?.conceptosObservacion ?? []));
+    return secciones;
   });
 
   readonly origenNotaOperativa = computed(() => {
@@ -243,26 +284,7 @@ export class PreviredExportContainer {
       };
     }
 
-    const total = this.totalAdvertencias();
-    if (total === 0) return null;
-
-    if (this.tieneBloqueoExportacion()) {
-      return {
-        variant: 'blocked',
-        title: 'Exportación bloqueada',
-        message: `${total} punto(s) impiden descargar el archivo. Revise el detalle antes de continuar.`,
-        primaryLabel: 'Ver advertencias',
-        actionId: 'advertencias',
-      };
-    }
-
-    return {
-      variant: 'warning',
-      title: 'Revisar antes de exportar',
-      message: `${total} punto(s) requieren revisión administrativa. Puede descargar igual, pero conviene revisarlos.`,
-      primaryLabel: 'Ver advertencias',
-      actionId: 'advertencias',
-    };
+    return null;
   });
 
   readonly mensajeModalAdvertencias = computed(() => {
@@ -281,7 +303,7 @@ export class PreviredExportContainer {
     if (pendiente === 'archivo_rem') {
       return 'Se descargará el archivo interno REM del borrador.';
     }
-    return 'Se descargará el CSV de borrador para revisión interna.';
+    return 'Se descargará el CSV de revisión interna, con una línea por movimiento. No sirve para cargar en Previred.';
   });
 
   readonly seccionesConfirmarDescarga = computed((): MessageBoxSection[] => {
@@ -289,9 +311,7 @@ export class PreviredExportContainer {
     const archivo = this.archivo105();
     if (!borrador) return [];
 
-    const items = [
-      `${borrador.totalTrabajadores} trabajador(es) · ${borrador.lineas.length} movimiento(s)`,
-    ];
+    const items = [`${borrador.totalTrabajadores} trabajador(es)`];
     if (this.descargaPendiente() === 'archivo_105' && archivo) {
       items.push(`${archivo.totalTrabajadores} registro(s) en formato 105 posiciones`);
     }
@@ -334,11 +354,7 @@ export class PreviredExportContainer {
             ? { label: 'Cargando…', tone: 'neutral' }
             : this.borrador()
               ? {
-                  label: archivo105
-                    ? 'Listo para Previred'
-                    : this.borrador()!.listoParaEnvio
-                      ? 'Listo para envío'
-                      : `${this.borrador()!.lineas.length} línea(s)`,
+                  label: archivo105 ? 'Listo para Previred' : 'Por revisar',
                   tone: archivo105
                     ? 'success'
                     : this.borrador()!.listoParaEnvio
@@ -352,7 +368,7 @@ export class PreviredExportContainer {
                 : { label: 'Sin nómina', tone: 'neutral' },
           primaryAction: archivo105
             ? {
-                label: 'Descargar archivo Previred (105 campos)',
+                label: 'Descargar archivo Previred',
                 actionId: 'previred:descargar-archivo-105',
                 disabled: this.cargandoBorrador() || this.registrandoDescarga(),
                 loading: this.registrandoDescarga(),
@@ -366,7 +382,7 @@ export class PreviredExportContainer {
                 }
               : csv
                 ? {
-                    label: 'Descargar CSV',
+                    label: 'Descargar CSV de revisión',
                     actionId: 'previred:descargar-csv',
                     disabled: this.cargandoBorrador() || this.registrandoDescarga(),
                     loading: this.registrandoDescarga(),
@@ -408,12 +424,22 @@ export class PreviredExportContainer {
     this.modalAdvertenciasAbierto.set(false);
   }
 
-  abrirModalMovimientos(): void {
-    this.modalMovimientosAbierto.set(true);
+  seleccionarTrabajador(fila: PreviredTrabajadorFila): void {
+    this.trabajadorSeleccionado.set(fila);
   }
 
-  cerrarModalMovimientos(): void {
-    this.modalMovimientosAbierto.set(false);
+  cerrarDetalle(): void {
+    this.trabajadorSeleccionado.set(null);
+  }
+
+  tituloAdvertenciasFila(fila: PreviredTrabajadorFila): string {
+    if (!fila.exportable && fila.advertencias.length === 0) return 'No entra al archivo 105.';
+    return fila.advertencias.map((a) => a.mensaje).join('\n') || 'Listo para el archivo 105.';
+  }
+
+  irAConceptos(): void {
+    this.cerrarModalAdvertencias();
+    void this.router.navigateByUrl('/remuneraciones/conceptos');
   }
 
   cerrarModalConfirmarDescarga(): void {
@@ -606,6 +632,7 @@ export class PreviredExportContainer {
     if (!opts?.preserveBorrador) {
       this.borrador.set(null);
       this.archivo105.set(null);
+      this.trabajadorSeleccionado.set(null);
       this.ultimaExportacion.set(null);
     }
     try {
@@ -619,6 +646,19 @@ export class PreviredExportContainer {
       }
       this.borrador.set(resultado.borrador);
       this.archivo105.set(resultado.archivo105);
+      const seleccion = this.trabajadorSeleccionado();
+      this.trabajadorSeleccionado.set(
+        seleccion
+          ? (resultado.archivo105?.trabajadores ?? []).find(
+              (t) => t.idLiquidacionTrabajador === seleccion.idLiquidacionTrabajador,
+            ) ?? null
+          : null,
+      );
+      const idLiquidacion = resultado.borrador.idLiquidacionPeriodo;
+      if (this.totalAdvertencias() > 0 && this.avisoMostradoPara !== idLiquidacion) {
+        this.avisoMostradoPara = idLiquidacion;
+        this.modalAdvertenciasAbierto.set(true);
+      }
       this.avisoFaseBd.set(
         resultado.fasePreviredDesplegada
           ? null
