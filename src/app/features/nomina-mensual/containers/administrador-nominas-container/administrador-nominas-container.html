@@ -26,26 +26,15 @@
           }
         </div>
       }
-      <div class="adm-nom__barra-acciones">
-        <button
-          type="button"
-          class="adm-nom__row-action"
-          aria-label="Actualizar listado"
-          title="Actualizar listado"
-          [disabled]="cargando()"
-          (click)="cargarResumenes()"
-        >
-          <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-        </button>
-        <app-button
-          size="sm"
-          [disabled]="cargando() || !puedeCrearNomina()"
-          [attr.title]="tooltipCrearNomina() || null"
-          (click)="!cargando() && abrirNuevaNomina()"
-        >
-          Nueva nómina
-        </app-button>
-      </div>
+      <app-button
+        class="adm-nom__nueva"
+        size="sm"
+        [disabled]="cargando() || !puedeCrearNomina()"
+        [attr.title]="tooltipCrearNomina() || null"
+        (click)="!cargando() && abrirNuevaNomina()"
+      >
+        Nueva nómina
+      </app-button>
     </div>
 
     <app-data-grid
@@ -62,6 +51,8 @@
         [loading]="cargando()"
         loadingLabel="Cargando nóminas…"
         [gridHeight]="'100%'"
+        [showRefreshAction]="true"
+        (refresh)="cargarResumenes()"
         emptyTitle="Aún no hay nóminas"
         emptyDescription="Cree la primera nómina del período con «Nueva nómina»."
         [emptyTitleWhenFiltered]="emptyTitleFiltrado()"
@@ -162,93 +153,17 @@
       </ng-template>
 
       <ng-template appDataGridCell="acciones" let-fila>
-        <div class="adm-nom__row-actions" (click)="$event.stopPropagation()">
-          @if (puedeVerResumenFila(fila)) {
-            <button
-              type="button"
-              class="adm-nom__row-action"
-              (click)="abrirResumen(fila)"
-              title="Ver resumen"
-              [attr.aria-label]="'Ver resumen de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-            >
-              <lucide-icon name="eye" aria-hidden="true"></lucide-icon>
-            </button>
-          }
-          @if (puedeEliminarFila(fila)) {
-            <button
-              type="button"
-              class="adm-nom__row-action adm-nom__row-action--danger"
-              title="Eliminar nómina"
-              [attr.aria-label]="'Eliminar nómina de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-              (click)="solicitarAccion('eliminar', fila)"
-            >
-              <lucide-icon name="trash-2" aria-hidden="true"></lucide-icon>
-            </button>
-          }
-          @if (puedeReabrirFila(fila)) {
-            <button
-              type="button"
-              class="adm-nom__row-action"
-              title="Reabrir nómina"
-              [attr.aria-label]="'Reabrir nómina de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-              (click)="solicitarAccion('reabrir', fila)"
-            >
-              <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-            </button>
-          }
-          @if (puedeCrearRectificacionFila(fila)) {
-            <button
-              type="button"
-              class="adm-nom__row-action"
-              title="Crear rectificación"
-              [attr.aria-label]="'Crear rectificación de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-              (click)="abrirRectificacion(fila)"
-            >
-              <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
-            </button>
-          }
-          @if (puedeConsultarOriginalFila(fila)) {
-            <button
-              type="button"
-              class="adm-nom__row-action"
-              title="Consultar cierre original"
-              [attr.aria-label]="'Consultar cierre original de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-              (click)="consultarOriginal(fila)"
-            >
-              <lucide-icon name="lock" aria-hidden="true"></lucide-icon>
-            </button>
-          }
-          @if (filaTieneAccion(fila, 'ver-liquidaciones')) {
-            <button
-              type="button"
-              class="adm-nom__row-action"
-              [class.adm-nom__row-action--disabled]="liquidacionesDeshabilitadas(fila)"
-              [attr.aria-label]="'Ver liquidaciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-              [disabled]="liquidacionesDeshabilitadas(fila)"
-              [attr.aria-disabled]="liquidacionesDeshabilitadas(fila) ? true : null"
-              [title]="liquidacionesDeshabilitadas(fila) ? 'Sin evidencia de cálculo disponible' : 'Ver liquidaciones'"
-              (click)="!liquidacionesDeshabilitadas(fila) && verLiquidaciones(fila)"
-            >
-              <lucide-icon name="receipt" aria-hidden="true"></lucide-icon>
-            </button>
-          }
+        <div class="adm-nom__row-actions" data-adm-nom-menu (click)="$event.stopPropagation()">
           <button
             type="button"
-            class="adm-nom__row-action"
-            (click)="abrirHistorial(fila)"
-            title="Ver historial administrativo"
-            [attr.aria-label]="'Ver historial administrativo de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
+            class="adm-nom__row-more"
+            title="Acciones"
+            [attr.aria-label]="'Acciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="menuFila()?.id === fila.id"
+            (click)="alternarMenuFila(fila, $event)"
           >
-            <lucide-icon name="history" aria-hidden="true"></lucide-icon>
-          </button>
-          <button
-            type="button"
-            class="adm-nom__row-action adm-nom__row-action--primary"
-            (click)="abrirGenerador(fila)"
-            [title]="etiquetaAccionPrimariaFila(fila)"
-            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-          >
-            <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
+            <lucide-icon class="adm-nom__row-more-icon" [img]="iconoMas" aria-hidden="true"></lucide-icon>
           </button>
         </div>
       </ng-template>
@@ -256,6 +171,76 @@
       </app-data-grid>
   </div>
 </section>
+
+@if (menuFila(); as fila) {
+  @if (menuPosicion(); as pos) {
+    <div
+      class="adm-nom__menu"
+      role="menu"
+      data-adm-nom-menu
+      [style.top.px]="pos.top"
+      [style.left.px]="pos.left"
+      (click)="$event.stopPropagation()"
+    >
+      <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); abrirGenerador(fila)">
+        <lucide-icon name="arrow-right" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+        {{ etiquetaAccionPrimariaFila(fila) }}
+      </button>
+      @if (puedeVerResumenFila(fila)) {
+        <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); abrirResumen(fila)">
+          <lucide-icon name="eye" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Ver resumen
+        </button>
+      }
+      @if (filaTieneAccion(fila, 'ver-liquidaciones')) {
+        <button
+          type="button"
+          class="adm-nom__menu-item"
+          role="menuitem"
+          [disabled]="liquidacionesDeshabilitadas(fila)"
+          [attr.title]="liquidacionesDeshabilitadas(fila) ? 'Sin evidencia de cálculo disponible' : null"
+          (click)="cerrarMenuFila(); verLiquidaciones(fila)"
+        >
+          <lucide-icon name="receipt" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Ver liquidaciones
+        </button>
+      }
+      <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); abrirHistorial(fila)">
+        <lucide-icon name="history" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+        Ver historial administrativo
+      </button>
+      @if (puedeCrearRectificacionFila(fila)) {
+        <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); abrirRectificacion(fila)">
+          <lucide-icon name="git-branch" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Crear rectificación
+        </button>
+      }
+      @if (puedeConsultarOriginalFila(fila)) {
+        <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); consultarOriginal(fila)">
+          <lucide-icon name="lock" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Consultar cierre original
+        </button>
+      }
+      @if (puedeReabrirFila(fila)) {
+        <button type="button" class="adm-nom__menu-item" role="menuitem" (click)="cerrarMenuFila(); solicitarAccion('reabrir', fila)">
+          <lucide-icon name="refresh-cw" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Reabrir nómina
+        </button>
+      }
+      @if (puedeEliminarFila(fila)) {
+        <button
+          type="button"
+          class="adm-nom__menu-item adm-nom__menu-item--danger"
+          role="menuitem"
+          (click)="cerrarMenuFila(); solicitarAccion('eliminar', fila)"
+        >
+          <lucide-icon name="trash-2" class="adm-nom__menu-icon" aria-hidden="true"></lucide-icon>
+          Eliminar nómina
+        </button>
+      }
+    </div>
+  }
+}
 
 @if (modalNuevaAbierto()) {
   <app-admin-nominas-modal-nueva-nomina

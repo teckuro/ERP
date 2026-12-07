@@ -89,11 +89,7 @@
   border-bottom: 1px solid var(--adm-nom-border);
 }
 
-.adm-nom__barra-acciones {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 8px;
+.adm-nom__nueva {
   margin-left: auto;
 }
 
@@ -418,37 +414,99 @@
   height: 0.82rem;
 }
 
-.adm-nom__row-action--danger {
-  color: #8c4a44;
-}
-
-.adm-nom__row-action--danger:hover {
-  border-color: #fca5a5;
-  background: #fef2f2;
-  color: #8c4a44;
-}
-
-.adm-nom__row-action--danger:focus-visible {
-  box-shadow: 0 0 0 2px rgba(185, 28, 28, 0.15);
-}
-
-.adm-nom__row-action--primary {
-  background: var(--erp-primary, #2563eb);
-  color: #fff;
-  border-color: var(--erp-primary, #2563eb);
-}
-
-.adm-nom__row-action--primary:hover {
-  background: var(--erp-primary-hover, #1d4ed8);
-  border-color: var(--erp-primary-hover, #1d4ed8);
-  color: #fff;
-}
-
 .adm-nom__row-action--disabled,
 .adm-nom__row-action:disabled {
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
+}
+
+/* Menú de acciones por fila (mismo patrón que Empleados) ---------------- */
+
+.adm-nom__row-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--adm-nom-text-secondary);
+  cursor: pointer;
+}
+
+.adm-nom__row-more:hover,
+.adm-nom__row-more[aria-expanded='true'] {
+  border-color: var(--adm-nom-border);
+  background: var(--adm-nom-surface-soft);
+  color: var(--adm-nom-ink);
+}
+
+.adm-nom__row-more:focus-visible,
+.adm-nom__menu-item:focus-visible {
+  outline: 2px solid var(--erp-primary, #2563eb);
+  outline-offset: 1px;
+}
+
+.adm-nom__row-more-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.adm-nom__menu {
+  position: fixed;
+  z-index: 120;
+  width: 14.5rem;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #ffffff;
+  padding: 0.35rem;
+  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
+}
+
+.adm-nom__menu-item {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0.45rem 0.55rem;
+  color: #334155;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-nom__menu-item:hover:not(:disabled) {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+.adm-nom__menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.adm-nom__menu-item--danger {
+  margin-top: 0.2rem;
+  border-top: 1px solid #f1f5f9;
+  color: #b91c1c;
+}
+
+.adm-nom__menu-item--danger:hover:not(:disabled) {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.adm-nom__menu-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  flex: 0 0 auto;
 }
 
 /* Accesibilidad ------------------------------------------------------------ */

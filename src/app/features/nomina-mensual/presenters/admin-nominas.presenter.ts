@@ -125,8 +125,8 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
   {
     id: 'acciones',
     header: 'Acciones',
-    width: '11rem',
-    minWidth: '10.5rem',
+    width: '6rem',
+    minWidth: '5.5rem',
     align: 'center',
     sortable: false,
     hideable: false,

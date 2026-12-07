@@ -144,7 +144,7 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
   it.each([
     ['ninguna requiere acción', () => [resumenMock({ estado: 'cerrada', totalIncidenciasCriticas: 0 })]],
     ['aún no hay nóminas', () => []],
-  ])('muestra «Nueva nómina» y «Actualizar listado» cuando %s', async (_caso, lista) => {
+  ])('muestra «Nueva nómina» y «Refrescar grilla» cuando %s', async (_caso, lista) => {
     servicio.listarResumenes.mockReset().mockResolvedValue(lista());
     configurar({ servicio });
     const fixture = TestBed.createComponent(AdministradorNominasContainer);
@@ -154,11 +154,35 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     const barra = (fixture.nativeElement as HTMLElement).querySelector('.adm-nom__barra')!;
     const nueva = Array.from(barra.querySelectorAll<HTMLButtonElement>('app-button button'))
       .find((boton) => boton.textContent?.includes('Nueva nómina'));
-    expect(barra.querySelector('[aria-label="Actualizar listado"]')).not.toBeNull();
+    // Refrescar vive en la barra de la grilla, no en la barra de la pantalla.
+    expect(barra.querySelector('[aria-label="Actualizar listado"]')).toBeNull();
+    expect((fixture.nativeElement as HTMLElement).querySelector('app-data-grid [aria-label="Refrescar grilla"]')).not.toBeNull();
     expect(nueva?.disabled).toBe(false);
 
     nueva!.click();
     expect(fixture.componentInstance.modalNuevaAbierto()).toBe(true);
+  });
+
+  it('las acciones de cada fila se abren en un menú y se cierran con Escape', async () => {
+    servicio.listarResumenes.mockReset().mockResolvedValue([resumenMock({ estado: 'cerrada', totalIncidenciasCriticas: 0 })]);
+    configurar({ servicio });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    const cmp = fixture.componentInstance;
+    await cmp.cargarResumenes();
+    fixture.detectChanges();
+
+    const fila = cmp.resumenes()[0];
+    const boton = document.createElement('button');
+    cmp.alternarMenuFila(fila, { stopPropagation: () => undefined, currentTarget: boton } as unknown as MouseEvent);
+    fixture.detectChanges();
+
+    const menu = (fixture.nativeElement as HTMLElement).querySelector('.adm-nom__menu');
+    expect(menu).not.toBeNull();
+    expect(menu!.textContent).toContain('Ver historial administrativo');
+
+    cmp.cerrarMenuPorContexto();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.adm-nom__menu')).toBeNull();
   });
 
   it('Test 35 — abrirNuevaNomina / cerrarNuevaNomina alternan el flag del modal', () => {

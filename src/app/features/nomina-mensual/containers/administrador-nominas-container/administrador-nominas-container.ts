@@ -11,13 +11,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideAngularModule, MoreVertical } from 'lucide-angular';
 
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
@@ -129,6 +130,10 @@ export class AdministradorNominasContainer {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly resumenes = signal<NominaPeriodoResumen[]>([]);
+  /** Menú de acciones de una fila (patrón del listado de Empleados). */
+  readonly iconoMas = MoreVertical;
+  readonly menuFila = signal<NominaPeriodoResumen | null>(null);
+  readonly menuPosicion = signal<{ top: number; left: number } | null>(null);
   readonly modalNuevaAbierto = signal(false);
   readonly rectificacionOrigen = signal<NominaPeriodoResumen | null>(null);
   readonly cadenaRectificacionOrigen = signal<NominaPeriodoResumen | null>(null);
@@ -322,6 +327,41 @@ export class AdministradorNominasContainer {
     } finally {
       this.cargando.set(false);
     }
+  }
+
+  alternarMenuFila(fila: NominaPeriodoResumen, event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.menuFila()?.id === fila.id) {
+      this.cerrarMenuFila();
+      return;
+    }
+    const trigger = event.currentTarget;
+    if (!(trigger instanceof HTMLElement)) return;
+
+    const rect = trigger.getBoundingClientRect();
+    const anchoMenu = 232;
+    const margen = 8;
+    const left = Math.max(margen, Math.min(rect.right - anchoMenu, window.innerWidth - anchoMenu - margen));
+    this.menuPosicion.set({ top: rect.bottom + 4, left });
+    this.menuFila.set(fila);
+  }
+
+  cerrarMenuFila(): void {
+    this.menuFila.set(null);
+    this.menuPosicion.set(null);
+  }
+
+  @HostListener('document:click', ['$event'])
+  cerrarMenuAlClicFuera(event: MouseEvent): void {
+    if (event.target instanceof Element && event.target.closest('[data-adm-nom-menu]')) return;
+    this.cerrarMenuFila();
+  }
+
+  @HostListener('document:keydown.escape')
+  @HostListener('window:resize')
+  @HostListener('document:wheel')
+  cerrarMenuPorContexto(): void {
+    if (this.menuFila()) this.cerrarMenuFila();
   }
 
   abrirNuevaNomina(): void {
