@@ -83,8 +83,11 @@ writeFileSync(
       asistentePreguntorFunction: 'super-service',
       supportEmail,
       ambiente: esDev ? 'dev' : 'prod',
-      // CALC-SRV-01: ERP_CALCULO_SERVIDOR=comparar activa la comparación con la Edge Function calcular-nomina.
-      calculoServidor: process.env.ERP_CALCULO_SERVIDOR?.trim().toLowerCase() === 'comparar' ? 'comparar' : 'off',
+      // CALC-SRV-01/03: ERP_CALCULO_SERVIDOR=servidor hace que la Edge Function calcular-nomina calcule
+      // y guarde; =comparar solo compara el cálculo del navegador. Cualquier otro valor la apaga.
+      calculoServidor: ['comparar', 'servidor'].includes(process.env.ERP_CALCULO_SERVIDOR?.trim().toLowerCase())
+        ? process.env.ERP_CALCULO_SERVIDOR.trim().toLowerCase()
+        : 'off',
     },
     null,
     2,

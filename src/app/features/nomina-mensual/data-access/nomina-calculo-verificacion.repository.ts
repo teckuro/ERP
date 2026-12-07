@@ -9,8 +9,8 @@ import type {
 import type { DiferenciaCalculoTrabajador } from '../rules/calculo-servidor-comparacion.rules';
 
 /**
- * CALC-SRV-01: lectura de `nomina_calculo_verificacion`. Solo lee: la escribe la
- * Edge Function calcular-nomina con service_role.
+ * CALC-SRV-01/02: lectura de `nomina_calculo_verificacion` y `nomina_politica_calculo`.
+ * Solo lee: las escribe service_role (la Edge Function calcular-nomina y los scripts).
  */
 @Injectable({ providedIn: 'root' })
 export class NominaCalculoVerificacionRepository {
@@ -39,6 +39,19 @@ export class NominaCalculoVerificacionRepository {
         ? (data.diferencias as unknown as DiferenciaCalculoTrabajador[])
         : [],
     };
+  }
+
+  /**
+   * CALC-SRV-02: si la empresa exige que el servidor verifique el cálculo antes de
+   * aprobar. RLS solo deja leer la fila de la empresa del usuario.
+   */
+  async verificacionObligatoria(): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('nomina_politica_calculo')
+      .select('verificacion_servidor_obligatoria')
+      .maybeSingle();
+    lanzarSiErrorSupabase(error, 'obtenerPoliticaVerificacionCalculo');
+    return data?.verificacion_servidor_obligatoria === true;
   }
 
   /** Nombre y RUT del snapshot comparado, para mostrar las diferencias por trabajador. */

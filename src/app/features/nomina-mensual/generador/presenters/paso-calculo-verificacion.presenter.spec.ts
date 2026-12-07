@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { VerificacionCalculoServidor } from '../../models/calculo-servidor-verificacion.models';
 import {
+  ID_AVISO_VERIFICACION_SERVIDOR,
+  ID_AVISO_VERIFICAR_SERVIDOR,
   presentarDiferenciasPorTrabajador,
   presentarVerificacionServidor,
 } from './paso-calculo-verificacion.presenter';
@@ -21,19 +23,20 @@ function verificacion(cambios: Partial<VerificacionCalculoServidor> = {}): Verif
 
 describe('presentarVerificacionServidor', () => {
   it('marca verificado si coincide con el cálculo vigente', () => {
-    expect(presentarVerificacionServidor(verificacion(), 77)).toEqual({ verificado: true, aviso: null });
+    expect(presentarVerificacionServidor(verificacion(), 77)).toEqual({ verificado: true, verificando: false, aviso: null });
   });
 
   it('ignora la verificación de un cálculo anterior', () => {
     expect(presentarVerificacionServidor(verificacion({ coincide: false, trabajadoresConDiferencia: 3 }), 78)).toEqual({
       verificado: false,
+      verificando: false,
       aviso: null,
     });
   });
 
   it('sin verificación o sin cálculo vigente no muestra nada', () => {
-    expect(presentarVerificacionServidor(null, 77)).toEqual({ verificado: false, aviso: null });
-    expect(presentarVerificacionServidor(verificacion(), null)).toEqual({ verificado: false, aviso: null });
+    expect(presentarVerificacionServidor(null, 77)).toEqual({ verificado: false, verificando: false, aviso: null });
+    expect(presentarVerificacionServidor(verificacion(), null)).toEqual({ verificado: false, verificando: false, aviso: null });
   });
 
   it('avisa cuántos trabajadores difieren, sin bloquear', () => {
@@ -46,6 +49,53 @@ describe('presentarVerificacionServidor', () => {
 
     const varios = presentarVerificacionServidor(verificacion({ coincide: false, trabajadoresConDiferencia: 4 }), 77);
     expect(varios.aviso?.texto).toContain('en 4 trabajadores.');
+  });
+
+  it('mientras el servidor verifica no muestra aviso ni «verificado»', () => {
+    const vista = presentarVerificacionServidor(verificacion({ coincide: false, trabajadoresConDiferencia: 2 }), 77, {
+      fase: 'verificando',
+      obligatoria: true,
+    });
+    expect(vista).toEqual({ verificado: false, verificando: true, aviso: null });
+  });
+
+  it('con verificación obligatoria, las diferencias advierten que no podrá aprobar', () => {
+    const vista = presentarVerificacionServidor(verificacion({ coincide: false, trabajadoresConDiferencia: 2 }), 77, {
+      obligatoria: true,
+    });
+    expect(vista.aviso?.id).toBe(ID_AVISO_VERIFICACION_SERVIDOR);
+    expect(vista.aviso?.texto).toContain('No podrá aprobar la nómina hasta que el cálculo coincida.');
+  });
+
+  it('si la verificación falló ofrece verificar de nuevo', () => {
+    const vista = presentarVerificacionServidor(null, 77, { fase: 'error', puedeVerificar: true });
+    expect(vista.aviso?.id).toBe(ID_AVISO_VERIFICAR_SERVIDOR);
+    expect(vista.aviso?.texto).toBe('No fue posible verificar el cálculo en el servidor.');
+    expect(vista.aviso?.accion).toBe('Verificar de nuevo en el servidor');
+    expect(vista.aviso?.accionIcono).toBeTruthy();
+  });
+
+  it('obligatoria y sin verificación del cálculo vigente: avisa que no podrá aprobar', () => {
+    const anterior = verificacion({ idCalculoPeriodo: 76 });
+    const vista = presentarVerificacionServidor(anterior, 77, { obligatoria: true, puedeVerificar: true });
+    expect(vista.verificado).toBe(false);
+    expect(vista.aviso?.id).toBe(ID_AVISO_VERIFICAR_SERVIDOR);
+    expect(vista.aviso?.texto).toContain('no podrá aprobar la nómina');
+    expect(vista.aviso?.accion).toBe('Verificar de nuevo en el servidor');
+  });
+
+  it('obligatoria sin verificación activa en la instalación: pide avisar al administrador, sin botón', () => {
+    const vista = presentarVerificacionServidor(null, 77, { obligatoria: true, puedeVerificar: false });
+    expect(vista.aviso?.texto).toContain('Avise al administrador.');
+    expect(vista.aviso?.accion).toBeUndefined();
+  });
+
+  it('no obligatoria y sin verificación: no muestra nada', () => {
+    expect(presentarVerificacionServidor(null, 77, { puedeVerificar: true })).toEqual({
+      verificado: false,
+      verificando: false,
+      aviso: null,
+    });
   });
 
   describe('presentarDiferenciasPorTrabajador', () => {

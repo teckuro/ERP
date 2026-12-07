@@ -20,7 +20,10 @@ import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/e
 import { DocumentoLiquidacionService } from '../../../../../../../core/services/documento-liquidacion.service';
 import { ParametrosGeneralesService } from '../../../../../../parametros-generales/services/parametros-generales.service';
 import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
-import { CALCULO_SERVIDOR_SOMBRA } from '../../../../../services/calculo-servidor-sombra.service';
+import {
+  CALCULO_SERVIDOR_SOMBRA,
+  type EstadoVerificacionServidor,
+} from '../../../../../services/calculo-servidor-sombra.service';
 import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
 import { signal } from '@angular/core';
 
@@ -37,7 +40,10 @@ const stubsPreviewDocumento = [
   // CALC-SRV-01: sin verificación del servidor salvo que el test la defina.
   {
     provide: NominaCalculoVerificacionRepository,
-    useValue: { obtenerUltima: vi.fn().mockResolvedValue(null) },
+    useValue: {
+      obtenerUltima: vi.fn().mockResolvedValue(null),
+      verificacionObligatoria: vi.fn().mockResolvedValue(false),
+    },
   },
 ];
 
@@ -572,19 +578,25 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
     function crearConSombra(
       enVivo: VerificacionCalculoServidor | null,
       identidades: unknown[] = [],
+      opciones: { estado?: EstadoVerificacionServidor | null; verificar?: ReturnType<typeof vi.fn> } = {},
     ) {
-      TestBed.overrideProvider(NominaCalculoVerificacionRepository, {
-        useValue: {
-          obtenerUltima: vi.fn().mockResolvedValue(null),
-          listarIdentidades: vi.fn().mockResolvedValue(identidades),
-        },
-      });
-      TestBed.overrideProvider(CALCULO_SERVIDOR_SOMBRA, {
-        useValue: { comparar: vi.fn(), ultimaVerificacion: signal(enVivo) },
-      });
+      const repo = {
+        obtenerUltima: vi.fn().mockResolvedValue(null),
+        verificacionObligatoria: vi.fn().mockResolvedValue(false),
+        listarIdentidades: vi.fn().mockResolvedValue(identidades),
+      };
+      TestBed.overrideProvider(NominaCalculoVerificacionRepository, { useValue: repo });
+      const sombra = {
+        comparar: vi.fn(),
+        verificar: opciones.verificar ?? vi.fn().mockResolvedValue(true),
+        disponible: () => true,
+        ultimaVerificacion: signal(enVivo),
+        estado: signal<EstadoVerificacionServidor | null>(opciones.estado ?? null),
+      };
+      TestBed.overrideProvider(CALCULO_SERVIDOR_SOMBRA, { useValue: sombra });
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       fixture.componentRef.setInput('nominaPeriodoId', 'nom-1');
-      return fixture.componentInstance;
+      return Object.assign(fixture.componentInstance, { repo, sombra });
     }
 
     it('avisa, sin bloquear, si el servidor obtuvo montos distintos en el cálculo vigente', () => {
@@ -628,6 +640,26 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       cmp.cerrarDiferencias();
       expect(cmp.diferenciasModal()).toBeNull();
+    });
+
+    it('muestra «verificando» mientras el servidor responde, sin aviso', () => {
+      const cmp = crearConSombra(null, [], { estado: { nominaPeriodoId: 'nom-1', fase: 'verificando' } });
+      seedCalculoEnComponente(cmp);
+
+      expect(cmp.vistaVerificacion().verificando).toBe(true);
+      expect(cmp.avisos().some((a) => a.id.startsWith('verific'))).toBe(false);
+    });
+
+    it('si la verificación falló, el aviso permite verificar de nuevo y recarga la verificación', async () => {
+      const cmp = crearConSombra(null, [], { estado: { nominaPeriodoId: 'nom-1', fase: 'error' } });
+      seedCalculoEnComponente(cmp);
+
+      const aviso = cmp.avisos().find((a) => a.id === 'verificar-servidor')!;
+      expect(aviso.texto).toBe('No fue posible verificar el cálculo en el servidor.');
+      cmp.resolverAviso(aviso);
+
+      await vi.waitFor(() => expect(cmp.repo.obtenerUltima).toHaveBeenCalledWith('nom-1'));
+      expect(cmp.sombra.verificar).toHaveBeenCalledWith('nom-1');
     });
 
     it('ignora una verificación de otro cálculo', () => {

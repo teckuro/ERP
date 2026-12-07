@@ -200,7 +200,7 @@
       }
       <div>
         <dt>Verificación</dt>
-        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : 'Sin verificación del servidor.' }}</dd>
+        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : vistaVerificacion().verificando ? 'Verificando en el servidor…' : 'Sin verificación del servidor.' }}</dd>
       </div>
     </dl>
     @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
