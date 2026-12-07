@@ -81,12 +81,12 @@ import { ShellPageContextService } from './shell-page-context.service';
           <div class="erp-shell-header__title">
             <h1 [attr.title]="title">{{ title }}</h1>
             <!-- La descripción de la pantalla va en un ícono con tooltip, no como texto bajo el título. -->
-            @if (pageSubtitle(); as descripcion) {
-              <app-tooltip preferredPlacement="bottom" [text]="descripcion">
+            @if (pageSubtitle(); as textoAyuda) {
+              <app-tooltip preferredPlacement="bottom" [text]="textoAyuda">
                 <button
                   type="button"
                   class="erp-shell-header__info"
-                  [attr.aria-label]="'Acerca de esta pantalla: ' + descripcion"
+                  [attr.aria-label]="'Acerca de esta pantalla: ' + textoAyuda"
                 >
                   <lucide-icon [img]="infoIcon" aria-hidden="true"></lucide-icon>
                 </button>
