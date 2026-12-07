@@ -432,7 +432,7 @@
               <label class="hd-field-label" for="cr-cat-vig-ini">Vigencia inicio</label>
               <app-calendar-input
                 id="cr-cat-vig-ini"
-                placeholder="dd/mm/aaaa"
+                placeholder="dd-mm-aaaa"
                 [ngModel]="catVigenciaInicio()"
                 (ngModelChange)="catVigenciaInicio.set($event ?? '')"
               ></app-calendar-input>
@@ -442,7 +442,7 @@
               <label class="hd-field-label" for="cr-cat-vig-fin">Vigencia fin</label>
               <app-calendar-input
                 id="cr-cat-vig-fin"
-                placeholder="dd/mm/aaaa"
+                placeholder="dd-mm-aaaa"
                 [clearable]="true"
                 [min]="catVigenciaInicio()"
                 [ngModel]="catVigenciaFin()"

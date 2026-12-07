@@ -2904,7 +2904,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
 
   private formatearFecha(fecha: string): string {
     const [yyyy, mm, dd] = fecha.split('-');
-    return yyyy && mm && dd ? `${dd}/${mm}/${yyyy}` : fecha;
+    return yyyy && mm && dd ? `${dd}-${mm}-${yyyy}` : fecha;
   }
 
   private formatearMonto(valor: number): string {

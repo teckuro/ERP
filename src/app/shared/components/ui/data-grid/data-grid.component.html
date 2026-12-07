@@ -98,7 +98,7 @@
                           [min]="dateFilterMin(filter)"
                           [max]="rangeBoundMax(filter, 'from')"
                           [invalid]="isInvalidDateRangeFilter(filter)"
-                          placeholder="dd/mm/aaaa"
+                          placeholder="dd-mm-aaaa"
                           sideLabel="Desde"
                         ></app-calendar-input>
                         <app-calendar-input
@@ -109,7 +109,7 @@
                           [min]="rangeBoundMin(filter, 'to')"
                           [max]="dateFilterMax(filter)"
                           [invalid]="isInvalidDateRangeFilter(filter)"
-                          placeholder="dd/mm/aaaa"
+                          placeholder="dd-mm-aaaa"
                           sideLabel="Hasta"
                         ></app-calendar-input>
                       </div>
@@ -124,7 +124,7 @@
                         (ngModelChange)="updateFilterModelValue(filter, $event)"
                         [min]="dateFilterMin(filter)"
                         [max]="dateFilterMax(filter)"
-                        placeholder="dd/mm/aaaa"
+                        placeholder="dd-mm-aaaa"
                         class="data-grid-date-control"
                       ></app-calendar-input>
                     } @else if (isSelectFilter(filter)) {
