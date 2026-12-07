@@ -29,20 +29,10 @@
 }
 
 <div class="parametros-tab-body" role="region" aria-label="Contenido de la sección">
-  @if (ws.activeArea() !== 'cierrePeriodo' && ws.activeRecordDetail()) {
-    <section class="param-franja-operativa" aria-label="Contexto de la sección activa">
-      <p>
-        <span class="param-eyebrow">{{ ws.activeRecordKind() }}</span>
-        {{ ws.activeRecordDetail() }}
-      </p>
-    </section>
-  }
-
   @if (ws.activeArea() === 'cierrePeriodo') {
     <section class="parametros-cierre" aria-label="Cierre del período">
       <header class="parametros-cierre-head">
         <div class="parametros-cierre-copy">
-          <span class="param-eyebrow">{{ ws.periodoSeleccionadoLabel() }}</span>
           <h3>{{ ws.periodoEstadoTitulo() }}</h3>
           <p>{{ ws.cierreImpacto() }}</p>
         </div>

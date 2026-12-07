@@ -25,7 +25,7 @@ export class ListadoParametrosGeneralesContainer implements OnInit {
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => ({
       breadcrumbs: [{ label: 'Parámetros' }],
-      pageSubtitle: 'Listado histórico de parámetros por período.',
+      pageSubtitle: 'Historial de parámetros legales por período.',
     }));
   }
 

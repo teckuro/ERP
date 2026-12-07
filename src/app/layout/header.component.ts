@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { RouterLink } from '@angular/router';
 import {
   HomeIcon,
+  InfoIcon,
   LucideAngularModule,
   MenuIcon,
   PlayIcon,
@@ -79,8 +80,17 @@ import { ShellPageContextService } from './shell-page-context.service';
         @if (pageTitle(); as title) {
           <div class="erp-shell-header__title">
             <h1 [attr.title]="title">{{ title }}</h1>
-            @if (pageSubtitle()) {
-              <p [attr.title]="pageSubtitle()">{{ pageSubtitle() }}</p>
+            <!-- La descripción de la pantalla va en un ícono con tooltip, no como texto bajo el título. -->
+            @if (pageSubtitle(); as textoAyuda) {
+              <app-tooltip preferredPlacement="bottom" [text]="textoAyuda">
+                <button
+                  type="button"
+                  class="erp-shell-header__info"
+                  [attr.aria-label]="'Acerca de esta pantalla: ' + textoAyuda"
+                >
+                  <lucide-icon [img]="infoIcon" aria-hidden="true"></lucide-icon>
+                </button>
+              </app-tooltip>
             }
           </div>
         }
@@ -215,13 +225,54 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__inner--with-title .erp-shell-header__lead {
         justify-self: start;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+      }
+
+      /* El título centrado ya nombra la pantalla: no se repite en la ruta. */
+      .erp-shell-header__crumb-item.erp-shell-header__crumb-item--duplicate {
+        display: none;
       }
 
       .erp-shell-header__title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
         min-width: 0;
         max-width: 100%;
         justify-self: center;
         text-align: center;
+      }
+
+      .erp-shell-header__info {
+        display: inline-flex;
+        flex: 0 0 auto;
+        align-items: center;
+        justify-content: center;
+        width: 20px;
+        height: 20px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        padding: 0;
+        color: #64748b;
+        cursor: help;
+      }
+
+      .erp-shell-header__info:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+      }
+
+      .erp-shell-header__info:focus-visible {
+        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline-offset: 1px;
+      }
+
+      .erp-shell-header__info lucide-icon {
+        width: 14px;
+        height: 14px;
       }
 
       .erp-shell-header__title h1 {
@@ -230,16 +281,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         color: #0f172a;
         font-size: 13px;
         font-weight: 600;
-        line-height: 1.2;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .erp-shell-header__title p {
-        margin: 1px 0 0;
-        overflow: hidden;
-        color: #64748b;
-        font-size: 10.5px;
         line-height: 1.2;
         text-overflow: ellipsis;
         white-space: nowrap;
@@ -406,14 +447,10 @@ import { ShellPageContextService } from './shell-page-context.service';
           text-align: left;
         }
 
-        .erp-shell-header__crumb-item--duplicate {
-          display: none;
-        }
       }
 
       /* Angosto: de la ruta quedan el nivel padre y la ubicación actual. */
       @container (max-width: 720px) {
-        .erp-shell-header__title p,
         .erp-shell-header__crumb-item:not(.erp-shell-header__crumb-item--parent, .erp-shell-header__crumb-item--current) {
           display: none;
         }
@@ -465,6 +502,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 })
 export class HeaderComponent {
   readonly homeIcon = HomeIcon;
+  readonly infoIcon = InfoIcon;
   readonly menuIcon = MenuIcon;
   readonly playIcon = PlayIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;

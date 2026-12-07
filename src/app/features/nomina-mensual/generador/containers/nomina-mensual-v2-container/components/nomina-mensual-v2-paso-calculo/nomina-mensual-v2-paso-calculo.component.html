@@ -14,16 +14,18 @@
       [avisos]="avisos()"
       (avisoAccion)="resolverAviso($event)"
     >
-      @if (calculoDisponible() && nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
-        <span pasoAcciones class="paso-calc__fecha">
-          Calculado el {{ fecha | fecha: 'hora' }}
-          @if (vistaVerificacion().verificado) {
-            <span
-              class="paso-calc__verificado"
-              title="El servidor recalculó esta nómina y obtuvo los mismos montos."
-            >· Verificado por el servidor</span>
-          }
-        </span>
+      @if (calculoDisponible()) {
+        <button
+          pasoAcciones
+          type="button"
+          class="paso-calc__icono paso-calc__versiones"
+          title="Versiones del cálculo"
+          aria-label="Ver versiones del cálculo"
+          aria-haspopup="dialog"
+          (click)="versionesAbierto.set(true)"
+        >
+          <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
+        </button>
       }
       <app-button
         *erpPuedeEscribir="'nominas'"
@@ -34,22 +36,6 @@
       >
         {{ textoCtaCalculo() }}
       </app-button>
-
-      @if (esRectificacion()) {
-        <p class="paso-calc__nota">
-          Compare el resultado original cerrado con la diferencia calculada. Solo se guardan los ajustes
-          distintos de cero.
-        </p>
-      }
-
-      @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
-        <p class="paso-calc__cambios" role="status">
-          <strong>{{ diff.titulo }}:</strong>
-          @for (campo of diff.campos; track campo.id) {
-            <span>{{ campo.label }} {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</span>
-          }
-        </p>
-      }
 
       @if (!calculoDisponible() && !cargando() && !calculando()) {
         <app-estado-vacio titulo="Aún no ha procesado el cálculo" kicker="Cálculo pendiente">
@@ -188,6 +174,53 @@
 </section>
 
 <!-- Modales -->
+@if (versionesAbierto()) {
+  <app-message-box
+    mode="modal"
+    variant="info"
+    width="md"
+    title="Versiones del cálculo"
+    [message]="versionCalculo() > 0 ? 'Versión vigente: ' + versionCalculo() + '.' : 'Aún no hay una versión de cálculo guardada.'"
+    primaryLabel="Cerrar"
+    (action)="versionesAbierto.set(false)"
+    (dismiss)="versionesAbierto.set(false)"
+  >
+    <dl class="paso-calc__versiones-datos">
+      @for (item of contextoVersiones(); track item.id) {
+        <div>
+          <dt>{{ item.label }}</dt>
+          <dd>{{ item.value }}</dd>
+        </div>
+      }
+      @if (nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
+        <div>
+          <dt>Calculado el</dt>
+          <dd>{{ fecha | fecha: 'hora' }}</dd>
+        </div>
+      }
+      <div>
+        <dt>Verificación</dt>
+        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : 'Sin verificación del servidor.' }}</dd>
+      </div>
+    </dl>
+    @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
+      <section class="paso-calc__versiones-cambios" aria-label="Cambios del último recálculo">
+        <h4>{{ diff.titulo }}</h4>
+        <ul>
+          @for (campo of diff.campos; track campo.id) {
+            <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
+          }
+        </ul>
+      </section>
+    }
+    @if (esRectificacion()) {
+      <p class="paso-calc__versiones-nota">
+        Compare el resultado original cerrado con la diferencia calculada. Solo se guardan los ajustes distintos de cero.
+      </p>
+    }
+  </app-message-box>
+}
+
 @if (mostrarModalCalculoNoVigente()) {
   <app-message-box
     mode="modal"

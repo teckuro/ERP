@@ -7,17 +7,6 @@
     [avisos]="avisos()"
     (avisoAccion)="resolverAviso($event)"
   >
-    <app-button
-      *erpPuedeEscribir="'nominas'"
-      pasoAcciones
-      size="sm"
-      variant="primary"
-      [disabled]="!nominaPeriodoId() || loading()"
-      (click)="!loading() && abrirPicker()"
-    >
-      Agregar trabajadores
-    </app-button>
-
     <app-data-grid
       title=""
       [columns]="columnas"
@@ -39,12 +28,15 @@
       [trackBy]="trackFila"
       [persistenceKey]="persistenceKey"
       toolbarLayout="operativa"
+      [primaryActionLabel]="puedeEditarNominas() ? 'Agregar trabajadores' : ''"
+      [primaryActionDisabled]="!nominaPeriodoId() || loading()"
+      (primaryAction)="!loading() && abrirPicker()"
       [gridHeight]="'100%'"
       [serverSide]="true"
       [totalRowCount]="vista().total"
       [maxItems]="pageSize()"
       emptyTitle="Aún no hay trabajadores en esta dotación"
-      emptyDescription="Use “Agregar trabajadores” para incluir personas en este período."
+      emptyDescription="Use «Agregar trabajadores» para incluir personas en este período."
       emptyTitleWhenFiltered="Sin resultados con los filtros actuales"
       emptyDescriptionWhenFiltered="Cambie o limpie los filtros para ampliar la búsqueda."
       className="paso-dotacion__data-grid"

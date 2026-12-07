@@ -68,6 +68,7 @@ import {
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
 import { formatearClp } from '../../../../../../../shared/dominio/moneda';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
 import {
   NominaMensualV2PasoMarcoComponent,
   type PasoMetrica,
@@ -133,6 +134,8 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   readonly iconoCargar = ListPlus;
 
   private readonly servicio = inject(NominaPeriodoService);
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  readonly puedeEditarNominas = computed(() => this.permisos.permisosModulos()['nominas']?.editar ?? false);
   private readonly haberesDescuentos = inject(HaberesDescuentosService);
 
   readonly nominaPeriodoId = input<string | null>(null);
