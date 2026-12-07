@@ -231,7 +231,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       /* El título centrado ya nombra la pantalla: no se repite en la ruta. */
-      .erp-shell-header__crumb-item--duplicate {
+      .erp-shell-header__crumb-item.erp-shell-header__crumb-item--duplicate {
         display: none;
       }
 
