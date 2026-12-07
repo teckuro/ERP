@@ -1,3 +1,4 @@
+import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Movimientos — Unificación de los 3 tabs (Configurados / Manuales / Omitidos)
  * en una sola grilla por trabajador con detalle en un panel lateral.
@@ -341,8 +342,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.sincronizarIdentidadesDesdeFilas(pagina.filas);
       await this.rehidratarDetalle();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar los movimientos: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar los movimientos'));
     } finally {
       if (secuencia === this.secuenciaCarga) this.loading.set(false);
     }
@@ -393,8 +393,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         ),
       );
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el detalle del trabajador: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el detalle del trabajador'));
       this.cerrarDetalle();
     } finally {
       this.itemsCargando.update((s) => {
@@ -443,8 +442,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       );
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar los pendientes: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar los pendientes'));
     } finally {
       this.aplicando.set(false);
     }
@@ -467,8 +465,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       );
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar los pendientes del trabajador: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar los pendientes del trabajador'));
     } finally {
       this.terminarTrabajoActivo(`tr:${trabajadorId}`);
     }
@@ -487,8 +484,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set('Movimiento cargado a la nómina.');
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el movimiento: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el movimiento'));
     } finally {
       this.terminarTrabajoActivo(`item:${item.itemId}`);
     }
@@ -503,8 +499,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set('Movimiento omitido este mes.');
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible omitir el movimiento: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'omitir el movimiento'));
     } finally {
       this.terminarTrabajoActivo(`item:${item.itemId}`);
     }
@@ -519,8 +514,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set('Movimiento reaplicado.');
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible reaplicar el movimiento: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'reaplicar el movimiento'));
     } finally {
       this.terminarTrabajoActivo(`item:${item.itemId}`);
     }
@@ -535,8 +529,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set('Movimiento manual eliminado.');
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible eliminar el movimiento: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'eliminar el movimiento'));
     } finally {
       this.terminarTrabajoActivo(`item:${item.itemId}`);
     }
@@ -620,8 +613,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         await this.haberesDescuentos.listarConceptos(this.resolverFechaReferenciaConceptos()),
       );
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible cargar el catálogo de conceptos: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'cargar el catálogo de conceptos'));
     } finally {
       this.cargandoConceptos.set(false);
     }
@@ -719,8 +711,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.cerrarModalManual();
       await this.cargar();
     } catch (error) {
-      const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-      this.error.set(`No fue posible agregar el movimiento: ${mensaje}`);
+      this.error.set(mensajeErrorAccion(error, 'agregar el movimiento'));
     } finally {
       this.aplicando.set(false);
     }
@@ -750,8 +741,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       }
     } catch (error) {
       if (secuencia === this.secuenciaBusquedaTrabajador) {
-        const mensaje = error instanceof Error ? error.message : 'Error desconocido';
-        this.error.set(`No fue posible buscar trabajadores: ${mensaje}`);
+        this.error.set(mensajeErrorAccion(error, 'buscar trabajadores'));
       }
     } finally {
       if (secuencia === this.secuenciaBusquedaTrabajador) {

@@ -106,7 +106,7 @@ describe('NominaPlantillaCicloService', () => {
     const { service, repo } = configurar();
     repo.listar.mockRejectedValue(new Error('rls denied'));
     await expect(service.refrescar()).rejects.toThrow(/rls denied/);
-    expect(service.error()).toBe('rls denied');
+    expect(service.error()).toBe('No se pudo cargar las plantillas de nómina. Rls denied.');
     expect(service.cargando()).toBe(false);
   });
 

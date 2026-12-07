@@ -1,13 +1,15 @@
 <section class="parametros-page parametros-page--listado" aria-label="Parámetros generales">
   @if (errorCargaDetalle(); as errDet) {
     <app-message-box
-      variant="error"
+      variant="danger"
       mode="modal"
-      title="No fue posible completar la operación"
-      message="No fue posible cargar el listado de parámetros generales."
-      [detail]="errDet"
-      primaryLabel="Aceptar"
-      (action)="cerrarErrorCarga()"
+      title="No se pudo cargar el listado"
+      [message]="errDet"
+      primaryLabel="Reintentar"
+      secondaryLabel="Cerrar"
+      (action)="loadRows()"
+      (secondary)="cerrarErrorCarga()"
+      (dismiss)="cerrarErrorCarga()"
     ></app-message-box>
   }
 
