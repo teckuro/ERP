@@ -218,7 +218,44 @@
 
 /* Modal «Versiones del cálculo» */
 .paso-calc__versiones {
+  display: inline-flex;
+  align-items: center;
   align-self: center;
+  gap: 4px;
+  height: 32px;
+  min-width: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--bitacora-border, #dadfd7);
+  border-radius: 6px;
+  background: var(--bitacora-surface, #ffffff);
+  color: var(--bitacora-muted, #647084);
+  font-size: var(--erp-text-xs, 0.68rem);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 120ms ease,
+    border-color 120ms ease,
+    color 120ms ease;
+}
+
+.paso-calc__versiones:hover {
+  border-color: #c7d0c4;
+  background: var(--bitacora-surface-soft, #fafaf7);
+  color: var(--bitacora-text, #172033);
+}
+
+.paso-calc__versiones:focus-visible {
+  outline: 2px solid var(--erp-primary, #1f4e8c);
+  outline-offset: 2px;
+}
+
+.paso-calc__versiones lucide-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.paso-calc__versiones-numero {
+  font-variant-numeric: tabular-nums;
 }
 
 .paso-calc__versiones-datos {

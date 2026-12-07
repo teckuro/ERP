@@ -535,6 +535,8 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
 
       const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Ver versiones del cálculo"]');
       expect(boton).not.toBeNull();
+      expect(boton!.title).toBe(`Versiones del cálculo (vigente: versión ${cmp.versionCalculo()})`);
+      expect(boton!.textContent?.trim()).toBe(`v${cmp.versionCalculo()}`);
       boton!.click();
       fixture.detectChanges();
 

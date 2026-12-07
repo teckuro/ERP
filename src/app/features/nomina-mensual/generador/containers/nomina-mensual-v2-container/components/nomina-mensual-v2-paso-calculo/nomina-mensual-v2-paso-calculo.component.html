@@ -18,13 +18,16 @@
         <button
           pasoAcciones
           type="button"
-          class="paso-calc__icono paso-calc__versiones"
-          title="Versiones del cálculo"
+          class="paso-calc__versiones"
+          [title]="tituloVersiones()"
           aria-label="Ver versiones del cálculo"
           aria-haspopup="dialog"
           (click)="versionesAbierto.set(true)"
         >
           <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
+          @if (versionCalculo() > 0) {
+            <span class="paso-calc__versiones-numero" aria-hidden="true">v{{ versionCalculo() }}</span>
+          }
         </button>
       }
       <app-button
