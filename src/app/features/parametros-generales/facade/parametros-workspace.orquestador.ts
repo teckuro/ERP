@@ -98,6 +98,14 @@ const AREA_DE_GRUPO_CIERRE: Partial<Record<string, ParametrosAreaId>> = {
   consistencia: 'configuracionCliente',
 };
 
+/** Grupo del cierre que atiende cada acción principal. */
+const GRUPO_DE_ACCION_CIERRE: Partial<Record<string, string>> = {
+  'Completar configuración': 'configuracionCliente',
+  'Revisar datos oficiales': 'oficialesMensuales',
+  'Revisar catálogos': 'vigencias',
+  'Revisar consistencia': 'consistencia',
+};
+
 const OBSERVACIONES_RECONCILIACION = {
   actualizadoConOficiales: 'Configuración de la empresa alineada con los valores oficiales del período.',
   mantenerConfiguracion: 'No se sobrescribió la configuración de la empresa.',
@@ -584,7 +592,10 @@ export class ParametrosWorkspaceOrquestador {
   readonly cierreGrupoActivo = computed(() => {
     const grupos = this.cierreGrupos();
     const elegido = grupos.find((grupo) => grupo.id === this.cierreGrupoElegido());
-    return elegido ?? grupos.find((grupo) => !grupo.completo) ?? grupos[0];
+    // Por defecto, el grupo al que lleva la acción principal, para que botón y detalle coincidan.
+    const idSugerido = GRUPO_DE_ACCION_CIERRE[this.cierreAccionSiguienteLabel()];
+    const sugerido = grupos.find((grupo) => grupo.id === idSugerido && !grupo.completo);
+    return elegido ?? sugerido ?? grupos.find((grupo) => !grupo.completo) ?? grupos[0];
   });
 
   /** Pendientes del grupo activo, para el panel lateral del cierre. */

@@ -35,7 +35,7 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.pendientes.some((p) => p.includes('SANNA'))).toBe(true);
   });
 
-  it('sin fila oficial del mes informa un solo pendiente de oficiales y separa los pendientes por grupo', () => {
+  it('sin fila oficial ni configuración del mes informa un solo pendiente por grupo y separa los pendientes por grupo', () => {
     const resultado = evaluarCompletitudParametrosMensual({
       periodo,
       periodoRemuneracion: periodoInfo('pendiente'),
@@ -45,7 +45,7 @@ describe('parametros-completitud.rules', () => {
     });
 
     expect(resultado.pendientesPorGrupo.oficialesMensuales).toEqual([MENSAJES_COMPLETITUD.sinDatosOficiales]);
-    expect(resultado.pendientesPorGrupo.configuracionCliente[0]).toBe(MENSAJES_COMPLETITUD.sinConfigEmpresa);
+    expect(resultado.pendientesPorGrupo.configuracionCliente).toEqual([MENSAJES_COMPLETITUD.sinConfigEmpresa]);
     expect(resultado.pendientes).toEqual([
       ...resultado.pendientesPorGrupo.oficialesMensuales,
       ...resultado.pendientesPorGrupo.configuracionCliente,
@@ -92,13 +92,10 @@ describe('parametros-completitud.rules', () => {
 
     expect(resultado.estadoCalculado).toBe('parcial');
     expect(resultado.grupos.configuracionCliente.completo).toBe(false);
-    expect(resultado.pendientes).toContain('Falta la configuración de la empresa para este período. Créela en Configuración cliente.');
-    expect(resultado.pendientes).toContain(
-      'Falta en la configuración de la empresa: tope AFP (UF). Ingrese el valor en Configuración cliente.',
-    );
-    expect(resultado.pendientes).toContain(
-      'Falta en la configuración de la empresa: trabajo pesado (empleador). Ingrese el valor en Configuración cliente.',
-    );
+    // Sin configuración basta un pendiente: no se lista cada dato faltante.
+    expect(resultado.pendientesPorGrupo.configuracionCliente).toEqual([
+      'Falta la configuración de la empresa para este período. Créela en Configuración cliente.',
+    ]);
   });
 
   it('queda pendiente si no hay datos oficiales mensuales aunque exista configuracion cliente', () => {

@@ -361,16 +361,18 @@ function evaluarOficiales(
 
 function evaluarConfigCliente(
   input: EvaluarCompletitudParametrosInput,
-  pendientes: string[],
+  pendientesGrupo: string[],
 ): ParametrosCompletitudGrupo {
   let total = 6 + CAMPOS_CLIENTE_OPERATIVOS.length;
   let completos = 0;
   const cfg = input.clienteConfig;
+  // Sin configuración del período basta un pendiente: cada dato faltante repetiría lo mismo.
+  const pendientes: string[] = cfg ? pendientesGrupo : [];
 
   if (cfg) {
     completos += 1;
   } else {
-    pendientes.push(MENSAJES_COMPLETITUD.sinConfigEmpresa);
+    pendientesGrupo.push(MENSAJES_COMPLETITUD.sinConfigEmpresa);
   }
 
   completos += cfg?.gratificacion !== null && cfg?.gratificacion !== undefined ? 1 : 0;
