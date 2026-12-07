@@ -30,6 +30,7 @@ import { ParametrosGeneralesService } from '../services/parametros-generales.ser
 import { ErpPermisosRemuneracionesService } from '../../../core/auth/erp-permisos-remuneraciones.service';
 import {
   ParametrosConfigClienteBaseOpcion,
+  ParametrosGrupoConPendientes,
   compararOficialCliente,
   crearClienteConfigDesdeOficiales,
   debeMostrarAvisoDiferenciasParametrosOficialesMes,
@@ -89,6 +90,14 @@ import {
 } from '../utils/parametros-workspace-tabs.presenter';
 
 /** Copy estable usado al persistir decisiones de reconciliación (queda en historial). */
+/** Área donde se corrige cada grupo del cierre. */
+const AREA_DE_GRUPO_CIERRE: Partial<Record<string, ParametrosAreaId>> = {
+  oficialesMensuales: 'datosOficiales',
+  configuracionCliente: 'configuracionCliente',
+  vigencias: 'catalogosVigencias',
+  consistencia: 'configuracionCliente',
+};
+
 const OBSERVACIONES_RECONCILIACION = {
   actualizadoConOficiales: 'Configuración de la empresa alineada con los valores oficiales del período.',
   mantenerConfiguracion: 'No se sobrescribió la configuración de la empresa.',
@@ -267,6 +276,10 @@ export class ParametrosWorkspaceOrquestador {
       errorTecnico: this.cargaBloqueadaPorError(),
     }),
   );
+  readonly hayOficialDelPeriodo = computed(() => {
+    const origen = this.contextoOficialComparacion().origen;
+    return origen === 'fila_exacta' || origen === 'ultimo_hasta_periodo';
+  });
   readonly hayReferenciaVisualMensual = computed(() =>
     Object.values(this.referenciasMensuales()).some((periodo) => periodo !== null),
   );
@@ -275,7 +288,8 @@ export class ParametrosWorkspaceOrquestador {
   readonly periodoCargaEstado = computed<PeriodoCargaEstado>(() =>
     resolverEstadoVisualParametros({
       estadoCalculado: this.completitudParametros().estadoCalculado,
-      oficialActual: this.oficialComparacionResuelto() !== null,
+      // Solo cuenta la carga oficial del propio mes: la referencia de otro período no la reemplaza.
+      oficialActual: this.hayOficialDelPeriodo(),
       clienteConfig: this.clienteConfig() !== null,
       referenciaAnterior: this.hayReferenciaVisualMensual(),
       diferencias: this.hayReconciliacionOficialPendiente(),
@@ -317,7 +331,7 @@ export class ParametrosWorkspaceOrquestador {
       case 'pendiente_reconciliacion':
         return 'Pendiente de reconciliación';
       case 'oficial_sin_config':
-        return 'Parámetros cargados';
+        return 'Datos oficiales cargados';
       case 'configuracion_parcial':
         return 'Pendiente carga oficial';
       case 'referencia_anterior':
@@ -349,14 +363,6 @@ export class ParametrosWorkspaceOrquestador {
   });
 
   readonly periodoEstadoDetalle = computed(() => {
-    // Sin carga oficial del mes, la completitud usa la referencia: decirlo en vez de «Datos oficiales cargados».
-    const contexto = this.contextoOficialComparacion();
-    if (this.periodoCargaEstado() === 'oficial_sin_config' && contexto.origen === 'referencia_visual') {
-      const referencia = contexto.periodoOrigen ? this.capitalizarPeriodoLabel(formatearPeriodoMesAnio(contexto.periodoOrigen, this.monthOptions)) : null;
-      return referencia
-        ? `Sin carga oficial del mes: se usan los datos de ${referencia}. Falta la configuración de la empresa.`
-        : 'Sin carga oficial del mes. Falta la configuración de la empresa.';
-    }
     switch (this.periodoCargaEstado()) {
       case 'error':
         return 'No se completó la carga mensual. Revise el detalle de carga.';
@@ -371,7 +377,7 @@ export class ParametrosWorkspaceOrquestador {
       case 'configuracion_parcial':
         return 'Configuración guardada. Carga oficial pendiente.';
       case 'referencia_anterior':
-        return 'Carga oficial pendiente.';
+        return 'Sin carga oficial del mes. Los valores que se muestran son de referencia.';
       case 'sin_base':
         return 'Sin base mensual para el período.';
       case 'corregido':
@@ -572,14 +578,42 @@ export class ParametrosWorkspaceOrquestador {
       'Sin pendientes críticos.';
   });
 
-  readonly cierreAlertas = computed(() => {
-    const completitud = this.completitudParametros();
-    return [
-      ...completitud.errores.map((mensaje) => ({ kind: 'error' as const, mensaje })),
-      ...completitud.pendientes.map((mensaje) => ({ kind: 'pendiente' as const, mensaje })),
-      ...completitud.advertencias.map((mensaje) => ({ kind: 'advertencia' as const, mensaje })),
-    ].slice(0, 6);
+  /** Grupo elegido en el cierre; sin elección se muestra el primero con pendientes. */
+  readonly cierreGrupoElegido = signal<string | null>(null);
+
+  readonly cierreGrupoActivo = computed(() => {
+    const grupos = this.cierreGrupos();
+    const elegido = grupos.find((grupo) => grupo.id === this.cierreGrupoElegido());
+    return elegido ?? grupos.find((grupo) => !grupo.completo) ?? grupos[0];
   });
+
+  /** Pendientes del grupo activo, para el panel lateral del cierre. */
+  readonly cierreDetalleGrupo = computed(() => {
+    const grupo = this.cierreGrupoActivo();
+    const completitud = this.completitudParametros();
+    const errores = completitud.errores;
+    const items = grupo.id === 'consistencia'
+      ? completitud.advertencias
+      : completitud.pendientesPorGrupo[grupo.id as ParametrosGrupoConPendientes] ?? [];
+    return {
+      grupo,
+      // Una falla de carga afecta a todo el período: se informa en cualquier grupo.
+      items: [...errores, ...items],
+      areaDestino: AREA_DE_GRUPO_CIERRE[grupo.id] ?? null,
+      areaDestinoLabel: AREA_DE_GRUPO_CIERRE[grupo.id] ? tituloAreaParametros(AREA_DE_GRUPO_CIERRE[grupo.id]!) : '',
+    };
+  });
+
+  elegirGrupoCierre(id: string): void {
+    this.cierreGrupoElegido.set(id);
+  }
+
+  abrirAreaGrupoCierre(): void {
+    const area = this.cierreDetalleGrupo().areaDestino;
+    if (area) {
+      this.seleccionarArea(area);
+    }
+  }
 
   readonly cierreImpacto = computed(() => {
     const completitud = this.completitudParametros();
@@ -598,6 +632,8 @@ export class ParametrosWorkspaceOrquestador {
   readonly periodoBandaPendienteVisible = computed(() => {
     const pendiente = this.cierrePendientePrincipal();
     if (!pendiente || pendiente === 'Sin pendientes críticos.') return false;
+    // En Cierre del período el pendiente ya se lista en el detalle: no repetirlo en la banda.
+    if (this.activeArea() === 'cierrePeriodo') return false;
     // Mientras se edita, la banda informa la edición; el pendiente vuelve a verse al guardar o cancelar.
     if (this.generalesEditando()) return false;
 

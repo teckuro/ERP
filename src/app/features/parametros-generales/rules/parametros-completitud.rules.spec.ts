@@ -13,6 +13,7 @@ import {
   evaluarCompletitudParametrosMensual,
   hayReconciliacionOficialClientePendiente,
   huellaDiferenciasOficialesCliente,
+  MENSAJES_COMPLETITUD,
   resolverEstadoVisualParametros,
   resolverOficialParaComparacionCliente,
   resolverOpcionesBaseConfigCliente,
@@ -32,6 +33,24 @@ describe('parametros-completitud.rules', () => {
 
     expect(resultado.grupos.oficialesMensuales.completo).toBe(false);
     expect(resultado.pendientes.some((p) => p.includes('SANNA'))).toBe(true);
+  });
+
+  it('sin fila oficial del mes informa un solo pendiente de oficiales y separa los pendientes por grupo', () => {
+    const resultado = evaluarCompletitudParametrosMensual({
+      periodo,
+      periodoRemuneracion: periodoInfo('pendiente'),
+      oficial: null,
+      clienteConfig: null,
+      catalogos: catalogosCompletos(),
+    });
+
+    expect(resultado.pendientesPorGrupo.oficialesMensuales).toEqual([MENSAJES_COMPLETITUD.sinDatosOficiales]);
+    expect(resultado.pendientesPorGrupo.configuracionCliente[0]).toBe(MENSAJES_COMPLETITUD.sinConfigEmpresa);
+    expect(resultado.pendientes).toEqual([
+      ...resultado.pendientesPorGrupo.oficialesMensuales,
+      ...resultado.pendientesPorGrupo.configuracionCliente,
+      ...resultado.pendientesPorGrupo.vigencias,
+    ]);
   });
 
   it('marca cerrado solo cuando oficiales, configuracion, vigencias y consistencia estan completos', () => {
@@ -207,7 +226,7 @@ describe('parametros-completitud.rules', () => {
       { campo: 'uf', oficial: 38000, cliente: 40000 },
     ]);
     expect(resultado.advertencias).toContain(
-      'Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en Configuración cliente y decide cuál usar.',
+      'Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en Configuración cliente y decida cuál usar.',
     );
   });
 

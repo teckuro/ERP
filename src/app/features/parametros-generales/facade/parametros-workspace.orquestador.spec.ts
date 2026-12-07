@@ -115,8 +115,28 @@ describe('ParametrosWorkspaceOrquestador', () => {
 
   it('periodoBandaPendienteVisible muestra pendiente si aporta un texto distinto', () => {
     const orq = crearOrquestador();
+    orq.activeArea.set('datosOficiales');
     vi.spyOn(orq, 'cierrePendientePrincipal').mockReturnValue('Completar configuración cliente.');
     vi.spyOn(orq, 'periodoEstadoDetalle').mockReturnValue('Período listo para revisar.');
     expect(orq.periodoBandaPendienteVisible()).toBe(true);
+  });
+
+  it('periodoBandaPendienteVisible no repite el pendiente en Cierre del período', () => {
+    const orq = crearOrquestador();
+    vi.spyOn(orq, 'cierrePendientePrincipal').mockReturnValue('Completar configuración cliente.');
+    vi.spyOn(orq, 'periodoEstadoDetalle').mockReturnValue('Período listo para revisar.');
+    expect(orq.periodoBandaPendienteVisible()).toBe(false);
+  });
+
+  it('cierreDetalleGrupo muestra primero el grupo con pendientes y lleva a su área', () => {
+    const orq = crearOrquestador();
+    const detalle = orq.cierreDetalleGrupo();
+    expect(detalle.grupo.completo).toBe(false);
+    expect(detalle.items.length).toBeGreaterThan(0);
+
+    orq.elegirGrupoCierre('configuracionCliente');
+    expect(orq.cierreDetalleGrupo().grupo.id).toBe('configuracionCliente');
+    orq.abrirAreaGrupoCierre();
+    expect(orq.activeArea()).toBe('configuracionCliente');
   });
 });
