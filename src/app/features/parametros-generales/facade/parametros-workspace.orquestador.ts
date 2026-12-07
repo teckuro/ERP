@@ -61,6 +61,7 @@ import {
   buildParametrosReconciliacionDiferenciasDialog,
   buildParametrosRegistroDecisionReconciliacionDialog,
   buildParametrosSinConfigClienteAnteriorDialog,
+  buildParametrosSinOficialesPeriodoDialog,
   buildParametrosSoloConfigClienteEditableDialog,
 } from '../rules/parametros-dialog.rules';
 import { SearchSelectValue } from '../../../shared/components/ui/forms/search-select.component';
@@ -1333,7 +1334,7 @@ export class ParametrosWorkspaceOrquestador {
   private async actualizarClienteConOficiales(): Promise<void> {
     const oficial = this.parametroOficialSeleccionado();
     if (!oficial) {
-      this.mostrarErrorClienteConfig('No hay valores oficiales actuales para actualizar la configuración de la empresa.');
+      this.dialogState.set(buildParametrosSinOficialesPeriodoDialog(this.selectedPeriodo()));
       return;
     }
 

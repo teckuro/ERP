@@ -66,6 +66,7 @@ import {
   type PasoAviso,
   type PasoMetrica,
 } from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
+import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 interface ChecklistItem {
   id: string;
@@ -123,7 +124,7 @@ const ACCIONES_YA_VISIBLES: ReadonlySet<string> = new Set([
 @Component({
   selector: 'app-nomina-mensual-v2-paso-cierre',
   standalone: true,
-  imports: [PuedeEscribirDirective, NominaMensualV2PasoMarcoComponent, CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
+  imports: [PuedeEscribirDirective, NominaMensualV2PasoMarcoComponent, CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent, EstadoVacioComponent],
   templateUrl: './nomina-mensual-v2-paso-cierre.component.html',
   styleUrl: './nomina-mensual-v2-paso-cierre.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

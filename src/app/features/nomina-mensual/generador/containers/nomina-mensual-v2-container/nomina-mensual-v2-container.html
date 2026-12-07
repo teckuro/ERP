@@ -152,6 +152,15 @@
       <app-nomina-mensual-v2-trazabilidad-modal />
       <app-nomina-mensual-v2-trazabilidad-drawer />
 
+      @if (operacionBloqueante(); as operacion) {
+        <app-workspace-loading
+          class="nmv2-page__loading"
+          scope="viewport"
+          [title]="operacion.titulo"
+          [message]="operacion.mensaje"
+        />
+      }
+
       @if (preparacionOverlayActiva()) {
         <app-workspace-loading
           class="nmv2-page__loading nmv2-page__loading--overlay"
