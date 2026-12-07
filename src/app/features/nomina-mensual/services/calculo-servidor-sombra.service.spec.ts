@@ -6,7 +6,7 @@ import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
 import { CalculoServidorSombraService } from './calculo-servidor-sombra.service';
 
 /** Carga app-config.json simulado con el modo de cálculo en el servidor pedido. */
-async function configurar(calculoServidor: 'comparar' | 'off'): Promise<void> {
+async function configurar(calculoServidor: 'comparar' | 'servidor' | 'off'): Promise<void> {
   vi.stubGlobal(
     'fetch',
     vi.fn().mockResolvedValue({
@@ -81,12 +81,39 @@ describe('CalculoServidorSombraService', () => {
     expect(servicio.ultimaVerificacion()).toBeNull();
   });
 
+  it('modo servidor: calcula en la función y publica la verificación', async () => {
+    await configurar('servidor');
+    const invoke = vi.fn().mockResolvedValue({
+      data: {
+        calculo: { idCalculoPeriodo: 91, idEmpresa: 1, totalTrabajadores: 4 },
+        verificacion: { id: 2, verificadoAt: '2026-12-07T20:00:00Z', idCalculoPeriodo: 91 },
+      },
+      error: null,
+    });
+    const servicio = crear(invoke);
+
+    expect(servicio.calculaEnServidor()).toBe(true);
+    expect(servicio.disponible()).toBe(true);
+    await expect(servicio.calcular('nom-1')).resolves.toEqual({ idCalculoPeriodo: 91, idEmpresa: 1 });
+    expect(invoke).toHaveBeenCalledWith('calcular-nomina', { body: { nominaPeriodoId: 'nom-1', modo: 'calcular' } });
+    expect(servicio.ultimaVerificacion()).toMatchObject({ idCalculoPeriodo: 91, coincide: true, trabajadoresComparados: 4 });
+  });
+
+  it('modo servidor: si la función rechaza, lanza el motivo que devolvió', async () => {
+    await configurar('servidor');
+    const respuesta = new Response(JSON.stringify({ error: 'Resuelva las incidencias críticas.' }), { status: 422 });
+    const servicio = crear(vi.fn().mockResolvedValue({ data: null, error: { context: respuesta } }));
+
+    await expect(servicio.calcular('nom-1')).rejects.toThrow('Resuelva las incidencias críticas.');
+  });
+
   it('con la configuración apagada no llama al servidor', async () => {
     await configurar('off');
     const invoke = vi.fn();
     const servicio = crear(invoke);
 
     expect(servicio.disponible()).toBe(false);
+    expect(servicio.calculaEnServidor()).toBe(false);
     await expect(servicio.verificar('nom-1')).resolves.toBe(false);
     expect(invoke).not.toHaveBeenCalled();
     expect(servicio.estado()).toBeNull();

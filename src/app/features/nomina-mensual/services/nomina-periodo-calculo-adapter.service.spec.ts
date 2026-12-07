@@ -112,7 +112,7 @@ describe('NominaPeriodoCalculoAdapterService', () => {
       generarCalculoPeriodo: vi.fn().mockResolvedValue(resultado),
       guardarSnapshotPreliminar: vi.fn().mockResolvedValue({ ok: true, snapshot: { idCalculoPeriodo: 5 }, issues: [] }),
     };
-    const sombra = { comparar: vi.fn(), ultimaVerificacion: signal(null) };
+    const sombra = { comparar: vi.fn(), calculaEnServidor: () => false, ultimaVerificacion: signal(null) };
     TestBed.configureTestingModule({
       providers: [
         NominaPeriodoCalculoAdapterService,
@@ -137,6 +137,42 @@ describe('NominaPeriodoCalculoAdapterService', () => {
     expect(motor.guardarSnapshotPreliminar.mock.invocationCallOrder[0]).toBeLessThan(
       sombra.comparar.mock.invocationCallOrder[0],
     );
+  });
+
+  it('con calculoServidor=servidor no calcula en el navegador: el servidor calcula y se lee lo guardado', async () => {
+    const motor = { generarCalculoPeriodo: vi.fn(), guardarSnapshotPreliminar: vi.fn() };
+    const nominas = { obtenerNomina: vi.fn(), registrarCalculo: vi.fn() };
+    const sombra = {
+      comparar: vi.fn(),
+      calculaEnServidor: () => true,
+      calcular: vi.fn().mockResolvedValue({ idCalculoPeriodo: 9, idEmpresa: 1 }),
+      ultimaVerificacion: signal(null),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        NominaPeriodoCalculoAdapterService,
+        { provide: NominaPeriodoService, useValue: nominas },
+        { provide: ProcesoMensualService, useValue: motor },
+        { provide: NominaCalculoSnapshotRepository, useValue: {} },
+        { provide: NominaPlantillaCicloService, useValue: { obtenerPorId: vi.fn() } },
+        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn() } },
+        { provide: CALCULO_SERVIDOR_SOMBRA, useValue: sombra },
+      ],
+    });
+    const servicio = TestBed.inject(NominaPeriodoCalculoAdapterService);
+    const guardado = { periodo: '2026-07' } as never;
+    const leer = vi.spyOn(servicio, 'obtenerResultadoPersistido').mockResolvedValue(guardado);
+
+    const salida = await servicio.calcular('nom-1');
+
+    expect(sombra.calcular).toHaveBeenCalledWith('nom-1');
+    expect(leer).toHaveBeenCalledWith('nom-1');
+    expect(salida).toEqual({ resultado: guardado, idCalculoPeriodo: 9, idEmpresa: 1 });
+    expect(nominas.obtenerNomina).not.toHaveBeenCalled();
+    expect(motor.generarCalculoPeriodo).not.toHaveBeenCalled();
+    expect(motor.guardarSnapshotPreliminar).not.toHaveBeenCalled();
+    expect(nominas.registrarCalculo).not.toHaveBeenCalled();
+    expect(sombra.comparar).not.toHaveBeenCalled();
   });
 
   it('rehidrata el resultado desde snapshot vigente sin recalcular', async () => {

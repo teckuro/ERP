@@ -5,10 +5,17 @@
  * empaquetado en `motor.bundle.mjs` por `npm run fn:calcular-nomina:build`. Lee la
  * base como el usuario que llama (su JWT y su RLS), así que solo ve su empresa.
  *
- * Fase 1 (POST JSON `{ nominaPeriodoId, modo: 'comparar' }`): recalcula la nómina y
- * la compara con el cálculo que guardó el navegador. No toca el cálculo guardado:
- * registra la comparación en `nomina_calculo_verificacion` (con service_role, para
- * que nadie pueda marcar su propio cálculo como verificado) y la devuelve.
+ * Modo `calcular` (CALC-SRV-03, POST JSON `{ nominaPeriodoId, modo: 'calcular' }`):
+ * calcula y guarda la nómina. El guardado del cálculo y la transición a «calculada» van
+ * por las RPC `*_servidor` (solo service_role), que corren como el usuario; la base
+ * rechaza cálculos guardados por otro camino en las empresas con `calculo_solo_servidor`.
+ * Registra la verificación (coincide: la hizo el servidor) para el control de aprobación.
+ *
+ * Modo `comparar` (CALC-SRV-01): recalcula la nómina y la compara con el cálculo
+ * guardado. No lo toca: registra la comparación en `nomina_calculo_verificacion`.
+ *
+ * La verificación se escribe con service_role, para que nadie pueda marcar su propio
+ * cálculo como verificado.
  *
  * Despliegue: `npm run fn:calcular-nomina:deploy` (genera el bundle y despliega).
  */
@@ -18,7 +25,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 import { corsPreflightResponse, resolveCors } from '../_shared/cors.ts';
 import { checkRateLimit, clientKeyFromRequest } from '../_shared/rate-limit.ts';
 // @ts-ignore: módulo generado por scripts/build-fn-calcular-nomina.mjs (no versionado).
-import { compararCalculoNominaEnServidor } from './motor.bundle.mjs';
+import { calcularYGuardarNominaEnServidor, compararCalculoNominaEnServidor } from './motor.bundle.mjs';
 
 /** Un cálculo recorre toda la dotación: tope bajo por usuario. */
 const RATE_LIMIT = 10;
@@ -97,8 +104,14 @@ Deno.serve(async (req) => {
   if (!UUID.test(nominaPeriodoId)) {
     return jsonResponse(corsHeaders, { error: 'nominaPeriodoId inválido' }, 400);
   }
-  if (body.modo !== 'comparar') {
-    return jsonResponse(corsHeaders, { error: "Modo no soportado. Use 'comparar'." }, 400);
+  if (body.modo !== 'comparar' && body.modo !== 'calcular') {
+    return jsonResponse(corsHeaders, { error: "Modo no soportado. Use 'calcular' o 'comparar'." }, 400);
+  }
+
+  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
+
+  if (body.modo === 'calcular') {
+    return calcular({ corsHeaders, admin, supabaseUrl, supabaseAnonKey, serviceRoleKey, accessToken, nominaPeriodoId });
   }
 
   const inicio = Date.now();
@@ -123,7 +136,6 @@ Deno.serve(async (req) => {
     console.warn('calcular-nomina: DIFERENCIA', JSON.stringify({ nominaPeriodoId, ms, ...comparacion }));
   }
 
-  const admin = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
   const { data: verificacion, error: errorRegistro } = await admin
     .from('nomina_calculo_verificacion')
     .insert({
@@ -155,3 +167,69 @@ Deno.serve(async (req) => {
       : null,
   });
 });
+
+interface EntradaCalcular {
+  corsHeaders: CorsHeaders;
+  // deno-lint-ignore no-explicit-any
+  admin: any;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  serviceRoleKey: string;
+  accessToken: string;
+  nominaPeriodoId: string;
+}
+
+async function calcular(entrada: EntradaCalcular): Promise<Response> {
+  const { corsHeaders, admin, nominaPeriodoId } = entrada;
+  const inicio = Date.now();
+  const salida = await calcularYGuardarNominaEnServidor({
+    supabaseUrl: entrada.supabaseUrl,
+    supabaseAnonKey: entrada.supabaseAnonKey,
+    serviceRoleKey: entrada.serviceRoleKey,
+    accessToken: entrada.accessToken,
+    nominaPeriodoId,
+  });
+  const ms = Date.now() - inicio;
+
+  if (!salida.ok) {
+    console.warn('calcular-nomina: sin cálculo', { nominaPeriodoId, status: salida.status, error: salida.error, ms });
+    return jsonResponse(corsHeaders, { error: salida.error }, salida.status);
+  }
+  console.info('calcular-nomina: calculada', { nominaPeriodoId, trabajadores: salida.totalTrabajadores, ms });
+
+  const { data: verificacion, error: errorRegistro } = await admin
+    .from('nomina_calculo_verificacion')
+    .insert({
+      id_empresa: salida.idEmpresa,
+      id_nomina_periodo: nominaPeriodoId,
+      id_calculo_periodo: salida.idCalculoPeriodo,
+      coincide: true,
+      trabajadores_comparados: salida.totalTrabajadores,
+      trabajadores_con_diferencia: 0,
+      diferencias: [],
+      totales: {
+        origen: 'servidor',
+        totalHaberes: salida.totalHaberes,
+        totalDescuentos: salida.totalDescuentos,
+        totalLiquido: salida.totalLiquido,
+      },
+      duracion_ms: ms,
+      verificado_por: salida.usuarioId,
+    })
+    .select('id, verificado_at')
+    .single();
+  if (errorRegistro) {
+    console.error('calcular-nomina: no se pudo registrar la verificación', errorRegistro.message);
+  }
+
+  return jsonResponse(corsHeaders, {
+    calculo: {
+      idCalculoPeriodo: salida.idCalculoPeriodo,
+      idEmpresa: salida.idEmpresa,
+      totalTrabajadores: salida.totalTrabajadores,
+    },
+    verificacion: verificacion
+      ? { id: verificacion.id, verificadoAt: verificacion.verificado_at, idCalculoPeriodo: salida.idCalculoPeriodo }
+      : null,
+  });
+}

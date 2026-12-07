@@ -37,6 +37,8 @@ export interface CalculoNominaSinGuardar {
 export interface ResultadoCalculoNominaPeriodo {
   resultado: MotorCalculoPeriodoResultado;
   idCalculoPeriodo?: number;
+  /** Empresa de la nómina (null si no se pudo leer). */
+  idEmpresa?: number | null;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -90,6 +92,12 @@ export class NominaPeriodoCalculoAdapterService {
   }
 
   async calcular(nominaPeriodoId: string): Promise<ResultadoCalculoNominaPeriodo> {
+    // CALC-SRV-03: en el navegador, si la configuración lo pide, calcula y guarda el
+    // servidor. En el servidor este token no existe y el cálculo corre aquí mismo.
+    if (this.sombraServidor?.calculaEnServidor()) {
+      return this.calcularEnServidor(nominaPeriodoId);
+    }
+
     const { nomina, resultado } = await this.calcularResultado(nominaPeriodoId);
     const idEmpresa = Number(nomina.empresaId);
     const idEmpresaNumerico = Number.isFinite(idEmpresa) ? idEmpresa : null;
@@ -128,7 +136,18 @@ export class NominaPeriodoCalculoAdapterService {
     return {
       resultado,
       idCalculoPeriodo: guardado.snapshot.idCalculoPeriodo ?? undefined,
+      idEmpresa: idEmpresaNumerico,
     };
+  }
+
+  /** El servidor calcula y guarda; aquí solo se lee lo que guardó. */
+  private async calcularEnServidor(nominaPeriodoId: string): Promise<ResultadoCalculoNominaPeriodo> {
+    const { idCalculoPeriodo, idEmpresa } = await this.sombraServidor!.calcular(nominaPeriodoId);
+    const resultado = await this.obtenerResultadoPersistido(nominaPeriodoId);
+    if (!resultado) {
+      throw new Error('El servidor calculó la nómina, pero no fue posible leer el resultado guardado.');
+    }
+    return { resultado, idCalculoPeriodo: idCalculoPeriodo ?? undefined, idEmpresa };
   }
 
   private async resolverReglaAnticipo(plantillaCicloId?: string) {

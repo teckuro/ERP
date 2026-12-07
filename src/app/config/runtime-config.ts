@@ -11,11 +11,19 @@ type AppConfig = {
   /** Ambiente de la base: 'dev' (erp-staging) o 'prod'. Lo escribe scripts/generate-app-config.mjs. */
   ambiente?: 'dev' | 'prod';
   /**
-   * CALC-SRV-01: 'comparar' pide a la Edge Function `calcular-nomina` recalcular cada
-   * nómina guardada y avisar en consola si difiere. 'off' (por defecto) no la llama.
+   * Edge Function `calcular-nomina`:
+   * - 'servidor' (CALC-SRV-03): la función calcula y guarda; el navegador no calcula.
+   * - 'comparar' (CALC-SRV-01): el navegador calcula y la función recalcula para comparar.
+   * - 'off' (por defecto): no la llama.
    */
-  calculoServidor?: 'off' | 'comparar';
+  calculoServidor?: ModoCalculoServidor;
 };
+
+export type ModoCalculoServidor = 'off' | 'comparar' | 'servidor';
+
+function modoCalculoServidor(valor: unknown): ModoCalculoServidor {
+  return valor === 'comparar' || valor === 'servidor' ? valor : 'off';
+}
 
 const DEFAULT_ASISTENTE_FUNCTION = 'super-service';
 /** Fallback si app-config no define supportEmail (debe personalizarse por ambiente). */
@@ -38,7 +46,7 @@ function normalizeConfig(input: Partial<AppConfig> | null | undefined): AppConfi
     asistentePreguntorFunction: fn || DEFAULT_ASISTENTE_FUNCTION,
     supportEmail: EMAIL_OK.test(support) ? support : DEFAULT_SUPPORT_EMAIL,
     ambiente: input?.ambiente === 'dev' ? 'dev' : 'prod',
-    calculoServidor: input?.calculoServidor === 'comparar' ? 'comparar' : 'off',
+    calculoServidor: modoCalculoServidor(input?.calculoServidor),
   };
 }
 
