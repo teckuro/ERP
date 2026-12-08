@@ -197,6 +197,25 @@
     </div>
   </section>
 
+  <section class="emp-section" aria-labelledby="emp-remuneraciones-title">
+    <h2 id="emp-remuneraciones-title">Remuneraciones</h2>
+    <div class="emp-field-grid">
+      <label class="emp-field">
+        <span>Descuento de ausencias</span>
+        <select
+          class="emp-input"
+          title="Cómo se prorratea el sueldo cuando el trabajador no trabaja el mes completo. Los días informados a Previred y al LRE siguen en base 30."
+          [ngModel]="model.metodoDescuentoAusencias"
+          (ngModelChange)="patch({ metodoDescuentoAusencias: $event })"
+          [disabled]="readonlyMode"
+        >
+          <option value="BASE_30">Base 30 días</option>
+          <option value="DIAS_MES">Días del mes</option>
+        </select>
+      </label>
+    </div>
+  </section>
+
   <section class="emp-section" aria-labelledby="emp-mutual-title">
     <h2 id="emp-mutual-title">Mutual</h2>
     <p class="emp-section-lead">Configure el organismo mutual solo si la empresa aplica cotización empleador por mutual.</p>

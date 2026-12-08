@@ -262,6 +262,43 @@ export function calcularDiasPagablesBase30(params: CalcularDiasPagablesParams): 
 }
 
 /**
+ * CONC-02: método de descuento de ausencias de la empresa.
+ * BASE_30: el sueldo se prorratea sobre 30 días (mes comercial, criterio histórico del motor).
+ * DIAS_MES: se prorratea sobre los días calendario del mes (28 a 31).
+ */
+export type MetodoDescuentoAusencias = 'BASE_30' | 'DIAS_MES';
+
+export function normalizarMetodoDescuentoAusencias(valor: string | null | undefined): MetodoDescuentoAusencias {
+  return (valor ?? '').trim().toUpperCase() === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30';
+}
+
+/** Fracción del mes que se paga: días pagados sobre el divisor del método. */
+export interface FraccionPagadaMes {
+  dias: number;
+  divisor: number;
+}
+
+/**
+ * Días pagados y divisor según el método de la empresa. Con BASE_30 coincide con
+ * `calcularDiasPagablesBase30` sobre 30. Con DIAS_MES usa los días calendario trabajados
+ * (acotados por ingreso y retiro) menos ausencias y licencia, sobre los días del mes.
+ * Los días informados a Previred y al LRE siguen en base 30; esto solo afecta montos.
+ */
+export function calcularFraccionPagadaMes(
+  params: CalcularDiasPagablesParams,
+  metodo: MetodoDescuentoAusencias,
+): FraccionPagadaMes {
+  if (metodo !== 'DIAS_MES') {
+    return { dias: calcularDiasPagablesBase30(params), divisor: DIAS_BASE_MES };
+  }
+  const diasMes = diasEnMes(params.anioMes);
+  if (diasMes <= 0) return { dias: 0, divisor: DIAS_BASE_MES };
+  const diasCalendario = calcularDiasCalendarioTrabajados(params.anioMes, params.fechaIngreso, params.fechaRetiro);
+  const reduccion = Math.max(0, params.diasAusencia ?? 0) + Math.max(0, params.diasLicencia ?? 0);
+  return { dias: Math.max(0, Math.min(diasCalendario, diasMes) - reduccion), divisor: diasMes };
+}
+
+/**
  * Las asignaciones recurrentes no entran al motor como entradas mensuales: el motor
  * ya las recibe por `input.recurrentes` (con su naturaleza y los omitidos de la
  * nómina). Como entrada se sumaban dos veces. Siguen en las entradas del período

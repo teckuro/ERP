@@ -352,6 +352,10 @@ export class HaberesDescuentosService {
       if (payload.porcentaje > 100) {
         throw new Error('El porcentaje no puede superar 100.');
       }
+    } else if (payload.tipoValor === 'UF' || payload.tipoValor === 'UTM') {
+      if (payload.valorMoneda == null || !(payload.valorMoneda > 0)) {
+        throw new Error(`La cantidad en ${payload.tipoValor} debe ser mayor que 0.`);
+      }
     } else {
       throw new Error('Tipo de valor inválido.');
     }

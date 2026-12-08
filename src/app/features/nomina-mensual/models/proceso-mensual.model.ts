@@ -290,6 +290,11 @@ export interface MotorCalculoInput {
   recurrentes: HaberDescuentoAsignacionPrevalidacionMensualFila[];
   entradasMensuales: EntradaMensualMotor[];
   empresaLey16744: EmpresaLey16744CalculoSnapshot | null;
+  /**
+   * CONC-02: método de descuento de ausencias de la empresa. Sin valor se usa BASE_30
+   * (criterio histórico), de modo que un cálculo anterior se reproduce igual.
+   */
+  metodoDescuentoAusencias?: 'BASE_30' | 'DIAS_MES';
 }
 
 export interface LiquidacionCalculada {

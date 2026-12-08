@@ -67,6 +67,11 @@ export function etiquetaValorAsignacion(row: HaberDescuentoAsignacionListado): s
   if (row.tipoValor === 'PORCENTAJE') {
     return row.porcentaje == null ? '—' : `${formatPorcentajeAsignacion(row.porcentaje)} %`;
   }
+  if (row.tipoValor === 'UF' || row.tipoValor === 'UTM') {
+    return row.valorMoneda == null
+      ? '—'
+      : `${Number(row.valorMoneda).toLocaleString('es-CL', { maximumFractionDigits: 4 })} ${row.tipoValor}`;
+  }
   return row.monto == null ? '—' : `$ ${Number(row.monto).toLocaleString('es-CL')}`;
 }
 
@@ -125,7 +130,7 @@ export function crearColumnasGridHaberDescuento(): DataGridColumn<FilaGridHaberD
       align: 'right',
       sortable: true,
       format: (_v, row) =>
-        row.tipoValor === 'PORCENTAJE' || row.monto == null
+        row.tipoValor !== 'FIJO' || row.monto == null
           ? '—'
           : `$ ${Number(row.monto).toLocaleString('es-CL')}`,
       visible: false,

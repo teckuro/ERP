@@ -117,6 +117,9 @@ export class ConceptosRemuneracionContainer implements OnInit {
   readonly catVigenciaFin = signal<string>('');
   readonly catOrdenImpresion = signal(100);
   readonly catCalculoAutomatico = signal(false);
+  readonly catProporcionalDias = signal(false);
+  readonly catAfectoSemanaCorrida = signal(false);
+  readonly catAfectoHorasExtra = signal(false);
 
   /** Detalle 9.2B (modal de solo lectura). */
   readonly detalleConceptoFila = signal<CatalogoGridRow | null>(null);
@@ -537,6 +540,9 @@ export class ConceptosRemuneracionContainer implements OnInit {
     this.catVigenciaFin.set('');
     this.catOrdenImpresion.set(100);
     this.catCalculoAutomatico.set(false);
+    this.catProporcionalDias.set(false);
+    this.catAfectoSemanaCorrida.set(false);
+    this.catAfectoHorasExtra.set(false);
     this.catalogDialogAbierto.set(true);
   }
 
@@ -563,6 +569,9 @@ export class ConceptosRemuneracionContainer implements OnInit {
     this.catVigenciaFin.set(row.vigenciaFin?.slice(0, 10) ?? '');
     this.catOrdenImpresion.set(row.ordenImpresion);
     this.catCalculoAutomatico.set(row.calculoAutomatico);
+    this.catProporcionalDias.set(row.proporcionalDias);
+    this.catAfectoSemanaCorrida.set(row.afectoSemanaCorrida);
+    this.catAfectoHorasExtra.set(row.afectoHorasExtra);
     this.catalogDialogAbierto.set(true);
   }
 
@@ -607,6 +616,9 @@ export class ConceptosRemuneracionContainer implements OnInit {
       vigenciaFin: this.catVigenciaFin().trim() || null,
       ordenImpresion: Math.max(0, Math.round(Number(this.catOrdenImpresion()))),
       calculoAutomatico,
+      proporcionalDias: this.catProporcionalDias(),
+      afectoSemanaCorrida: this.catAfectoSemanaCorrida(),
+      afectoHorasExtra: this.catAfectoHorasExtra(),
     };
   }
 

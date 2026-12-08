@@ -29,7 +29,7 @@ export const TIPOS_MOVIMIENTO_SIN_CONCEPTO = ['AUSENCIA', 'INFORMATIVO'] as cons
 
 export type MovimientoCategoria = 'haber' | 'descuento' | 'ausencia' | 'informativo';
 
-export type MovimientoUnidad = 'pesos' | 'horas' | 'dias' | 'porcentaje';
+export type MovimientoUnidad = 'pesos' | 'horas' | 'dias' | 'porcentaje' | 'uf' | 'utm';
 
 export type MovimientoFrecuencia = 'mensual' | 'quincenal' | 'semanal';
 

@@ -13,6 +13,7 @@ import {
   HaberDescuentoAsignacionListado,
   HaberDescuentoAsignacionPayload,
   HaberDescuentoAsignacionVigencia,
+  esTipoValorMoneda,
 } from '../models/haber-descuento-asignacion.model';
 
 type HaberDescuentoRow = Tables<'haberdescuento_persona'>;
@@ -82,6 +83,9 @@ function mapConceptoMantenimiento(row: ConceptoWithLre): ConceptoMantenimientoFi
     vigenciaFin: row.vigencia_fin,
     ordenImpresion: row.orden_impresion,
     calculoAutomatico: row.calculo_automatico,
+    proporcionalDias: row.proporcional_dias === true,
+    afectoSemanaCorrida: row.afecto_semana_corrida === true,
+    afectoHorasExtra: row.afecto_horas_extra === true,
     estrategiaLre: row.estrategia_lre ?? 'DIRECTO',
     requiereExportacionLre: row.requiere_exportacion_lre !== false,
     observacionNormativaLre: row.observacion_normativa_lre ?? null,
@@ -105,8 +109,10 @@ function mapAsignacion(row: HdWithConcept): HaberDescuentoAsignacionListado {
     calculoAutomaticoConcepto: c?.calculo_automatico ?? false,
     imponible: c?.imponible ?? false,
     tributable: c?.tributable ?? false,
+    proporcionalDias: c?.proporcional_dias === true,
     monto: row.monto,
     porcentaje: row.porcentaje,
+    valorMoneda: row.valor_moneda ?? null,
     tipoValor: row.tipo,
     tipohaber: row.tipohaber,
     periodicidad: row.periodicidad ?? null,
@@ -277,6 +283,9 @@ export class HaberesDescuentosRepository {
         vigencia_fin,
         orden_impresion,
         calculo_automatico,
+        proporcional_dias,
+        afecto_semana_corrida,
+        afecto_horas_extra,
         estrategia_lre,
         requiere_exportacion_lre,
         observacion_normativa_lre,
@@ -321,6 +330,9 @@ export class HaberesDescuentosRepository {
       vigencia_fin: payload.vigenciaFin,
       orden_impresion: payload.ordenImpresion,
       calculo_automatico: payload.calculoAutomatico,
+      proporcional_dias: payload.proporcionalDias,
+      afecto_semana_corrida: payload.afectoSemanaCorrida,
+      afecto_horas_extra: payload.afectoHorasExtra,
       id_catalogo_lre: payload.idCatalogoLre,
     };
 
@@ -351,6 +363,9 @@ export class HaberesDescuentosRepository {
       vigencia_fin: payload.vigenciaFin,
       orden_impresion: payload.ordenImpresion,
       calculo_automatico: payload.calculoAutomatico,
+      proporcional_dias: payload.proporcionalDias,
+      afecto_semana_corrida: payload.afectoSemanaCorrida,
+      afecto_horas_extra: payload.afectoHorasExtra,
       id_catalogo_lre: payload.idCatalogoLre,
     };
 
@@ -412,6 +427,7 @@ export class HaberesDescuentosRepository {
         id_contrato,
         monto,
         porcentaje,
+        valor_moneda,
         tipo,
         tipohaber,
         estado,
@@ -429,6 +445,7 @@ export class HaberesDescuentosRepository {
           tributable,
           es_sistema,
           calculo_automatico,
+          proporcional_dias,
           catalogo_lre (
             codigo_lre
           )
@@ -457,6 +474,7 @@ export class HaberesDescuentosRepository {
         id_contrato,
         monto,
         porcentaje,
+        valor_moneda,
         tipo,
         tipohaber,
         estado,
@@ -474,6 +492,7 @@ export class HaberesDescuentosRepository {
           tributable,
           es_sistema,
           calculo_automatico,
+          proporcional_dias,
           catalogo_lre (
             codigo_lre
           )
@@ -596,6 +615,7 @@ export class HaberesDescuentosRepository {
       tipo: payload.tipoValor,
       monto: payload.tipoValor === 'FIJO' ? payload.monto : null,
       porcentaje: payload.tipoValor === 'PORCENTAJE' ? payload.porcentaje : null,
+      valor_moneda: esTipoValorMoneda(payload.tipoValor) ? (payload.valorMoneda ?? null) : null,
       tipohaber: payload.tipohaber,
       estado: payload.estado,
       periodicidad: payload.periodicidad,
@@ -621,6 +641,7 @@ export class HaberesDescuentosRepository {
       tipo: payload.tipoValor,
       monto: payload.tipoValor === 'FIJO' ? payload.monto : null,
       porcentaje: payload.tipoValor === 'PORCENTAJE' ? payload.porcentaje : null,
+      valor_moneda: esTipoValorMoneda(payload.tipoValor) ? (payload.valorMoneda ?? null) : null,
       tipohaber: payload.tipohaber,
       estado: payload.estado,
       periodicidad: payload.periodicidad,

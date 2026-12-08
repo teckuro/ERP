@@ -72,6 +72,8 @@ import {
   type HaberDescuentoAsignacionPayload,
   type HaberDescuentoAsignacionPrevalidacionMensualFila,
   type HaberDescuentoTipoValor,
+  esTipoValorMoneda,
+  normalizarTipoValorHd,
   type PeriodicidadHd,
 } from '../../../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import { HaberesDescuentosService } from '../../../../haberes-descuentos/services/haberes-descuentos.service';
@@ -233,7 +235,7 @@ type NovedadFormCampo = keyof NovedadForm;
 type NovedadFormErrores = Partial<Record<NovedadFormCampo | 'general', string>>;
 type FormularioMasivoCampo = keyof FormularioNovedadMasiva;
 type FormularioMasivoErrores = Partial<Record<FormularioMasivoCampo | 'general', string>>;
-type RecurrenteFormCampo = 'idConcepto' | 'tipoValor' | 'monto' | 'porcentaje' | 'periodicidad' | 'vigenciaInicio' | 'vigenciaFin';
+type RecurrenteFormCampo = 'idConcepto' | 'tipoValor' | 'monto' | 'porcentaje' | 'valorMoneda' | 'periodicidad' | 'vigenciaInicio' | 'vigenciaFin';
 type RecurrenteFormErrores = Partial<Record<RecurrenteFormCampo | 'general', string>>;
 type RecurrenteAccionPendiente = {
   idAsignacion: number;
@@ -424,6 +426,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   readonly recurrenteIdContrato = signal<number | null>(null);
   readonly recurrenteMonto = signal<number>(0);
   readonly recurrentePorcentaje = signal<number>(0);
+  readonly recurrenteValorMoneda = signal<number>(0);
   readonly recurrentePeriodicidad = signal<PeriodicidadHd>('MENSUAL');
   readonly recurrenteVigenciaInicio = signal<string>('');
   readonly recurrenteVigenciaFin = signal<string>('');
@@ -583,6 +586,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     periodicidad: this.recurrentePeriodicidad(),
     monto: this.recurrenteMonto(),
     porcentaje: this.recurrentePorcentaje(),
+    valorMoneda: this.recurrenteValorMoneda(),
     vigenciaInicio: this.recurrenteVigenciaInicio(),
     vigenciaFin: this.recurrenteVigenciaFin(),
     observacion: this.recurrenteObservacion(),
@@ -1640,9 +1644,10 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     this.recurrenteTrabajador.set(row);
     this.recurrenteEditandoId.set(recurrente?.asignacion.idAsignacion ?? null);
     this.recurrenteConceptoId.set(recurrente?.asignacion.idConcepto ?? null);
-    this.recurrenteTipoValor.set(recurrente?.asignacion.tipoValor === 'PORCENTAJE' ? 'PORCENTAJE' : 'FIJO');
+    this.recurrenteTipoValor.set(normalizarTipoValorHd(recurrente?.asignacion.tipoValor));
     this.recurrenteMonto.set(recurrente?.asignacion.monto ?? 0);
     this.recurrentePorcentaje.set(recurrente?.asignacion.porcentaje ?? 0);
+    this.recurrenteValorMoneda.set(recurrente?.asignacion.valorMoneda ?? 0);
     this.recurrentePeriodicidad.set(this.periodicidadRecurrenteSegura(recurrente?.asignacion.periodicidad));
     this.recurrenteVigenciaInicio.set(recurrente?.asignacion.vigenciaInicio ?? primerDiaSqlDesdeYm(this.periodoActual()));
     this.recurrenteVigenciaFin.set(recurrente?.asignacion.vigenciaFin ?? '');
@@ -1877,7 +1882,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
   }
 
   onTipoValorRecurrenteChange(raw: string): void {
-    this.recurrenteTipoValor.set(raw === 'PORCENTAJE' ? 'PORCENTAJE' : 'FIJO');
+    this.recurrenteTipoValor.set(normalizarTipoValorHd(raw));
     this.limpiarErrorRecurrente('tipoValor');
   }
 
@@ -1924,6 +1929,10 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
         return;
       case 'porcentaje':
         this.actualizarRecurrentePorcentaje(Number(event.valor ?? 0));
+        return;
+      case 'valorMoneda':
+        this.recurrenteValorMoneda.set(Number(event.valor ?? 0));
+        this.limpiarErrorRecurrente('valorMoneda');
         return;
       case 'periodicidad':
         this.actualizarRecurrentePeriodicidad(event.valor as PeriodicidadHd);
@@ -2526,6 +2535,9 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     if (asignacion.porcentaje != null) {
       return `${asignacion.porcentaje}%`;
     }
+    if (esTipoValorMoneda(asignacion.tipoValor) && asignacion.valorMoneda != null) {
+      return `${Number(asignacion.valorMoneda).toLocaleString('es-CL', { maximumFractionDigits: 4 })} ${asignacion.tipoValor}`;
+    }
     return 'Monto no informado';
   }
 
@@ -2720,6 +2732,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       tipoValor,
       monto: tipoValor === 'FIJO' ? this.recurrenteMonto() : null,
       porcentaje: tipoValor === 'PORCENTAJE' ? this.recurrentePorcentaje() : null,
+      valorMoneda: esTipoValorMoneda(tipoValor) ? this.recurrenteValorMoneda() : null,
       tipohaber: concepto?.naturaleza ?? null,
       periodicidad: this.recurrentePeriodicidad(),
       vigenciaInicio: this.recurrenteVigenciaInicio().trim() || null,
@@ -2745,6 +2758,9 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
     }
     if (payload.tipoValor === 'FIJO' && (payload.monto == null || payload.monto < 0)) {
       errores.monto = 'El monto debe ser mayor o igual a 0.';
+    }
+    if (esTipoValorMoneda(payload.tipoValor) && !((payload.valorMoneda ?? 0) > 0)) {
+      errores.valorMoneda = `Ingrese una cantidad en ${payload.tipoValor} mayor que 0.`;
     }
     if (payload.tipoValor === 'PORCENTAJE') {
       const porcentaje = payload.porcentaje ?? 0;
@@ -2841,6 +2857,7 @@ export class NovedadesMensualesContainer implements OnInit, OnDestroy {
       idContrato: this.recurrenteIdContrato(),
       monto: this.recurrenteMonto(),
       porcentaje: this.recurrentePorcentaje(),
+      valorMoneda: this.recurrenteValorMoneda(),
       periodicidad: this.recurrentePeriodicidad(),
       vigenciaInicio: this.recurrenteVigenciaInicio(),
       vigenciaFin: this.recurrenteVigenciaFin(),

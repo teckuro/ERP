@@ -46,6 +46,8 @@ import {
   ConceptoListado,
   HaberDescuentoAsignacionPayload,
   HaberDescuentoTipoValor,
+  esTipoValorMoneda,
+  normalizarTipoValorHd,
   PERIODICIDADES_HD,
 } from '../../models/haber-descuento-asignacion.model';
 import type { FilaGridHaberDescuento } from '../../models/haber-descuento-asignacion-listado.vm';
@@ -126,6 +128,7 @@ export class HaberesDescuentosContainer implements OnInit {
   readonly formIdContrato = signal<number | null>(null);
   readonly formMonto = signal<number>(0);
   readonly formPorcentaje = signal<number>(0);
+  readonly formValorMoneda = signal<number>(0);
   readonly formPeriodicidad = signal<string>('MENSUAL');
   readonly formVigenciaInicio = signal<string>('');
   readonly formVigenciaFin = signal<string>('');
@@ -392,7 +395,7 @@ export class HaberesDescuentosContainer implements OnInit {
   }
 
   onTipoValorChange(raw: string): void {
-    this.formTipoValor.set(raw === 'PORCENTAJE' ? 'PORCENTAJE' : 'FIJO');
+    this.formTipoValor.set(normalizarTipoValorHd(raw));
   }
 
   onConceptoAsignacionChange(id: number | null): void {
@@ -423,6 +426,7 @@ export class HaberesDescuentosContainer implements OnInit {
     this.formTipoValor.set('FIJO');
     this.formMonto.set(0);
     this.formPorcentaje.set(0);
+    this.formValorMoneda.set(0);
     this.formPeriodicidad.set('MENSUAL');
     this.formVigenciaInicio.set(primerDiaSqlDesdeYm(this.periodoActivo.periodoYm()));
     this.formVigenciaFin.set('');
@@ -446,10 +450,11 @@ export class HaberesDescuentosContainer implements OnInit {
       naturaleza: row.naturalezaConcepto,
       codigoLre: row.codigoLre,
     });
-    this.formTipoValor.set(row.tipoValor === 'PORCENTAJE' ? 'PORCENTAJE' : 'FIJO');
+    this.formTipoValor.set(normalizarTipoValorHd(row.tipoValor));
     this.formIdContrato.set(row.idContrato ?? null);
     this.formMonto.set(row.monto ?? 0);
     this.formPorcentaje.set(row.porcentaje ?? 0);
+    this.formValorMoneda.set(row.valorMoneda ?? 0);
     this.formPeriodicidad.set(row.periodicidad?.trim() ? row.periodicidad : 'MENSUAL');
     this.formVigenciaInicio.set(row.vigenciaInicio?.slice(0, 10) ?? '');
     this.formVigenciaFin.set(row.vigenciaFin?.slice(0, 10) ?? '');
@@ -475,6 +480,7 @@ export class HaberesDescuentosContainer implements OnInit {
       tipoValor: this.formTipoValor(),
       monto: this.formTipoValor() === 'FIJO' ? this.formMonto() : null,
       porcentaje: this.formTipoValor() === 'PORCENTAJE' ? this.formPorcentaje() : null,
+      valorMoneda: esTipoValorMoneda(this.formTipoValor()) ? this.formValorMoneda() : null,
       tipohaber:
         this.conceptoFormulario()?.naturaleza ?? this.formConceptoSnapshot()?.naturaleza ?? null,
       periodicidad: per ? (per as HaberDescuentoAsignacionPayload['periodicidad']) : null,
@@ -510,6 +516,10 @@ export class HaberesDescuentosContainer implements OnInit {
 
     if (payload.tipoValor === 'FIJO' && (payload.monto == null || payload.monto < 0)) {
       this.mostrarErrorValidacion('El monto debe ser mayor o igual a 0.');
+      return;
+    }
+    if (esTipoValorMoneda(payload.tipoValor) && (payload.valorMoneda == null || !(payload.valorMoneda > 0))) {
+      this.mostrarErrorValidacion(`Ingrese una cantidad en ${payload.tipoValor} mayor que 0.`);
       return;
     }
     if (payload.tipoValor === 'PORCENTAJE') {

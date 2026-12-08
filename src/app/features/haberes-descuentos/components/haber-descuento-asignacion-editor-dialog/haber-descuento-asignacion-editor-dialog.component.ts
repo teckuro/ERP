@@ -5,7 +5,7 @@ import {
   SearchSelectComponent,
   SearchSelectOption,
 } from '../../../../shared/components/ui/forms/search-select.component';
-import type { HaberDescuentoTipoValor } from '../../models/haber-descuento-asignacion.model';
+import { TIPOS_VALOR_HD, type HaberDescuentoTipoValor } from '../../models/haber-descuento-asignacion.model';
 import type {
   TrabajadorResumenModal,
   VistaConceptoAsignacionModal,
@@ -38,6 +38,7 @@ export class HaberDescuentoAsignacionEditorDialogComponent {
   readonly tipoValor = input<HaberDescuentoTipoValor>('FIJO');
   readonly monto = input(0);
   readonly porcentaje = input(0);
+  readonly valorMoneda = input(0);
   readonly periodicidad = input('MENSUAL');
   readonly vigenciaInicio = input('');
   readonly vigenciaFin = input('');
@@ -52,12 +53,14 @@ export class HaberDescuentoAsignacionEditorDialogComponent {
   readonly tipoValorChange = output<string>();
   readonly montoChange = output<number>();
   readonly porcentajeChange = output<number>();
+  readonly valorMonedaChange = output<number>();
   readonly periodicidadChange = output<string>();
   readonly vigenciaInicioChange = output<string>();
   readonly vigenciaFinChange = output<string>();
   readonly observacionChange = output<string>();
   readonly estadoChange = output<boolean>();
 
+  readonly tiposValor = TIPOS_VALOR_HD;
   readonly etiquetaTipo = etiquetaTipoConceptoHd;
   readonly etiquetaNaturaleza = etiquetaNaturalezaConcepto;
 }
