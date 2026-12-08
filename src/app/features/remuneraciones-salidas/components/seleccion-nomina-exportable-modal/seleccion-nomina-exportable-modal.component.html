@@ -62,6 +62,10 @@
               {{ fila.totalTrabajadores }}
             </ng-template>
 
+            <ng-template appDataGridCell="liquido" let-fila="row">
+              {{ montoClp(fila.totalLiquido) }}
+            </ng-template>
+
             <ng-template appDataGridCell="acciones" let-fila="row">
               <button
                 type="button"
