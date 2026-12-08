@@ -2211,6 +2211,7 @@ export class EmpleadosRepository {
         casaParticularRegistroDtFolio: contrato?.casa_particular_registro_dt_folio ?? '',
         fechaIngreso: contrato?.fecha_inicio ?? '',
         fechaTermino: contrato?.fecha_termino ?? '',
+        causalTerminoLre: contrato?.causal_termino_lre ?? null,
         sueldoBase: remuneracion?.sueldo_base ?? null,
         idMoneda: remuneracion?.id_moneda ?? null,
         sueldoVariable: remuneracion?.sueldo_variable ?? false,
@@ -2369,6 +2370,7 @@ export class EmpleadosRepository {
       fecha_inicio: payload.fechaIngreso,
       fecha_contrato: payload.fechaContrato,
       fecha_termino: payload.fechaTermino,
+      causal_termino_lre: payload.fechaTermino ? payload.causalTerminoLre : null,
     };
 
     const { error } = await this.supabase

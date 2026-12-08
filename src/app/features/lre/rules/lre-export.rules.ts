@@ -52,6 +52,11 @@ function sumarCodigos(lineas: readonly LreLineaExport[], codigos: readonly strin
     .reduce((acc, l) => acc + l.monto, 0);
 }
 
+function diasInformados(identificacion: LreIdentificacionTrabajador | null): number | null {
+  const valor = identificacion?.valores.get('1115');
+  return valor ? Number(valor) : null;
+}
+
 function construirFilaLibro(
   trabajador: LiquidacionTrabajador,
   lineas: LreLineaExport[],
@@ -62,7 +67,8 @@ function construirFilaLibro(
     rut: trabajador.rut?.trim() || '—',
     nombreTrabajador: trabajador.nombreTrabajador,
     cargo: trabajador.cargo ?? null,
-    diasTrabajados: trabajador.diasTrabajados ?? null,
+    // Mismo valor que va en la columna 1115 del archivo DT.
+    diasTrabajados: diasInformados(identificacion) ?? trabajador.diasTrabajados ?? null,
     sueldoBase: sumarCodigos(lineas, ['2101']),
     baseImponible: Math.round(Number(trabajador.baseImponible ?? 0)),
     totalHaberes: Math.round(Number(trabajador.totalHaberes ?? 0)),

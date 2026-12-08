@@ -45,6 +45,7 @@ function basePayload(over: Partial<CrearEmpleadoPayload> = {}): CrearEmpleadoPay
     casaParticularRegistroDtFolio: null,
     fechaIngreso: '2024-01-01',
     fechaTermino: null,
+    causalTerminoLre: null,
     sueldoBase: 0,
     idMoneda: null,
     sueldoVariable: false,

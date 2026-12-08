@@ -13,6 +13,7 @@ import {
   DataGridCellDirective,
   DataGridComponent,
 } from '../../../../shared/components/ui/data-grid';
+import { formatearClp } from '../../../../shared/dominio/moneda';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
 import { estadoNominaToBadge } from '../../../nomina-mensual/containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
@@ -62,6 +63,10 @@ export class SeleccionNominaExportableModalComponent {
 
   seleccionarNomina(fila: NominaPeriodoResumen): void {
     this.seleccionar.emit(fila);
+  }
+
+  montoClp(valor: number | null | undefined): string {
+    return valor == null ? '—' : formatearClp(Math.round(Number(valor)));
   }
 
   esNominaActiva(fila: NominaPeriodoResumen): boolean {

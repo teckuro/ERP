@@ -680,6 +680,7 @@ export type Database = {
           casa_particular_registro_dt_fecha: string | null
           casa_particular_registro_dt_folio: string | null
           causal_exclusion_jornada: string | null
+          causal_termino_lre: number | null
           codigo_tipo_contrato:
             | Database["public"]["Enums"]["tipo_contrato_enum"]
             | null
@@ -709,6 +710,7 @@ export type Database = {
           casa_particular_registro_dt_fecha?: string | null
           casa_particular_registro_dt_folio?: string | null
           causal_exclusion_jornada?: string | null
+          causal_termino_lre?: number | null
           codigo_tipo_contrato?:
             | Database["public"]["Enums"]["tipo_contrato_enum"]
             | null
@@ -738,6 +740,7 @@ export type Database = {
           casa_particular_registro_dt_fecha?: string | null
           casa_particular_registro_dt_folio?: string | null
           causal_exclusion_jornada?: string | null
+          causal_termino_lre?: number | null
           codigo_tipo_contrato?:
             | Database["public"]["Enums"]["tipo_contrato_enum"]
             | null

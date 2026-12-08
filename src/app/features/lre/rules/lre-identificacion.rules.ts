@@ -1,4 +1,7 @@
+import { calcularDiasPagablesBase30 } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import { CAUSALES_TERMINO_LRE } from '../../empleados/catalogs/causal-termino-lre.options';
 import { COMUNAS_CUT_LRE } from './lre-comunas-cut';
+import { IPS_EX_CAJA_LRE } from './lre-ips-ex-caja';
 
 /**
  * Columnas de identificación 11xx del LRE (Suplemento Manual LRE de la DT).
@@ -22,6 +25,13 @@ export interface LreDatosTrabajador {
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
   diasLicencia: number;
+  /** Días de ausencia sin goce del período: solo se usan si la liquidación no trae días trabajados. */
+  diasAusencia?: number;
+  /** 1104: código de la Tabla N°1 guardado en el contrato. */
+  causalTerminoLre?: number | null;
+  /** 1142: ex caja y régimen de la previsión IPS (catálogo o texto libre de la ficha). */
+  exCajaNombre?: string | null;
+  regimenExCajaNombre?: string | null;
 }
 
 /** Datos de la empresa para el período. Los códigos CCAF y mutual vienen en formato Previred. */
@@ -149,14 +159,36 @@ export function codigoJornadaLre(nombre: string | null): string | null {
   return null;
 }
 
+
+const CAUSALES_TERMINO_VALIDAS = new Set(CAUSALES_TERMINO_LRE.map((c) => c.value));
+
+export function esCausalTerminoLreValida(codigo: number | null | undefined): codigo is number {
+  return codigo != null && CAUSALES_TERMINO_VALIDAS.has(codigo);
+}
+
+const IPS_POR_CLAVE: ReadonlyMap<string, number> = new Map(
+  IPS_EX_CAJA_LRE.map(([codigo, exCaja, regimen]) => [`${normalizar(exCaja)}|${regimen}`, codigo]),
+);
+
+/** 1142: código de la Tabla N°10 según la ex caja y el régimen («Régimen 4» o «4»). */
+export function codigoIpsLre(
+  exCaja: string | null | undefined,
+  regimen: string | null | undefined,
+): number | null {
+  const caja = normalizar(exCaja ?? '');
+  const numero = /(\d+)/.exec(regimen ?? '')?.[1];
+  if (!caja || !numero) return null;
+  return IPS_POR_CLAVE.get(`${caja}|${Number(numero)}`) ?? null;
+}
+
 function terminaEnPeriodo(fechaRetiro: string | null, periodoYm: string): boolean {
   const iso = (fechaRetiro ?? '').trim();
   return iso.length >= 7 && iso.slice(0, 7) === periodoYm.slice(0, 7);
 }
 
 /**
- * Construye las columnas 11xx de un trabajador. Lo que el ERP no registra todavía
- * (causal de término, caja ex INP) se informa como pendiente en vez de inventarlo.
+ * Construye las columnas 11xx de un trabajador. Lo que falta en la ficha (por ejemplo, la
+ * causal de término o la ex caja IPS) se informa como pendiente en vez de inventarlo.
  */
 export function construirIdentificacionLre(input: {
   periodo: string;
@@ -180,8 +212,12 @@ export function construirIdentificacionLre(input: {
 
   if (terminaEnPeriodo(t.fechaRetiro, input.periodo)) {
     valores.set('1103', fechaLre(t.fechaRetiro));
-    valores.set('1104', '');
-    pendiente('1104', 'Causal de término', 'El contrato termina este mes y el ERP no registra la causal.');
+    if (esCausalTerminoLreValida(t.causalTerminoLre)) {
+      valores.set('1104', String(t.causalTerminoLre));
+    } else {
+      valores.set('1104', '');
+      pendiente('1104', 'Causal de término', 'El contrato termina este mes y no tiene la causal de término en la ficha.');
+    }
   } else {
     valores.set('1103', '');
     valores.set('1104', '');
@@ -220,8 +256,17 @@ export function construirIdentificacionLre(input: {
 
   const regimen = normalizar(`${t.tipoPrevision ?? ''} ${t.regimenPrevisionalNombre ?? ''}`);
   if (regimen.includes('ips') || regimen.includes('inp')) {
-    valores.set('1142', '');
-    pendiente('1142', 'Caja IPS (ex INP)', 'El trabajador cotiza en IPS y el ERP no registra la caja.');
+    const ips = codigoIpsLre(t.exCajaNombre, t.regimenExCajaNombre);
+    valores.set('1142', ips == null ? '' : String(ips));
+    if (ips == null) {
+      pendiente(
+        '1142',
+        'Caja IPS (ex INP)',
+        t.exCajaNombre?.trim()
+          ? `La ex caja «${[t.exCajaNombre.trim(), t.regimenExCajaNombre?.trim()].filter(Boolean).join(' ')}» no está en la tabla de la DT.`
+          : 'El trabajador cotiza en IPS y no tiene la ex caja y el régimen en la ficha.',
+      );
+    }
   } else {
     valores.set('1142', '0');
   }
@@ -242,8 +287,17 @@ export function construirIdentificacionLre(input: {
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 
-  // Sin días en la liquidación se asume mes completo menos licencias, igual que en Previred.
-  const diasTrabajados = t.diasTrabajados ?? 30 - Number(t.diasLicencia ?? 0);
+  // Liquidaciones generadas antes de guardar los días: se calculan con la misma regla del motor
+  // (base 30 según ingreso y retiro, menos ausencias y licencias).
+  const diasTrabajados =
+    t.diasTrabajados ??
+    calcularDiasPagablesBase30({
+      anioMes: input.periodo.slice(0, 7),
+      fechaIngreso: t.fechaIngreso,
+      fechaRetiro: t.fechaRetiro,
+      diasAusencia: Number(t.diasAusencia ?? 0),
+      diasLicencia: Number(t.diasLicencia ?? 0),
+    });
   valores.set('1115', String(Math.min(30, Math.max(0, Math.round(diasTrabajados)))));
   valores.set('1116', String(Math.min(30, Math.max(0, Math.round(t.diasLicencia)))));
   valores.set('1117', '0');

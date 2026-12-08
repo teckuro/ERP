@@ -34,6 +34,7 @@ import {
 import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/empleado-field-required.component';
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 import { buildTodayValue } from '../../../utils/empleado-form-defaults';
+import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
 
 type NombreControlContrato = keyof ContratoFormGroup['controls'];
 
@@ -122,6 +123,12 @@ export class ContratoComponent {
       label: 'Sin fiscalizacion superior inmediata',
     },
   ];
+
+  readonly opcionesCausalTermino = CAUSALES_TERMINO_LRE;
+
+  get tieneFechaTermino(): boolean {
+    return !!this.formGroup.controls.fechaTermino.value?.trim();
+  }
 
   get esModoHonorarios(): boolean {
     return this.formGroup.controls.relacionLaboral.value === 'HONORARIOS';

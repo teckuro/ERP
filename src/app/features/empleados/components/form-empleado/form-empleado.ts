@@ -2491,6 +2491,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       contrato.tipoContrato,
       contrato.fechaContrato,
       contrato.fechaTermino,
+      contrato.causalTerminoLre,
       contrato.idTipoJornada,
       contrato.horasSemanales,
       contrato.diasSemanales,
@@ -2545,6 +2546,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     contrato.tipoContrato.setValue(null, { emitEvent: false });
     contrato.fechaContrato.setValue("", { emitEvent: false });
     contrato.fechaTermino.setValue("", { emitEvent: false });
+    contrato.causalTerminoLre.setValue(null, { emitEvent: false });
     contrato.idTipoJornada.setValue(null, { emitEvent: false });
     contrato.horasSemanales.setValue(null, { emitEvent: false });
     contrato.diasSemanales.setValue(null, { emitEvent: false });
