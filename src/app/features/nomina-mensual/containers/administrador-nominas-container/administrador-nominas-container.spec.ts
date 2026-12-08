@@ -164,26 +164,47 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(fixture.componentInstance.modalNuevaAbierto()).toBe(true);
   });
 
-  it('las acciones de cada fila se abren en un menú y se cierran con Escape', async () => {
-    servicio.listarResumenes.mockReset().mockResolvedValue([resumenMock({ estado: 'cerrada', totalIncidenciasCriticas: 0 })]);
+  it('cada fila muestra sus acciones como íconos con title (sin menú)', async () => {
+    // La vista inicial «Requiere acción» oculta las cerradas: se usa una liquidada y un borrador.
+    servicio.listarResumenes.mockReset().mockResolvedValue([
+      resumenMock({ id: 'liq', estado: 'liquidada', totalIncidenciasCriticas: 0 }),
+    ]);
     configurar({ servicio });
     const fixture = TestBed.createComponent(AdministradorNominasContainer);
     const cmp = fixture.componentInstance;
     await cmp.cargarResumenes();
     fixture.detectChanges();
 
-    const fila = cmp.resumenes()[0];
-    const boton = document.createElement('button');
-    cmp.alternarMenuFila(fila, { stopPropagation: () => undefined, currentTarget: boton } as unknown as MouseEvent);
+    const raiz = fixture.nativeElement as HTMLElement;
+    const titulos = Array.from(raiz.querySelector('.adm-nom__row-actions')!.querySelectorAll('button')).map((b) => b.getAttribute('title'));
+    expect(titulos).toEqual(['Abrir nómina', 'Ver detalle e historial', 'Sin cálculo vigente para ver liquidaciones']);
+    expect(raiz.querySelector('.adm-nom__next-step-label')?.textContent).toContain('Cerrar nómina');
+    expect(raiz.querySelector('.adm-nom__en-curso')).toBeNull();
+    expect(raiz.querySelector('.adm-nom__menu')).toBeNull();
+  });
+
+  it('el detalle se abre en un panel lateral con resumen e historial', async () => {
+    configurar({ servicio });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    const cmp = fixture.componentInstance;
+    await cmp.cargarResumenes();
     fixture.detectChanges();
 
-    const menu = (fixture.nativeElement as HTMLElement).querySelector('.adm-nom__menu');
-    expect(menu).not.toBeNull();
-    expect(menu!.textContent).toContain('Ver historial administrativo');
-
-    cmp.cerrarMenuPorContexto();
+    await cmp.abrirDetalle(cmp.resumenes()[0]!);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('.adm-nom__menu')).toBeNull();
+
+    const raiz = fixture.nativeElement as HTMLElement;
+    expect(raiz.querySelector('app-admin-nominas-panel-nomina')).not.toBeNull();
+    expect(raiz.querySelector('.adm-nom__workspace--con-detalle')).not.toBeNull();
+    expect(servicio.listarEventosAuditoria).toHaveBeenCalledWith('nom-1');
+
+    cmp.panelTab.set('historial');
+    fixture.detectChanges();
+    expect(raiz.querySelector('.adm-panel__tab.is-active')?.textContent).toContain('Historial');
+
+    cmp.cerrarPanel();
+    fixture.detectChanges();
+    expect(raiz.querySelector('app-admin-nominas-panel-nomina')).toBeNull();
   });
 
   it('Test 35 — abrirNuevaNomina / cerrarNuevaNomina alternan el flag del modal', () => {
@@ -257,7 +278,7 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     expect(cmp.resumenSeleccionado()).toBeNull();
   });
 
-  it('Test 36b — abrirResumen no abre modal en estados previos al cierre', async () => {
+  it('Test 36b — el panel también muestra nóminas en curso (antes del cierre)', async () => {
     configurar({ servicio });
     const fixture = TestBed.createComponent(AdministradorNominasContainer);
     const cmp = fixture.componentInstance;
@@ -266,8 +287,8 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
 
     await cmp.abrirResumen(fila);
 
-    expect(cmp.nominaSeleccionada()).toBeNull();
-    expect(servicio.obtenerResumenValidacionNomina).not.toHaveBeenCalled();
+    expect(cmp.nominaSeleccionada()?.id).toBe(fila.id);
+    expect(servicio.obtenerResumenValidacionNomina).toHaveBeenCalledWith(fila.id);
   });
 
   it('Test 37 — abrirGenerador navega a la ruta canónica sin preservar query params', async () => {

@@ -62,9 +62,7 @@ export class NominaMensualV2OverlaysComponent {
   @Output() confirmarMantenerBaseYContinuar = new EventEmitter<void>();
   @Output() solicitarActualizarBase = new EventEmitter<void>();
   @Output() confirmarActualizarBaseYContinuar = new EventEmitter<void>();
-  @Output() confirmarReingresoParametros = new EventEmitter<void>();
   @Output() confirmarRecargaBaseParametros = new EventEmitter<void>();
-  @Output() confirmarRetrocesoAPaso = new EventEmitter<void>();
 
   seccionesPrepararNomina(preview: {
     seccionesListas: number;
@@ -119,18 +117,8 @@ export class NominaMensualV2OverlaysComponent {
     this.cerrarModal.emit();
   }
 
-  cerrarModalRevisarParametros(): void {
-    this.orquestador.modalRevisarParametros.set(null);
-    this.cerrarModal.emit();
-  }
-
   cerrarModalAccesoBaseParametros(): void {
     this.orquestador.modalAccesoBaseParametros.set(null);
-    this.cerrarModal.emit();
-  }
-
-  cerrarModalConfirmarRetroceso(): void {
-    this.orquestador.modalConfirmarRetroceso.set(null);
     this.cerrarModal.emit();
   }
 }

@@ -184,19 +184,81 @@ export function etiquetaMaximoPasoCompletado(paso: PayrollStepId | null | undefi
 }
 
 /**
+ * Orden de avance de cada `proximoPaso` en el flujo del Generador. Sirve para
+ * decidir si «Avance: X» aporta algo: solo cuando el paso completado va MÁS
+ * ALLÁ del próximo paso (p. ej. se recalculó y luego se volvió a Movimientos).
+ */
+const ORDEN_PROXIMO_PASO: Record<string, number> = {
+  parametros: 0,
+  dotacion: 1,
+  movimientos: 2,
+  calculo: 3,
+  validacion: 4,
+  cierre: 4,
+  liquidaciones: 5,
+  sin_accion: 6,
+};
+
+const ORDEN_PASO_COMPLETADO: Record<PayrollStepId, number> = {
+  parameters: 0,
+  dotacion: 1,
+  movements: 2,
+  calculation: 3,
+  closure: 4,
+};
+
+/**
  * Define si la fila debe mostrar el sub-renglón "Avance: X" en la celda
- * "Siguiente acción". Sólo se muestra cuando:
- *
- *  - La fila tiene `maximoPasoCompletado` registrado.
- *  - Ese paso no coincide con el `proximoPaso` derivado del estado (evita
- *    redundancia: si el próximo paso ya es "Cálculo" no agregamos
- *    "Avance: Cálculo").
+ * "Siguiente acción". Solo se muestra cuando el máximo paso completado está
+ * por delante del próximo paso derivado del estado. Así una nómina «Liquidada»
+ * (próximo paso: cierre) ya no muestra «Avance: Cálculo», que confundía.
  */
 export function mostrarEnCurso(fila: NominaPeriodoResumen): boolean {
   const completado = fila.maximoPasoCompletado;
   if (!completado) return false;
-  const equivalente = STEP_A_PROXIMO[completado];
-  return equivalente !== fila.proximoPaso;
+  const idxCompletado = ORDEN_PASO_COMPLETADO[completado];
+  const idxProximo = ORDEN_PROXIMO_PASO[fila.proximoPaso ?? 'sin_accion'];
+  if (idxCompletado == null || idxProximo == null) return false;
+  return idxCompletado > idxProximo;
+}
+
+export interface SiguienteAccionFila {
+  label: string;
+  icono: string;
+}
+
+/**
+ * Siguiente acción concreta según el estado de la nómina. `proximoPaso` solo
+ * dice en qué paso del Generador se trabaja; dentro de Cierre hay tres
+ * acciones distintas (aprobar, generar liquidaciones, cerrar) y la bandeja
+ * debe nombrar la que falta.
+ */
+export function siguienteAccionFila(
+  fila: Pick<NominaPeriodoResumen, 'estado' | 'proximoPaso' | 'evidenciaCalculo'>,
+): SiguienteAccionFila {
+  const calculoNoVigente = fila.evidenciaCalculo?.calculoVigente === false
+    && (fila.evidenciaCalculo?.versionCalculo ?? 0) > 0;
+  switch (fila.estado) {
+    case 'calculada':
+      return calculoNoVigente
+        ? { label: 'Recalcular nómina', icono: 'calculator' }
+        : { label: 'Validar y aprobar', icono: 'shield-check' };
+    case 'validada':
+      return { label: 'Aprobar nómina', icono: 'file-check' };
+    case 'aprobada':
+      return { label: 'Generar liquidaciones', icono: 'receipt' };
+    case 'liquidada':
+      return { label: 'Cerrar nómina', icono: 'lock' };
+    case 'cerrada':
+      return { label: 'Cerrada', icono: 'circle-check' };
+    case 'anulada':
+      return { label: 'Sin acción', icono: 'minus' };
+    default:
+      return {
+        label: proximoPasoToLabel(fila.proximoPaso),
+        icono: proximoPasoToIcon(fila.proximoPaso),
+      };
+  }
 }
 
 /**
