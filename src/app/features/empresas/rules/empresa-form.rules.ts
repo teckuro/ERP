@@ -1,48 +1,100 @@
 import { parseRut } from '../../empleados/utils/empleado-rut';
 import type { EmpresaFormPayload, EmpresaFormValidation } from '../models/empresa.model';
+import { comunaReconocida } from './empresa-ubicacion.rules';
 
-export function validarEmpresaForm(payload: EmpresaFormPayload, rutCompleto: string): EmpresaFormValidation {
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Dígito verificador (módulo 11) del cuerpo de un RUT. */
+export function digitoVerificadorRut(cuerpo: string): string {
+  let suma = 0;
+  let factor = 2;
+  for (let i = cuerpo.length - 1; i >= 0; i--) {
+    suma += Number(cuerpo[i]) * factor;
+    factor = factor === 7 ? 2 : factor + 1;
+  }
+  const resto = 11 - (suma % 11);
+  return resto === 11 ? '0' : resto === 10 ? 'K' : String(resto);
+}
+
+/** RUT con o sin puntos y guion; null si el formato o el dígito verificador no calzan. */
+export function leerRutValido(valor: string | null | undefined): { rut: string; dv: string } | null {
+  try {
+    const partes = parseRut(valor ?? '');
+    return digitoVerificadorRut(partes.rut) === partes.dv ? partes : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Datos que faltan para declarar con esta empresa. Vacío = completa. */
+export function pendientesEmpresa(
+  datos: Pick<EmpresaFormPayload, 'comuna' | 'aplicaMutual' | 'idOrganismoMutual'>,
+): string[] {
+  const pendientes: string[] = [];
+  const comuna = datos.comuna?.trim();
+  if (!comuna) {
+    pendientes.push('Falta la comuna, que exige el Libro de Remuneraciones de la DT.');
+  } else if (!comunaReconocida(comuna)) {
+    pendientes.push(`La comuna «${comuna}» no se reconoce. Elíjala de la lista.`);
+  }
+  if (datos.aplicaMutual && !datos.idOrganismoMutual) {
+    pendientes.push('Falta el organismo mutual.');
+  }
+  return pendientes;
+}
+
+export function validarEmpresaForm(
+  payload: EmpresaFormPayload,
+  rutCompleto: string,
+  rutRepresentante = '',
+): EmpresaFormValidation {
   const errores: string[] = [];
   const erroresCampo: EmpresaFormValidation['erroresCampo'] = {};
+  const agregar = (campo: keyof EmpresaFormValidation['erroresCampo'], mensaje: string, corto: string) => {
+    errores.push(mensaje);
+    erroresCampo[campo] = corto;
+  };
 
-  const razonSocial = payload.razonSocial?.trim();
-  if (!razonSocial) {
-    errores.push('Indique la razón social.');
-    erroresCampo.razonSocial = 'Requerido';
+  if (!payload.razonSocial?.trim()) {
+    agregar('razonSocial', 'Indique la razón social.', 'Indique la razón social.');
   }
 
+  // El RUT de la empresa se fija al crearla (script) y en la ficha es de solo lectura: basta el formato.
   try {
-    const rut = parseRut(rutCompleto);
-    if (rut.rut !== payload.rut || rut.dv !== payload.dv) {
-      payload.rut = rut.rut;
-      payload.dv = rut.dv;
-    }
+    parseRut(rutCompleto);
   } catch {
-    errores.push('Revise el RUT de la empresa.');
-    erroresCampo.rutCompleto = 'Formato inválido';
+    agregar('rutCompleto', 'Revise el RUT de la empresa.', 'RUT inválido.');
   }
 
-  if (payload.representanteLegalRut?.trim() || payload.representanteLegalDv?.trim()) {
-    try {
-      parseRut(`${payload.representanteLegalRut}${payload.representanteLegalDv}`);
-    } catch {
-      errores.push('Revise el RUT del representante legal.');
-      erroresCampo.representanteLegalRut = 'Formato inválido';
+  if (rutRepresentante.trim() && !leerRutValido(rutRepresentante)) {
+    agregar('rutRepresentante', 'Revise el RUT del representante legal.', 'RUT inválido. Revise el dígito verificador.');
+  }
+
+  for (const campo of ['emailContacto', 'representanteLegalEmail'] as const) {
+    const email = payload[campo]?.trim();
+    if (email && !EMAIL_RE.test(email)) {
+      agregar(
+        campo,
+        campo === 'emailContacto' ? 'Revise el correo de la empresa.' : 'Revise el correo del representante legal.',
+        'Correo inválido.',
+      );
     }
+  }
+
+  const comuna = payload.comuna?.trim();
+  if (comuna && !comunaReconocida(comuna)) {
+    agregar('comuna', `La comuna «${comuna}» no se reconoce.`, 'Elija la comuna de la lista.');
   }
 
   if (payload.aplicaMutual) {
     if (!payload.idOrganismoMutual) {
-      errores.push('Seleccione el organismo mutual.');
-      erroresCampo.idOrganismoMutual = 'Requerido';
+      agregar('idOrganismoMutual', 'Seleccione el organismo mutual.', 'Seleccione el organismo.');
     }
     if (payload.vigenciaInicio && payload.vigenciaFin && payload.vigenciaFin < payload.vigenciaInicio) {
-      errores.push('La vigencia de mutual no puede terminar antes de iniciar.');
-      erroresCampo.vigenciaFin = 'Revise fechas';
+      agregar('vigenciaFin', 'La vigencia de la mutual no puede terminar antes de iniciar.', 'Termina antes de iniciar.');
     }
     if (payload.tasaAdicionalDiferenciada != null && payload.tasaAdicionalDiferenciada < 0) {
-      errores.push('La tasa adicional no puede ser negativa.');
-      erroresCampo.tasaAdicionalDiferenciada = 'Valor inválido';
+      agregar('tasaAdicionalDiferenciada', 'La tasa adicional no puede ser negativa.', 'No puede ser negativa.');
     }
   }
 

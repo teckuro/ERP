@@ -6,6 +6,7 @@ import type {
   EmpresaListadoFila,
   OrganismoMutualCatalogo,
 } from '../models/empresa.model';
+import { pendientesEmpresa } from '../rules/empresa-form.rules';
 
 type EmpresaRow = Database['public']['Tables']['empresa']['Row'];
 type EmpresaInsert = Database['public']['Tables']['empresa']['Insert'];
@@ -25,8 +26,12 @@ function unwrapOrganismoNombre(
   return row?.nombre?.trim() || null;
 }
 
+function conEstadoDatos(fila: Omit<EmpresaListadoFila, 'estadoDatos'>): EmpresaListadoFila {
+  return { ...fila, estadoDatos: fila.pendientes.length ? 'Revisar' : 'Completa' };
+}
+
 export function mapEmpresaRowToListadoFila(row: EmpresaListRow): EmpresaListadoFila {
-  return {
+  return conEstadoDatos({
     idEmpresa: row.id_empresa,
     rut: row.rut,
     dv: row.dv,
@@ -35,8 +40,36 @@ export function mapEmpresaRowToListadoFila(row: EmpresaListRow): EmpresaListadoF
     nombreFantasia: row.nombre_fantasia,
     comuna: row.comuna,
     aplicaMutual: row.aplica_ley_16744,
+    idOrganismoMutual: row.id_organismo_administrador_ley_16744,
     organismoMutualNombre: unwrapOrganismoNombre(row.organismo_administrador_ley_16744),
-  };
+    metodoDescuentoAusencias: row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
+    pendientes: pendientesEmpresa({
+      comuna: row.comuna,
+      aplicaMutual: row.aplica_ley_16744,
+      idOrganismoMutual: row.id_organismo_administrador_ley_16744,
+    }),
+  });
+}
+
+/** Fila del listado a partir de la ficha recién guardada (sin volver a consultar). */
+export function mapDetalleToListadoFila(
+  detalle: EmpresaDetalle,
+  organismoMutualNombre: string | null,
+): EmpresaListadoFila {
+  return conEstadoDatos({
+    idEmpresa: detalle.idEmpresa,
+    rut: detalle.rut,
+    dv: detalle.dv,
+    rutFormateado: formatRut(detalle.rut, detalle.dv),
+    razonSocial: detalle.razonSocial,
+    nombreFantasia: detalle.nombreFantasia,
+    comuna: detalle.comuna,
+    aplicaMutual: detalle.aplicaMutual,
+    idOrganismoMutual: detalle.idOrganismoMutual,
+    organismoMutualNombre: detalle.aplicaMutual ? organismoMutualNombre : null,
+    metodoDescuentoAusencias: detalle.metodoDescuentoAusencias,
+    pendientes: pendientesEmpresa(detalle),
+  });
 }
 
 export function mapEmpresaRowToDetalle(row: EmpresaRow): EmpresaDetalle {

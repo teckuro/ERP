@@ -1,0 +1,464 @@
+<aside class="emp-panel" aria-labelledby="emp-panel-titulo">
+  <header class="emp-panel__header">
+    <div class="emp-panel__identidad">
+      <h2 id="emp-panel-titulo">{{ titulo() }}</h2>
+      <p>{{ rutCompleto() || '—' }}</p>
+    </div>
+    <button
+      type="button"
+      class="emp-panel__icon-btn"
+      title="Cerrar ficha"
+      aria-label="Cerrar ficha"
+      (click)="cerrar.emit()"
+    >
+      <lucide-icon name="x" aria-hidden="true"></lucide-icon>
+    </button>
+  </header>
+
+  @if (errorCarga(); as error) {
+    <div class="emp-panel__aviso emp-panel__aviso--error" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="emp-panel__link" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+  } @else {
+    @if (pendientes().length) {
+      <ul class="emp-panel__pendientes" aria-label="Datos pendientes para declarar">
+        @for (pendiente of pendientes(); track pendiente) {
+          <li>
+            <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
+            <button type="button" class="emp-panel__link" (click)="irATabDePendiente(pendiente)">{{ pendiente }}</button>
+          </li>
+        }
+      </ul>
+    }
+
+    <div class="emp-panel__tabs" role="tablist" aria-label="Secciones de la ficha">
+      @for (t of tabs; track t.id) {
+        <button
+          type="button"
+          role="tab"
+          class="emp-panel__tab"
+          [id]="'emp-tab-' + t.id"
+          [class.is-active]="tab() === t.id"
+          [attr.aria-selected]="tab() === t.id"
+          [attr.aria-controls]="'emp-tabpanel-' + t.id"
+          (click)="tabChange.emit(t.id)"
+        >
+          {{ t.label }}
+          @if (erroresPorTab()[t.id]; as n) {
+            <span class="emp-panel__tab-error" [title]="n + (n === 1 ? ' dato por corregir' : ' datos por corregir')">{{ n }}</span>
+          }
+        </button>
+      }
+    </div>
+
+    <div
+      class="emp-panel__cuerpo"
+      role="tabpanel"
+      [id]="'emp-tabpanel-' + tab()"
+      [attr.aria-labelledby]="'emp-tab-' + tab()"
+    >
+      @switch (tab()) {
+        @case ('identificacion') {
+          <div class="emp-panel__campos">
+            <div class="emp-panel__campo">
+              <label for="emp-rut">RUT</label>
+              <input
+                id="emp-rut"
+                class="emp-panel__input"
+                type="text"
+                [value]="rutCompleto()"
+                readonly
+                title="El RUT se define al crear la empresa."
+                [attr.aria-invalid]="!!error('rutCompleto')"
+              />
+              @if (error('rutCompleto'); as err) {
+                <span class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-razon">Razón social</label>
+              <input
+                id="emp-razon"
+                class="emp-panel__input"
+                type="text"
+                [class.is-invalid]="error('razonSocial')"
+                [attr.aria-invalid]="!!error('razonSocial')"
+                [attr.aria-describedby]="error('razonSocial') ? 'emp-razon-error' : null"
+                [ngModel]="model().razonSocial"
+                (ngModelChange)="patch({ razonSocial: $event })"
+                [readonly]="soloConsulta()"
+              />
+              @if (error('razonSocial'); as err) {
+                <span id="emp-razon-error" class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-fantasia">Nombre de fantasía <small>(opcional)</small></label>
+              <input
+                id="emp-fantasia"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().nombreFantasia"
+                (ngModelChange)="patch({ nombreFantasia: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-giro">Giro <small>(opcional)</small></label>
+              <input
+                id="emp-giro"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().giro"
+                (ngModelChange)="patch({ giro: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo emp-panel__campo--ancho">
+              <label for="emp-actividad">Actividad económica <small>(opcional)</small></label>
+              <input
+                id="emp-actividad"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().actividadEconomica"
+                (ngModelChange)="patch({ actividadEconomica: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+          </div>
+        }
+
+        @case ('ubicacion') {
+          <div class="emp-panel__campos">
+            <div class="emp-panel__campo">
+              <label for="emp-comuna">Comuna</label>
+              <app-search-select
+                id="emp-comuna"
+                [options]="comunaOptions"
+                [ngModel]="model().comuna"
+                (ngModelChange)="onComunaChange($event)"
+                placeholder="Seleccione la comuna"
+                searchPlaceholder="Buscar comuna"
+                [invalid]="!!error('comuna')"
+                [ariaDescribedby]="error('comuna') ? 'emp-comuna-error' : ''"
+                [disabled]="soloConsulta()"
+              ></app-search-select>
+              @if (error('comuna'); as err) {
+                <span id="emp-comuna-error" class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-region">Región</label>
+              <input
+                id="emp-region"
+                class="emp-panel__input"
+                type="text"
+                [value]="region() || '—'"
+                readonly
+                title="Se completa según la comuna."
+              />
+            </div>
+            <div class="emp-panel__campo emp-panel__campo--ancho">
+              <label for="emp-direccion">Dirección <small>(opcional)</small></label>
+              <input
+                id="emp-direccion"
+                class="emp-panel__input"
+                type="text"
+                autocomplete="street-address"
+                [ngModel]="model().direccionLinea1"
+                (ngModelChange)="patch({ direccionLinea1: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-complemento">Oficina o depto. <small>(opcional)</small></label>
+              <input
+                id="emp-complemento"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().direccionLinea2"
+                (ngModelChange)="patch({ direccionLinea2: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-ciudad">Ciudad <small>(opcional)</small></label>
+              <input
+                id="emp-ciudad"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().ciudad"
+                (ngModelChange)="patch({ ciudad: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-postal">Código postal <small>(opcional)</small></label>
+              <input
+                id="emp-postal"
+                class="emp-panel__input"
+                type="text"
+                inputmode="numeric"
+                autocomplete="postal-code"
+                [ngModel]="model().codigoPostal"
+                (ngModelChange)="patch({ codigoPostal: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+          </div>
+        }
+
+        @case ('contacto') {
+          <h3 class="emp-panel__subtitulo">Empresa</h3>
+          <div class="emp-panel__campos">
+            <div class="emp-panel__campo">
+              <label for="emp-email">Correo <small>(opcional)</small></label>
+              <input
+                id="emp-email"
+                class="emp-panel__input"
+                type="email"
+                autocomplete="email"
+                [class.is-invalid]="error('emailContacto')"
+                [attr.aria-invalid]="!!error('emailContacto')"
+                [attr.aria-describedby]="error('emailContacto') ? 'emp-email-error' : null"
+                [ngModel]="model().emailContacto"
+                (ngModelChange)="patch({ emailContacto: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+              @if (error('emailContacto'); as err) {
+                <span id="emp-email-error" class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-telefono">Teléfono <small>(opcional)</small></label>
+              <input
+                id="emp-telefono"
+                class="emp-panel__input"
+                type="tel"
+                autocomplete="tel"
+                [ngModel]="model().telefonoContacto"
+                (ngModelChange)="patch({ telefonoContacto: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+          </div>
+
+          <h3 class="emp-panel__subtitulo">Representante legal</h3>
+          <div class="emp-panel__campos">
+            <div class="emp-panel__campo emp-panel__campo--ancho">
+              <label for="emp-rep-nombre">Nombre <small>(opcional)</small></label>
+              <input
+                id="emp-rep-nombre"
+                class="emp-panel__input"
+                type="text"
+                [ngModel]="model().representanteLegalNombre"
+                (ngModelChange)="patch({ representanteLegalNombre: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-rep-rut">RUT <small>(opcional)</small></label>
+              <input
+                id="emp-rep-rut"
+                class="emp-panel__input"
+                type="text"
+                placeholder="12.345.678-5"
+                [class.is-invalid]="error('rutRepresentante')"
+                [attr.aria-invalid]="!!error('rutRepresentante')"
+                [attr.aria-describedby]="error('rutRepresentante') ? 'emp-rep-rut-error' : null"
+                [ngModel]="rutRepresentante()"
+                (ngModelChange)="rutRepresentanteChange.emit($event)"
+                [readonly]="soloConsulta()"
+              />
+              @if (error('rutRepresentante'); as err) {
+                <span id="emp-rep-rut-error" class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+            <div class="emp-panel__campo">
+              <label for="emp-rep-telefono">Teléfono <small>(opcional)</small></label>
+              <input
+                id="emp-rep-telefono"
+                class="emp-panel__input"
+                type="tel"
+                [ngModel]="model().representanteLegalTelefono"
+                (ngModelChange)="patch({ representanteLegalTelefono: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+            </div>
+            <div class="emp-panel__campo emp-panel__campo--ancho">
+              <label for="emp-rep-email">Correo <small>(opcional)</small></label>
+              <input
+                id="emp-rep-email"
+                class="emp-panel__input"
+                type="email"
+                [class.is-invalid]="error('representanteLegalEmail')"
+                [attr.aria-invalid]="!!error('representanteLegalEmail')"
+                [attr.aria-describedby]="error('representanteLegalEmail') ? 'emp-rep-email-error' : null"
+                [ngModel]="model().representanteLegalEmail"
+                (ngModelChange)="patch({ representanteLegalEmail: texto($event) })"
+                [readonly]="soloConsulta()"
+              />
+              @if (error('representanteLegalEmail'); as err) {
+                <span id="emp-rep-email-error" class="emp-panel__error">{{ err }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @case ('remuneraciones') {
+          <div class="emp-panel__campos">
+            <div class="emp-panel__campo emp-panel__campo--ancho">
+              <span class="emp-panel__label-ayuda">
+                <label for="emp-ausencias">Descuento de ausencias</label>
+                <app-tooltip text="Cómo se prorratea el sueldo cuando el trabajador no trabaja el mes completo. Los días informados a Previred y al Libro de Remuneraciones siguen en base 30.">
+                  <button type="button" class="emp-panel__ayuda" aria-label="Acerca del descuento de ausencias">
+                    <lucide-icon name="info" aria-hidden="true"></lucide-icon>
+                  </button>
+                </app-tooltip>
+              </span>
+              <select
+                id="emp-ausencias"
+                class="emp-panel__input"
+                [ngModel]="model().metodoDescuentoAusencias"
+                (ngModelChange)="patch({ metodoDescuentoAusencias: $event })"
+                [disabled]="soloConsulta()"
+              >
+                <option value="BASE_30">Base 30 días</option>
+                <option value="DIAS_MES">Días del mes</option>
+              </select>
+            </div>
+          </div>
+
+          <h3 class="emp-panel__subtitulo">Mutual de seguridad</h3>
+          <label class="emp-panel__check">
+            <input
+              type="checkbox"
+              [checked]="model().aplicaMutual"
+              (change)="onAplicaMutualChange($any($event.target).checked)"
+              [disabled]="soloConsulta()"
+            />
+            <span>La empresa cotiza en una mutual</span>
+          </label>
+
+          @if (model().aplicaMutual) {
+            <div class="emp-panel__campos">
+              <div class="emp-panel__campo emp-panel__campo--ancho">
+                <label for="emp-mutual">Organismo</label>
+                <app-search-select
+                  id="emp-mutual"
+                  [options]="organismoOptions()"
+                  [ngModel]="model().idOrganismoMutual"
+                  (ngModelChange)="patch({ idOrganismoMutual: $event })"
+                  placeholder="Seleccione el organismo"
+                  searchPlaceholder="Buscar organismo"
+                  [invalid]="!!error('idOrganismoMutual')"
+                  [ariaDescribedby]="error('idOrganismoMutual') ? 'emp-mutual-error' : ''"
+                  [disabled]="soloConsulta()"
+                ></app-search-select>
+                @if (error('idOrganismoMutual'); as err) {
+                  <span id="emp-mutual-error" class="emp-panel__error">{{ err }}</span>
+                }
+              </div>
+              <div class="emp-panel__campo">
+                <label for="emp-tasa" title="Tasa adicional diferenciada de la mutual">Tasa adicional <small>(opcional)</small></label>
+                <input
+                  id="emp-tasa"
+                  class="emp-panel__input"
+                  type="number"
+                  inputmode="decimal"
+                  step="0.0001"
+                  min="0"
+                  [class.is-invalid]="error('tasaAdicionalDiferenciada')"
+                  [attr.aria-invalid]="!!error('tasaAdicionalDiferenciada')"
+                  [ngModel]="model().tasaAdicionalDiferenciada"
+                  (ngModelChange)="onTasaChange($event)"
+                  [readonly]="soloConsulta()"
+                />
+                @if (error('tasaAdicionalDiferenciada'); as err) {
+                  <span class="emp-panel__error">{{ err }}</span>
+                }
+              </div>
+              <div class="emp-panel__campo">
+                <label for="emp-resolucion">Resolución o certificado <small>(opcional)</small></label>
+                <input
+                  id="emp-resolucion"
+                  class="emp-panel__input"
+                  type="text"
+                  [ngModel]="model().fuenteResolucionOCertificado"
+                  (ngModelChange)="patch({ fuenteResolucionOCertificado: texto($event) })"
+                  [readonly]="soloConsulta()"
+                />
+              </div>
+              <div class="emp-panel__campo">
+                <label for="emp-vig-inicio">Vigente desde <small>(opcional)</small></label>
+                <app-calendar-input
+                  id="emp-vig-inicio"
+                  [ngModel]="model().vigenciaInicio"
+                  (ngModelChange)="patch({ vigenciaInicio: $event || null })"
+                  [disabled]="soloConsulta()"
+                ></app-calendar-input>
+              </div>
+              <div class="emp-panel__campo">
+                <label for="emp-vig-fin">Vigente hasta <small>(opcional)</small></label>
+                <app-calendar-input
+                  id="emp-vig-fin"
+                  [ngModel]="model().vigenciaFin"
+                  (ngModelChange)="patch({ vigenciaFin: $event || null })"
+                  [min]="model().vigenciaInicio ?? ''"
+                  [invalid]="!!error('vigenciaFin')"
+                  [ariaDescribedby]="error('vigenciaFin') ? 'emp-vig-fin-error' : ''"
+                  [disabled]="soloConsulta()"
+                ></app-calendar-input>
+                @if (error('vigenciaFin'); as err) {
+                  <span id="emp-vig-fin-error" class="emp-panel__error">{{ err }}</span>
+                }
+              </div>
+            </div>
+          }
+        }
+      }
+    </div>
+
+    @if (!soloConsulta()) {
+      <footer class="emp-panel__pie">
+        <div class="emp-panel__estado">
+          @if (errorGuardado(); as error) {
+            <span class="emp-panel__estado--error" role="alert">{{ error }}</span>
+          } @else if (validacion() && !validacion()!.valido) {
+            <span class="emp-panel__estado--error" role="alert">Revise los datos marcados antes de guardar.</span>
+          } @else if (mensajeExito(); as ok) {
+            <span class="emp-panel__estado--ok" role="status">{{ ok }}</span>
+          } @else if (hayCambios()) {
+            <span role="status">Cambios sin guardar.</span>
+          }
+        </div>
+        <button
+          type="button"
+          class="emp-panel__btn"
+          [disabled]="guardando() || !hayCambios()"
+          (click)="descartar.emit()"
+        >
+          Descartar
+        </button>
+        <button
+          type="button"
+          class="emp-panel__btn emp-panel__btn--primario"
+          [disabled]="guardando() || cargando()"
+          (click)="guardar.emit()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+      </footer>
+    }
+  }
+
+  @if (cargando() || guardando()) {
+    <app-workspace-loading
+      class="emp-panel__overlay"
+      [fill]="true"
+      [title]="guardando() ? 'Guardando' : 'Cargando ficha'"
+      [message]="guardando() ? 'Estamos guardando los datos de la empresa.' : 'Estamos leyendo los datos de la empresa.'"
+    />
+  }
+</aside>

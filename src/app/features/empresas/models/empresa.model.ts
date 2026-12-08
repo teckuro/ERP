@@ -7,7 +7,12 @@ export interface EmpresaListadoFila {
   nombreFantasia: string | null;
   comuna: string | null;
   aplicaMutual: boolean;
+  idOrganismoMutual: number | null;
   organismoMutualNombre: string | null;
+  metodoDescuentoAusencias: MetodoDescuentoAusenciasEmpresa;
+  /** Datos que faltan para declarar (Libro de Remuneraciones, mutual). Vacío = completa. */
+  pendientes: string[];
+  estadoDatos: 'Completa' | 'Revisar';
 }
 
 export interface EmpresaDetalle {
@@ -56,5 +61,5 @@ export interface OrganismoMutualCatalogo {
 export interface EmpresaFormValidation {
   valido: boolean;
   errores: string[];
-  erroresCampo: Partial<Record<keyof EmpresaFormPayload | 'rutCompleto', string>>;
+  erroresCampo: Partial<Record<keyof EmpresaFormPayload | 'rutCompleto' | 'rutRepresentante', string>>;
 }

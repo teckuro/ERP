@@ -1,22 +1,8 @@
 <section class="emp-list__page" aria-label="Empresas">
-  @if (mensajeError(); as error) {
-    <app-message-box
-      variant="error"
-      [message]="error"
-      primaryLabel="Reintentar"
-      (action)="cargar()"
-    ></app-message-box>
-  }
-
-  <div class="emp-list__grid-shell" aria-labelledby="emp-list-grid-title">
-    <h2 id="emp-list-grid-title" class="sr-only">Listado de empresas</h2>
-
-    <section class="emp-list__franja-operativa" aria-label="Contexto del listado">
-      <p class="emp-list__franja-operativa__lead">{{ subtitulo() }}</p>
-    </section>
-
+  <div class="emp-list__workspace" [class.emp-list__workspace--con-detalle]="idSeleccionada() != null">
+    <div class="emp-list__grid-shell">
       <app-data-grid
-        title="Empresas"
+        title=""
         [rows]="filas()"
         [columns]="columns"
         [filters]="filters"
@@ -24,42 +10,115 @@
         [filtersCollapsible]="true"
         [loading]="cargando()"
         loadingLabel="Cargando empresas…"
+        [mensajeError]="mensajeError() ?? ''"
+        (retry)="cargar()"
+        toolbarLayout="operativa"
+        headerCountDisplay="text"
+        headerCountNoun="empresas"
+        [showRefreshAction]="true"
+        (refresh)="cargar()"
         [showExportAction]="true"
         [selectable]="false"
         [trackBy]="trackEmpresa"
         [persistenceKey]="persistenceKey"
         [gridHeight]="'100%'"
-        emptyTitle="Sin empresas registradas"
-        emptyDescription="Para dar de alta una empresa, contacte al administrador del sistema."
+        emptyTitle="Aún no hay empresas"
+        emptyDescription="Las empresas se dan de alta con el script de creación. Pida al administrador del sistema que registre la suya."
         emptyTitleWhenFiltered="No hay empresas que coincidan con los filtros."
-        emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie filtros para ver más resultados."
+        emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
         className="emp-list__grid"
         cardClassName="emp-list__grid-card erp-fullscreen-grid-card"
-        (refresh)="cargar()"
       >
-        <ng-template appDataGridCell="aplicaMutual" let-row>
-          @if (row.aplicaMutual) {
-            <span class="emp-list__chip emp-list__chip--success">
-              <span class="emp-list__chip-dot" aria-hidden="true"></span>
-              Sí
-            </span>
-          } @else {
-            <span class="emp-list__chip emp-list__chip--muted">No</span>
+        <ng-template appDataGridCell="razonSocial" let-row>
+          <button
+            type="button"
+            class="emp-list__nombre"
+            [class.is-selected]="row.idEmpresa === idSeleccionada()"
+            [title]="'Abrir ficha de ' + row.razonSocial"
+            (click)="seleccionar(row)"
+          >
+            {{ row.razonSocial }}
+          </button>
+          @if (row.nombreFantasia) {
+            <span class="emp-list__fantasia">{{ row.nombreFantasia }}</span>
           }
+        </ng-template>
+        <ng-template appDataGridCell="mutual" let-row>
+          @if (!row.aplicaMutual) {
+            <span class="emp-list__muted">No aplica</span>
+          } @else {
+            {{ row.organismoMutualNombre || 'Falta organismo' }}
+          }
+        </ng-template>
+        <ng-template appDataGridCell="estado" let-row>
+          <span
+            class="emp-list__chip"
+            [class.emp-list__chip--success]="!row.pendientes.length"
+            [class.emp-list__chip--warning]="row.pendientes.length"
+            tabindex="0"
+            [title]="tituloPendientes(row)"
+            [attr.aria-label]="row.estadoDatos + '. ' + tituloPendientes(row)"
+          >
+            {{ row.estadoDatos }}
+          </span>
         </ng-template>
         <ng-template appDataGridCell="acciones" let-row>
           <div class="emp-list__row-actions" (click)="$event.stopPropagation()">
             <button
               type="button"
               class="emp-list__row-action"
-              (click)="revisarEmpresa(row)"
-              [attr.aria-label]="'Revisar ' + row.razonSocial"
-              [title]="'Revisar ' + row.razonSocial"
+              (click)="seleccionar(row)"
+              [attr.aria-label]="(soloConsulta() ? 'Ver ' : 'Editar ') + row.razonSocial"
+              [title]="(soloConsulta() ? 'Ver ' : 'Editar ') + row.razonSocial"
             >
-              <lucide-icon name="pencil" aria-hidden="true"></lucide-icon>
+              <lucide-icon [name]="soloConsulta() ? 'eye' : 'pencil'" aria-hidden="true"></lucide-icon>
             </button>
           </div>
         </ng-template>
       </app-data-grid>
+    </div>
+
+    @if (idSeleccionada() != null) {
+      <app-empresa-panel
+        class="emp-list__panel"
+        [model]="model()"
+        [rutCompleto]="rutCompleto()"
+        [rutRepresentante]="rutRepresentante()"
+        [organismos]="organismos()"
+        [validacion]="validacion()"
+        [pendientes]="pendientes()"
+        [tab]="tab()"
+        [cargando]="cargandoDetalle()"
+        [guardando]="guardando()"
+        [hayCambios]="hayCambios()"
+        [soloConsulta]="soloConsulta()"
+        [errorCarga]="errorCarga()"
+        [errorGuardado]="errorGuardado()"
+        [mensajeExito]="mensajeExito()"
+        (modelChange)="onModelChange($event)"
+        (rutRepresentanteChange)="onRutRepresentanteChange($event)"
+        (tabChange)="tab.set($event)"
+        (guardar)="guardar()"
+        (descartar)="descartarCambios()"
+        (cerrar)="cerrarPanel()"
+        (reintentar)="reintentarDetalle()"
+      />
+    }
   </div>
+
+  @if (confirmacion()) {
+    <app-message-box
+      mode="modal"
+      variant="warning"
+      eyebrow="Empresas"
+      title="Cambios sin guardar"
+      message="La ficha de la empresa tiene cambios que no se han guardado. Si continúa, se perderán."
+      primaryLabel="Descartar cambios"
+      secondaryLabel="Seguir editando"
+      initialFocus="secondary"
+      (action)="descartarYContinuar()"
+      (secondary)="seguirEditando()"
+      (dismiss)="seguirEditando()"
+    />
+  }
 </section>
