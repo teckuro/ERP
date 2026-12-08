@@ -67,6 +67,16 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
+  it('sin días en la liquidación asume mes completo menos licencias, como Previred', () => {
+    const r = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, diasTrabajados: null, diasLicencia: 4 },
+      empresa,
+    });
+    expect(r.valores.get('1115')).toBe('26');
+    expect(r.pendientes.some((p) => p.codigo === '1115')).toBe(false);
+  });
+
   it('informa pendientes en vez de inventar datos', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

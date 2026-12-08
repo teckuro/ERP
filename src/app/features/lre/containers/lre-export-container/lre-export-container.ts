@@ -111,6 +111,18 @@ export class LreExportContainer {
   readonly listoDt = computed(() => listoParaEnvioDt(this.borrador()));
 
   /** Conceptos sin código más trabajadores con datos pendientes. */
+  /** Dónde se corrige lo pendiente: conceptos, la ficha de la empresa o la de los trabajadores. */
+  readonly destinoAdvertencias = computed((): 'conceptos' | 'empresa' | 'empleados' => {
+    if ((this.borrador()?.conceptosSinCodigoLre ?? 0) > 0) return 'conceptos';
+    const pendientes = this.trabajadoresLibro().flatMap((t) => t.pendientes);
+    return pendientes.length > 0 && pendientes.every((p) => p.codigo === '1106') ? 'empresa' : 'empleados';
+  });
+
+  readonly etiquetaDestinoAdvertencias = computed(() => {
+    const destino = this.destinoAdvertencias();
+    return destino === 'conceptos' ? 'Ir a conceptos' : destino === 'empresa' ? 'Ir a empresas' : 'Ir a empleados';
+  });
+
   readonly totalObservaciones = computed(() => {
     const b = this.borrador();
     if (!b) return 0;
@@ -335,6 +347,14 @@ export class LreExportContainer {
   irAEmpleados(): void {
     this.cerrarModalAdvertencias();
     void this.router.navigateByUrl('/empleados');
+  }
+
+  irADestinoAdvertencias(): void {
+    const destino = this.destinoAdvertencias();
+    if (destino === 'conceptos') return this.irAConceptos();
+    if (destino === 'empleados') return this.irAEmpleados();
+    this.cerrarModalAdvertencias();
+    void this.router.navigateByUrl('/empresas');
   }
 
   irAConceptos(): void {

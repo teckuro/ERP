@@ -337,9 +337,9 @@
       title="Revisar antes de enviar a la DT"
       [message]="mensajeModalAdvertencias()"
       [sections]="seccionesAdvertencia()"
-      [primaryLabel]="(borrador()?.conceptosSinCodigoLre ?? 0) > 0 ? 'Ir a conceptos' : 'Ir a empleados'"
+      [primaryLabel]="etiquetaDestinoAdvertencias()"
       secondaryLabel="Cerrar"
-      (action)="(borrador()?.conceptosSinCodigoLre ?? 0) > 0 ? irAConceptos() : irAEmpleados()"
+      (action)="irADestinoAdvertencias()"
       (secondary)="cerrarModalAdvertencias()"
       (dismiss)="cerrarModalAdvertencias()"
     />

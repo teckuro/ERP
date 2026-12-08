@@ -242,12 +242,9 @@ export function construirIdentificacionLre(input: {
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 
-  if (t.diasTrabajados == null) {
-    valores.set('1115', '');
-    pendiente('1115', 'Días trabajados', 'La liquidación no informa los días trabajados.');
-  } else {
-    valores.set('1115', String(Math.min(30, Math.max(0, Math.round(t.diasTrabajados)))));
-  }
+  // Sin días en la liquidación se asume mes completo menos licencias, igual que en Previred.
+  const diasTrabajados = t.diasTrabajados ?? 30 - Number(t.diasLicencia ?? 0);
+  valores.set('1115', String(Math.min(30, Math.max(0, Math.round(diasTrabajados)))));
   valores.set('1116', String(Math.min(30, Math.max(0, Math.round(t.diasLicencia)))));
   valores.set('1117', '0');
   valores.set('1118', '0');
