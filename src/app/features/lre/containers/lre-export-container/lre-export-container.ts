@@ -15,6 +15,7 @@ import type { MessageBoxSection } from '../../../../shared/components/ui/feedbac
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
+import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -23,13 +24,17 @@ import type {
   LreBorradorExport,
   LreCanalExportacion,
   LreExportacionRegistro,
+  LreTrabajadorLibro,
 } from '../../models/lre-export.model';
 import {
-  COLUMNAS_LRE_EXPORT,
-  PERSISTENCIA_GRILLA_LRE_EXPORT,
+  COLUMNAS_LIBRO_TRABAJADORES,
+  ETIQUETAS_IDENTIFICACION_LRE,
+  PERSISTENCIA_GRILLA_LIBRO,
+  crearFiltrosLibro,
   formatearFechaExportacionLre,
+  montoClp,
 } from '../../presenters/lre-export.presenter';
-import { descargarCsvLre, puedeDescargarLre } from '../../rules/lre-export.rules';
+import { descargarCsvLre, listoParaEnvioDt, puedeDescargarLre } from '../../rules/lre-export.rules';
 import { descargarFormatoOficialLre } from '../../rules/lre-formato-oficial.rules';
 import { LreExportService } from '../../services/lre-export.service';
 import { SeleccionNominaExportableModalComponent } from '../../../remuneraciones-salidas/components/seleccion-nomina-exportable-modal/seleccion-nomina-exportable-modal.component';
@@ -58,6 +63,7 @@ type LreDescargaPendiente = 'csv' | 'formato_oficial';
     WorkspaceLoadingComponent,
     EstadoVacioComponent,
     DataGridComponent,
+    DataGridCellDirective,
     SeleccionNominaExportableModalComponent,
   ],
   templateUrl: './lre-export-container.html',
@@ -82,12 +88,46 @@ export class LreExportContainer {
   readonly error = signal<string | null>(null);
   readonly modalNominaAbierto = signal(false);
   readonly modalAdvertenciasAbierto = signal(false);
-  readonly modalLineasAbierto = signal(false);
   readonly modalConfirmarDescargaAbierto = signal(false);
   readonly descargaPendiente = signal<LreDescargaPendiente | null>(null);
 
-  readonly columnas = COLUMNAS_LRE_EXPORT;
-  readonly persistenciaGrilla = PERSISTENCIA_GRILLA_LRE_EXPORT;
+  readonly trabajadorSeleccionado = signal<LreTrabajadorLibro | null>(null);
+  /** Liquidación cuyo aviso de observaciones ya se mostró al entrar. */
+  private avisoMostradoPara: number | null = null;
+
+  readonly columnasLibro = COLUMNAS_LIBRO_TRABAJADORES;
+  readonly filtrosLibro = crearFiltrosLibro();
+  readonly persistenciaLibro = PERSISTENCIA_GRILLA_LIBRO;
+  readonly etiquetasIdentificacion = ETIQUETAS_IDENTIFICACION_LRE;
+  readonly montoClp = montoClp;
+  readonly trackTrabajador = (_: number, fila: LreTrabajadorLibro) => fila.idLiquidacionTrabajador;
+
+  readonly trabajadoresLibro = computed(() => this.borrador()?.trabajadores ?? []);
+
+  readonly totalLiquido = computed(() =>
+    this.trabajadoresLibro().reduce((acc, t) => acc + t.liquido, 0),
+  );
+
+  readonly listoDt = computed(() => listoParaEnvioDt(this.borrador()));
+
+  /** Conceptos sin código más trabajadores con datos pendientes. */
+  /** Dónde se corrige lo pendiente: conceptos, la ficha de la empresa o la de los trabajadores. */
+  readonly destinoAdvertencias = computed((): 'conceptos' | 'empresa' | 'empleados' => {
+    if ((this.borrador()?.conceptosSinCodigoLre ?? 0) > 0) return 'conceptos';
+    const pendientes = this.trabajadoresLibro().flatMap((t) => t.pendientes);
+    return pendientes.length > 0 && pendientes.every((p) => p.codigo === '1106') ? 'empresa' : 'empleados';
+  });
+
+  readonly etiquetaDestinoAdvertencias = computed(() => {
+    const destino = this.destinoAdvertencias();
+    return destino === 'conceptos' ? 'Ir a conceptos' : destino === 'empresa' ? 'Ir a empresas' : 'Ir a empleados';
+  });
+
+  readonly totalObservaciones = computed(() => {
+    const b = this.borrador();
+    if (!b) return 0;
+    return b.conceptosSinCodigoLre + (b.trabajadoresConPendientes ?? 0);
+  });
   readonly persistenciaSeleccionNomina = PERSISTENCIA_SELECCION_NOMINA_LRE;
   readonly formatearFechaExportacionLre = formatearFechaExportacionLre;
 
@@ -124,7 +164,7 @@ export class LreExportContainer {
 
   readonly puedeDescargarDt = computed(() => {
     const b = this.borrador();
-    return !!b && b.listoParaEnvio && puedeDescargarLre(b);
+    return listoParaEnvioDt(b) && puedeDescargarLre(b);
   });
 
   readonly cargaInicial = computed(
@@ -146,38 +186,56 @@ export class LreExportContainer {
   });
 
   readonly mensajeModalAdvertencias = computed(() => {
-    const n = this.borrador()?.conceptosSinCodigoLre ?? 0;
-    return `${n} concepto(s) de la liquidación no tienen código LRE. No se incluyen en la descarga hasta completar el catálogo.`;
+    const b = this.borrador();
+    if (!b) return '';
+    const partes: string[] = [];
+    if (b.conceptosSinCodigoLre > 0) {
+      partes.push(`${b.conceptosSinCodigoLre} concepto(s) sin código LRE no entran en el archivo`);
+    }
+    if ((b.trabajadoresConPendientes ?? 0) > 0) {
+      partes.push(`${b.trabajadoresConPendientes} trabajador(es) tienen datos pendientes para la DT`);
+    }
+    return partes.length ? `${partes.join(' y ')}.` : 'No hay observaciones.';
   });
 
   readonly seccionesAdvertencia = computed((): MessageBoxSection[] => {
-    const n = this.borrador()?.conceptosSinCodigoLre ?? 0;
-    if (n <= 0) return [];
-    return [
-      {
-        title: 'Acción recomendada',
+    const b = this.borrador();
+    if (!b) return [];
+    const secciones: MessageBoxSection[] = [];
+    const sinCodigo = b.conceptosSinCodigo ?? [];
+    if (sinCodigo.length > 0) {
+      secciones.push({
+        title: 'Conceptos sin código LRE',
         tone: 'attention',
-        items: [
-          'Abra Conceptos de remuneración y asigne el código LRE a cada concepto usado en la nómina.',
-          'Regenere liquidaciones si el código no aparece en el borrador tras corregir el catálogo.',
-        ],
-      },
-    ];
+        items: sinCodigo.map(
+          (c) => `${c.nombreConcepto}: ${c.nombreTrabajador} (${montoClp(c.monto)})`,
+        ),
+      });
+    }
+    const conPendientes = (b.trabajadores ?? []).filter((t) => t.pendientes.length > 0);
+    if (conPendientes.length > 0) {
+      secciones.push({
+        title: 'Datos pendientes por trabajador',
+        tone: 'attention',
+        items: conPendientes.map(
+          (t) => `${t.nombreTrabajador}: ${t.pendientes.map((p) => p.campo.toLowerCase()).join(', ')}`,
+        ),
+      });
+    }
+    return secciones;
   });
 
   readonly mensajeConfirmarDescarga = computed(() => {
     if (this.descargaPendiente() === 'formato_oficial') {
-      return 'Se descargará el CSV oficial (una fila por trabajador) para cargar en Mi DT. El envío al portal sigue siendo manual.';
+      return 'Se descargará el archivo para cargar en Mi DT: una fila por trabajador. La carga en el portal la hace usted.';
     }
-    return 'Se descargará el CSV de borrador para revisión interna.';
+    return 'Se descargará el CSV de revisión interna, con una línea por concepto. No sirve para cargar en la DT.';
   });
 
   readonly seccionesConfirmarDescarga = computed((): MessageBoxSection[] => {
     const borrador = this.borrador();
     if (!borrador) return [];
-    const items = [
-      `${borrador.totalTrabajadores} trabajador(es) · ${borrador.lineas.length} línea(s)`,
-    ];
+    const items = [`${borrador.totalTrabajadores} trabajador(es)`];
     if (borrador.conceptosSinCodigoLre > 0) {
       items.push(`${borrador.conceptosSinCodigoLre} concepto(s) sin código quedan fuera del archivo`);
     }
@@ -200,12 +258,8 @@ export class LreExportContainer {
             ? { label: 'Cargando…', tone: 'neutral' }
             : borrador
               ? {
-                  label: borrador.listoParaEnvio
-                    ? 'Listo para envío'
-                    : borrador.conceptosSinCodigoLre > 0
-                      ? 'Pendiente de revisión'
-                      : `${borrador.lineas.length} línea(s)`,
-                  tone: borrador.listoParaEnvio
+                  label: this.listoDt() ? 'Listo para la DT' : 'Por revisar',
+                  tone: this.listoDt()
                     ? 'success'
                     : this.puedeDescargar()
                       ? 'warning'
@@ -216,14 +270,14 @@ export class LreExportContainer {
                 : { label: 'Sin nómina', tone: 'neutral' },
           primaryAction: this.puedeDescargarDt()
             ? {
-                label: 'Descargar para envío DT',
+                label: 'Descargar archivo DT',
                 actionId: 'lre:descargar-oficial',
                 disabled: this.cargandoBorrador() || this.registrandoDescarga(),
                 loading: this.registrandoDescarga(),
               }
             : this.puedeDescargar()
               ? {
-                  label: 'Descargar borrador',
+                  label: 'Descargar CSV de revisión',
                   actionId: 'lre:descargar-csv',
                   disabled: this.cargandoBorrador() || this.registrandoDescarga(),
                   loading: this.registrandoDescarga(),
@@ -267,14 +321,6 @@ export class LreExportContainer {
     this.modalAdvertenciasAbierto.set(false);
   }
 
-  abrirModalLineas(): void {
-    this.modalLineasAbierto.set(true);
-  }
-
-  cerrarModalLineas(): void {
-    this.modalLineasAbierto.set(false);
-  }
-
   cerrarModalConfirmarDescarga(): void {
     this.modalConfirmarDescargaAbierto.set(false);
     this.descargaPendiente.set(null);
@@ -284,6 +330,31 @@ export class LreExportContainer {
     if (dismissId === 'feedback') {
       this.feedbackDescarga.set(null);
     }
+  }
+
+  seleccionarTrabajador(fila: LreTrabajadorLibro): void {
+    this.trabajadorSeleccionado.set(fila);
+  }
+
+  cerrarDetalle(): void {
+    this.trabajadorSeleccionado.set(null);
+  }
+
+  tituloPendientes(fila: LreTrabajadorLibro): string {
+    return ['Falta para quedar listo:', ...fila.pendientes.map((p) => `• ${p.campo}: ${p.motivo}`)].join('\n');
+  }
+
+  irAEmpleados(): void {
+    this.cerrarModalAdvertencias();
+    void this.router.navigateByUrl('/empleados');
+  }
+
+  irADestinoAdvertencias(): void {
+    const destino = this.destinoAdvertencias();
+    if (destino === 'conceptos') return this.irAConceptos();
+    if (destino === 'empleados') return this.irAEmpleados();
+    this.cerrarModalAdvertencias();
+    void this.router.navigateByUrl('/empresas');
   }
 
   irAConceptos(): void {
@@ -407,6 +478,7 @@ export class LreExportContainer {
     this.feedbackDescarga.set(null);
     if (!opts?.preserveBorrador) {
       this.borrador.set(null);
+      this.trabajadorSeleccionado.set(null);
       this.ultimaExportacion.set(null);
     }
     try {
@@ -418,6 +490,18 @@ export class LreExportContainer {
         return;
       }
       this.borrador.set(borrador);
+      const seleccion = this.trabajadorSeleccionado();
+      this.trabajadorSeleccionado.set(
+        seleccion
+          ? (borrador.trabajadores ?? []).find(
+              (t) => t.idLiquidacionTrabajador === seleccion.idLiquidacionTrabajador,
+            ) ?? null
+          : null,
+      );
+      if (this.totalObservaciones() > 0 && this.avisoMostradoPara !== borrador.idLiquidacionPeriodo) {
+        this.avisoMostradoPara = borrador.idLiquidacionPeriodo;
+        this.modalAdvertenciasAbierto.set(true);
+      }
       const exportacion = await this.service.obtenerUltimaExportacion(
         borrador.idLiquidacionPeriodo,
       );

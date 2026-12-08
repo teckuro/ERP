@@ -15,7 +15,6 @@ import { LucideAngularModule } from 'lucide-angular';
 import { ChartPie } from 'lucide-angular/src/icons';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
-import { AuthService } from '../../../../core/auth/auth.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
@@ -63,25 +62,6 @@ const ICONO_ESTADO_CHECKLIST: Record<EstadoPasoChecklist, string> = {
   'sin-datos': 'circle-dashed',
 };
 
-interface ResumenAccesoRapido {
-  id: string;
-  label: string;
-  ruta: string;
-  icon: string;
-}
-
-const ACCESOS_RELEVANTES: readonly ResumenAccesoRapido[] = [
-  { id: 'empleados', label: 'Empleados', ruta: '/empleados', icon: 'users' },
-  {
-    id: 'nominas',
-    label: 'Nóminas',
-    ruta: '/remuneraciones/nominas',
-    icon: 'clipboard-list',
-  },
-  { id: 'licencias', label: 'Licencias', ruta: '/licencias-medicas', icon: 'heart-pulse' },
-  { id: 'parametros', label: 'Parámetros', ruta: '/parametros', icon: 'settings-2' },
-];
-
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
@@ -100,7 +80,6 @@ const ACCESOS_RELEVANTES: readonly ResumenAccesoRapido[] = [
 export class ResumenContainer implements OnInit {
   readonly iconoComposicion = ChartPie;
   private readonly router = inject(Router);
-  private readonly auth = inject(AuthService);
   readonly periodoActivo = inject(PeriodoActivoService);
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly empleadosService = inject(EmpleadosService);
@@ -126,7 +105,6 @@ export class ResumenContainer implements OnInit {
   readonly declaraciones = signal<{ lre: boolean; previred: boolean } | null>(null);
   readonly ultimaActualizacion = signal('');
 
-  readonly accesos = ACCESOS_RELEVANTES;
   readonly formatearValorKpi = formatearValorKpi;
   readonly formatearValorEconomico = formatearValorEconomico;
 
@@ -141,21 +119,6 @@ export class ResumenContainer implements OnInit {
         : `${errores.slice(0, -1).join(', ')} y ${errores[errores.length - 1]}`;
     return `No pudimos cargar ${lista}. Revise su conexión y reintente.`;
   });
-
-  readonly saludo = computed(() => {
-    const user = this.auth.currentUser();
-    const meta = user?.user_metadata as Record<string, unknown> | undefined;
-    if (typeof meta?.['full_name'] === 'string' && meta['full_name'].trim()) {
-      return meta['full_name'].trim().split(' ')[0] ?? 'equipo';
-    }
-    const email = this.auth.currentEmail();
-    if (email) {
-      return email.split('@')[0] ?? 'equipo';
-    }
-    return 'equipo';
-  });
-
-  readonly saludoCompleto = computed(() => `${prefijoSaludo()} ${this.saludo()}`);
 
   readonly snapshot = computed(() =>
     construirResumenOperativo({
@@ -209,11 +172,6 @@ export class ResumenContainer implements OnInit {
     return ICONO_ESTADO_CHECKLIST[estado];
   }
 
-  readonly dotacion = computed(() => {
-    const activos = this.snapshot().kpis.find((kpi) => kpi.id === 'empleados-activos');
-    return activos?.value ?? null;
-  });
-
   readonly costoLabel = computed(() => {
     const costo = this.snapshot().kpis.find((kpi) => kpi.id === 'costo-esperado');
     return formatearValorKpi(costo?.value ?? 0, 'clp-entero');
@@ -223,14 +181,14 @@ export class ResumenContainer implements OnInit {
 
   readonly donutStyle = computed(() => {
     const comp = this.snapshot().composicion;
-    const haberes = comp.segmentos.find((s) => s.id === 'haberes');
+    const liquido = comp.segmentos.find((s) => s.id === 'liquido');
     const descuentos = comp.segmentos.find((s) => s.id === 'descuentos');
-    if (!comp.hayDatos || !haberes || !descuentos) {
+    if (!comp.hayDatos || !liquido || !descuentos) {
       return { background: '#e2e8f0' };
     }
-    const hastaHaberes = haberes.porcentaje;
+    const hastaLiquido = liquido.porcentaje;
     return {
-      background: `conic-gradient(${haberes.color} 0 ${hastaHaberes}%, ${descuentos.color} ${hastaHaberes}% 100%)`,
+      background: `conic-gradient(${liquido.color} 0 ${hastaLiquido}%, ${descuentos.color} ${hastaLiquido}% 100%)`,
     };
   });
 
@@ -254,17 +212,6 @@ export class ResumenContainer implements OnInit {
     return `El costo de ${this.periodoActivo.etiqueta()} es ${abs}% ${signo} que el mismo período de ${evo.anioAnterior}.`;
   });
 
-
-  readonly contextoEmpresa = computed(() => {
-    const snap = this.snapshot();
-    if (snap.empresaNombre) {
-      return snap.empresaNombre;
-    }
-    if (snap.estadoNominaDominante) {
-      return snap.estadoNominaDominante;
-    }
-    return 'Sin nómina del período';
-  });
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
@@ -453,17 +400,6 @@ function mapearParametrosEconomicos(
   };
 }
 
-function prefijoSaludo(ahora: Date = new Date()): string {
-  const hora = ahora.getHours();
-  if (hora < 12) {
-    return 'Buenos días,';
-  }
-  if (hora < 19) {
-    return 'Buenas tardes,';
-  }
-  return 'Buenas noches,';
-}
-
 function formatearMarcaTiempo(fecha: Date): string {
   return new Intl.DateTimeFormat('es-CL', {
     day: '2-digit',
@@ -531,12 +467,12 @@ function construirVistaGrafico(evolucion: {
   const dots = evolucion.puntos.map((p, i) => ({
     x: coordsActual[i].x,
     y: coordsActual[i].y,
-    title: `${p.etiquetaMes} ${evolucion.anioActual}: ${formatearValorKpi(p.valorActual, 'clp-entero')} · ${evolucion.anioAnterior}: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
+    title: `${p.etiquetaMes} ${p.periodoYm.slice(0, 4)}: ${formatearValorKpi(p.valorActual, 'clp-entero')} · año anterior: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
   }));
   const dotsPrev = evolucion.puntos.map((p, i) => ({
     x: coordsAnterior[i].x,
     y: coordsAnterior[i].y,
-    title: `${p.etiquetaMes} ${evolucion.anioAnterior}: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
+    title: `${p.etiquetaMes} ${Number(p.periodoYm.slice(0, 4)) - 1}: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
   }));
   const labels = evolucion.puntos.map((p, i) => ({ x: xOf(i), text: p.etiquetaMes }));
   const gridY = [top, (top + bottom) / 2, bottom];

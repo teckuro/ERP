@@ -41,7 +41,7 @@
   overflow: hidden;
 }
 
-/* Cabecera acoplada: saludo + acción --------------------------------------- */
+/* Cabecera: siguiente paso del mes ----------------------------------------- */
 
 .res-head {
   display: flex;
@@ -52,42 +52,6 @@
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #ffffff;
-}
-
-.res-hero {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 8px 16px;
-}
-
-.res-hero__saludo {
-  margin: 0;
-  font-size: 1.1rem;
-  line-height: 1.25;
-  font-weight: 600;
-  letter-spacing: -0.02em;
-  color: #0f172a;
-}
-
-.res-hero__empresa {
-  margin: 2px 0 0;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.res-hero__meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
-  font-size: 0.75rem;
-  color: #64748b;
-}
-
-.res-hero__meta strong {
-  font-weight: 600;
-  color: #0f172a;
 }
 
 .res-action {
@@ -667,65 +631,6 @@
   color: #64748b;
 }
 
-/* Accesos en columna operativa --------------------------------------------- */
-
-.res-accesos {
-  flex: 0 0 auto;
-}
-
-.res-accesos__grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 5px;
-}
-
-.res-acceso {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  min-width: 0;
-  padding: 6px 8px;
-  border: 1px solid #eef2f7;
-  border-radius: 6px;
-  background: #f8fafc;
-  color: #0f172a;
-  font: inherit;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-  transition: background 120ms ease, border-color 120ms ease;
-}
-
-.res-acceso:hover {
-  background: #ffffff;
-  border-color: #cbd5e1;
-}
-
-.res-acceso > span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.res-acceso__icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.35rem;
-  height: 1.35rem;
-  flex: 0 0 auto;
-  border-radius: 4px;
-  background: #eff6ff;
-  color: #1f4e8c;
-}
-
-.res-acceso__icon lucide-icon {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
 /* Económicos (dentro de composición) ---------------------------------------- */
 
 .res-eco-panel__grid {
@@ -908,7 +813,6 @@
     border-right: 0;
   }
 
-  .res-accesos__grid,
   .res-eco-panel__grid {
     grid-template-columns: 1fr 1fr;
   }

@@ -2,7 +2,13 @@ import type {
   LiquidacionConcepto,
   LiquidacionTrabajador,
 } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
-import type { LreBorradorExport, LreLineaExport } from '../models/lre-export.model';
+import type {
+  LreBorradorExport,
+  LreConceptoSinCodigo,
+  LreLineaExport,
+  LreTrabajadorLibro,
+} from '../models/lre-export.model';
+import type { LreIdentificacionTrabajador } from './lre-identificacion.rules';
 
 function esAporteReferencia(concepto: LiquidacionConcepto): boolean {
   return concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
@@ -11,16 +17,21 @@ function esAporteReferencia(concepto: LiquidacionConcepto): boolean {
 export function mapearTrabajadorALre(input: {
   trabajador: LiquidacionTrabajador;
   conceptos: readonly LiquidacionConcepto[];
-}): { lineas: LreLineaExport[]; sinCodigo: number } {
+}): { lineas: LreLineaExport[]; sinCodigo: number; conceptosSinCodigo: LreConceptoSinCodigo[] } {
   const lineas: LreLineaExport[] = [];
-  let sinCodigo = 0;
+  const conceptosSinCodigo: LreConceptoSinCodigo[] = [];
   const rut = input.trabajador.rut?.trim() || '—';
 
   for (const concepto of input.conceptos) {
     if (concepto.monto === 0 || esAporteReferencia(concepto)) continue;
     const codigo = concepto.codigoLre?.trim();
     if (!codigo) {
-      sinCodigo++;
+      conceptosSinCodigo.push({
+        nombreConcepto: concepto.nombre,
+        nombreTrabajador: input.trabajador.nombreTrabajador,
+        rut,
+        monto: Math.round(concepto.monto),
+      });
       continue;
     }
     lineas.push({
@@ -28,11 +39,43 @@ export function mapearTrabajadorALre(input: {
       nombreTrabajador: input.trabajador.nombreTrabajador,
       codigoLre: codigo,
       nombreConcepto: concepto.nombre,
-      monto: concepto.monto,
+      monto: Math.round(concepto.monto),
       tipo: concepto.tipo,
     });
   }
-  return { lineas, sinCodigo };
+  return { lineas, sinCodigo: conceptosSinCodigo.length, conceptosSinCodigo };
+}
+
+function sumarCodigos(lineas: readonly LreLineaExport[], codigos: readonly string[]): number {
+  return lineas
+    .filter((l) => codigos.includes(l.codigoLre))
+    .reduce((acc, l) => acc + l.monto, 0);
+}
+
+function construirFilaLibro(
+  trabajador: LiquidacionTrabajador,
+  lineas: LreLineaExport[],
+  identificacion: LreIdentificacionTrabajador | null,
+): LreTrabajadorLibro {
+  return {
+    idLiquidacionTrabajador: trabajador.idLiquidacionTrabajador,
+    rut: trabajador.rut?.trim() || '—',
+    nombreTrabajador: trabajador.nombreTrabajador,
+    cargo: trabajador.cargo ?? null,
+    diasTrabajados: trabajador.diasTrabajados ?? null,
+    sueldoBase: sumarCodigos(lineas, ['2101']),
+    baseImponible: Math.round(Number(trabajador.baseImponible ?? 0)),
+    totalHaberes: Math.round(Number(trabajador.totalHaberes ?? 0)),
+    cotizacionAfp: sumarCodigos(lineas, ['3141']),
+    cotizacionSalud: sumarCodigos(lineas, ['3143', '3144']),
+    seguroCesantia: sumarCodigos(lineas, ['3151']),
+    impuesto: sumarCodigos(lineas, ['3161', '3162', '3163', '3164', '3165', '3166', '3167']),
+    totalDescuentos: Math.round(Number(trabajador.totalDescuentos ?? 0)),
+    liquido: Math.round(Number(trabajador.liquidoPagar ?? 0)),
+    lineas,
+    identificacion: identificacion ? Object.fromEntries(identificacion.valores) : {},
+    pendientes: identificacion ? [...identificacion.pendientes] : [],
+  };
 }
 
 export function construirBorradorLre(input: {
@@ -44,14 +87,20 @@ export function construirBorradorLre(input: {
   trabajadores: readonly {
     trabajador: LiquidacionTrabajador;
     conceptos: readonly LiquidacionConcepto[];
+    /** Columnas 11xx ya resueltas; si falta, el libro se arma sin identificación. */
+    identificacion?: LreIdentificacionTrabajador | null;
   }[];
 }): LreBorradorExport {
   const lineas: LreLineaExport[] = [];
-  let conceptosSinCodigoLre = 0;
+  const conceptosSinCodigo: LreConceptoSinCodigo[] = [];
+  const trabajadores: LreTrabajadorLibro[] = [];
+  let identificacionCargada = input.trabajadores.length > 0;
   for (const fila of input.trabajadores) {
     const r = mapearTrabajadorALre(fila);
     lineas.push(...r.lineas);
-    conceptosSinCodigoLre += r.sinCodigo;
+    conceptosSinCodigo.push(...r.conceptosSinCodigo);
+    if (!fila.identificacion) identificacionCargada = false;
+    trabajadores.push(construirFilaLibro(fila.trabajador, r.lineas, fila.identificacion ?? null));
   }
   return {
     periodo: input.periodo,
@@ -61,9 +110,23 @@ export function construirBorradorLre(input: {
     versionLiquidacion: input.versionLiquidacion,
     totalTrabajadores: input.trabajadores.length,
     lineas,
-    conceptosSinCodigoLre,
-    listoParaEnvio: lineas.length > 0 && conceptosSinCodigoLre === 0,
+    conceptosSinCodigoLre: conceptosSinCodigo.length,
+    listoParaEnvio: lineas.length > 0 && conceptosSinCodigo.length === 0,
+    trabajadores,
+    conceptosSinCodigo,
+    trabajadoresConPendientes: trabajadores.filter((t) => t.pendientes.length > 0).length,
+    identificacionCargada,
   };
+}
+
+/** El archivo para la DT exige conceptos con código y la identificación completa de cada trabajador. */
+export function listoParaEnvioDt(borrador: LreBorradorExport | null): boolean {
+  return (
+    !!borrador
+    && borrador.listoParaEnvio
+    && borrador.identificacionCargada === true
+    && (borrador.trabajadoresConPendientes ?? 0) === 0
+  );
 }
 
 export function puedeDescargarLre(borrador: LreBorradorExport | null): boolean {
@@ -73,7 +136,9 @@ export function puedeDescargarLre(borrador: LreBorradorExport | null): boolean {
 export function generarCsvLre(borrador: LreBorradorExport): string {
   const headers = ['RUT', 'Trabajador', 'Código LRE', 'Concepto', 'Tipo', 'Monto'];
   const filas = borrador.lineas.map((l) =>
-    [l.rut, l.nombreTrabajador, l.codigoLre, l.nombreConcepto, l.tipo, String(l.monto)].join(','),
+    [l.rut, l.nombreTrabajador, l.codigoLre, l.nombreConcepto, l.tipo, String(Math.round(l.monto))]
+      .map(celdaCsv)
+      .join(','),
   );
   return [headers.join(','), ...filas].join('\r\n');
 }
@@ -87,4 +152,9 @@ export function descargarCsvLre(borrador: LreBorradorExport): void {
   a.download = `lre-borrador-${borrador.periodo.replace(/[^0-9-]/g, '')}.csv`;
   a.click();
   URL.revokeObjectURL(url);
+}
+
+/** Escapa comas y comillas en el CSV de revisión (los nombres pueden traer comas). */
+function celdaCsv(valor: string): string {
+  return /[",\r\n]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor;
 }

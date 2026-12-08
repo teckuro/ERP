@@ -26,6 +26,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { toSignal } from '@angular/core/rxjs-interop';
 
 import { LucideAngularModule } from 'lucide-angular';
+import { FileStack } from 'lucide-angular/src/icons';
 
 
 
@@ -172,8 +173,6 @@ import {
   crearFiltrosTrabajadoresLiquidacion,
 
   etiquetaOpcionNominaLiquidacion,
-
-  etiquetaOpcionVersionLiquidacion,
 
   PERSISTENCIA_GRILLA_TRABAJADORES_LIQ,
 
@@ -345,7 +344,6 @@ export class LiquidacionesOficialesContainer {
 
   readonly etiquetaOpcionNominaLiquidacion = etiquetaOpcionNominaLiquidacion;
 
-  readonly etiquetaOpcionVersionLiquidacion = etiquetaOpcionVersionLiquidacion;
 
   readonly columnasVersiones = COLUMNAS_VERSIONES_LIQUIDACION;
 
@@ -417,7 +415,15 @@ export class LiquidacionesOficialesContainer {
 
   );
 
-  readonly historialVersionesAbierto = signal(false);
+  readonly versionesModalAbierto = signal(false);
+
+  readonly iconoVersiones = FileStack;
+
+  /** «vN» de la versión vigente, para el ícono de versiones de la cabecera. */
+  readonly etiquetaVersionActiva = computed(() => {
+    const numero = this.filaVersionActiva()?.version;
+    return numero ? `v${numero}` : null;
+  });
 
   readonly avisoDotacionIncompletaOculto = signal(false);
 
@@ -1258,18 +1264,6 @@ export class LiquidacionesOficialesContainer {
 
 
 
-  cambiarVersionSeleccionada(event: Event): void {
-
-    const raw = Number((event.target as HTMLSelectElement).value);
-
-    if (Number.isFinite(raw) && raw > 0) {
-
-      this.seleccionarVersionLiquidacion(raw);
-
-    }
-
-  }
-
 
 
   seleccionarVersionLiquidacion(idLiquidacionPeriodo: number): void {
@@ -1312,8 +1306,6 @@ export class LiquidacionesOficialesContainer {
       );
 
       this.avisoDotacionIncompletaOculto.set(false);
-      this.historialVersionesAbierto.set(this.filasLiquidacionesInternas().length > 1);
-
       this.feedbackAccionTrabajador.set(null);
 
     } catch (error) {

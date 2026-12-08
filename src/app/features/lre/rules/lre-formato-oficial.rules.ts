@@ -22,14 +22,19 @@ const IMPUESTOS_INDEMNIZACIONES = new Set(['3162']);
 
 /**
  * Genera CSV oficial LRE: 1 fila por trabajador, headers = códigos DT, delimitador `;`.
- * LRE-02a: pivotea montos liquidados; identificación 11xx queda vacía salvo RUT (1101).
+ * LRE-02a: pivotea montos liquidados. Las columnas 11xx salen de la identificación del
+ * trabajador (ficha y empresa) cuando el borrador la trae; si no, solo el RUT (1101).
  * Totales 5xxx se calculan desde las columnas de monto.
  */
 export function generarFormatoOficialLre(borrador: LreBorradorExport): string {
   const porTrabajador = agruparLineasPorTrabajador(borrador.lineas);
+  const identificacionPorRut = new Map<string, Record<string, string>>();
+  for (const t of borrador.trabajadores ?? []) {
+    identificacionPorRut.set(normalizarRutLre(t.rut) || t.rut, t.identificacion);
+  }
   const headers = LRE_COLUMNAS_OFICIALES.join(';');
   const filas = [...porTrabajador.values()].map((grupo) =>
-    construirFilaTrabajador(grupo.rut, grupo.montos).join(';'),
+    construirFilaTrabajador(grupo.rut, grupo.montos, identificacionPorRut.get(grupo.rut)).join(';'),
   );
   return [headers, ...filas].join('\r\n');
 }
@@ -87,10 +92,15 @@ function agruparLineasPorTrabajador(
   return mapa;
 }
 
-function construirFilaTrabajador(rut: string, montos: Map<string, number>): string[] {
+function construirFilaTrabajador(
+  rut: string,
+  montos: Map<string, number>,
+  identificacion?: Record<string, string>,
+): string[] {
   const totales = calcularTotales(montos);
   return LRE_COLUMNAS_OFICIALES.map((codigo) => {
     if (codigo === '1101') return rut;
+    if (identificacion && codigo in identificacion) return identificacion[codigo] ?? '';
     if (totales.has(codigo)) {
       const valor = totales.get(codigo)!;
       return valor === 0 ? '' : String(valor);

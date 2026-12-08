@@ -72,16 +72,16 @@ describe('LiquidacionDetallePanelComponent', () => {
     fixture = TestBed.createComponent(LiquidacionDetallePanelComponent);
   });
 
-  it('muestra chip de estado y cuadratura cuando hay trabajador', () => {
+  it('muestra chip de estado y líquido cuando hay trabajador, sin textos de relleno', () => {
     fixture.componentInstance.trabajador = crearTrabajador();
     fixture.componentInstance.estadoTrabajador = { label: 'Pendiente de autorizar', tono: 'review' };
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent;
     expect(text).toContain('Pendiente de autorizar');
-    expect(text).toContain('Haberes − Descuentos =');
+    expect(text).not.toContain('Haberes − Descuentos =');
     expect(text).toContain('Líquido a pagar');
-    expect(text).toContain('Amplíe para ver datos laborales');
+    expect(text).not.toContain('Amplíe para ver datos laborales');
     expect(fixture.componentInstance.cuadraturaOk()).toBe(true);
   });
 

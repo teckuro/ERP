@@ -358,12 +358,6 @@
   gap: 4px;
 }
 
-.liq-origen__version {
-  display: inline-flex;
-  align-items: center;
-  margin: 0;
-}
-
 .liq-origen__metrics {
   display: flex;
   flex-wrap: wrap;
@@ -583,6 +577,20 @@
 .liq-row-action:focus-visible {
   outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
+}
+
+.liq-icon-btn--versiones {
+  width: auto;
+  min-width: 26px;
+  gap: 4px;
+  padding: 0 6px;
+  color: var(--erp-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.liq-icon-btn__numero {
+  font-variant-numeric: tabular-nums;
 }
 
 .liq-icon-btn lucide-icon,
@@ -805,18 +813,22 @@
   border: 0;
 }
 
-.liq-version-diff-wrap {
-  border: 0;
-  border-bottom: 1px solid var(--erp-border);
-  border-radius: 0;
-  background: var(--erp-surface);
+.liq-versiones-modal {
+  display: grid;
+  gap: 12px;
+  text-align: left;
 }
 
-.liq-version-diff-wrap summary {
-  padding: 8px 12px;
-  font-size: 0.8125rem;
+.liq-version-diff-wrap {
+  border-top: 1px solid var(--erp-border);
+  padding-top: 10px;
+}
+
+.liq-version-diff__titulo {
+  margin: 0 0 6px;
+  font-size: 13px;
   font-weight: 600;
-  cursor: pointer;
+  color: var(--erp-ink);
 }
 
 .liq-versiones-grid__version-hit {
@@ -864,7 +876,7 @@
 }
 
 .liq-workspace--con-detalle {
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 280px);
 }
 
 .liq-section {
@@ -1013,34 +1025,6 @@
   color: var(--erp-danger, #963a34);
 }
 
-/* ---- Historial de versiones (disclosure) ---- */
-
-.liq-versiones-historial {
-  flex: 0 0 auto;
-  border: 0;
-  border-top: 1px solid var(--erp-border);
-  border-radius: 0;
-  background: var(--erp-surface);
-  overflow: hidden;
-}
-
-.liq-versiones-historial summary {
-  padding: 8px 12px;
-  cursor: pointer;
-  color: var(--erp-ink);
-  font-size: 13px;
-  font-weight: 650;
-  user-select: none;
-}
-
-.liq-versiones-historial summary:hover {
-  background: var(--erp-surface-soft);
-}
-
-.liq-versiones-historial__wrap {
-  border-top: 1px solid var(--erp-border);
-}
-
 .liq-versiones-grid__version.is-active {
   font-weight: 700;
   color: var(--erp-primary);
@@ -1099,6 +1083,7 @@
   background: var(--erp-surface-soft);
   font-size: 11px;
   font-weight: 500;
+  white-space: nowrap;
 }
 
 .liq-trabajadores-grid__state--review {

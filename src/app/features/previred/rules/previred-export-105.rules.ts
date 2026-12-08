@@ -1,6 +1,6 @@
 import type { LiquidacionConcepto, LiquidacionTrabajador } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
-import type { PreviredAdvertencia } from '../models/previred-export.model';
+import type { PreviredAdvertencia, PreviredTrabajadorFila } from '../models/previred-export.model';
 import {
   type Previred105ArchivoGenerado,
   type Previred105ValoresCampo,
@@ -51,6 +51,7 @@ export interface PreviredArchivo105Export {
   conceptosSinCampoArchivo: number;
   trabajadoresSinDatos: number;
   listoParaEnvio105: boolean;
+  trabajadores: PreviredTrabajadorFila[];
 }
 
 export function construirRegistro105DesdeLiquidacion(input: {
@@ -200,6 +201,7 @@ export function construirArchivo105Previred(
   const advertencias: PreviredAdvertencia[] = [];
   let conceptosSinCampoArchivo = 0;
   let trabajadoresSinDatos = 0;
+  const filas: PreviredTrabajadorFila[] = [];
 
   for (const fila of input.trabajadores) {
     const resultado = construirRegistro105DesdeLiquidacion({
@@ -215,6 +217,7 @@ export function construirArchivo105Previred(
 
     advertencias.push(...resultado.advertencias);
     conceptosSinCampoArchivo += resultado.conceptosSinCampo;
+    filas.push(construirFilaTrabajadorPrevired(fila, !!resultado.registro, resultado.advertencias));
 
     if (!resultado.registro) {
       trabajadoresSinDatos++;
@@ -254,6 +257,46 @@ export function construirArchivo105Previred(
     conceptosSinCampoArchivo,
     trabajadoresSinDatos,
     listoParaEnvio105,
+    trabajadores: filas,
+  };
+}
+
+function sumarPorCodigoLre(
+  conceptos: readonly LiquidacionConcepto[],
+  codigos: readonly string[],
+): number {
+  return Math.round(
+    conceptos
+      .filter((c) => codigos.includes(c.codigoLre?.trim() ?? ''))
+      .reduce((acc, c) => acc + Number(c.monto ?? 0), 0),
+  );
+}
+
+function construirFilaTrabajadorPrevired(
+  fila: PreviredTrabajadorLiquidacionInput,
+  exportable: boolean,
+  advertencias: readonly PreviredAdvertencia[],
+): PreviredTrabajadorFila {
+  const enriquecido = fila.enriquecido;
+  return {
+    idLiquidacionTrabajador: fila.trabajador.idLiquidacionTrabajador,
+    rut: fila.trabajador.rut?.trim() || '—',
+    nombreTrabajador: fila.trabajador.nombreTrabajador,
+    afp:
+      enriquecido?.regimenPrevisional === 'AFP'
+        ? enriquecido.afpNombre ?? null
+        : enriquecido?.regimenPrevisional === 'NINGUNA'
+          ? 'Sin AFP'
+          : enriquecido?.regimenPrevisional ?? null,
+    salud: enriquecido?.saludNombre ?? null,
+    seguroCesantia: enriquecido ? enriquecido.seguroCesantia : null,
+    diasTrabajados: fila.trabajador.diasTrabajados ?? null,
+    baseImponible: Math.round(Number(fila.trabajador.baseImponible ?? 0)),
+    cotizacionAfp: sumarPorCodigoLre(fila.conceptos, ['3141']),
+    cotizacionSalud: sumarPorCodigoLre(fila.conceptos, ['3143', '3144']),
+    cotizacionCesantia: sumarPorCodigoLre(fila.conceptos, ['3151']),
+    exportable,
+    advertencias: [...advertencias],
   };
 }
 
