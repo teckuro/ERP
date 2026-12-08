@@ -2,10 +2,6 @@
   @if (mostrarToolbar()) {
   <header class="sal-ext-toolbar" aria-label="Libro de remuneraciones electrónico">
     <div class="sal-ext-toolbar__fields">
-      <div class="sal-ext-toolbar__lead">
-        <strong>Libro de remuneraciones</strong>
-      </div>
-
       <div class="sal-ext-toolbar__field">
         <span>Nómina con liquidación</span>
         <div class="sal-ext-nomina-trigger">
@@ -49,19 +45,9 @@
           [disabled]="cargandoBorrador() || registrandoDescarga()"
           (click)="solicitarDescargaCsv()"
         >
-          CSV borrador
+          CSV de revisión
         </button>
       }
-      <button
-        type="button"
-        class="sal-ext-icon-btn"
-        title="Actualizar borrador"
-        aria-label="Actualizar borrador"
-        [disabled]="!nominaId() || cargandoBorrador() || registrandoDescarga()"
-        (click)="recargarBorrador()"
-      >
-        <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-      </button>
     </div>
   </header>
   }
@@ -71,7 +57,7 @@
       <app-workspace-loading
         scope="shell"
         title="Cargando libro de remuneraciones"
-        message="Estamos consultando las nóminas con liquidación oficial materializada."
+        message="Estamos consultando las nóminas con liquidación oficial."
       />
     } @else if (error()) {
       <app-message-box
@@ -99,13 +85,75 @@
         </a>
       </app-estado-vacio>
     } @else if (borrador(); as datos) {
+      @if (contextoOrigen(); as origen) {
+        <section class="sal-ext-origen" aria-label="Origen del libro de remuneraciones">
+          <div class="sal-ext-origen__main">
+            <div class="sal-ext-origen__row">
+              <strong class="sal-ext-origen__title">{{ origen.titulo }}</strong>
+              <span class="sal-ext-origen__chip sal-ext-origen__chip--{{ origen.estadoVariant }}">
+                {{ origen.estadoLabel }}
+              </span>
+              <span class="sal-ext-origen__chip">{{ origen.versionLabel }}</span>
+              <span
+                class="sal-ext-origen__chip"
+                [class.sal-ext-origen__chip--success]="listoDt()"
+                [class.sal-ext-origen__chip--warning]="!listoDt()"
+                data-testid="lre:estado-envio"
+              >
+                {{ listoDt() ? 'Listo para la DT' : 'Por revisar' }}
+              </span>
+            </div>
+          </div>
+          <div class="sal-ext-origen__aside">
+            <dl class="sal-ext-origen__metrics sal-ext-origen__metrics--icons" aria-label="Resumen del libro">
+              <div>
+                <dt title="Trabajadores">
+                  <lucide-icon name="users" aria-hidden="true"></lucide-icon>
+                  <span class="sal-ext-sr-only">Trabajadores</span>
+                </dt>
+                <dd>{{ datos.totalTrabajadores }}</dd>
+              </div>
+              <div>
+                <dt title="Líquido total">
+                  <lucide-icon name="banknote" aria-hidden="true"></lucide-icon>
+                  <span class="sal-ext-sr-only">Líquido total</span>
+                </dt>
+                <dd>{{ montoClp(totalLiquido()) }}</dd>
+              </div>
+            </dl>
+            @if (ultimaExportacion(); as exportacion) {
+              <span
+                class="sal-ext-icon-btn sal-ext-icon-btn--info"
+                tabindex="0"
+                role="note"
+                [title]="'Última descarga: ' + formatearFechaExportacionLre(exportacion.exportadoEn) + ' · ' + etiquetaCanal(exportacion.canal) + ' · ' + exportacion.usuarioLabel"
+                [attr.aria-label]="'Última descarga: ' + formatearFechaExportacionLre(exportacion.exportadoEn) + ', ' + etiquetaCanal(exportacion.canal) + ', ' + exportacion.usuarioLabel"
+              >
+                <lucide-icon name="clock-3" aria-hidden="true"></lucide-icon>
+              </span>
+            }
+            @if (totalObservaciones() > 0) {
+              <button
+                type="button"
+                class="sal-ext-icon-btn sal-ext-icon-btn--alerta"
+                data-testid="lre:revisar-conceptos"
+                [title]="'Revisar ' + totalObservaciones() + ' observación(es) antes de enviar a la DT'"
+                aria-label="Revisar observaciones antes de enviar a la DT"
+                aria-haspopup="dialog"
+                (click)="abrirModalAdvertencias()"
+              >
+                <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
+                <span>{{ totalObservaciones() }}</span>
+              </button>
+            }
+          </div>
+        </section>
+      }
+
       @if (feedbackDescarga()) {
         <div class="sal-ext-status-note sal-ext-status-note--review" role="status">
           <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
-          <p>
-            <strong>Descarga con advertencia.</strong>
-            {{ feedbackDescarga() }}
-          </p>
+          <p>{{ feedbackDescarga() }}</p>
           <button
             type="button"
             class="sal-ext-status-note__btn"
@@ -116,121 +164,142 @@
         </div>
       }
 
-      <section class="lre-operativa lre-panel" aria-label="Estado del borrador LRE">
-        @if (datos.conceptosSinCodigoLre > 0) {
-          <div class="sal-ext-status-note sal-ext-status-note--review" role="status">
-            <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
-            <p>
-              <strong>Pendiente de revisión.</strong>
-              {{ datos.conceptosSinCodigoLre }} concepto(s) sin código LRE no entran en el archivo.
-            </p>
-            <button
-              type="button"
-              class="sal-ext-status-note__btn"
-              data-testid="lre:revisar-conceptos"
-              (click)="abrirModalAdvertencias()"
-            >
-              Revisar conceptos
-            </button>
-          </div>
-        } @else if (datos.listoParaEnvio) {
-          <div class="sal-ext-status-note sal-ext-status-note--success" role="status">
-            <lucide-icon name="circle-check" aria-hidden="true"></lucide-icon>
-            <p>
-              <strong>Listo para envío DT.</strong>
-              El archivo de carga a Mi DT puede descargarse.
-            </p>
-          </div>
-        }
-
-        @if (contextoOrigen(); as origen) {
-          <section class="sal-ext-origen" aria-label="Origen del libro de remuneraciones">
-            <div class="sal-ext-origen__main">
-              <div class="sal-ext-origen__row">
-                <strong class="sal-ext-origen__title">{{ origen.titulo }}</strong>
-                <span class="sal-ext-origen__chip sal-ext-origen__chip--{{ origen.estadoVariant }}">
-                  {{ origen.estadoLabel }}
-                </span>
-                <span class="sal-ext-origen__chip">{{ origen.versionLabel }}</span>
-              </div>
-            </div>
-            <div class="sal-ext-origen__aside">
-              <dl class="sal-ext-origen__metrics sal-ext-origen__metrics--icons" aria-label="Resumen del borrador">
-                <div>
-                  <dt title="Trabajadores">
-                    <lucide-icon name="users" aria-hidden="true"></lucide-icon>
-                    <span class="sal-ext-sr-only">Trabajadores</span>
-                  </dt>
-                  <dd>{{ datos.totalTrabajadores }}</dd>
-                </div>
-                <div>
-                  <dt title="Líneas exportables">
-                    <lucide-icon name="list" aria-hidden="true"></lucide-icon>
-                    <span class="sal-ext-sr-only">Líneas</span>
-                  </dt>
-                  <dd>{{ datos.lineas.length }}</dd>
-                </div>
-                <div [class.sal-ext-origen__metrics--ok]="datos.listoParaEnvio">
-                  <dt title="Envío a Mi DT">
-                    <lucide-icon name="send" aria-hidden="true"></lucide-icon>
-                    <span class="sal-ext-sr-only">Envío DT</span>
-                  </dt>
-                  <dd>{{ datos.listoParaEnvio ? 'Listo' : 'Por revisar' }}</dd>
-                </div>
-                @if (datos.conceptosSinCodigoLre > 0) {
-                  <div class="sal-ext-origen__metrics--danger">
-                    <dt title="Conceptos sin código LRE">
-                      <lucide-icon name="alert-triangle" aria-hidden="true"></lucide-icon>
-                      <span class="sal-ext-sr-only">Sin código</span>
-                    </dt>
-                    <dd>{{ datos.conceptosSinCodigoLre }}</dd>
-                  </div>
+      <div class="sal-ext-workspace" [class.sal-ext-workspace--con-detalle]="!!trabajadorSeleccionado()">
+        <div class="sal-ext-grid-block__wrap sal-ext-workspace__grilla">
+          <app-data-grid
+            title=""
+            [columns]="columnasLibro"
+            [rows]="trabajadoresLibro()"
+            [filters]="filtrosLibro"
+            [filtersEnabled]="true"
+            [persistenceKey]="persistenciaLibro"
+            toolbarLayout="operativa"
+            headerCountDisplay="text"
+            headerCountNoun="trabajadores"
+            [showRefreshAction]="true"
+            (refresh)="recargarBorrador()"
+            [trackBy]="trackTrabajador"
+            [gridHeight]="'100%'"
+            emptyTitle="Sin trabajadores en la liquidación"
+            emptyDescription="Genere las liquidaciones de la nómina para armar el libro."
+            className="lre-libro-grid"
+            cardClassName="lre-libro-grid__card erp-fullscreen-grid-card"
+          >
+            <ng-template appDataGridCell="trabajador" let-fila="row">
+              <button
+                type="button"
+                class="lre-libro-grid__worker"
+                [class.is-selected]="trabajadorSeleccionado()?.idLiquidacionTrabajador === fila.idLiquidacionTrabajador"
+                [title]="'Ver detalle de ' + fila.nombreTrabajador"
+                (click)="seleccionarTrabajador(fila)"
+              >
+                <span>{{ fila.nombreTrabajador }}</span>
+                @if (fila.cargo) {
+                  <small>{{ fila.cargo }}</small>
                 }
-              </dl>
-            </div>
-          </section>
-        }
-
-        <div class="sal-ext-actions">
-          @if (datos.lineas.length) {
-            <button
-              type="button"
-              class="lre-operativa__btn"
-              data-testid="lre:ver-lineas"
-              title="Ver líneas del borrador"
-              (click)="abrirModalLineas()"
-            >
-              <lucide-icon name="list" aria-hidden="true"></lucide-icon>
-              Ver líneas ({{ datos.lineas.length }})
-            </button>
-          }
-          @if (datos.listoParaEnvio) {
-            <p class="lre-operativa__hint">Listo para descargar el archivo de carga a Mi DT.</p>
-          } @else if (datos.lineas.length) {
-            <p class="lre-operativa__hint">Complete conceptos o revise líneas antes del envío oficial.</p>
-          }
-          @if (ultimaExportacion(); as exportacion) {
-            <p class="lre-operativa__audit" [title]="origenNotaOperativa() ?? ''">
-              <lucide-icon name="clock-3" aria-hidden="true"></lucide-icon>
-              Última descarga: {{ formatearFechaExportacionLre(exportacion.exportadoEn) }}
-              · {{ etiquetaCanal(exportacion.canal) }}
-              · {{ exportacion.usuarioLabel }}
-            </p>
-          } @else if (origenNotaOperativa(); as nota) {
-            <p class="lre-operativa__audit">{{ nota }}</p>
-          }
+              </button>
+            </ng-template>
+            <ng-template appDataGridCell="dias" let-fila="row">{{ fila.diasTrabajados ?? '—' }}</ng-template>
+            <ng-template appDataGridCell="imponible" let-fila="row">{{ montoClp(fila.baseImponible) }}</ng-template>
+            <ng-template appDataGridCell="haberes" let-fila="row">{{ montoClp(fila.totalHaberes) }}</ng-template>
+            <ng-template appDataGridCell="afp" let-fila="row">{{ montoClp(fila.cotizacionAfp) }}</ng-template>
+            <ng-template appDataGridCell="salud" let-fila="row">{{ montoClp(fila.cotizacionSalud) }}</ng-template>
+            <ng-template appDataGridCell="afc" let-fila="row">{{ montoClp(fila.seguroCesantia) }}</ng-template>
+            <ng-template appDataGridCell="impuesto" let-fila="row">{{ montoClp(fila.impuesto) }}</ng-template>
+            <ng-template appDataGridCell="descuentos" let-fila="row">{{ montoClp(fila.totalDescuentos) }}</ng-template>
+            <ng-template appDataGridCell="liquido" let-fila="row"><strong>{{ montoClp(fila.liquido) }}</strong></ng-template>
+            <ng-template appDataGridCell="estado" let-fila="row">
+              @if (!datos.identificacionCargada) {
+                <span class="lre-libro-grid__estado">—</span>
+              } @else if (fila.pendientes.length === 0) {
+                <span class="lre-libro-grid__estado lre-libro-grid__estado--ok" title="Cumple todas las condiciones de la DT.">Listo</span>
+              } @else {
+                <button
+                  type="button"
+                  class="lre-libro-grid__estado lre-libro-grid__estado--review"
+                  [title]="tituloPendientes(fila)"
+                  (click)="seleccionarTrabajador(fila)"
+                >
+                  Pendiente ({{ fila.pendientes.length }})
+                </button>
+              }
+            </ng-template>
+          </app-data-grid>
         </div>
-      </section>
 
-      @if (!datos.lineas.length) {
-        <app-message-box
-          variant="blocked"
-          title="Sin líneas exportables"
-          message="La liquidación no tiene conceptos con código LRE asignado. Revise el catálogo de conceptos de remuneración."
-          primaryLabel="Ir a conceptos"
-          (action)="irAConceptos()"
-        />
-      }
+        @if (trabajadorSeleccionado(); as trabajador) {
+          <aside class="sal-ext-detalle" aria-label="Detalle del trabajador en el libro">
+            <header class="sal-ext-detalle__header">
+              <div>
+                <h3>{{ trabajador.nombreTrabajador }}</h3>
+                <p>{{ trabajador.rut }}</p>
+              </div>
+              <button
+                type="button"
+                class="sal-ext-icon-btn"
+                title="Cerrar detalle"
+                aria-label="Cerrar detalle"
+                (click)="cerrarDetalle()"
+              >
+                <lucide-icon name="x" aria-hidden="true"></lucide-icon>
+              </button>
+            </header>
+
+            <div class="sal-ext-detalle__cuerpo">
+              @if (trabajador.pendientes.length === 0) {
+                <section class="sal-ext-detalle__seccion" aria-label="Estado">
+                  <h4>Estado: Listo</h4>
+                  <p class="sal-ext-detalle__nota">Cumple todas las condiciones de la DT.</p>
+                </section>
+              } @else {
+                <section class="sal-ext-detalle__seccion" aria-label="Estado">
+                  <h4>Estado: Pendiente</h4>
+                  <p class="sal-ext-detalle__nota">Falta para quedar listo:</p>
+                  <ul class="sal-ext-detalle__pendientes">
+                    @for (p of trabajador.pendientes; track p.codigo) {
+                      <li>
+                        <strong>{{ p.campo }} ({{ p.codigo }})</strong>
+                        <span>{{ p.motivo }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+
+              <section class="sal-ext-detalle__seccion" aria-label="Conceptos del libro">
+                <h4>Conceptos</h4>
+                <ul class="sal-ext-detalle__lista">
+                  @for (linea of trabajador.lineas; track $index) {
+                    <li>
+                      <span>
+                        <small>{{ linea.codigoLre }}</small>
+                        {{ linea.nombreConcepto }}
+                      </span>
+                      <strong [class.is-descuento]="linea.tipo === 'descuento'">{{ montoClp(linea.monto) }}</strong>
+                    </li>
+                  } @empty {
+                    <li class="sal-ext-detalle__vacio">Sin conceptos con código LRE.</li>
+                  }
+                </ul>
+              </section>
+
+              @if (datos.identificacionCargada) {
+                <section class="sal-ext-detalle__seccion" aria-label="Datos de identificación">
+                  <h4>Identificación (11xx)</h4>
+                  <dl class="sal-ext-detalle__datos">
+                    @for (item of etiquetasIdentificacion; track item[0]) {
+                      <div>
+                        <dt>{{ item[1] }}</dt>
+                        <dd>{{ trabajador.identificacion[item[0]] || '—' }}</dd>
+                      </div>
+                    }
+                  </dl>
+                </section>
+              }
+            </div>
+          </aside>
+        }
+      </div>
     } @else if (!cargandoBorrador() && !nominaId()) {
       <app-message-box
         variant="info"
@@ -244,8 +313,8 @@
       <app-workspace-loading
         class="sal-ext-body__overlay"
         [fill]="true"
-        title="Actualizando borrador"
-        message="Estamos refrescando las líneas exportables de la nómina seleccionada."
+        title="Actualizando libro"
+        message="Estamos refrescando el libro de la nómina seleccionada."
       />
     }
   </div>
@@ -271,45 +340,15 @@
       width="lg"
       panelClass="lre-adv-modal"
       eyebrow="Libro de remuneraciones"
-      title="Revisar antes de exportar"
+      title="Revisar antes de enviar a la DT"
       [message]="mensajeModalAdvertencias()"
       [sections]="seccionesAdvertencia()"
-      primaryLabel="Ir a conceptos"
+      [primaryLabel]="etiquetaDestinoAdvertencias()"
       secondaryLabel="Cerrar"
-      (action)="irAConceptos()"
+      (action)="irADestinoAdvertencias()"
       (secondary)="cerrarModalAdvertencias()"
       (dismiss)="cerrarModalAdvertencias()"
     />
-  }
-
-  @if (modalLineasAbierto() && borrador(); as datos) {
-    <app-message-box
-      mode="modal"
-      variant="info"
-      width="lg"
-      panelClass="lre-lineas-modal"
-      eyebrow="Libro de remuneraciones"
-      title="Líneas exportables"
-      [message]="etiquetaNominaActiva()"
-      (dismiss)="cerrarModalLineas()"
-    >
-      <div class="lre-lineas-modal__grid-wrap">
-        <app-data-grid
-          title=""
-          [columns]="columnas"
-          [rows]="datos.lineas"
-          [persistenceKey]="persistenciaGrilla"
-          [filtersEnabled]="true"
-          toolbarLayout="operativa"
-          headerCountDisplay="text"
-          headerCountNoun="líneas"
-          [gridHeight]="'100%'"
-          emptyTitle="No hay líneas para mostrar."
-          className="lre-lineas-grid"
-          cardClassName="lre-lineas-grid__card"
-        />
-      </div>
-    </app-message-box>
   }
 
   @if (modalConfirmarDescargaAbierto()) {
