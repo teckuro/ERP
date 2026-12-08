@@ -48,6 +48,7 @@ describe('empleado-diagnostico.rules', () => {
         casaParticularRegistroDtFolio: null,
         fechaIngreso: '2024-01-01',
         fechaTermino: null,
+        causalTerminoLre: null,
         sueldoBase: 500000,
         idMoneda: 1,
         sueldoVariable: false,

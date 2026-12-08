@@ -619,6 +619,16 @@ describe('proceso-mensual-motor.rules', () => {
       expect(liq.trazabilidad.some((t) => t.codigo === 'SUELDO_BASE_PRORRATEADO')).toBe(true);
     });
 
+    it('deja los dias trabajados en la traza DIAS_TRABAJADOS para la liquidacion y el LRE', () => {
+      const completo = generarCalculoPreliminarPeriodo(input(), 'now').liquidaciones[0];
+      expect(completo.trazabilidad.find((t) => t.codigo === 'DIAS_TRABAJADOS')?.valorResultado).toBe(30);
+
+      const conAusencia = generarCalculoPreliminarPeriodo(input({
+        entradasMensuales: [entradaMotor({ tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 3, unidad: 'dias', monto: null })],
+      }), 'now').liquidaciones[0];
+      expect(conAusencia.trazabilidad.find((t) => t.codigo === 'DIAS_TRABAJADOS')?.valorResultado).toBe(27);
+    });
+
     it('sueldo prorrateado por media ausencia (15 dias)', () => {
       const liq = generarCalculoPreliminarPeriodo(input({
         entradasMensuales: [entradaMotor({ tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 15, unidad: 'dias', monto: null })],

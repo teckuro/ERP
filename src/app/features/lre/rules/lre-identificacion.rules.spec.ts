@@ -1,6 +1,7 @@
 import {
   codigoAfpLre,
   codigoComunaLre,
+  codigoIpsLre,
   codigoJornadaLre,
   codigoRegionDesdeComuna,
   codigoSaludLre,
@@ -67,14 +68,84 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
-  it('sin días en la liquidación asume mes completo menos licencias, como Previred', () => {
+  it('sin días en la liquidación los calcula como el motor: base 30, ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
-      trabajador: { ...trabajadorCompleto, diasTrabajados: null, diasLicencia: 4 },
+      trabajador: { ...trabajadorCompleto, diasTrabajados: null, diasLicencia: 4, diasAusencia: 2 },
       empresa,
     });
-    expect(r.valores.get('1115')).toBe('26');
+    expect(r.valores.get('1115')).toBe('24');
+    expect(r.valores.get('1116')).toBe('4');
     expect(r.pendientes.some((p) => p.codigo === '1115')).toBe(false);
+
+    const ingresoAMitad = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, diasTrabajados: null, fechaIngreso: '2026-05-21' },
+      empresa,
+    });
+    expect(ingresoAMitad.valores.get('1115')).toBe('11');
+  });
+
+  it('usa los días trabajados guardados en la liquidación cuando vienen', () => {
+    const r = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, diasTrabajados: 18, diasLicencia: 4, diasAusencia: 2 },
+      empresa,
+    });
+    expect(r.valores.get('1115')).toBe('18');
+  });
+
+  it('1104: informa la causal de término del contrato cuando termina en el período', () => {
+    const conCausal = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, fechaRetiro: '2026-05-31', causalTerminoLre: 4 },
+      empresa,
+    });
+    expect(conCausal.valores.get('1103')).toBe('31/05/2026');
+    expect(conCausal.valores.get('1104')).toBe('4');
+    expect(conCausal.pendientes).toEqual([]);
+
+    const causalInvalida = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, fechaRetiro: '2026-05-31', causalTerminoLre: 9 },
+      empresa,
+    });
+    expect(causalInvalida.valores.get('1104')).toBe('');
+    expect(causalInvalida.pendientes.map((p) => p.codigo)).toEqual(['1104']);
+
+    const terminaOtroMes = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, fechaRetiro: '2026-08-31', causalTerminoLre: 6 },
+      empresa,
+    });
+    expect(terminaOtroMes.valores.get('1103')).toBe('');
+    expect(terminaOtroMes.valores.get('1104')).toBe('');
+  });
+
+  it('1142: traduce la ex caja y el régimen IPS a la Tabla N°10 de la DT', () => {
+    expect(codigoIpsLre('Bancaria', 'Régimen 1')).toBe(1);
+    expect(codigoIpsLre('Canaempu: Periodistas', 'Régimen 11')).toBe(24);
+    expect(codigoIpsLre('EMPART', '6')).toBe(89);
+    expect(codigoIpsLre('Hipica Nacional', 'Régimen 4')).toBe(94);
+    expect(codigoIpsLre('Triomar', 'Régimen 4')).toBe(110);
+    expect(codigoIpsLre('Bancaria', 'Régimen 99')).toBeNull();
+    expect(codigoIpsLre(null, 'Régimen 1')).toBeNull();
+
+    const ips = { ...trabajadorCompleto, tipoPrevision: 'IPS', regimenPrevisionalNombre: 'IPS', afpNombre: null };
+    const conCaja = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...ips, exCajaNombre: 'Empart', regimenExCajaNombre: 'Régimen 4' },
+      empresa,
+    });
+    expect(conCaja.valores.get('1141')).toBe('100');
+    expect(conCaja.valores.get('1142')).toBe('88');
+    expect(conCaja.pendientes).toEqual([]);
+
+    const sinCaja = construirIdentificacionLre({ periodo: '2026-05', trabajador: ips, empresa });
+    expect(sinCaja.valores.get('1142')).toBe('');
+    expect(sinCaja.pendientes.map((p) => p.codigo)).toEqual(['1142']);
+
+    expect(construirIdentificacionLre({ periodo: '2026-05', trabajador: trabajadorCompleto, empresa }).valores.get('1142')).toBe('0');
   });
 
   it('informa pendientes en vez de inventar datos', () => {

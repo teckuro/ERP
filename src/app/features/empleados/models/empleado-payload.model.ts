@@ -53,6 +53,8 @@ export interface CrearEmpleadoPayload {
   casaParticularRegistroDtFolio: string | null;
   fechaIngreso: string;
   fechaTermino: string | null;
+  /** Código LRE 1104 (Tabla N°1 de la DT). Solo aplica si hay fecha de término. */
+  causalTerminoLre: number | null;
   sueldoBase: number;
   idMoneda: number | null;
   sueldoVariable: boolean;

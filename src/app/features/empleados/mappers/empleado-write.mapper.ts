@@ -140,6 +140,7 @@ export function buildContratoInsert(
     fecha_inicio: payload.fechaIngreso,
     fecha_contrato: payload.fechaContrato,
     fecha_termino: payload.fechaTermino,
+    causal_termino_lre: payload.fechaTermino ? payload.causalTerminoLre : null,
     estado: mapEmpleadoEstadoToContratoEstado(payload.estado),
   };
 }
