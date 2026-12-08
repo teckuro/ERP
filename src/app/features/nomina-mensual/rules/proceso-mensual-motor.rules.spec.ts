@@ -725,3 +725,88 @@ describe('proceso-mensual-motor.rules', () => {
     });
   });
 });
+
+describe('CONC-02: moneda del recurrente, proporcionalidad y método de ausencias', () => {
+  const ausencia = (dias: number) =>
+    entradaMotor({ tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: dias, unidad: 'dias', monto: null });
+  const lineaBono = (liq: ReturnType<typeof generarCalculoPreliminarPeriodo>['liquidaciones'][number]) =>
+    liq.haberesImponibles.find((h) => h.codigo === 'BONO');
+  const sueldo = (liq: ReturnType<typeof generarCalculoPreliminarPeriodo>['liquidaciones'][number]) =>
+    liq.haberesImponibles.find((h) => h.codigo === 'SUELDO_BASE')?.monto;
+
+  it('sin método informado se mantiene base 30 (cálculos anteriores no cambian)', () => {
+    const liq = generarCalculoPreliminarPeriodo(input({ entradasMensuales: [ausencia(3)] }), 'now').liquidaciones[0];
+    expect(sueldo(liq)).toBe(720000); // 800.000 * 27 / 30
+  });
+
+  it('días del mes: mayo (31 días) con 3 de ausencia paga 28/31', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({ entradasMensuales: [ausencia(3)], metodoDescuentoAusencias: 'DIAS_MES' }),
+      'now',
+    ).liquidaciones[0];
+    expect(sueldo(liq)).toBeCloseTo((800000 * 28) / 31, 2);
+    expect(liq.issues.find((i) => i.codigo === 'SUELDO_PRORRATEADO_AUSENCIA')?.mensaje ?? '').toContain('28/31');
+  });
+
+  it('días del mes sin ausencias paga el sueldo completo', () => {
+    const liq = generarCalculoPreliminarPeriodo(input({ metodoDescuentoAusencias: 'DIAS_MES' }), 'now').liquidaciones[0];
+    expect(sueldo(liq)).toBe(800000);
+  });
+
+  it('recurrente en UF se convierte con la UF del período', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({ recurrentes: [recurrente({ tipoValor: 'UF', monto: null, valorMoneda: 1.5 })] }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)?.monto).toBe(57000); // 1,5 * 38.000
+    expect(liq.trazabilidad.some((t) => t.codigo === 'RECURRENTE_CONVERTIDO_MONEDA')).toBe(true);
+  });
+
+  it('recurrente en UTM se convierte con la UTM del período', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({ recurrentes: [recurrente({ tipoValor: 'UTM', monto: null, valorMoneda: 2 })] }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)?.monto).toBe(120000);
+  });
+
+  it('sin UF del período bloquea y no inventa el monto', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({
+        parametrosPeriodo: parametros({ uf: null }),
+        recurrentes: [recurrente({ tipoValor: 'UF', monto: null, valorMoneda: 1 })],
+      }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)).toBeUndefined();
+    expect(liq.issues.some((i) => i.codigo === 'FALTA_VALOR_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+  });
+
+  it('concepto proporcional se prorratea con los días trabajados', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({ entradasMensuales: [ausencia(6)], recurrentes: [recurrente({ proporcionalDias: true })] }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)?.monto).toBe(80000); // 100.000 * 24 / 30
+  });
+
+  it('concepto no proporcional se paga completo aunque haya ausencias', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({ entradasMensuales: [ausencia(6)], recurrentes: [recurrente({})] }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)?.monto).toBe(100000);
+  });
+
+  it('proporcional con días del mes usa el divisor del mes', () => {
+    const liq = generarCalculoPreliminarPeriodo(
+      input({
+        entradasMensuales: [ausencia(6)],
+        recurrentes: [recurrente({ proporcionalDias: true })],
+        metodoDescuentoAusencias: 'DIAS_MES',
+      }),
+      'now',
+    ).liquidaciones[0];
+    expect(lineaBono(liq)?.monto).toBeCloseTo((100000 * 25) / 31, 2);
+  });
+});

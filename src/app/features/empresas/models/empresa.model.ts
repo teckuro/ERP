@@ -37,7 +37,11 @@ export interface EmpresaDetalle {
   fuenteResolucionOCertificado: string | null;
   vigenciaInicio: string | null;
   vigenciaFin: string | null;
+  /** CONC-02: prorrateo del sueldo por ausencias sobre 30 días o sobre los días del mes. */
+  metodoDescuentoAusencias: MetodoDescuentoAusenciasEmpresa;
 }
+
+export type MetodoDescuentoAusenciasEmpresa = 'BASE_30' | 'DIAS_MES';
 
 export type EmpresaFormPayload = Omit<EmpresaDetalle, 'idEmpresa'>;
 

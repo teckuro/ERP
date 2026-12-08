@@ -17,6 +17,8 @@ import {
 } from '../../../../../shared/components/ui/forms/search-select.component';
 import {
   PERIODICIDADES_HD,
+  TIPOS_VALOR_HD,
+  normalizarTipoValorHd,
   type ContratoResumenPersona,
   type PeriodicidadHd,
 } from '../../../../haberes-descuentos/models/haber-descuento-asignacion.model';
@@ -48,6 +50,8 @@ export type FormularioRecurrenteCambio = {
 export class NovedadesFormularioRecurrenteComponent {
   readonly periodicidades = PERIODICIDADES_HD;
   readonly etiquetaPeriodicidad = etiquetaPeriodicidadHd;
+  readonly tiposValor = TIPOS_VALOR_HD;
+  readonly normalizarTipoValor = normalizarTipoValorHd;
 
   @Input({ required: true }) formulario!: FormularioRecurrenteValores;
   @Input() fieldIdPrefix = 'nm-rec';
@@ -97,5 +101,9 @@ export class NovedadesFormularioRecurrenteComponent {
 
   onPorcentajeChange(raw: string | number | null): void {
     this.emitirCampo('porcentaje', raw == null || raw === '' ? 0 : +raw);
+  }
+
+  onValorMonedaChange(raw: string | number | null): void {
+    this.emitirCampo('valorMoneda', raw == null || raw === '' ? 0 : +raw);
   }
 }

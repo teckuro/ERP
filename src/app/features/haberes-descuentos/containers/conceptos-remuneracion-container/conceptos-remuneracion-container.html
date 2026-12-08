@@ -231,6 +231,9 @@
                 </dd>
               </div>
               <div><dt>Modo de cálculo</dt><dd>{{ dRow.calculoAutomatico ? 'Automático' : 'Manual' }}</dd></div>
+              <div><dt>Proporcional a días trabajados</dt><dd>{{ dRow.proporcionalDias ? 'Sí' : 'No' }}</dd></div>
+              <div><dt>Afecto a semana corrida</dt><dd>{{ dRow.afectoSemanaCorrida ? 'Sí' : 'No' }}</dd></div>
+              <div><dt>Afecto a horas extra</dt><dd>{{ dRow.afectoHorasExtra ? 'Sí' : 'No' }}</dd></div>
               @if (!dRow.esAsignableCatalogo && motivosNoAsignableDetalle(dRow).length) {
                 <div class="cr-detalle-sublist">
                   <span class="cr-detalle-sublist-k">Motivos de no asignación</span>
@@ -402,6 +405,36 @@
                   </label>
                 </div>
               }
+              <p class="cr-cat-subtitle cr-cat-subtitle--section">Cálculo del monto</p>
+              <div class="cr-cat-chk-grid" aria-label="Cálculo del monto">
+                <label class="hd-check cr-cat-check" title="El monto recurrente se paga en proporción a los días trabajados, igual que el sueldo base.">
+                  <input
+                    id="cr-cat-proporcional"
+                    type="checkbox"
+                    [ngModel]="catProporcionalDias()"
+                    (ngModelChange)="catProporcionalDias.set($event)"
+                  />
+                  Proporcional a días trabajados
+                </label>
+                <label class="hd-check cr-cat-check" title="El concepto forma parte de la base de la semana corrida.">
+                  <input
+                    id="cr-cat-semana-corrida"
+                    type="checkbox"
+                    [ngModel]="catAfectoSemanaCorrida()"
+                    (ngModelChange)="catAfectoSemanaCorrida.set($event)"
+                  />
+                  Afecto a semana corrida
+                </label>
+                <label class="hd-check cr-cat-check" title="El concepto forma parte de la base del valor de la hora extra.">
+                  <input
+                    id="cr-cat-horas-extra"
+                    type="checkbox"
+                    [ngModel]="catAfectoHorasExtra()"
+                    (ngModelChange)="catAfectoHorasExtra.set($event)"
+                  />
+                  Afecto a horas extra
+                </label>
+              </div>
             </div>
 
             <div class="cr-cat-form-grid__lre">
