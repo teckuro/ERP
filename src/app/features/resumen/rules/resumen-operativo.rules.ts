@@ -96,6 +96,8 @@ export interface ResumenEvolucionCosto {
   maxValor: number;
   variacionPct: number | null;
   hayDatos: boolean;
+  /** Hay montos del mismo mes del año anterior para comparar. */
+  hayDatosAnterior: boolean;
 }
 
 export interface ResumenComposicionSegmento {
@@ -249,15 +251,6 @@ export function construirIndicadoresEconomicos(
       'clp-entero',
       'success',
       'Sin valor en parámetros del período',
-    ),
-    build(
-      'dolar',
-      'Dólar observado',
-      parametros?.dolarObservado ?? null,
-      parametrosAnterior?.dolarObservado ?? null,
-      'clp',
-      'info',
-      'Aún no está cargado en parámetros del sistema',
     ),
   ];
 }
@@ -509,9 +502,10 @@ export function construirEvolucionCosto(
   const anioAnterior = anioActual - 1;
   const puntos: ResumenEvolucionPunto[] = [];
 
-  for (let i = 5; i >= 0; i -= 1) {
+  // Últimos 12 meses; cada mes se compara con el mismo mes del año anterior.
+  for (let i = 11; i >= 0; i -= 1) {
     const actualYm = restarMesesYm(periodoYm, i);
-    const anteriorYm = `${anioAnterior}-${actualYm.slice(5, 7)}`;
+    const anteriorYm = restarMesesYm(actualYm, 12);
     const valorActual = sumarCostoPeriodo(filtrarNominasPeriodo(nominas, actualYm));
     const valorAnterior = sumarCostoPeriodo(filtrarNominasPeriodo(nominas, anteriorYm));
     puntos.push({
@@ -541,6 +535,7 @@ export function construirEvolucionCosto(
     maxValor,
     variacionPct,
     hayDatos: maxValor > 0,
+    hayDatosAnterior: puntos.some((p) => p.valorAnterior > 0),
   };
 }
 
@@ -551,35 +546,28 @@ export function construirComposicionCosto(
   const haberes = vigentes.reduce((acc, n) => acc + (n.totalHaberes || 0), 0);
   const descuentos = vigentes.reduce((acc, n) => acc + (n.totalDescuentos || 0), 0);
   const liquido = vigentes.reduce((acc, n) => acc + (n.totalLiquido || 0), 0);
-  const base = haberes + descuentos;
-  const pct = (monto: number) => (base > 0 ? Math.round((monto / base) * 1000) / 10 : 0);
+  // Los haberes se reparten entre lo que se paga al trabajador y lo que se le descuenta.
+  const pct = (monto: number) => (haberes > 0 ? Math.round((monto / haberes) * 1000) / 10 : 0);
 
   return {
     total: haberes,
     segmentos: [
       {
-        id: 'haberes',
-        label: 'Haberes',
-        monto: haberes,
-        porcentaje: pct(haberes),
+        id: 'liquido',
+        label: 'Líquido a pagar',
+        monto: liquido,
+        porcentaje: pct(liquido),
         color: '#1f4e8c',
       },
       {
         id: 'descuentos',
-        label: 'Descuentos',
+        label: 'Cotizaciones, impuesto y otros descuentos',
         monto: descuentos,
         porcentaje: pct(descuentos),
         color: '#a77b2c',
       },
-      {
-        id: 'liquido',
-        label: 'Líquido',
-        monto: liquido,
-        porcentaje: haberes > 0 ? Math.round((liquido / haberes) * 1000) / 10 : 0,
-        color: '#3f7a55',
-      },
     ],
-    hayDatos: base > 0,
+    hayDatos: haberes > 0,
   };
 }
 
