@@ -27,6 +27,13 @@ export interface LreFichaTrabajadorRow {
   tipo_trabajador_nombre: string | null;
 }
 
+/** Datos del contrato para 1104 (causal de término) y 1142 (ex caja IPS). */
+export interface LreContratoTerminoIps {
+  causalTerminoLre: number | null;
+  exCajaNombre: string | null;
+  regimenExCajaNombre: string | null;
+}
+
 export interface RegistrarExportacionLreParams {
   idLiquidacionPeriodo: number;
   idNominaPeriodo: string | null;
@@ -79,6 +86,68 @@ export class LreExportRepository {
       lanzarErrorSupabaseRepositorio(error, 'leer los datos de identificación de los trabajadores');
     }
     return (data ?? []) as LreFichaTrabajadorRow[];
+  }
+
+  /**
+   * Causal de término del contrato y ex caja/régimen IPS de la previsión vigente en el período.
+   * La ex caja sale del catálogo o, si la ficha la tiene como texto libre, de ese texto.
+   */
+  async obtenerTerminoEIps(
+    idsContrato: readonly number[],
+    periodo: string,
+  ): Promise<Map<number, LreContratoTerminoIps>> {
+    const resultado = new Map<number, LreContratoTerminoIps>();
+    const ids = [...new Set(idsContrato)];
+    if (ids.length === 0) return resultado;
+
+    const [contratosConCausal, previsiones, exCajas, regimenes] = await Promise.all([
+      this.supabase.from('contrato').select('id_contrato, causal_termino_lre').in('id_contrato', ids),
+      this.supabase
+        .from('prevision')
+        .select('id_contrato, tipo_prevision, vigencia_inicio, vigencia_fin, id_ex_caja_previsional, id_regimen_ex_caja, nombre_ex_caja, regimen_ex_caja')
+        .in('id_contrato', ids)
+        .eq('tipo_prevision', 'IPS'),
+      this.supabase.from('ex_caja_previsional').select('id_ex_caja_previsional, nombre'),
+      this.supabase.from('regimen_ex_caja').select('id_regimen_ex_caja, nombre'),
+    ]);
+    // Base sin la migración LRE-DT: sin la columna, el Libro sigue y marca la causal como pendiente.
+    const contratos = esColumnaInexistente(contratosConCausal.error)
+      ? await this.supabase.from('contrato').select('id_contrato').in('id_contrato', ids)
+          .then((r) => ({ ...r, data: (r.data ?? []).map((c) => ({ ...c, causal_termino_lre: null as number | null })) }))
+      : contratosConCausal;
+    for (const [r, accion] of [
+      [contratos, 'leer la causal de término de los contratos'],
+      [previsiones, 'leer la previsión IPS de los trabajadores'],
+      [exCajas, 'leer el catálogo de ex cajas'],
+      [regimenes, 'leer el catálogo de regímenes de ex caja'],
+    ] as const) {
+      if (r.error) lanzarErrorSupabaseRepositorio(r.error, accion);
+    }
+
+    const nombreExCaja = new Map((exCajas.data ?? []).map((e) => [e.id_ex_caja_previsional, e.nombre]));
+    const nombreRegimen = new Map((regimenes.data ?? []).map((e) => [e.id_regimen_ex_caja, e.nombre]));
+    const inicioMes = `${periodo.slice(0, 7)}-01`;
+    const finMes = `${periodo.slice(0, 7)}-31`;
+    const previsionVigente = new Map<number, NonNullable<typeof previsiones.data>[number]>();
+    for (const p of previsiones.data ?? []) {
+      if (p.vigencia_inicio > finMes || (p.vigencia_fin != null && p.vigencia_fin < inicioMes)) continue;
+      const actual = previsionVigente.get(p.id_contrato);
+      if (!actual || p.vigencia_inicio > actual.vigencia_inicio) previsionVigente.set(p.id_contrato, p);
+    }
+
+    for (const c of contratos.data ?? []) {
+      const p = previsionVigente.get(c.id_contrato);
+      resultado.set(c.id_contrato, {
+        causalTerminoLre: c.causal_termino_lre ?? null,
+        exCajaNombre:
+          (p?.id_ex_caja_previsional != null ? nombreExCaja.get(p.id_ex_caja_previsional) : null)
+          ?? (p?.nombre_ex_caja?.trim() || null),
+        regimenExCajaNombre:
+          (p?.id_regimen_ex_caja != null ? nombreRegimen.get(p.id_regimen_ex_caja) : null)
+          ?? (p?.regimen_ex_caja?.trim() || null),
+      });
+    }
+    return resultado;
   }
 
   /** Comuna de la empresa: es la comuna de prestación de servicios del LRE (1105 y 1106). */
@@ -139,6 +208,11 @@ function mapExportacionRow(row: LreExportacionRow): LreExportacionRegistro {
     conceptosSinCodigo: Number(row.conceptos_sin_codigo ?? 0),
     exportadoEn: row.exportado_en,
   };
+}
+
+function esColumnaInexistente(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === '42703' || /column .*causal_termino_lre/i.test(error.message ?? '');
 }
 
 function esTablaInexistente(error: {

@@ -169,6 +169,7 @@ export class EmpleadosFormOrchestratorService {
         fechaTermino: new FormControl('', {
           nonNullable: true,
         }),
+        causalTerminoLre: new FormControl<number | null>(null),
         sueldoBase: new FormControl<number | null>(null, {
           validators: [Validators.required, Validators.min(1)],
         }),

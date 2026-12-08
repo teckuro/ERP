@@ -188,6 +188,25 @@
             <p class="field-message"></p>
           }
         </div>
+
+        @if (tieneFechaTermino) {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="empleado-causal-termino">Causal de término</label>
+            </div>
+            <select id="empleado-causal-termino" formControlName="causalTerminoLre" [class]="claseControl('causalTerminoLre')">
+              <option [ngValue]="null">Seleccione causal</option>
+              @for (option of opcionesCausalTermino; track option.value) {
+                <option [ngValue]="option.value">{{ option.label }}</option>
+              }
+            </select>
+            @if (formGroup.controls.causalTerminoLre.value == null) {
+              <p class="field-message">El LRE del mes de término la exige.</p>
+            } @else {
+              <p class="field-message"></p>
+            }
+          </div>
+        }
       }
 
     </div>

@@ -14,7 +14,8 @@ export interface PreviredRimaInput {
   diasMesAnterior?: number;
 }
 
-const NOVEDADES_APROBADAS = new Set([
+/** Estados de novedad que ya cuentan para la nómina del período. */
+export const NOVEDADES_APROBADAS: ReadonlySet<string> = new Set([
   'aprobada',
   'incorporada_a_pre_nomina',
   'calculada',

@@ -93,6 +93,8 @@ export function calcularTrabajador(args: {
   };
   // Mirror de fn_calcular_dias_trabajados (ingreso/retiro/licencia) sobre base 30 chilena.
   const diasTrabajados = calcularDiasPagablesBase30(parametrosDias);
+  // LRE-DT: la liquidación toma de esta traza los días trabajados (columna 1115 del LRE).
+  pushTraza(trazabilidad, 'DIAS_TRABAJADOS', 'motor', 'resultado', 'diasTrabajados', `ausencias ${diasAusencia}, licencias ${diasLicenciaMedica}`, 'dias base 30 por ingreso y retiro - ausencias - licencias', diasTrabajados, input.parametrosPeriodo?.periodo ?? null, null);
   // CONC-02: el prorrateo de montos sigue el método de ausencias de la empresa (base 30 o días del mes).
   const metodoAusencias = normalizarMetodoDescuentoAusencias(input.metodoDescuentoAusencias);
   const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);

@@ -111,6 +111,7 @@ export function mapFichaRawToPayload(
         : null,
     fechaIngreso: raw.contrato.fechaIngreso || new Date().toISOString().slice(0, 10),
     fechaTermino: raw.contrato.fechaTermino || null,
+    causalTerminoLre: raw.contrato.fechaTermino ? (raw.contrato.causalTerminoLre ?? null) : null,
     sueldoBase: raw.contrato.sueldoBase ?? 0,
     idMoneda: raw.contrato.idMoneda,
     sueldoVariable: raw.contrato.sueldoVariable,

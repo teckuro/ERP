@@ -66,6 +66,7 @@ import {
   etiquetaTramoEdadLaboral,
 } from '../../../rules/empleado-perfil-laboral.rules';
 import { FichaEmpleadoOverlaysPort } from './ficha-empleado-overlays.port';
+import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
 
 type TabFichaEmpleado = ClaveTabFichaEmpleado;
 
@@ -912,6 +913,14 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
           { label: 'Fecha ingreso', value: this.dateText(contrato.fechaIngreso) },
           { label: 'Fecha contrato', value: this.dateText(contrato.fechaContrato) },
           { label: 'Fecha término', value: this.dateText(contrato.fechaTermino) },
+          {
+            label: 'Causal de término',
+            value: this.emptyText(
+              contrato.fechaTermino
+                ? CAUSALES_TERMINO_LRE.find((c) => c.value === contrato.causalTerminoLre)?.label
+                : null,
+            ),
+          },
           { label: 'Indefinido', value: this.booleanText(contrato.tipoContrato === 'INDEFINIDO') },
           {
             label: 'Departamento',
@@ -1524,6 +1533,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
           contrato.fechaIngreso,
           contrato.fechaContrato,
           contrato.fechaTermino,
+          contrato.causalTerminoLre,
           contrato.idDepartamentoEmpresa,
           contrato.idSucursal,
           contrato.tipoContrato,

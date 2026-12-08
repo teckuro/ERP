@@ -45,6 +45,7 @@ export function payloadUsuarioDependienteCompleto(
     casaParticularRegistroDtFolio: null,
     fechaIngreso: '2024-01-02',
     fechaTermino: null,
+    causalTerminoLre: null,
     sueldoBase: 850000,
     idMoneda: 1,
     sueldoVariable: false,

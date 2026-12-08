@@ -12,7 +12,7 @@ import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-perio
 import { LreExportRepository, type LreFichaTrabajadorRow } from '../data-access/lre-export.repository';
 import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
-import { resolverMovimientoPersonalPrevired } from '../../previred/rules/previred-movimiento-personal.rules';
+import { NOVEDADES_APROBADAS, resolverMovimientoPersonalPrevired } from '../../previred/rules/previred-movimiento-personal.rules';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import type {
   LiquidacionConcepto,
@@ -82,8 +82,9 @@ export class LreExportService {
   }
 
   /**
-   * Columnas 11xx: ficha del trabajador (vw_persona_factores), comuna de la empresa,
-   * CCAF y mutual del período, y días de licencia aprobados en Movimientos.
+   * Columnas 11xx: ficha del trabajador (vw_persona_factores), causal de término y ex caja IPS
+   * del contrato, comuna de la empresa, CCAF y mutual del período, y días de licencia y
+   * ausencia aprobados en Movimientos.
    */
   private async construirIdentificaciones(
     periodo: string,
@@ -93,8 +94,12 @@ export class LreExportService {
       .map((d) => d.trabajador.idPersona)
       .filter((id): id is number => id != null);
     const empresaActiva = await this.empresaActiva.asegurarCargada().catch(() => null);
-    const [fichas, comuna, parametros, novedades] = await Promise.all([
-      this.lreRepo.obtenerDatosIdentificacion(idsPersona),
+    const fichas = await this.lreRepo.obtenerDatosIdentificacion(idsPersona);
+    const contratoDe = (d: (typeof detalles)[number]) =>
+      buscarFicha(fichas, d.trabajador.idPersona, d.trabajador.idContrato)?.id_contrato ?? d.trabajador.idContrato;
+    const idsContrato = detalles.map(contratoDe).filter((id): id is number => id != null);
+    const [terminoEIps, comuna, parametros, novedades] = await Promise.all([
+      this.lreRepo.obtenerTerminoEIps(idsContrato, periodo),
       empresaActiva ? this.lreRepo.obtenerComunaEmpresa(empresaActiva.idEmpresa) : Promise.resolve(null),
       this.previredRepo.obtenerParametrosEmpresaPrevired(periodo),
       this.novedadesRepo.listarPorPeriodo(periodo),
@@ -105,9 +110,15 @@ export class LreExportService {
       codigoMutualPrevired: parametros.codigoMutual,
     };
 
-    return detalles.map(({ trabajador, conceptos }) => {
+    return detalles.map((detalle) => {
+      const { trabajador, conceptos } = detalle;
       const ficha = buscarFicha(fichas, trabajador.idPersona, trabajador.idContrato);
+      const idContrato = contratoDe(detalle);
+      const contrato = idContrato != null ? terminoEIps.get(idContrato) : undefined;
       const novedadesPersona = novedades.filter((n) => n.idPersona === trabajador.idPersona);
+      const diasAusencia = novedadesPersona
+        .filter((n) => n.categoria === 'ausencia_descuento_tiempo' && NOVEDADES_APROBADAS.has(n.estado))
+        .reduce((acc, n) => acc + Math.max(0, Number(n.cantidad ?? 0)), 0);
       const codigosConMonto = new Set(
         conceptos
           .filter((c) => c.monto !== 0 && c.codigoLre?.trim())
@@ -132,6 +143,10 @@ export class LreExportService {
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
           diasTrabajados: trabajador.diasTrabajados,
           diasLicencia: resolverMovimientoPersonalPrevired(novedadesPersona).diasLicencia,
+          diasAusencia,
+          causalTerminoLre: contrato?.causalTerminoLre ?? null,
+          exCajaNombre: contrato?.exCajaNombre ?? null,
+          regimenExCajaNombre: contrato?.regimenExCajaNombre ?? null,
         },
       });
     });

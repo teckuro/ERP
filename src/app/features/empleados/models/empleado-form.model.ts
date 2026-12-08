@@ -58,6 +58,7 @@ export type ContratoFormGroup = FormGroup<{
   casaParticularRegistroDtFolio: FormControl<string>;
   fechaIngreso: FormControl<string>;
   fechaTermino: FormControl<string>;
+  causalTerminoLre: FormControl<number | null>;
   sueldoBase: FormControl<number | null>;
   idMoneda: FormControl<number | null>;
   sueldoVariable: FormControl<boolean>;
