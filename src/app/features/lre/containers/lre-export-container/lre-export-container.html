@@ -208,11 +208,11 @@
             <ng-template appDataGridCell="impuesto" let-fila="row">{{ montoClp(fila.impuesto) }}</ng-template>
             <ng-template appDataGridCell="descuentos" let-fila="row">{{ montoClp(fila.totalDescuentos) }}</ng-template>
             <ng-template appDataGridCell="liquido" let-fila="row"><strong>{{ montoClp(fila.liquido) }}</strong></ng-template>
-            <ng-template appDataGridCell="datosDt" let-fila="row">
+            <ng-template appDataGridCell="estado" let-fila="row">
               @if (!datos.identificacionCargada) {
                 <span class="lre-libro-grid__estado">—</span>
               } @else if (fila.pendientes.length === 0) {
-                <span class="lre-libro-grid__estado lre-libro-grid__estado--ok">Completos</span>
+                <span class="lre-libro-grid__estado lre-libro-grid__estado--ok" title="Cumple todas las condiciones de la DT.">Listo</span>
               } @else {
                 <button
                   type="button"
@@ -220,7 +220,7 @@
                   [title]="tituloPendientes(fila)"
                   (click)="seleccionarTrabajador(fila)"
                 >
-                  {{ fila.pendientes.length }} pendiente(s)
+                  Pendiente ({{ fila.pendientes.length }})
                 </button>
               }
             </ng-template>
@@ -246,9 +246,15 @@
             </header>
 
             <div class="sal-ext-detalle__cuerpo">
-              @if (trabajador.pendientes.length > 0) {
-                <section class="sal-ext-detalle__seccion" aria-label="Datos pendientes para la DT">
-                  <h4>Pendientes para la DT</h4>
+              @if (trabajador.pendientes.length === 0) {
+                <section class="sal-ext-detalle__seccion" aria-label="Estado">
+                  <h4>Estado: Listo</h4>
+                  <p class="sal-ext-detalle__nota">Cumple todas las condiciones de la DT.</p>
+                </section>
+              } @else {
+                <section class="sal-ext-detalle__seccion" aria-label="Estado">
+                  <h4>Estado: Pendiente</h4>
+                  <p class="sal-ext-detalle__nota">Falta para quedar listo:</p>
                   <ul class="sal-ext-detalle__pendientes">
                     @for (p of trabajador.pendientes; track p.codigo) {
                       <li>

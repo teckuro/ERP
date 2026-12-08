@@ -161,8 +161,8 @@ export const COLUMNAS_LIBRO_TRABAJADORES: DataGridColumn<LreTrabajadorLibro>[] =
   columnaMonto('descuentos', 'Descuentos', 'totalDescuentos'),
   columnaMonto('liquido', 'Líquido', 'liquido', 'primary'),
   {
-    id: 'datosDt',
-    header: 'Datos DT',
+    id: 'estado',
+    header: 'Estado',
     width: '8rem',
     minWidth: '7rem',
     sortable: false,
@@ -189,15 +189,15 @@ export function crearFiltrosLibro(): DataGridFilter<LreTrabajadorLibro>[] {
       },
     },
     {
-      id: 'datosDt',
-      label: 'Datos DT',
+      id: 'estado',
+      label: 'Estado',
       field: 'rut',
       type: 'select',
       operator: 'equals',
       emptyLabel: 'Todos',
       options: [
-        { label: 'Completos', value: 'completos' },
-        { label: 'Con pendientes', value: 'pendientes' },
+        { label: 'Listo', value: 'completos' },
+        { label: 'Pendiente', value: 'pendientes' },
       ],
       predicate: (fila, value) => {
         if (value === 'completos') return fila.pendientes.length === 0;

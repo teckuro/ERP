@@ -847,6 +847,12 @@
   text-transform: uppercase;
 }
 
+.sal-ext-detalle__nota {
+  margin: 0 0 4px;
+  font-size: 12px;
+  color: var(--sal-ext-ink);
+}
+
 .sal-ext-detalle__lista,
 .sal-ext-detalle__pendientes {
   margin: 0;

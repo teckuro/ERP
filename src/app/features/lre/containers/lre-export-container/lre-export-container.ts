@@ -341,7 +341,7 @@ export class LreExportContainer {
   }
 
   tituloPendientes(fila: LreTrabajadorLibro): string {
-    return fila.pendientes.map((p) => `${p.campo}: ${p.motivo}`).join('\n');
+    return ['Falta para quedar listo:', ...fila.pendientes.map((p) => `• ${p.campo}: ${p.motivo}`)].join('\n');
   }
 
   irAEmpleados(): void {
