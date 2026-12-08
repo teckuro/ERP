@@ -46,6 +46,7 @@ import {
   rutaLiquidacionesNomina,
 } from '../../../remuneraciones-salidas/presenters/salida-externa-layout.presenter';
 import { construirEmptySalidaExterna } from '../../../remuneraciones-salidas/rules/salida-externa-vacio.rules';
+import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 
 type LreAlertaInlineDismissId = 'feedback' | 'none';
 type LreDescargaPendiente = 'csv' | 'formato_oficial';
@@ -76,6 +77,7 @@ export class LreExportContainer {
   private readonly service = inject(LreExportService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly router = inject(Router);
+  private readonly empresaActiva = inject(EmpresaActivaService);
 
   readonly nominas = signal<readonly NominaPeriodoResumen[]>([]);
   readonly nominaId = signal<string | null>(null);
@@ -354,7 +356,9 @@ export class LreExportContainer {
     if (destino === 'conceptos') return this.irAConceptos();
     if (destino === 'empleados') return this.irAEmpleados();
     this.cerrarModalAdvertencias();
-    void this.router.navigateByUrl('/empresas');
+    // Abre la ficha de la empresa activa en el panel, donde se elige la comuna.
+    const idEmpresa = this.empresaActiva.empresaActivaId();
+    void this.router.navigate(['/empresas'], idEmpresa ? { queryParams: { empresa: idEmpresa } } : {});
   }
 
   irAConceptos(): void {
