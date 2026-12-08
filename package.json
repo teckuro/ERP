@@ -93,6 +93,8 @@
     "limpiar:nominas-bd": "powershell -ExecutionPolicy Bypass -File scripts/limpiar-nominas-bd.ps1 -TodosLosPeriodos",
     "limpiar:nominas-bd:force": "powershell -ExecutionPolicy Bypass -File scripts/limpiar-nominas-bd.ps1 -TodosLosPeriodos -Force",
     "validar:esquema-nomina-bd": "powershell -ExecutionPolicy Bypass -File scripts/validar-esquema-nomina-bd.ps1",
+    "ramas:limpiar": "node scripts/limpiar-ramas-integradas.mjs",
+    "ramas:listar": "node scripts/limpiar-ramas-integradas.mjs --listar",
     "types:supabase": "node scripts/generate-types.cjs",
     "zip:base": "powershell -ExecutionPolicy Bypass -File scripts/create-zip-base.ps1"
   },
