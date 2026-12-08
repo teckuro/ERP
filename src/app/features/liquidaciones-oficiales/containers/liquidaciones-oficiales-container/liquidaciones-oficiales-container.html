@@ -14,23 +14,6 @@
           @if (origen.versionLabel) {
             <span class="liq-origen__chip">{{ origen.versionLabel }}</span>
           }
-          @if (nominaInterna() && filasLiquidacionesInternas().length > 1) {
-            <label class="liq-origen__version">
-              <span class="liq-sr-only">Versión de liquidación</span>
-              <select
-                class="liq-toolbar__select"
-                [value]="versionLiquidacionActivaId()"
-                [disabled]="cargandoNominaInterna()"
-                (change)="cambiarVersionSeleccionada($event)"
-              >
-                @for (fila of filasLiquidacionesInternas(); track fila.idLiquidacionPeriodo) {
-                  <option [value]="fila.idLiquidacionPeriodo">
-                    {{ etiquetaOpcionVersionLiquidacion(fila) }}
-                  </option>
-                }
-              </select>
-            </label>
-          }
         </div>
       </div>
       <div class="liq-origen__aside">
@@ -60,6 +43,22 @@
           </dl>
         }
         <div class="liq-origen__actions">
+          @if (nominaInterna() && filasLiquidacionesInternas().length > 0) {
+            <button
+              type="button"
+              class="liq-icon-btn liq-icon-btn--versiones"
+              data-testid="liquidaciones:versiones"
+              [title]="'Versiones de las liquidaciones (' + filasLiquidacionesInternas().length + ')'"
+              aria-label="Ver versiones de las liquidaciones"
+              aria-haspopup="dialog"
+              (click)="versionesModalAbierto.set(true)"
+            >
+              <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
+              @if (etiquetaVersionActiva(); as etiqueta) {
+                <span class="liq-icon-btn__numero" aria-hidden="true">{{ etiqueta }}</span>
+              }
+            </button>
+          }
           @if (puedeExportarPrevired()) {
             <button
               type="button"
@@ -243,31 +242,6 @@
     } @else if (filasLiquidacionesInternas().length > 0) {
       @if (filaVersionActiva(); as version) {
         <section class="liq-workers-zone" aria-label="Detalle por trabajador">
-          @if (diffVersionLiquidacionActiva(); as diff) {
-            <details class="liq-version-diff-wrap">
-              <summary>{{ diff.titulo }}</summary>
-              <div class="liq-version-diff" role="status" [attr.aria-label]="diff.titulo">
-                <dl class="liq-version-diff__grid">
-                  @for (campo of diff.campos; track campo.id) {
-                    <div class="liq-version-diff__item">
-                      <dt>{{ campo.label }}</dt>
-                      <dd>
-                        <span class="liq-version-diff__valor">{{ campo.anterior }}</span>
-                        <span class="liq-version-diff__arrow" aria-hidden="true">→</span>
-                        <span class="liq-version-diff__valor is-strong">{{ campo.actual }}</span>
-                        <span
-                          class="liq-version-diff__delta"
-                          [class.is-positive]="campo.deltaPositivo"
-                          [class.is-negative]="!campo.deltaPositivo && campo.delta !== '0' && campo.delta !== '+0'"
-                        >{{ campo.delta }}</span>
-                      </dd>
-                    </div>
-                  }
-                </dl>
-              </div>
-            </details>
-          }
-
           <div
             class="liq-workspace"
             [class.liq-workspace--con-detalle]="!!trabajadorSeleccionado()"
@@ -418,57 +392,6 @@
         </section>
       }
 
-      <details class="liq-versiones-historial" [open]="historialVersionesAbierto()">
-        <summary>Historial de versiones ({{ filasLiquidacionesInternas().length }})</summary>
-        <div class="liq-versiones-historial__wrap">
-          <app-data-grid
-            title=""
-            [columns]="columnasVersiones"
-            [rows]="filasLiquidacionesInternas()"
-            [filtersEnabled]="false"
-            [loading]="false"
-            [trackBy]="trackVersion"
-            [persistenceKey]="persistenciaVersiones"
-            headerCountDisplay="text"
-            headerCountNoun="versiones"
-            toolbarLayout="operativa"
-            [gridHeight]="'auto'"
-            emptyTitle="Sin versiones"
-            emptyDescription="Aún no hay liquidaciones generadas para esta nómina."
-            className="liq-versiones-grid"
-            cardClassName="liq-versiones-grid__card erp-fullscreen-grid-card"
-          >
-            <ng-template appDataGridCell="version" let-fila="row">
-              <button
-                type="button"
-                class="liq-versiones-grid__version-hit"
-                [class.is-active]="fila.idLiquidacionPeriodo === versionLiquidacionActivaId()"
-                (click)="seleccionarVersionDesdeHistorial(fila.idLiquidacionPeriodo)"
-              >
-                v{{ fila.version }}
-              </button>
-            </ng-template>
-
-            <ng-template appDataGridCell="clasificacion" let-fila="row">
-              <span
-                class="liq-versiones-grid__badge"
-                [class.liq-versiones-grid__badge--success]="fila.tono === 'success'"
-                [class.liq-versiones-grid__badge--warning]="fila.tono === 'warning'"
-              >
-                {{ fila.etiquetaClasificacion }}
-              </span>
-            </ng-template>
-
-            <ng-template appDataGridCell="liquido" let-fila="row">
-              {{ money(fila.totalLiquido) }}
-            </ng-template>
-
-            <ng-template appDataGridCell="generada" let-fila="row">
-              {{ formatearFechaLiquidacion(fila.fechaGeneracion) }}
-            </ng-template>
-          </app-data-grid>
-        </div>
-      </details>
     } @else if (
       nominaInterna()
       && !cargaNominaInternaInicial()
@@ -489,6 +412,93 @@
     </div>
     }
   </div>
+
+  @if (versionesModalAbierto()) {
+    <app-message-box
+      mode="modal"
+      variant="info"
+      width="lg"
+      title="Versiones de las liquidaciones"
+      [message]="filaVersionActiva() ? 'Versión vigente: v' + filaVersionActiva()!.version + '. Seleccione otra versión para consultarla.' : ''"
+      primaryLabel="Cerrar"
+      [dismissible]="true"
+      (action)="versionesModalAbierto.set(false)"
+      (dismiss)="versionesModalAbierto.set(false)"
+    >
+      <div class="liq-versiones-modal">
+        <app-data-grid
+          title=""
+          [columns]="columnasVersiones"
+          [rows]="filasLiquidacionesInternas()"
+          [filtersEnabled]="false"
+          [loading]="false"
+          [trackBy]="trackVersion"
+          [persistenceKey]="persistenciaVersiones"
+          headerCountDisplay="text"
+          headerCountNoun="versiones"
+          toolbarLayout="operativa"
+          [gridHeight]="'auto'"
+          emptyTitle="Sin versiones"
+          emptyDescription="Aún no hay liquidaciones generadas para esta nómina."
+          className="liq-versiones-grid"
+          cardClassName="liq-versiones-grid__card erp-fullscreen-grid-card"
+        >
+          <ng-template appDataGridCell="version" let-fila="row">
+            <button
+              type="button"
+              class="liq-versiones-grid__version-hit"
+              [class.is-active]="fila.idLiquidacionPeriodo === versionLiquidacionActivaId()"
+              (click)="seleccionarVersionDesdeHistorial(fila.idLiquidacionPeriodo); versionesModalAbierto.set(false)"
+            >
+              v{{ fila.version }}
+            </button>
+          </ng-template>
+
+          <ng-template appDataGridCell="clasificacion" let-fila="row">
+            <span
+              class="liq-versiones-grid__badge"
+              [class.liq-versiones-grid__badge--success]="fila.tono === 'success'"
+              [class.liq-versiones-grid__badge--warning]="fila.tono === 'warning'"
+            >
+              {{ fila.etiquetaClasificacion }}
+            </span>
+          </ng-template>
+
+          <ng-template appDataGridCell="liquido" let-fila="row">
+            {{ money(fila.totalLiquido) }}
+          </ng-template>
+
+          <ng-template appDataGridCell="generada" let-fila="row">
+            {{ formatearFechaLiquidacion(fila.fechaGeneracion) }}
+          </ng-template>
+        </app-data-grid>
+        @if (diffVersionLiquidacionActiva(); as diff) {
+          <section class="liq-version-diff-wrap" [attr.aria-label]="diff.titulo">
+            <h4 class="liq-version-diff__titulo">{{ diff.titulo }}</h4>
+            <div class="liq-version-diff" role="status" [attr.aria-label]="diff.titulo">
+              <dl class="liq-version-diff__grid">
+                @for (campo of diff.campos; track campo.id) {
+                  <div class="liq-version-diff__item">
+                    <dt>{{ campo.label }}</dt>
+                    <dd>
+                      <span class="liq-version-diff__valor">{{ campo.anterior }}</span>
+                      <span class="liq-version-diff__arrow" aria-hidden="true">→</span>
+                      <span class="liq-version-diff__valor is-strong">{{ campo.actual }}</span>
+                      <span
+                        class="liq-version-diff__delta"
+                        [class.is-positive]="campo.deltaPositivo"
+                        [class.is-negative]="!campo.deltaPositivo && campo.delta !== '0' && campo.delta !== '+0'"
+                      >{{ campo.delta }}</span>
+                    </dd>
+                  </div>
+                }
+              </dl>
+            </div>
+          </section>
+        }
+      </div>
+    </app-message-box>
+  }
 
   <app-liquidaciones-modal-detalle-trabajador
     [abierto]="modalDetalleTrabajadorAbierto()"

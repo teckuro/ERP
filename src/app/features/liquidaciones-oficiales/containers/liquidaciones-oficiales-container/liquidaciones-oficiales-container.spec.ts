@@ -272,7 +272,13 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(nominaService.listarLiquidacionesNomina).toHaveBeenCalledWith('nom-99');
     expect(service.listarTrabajadoresLiquidacion).toHaveBeenCalledWith(1);
     expect(fixture.componentInstance.modoNominaInterna()).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('Historial de versiones');
+    expect(fixture.nativeElement.textContent).not.toContain('Historial de versiones');
+    const botonVersiones = fixture.nativeElement.querySelector('[data-testid="liquidaciones:versiones"]') as HTMLButtonElement;
+    expect(botonVersiones?.textContent).toContain('v1');
+    botonVersiones.click();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.versionesModalAbierto()).toBe(true);
+    expect(document.body.textContent).toContain('Versiones de las liquidaciones');
     expect(fixture.nativeElement.textContent).toContain('Ana Pérez');
     expect(fixture.nativeElement.querySelector('[title="Administrador de nóminas"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.liq-origen')).toBeTruthy();
