@@ -103,7 +103,7 @@ describe('resumen-operativo.rules', () => {
     expect(snapshot.accionRecomendada.ruta).toBe('/remuneraciones/nominas');
   });
 
-  it('expone UF, UTM, UTA, sueldo mínimo y dólar pendiente', () => {
+  it('expone UF, UTM, UTA y sueldo mínimo (sin dólar, que no tiene fuente)', () => {
     const economicos = construirIndicadoresEconomicos({
       uf: 39123.45,
       utm: 68000,
@@ -116,10 +116,8 @@ describe('resumen-operativo.rules', () => {
       'utm',
       'uta',
       'sueldo-minimo',
-      'dolar',
     ]);
     expect(economicos.find((item) => item.id === 'uf')?.disponible).toBe(true);
-    expect(economicos.find((item) => item.id === 'dolar')?.disponible).toBe(false);
     expect(formatearValorEconomico(39123.45, 'clp')).toContain('39.123');
   });
 
@@ -150,7 +148,7 @@ describe('resumen-operativo.rules', () => {
     });
     expect(snapshot.kpis.find((k) => k.id === 'empleados-activos')?.value).toBe(0);
     expect(snapshot.kpis.find((k) => k.id === 'costo-esperado')?.value).toBe(0);
-    expect(snapshot.evolucion.puntos).toHaveLength(6);
+    expect(snapshot.evolucion.puntos).toHaveLength(12);
     expect(snapshot.evolucion.hayDatos).toBe(false);
     expect(snapshot.composicion.total).toBe(0);
     expect(snapshot.composicion.hayDatos).toBe(false);
@@ -163,7 +161,6 @@ describe('resumen-operativo.rules', () => {
     );
     expect(economicos.find((e) => e.id === 'uf')?.tendencia).toBe('up');
     expect(economicos.find((e) => e.id === 'utm')?.variacionLabel).toBe('Sin variación');
-    expect(economicos.find((e) => e.id === 'dolar')?.variacionLabel).toBe('Sin valor');
   });
 
   it('arma evolución y composición con totales reales de nómina', () => {
@@ -174,6 +171,15 @@ describe('resumen-operativo.rules', () => {
     expect(evolucion.puntos.at(-1)?.valorActual).toBe(1000);
     expect(evolucion.puntos.at(-1)?.valorAnterior).toBe(800);
     expect(evolucion.variacionPct).toBeCloseTo(25);
+    expect(evolucion.hayDatosAnterior).toBe(true);
+
+    const anual = construirEvolucionCosto('2026-12', [
+      { periodo: '2026-06', estado: 'liquidada', totalHaberes: 500 } as never,
+    ]);
+    expect(anual.puntos[0]?.periodoYm).toBe('2026-01');
+    expect(anual.puntos.find((p) => p.periodoYm === '2026-06')?.valorActual).toBe(500);
+    expect(anual.hayDatos).toBe(true);
+    expect(anual.hayDatosAnterior).toBe(false);
 
     const composicion = construirComposicionCosto([
       {
@@ -185,7 +191,8 @@ describe('resumen-operativo.rules', () => {
       } as never,
     ]);
     expect(composicion.total).toBe(800);
-    expect(composicion.segmentos.find((s) => s.id === 'haberes')?.porcentaje).toBe(80);
-    expect(composicion.segmentos.find((s) => s.id === 'descuentos')?.porcentaje).toBe(20);
+    expect(composicion.segmentos.map((s) => s.id)).toEqual(['liquido', 'descuentos']);
+    expect(composicion.segmentos.find((s) => s.id === 'liquido')?.porcentaje).toBe(75);
+    expect(composicion.segmentos.find((s) => s.id === 'descuentos')?.porcentaje).toBe(25);
   });
 });

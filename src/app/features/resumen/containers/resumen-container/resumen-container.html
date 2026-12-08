@@ -20,17 +20,6 @@
         }
 
         <div class="res-head">
-          <header class="res-hero" aria-label="Contexto del período">
-            <div class="res-hero__copy">
-              <h1 class="res-hero__saludo">{{ saludoCompleto() }}</h1>
-              <p class="res-hero__empresa">{{ contextoEmpresa() }}</p>
-            </div>
-            <div class="res-hero__meta">
-              <span>Período <strong>{{ periodoActivo.etiqueta() }}</strong></span>
-              <span>Dotación <strong>{{ formatearValorKpi(dotacion() ?? 0) }}</strong></span>
-            </div>
-          </header>
-
           @if (checklist().siguiente; as siguiente) {
             <section
               class="res-action"
@@ -97,8 +86,10 @@
               <header class="res-panel__head">
                 <h2>Evolución del costo</h2>
                 <div class="res-chart__legend" aria-hidden="true">
-                  <span class="res-chart__leg res-chart__leg--now">{{ snapshot().evolucion.anioActual }}</span>
-                  <span class="res-chart__leg res-chart__leg--prev">{{ snapshot().evolucion.anioAnterior }}</span>
+                  <span class="res-chart__leg res-chart__leg--now">Últimos 12 meses</span>
+                  @if (snapshot().evolucion.hayDatosAnterior) {
+                    <span class="res-chart__leg res-chart__leg--prev">Año anterior</span>
+                  }
                 </div>
               </header>
               @if (!snapshot().evolucion.hayDatos) {
@@ -108,7 +99,7 @@
                   kicker=""
                   iconoNombre="trending-up"
                 >
-                  El gráfico aparece cuando se liquide la primera nómina de los últimos meses.
+                  El gráfico aparece cuando se liquide una nómina de los últimos 12 meses.
                 </app-estado-vacio>
               } @else {
               <div class="res-chart__body">
@@ -143,6 +134,7 @@
                     [attr.d]="chartVista().areaActual"
                     fill="url(#resChartFill)"
                   />
+                  @if (snapshot().evolucion.hayDatosAnterior) {
                   <polyline
                     class="res-chart__line res-chart__line--prev"
                     fill="none"
@@ -153,6 +145,7 @@
                     stroke-linejoin="round"
                     [attr.points]="chartVista().pointsAnterior"
                   />
+                  }
                   <polyline
                     class="res-chart__line res-chart__line--now"
                     fill="none"
@@ -162,6 +155,7 @@
                     stroke-linejoin="round"
                     [attr.points]="chartVista().pointsActual"
                   />
+                  @if (snapshot().evolucion.hayDatosAnterior) {
                   <g class="res-chart__dots res-chart__dots--prev" fill="#b5c4d8">
                     @for (dot of chartVista().dotsPrev; track $index) {
                       <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3">
@@ -169,6 +163,7 @@
                       </circle>
                     }
                   </g>
+                  }
                   <g class="res-chart__dots res-chart__dots--now" fill="#1f4e8c" stroke="#fff" stroke-width="1.5">
                     @for (dot of chartVista().dots; track $index) {
                       <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4.5">
@@ -202,7 +197,7 @@
                     <div class="res-donut" aria-hidden="true">
                       <div class="res-donut__ring" [ngStyle]="donutStyle()"></div>
                       <div class="res-donut__center">
-                        <small>Total</small>
+                        <small>Haberes</small>
                         <strong>{{ costoLabel() }}</strong>
                       </div>
                     </div>
@@ -283,21 +278,6 @@
               </ol>
             </section>
 
-            <nav class="res-panel res-accesos" aria-label="Accesos relevantes">
-              <header class="res-panel__head">
-                <h2>Accesos</h2>
-              </header>
-              <div class="res-accesos__grid">
-                @for (acceso of accesos; track acceso.id) {
-                  <button type="button" class="res-acceso" (click)="ir(acceso.ruta)">
-                    <span class="res-acceso__icon" aria-hidden="true">
-                      <lucide-icon [name]="acceso.icon"></lucide-icon>
-                    </span>
-                    <span>{{ acceso.label }}</span>
-                  </button>
-                }
-              </div>
-            </nav>
           </aside>
         </div>
 
