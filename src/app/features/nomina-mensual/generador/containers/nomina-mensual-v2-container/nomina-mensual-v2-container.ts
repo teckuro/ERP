@@ -621,27 +621,12 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     // pinta el icono lock y el tooltip; aquí blindamos la lógica.
     const indiceDestino = ORDEN_PASOS_NOMINA.indexOf(destinoPaso);
     if (indiceDestino > this.indiceMaximoAccesibleEfectivo()) return;
-    if (
-      destinoPaso === 'parameters'
-      && esRetrocesoAPaso(this.currentStep(), destinoPaso)
-      && this.debeConfirmarReingresoParametros()
-    ) {
-      const periodo = this.orquestador.contextoTrazabilidad()?.periodo ?? this.periodoTrabajo();
-      this.orquestador.modalRevisarParametros.set({
-        periodo,
-        periodoEtiqueta: this.sesionService.etiquetaPeriodo(periodo),
-      });
-      return;
-    }
-    if (
-      destinoPaso !== 'parameters'
-      && esRetrocesoAPaso(this.currentStep(), destinoPaso)
-    ) {
-      // Pasos 2..5 hacia atrás: modal uniforme de confirmación.
-      this.orquestador.modalConfirmarRetroceso.set({
-        destino: destinoPaso,
-        etiquetaDestino: obtenerEtiquetaBrevePaso(destinoPaso),
-      });
+    if (esRetrocesoAPaso(this.currentStep(), destinoPaso)) {
+      // Volver a un paso anterior solo para mirar no cambia nada: se navega
+      // sin confirmación. Si hay un cálculo vigente, se avisa (sin bloquear)
+      // que modificar ese paso obligará a recalcular.
+      this.irAPaso(destinoPaso);
+      this.avisarRevisionPasoAnterior(destinoPaso);
       return;
     }
     if (this.currentStep() === 'parameters' && esAvanceHaciaAdelante(this.currentStep(), destinoPaso)) {
@@ -652,24 +637,18 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   }
 
   /**
-   * Handler de la confirmación del modal "Volver atrás". Navega al destino
-   * registrado en el modal y limpia el estado.
+   * Aviso no bloqueante al revisar un paso anterior al Cálculo cuando ya hay
+   * un cálculo vigente: mirar no invalida nada, modificar sí.
    */
-  confirmarRetrocesoAPaso(): void {
-    const modal = this.orquestador.modalConfirmarRetroceso();
-    this.orquestador.modalConfirmarRetroceso.set(null);
-    if (!modal) return;
-    this.orquestador.registrarEventoTrazabilidad(
-      this.trazabilidadService.crearEventoInvalidacion(
-        modal.destino,
-        `Revisión en ${modal.etiquetaDestino}: puede invalidar pasos posteriores.`,
-      ),
+  private avisarRevisionPasoAnterior(destinoPaso: PayrollStepId): void {
+    const evidencia = this.nominaCargada()?.evidenciaCalculo;
+    const hayCalculoVigente = !!evidencia?.calculoVigente && (evidencia.versionCalculo ?? 0) > 0;
+    const antesDelCalculo = ORDEN_PASOS_NOMINA.indexOf(destinoPaso) < ORDEN_PASOS_NOMINA.indexOf('calculation');
+    if (!hayCalculoVigente || !antesDelCalculo) return;
+    this.orquestador.establecerAyudaAvance(
+      `Está revisando ${obtenerEtiquetaBrevePaso(destinoPaso)}. Si modifica algo, deberá recalcular la nómina.`,
+      'revision',
     );
-    this.irAPaso(modal.destino);
-  }
-
-  cerrarModalConfirmarRetroceso(): void {
-    this.orquestador.modalConfirmarRetroceso.set(null);
   }
 
   manejarAvanceDesdeParametros(destinoPaso: PayrollStepId): void {
@@ -724,21 +703,12 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.pasoParametros()?.irAPendientesParametros();
   }
 
-  confirmarReingresoParametros(): void {
-    this.orquestador.modalRevisarParametros.set(null);
-    this.irAPaso('parameters');
-  }
-
   confirmarRecargaBaseParametros(): void {
     this.pasoParametros()?.confirmarRecargaBaseParametrosAdmin();
   }
 
   cerrarModalAccesoBaseParametros(): void {
     this.pasoParametros()?.cerrarModalAccesoBaseParametros();
-  }
-
-  cerrarModalRevisarParametros(): void {
-    this.orquestador.modalRevisarParametros.set(null);
   }
 
   /**
@@ -1035,13 +1005,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     if (idxNuevo > idxActual) {
       this.nominaCargada.set({ ...actual, maximoPasoCompletado: pasoCompletadoFallback });
     }
-  }
-
-  private debeConfirmarReingresoParametros(): boolean {
-    const idxActual = ORDEN_PASOS_NOMINA.indexOf(this.currentStep());
-    const idxParametros = ORDEN_PASOS_NOMINA.indexOf('parameters');
-    if (idxActual <= idxParametros) return false;
-    return this.orquestador.parametrosPreparados();
   }
 
   private irAPaso(destinoPaso: PayrollStepId): void {

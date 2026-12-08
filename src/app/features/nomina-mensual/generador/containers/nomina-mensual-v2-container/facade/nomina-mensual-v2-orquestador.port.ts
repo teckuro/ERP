@@ -46,22 +46,6 @@ export type ModalTablaDiferenciasParametrosBasePort = {
   diferencias: DiferenciaParametroBase[];
 };
 
-export type ModalRevisarParametrosPort = {
-  periodo: string;
-  periodoEtiqueta: string;
-};
-
-/**
- * Modal uniforme de confirmación al volver atrás en el flujo del Generador.
- * Aplica a pasos 2..5 (parameters tiene su rama propia
- * `modalRevisarParametros`). El usuario confirma con conocimiento de que si
- * modifica el paso destino se invalidará el avance posterior.
- */
-export type ModalConfirmarRetrocesoPort = {
-  destino: PayrollStepId;
-  etiquetaDestino: string;
-};
-
 export type TipoModalDetallePasoNomina = 'owner' | 'history' | 'integrity';
 
 @Injectable()
@@ -74,8 +58,6 @@ export class NominaMensualV2OrquestadorPort {
   readonly modalDiferenciasParametrosBase = signal<ModalDiferenciasParametrosBasePort | null>(null);
   readonly modalActualizarParametrosBase = signal<ModalActualizarParametrosBasePort | null>(null);
   readonly modalTablaDiferenciasParametrosBase = signal<ModalTablaDiferenciasParametrosBasePort | null>(null);
-  readonly modalRevisarParametros = signal<ModalRevisarParametrosPort | null>(null);
-  readonly modalConfirmarRetroceso = signal<ModalConfirmarRetrocesoPort | null>(null);
   readonly modalAccesoBaseParametros = signal<ModalAccesoBaseParametrosPort | null>(null);
 
   readonly estadoParametrosBase = signal<EstadoBaseParametrosPeriodoView | null>(null);
@@ -146,8 +128,6 @@ export class NominaMensualV2OrquestadorPort {
     this.modalDiferenciasParametrosBase.set(null);
     this.modalActualizarParametrosBase.set(null);
     this.modalTablaDiferenciasParametrosBase.set(null);
-    this.modalRevisarParametros.set(null);
-    this.modalConfirmarRetroceso.set(null);
     this.modalAccesoBaseParametros.set(null);
   }
 

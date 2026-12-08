@@ -201,10 +201,11 @@ export function buildLiquidacionDocumentoSheetEjemplo(
   vista: VistaPreviaDocumentoLiquidacion,
 ): LiquidacionDocumentoSheetPresentacionVm {
   return sanitizarLiquidacionDocumentoSheetVm({
-    periodoLabel: 'Julio 2026',
-    periodoCorto: 'FEB-21',
-    numeroDocumento: 'S-0024-21',
-    fechaEmision: '11/02/2021',
+    periodoLabel: 'julio 2026',
+    periodoCorto: 'JUL-26',
+    numeroDocumento: 'S-0024-26',
+    fechaPago: '2026-07-31',
+    fechaEmision: '31-07-2026',
     empresa: mapEmpresa(vista),
     trabajador: {
       nombre: 'Immanuel Soto de la Carrera',
@@ -219,7 +220,7 @@ export function buildLiquidacionDocumentoSheetEjemplo(
       apv: null,
       apvCotizacion: null,
       ccaf: null,
-      fechaIngreso: '06/06/2020',
+      fechaIngreso: '06-06-2020',
       email: 'immanuel@demo.cl',
     },
     detalle: {
@@ -239,7 +240,6 @@ export function buildLiquidacionDocumentoSheetEjemplo(
       categoria: 'Profesional',
       proyecto: 'ERP',
       emitidoPor: 'ERP',
-      textoCopyright: `© ${new Date().getFullYear()} Licenciada a ${vista.razonSocial}`,
     },
     bonificacionesDescuentos: [],
     totalBonificaciones: 0,

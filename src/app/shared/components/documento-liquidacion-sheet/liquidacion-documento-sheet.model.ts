@@ -147,6 +147,14 @@ export interface LiquidacionDocumentoSheetPresentacionVm extends LiquidacionDocu
   aporteSis: number | null;
   aporteSanna: number | null;
   aporteMutual: number | null;
+  /** Suma de los aportes del empleador (informativos: no se descuentan al trabajador). */
+  totalAportesEmpleador: number;
+  /** Fecha de pago en dd-mm-aaaa, o null si la nómina no la registra. */
+  valorFechaPago: string | null;
+  /** Período con mayúscula inicial («Julio 2026») para el encabezado formal. */
+  periodoTitulo: string;
+  /** Líquido en palabras con mayúscula inicial («Ochocientos mil pesos»). */
+  textoLiquidoEnPalabras: string;
 }
 
 export const ERP_DOC_SHEET_PRINTING_CLASS = 'erp-doc-sheet-printing';

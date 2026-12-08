@@ -116,6 +116,18 @@ function sanitizarCierre(
   };
 }
 
+function capitalizar(texto: string | null | undefined): string {
+  const limpio = texto?.trim() ?? '';
+  return limpio ? limpio.charAt(0).toUpperCase() + limpio.slice(1) : '';
+}
+
+function fechaDocumento(valor: string | null | undefined): string | null {
+  const limpio = valor?.trim();
+  if (!limpio) return null;
+  const iso = /^(\d{4})-(\d{2})-(\d{2})/.exec(limpio);
+  return iso ? `${iso[3]}-${iso[2]}-${iso[1]}` : limpio;
+}
+
 export function sanitizarLiquidacionDocumentoSheetVm(
   vm: LiquidacionDocumentoSheetVm,
 ): LiquidacionDocumentoSheetPresentacionVm {
@@ -146,6 +158,11 @@ export function sanitizarLiquidacionDocumentoSheetVm(
 
   const numeroDocumento = vm.numeroDocumento?.trim() || null;
 
+  const aporteSis = montoPositivo(vm.cotizacionSis);
+  const aporteSanna = montoPositivo(vm.cotizacionSanna);
+  const aporteMutual = montoPositivo(vm.cotizacionLey16744);
+  const totalAportesEmpleador = (aporteSis ?? 0) + (aporteSanna ?? 0) + (aporteMutual ?? 0);
+
   return {
     ...vm,
     numeroDocumento,
@@ -172,7 +189,7 @@ export function sanitizarLiquidacionDocumentoSheetVm(
     mostrarBaseImponiblePrevisional: vm.baseImponiblePrevisional > 0,
     mostrarBaseTributable: vm.baseTributable > 0,
     mostrarBasesLegales: true,
-    mostrarAportesEmpleador: false,
+    mostrarAportesEmpleador: totalAportesEmpleador > 0,
     mostrarFranjaResumen: false,
     mostrarEtiquetaImponibles: true,
     mostrarEtiquetaNoImponibles: true,
@@ -215,9 +232,7 @@ export function sanitizarLiquidacionDocumentoSheetVm(
     valorProyecto: textoOGuion(cierre.proyecto),
     valorEmitidoPor: textoOGuion(cierre.emitidoPor),
     valorTextoLegal: cierre.textoLegal ?? TEXTO_LEGAL_LIQUIDACION_DEFAULT,
-    valorTextoCopyright:
-      cierre.textoCopyright ??
-      `Licenciada a ${vm.empresa.razonSocial}`,
+    valorTextoCopyright: cierre.textoCopyright ?? '',
     montoAnticipos: cierre.anticipos ?? 0,
     montoPrestamos: cierre.prestamos ?? 0,
     montoOtrosDescuentos,
@@ -225,8 +240,12 @@ export function sanitizarLiquidacionDocumentoSheetVm(
     mostrarSecundario: false,
     mostrarSueldoBase: trabajador.sueldoBase != null,
     mostrarDiasTrabajados: trabajador.diasTrabajados != null,
-    aporteSis: null,
-    aporteSanna: null,
-    aporteMutual: null,
+    aporteSis,
+    aporteSanna,
+    aporteMutual,
+    totalAportesEmpleador,
+    valorFechaPago: fechaDocumento(vm.fechaPago),
+    periodoTitulo: capitalizar(vm.periodoLabel),
+    textoLiquidoEnPalabras: capitalizar(vm.liquidoEnPalabras),
   };
 }

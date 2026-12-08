@@ -14,6 +14,7 @@ import {
   mostrarEnCurso,
   naturalezaNominaToLabel,
   proximoPasoToIcon,
+  siguienteAccionFila,
   tipoNominaToLabel,
 } from './admin-nominas-presentacion.util';
 import type { PayrollStepId } from '../../../models/nomina-generador.models';
@@ -213,11 +214,42 @@ describe('admin-nominas-presentacion.util — sub-renglón "Avance"', () => {
     expect(mostrarEnCurso(fila)).toBe(true);
   });
 
-  it('Test 36 — mostrarEnCurso es true cuando proximoPaso es sin_accion y hay paso completado', () => {
+  it('Test 36 — mostrarEnCurso es false cuando proximoPaso es sin_accion (nómina cerrada)', () => {
     const fila = crearNominaResumen({
       proximoPaso: 'sin_accion',
       maximoPasoCompletado: 'closure',
     });
-    expect(mostrarEnCurso(fila)).toBe(true);
+    expect(mostrarEnCurso(fila)).toBe(false);
+  });
+
+  it('Test 36b — una nómina liquidada no muestra «Avance: Cálculo»', () => {
+    const fila = crearNominaResumen({
+      estado: 'liquidada',
+      proximoPaso: 'cierre',
+      maximoPasoCompletado: 'calculation',
+    });
+    expect(mostrarEnCurso(fila)).toBe(false);
+  });
+
+  it('Test 37 — siguienteAccionFila nombra la acción pendiente dentro de Cierre', () => {
+    expect(siguienteAccionFila(crearNominaResumen({ estado: 'calculada', proximoPaso: 'cierre' })).label)
+      .toBe('Validar y aprobar');
+    expect(siguienteAccionFila(crearNominaResumen({ estado: 'validada', proximoPaso: 'cierre' })).label)
+      .toBe('Aprobar nómina');
+    expect(siguienteAccionFila(crearNominaResumen({ estado: 'aprobada', proximoPaso: 'cierre' })).label)
+      .toBe('Generar liquidaciones');
+    expect(siguienteAccionFila(crearNominaResumen({ estado: 'liquidada', proximoPaso: 'cierre' })).label)
+      .toBe('Cerrar nómina');
+    expect(siguienteAccionFila(crearNominaResumen({ estado: 'dotacion_generada', proximoPaso: 'dotacion' })).label)
+      .toBe('Revisar dotación');
+    expect(
+      siguienteAccionFila(
+        crearNominaResumen({
+          estado: 'calculada',
+          proximoPaso: 'cierre',
+          evidenciaCalculo: { versionCalculo: 2, calculoVigente: false },
+        }),
+      ).label,
+    ).toBe('Recalcular nómina');
   });
 });

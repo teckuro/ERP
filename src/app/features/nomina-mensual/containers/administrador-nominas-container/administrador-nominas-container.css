@@ -54,6 +54,31 @@
   background: #ffffff;
 }
 
+/* Grilla + panel lateral (mismo patrón que Empresas) ---------------- */
+
+.adm-nom__workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.adm-nom__workspace--con-detalle {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
+}
+
+.adm-nom__panel {
+  min-height: 0;
+}
+
+@media (max-width: 900px) {
+  .adm-nom__workspace--con-detalle {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
 /* Shell del grid (patrón conceptos / cr-grid-shell) ---------------- */
 
 .adm-nom__grid-shell {
@@ -150,9 +175,26 @@
 /* Celdas ------------------------------------------------------------------- */
 
 .adm-nom__cell-periodo {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: #0f172a;
+  color: var(--adm-nom-primary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.adm-nom__cell-periodo:hover,
+.adm-nom__cell-periodo.is-selected {
+  text-decoration: underline;
+}
+
+.adm-nom__cell-periodo:focus-visible {
+  outline: 2px solid var(--adm-nom-primary);
+  outline-offset: 1px;
 }
 
 .adm-nom__cell-empresa-nombre {
@@ -354,94 +396,6 @@
   opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
-}
-
-/* Menú de acciones por fila (mismo patrón que Empleados) ---------------- */
-
-.adm-nom__row-more {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.75rem;
-  height: 1.75rem;
-  border: 1px solid transparent;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--adm-nom-text-secondary);
-  cursor: pointer;
-}
-
-.adm-nom__row-more:hover,
-.adm-nom__row-more[aria-expanded='true'] {
-  border-color: var(--adm-nom-border);
-  background: var(--adm-nom-surface-soft);
-  color: var(--adm-nom-ink);
-}
-
-.adm-nom__row-more:focus-visible,
-.adm-nom__menu-item:focus-visible {
-  outline: 2px solid var(--erp-primary, #1f4e8c);
-  outline-offset: 1px;
-}
-
-.adm-nom__row-more-icon {
-  width: 0.9rem;
-  height: 0.9rem;
-}
-
-.adm-nom__menu {
-  position: fixed;
-  z-index: 120;
-  width: 14.5rem;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  padding: 0.35rem;
-  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
-}
-
-.adm-nom__menu-item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.5rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 0.45rem 0.55rem;
-  color: #334155;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.adm-nom__menu-item:hover:not(:disabled) {
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-.adm-nom__menu-item:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.adm-nom__menu-item--danger {
-  margin-top: 0.2rem;
-  border-top: 1px solid #f1f5f9;
-  color: #963a34;
-}
-
-.adm-nom__menu-item--danger:hover:not(:disabled) {
-  background: #faf1f0;
-  color: #991b1b;
-}
-
-.adm-nom__menu-icon {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: 0 0 auto;
 }
 
 /* Accesibilidad ------------------------------------------------------------ */
