@@ -11,18 +11,16 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  HostListener,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideAngularModule, MoreVertical } from 'lucide-angular';
+import { LucideAngularModule } from 'lucide-angular';
 
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
-import { ButtonComponent } from '../../../../shared/components/ui/primitives/button.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
@@ -58,6 +56,7 @@ import {
   mostrarEnCurso,
   proximoPasoToIcon,
   proximoPasoToLabel,
+  siguienteAccionFila,
   tooltipAvanceFila,
 } from './utils/admin-nominas-presentacion.util';
 import {
@@ -68,8 +67,10 @@ import {
   AdminNominasModalRectificacionComponent,
   type RectificacionCreadaEvento,
 } from './components/admin-nominas-modal-rectificacion/admin-nominas-modal-rectificacion.component';
-import { AdminNominasModalResumenNominaComponent } from './components/admin-nominas-modal-resumen-nomina/admin-nominas-modal-resumen-nomina.component';
-import { AdminNominasModalHistorialNominaComponent } from './components/admin-nominas-modal-historial-nomina/admin-nominas-modal-historial-nomina.component';
+import {
+  AdminNominasPanelNominaComponent,
+  type TabPanelNomina,
+} from './components/admin-nominas-panel-nomina/admin-nominas-panel-nomina.component';
 import { AdminNominasModalCadenaRectificacionComponent } from './components/admin-nominas-modal-cadena-rectificacion/admin-nominas-modal-cadena-rectificacion.component';
 import {
   filaTieneAccion as evaluarAccionFila,
@@ -105,12 +106,10 @@ interface AccionAdministrativaPendiente {
     PeriodoPipe,
     DataGridComponent,
     DataGridCellDirective,
-    ButtonComponent,
     MessageBoxComponent,
     AdminNominasModalNuevaNominaComponent,
     AdminNominasModalRectificacionComponent,
-    AdminNominasModalResumenNominaComponent,
-    AdminNominasModalHistorialNominaComponent,
+    AdminNominasPanelNominaComponent,
     AdminNominasModalCadenaRectificacionComponent,
   ],
   templateUrl: './administrador-nominas-container.html',
@@ -129,10 +128,8 @@ export class AdministradorNominasContainer {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly resumenes = signal<NominaPeriodoResumen[]>([]);
-  /** Menú de acciones de una fila (patrón del listado de Empleados). */
-  readonly iconoMas = MoreVertical;
-  readonly menuFila = signal<NominaPeriodoResumen | null>(null);
-  readonly menuPosicion = signal<{ top: number; left: number } | null>(null);
+  /** Pestaña activa del panel lateral de la nómina seleccionada. */
+  readonly panelTab = signal<TabPanelNomina>('resumen');
   readonly modalNuevaAbierto = signal(false);
   readonly rectificacionOrigen = signal<NominaPeriodoResumen | null>(null);
   readonly cadenaRectificacionOrigen = signal<NominaPeriodoResumen | null>(null);
@@ -140,6 +137,7 @@ export class AdministradorNominasContainer {
   readonly resumenLoading = signal(false);
   readonly resumenError = signal<string | null>(null);
   readonly totalesRectificacionSeleccionada = signal<TotalesRectificacionVista | null>(null);
+  /** Nómina cuyo detalle se muestra en el panel lateral. */
   readonly nominaSeleccionada = signal<NominaPeriodoResumen | null>(null);
   readonly cargando = signal(false);
   readonly errorCarga = signal<string | null>(null);
@@ -259,6 +257,7 @@ export class AdministradorNominasContainer {
   proximoPasoToIcon = proximoPasoToIcon;
   desgloseIncidencias = desgloseIncidencias;
   tooltipAvanceFila = tooltipAvanceFila;
+  siguienteAccionFila = siguienteAccionFila;
   mostrarEnCurso = mostrarEnCurso;
   etiquetaMaximoPasoCompletado = etiquetaMaximoPasoCompletado;
   etiquetaMetaNomina = etiquetaMetaNomina;
@@ -303,6 +302,12 @@ export class AdministradorNominasContainer {
     try {
       const lista = await this.servicio.listarResumenes();
       this.resumenes.set(lista);
+      const seleccionada = this.nominaSeleccionada();
+      if (seleccionada) {
+        const fresca = lista.find((r) => r.id === seleccionada.id);
+        if (fresca) this.nominaSeleccionada.set(fresca);
+        else this.cerrarPanel();
+      }
     } catch (err) {
       this.errorCarga.set(
         mensajeErrorSupabaseParaUsuario(err, 'cargar las nóminas'),
@@ -310,41 +315,6 @@ export class AdministradorNominasContainer {
     } finally {
       this.cargando.set(false);
     }
-  }
-
-  alternarMenuFila(fila: NominaPeriodoResumen, event: MouseEvent): void {
-    event.stopPropagation();
-    if (this.menuFila()?.id === fila.id) {
-      this.cerrarMenuFila();
-      return;
-    }
-    const trigger = event.currentTarget;
-    if (!(trigger instanceof HTMLElement)) return;
-
-    const rect = trigger.getBoundingClientRect();
-    const anchoMenu = 232;
-    const margen = 8;
-    const left = Math.max(margen, Math.min(rect.right - anchoMenu, window.innerWidth - anchoMenu - margen));
-    this.menuPosicion.set({ top: rect.bottom + 4, left });
-    this.menuFila.set(fila);
-  }
-
-  cerrarMenuFila(): void {
-    this.menuFila.set(null);
-    this.menuPosicion.set(null);
-  }
-
-  @HostListener('document:click', ['$event'])
-  cerrarMenuAlClicFuera(event: MouseEvent): void {
-    if (event.target instanceof Element && event.target.closest('[data-adm-nom-menu]')) return;
-    this.cerrarMenuFila();
-  }
-
-  @HostListener('document:keydown.escape')
-  @HostListener('window:resize')
-  @HostListener('document:wheel')
-  cerrarMenuPorContexto(): void {
-    if (this.menuFila()) this.cerrarMenuFila();
   }
 
   abrirNuevaNomina(): void {
@@ -403,9 +373,35 @@ export class AdministradorNominasContainer {
     });
   }
 
-  async abrirResumen(fila: NominaPeriodoResumen): Promise<void> {
-    if (!this.filaTieneAccion(fila, 'ver-resumen')) return;
+  /**
+   * Abre el panel lateral de la nómina. Carga en paralelo el resumen de
+   * validación (observaciones) y el historial administrativo, para que
+   * cambiar de pestaña no espere otra consulta.
+   */
+  abrirDetalle(fila: NominaPeriodoResumen, tab: TabPanelNomina = 'resumen'): Promise<void> {
+    this.panelTab.set(tab);
+    if (this.nominaSeleccionada()?.id === fila.id && !this.resumenError() && !this.historialError()) {
+      return Promise.resolve();
+    }
     this.nominaSeleccionada.set(fila);
+    return Promise.all([this.cargarResumenPanel(fila), this.cargarHistorialPanel(fila)]).then(() => undefined);
+  }
+
+  abrirResumen(fila: NominaPeriodoResumen): Promise<void> {
+    return this.abrirDetalle(fila, 'resumen');
+  }
+
+  abrirHistorial(fila: NominaPeriodoResumen): Promise<void> {
+    return this.abrirDetalle(fila, 'historial');
+  }
+
+  reintentarPanel(): void {
+    const fila = this.nominaSeleccionada();
+    if (!fila) return;
+    void Promise.all([this.cargarResumenPanel(fila), this.cargarHistorialPanel(fila)]);
+  }
+
+  private async cargarResumenPanel(fila: NominaPeriodoResumen): Promise<void> {
     this.resumenSeleccionado.set(null);
     this.resumenError.set(null);
     this.resumenLoading.set(true);
@@ -472,14 +468,14 @@ export class AdministradorNominasContainer {
     this.totalesRectificacionSeleccionada.set(null);
   }
 
-  async abrirHistorial(fila: NominaPeriodoResumen): Promise<void> {
+  private async cargarHistorialPanel(fila: NominaPeriodoResumen): Promise<void> {
     this.historialNomina.set(fila);
     this.historialEventos.set([]);
     this.historialError.set(null);
     this.historialLoading.set(true);
     try {
       const eventos = await this.servicio.listarEventosAuditoria(fila.id);
-      // Si el usuario cerró el modal o abrió otra fila mientras cargábamos,
+      // Si el usuario cerró el panel o abrió otra fila mientras cargábamos,
       // evitamos pisar el estado: solo aplicamos si seguimos en la misma.
       if (this.historialNomina()?.id === fila.id) {
         this.historialEventos.set(eventos);
@@ -501,6 +497,11 @@ export class AdministradorNominasContainer {
     this.historialEventos.set([]);
     this.historialLoading.set(false);
     this.historialError.set(null);
+  }
+
+  cerrarPanel(): void {
+    this.cerrarResumen();
+    this.cerrarHistorial();
   }
 
   abrirGenerador(
@@ -582,6 +583,9 @@ export class AdministradorNominasContainer {
       this.accionPendiente.set(null);
       this.motivoAccion.set('');
       this.errorAccion.set(null);
+      if (this.nominaSeleccionada()?.id === pendiente.nomina.id) {
+        this.cerrarPanel();
+      }
       await this.cargarResumenes();
     } catch (error) {
       this.accionPendiente.set(null);

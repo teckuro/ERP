@@ -55,10 +55,22 @@ describe('sanitizarLiquidacionDocumentoSheetVm', () => {
     expect(resultado.mostrarDetalle).toBe(true);
   });
 
-  it('no muestra aportes del empleador en layout Gael', () => {
-    const resultado = sanitizarLiquidacionDocumentoSheetVm(vmBase());
-    expect(resultado.mostrarAportesEmpleador).toBe(false);
-    expect(resultado.textoAportesEmpleador).toBeNull();
+  it('informa los aportes del empleador solo cuando existen', () => {
+    const conSis = sanitizarLiquidacionDocumentoSheetVm(vmBase());
+    expect(conSis.mostrarAportesEmpleador).toBe(true);
+    expect(conSis.aporteSis).toBe(12_000);
+    expect(conSis.totalAportesEmpleador).toBe(12_000);
+
+    const sinAportes = sanitizarLiquidacionDocumentoSheetVm(vmBase({ cotizacionSis: 0 }));
+    expect(sinAportes.mostrarAportesEmpleador).toBe(false);
+  });
+
+  it('prepara textos del encabezado formal', () => {
+    const resultado = sanitizarLiquidacionDocumentoSheetVm(vmBase({ fechaPago: '2026-05-29' }));
+    expect(resultado.periodoTitulo).toBe('Mayo 2026');
+    expect(resultado.textoLiquidoEnPalabras).toBe('Ochocientos mil pesos');
+    expect(resultado.valorFechaPago).toBe('29-05-2026');
+    expect(resultado.valorTextoCopyright).toBe('');
   });
 
   it('arma texto AFP con tasa', () => {

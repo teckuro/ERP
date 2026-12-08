@@ -74,10 +74,10 @@ describe('LiquidacionPreviewModalComponent', () => {
     expect(html).toContain('Empresa de Prueba S.A.');
     expect(html).toContain('76.111.222-3');
     expect(html).toContain('MAY-26');
-    expect(html).toContain('Período');
+    expect(html).toContain('Remuneraciones de Mayo 2026');
     expect(html).toContain('Liquidación de sueldo');
-    expect(html).toContain('Trabajador');
-    expect(html).toContain('Detalle del período');
+    expect(html).toContain('Antecedentes del trabajador');
+    expect(html).toContain('Fecha de pago: 29-05-2026');
     expect(html).toContain('Dependiente Activo Auditoria');
     expect(html).toContain('25050001');
     expect(html).toContain('Cuprum');
@@ -152,7 +152,7 @@ describe('LiquidacionPreviewModalComponent', () => {
     expect(fixture.componentInstance.vistaSheet().mostrarAportesEmpleador).toBe(false);
   });
 
-  it('renderiza estructura Gael con totales y caja de líquido', () => {
+  it('renderiza el formato formal con totales, líquido en palabras y firmas', () => {
     const fixture = TestBed.createComponent(LiquidacionPreviewModalComponent);
     fixture.componentRef.setInput('liquidacion', liquidacionMock());
     fixture.componentRef.setInput('empresa', { razonSocial: 'X' });
@@ -160,19 +160,25 @@ describe('LiquidacionPreviewModalComponent', () => {
     fixture.detectChanges();
 
     const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(html).not.toContain('Aportes del empleador');
-    expect(html).toContain('Total descuentos previsionales');
-    expect(html).toContain('Sueldo líquido');
-    expect(html).toContain('Líquido a pago');
+    expect(html).toContain('Total imponible');
+    expect(html).toContain('Total descuentos legales');
+    expect(html).toContain('Líquido a pagar');
+    expect(html).toContain('Son:');
     expect(html).toContain('Recibí conforme');
-    expect(html).toContain('Otros movimientos');
+    expect(html).toContain('Firma del empleador');
+    expect(html).not.toContain('Licenciada a');
   });
 });
 
 describe('liquidoEnPalabras', () => {
   it('convierte montos típicos a palabras', () => {
     expect(liquidoEnPalabras(0)).toBe('cero pesos');
-    expect(liquidoEnPalabras(1)).toBe('uno pesos');
+    expect(liquidoEnPalabras(1)).toBe('un peso');
+    expect(liquidoEnPalabras(21)).toBe('veintiún pesos');
+    expect(liquidoEnPalabras(31_000)).toBe('treinta y un mil pesos');
+    expect(liquidoEnPalabras(21_000_000)).toBe('veintiún millones de pesos');
+    expect(liquidoEnPalabras(1_000_000)).toBe('un millón de pesos');
+    expect(liquidoEnPalabras(4_156_892)).toBe('cuatro millones ciento cincuenta y seis mil ochocientos noventa y dos pesos');
     expect(liquidoEnPalabras(100)).toBe('cien pesos');
     expect(liquidoEnPalabras(900000)).toContain('novecientos mil');
     expect(liquidoEnPalabras(1000000)).toContain('un millón');
