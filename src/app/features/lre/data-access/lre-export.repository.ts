@@ -100,7 +100,7 @@ export class LreExportRepository {
     const ids = [...new Set(idsContrato)];
     if (ids.length === 0) return resultado;
 
-    const [contratos, previsiones, exCajas, regimenes] = await Promise.all([
+    const [contratosConCausal, previsiones, exCajas, regimenes] = await Promise.all([
       this.supabase.from('contrato').select('id_contrato, causal_termino_lre').in('id_contrato', ids),
       this.supabase
         .from('prevision')
@@ -110,6 +110,11 @@ export class LreExportRepository {
       this.supabase.from('ex_caja_previsional').select('id_ex_caja_previsional, nombre'),
       this.supabase.from('regimen_ex_caja').select('id_regimen_ex_caja, nombre'),
     ]);
+    // Base sin la migración LRE-DT: sin la columna, el Libro sigue y marca la causal como pendiente.
+    const contratos = esColumnaInexistente(contratosConCausal.error)
+      ? await this.supabase.from('contrato').select('id_contrato').in('id_contrato', ids)
+          .then((r) => ({ ...r, data: (r.data ?? []).map((c) => ({ ...c, causal_termino_lre: null as number | null })) }))
+      : contratosConCausal;
     for (const [r, accion] of [
       [contratos, 'leer la causal de término de los contratos'],
       [previsiones, 'leer la previsión IPS de los trabajadores'],
@@ -203,6 +208,11 @@ function mapExportacionRow(row: LreExportacionRow): LreExportacionRegistro {
     conceptosSinCodigo: Number(row.conceptos_sin_codigo ?? 0),
     exportadoEn: row.exportado_en,
   };
+}
+
+function esColumnaInexistente(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return error.code === '42703' || /column .*causal_termino_lre/i.test(error.message ?? '');
 }
 
 function esTablaInexistente(error: {
