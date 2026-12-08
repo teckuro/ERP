@@ -21,7 +21,9 @@ import {
   calcularDiasAusenciaEntradas,
   calcularDiasLicenciaMedicaEntradas,
   calcularDiasPagablesBase30,
+  calcularFraccionPagadaMes,
   clasificarEntradaMensualMotor,
+  normalizarMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
 
 export function generarCalculoPreliminarPeriodo(
@@ -82,26 +84,30 @@ export function calcularTrabajador(args: {
   const entradasTrabajador = input.entradasMensuales.filter((e) => e.idPersona === trabajador.idPersona);
   const diasAusencia = calcularDiasAusenciaEntradas(entradasTrabajador);
   const diasLicenciaMedica = calcularDiasLicenciaMedicaEntradas(entradasTrabajador);
-  // Mirror de fn_calcular_dias_trabajados (ingreso/retiro/licencia) sobre base 30 chilena.
-  const diasTrabajados = calcularDiasPagablesBase30({
+  const parametrosDias = {
     anioMes: input.periodo,
     fechaIngreso: trabajador.fechaIngreso ?? null,
     fechaRetiro: trabajador.fechaRetiro ?? null,
     diasAusencia,
     diasLicencia: diasLicenciaMedica,
-  });
-  const prorrateaSueldo = diasTrabajados < DIAS_BASE_MES;
+  };
+  // Mirror de fn_calcular_dias_trabajados (ingreso/retiro/licencia) sobre base 30 chilena.
+  const diasTrabajados = calcularDiasPagablesBase30(parametrosDias);
+  // CONC-02: el prorrateo de montos sigue el método de ausencias de la empresa (base 30 o días del mes).
+  const metodoAusencias = normalizarMetodoDescuentoAusencias(input.metodoDescuentoAusencias);
+  const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);
+  const prorrateaSueldo = fraccion.dias < fraccion.divisor;
+  const prorratear = (monto: number): number =>
+    prorrateaSueldo ? redondear((monto * fraccion.dias) / fraccion.divisor) : monto;
 
   const sueldoBase = trabajador.sueldoBase ?? 0;
-  const sueldoBaseProrrateado = prorrateaSueldo
-    ? redondear((sueldoBase * diasTrabajados) / DIAS_BASE_MES)
-    : sueldoBase;
+  const sueldoBaseProrrateado = prorratear(sueldoBase);
   if (sueldoBase > 0) {
     haberesImponibles.push({ codigo: 'SUELDO_BASE', descripcion: 'Sueldo base', monto: sueldoBaseProrrateado, origen: 'contrato', imponible: true, tributable: true });
     pushTraza(trazabilidad, 'SUELDO_BASE', 'empleados', 'contrato', 'sueldoBase', sueldoBase, 'sueldoBase', sueldoBaseProrrateado);
     if (prorrateaSueldo) {
-      pushIssue(issues, 'SUELDO_PRORRATEADO_AUSENCIA', 'INFO', `Sueldo base prorrateado a ${diasTrabajados}/${DIAS_BASE_MES} dia(s) trabajado(s) del periodo.`, 'empleados', trabajador.idPersona, 'sueldoBase');
-      pushTraza(trazabilidad, 'SUELDO_BASE_PRORRATEADO', 'motor', 'resultado', 'sueldoBase/diasTrabajados', `${sueldoBase} * ${diasTrabajados} / ${DIAS_BASE_MES}`, 'sueldoBase * diasTrabajados / diasBaseMes', sueldoBaseProrrateado, input.parametrosPeriodo?.periodo ?? null, null);
+      pushIssue(issues, 'SUELDO_PRORRATEADO_AUSENCIA', 'INFO', `Sueldo base prorrateado a ${fraccion.dias}/${fraccion.divisor} dia(s) trabajado(s) del periodo.`, 'empleados', trabajador.idPersona, 'sueldoBase');
+      pushTraza(trazabilidad, 'SUELDO_BASE_PRORRATEADO', 'motor', 'resultado', 'sueldoBase/diasTrabajados', `${sueldoBase} * ${fraccion.dias} / ${fraccion.divisor}`, metodoAusencias === 'DIAS_MES' ? 'sueldoBase * diasTrabajados / diasDelMes' : 'sueldoBase * diasTrabajados / diasBaseMes', sueldoBaseProrrateado, input.parametrosPeriodo?.periodo ?? null, null);
     }
   }
 
@@ -116,7 +122,20 @@ export function calcularTrabajador(args: {
       pushIssue(issues, 'CONCEPTO_SIN_CLASIFICACION', 'BLOQUEO', 'Concepto recurrente sin tipo o naturaleza para motor.', 'concepto', a.idConcepto, 'tipo/naturaleza');
       continue;
     }
-    const monto = resolverMontoAsignacion(a.monto, a.porcentaje, a.tipoValor, sueldoBase);
+    const montoValor = resolverMontoAsignacion(a, sueldoBase, input.parametrosPeriodo);
+    if (montoValor.falta) {
+      pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', `Falta el valor de la ${montoValor.falta} del período para convertir ${a.nombreConcepto}.`, 'parametros_generales', input.periodo, montoValor.falta.toLowerCase());
+      continue;
+    }
+    let monto = montoValor.monto;
+    if (montoValor.moneda) {
+      pushTraza(trazabilidad, 'RECURRENTE_CONVERTIDO_MONEDA', 'parametros', 'parametros_generales', montoValor.moneda.toLowerCase(), montoValor.valorMoneda ?? null, `cantidad * ${montoValor.moneda}`, monto, input.parametrosPeriodo?.periodo ?? null, null);
+    }
+    if (a.proporcionalDias === true && prorrateaSueldo) {
+      const proporcional = prorratear(monto);
+      pushTraza(trazabilidad, 'RECURRENTE_PRORRATEADO_DIAS', 'motor', 'concepto', a.codigoConcepto, `${monto} * ${fraccion.dias} / ${fraccion.divisor}`, 'monto * diasTrabajados / divisor', proporcional, a.vigenciaInicio, a.vigenciaFin);
+      monto = proporcional;
+    }
     if (tipo === 'HABER') {
       const linea = {
         codigo: a.codigoConcepto,
@@ -201,7 +220,7 @@ export function calcularTrabajador(args: {
   );
   const gratificacionAutomatica = gratificacionRecurrente > 0
     ? 0
-    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, diasTrabajados, issues, trazabilidad);
+    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, fraccion, issues, trazabilidad);
   if (gratificacionAutomatica > 0) {
     haberesImponibles.push({
       codigo: 'GRATIFICACION_ART_50',
@@ -458,7 +477,7 @@ function calcularGratificacionArticulo50(
   parametros: ParametroGeneral | null,
   trabajador: TrabajadorMotorCalculoSnapshot,
   haberesImponibles: LineaLiquidacionCalculada[],
-  diasTrabajados: number,
+  fraccion: { dias: number; divisor: number },
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): number {
@@ -492,14 +511,14 @@ function calcularGratificacionArticulo50(
   const campoFactor = parametros?.immGratificacion != null ? 'immGratificacion' : 'factorGratificacionDefecto';
   // Gratificacion proporcional: el tope mensual se prorratea por dias trabajados (la base ya refleja el sueldo prorrateado).
   let topeAplicable = topeMensual;
-  if (trabajador.gratificacionProporcional === true && diasTrabajados < DIAS_BASE_MES) {
-    topeAplicable = redondear((topeMensual * diasTrabajados) / DIAS_BASE_MES);
+  if (trabajador.gratificacionProporcional === true && fraccion.dias < fraccion.divisor) {
+    topeAplicable = redondear((topeMensual * fraccion.dias) / fraccion.divisor);
   }
   const resultado = redondear(Math.min(base * porcentajeGratificacion, topeAplicable));
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_BASE', 'motor', 'resultado', 'haberesImponiblesRemuneracionales', base, 'sum(haberes imponibles sin gratificacion)', base, periodoParametro, null);
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE', 'parametros', 'parametros_generales', campoFactor, factorGratificacion, 'sueldoMinimo * factorGratificacion / 12', topeMensual, periodoParametro, null);
   if (topeAplicable !== topeMensual) {
-    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/diasTrabajados', `${topeMensual} * ${diasTrabajados} / ${DIAS_BASE_MES}`, 'topeMensual * diasTrabajados / diasBaseMes', topeAplicable, periodoParametro, null);
+    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/diasTrabajados', `${topeMensual} * ${fraccion.dias} / ${fraccion.divisor}`, 'topeMensual * diasTrabajados / divisor', topeAplicable, periodoParametro, null);
   }
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_RESULTADO', 'motor', 'resultado', 'base/tope', `${base}/${topeAplicable}`, 'min(base * porcentaje, topeAplicable)', resultado, periodoParametro, null);
   if (resultado === topeAplicable && base * porcentajeGratificacion > topeAplicable) {
@@ -630,11 +649,31 @@ function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[
   return { monto: redondear(Math.max(0, base * tramo.factor - tramo.rebaja)), tramo };
 }
 
-function resolverMontoAsignacion(monto: number | null, porcentaje: number | null, tipoValor: string | null, base: number): number {
-  if (normalizar(tipoValor) === 'PORCENTAJE') {
-    return redondear(base * (normalizarTasa(porcentaje) ?? 0));
+interface MontoAsignacionResuelto {
+  monto: number;
+  /** Moneda convertida (UF o UTM) y su valor del período, para la traza. */
+  moneda?: 'UF' | 'UTM';
+  valorMoneda?: number;
+  /** Moneda cuyo valor del período falta: no se puede convertir. */
+  falta?: 'UF' | 'UTM';
+}
+
+/** CONC-02: pesos, % del sueldo base, o UF/UTM convertidas con el valor del período. */
+function resolverMontoAsignacion(
+  a: { monto: number | null; porcentaje: number | null; tipoValor: string | null; valorMoneda?: number | null },
+  base: number,
+  parametros: ParametroGeneral | null,
+): MontoAsignacionResuelto {
+  const tipo = normalizar(a.tipoValor);
+  if (tipo === 'PORCENTAJE') {
+    return { monto: redondear(base * (normalizarTasa(a.porcentaje) ?? 0)) };
   }
-  return redondear(monto ?? 0);
+  if (tipo === 'UF' || tipo === 'UTM') {
+    const valor = tipo === 'UF' ? parametros?.uf ?? null : parametros?.utm ?? null;
+    if (valor == null || !Number.isFinite(valor) || valor <= 0) return { monto: 0, falta: tipo };
+    return { monto: redondear((a.valorMoneda ?? 0) * valor), moneda: tipo, valorMoneda: valor };
+  }
+  return { monto: redondear(a.monto ?? 0) };
 }
 
 /** Normaliza tasa desde catálogo (% legible o decimal). Exportado para pruebas unitarias. */

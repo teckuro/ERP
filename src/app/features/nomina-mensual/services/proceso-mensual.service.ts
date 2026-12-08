@@ -79,6 +79,8 @@ import { construirPreNominaPeriodo } from '../rules/proceso-mensual-prenomina.ru
 import {
   aplicarClasificacionConceptos,
   construirEntradasMensualesMotor,
+  normalizarMetodoDescuentoAusencias,
+  type MetodoDescuentoAusencias,
 } from '../rules/proceso-mensual-motor-entradas.rules';
 import {
   construirPrevalidacionMensual,
@@ -1129,7 +1131,10 @@ export class ProcesoMensualService {
       // Clasificación imponible/tributable por concepto para novedades y movimientos.
       this.haberesDescuentos.listarConceptosMantenimiento().catch(() => []),
     ]);
-    const empresaRow = await this.cargarEmpresaLey16744();
+    const [empresaRow, metodoDescuentoAusencias] = await Promise.all([
+      this.cargarEmpresaLey16744(),
+      this.cargarMetodoDescuentoAusencias(),
+    ]);
     const preNomina = construirPreNominaPeriodo(prevalidacion, new Date().toISOString());
     const entradasPorPersona = new Map<number, EntradaMensualPeriodo[]>();
     for (const entrada of asArray(prevalidacion.entradasMensuales)) {
@@ -1183,6 +1188,7 @@ export class ProcesoMensualService {
         aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
       ),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
+      metodoDescuentoAusencias,
     };
   }
 
@@ -1217,6 +1223,17 @@ export class ProcesoMensualService {
    * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
    * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
    */
+  /** CONC-02: sin columna o sin empresa se usa BASE_30, el criterio histórico del motor. */
+  private async cargarMetodoDescuentoAusencias(): Promise<MetodoDescuentoAusencias> {
+    try {
+      const empresa = await this.empresaActiva.asegurarCargada();
+      if (!empresa) return 'BASE_30';
+      return normalizarMetodoDescuentoAusencias(await this.empresas.obtenerMetodoDescuentoAusencias(empresa.idEmpresa));
+    } catch {
+      return 'BASE_30';
+    }
+  }
+
   private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {
     try {
       const empresa = await this.empresaActiva.asegurarCargada();

@@ -36,6 +36,20 @@ type OrganismoMutualRow = {
 export class EmpresasRepository {
   private readonly supabase = injectSupabase();
 
+  /** CONC-02: método de descuento de ausencias (BASE_30 o DIAS_MES). */
+  async obtenerMetodoDescuentoAusencias(idEmpresa: number): Promise<string | null> {
+    const { data, error } = await this.supabase
+      .from('empresa')
+      .select('metodo_descuento_ausencias')
+      .eq('id_empresa', idEmpresa)
+      .maybeSingle();
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'consultar el método de descuento de ausencias de la empresa');
+    }
+    return data?.metodo_descuento_ausencias ?? null;
+  }
+
   async obtenerDatosLey16744(idEmpresa: number): Promise<EmpresaLey16744Datos | null> {
     const { data, error } = await this.supabase
       .from('empresa')

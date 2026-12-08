@@ -67,6 +67,12 @@ export interface ConceptoMantenimientoFila {
   vigenciaFin: string | null;
   ordenImpresion: number;
   calculoAutomatico: boolean;
+  /** CONC-02: el recurrente se prorratea por días trabajados. */
+  proporcionalDias: boolean;
+  /** CONC-02: forma parte de la base de la semana corrida. */
+  afectoSemanaCorrida: boolean;
+  /** CONC-02: forma parte de la base del valor de la hora extra. */
+  afectoHorasExtra: boolean;
   estrategiaLre: string;
   requiereExportacionLre: boolean;
   observacionNormativaLre: string | null;
@@ -91,6 +97,9 @@ export interface ConceptoMantenimientoPayload {
   vigenciaFin: string | null;
   ordenImpresion: number;
   calculoAutomatico: boolean;
+  proporcionalDias: boolean;
+  afectoSemanaCorrida: boolean;
+  afectoHorasExtra: boolean;
 }
 
 export interface HaberDescuentoAsignacionListado {
@@ -107,9 +116,13 @@ export interface HaberDescuentoAsignacionListado {
   calculoAutomaticoConcepto: boolean;
   imponible: boolean;
   tributable: boolean;
+  /** CONC-02: el concepto se prorratea por días trabajados. */
+  proporcionalDias?: boolean;
   monto: number | null;
   porcentaje: number | null;
-  /** Valores típicos en BD: FIJO | PORCENTAJE */
+  /** CONC-02: cantidad en UF o UTM cuando tipoValor es UF o UTM. */
+  valorMoneda?: number | null;
+  /** Valores en BD: FIJO (pesos) | PORCENTAJE (del sueldo base) | UF | UTM */
   tipoValor: string | null;
   tipohaber: string | null;
   periodicidad: string | null;
@@ -142,7 +155,26 @@ export interface HaberDescuentoAsignacionCierrePayload {
   estado: boolean;
 }
 
-export type HaberDescuentoTipoValor = 'FIJO' | 'PORCENTAJE';
+/** Moneda del valor: pesos, % del sueldo base, UF o UTM (CONC-02). */
+export type HaberDescuentoTipoValor = 'FIJO' | 'PORCENTAJE' | 'UF' | 'UTM';
+
+export const TIPOS_VALOR_HD: readonly { valor: HaberDescuentoTipoValor; etiqueta: string }[] = [
+  { valor: 'FIJO', etiqueta: 'Pesos' },
+  { valor: 'UF', etiqueta: 'UF' },
+  { valor: 'UTM', etiqueta: 'UTM' },
+  { valor: 'PORCENTAJE', etiqueta: '% del sueldo base' },
+] as const;
+
+/** Tipo de valor guardado (texto libre en filas antiguas) llevado a los cuatro admitidos. */
+export function normalizarTipoValorHd(valor: string | null | undefined): HaberDescuentoTipoValor {
+  const v = (valor ?? '').trim().toUpperCase();
+  return v === 'PORCENTAJE' || v === 'UF' || v === 'UTM' ? v : 'FIJO';
+}
+
+/** UF y UTM guardan una cantidad que el motor convierte con el valor del período. */
+export function esTipoValorMoneda(tipo: string | null | undefined): tipo is 'UF' | 'UTM' {
+  return tipo === 'UF' || tipo === 'UTM';
+}
 
 export interface HaberDescuentoAsignacionPayload {
   idPersona: number;
@@ -151,6 +183,8 @@ export interface HaberDescuentoAsignacionPayload {
   tipoValor: HaberDescuentoTipoValor;
   monto: number | null;
   porcentaje: number | null;
+  /** Cantidad en UF o UTM (solo si tipoValor es UF o UTM). */
+  valorMoneda?: number | null;
   tipohaber: string | null;
   periodicidad: PeriodicidadHd | null;
   vigenciaInicio: string | null;

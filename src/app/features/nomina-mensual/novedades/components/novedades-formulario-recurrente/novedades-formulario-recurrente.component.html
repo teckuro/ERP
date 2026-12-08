@@ -38,16 +38,17 @@
     }
 
     <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('tipoValor')">
-      <span class="nfm-field__label">Modalidad</span>
+      <span class="nfm-field__label">Moneda</span>
       <select
         class="nfm-input"
         [disabled]="disabled"
         [ngModel]="formulario.tipoValor"
         [ngModelOptions]="{ standalone: true }"
-        (ngModelChange)="emitirCampo('tipoValor', $event === 'PORCENTAJE' ? 'PORCENTAJE' : 'FIJO')"
+        (ngModelChange)="emitirCampo('tipoValor', normalizarTipoValor($event))"
       >
-        <option value="FIJO">Monto fijo</option>
-        <option value="PORCENTAJE">Porcentaje</option>
+        @for (t of tiposValor; track t.valor) {
+          <option [value]="t.valor">{{ t.etiqueta }}</option>
+        }
       </select>
     </label>
 
@@ -89,9 +90,29 @@
           <p class="nfm-field__error">{{ errorCampo('monto') }}</p>
         }
       </label>
+    } @else if (formulario.tipoValor === 'UF' || formulario.tipoValor === 'UTM') {
+      <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('valorMoneda')">
+        <span class="nfm-field__label">Cantidad en {{ formulario.tipoValor }}</span>
+        <input
+          type="number"
+          min="0"
+          step="0.0001"
+          class="nfm-input"
+          placeholder="Ej: 1,5"
+          [title]="'Se convierte a pesos con la ' + formulario.tipoValor + ' de cada período al calcular la nómina.'"
+          [class.nfm-input--invalid]="!!errorCampo('valorMoneda')"
+          [disabled]="disabled"
+          [ngModel]="formulario.valorMoneda"
+          [ngModelOptions]="{ standalone: true }"
+          (ngModelChange)="onValorMonedaChange($event)"
+        />
+        @if (errorCampo('valorMoneda')) {
+          <p class="nfm-field__error">{{ errorCampo('valorMoneda') }}</p>
+        }
+      </label>
     } @else {
       <label class="nfm-field" [attr.data-nfm-error]="!!errorCampo('porcentaje')">
-        <span class="nfm-field__label">Porcentaje</span>
+        <span class="nfm-field__label">Porcentaje del sueldo base</span>
         <input
           type="number"
           min="0"

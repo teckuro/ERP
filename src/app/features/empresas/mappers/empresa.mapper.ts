@@ -67,6 +67,7 @@ export function mapEmpresaRowToDetalle(row: EmpresaRow): EmpresaDetalle {
     fuenteResolucionOCertificado: row.fuente_resolucion_o_certificado,
     vigenciaInicio: row.vigencia_inicio,
     vigenciaFin: row.vigencia_fin,
+    metodoDescuentoAusencias: row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
   };
 }
 
@@ -106,6 +107,7 @@ function mapEmpresaFormToDb(payload: EmpresaFormPayload): EmpresaInsert {
     fuente_resolucion_o_certificado: aplicaMutual ? emptyToNull(payload.fuenteResolucionOCertificado) : null,
     vigencia_inicio: aplicaMutual ? payload.vigenciaInicio : null,
     vigencia_fin: aplicaMutual ? payload.vigenciaFin : null,
+    metodo_descuento_ausencias: payload.metodoDescuentoAusencias,
     updated_at: new Date().toISOString(),
   };
 }

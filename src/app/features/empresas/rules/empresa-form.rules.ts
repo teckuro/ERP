@@ -80,6 +80,7 @@ export function crearEmpresaFormVacio(): EmpresaFormPayload {
     fuenteResolucionOCertificado: null,
     vigenciaInicio: null,
     vigenciaFin: null,
+    metodoDescuentoAusencias: 'BASE_30',
   };
 }
 
@@ -112,5 +113,6 @@ export function mapDetalleToFormPayload(
     fuenteResolucionOCertificado: detalle.fuenteResolucionOCertificado,
     vigenciaInicio: detalle.vigenciaInicio,
     vigenciaFin: detalle.vigenciaFin,
+    metodoDescuentoAusencias: detalle.metodoDescuentoAusencias,
   };
 }

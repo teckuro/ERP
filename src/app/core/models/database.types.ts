@@ -546,6 +546,9 @@ export type Database = {
       }
       concepto: {
         Row: {
+          afecto_horas_extra: boolean
+          afecto_semana_corrida: boolean
+          proporcional_dias: boolean
           afecta_afc: boolean
           afecta_afp: boolean
           afecta_liquido: boolean
@@ -572,6 +575,9 @@ export type Database = {
           vigente: boolean
         }
         Insert: {
+          afecto_horas_extra?: boolean
+          afecto_semana_corrida?: boolean
+          proporcional_dias?: boolean
           afecta_afc?: boolean
           afecta_afp?: boolean
           afecta_liquido?: boolean
@@ -598,6 +604,9 @@ export type Database = {
           vigente?: boolean
         }
         Update: {
+          afecto_horas_extra?: boolean
+          afecto_semana_corrida?: boolean
+          proporcional_dias?: boolean
           afecta_afc?: boolean
           afecta_afp?: boolean
           afecta_liquido?: boolean
@@ -1096,6 +1105,7 @@ export type Database = {
       }
       empresa: {
         Row: {
+          metodo_descuento_ausencias: string
           actividad_economica: string | null
           aplica_ley_16744: boolean
           ciudad: string | null
@@ -1127,6 +1137,7 @@ export type Database = {
           vigencia_inicio: string | null
         }
         Insert: {
+          metodo_descuento_ausencias?: string
           actividad_economica?: string | null
           aplica_ley_16744?: boolean
           ciudad?: string | null
@@ -1158,6 +1169,7 @@ export type Database = {
           vigencia_inicio?: string | null
         }
         Update: {
+          metodo_descuento_ausencias?: string
           actividad_economica?: string | null
           aplica_ley_16744?: boolean
           ciudad?: string | null
@@ -1518,6 +1530,7 @@ export type Database = {
       }
       haberdescuento_persona: {
         Row: {
+          valor_moneda: number | null
           estado: boolean | null
           id_asignacion: number
           id_concepto: number
@@ -1533,6 +1546,7 @@ export type Database = {
           vigencia_inicio: string | null
         }
         Insert: {
+          valor_moneda?: number | null
           estado?: boolean | null
           id_asignacion?: number
           id_concepto: number
@@ -1548,6 +1562,7 @@ export type Database = {
           vigencia_inicio?: string | null
         }
         Update: {
+          valor_moneda?: number | null
           estado?: boolean | null
           id_asignacion?: number
           id_concepto?: number

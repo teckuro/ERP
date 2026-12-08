@@ -86,15 +86,16 @@
 
         <div class="hd-modal-group">
           <div>
-            <label class="hd-field-label" for="hd-modalidad">Modalidad</label>
+            <label class="hd-field-label" for="hd-modalidad">Moneda</label>
             <select
               id="hd-modalidad"
               class="hd-input"
               [ngModel]="tipoValor()"
               (ngModelChange)="tipoValorChange.emit($event)"
             >
-              <option value="FIJO">Monto fijo</option>
-              <option value="PORCENTAJE">Porcentaje</option>
+              @for (t of tiposValor; track t.valor) {
+                <option [value]="t.valor">{{ t.etiqueta }}</option>
+              }
             </select>
           </div>
 
@@ -125,9 +126,23 @@
                 (ngModelChange)="montoChange.emit($event)"
               />
             </div>
+          } @else if (tipoValor() === 'UF' || tipoValor() === 'UTM') {
+            <div class="hd-modal-span2">
+              <label class="hd-field-label" for="hd-valor-moneda">Cantidad en {{ tipoValor() }}</label>
+              <input
+                id="hd-valor-moneda"
+                type="number"
+                min="0"
+                step="0.0001"
+                class="hd-input"
+                [title]="'Se convierte a pesos con la ' + tipoValor() + ' de cada período al calcular la nómina.'"
+                [ngModel]="valorMoneda()"
+                (ngModelChange)="valorMonedaChange.emit($event)"
+              />
+            </div>
           } @else {
             <div class="hd-modal-span2">
-              <label class="hd-field-label" for="hd-pct">Porcentaje</label>
+              <label class="hd-field-label" for="hd-pct">Porcentaje del sueldo base</label>
               <input
                 id="hd-pct"
                 type="number"
