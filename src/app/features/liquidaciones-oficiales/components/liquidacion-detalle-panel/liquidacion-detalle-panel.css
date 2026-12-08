@@ -210,24 +210,7 @@
   line-height: 1.2;
 }
 
-.liq-detail-panel__cuadratura {
-  margin: 0;
-  flex: 0 0 auto;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--erp-muted, #647084);
-  font-size: 0.75rem;
-  line-height: 1.4;
-}
 
-.liq-detail-panel__cuadratura strong {
-  display: inline;
-  margin: 0;
-  color: var(--erp-ink, #172033);
-  font-size: 0.75rem;
-  font-weight: 650;
-}
 
 .liq-detail-panel__alert {
   margin: 0;
@@ -274,6 +257,7 @@
 
 .liq-detail-panel__concepts {
   display: grid;
+  align-content: start;
   gap: 12px;
   flex: 1 1 auto;
   min-height: 0;
@@ -334,17 +318,6 @@
   color: var(--erp-muted, #647084);
 }
 
-.liq-detail-panel__note {
-  margin: 0;
-  flex: 0 0 auto;
-  border: 0;
-  border-top: 1px solid var(--erp-border, #d7dde5);
-  background: transparent;
-  padding: 8px 0 0;
-  color: var(--erp-muted, #647084);
-  font-size: 0.7rem;
-  line-height: 1.4;
-}
 
 @media (max-width: 480px) {
   .liq-detail-panel__header,

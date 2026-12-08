@@ -9,7 +9,20 @@ import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
-import { LreExportRepository } from '../data-access/lre-export.repository';
+import { LreExportRepository, type LreFichaTrabajadorRow } from '../data-access/lre-export.repository';
+import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
+import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
+import { resolverMovimientoPersonalPrevired } from '../../previred/rules/previred-movimiento-personal.rules';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
+import type {
+  LiquidacionConcepto,
+  LiquidacionTrabajador,
+} from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import {
+  construirIdentificacionLre,
+  type LreDatosEmpresa,
+  type LreIdentificacionTrabajador,
+} from '../rules/lre-identificacion.rules';
 import type {
   LreBorradorExport,
   LreCanalExportacion,
@@ -27,6 +40,9 @@ export class LreExportService {
   private readonly lreRepo = inject(LreExportRepository);
   private readonly auth = inject(AuthService);
   private readonly documentoEmpresa = inject(DocumentoLiquidacionService);
+  private readonly previredRepo = inject(PreviredExportRepository);
+  private readonly novedadesRepo = inject(NovedadesMensualesRepository);
+  private readonly empresaActiva = inject(EmpresaActivaService);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -53,13 +69,71 @@ export class LreExportService {
       })),
     );
 
+    const identificaciones = await this.construirIdentificaciones(nomina.periodo, detalles);
+
     return construirBorradorLre({
       periodo: nomina.periodo,
       empresaNombre: nomina.empresaNombre,
       idNominaPeriodo: nominaPeriodoId,
       idLiquidacionPeriodo: liquidacion.idLiquidacionPeriodo,
       versionLiquidacion: liquidacion.version,
-      trabajadores: detalles,
+      trabajadores: detalles.map((fila, i) => ({ ...fila, identificacion: identificaciones[i] })),
+    });
+  }
+
+  /**
+   * Columnas 11xx: ficha del trabajador (vw_persona_factores), comuna de la empresa,
+   * CCAF y mutual del período, y días de licencia aprobados en Movimientos.
+   */
+  private async construirIdentificaciones(
+    periodo: string,
+    detalles: readonly { trabajador: LiquidacionTrabajador; conceptos: readonly LiquidacionConcepto[] }[],
+  ): Promise<(LreIdentificacionTrabajador | null)[]> {
+    const idsPersona = detalles
+      .map((d) => d.trabajador.idPersona)
+      .filter((id): id is number => id != null);
+    const empresaActiva = await this.empresaActiva.asegurarCargada().catch(() => null);
+    const [fichas, comuna, parametros, novedades] = await Promise.all([
+      this.lreRepo.obtenerDatosIdentificacion(idsPersona),
+      empresaActiva ? this.lreRepo.obtenerComunaEmpresa(empresaActiva.idEmpresa) : Promise.resolve(null),
+      this.previredRepo.obtenerParametrosEmpresaPrevired(periodo),
+      this.novedadesRepo.listarPorPeriodo(periodo),
+    ]);
+    const empresa: LreDatosEmpresa = {
+      comuna,
+      codigoCcafPrevired: parametros.codigoCcaf,
+      codigoMutualPrevired: parametros.codigoMutual,
+    };
+
+    return detalles.map(({ trabajador, conceptos }) => {
+      const ficha = buscarFicha(fichas, trabajador.idPersona, trabajador.idContrato);
+      const novedadesPersona = novedades.filter((n) => n.idPersona === trabajador.idPersona);
+      const codigosConMonto = new Set(
+        conceptos
+          .filter((c) => c.monto !== 0 && c.codigoLre?.trim())
+          .map((c) => c.codigoLre!.trim()),
+      );
+      return construirIdentificacionLre({
+        periodo,
+        empresa,
+        codigosConMonto,
+        trabajador: {
+          rut: trabajador.rut,
+          fechaIngreso: ficha?.fingreso ?? trabajador.fechaIngreso,
+          fechaRetiro: ficha?.fretiro ?? null,
+          tipoPrevision: ficha?.tipo_prevision ?? null,
+          regimenPrevisionalNombre: ficha?.regimen_previsional_nombre ?? null,
+          afpNombre: ficha?.afp_nombre ?? null,
+          saludTipo: ficha?.salud_tipo ?? null,
+          saludNombre: ficha?.salud_nombre_full ?? null,
+          seguroCesantia: ficha?.seguro_cesantia ?? null,
+          cargas: ficha?.cargas ?? null,
+          tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
+          tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
+          diasTrabajados: trabajador.diasTrabajados,
+          diasLicencia: resolverMovimientoPersonalPrevired(novedadesPersona).diasLicencia,
+        },
+      });
     });
   }
 
@@ -107,4 +181,17 @@ export class LreExportService {
     const usuario = resolverUsuarioResponsableActual(user);
     return usuarioResponsableDisponible(usuario) ? { usuarioResponsable: usuario } : {};
   }
+}
+
+function buscarFicha(
+  fichas: readonly LreFichaTrabajadorRow[],
+  idPersona: number | null,
+  idContrato: number | null,
+): LreFichaTrabajadorRow | null {
+  if (idPersona == null) return null;
+  return (
+    fichas.find((f) => f.id_persona === idPersona && idContrato != null && f.id_contrato === idContrato)
+    ?? fichas.find((f) => f.id_persona === idPersona)
+    ?? null
+  );
 }
