@@ -24,19 +24,19 @@ No hay backend PHP/Laravel ni ESLint en este repo.
 
 ## Comandos
 
-| Para                          | Comando                                                                                     |
-| ----------------------------- | ------------------------------------------------------------------------------------------- |
-| Desarrollo (base de staging)  | `npm run start` → http://localhost:4200                                                     |
-| Tipos (app y specs)           | `npm run typecheck`                                                                         |
-| Pruebas de un módulo          | `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`                            |
-| Todas las unitarias           | `npx ng test --watch=false`                                                                 |
-| Higiene de textos visibles    | `npm run lint:texto`                                                                        |
-| Reglas de nómina              | `npm run lint:nomina-rules`                                                                 |
-| Formato de lo tocado          | `npx prettier --check <archivos>`                                                           |
-| Secretos antes de commitear   | `npm run check:secretos` (`-- --todo` para todo el repo)                                    |
-| Dependencias                  | `npm audit` y `npm audit --omit=dev`                                                        |
-| Build desarrollo / producción | `npx ng build --configuration development` / `npm run build` (puede fallar por budgets CSS) |
-| E2E (escriben en staging)     | `npm run test:e2e:<modulo>`, `npm run test:gate:<modulo>`                                   |
+| Para                          | Comando                                                                                                                                                                    |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Desarrollo (base de staging)  | `npm run start` → http://localhost:4200                                                                                                                                    |
+| Tipos (app y specs)           | `npm run typecheck`                                                                                                                                                        |
+| Pruebas de un módulo          | `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`                                                                                                           |
+| Todas las unitarias           | `npx ng test --watch=false`                                                                                                                                                |
+| Higiene de textos visibles    | `npm run lint:texto`                                                                                                                                                       |
+| Reglas de nómina              | `npm run lint:nomina-rules`                                                                                                                                                |
+| Formato de lo tocado          | `npx prettier --check --end-of-line auto <archivos>` (sin `--end-of-line auto`, todo archivo CRLF sale como error)                                                         |
+| Secretos antes de commitear   | `npm run check:secretos` (`-- --todo` para todo el repo)                                                                                                                   |
+| Dependencias                  | `npm audit` y `npm audit --omit=dev`                                                                                                                                       |
+| Build desarrollo / producción | `npx ng build --configuration development` / `npm run build` (hoy pasa con advertencias de budgets ya existentes: bundle inicial y CSS de data-grid, contrato y novedades) |
+| E2E (escriben en staging)     | `npm run test:e2e:<modulo>`, `npm run test:gate:<modulo>`                                                                                                                  |
 
 `npm test` a secas queda en modo watch: usar `npx ng test --watch=false`.
 
