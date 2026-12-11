@@ -11,6 +11,28 @@ import {
 } from '../rules/empleado-completitud-ficha.rules';
 import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
+import { altaPendiente } from '../rules/empleado-cambio-estado-masivo.rules';
+
+/** Pestañas del listado (E5). «En alta» reúne borradores y fichas en proceso. */
+export type VistaListadoEmpleados = 'activos' | 'alta' | 'todos';
+
+export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; label: string }[] = [
+  { id: 'activos', label: 'Activos' },
+  { id: 'alta', label: 'En alta' },
+  { id: 'todos', label: 'Todos' },
+];
+
+export function empleadoEnVista(empleado: EmpleadoListado, vista: VistaListadoEmpleados): boolean {
+  const enAlta = altaPendiente(empleado) || empleado.estado === 'en_proceso';
+  switch (vista) {
+    case 'activos':
+      return empleado.estado === 'activo' && !enAlta;
+    case 'alta':
+      return enAlta;
+    case 'todos':
+      return true;
+  }
+}
 
 export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
   switch (estado) {

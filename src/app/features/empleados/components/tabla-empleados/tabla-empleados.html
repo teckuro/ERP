@@ -35,11 +35,15 @@
     emptyDescription="Cree el primer empleado para comenzar a gestionar remuneraciones."
   >
     <ng-template appDataGridCell="nombre" let-empleado>
-      <div class="employee-name-cell" [title]="empleado.nombre">
-        <p class="employee-name-cell__title">{{ empleado.nombre }}</p>
-        <p class="employee-name-cell__meta">
-          {{ formatEmployeeMeta(empleado) }}
-        </p>
+      <div class="employee-name-cell">
+        <a
+          class="employee-name-cell__title employee-name-cell__link"
+          data-testid="abrir-ficha-nombre"
+          [routerLink]="primaryActionLink(empleado)"
+          [queryParams]="primaryActionQueryParams(empleado)"
+          [title]="menuPrimaryActionLabel(empleado) + ': ' + empleado.nombre"
+          (click)="$event.stopPropagation()"
+        >{{ empleado.nombre }}</a>
       </div>
     </ng-template>
 
@@ -125,6 +129,18 @@
             ></lucide-icon>
             {{ menuPrimaryActionLabel(menuEmpleado) }}
           </a>
+          @if (puedeReactivar(menuEmpleado)) {
+            <button
+              type="button"
+              class="employee-action-menu__item"
+              role="menuitem"
+              data-testid="reactivar-empleado"
+              (click)="solicitarReactivar(menuEmpleado)"
+            >
+              <lucide-icon class="employee-action-menu__item-icon" [img]="reactivarIcon"></lucide-icon>
+              Reactivar
+            </button>
+          }
           @if (puedeDesactivar(menuEmpleado)) {
             <button
               type="button"

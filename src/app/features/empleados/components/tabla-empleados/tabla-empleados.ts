@@ -19,6 +19,7 @@ import {
   MoreVertical,
   Plus,
   PowerOff,
+  RotateCcw,
 } from 'lucide-angular/src/icons';
 
 import { EmpleadoEstado, EmpleadoListado } from '../../models/empleado-listado.model';
@@ -41,7 +42,6 @@ import {
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
-  formatearFechaIngresoListado,
 } from '../../utils/tabla-empleados-listado.presenter';
 import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
 
@@ -77,12 +77,15 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   @Output() readonly createEmpleado = new EventEmitter<void>();
   /** Pide desactivar un empleado desde el menú de su fila (el contenedor confirma y guarda). */
   @Output() readonly desactivarEmpleado = new EventEmitter<EmpleadoListado>();
+  /** Pide reactivar un empleado inactivo desde el menú de su fila (REQ-052). */
+  @Output() readonly reactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
   readonly eyeIcon = Eye;
   readonly loaderIcon = LoaderCircle;
   readonly moreIcon = MoreVertical;
   readonly plusIcon = Plus;
   readonly powerOffIcon = PowerOff;
+  readonly reactivarIcon = RotateCcw;
   readonly rowActionIcon = ArrowRight;
   openActionMenuId: number | null = null;
   actionMenuPosition: { top: number; left: number } | null = null;
@@ -231,6 +234,16 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     return this.puedeEditar && empleado.estado !== 'inactivo' && !altaPendiente(empleado);
   }
 
+  /** «Reactivar» solo para Inactivos (REQ-052). */
+  puedeReactivar(empleado: EmpleadoListado): boolean {
+    return this.puedeEditar && empleado.estado === 'inactivo' && !altaPendiente(empleado);
+  }
+
+  solicitarReactivar(empleado: EmpleadoListado): void {
+    this.closeActionMenu();
+    this.reactivarEmpleado.emit(empleado);
+  }
+
   solicitarDesactivar(empleado: EmpleadoListado): void {
     this.closeActionMenu();
     this.desactivarEmpleado.emit(empleado);
@@ -256,10 +269,6 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   private unbindGridScrollCloseListener(): void {
     this.gridScrollListenerTarget?.removeEventListener('scroll', this.onGridScrollClose);
     this.gridScrollListenerTarget = null;
-  }
-
-  formatEmployeeMeta(empleado: EmpleadoListado): string {
-    return `${capitalizarTextoEmpleado(empleado.cargo)} • ${formatearFechaIngresoListado(empleado.fechaIngreso)}`;
   }
 
   isDefaultDepartamento(departamento: string): boolean {

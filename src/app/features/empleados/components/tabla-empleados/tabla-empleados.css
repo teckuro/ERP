@@ -163,15 +163,15 @@
   white-space: nowrap;
 }
 
-.employee-name-cell__meta {
-  overflow: hidden;
-  margin: 0;
-  color: #64748b;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.employee-name-cell__link {
+  display: block;
+  text-decoration: none;
+}
+
+.employee-name-cell__link:hover,
+.employee-name-cell__link:focus-visible {
+  color: #1f4e8c;
+  text-decoration: underline;
 }
 
 .department-pill,
