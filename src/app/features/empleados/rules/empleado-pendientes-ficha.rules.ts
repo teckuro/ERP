@@ -53,7 +53,7 @@ const TEXTOS: Readonly<Record<string, string>> = {
   'personal.country': 'Seleccione el país o la nacionalidad.',
   'personal.marital-status': 'Seleccione el estado civil.',
   'personal.email-empty': 'Ingrese el correo de contacto.',
-  'personal.phone-empty': 'Ingrese el teléfono de contacto.',
+  'personal.phone-empty': 'Agregue un teléfono de contacto.',
   'contact.commune': 'Seleccione la comuna del domicilio.',
   'contact.commune-honorarios': 'Agregue la comuna del prestador si la usará como contacto.',
   'honorarios.service': 'Ingrese el servicio del prestador.',

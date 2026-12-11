@@ -106,12 +106,18 @@ describe('empleado-ficha-validacion.rules — contacto bloqueante', () => {
     expect(item?.blocking).toBe(true);
   });
 
-  it('personal.phone-empty es error bloqueante', () => {
+  it('personal.phone-empty es solo advertencia (E6)', () => {
     const snap = { ...snapshotBase(), telefono: '' };
     const d = evaluarDiagnosticoFichaEmpleado(snap);
-    const item = d.bloqueos.find((i) => i.id === 'personal.phone-empty');
-    expect(item).toBeDefined();
-    expect(item?.severity).toBe('error');
-    expect(item?.blocking).toBe(true);
+    expect(d.bloqueos.find((i) => i.id === 'personal.phone-empty')).toBeUndefined();
+    const item = d.advertencias.find((i) => i.id === 'personal.phone-empty');
+    expect(item?.severity).toBe('warning');
+    expect(item?.blocking).toBe(false);
+  });
+
+  it('honorarios no exige correo (E6)', () => {
+    const snap = { ...snapshotBase(), email: '', relacionLaboral: 'HONORARIOS' as const };
+    const d = evaluarDiagnosticoFichaEmpleado(snap);
+    expect(d.bloqueos.find((i) => i.id === 'personal.email-empty')).toBeUndefined();
   });
 });
