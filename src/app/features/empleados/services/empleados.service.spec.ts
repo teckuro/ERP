@@ -263,6 +263,20 @@ describe('EmpleadosService', () => {
       });
     });
 
+    describe('sinDatosDeTermino (E3)', () => {
+      it('lista a quien no tiene fecha de término o causal en el contrato', async () => {
+        repository.obtenerFichasDetalle.mockResolvedValue([
+          { ...ficha({}, {}, { fechaTermino: '2026-11-30', causalTerminoLre: 1 }), id: 1 },
+          { ...ficha({}, {}, { fechaTermino: '2026-11-30', causalTerminoLre: null }), id: 2 },
+          { ...ficha(), id: 3 },
+        ]);
+
+        const ids = await service.sinDatosDeTermino([1, 2, 3, 4].map((id) => ({ ...resumen, id }) as never));
+
+        expect(ids).toEqual([2, 3, 4]);
+      });
+    });
+
     describe('activarPersonas (E3)', () => {
       const inactivo = (id: number) =>
         ({ ...resumen, id, estado: 'inactivo', estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false }) as never;

@@ -51,6 +51,8 @@ export function separarParaCambioEstado(
 export interface OmitidosCambioEstado {
   conAltaPendiente: string[];
   fichasIncompletas: string[];
+  /** Desvincular exige fecha de término y causal en el contrato. */
+  sinDatosTermino: string[];
   enNominasSinCerrar: BloqueoDesactivacion[];
 }
 
@@ -58,6 +60,7 @@ export function cantidadOmitidos(omitidos: OmitidosCambioEstado): number {
   return (
     omitidos.conAltaPendiente.length +
     omitidos.fichasIncompletas.length +
+    omitidos.sinDatosTermino.length +
     omitidos.enNominasSinCerrar.length
   );
 }
@@ -83,6 +86,13 @@ export function seccionesOmitidos(omitidos: OmitidosCambioEstado): MessageBoxSec
       title: 'Ficha incompleta',
       text: 'Complete y valide la ficha para activarlos.',
       items: omitidos.fichasIncompletas,
+    });
+  }
+  if (omitidos.sinDatosTermino.length > 0) {
+    secciones.push({
+      title: 'Falta fecha de término o causal',
+      text: 'Regístrelas en el contrato, desde la ficha, antes de desvincular.',
+      items: omitidos.sinDatosTermino,
     });
   }
   if (omitidos.conAltaPendiente.length > 0) {

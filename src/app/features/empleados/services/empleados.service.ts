@@ -257,6 +257,25 @@ export class EmpleadosService {
   }
 
   /**
+   * Personas a las que les falta la fecha de término o la causal (Tabla N°1 DT) en el contrato:
+   * sin ellas no se pueden desvincular, porque el LRE y el finiquito las exigen.
+   */
+  async sinDatosDeTermino(empleados: readonly EmpleadoListado[]): Promise<number[]> {
+    if (empleados.length === 0) {
+      return [];
+    }
+    const fichas = new Map(
+      (await this.empleadosRepository.obtenerFichasDetalle(empleados)).map((ficha) => [ficha.id, ficha]),
+    );
+    return empleados
+      .filter(({ id }) => {
+        const contrato = fichas.get(id)?.valoresGuardados.contrato;
+        return !contrato?.['fechaTermino'] || contrato['causalTerminoLre'] == null;
+      })
+      .map(({ id }) => id);
+  }
+
+  /**
    * Activa desde la grilla con la misma regla que «Validar ficha»: cada ficha se evalúa en el
    * momento (no con el listado en pantalla). Las completas quedan aptas para la nómina; las
    * incompletas no se activan.

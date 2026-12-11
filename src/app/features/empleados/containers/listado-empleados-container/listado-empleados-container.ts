@@ -34,6 +34,7 @@ import { etiquetaEstadoEmpleado } from '../../utils/tabla-empleados-listado.pres
 const SIN_OMITIDOS: OmitidosCambioEstado = {
   conAltaPendiente: [],
   fichasIncompletas: [],
+  sinDatosTermino: [],
   enNominasSinCerrar: [],
 };
 
@@ -111,7 +112,8 @@ export class ListadoEmpleadosContainer implements OnInit {
   /**
    * Cambia el estado solo de los seleccionados. No toca a quienes ya estaban en ese estado ni
    * a quienes siguen en el alta; para sacar a alguien de la nómina revisa que no esté en una
-   * nómina sin cerrar (REQ-021), y para activar exige la ficha completa.
+   * nómina sin cerrar (REQ-021); para activar exige la ficha completa, y para desvincular la
+   * fecha de término y la causal del contrato.
    */
   async manejarAccionMasiva(event: DataGridBulkActionEvent<EmpleadoListado>): Promise<void> {
     if (this.cargandoAccionMasiva()) {
@@ -142,6 +144,7 @@ export class ListadoEmpleadosContainer implements OnInit {
       const omitidos: OmitidosCambioEstado = {
         conAltaPendiente: conAltaPendiente.map((empleado) => empleado.nombre),
         fichasIncompletas: [],
+        sinDatosTermino: [],
         enNominasSinCerrar: [],
       };
       let actualizados: number[] = [];
@@ -159,9 +162,18 @@ export class ListadoEmpleadosContainer implements OnInit {
         this.aplicarEstadoLocal(aptas, destino);
         this.aplicarEstadoLocal(sinNomina, destino, { participaEnNomina: false });
       } else {
-        omitidos.enNominasSinCerrar = aCambiar.length > 0 ? await this.revisarBloqueos(aCambiar) : [];
+        let candidatos = aCambiar;
+        if (destino === 'desvinculado') {
+          const sinDatos = new Set(await this.empleadosService.sinDatosDeTermino(aCambiar));
+          omitidos.sinDatosTermino = aCambiar
+            .filter((empleado) => sinDatos.has(empleado.id))
+            .map((empleado) => empleado.nombre);
+          candidatos = aCambiar.filter((empleado) => !sinDatos.has(empleado.id));
+        }
+        omitidos.enNominasSinCerrar =
+          candidatos.length > 0 ? await this.revisarBloqueos(candidatos) : [];
         const bloqueados = new Set(omitidos.enNominasSinCerrar.map((bloqueo) => bloqueo.id));
-        const permitidos = aCambiar
+        const permitidos = candidatos
           .map((empleado) => empleado.id)
           .filter((id) => !bloqueados.has(id));
         actualizados =

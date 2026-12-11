@@ -53,14 +53,16 @@ describe('mensajes del cambio de estado', () => {
     const omitidos = {
       conAltaPendiente: ['Pedro Vera'],
       fichasIncompletas: [],
+      sinDatosTermino: ['Ana Rojas'],
       enNominasSinCerrar: [{ id: 2, nombre: 'Luis Soto', periodos: ['2026-06'] }],
     };
 
     expect(mensajeOmitidos(omitidos, 'Inactivo')).toBe(
-      '2 empleados seleccionados no quedaron en Inactivo. Revise los motivos y vuelva a intentarlo.',
+      '3 empleados seleccionados no quedaron en Inactivo. Revise los motivos y vuelva a intentarlo.',
     );
     expect(seccionesOmitidos(omitidos).map((s) => [s.title, s.items])).toEqual([
       ['Están en nóminas sin cerrar', ['Luis Soto: Junio 2026']],
+      ['Falta fecha de término o causal', ['Ana Rojas']],
       ['Alta sin terminar', ['Pedro Vera']],
     ]);
   });

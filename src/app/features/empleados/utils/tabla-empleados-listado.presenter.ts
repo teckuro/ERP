@@ -102,7 +102,8 @@ export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[]
       tone: 'danger',
       confirmTitle: 'Desvincular empleados',
       confirmLabel: 'Desvincular selección',
-      confirmMessage: MENSAJE_FUERA_DE_NOMINA,
+      confirmMessage:
+        'Quedarán fuera de la nómina. Solo se desvincula a quien tenga fecha de término y causal en el contrato; se omiten además quienes estén en una nómina sin cerrar, quienes tengan el alta sin terminar y quienes ya estén desvinculados.',
     },
     {
       id: 'set-blocked',

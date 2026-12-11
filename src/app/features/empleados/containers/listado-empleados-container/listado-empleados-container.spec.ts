@@ -29,6 +29,7 @@ describe('ListadoEmpleadosContainer', () => {
   const pedro = { ...base, id: 4, nombre: 'Pedro Vera', estado: 'en_proceso', pasoAltaAvanzada: 2 } as EmpleadoListado;
   const actualizar = vi.fn();
   const activar = vi.fn();
+  const sinDatosTermino = vi.fn();
   const listarNominas = vi.fn();
 
   const masiva = (value: string, rows: EmpleadoListado[]): DataGridBulkActionEvent<EmpleadoListado> => ({
@@ -48,6 +49,7 @@ describe('ListadoEmpleadosContainer', () => {
       fichasIncompletas: [],
     }));
     listarNominas.mockReset().mockResolvedValue(new Map());
+    sinDatosTermino.mockReset().mockResolvedValue([]);
 
     await TestBed.configureTestingModule({
       imports: [ListadoEmpleadosContainer],
@@ -61,6 +63,7 @@ describe('ListadoEmpleadosContainer', () => {
             listarConCompletitud: async () => [],
             actualizarEstadoPersonas: actualizar,
             activarPersonas: activar,
+            sinDatosDeTermino: sinDatosTermino,
             listarNominasDePersonas: listarNominas,
           },
         },
@@ -128,6 +131,16 @@ describe('ListadoEmpleadosContainer', () => {
 
     expect(listarNominas).toHaveBeenCalledWith([2]);
     expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('desvincular exige fecha de término y causal en el contrato', async () => {
+    sinDatosTermino.mockResolvedValue([2]);
+
+    await component.manejarAccionMasiva(masiva('desvinculado', [ana, luis]));
+
+    expect(listarNominas).toHaveBeenCalledWith([1]);
+    expect(actualizar).toHaveBeenCalledWith([1], 'desvinculado');
+    expect(component.omitidos().sinDatosTermino).toEqual(['Luis Soto']);
   });
 
   it('no toca a quienes ya están en el estado pedido', async () => {
