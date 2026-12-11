@@ -43,6 +43,7 @@ import {
   etiquetaEstadoEmpleado,
   formatearFechaIngresoListado,
 } from '../../utils/tabla-empleados-listado.presenter';
+import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
 
 @Component({
   selector: 'app-tabla-empleados',
@@ -223,6 +224,11 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     };
     this.openActionMenuId = empleadoId;
     this.bindGridScrollCloseListener();
+  }
+
+  /** «Desactivar» no se ofrece a quien ya está inactivo ni a quien tiene el alta sin terminar. */
+  puedeDesactivar(empleado: EmpleadoListado): boolean {
+    return this.puedeEditar && empleado.estado !== 'inactivo' && !altaPendiente(empleado);
   }
 
   solicitarDesactivar(empleado: EmpleadoListado): void {

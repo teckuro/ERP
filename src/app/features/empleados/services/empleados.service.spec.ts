@@ -14,6 +14,7 @@ describe('EmpleadosService', () => {
     obtenerCatalogosCompletitud: ReturnType<typeof vi.fn>;
     obtenerPerfilLaboralPersona: ReturnType<typeof vi.fn>;
     marcarFichasNoAptas: ReturnType<typeof vi.fn>;
+    activarPersonas: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -28,6 +29,11 @@ describe('EmpleadosService', () => {
       }),
       obtenerPerfilLaboralPersona: vi.fn().mockResolvedValue(null),
       marcarFichasNoAptas: vi.fn().mockImplementation((ids: number[]) => Promise.resolve(ids)),
+      activarPersonas: vi
+        .fn()
+        .mockImplementation((aptas: number[], sinNomina: number[]) =>
+          Promise.resolve({ aptas, sinNomina }),
+        ),
     };
 
     TestBed.configureTestingModule({
@@ -254,6 +260,42 @@ describe('EmpleadosService', () => {
         repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
 
         await expect(service.exigirAptitudRegistradaVigente('2026-11')).resolves.toBeUndefined();
+      });
+    });
+
+    describe('activarPersonas (E3)', () => {
+      const inactivo = (id: number) =>
+        ({ ...resumen, id, estado: 'inactivo', estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false }) as never;
+
+      it('activa y deja aptas solo las fichas completas', async () => {
+        repository.obtenerFichasDetalle.mockResolvedValue([
+          { ...ficha(), id: 1 },
+          { ...ficha({ idComuna: null }), id: 2 },
+        ]);
+
+        const resultado = await service.activarPersonas([inactivo(1), inactivo(2)], '2026-11');
+
+        expect(repository.activarPersonas).toHaveBeenCalledWith([1], []);
+        expect(resultado).toEqual({ aptas: [1], sinNomina: [], fichasIncompletas: [2] });
+      });
+
+      it('honorarios queda activo sin entrar a la nómina', async () => {
+        repository.obtenerFichasDetalle.mockResolvedValue([
+          { ...ficha({}, {}, { relacionLaboral: 'HONORARIOS' }), id: 3 },
+        ]);
+
+        await service.activarPersonas([inactivo(3)], '2026-11');
+
+        expect(repository.activarPersonas).toHaveBeenCalledWith([], [3]);
+      });
+
+      it('sin ficha legible no activa', async () => {
+        repository.obtenerFichasDetalle.mockResolvedValue([]);
+
+        const resultado = await service.activarPersonas([inactivo(4)], '2026-11');
+
+        expect(resultado.fichasIncompletas).toEqual([4]);
+        expect(repository.activarPersonas).toHaveBeenCalledWith([], []);
       });
     });
 

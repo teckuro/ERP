@@ -49,16 +49,24 @@
     />
   }
 
-  @if (bloqueosDesactivar().length > 0) {
+  @if (hayOmitidos()) {
     <app-message-box
       variant="blocked"
       mode="modal"
-      title="No se pudo desactivar a todos"
-      [message]="mensajeBloqueosDesactivar()"
-      [sections]="seccionesBloqueosDesactivar()"
+      [title]="'No todos quedaron en ' + etiquetaEstadoOmitidos()"
+      [message]="mensajeOmitidos()"
+      [sections]="seccionesOmitidos()"
       primaryLabel="Entendido"
-      (action)="bloqueosDesactivar.set([])"
-      (dismiss)="bloqueosDesactivar.set([])"
+      (action)="cerrarOmitidos()"
+      (dismiss)="cerrarOmitidos()"
+    />
+  }
+
+  @if (cargandoAccionMasiva()) {
+    <app-workspace-loading
+      scope="viewport"
+      title="Actualizando estados"
+      message="Aplicando el cambio a los empleados seleccionados."
     />
   }
 </section>

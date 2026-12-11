@@ -214,9 +214,9 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
    */
   @Input() bulkSelectAllFiltered = false;
   @Input() bulkActions: DataGridBulkActionOption[] = [
-    { id: 'activate', label: 'Activar', value: 'activo', tone: 'success', confirmLabel: 'Activar seleccion' },
-    { id: 'deactivate', label: 'Desactivar', value: 'inactivo', tone: 'danger', confirmLabel: 'Desactivar seleccion' },
-    { id: 'change-status', label: 'Suspender', value: 'suspendido', tone: 'warning', confirmLabel: 'Suspender seleccion' },
+    { id: 'activate', label: 'Activar', value: 'activo', tone: 'success', confirmLabel: 'Activar selección' },
+    { id: 'deactivate', label: 'Desactivar', value: 'inactivo', tone: 'danger', confirmLabel: 'Desactivar selección' },
+    { id: 'change-status', label: 'Suspender', value: 'suspendido', tone: 'warning', confirmLabel: 'Suspender selección' },
   ];
   @Input() trackBy: (index: number, row: T) => unknown = (index) => index;
   @Output() readonly refresh = new EventEmitter<void>();
@@ -767,11 +767,18 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
       return `${count} ${label} del filtro actual seleccionados`;
     }
 
+    const ambito = this.selectionOutsideCurrentPage ? 'en varias páginas' : 'en esta página';
     if (count === 1) {
-      return `${singularLabel} seleccionado en esta página`;
+      return `${singularLabel} seleccionado ${ambito}`;
     }
 
-    return `${count} ${label} seleccionados en esta página`;
+    return `${count} ${label} seleccionados ${ambito}`;
+  }
+
+  /** La selección se conserva al cambiar de página: el texto no debe decir «en esta página». */
+  get selectionOutsideCurrentPage(): boolean {
+    const visibles = new Set(this.pagedRows.map((row) => this.rowKey(row)));
+    return this.selectedRows.some((row) => !visibles.has(this.rowKey(row)));
   }
 
   private singularSelectionLabel(label: string): string {
@@ -982,7 +989,9 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
         title: 'Principal',
         text: this.bulkScopeAllFiltered
           ? `Se procesarán ${label}: todos los resultados del filtro actual, no solo la página visible.`
-          : `Se procesarán ${label} seleccionados en esta página (no todo el filtro).`,
+          : this.selectionOutsideCurrentPage
+            ? `Se procesarán ${label} seleccionados en varias páginas (no todo el filtro).`
+            : `Se procesarán ${label} seleccionados en esta página (no todo el filtro).`,
         tone: this.pendingBulkAction.tone === 'danger' || this.pendingBulkAction.tone === 'blocked' ? 'attention' : 'neutral',
       },
       {
@@ -1037,7 +1046,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
       return;
     }
 
-    this.showNotice('Seleccion limpiada', message, 'info');
+    this.showNotice('Selección limpiada', message, 'info');
   }
 
   private showNotice(title: string, message: string, variant: DataGridNotice['variant']): void {
@@ -1231,7 +1240,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     };
     this.currentPage = 1;
     this.pageInput = '1';
-    this.clearSelectionByContext('La seleccion se limpio porque cambio el contexto filtrado.');
+    this.clearSelectionByContext('La selección se limpió porque cambio el contexto filtrado.');
     this.persistPreferences();
     if (this.serverSide) {
       this.emitServerQueryChange();
@@ -1250,7 +1259,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     };
     this.currentPage = 1;
     this.pageInput = '1';
-    this.clearSelectionByContext('La seleccion se limpio porque se oculto una columna con filtro activo.');
+    this.clearSelectionByContext('La selección se limpió porque se oculto una columna con filtro activo.');
   }
 
   clearAllFilters(): void {
@@ -1258,7 +1267,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     this.draftFilterValues = {};
     this.currentPage = 1;
     this.pageInput = '1';
-    this.clearSelectionByContext('La seleccion se limpio porque se quitaron los filtros.');
+    this.clearSelectionByContext('La selección se limpió porque se quitaron los filtros.');
     this.persistPreferences();
     if (this.serverSide) {
       this.emitServerQueryChange();
@@ -1308,7 +1317,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     this.filterValues = { ...this.draftFilterValues };
     this.currentPage = 1;
     this.pageInput = '1';
-    this.clearSelectionByContext('La seleccion se limpio porque cambio el contexto filtrado.');
+    this.clearSelectionByContext('La selección se limpió porque cambio el contexto filtrado.');
     this.persistPreferences();
     if (this.serverSide) {
       this.emitServerQueryChange();
