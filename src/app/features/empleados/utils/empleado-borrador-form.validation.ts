@@ -179,18 +179,22 @@ export function collectBorradorAvanzadoIssues(
     );
   }
 
+  // E6: el correo se exige solo en contrato dependiente; el teléfono es opcional.
+  const esHonorarios = form.controls.contrato.controls.relacionLaboral.value === 'HONORARIOS';
   contacto.email.updateValueAndValidity({ onlySelf: true });
   if (!String(contacto.email.value || '').trim()) {
-    out.push(
-      issue(
-        'borrador.email',
-        'Ingrese el correo de contacto antes de guardar el borrador.',
-        'contacto.email',
-        0,
-        SECCION_CONTACTO,
-        'Correo de contacto',
-      ),
-    );
+    if (!esHonorarios) {
+      out.push(
+        issue(
+          'borrador.email',
+          'Ingrese el correo de contacto antes de guardar el borrador.',
+          'contacto.email',
+          0,
+          SECCION_CONTACTO,
+          'Correo de contacto',
+        ),
+      );
+    }
   } else if (contacto.email.hasError('email')) {
     out.push(
       issue(
@@ -205,18 +209,7 @@ export function collectBorradorAvanzadoIssues(
   }
 
   contacto.telefono.updateValueAndValidity({ onlySelf: true });
-  if (!String(contacto.telefono.value || '').trim()) {
-    out.push(
-      issue(
-        'borrador.telefono',
-        'Ingrese el teléfono de contacto antes de guardar el borrador.',
-        'contacto.telefono',
-        0,
-        SECCION_CONTACTO,
-        'Teléfono de contacto',
-      ),
-    );
-  } else if (contacto.telefono.hasError('phoneFormat')) {
+  if (contacto.telefono.hasError('phoneFormat')) {
     out.push(
       issue(
         'borrador.telefono-formato',
