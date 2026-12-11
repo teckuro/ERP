@@ -48,4 +48,4 @@ Se aplica a todo el repo. Este ERP procesa **datos personales y de remuneracione
 
 ## Incidentes
 
-Si aparece un secreto en el código, en un commit o en un log: detenerse, no copiarlo a ningún lado, avisar al usuario y recomendar rotarlo. Responsable y canal de reporte de incidentes de seguridad: **[completar]**.
+Si aparece un secreto en el código, en un commit o en un log: detenerse, no copiarlo a ningún lado, avisar al usuario y recomendar rotarlo. Responsable: el dueño del repositorio (`teckuro`). Canal: reporte privado de GitHub (**Security → Report a vulnerability**), descrito en `.github/SECURITY.md`. Nunca un issue público ni datos personales reales en el reporte.

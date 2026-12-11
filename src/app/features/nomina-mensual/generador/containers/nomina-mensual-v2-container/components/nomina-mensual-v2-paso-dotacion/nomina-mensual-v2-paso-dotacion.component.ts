@@ -30,7 +30,6 @@ import {
   type DataGridBulkActionOption,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
-import { ButtonComponent } from '../../../../../../../shared/components/ui/primitives/button.component';
 import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import type {
   DetalleTrabajadorNomina,
@@ -78,7 +77,6 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
   selector: 'app-nomina-mensual-v2-paso-dotacion',
   standalone: true,
   imports: [
-    ButtonComponent,
     NominaMensualV2PasoMarcoComponent,
     NominaMensualV2PasoDetalleComponent,
     LucideAngularModule,
