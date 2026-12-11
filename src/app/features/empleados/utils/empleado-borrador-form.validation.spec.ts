@@ -143,7 +143,7 @@ describe('validateBorradorAvanzadoFormMinimo', () => {
     expect(validateBorradorAvanzadoFormMinimo(form)).toContain('correo');
   });
 
-  it('rechaza sin teléfono de contacto', () => {
+  it('acepta sin teléfono de contacto: es opcional (E6)', () => {
     const form = orchestrator.createForm();
     form.controls.datosPersonales.patchValue({
       rut: '12.345.678-5',
@@ -155,7 +155,23 @@ describe('validateBorradorAvanzadoFormMinimo', () => {
       estadoCivil: 'SOLTERO',
     });
     form.controls.contacto.patchValue({ email: 'test@empresa.cl', telefono: '' });
-    expect(validateBorradorAvanzadoFormMinimo(form)).toContain('teléfono');
+    expect(validateBorradorAvanzadoFormMinimo(form)).toBeNull();
+  });
+
+  it('honorarios no exige correo para el borrador (E6)', () => {
+    const form = orchestrator.createForm();
+    form.controls.datosPersonales.patchValue({
+      rut: '12.345.678-5',
+      nombres: 'Test',
+      apellidoPaterno: 'Auto',
+      fechaNacimiento: '1990-01-01',
+      idPais: 1,
+      sexo: 'F',
+      estadoCivil: 'SOLTERO',
+    });
+    form.controls.contrato.controls.relacionLaboral.setValue('HONORARIOS');
+    form.controls.contacto.patchValue({ email: '', telefono: '' });
+    expect(validateBorradorAvanzadoFormMinimo(form)).toBeNull();
   });
 
   it('rechaza nombres con dígitos antes de guardar borrador', () => {

@@ -27,15 +27,37 @@
   flex: 0 0 auto;
   border-bottom: 1px solid #d7dde5;
   background: #ffffff;
-  padding: 10px 14px;
+  padding: 0 14px;
 }
 
-.listado-franja-operativa__lead {
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.45;
+.listado-vistas {
+  display: flex;
+  gap: 4px;
+}
+
+.listado-vistas__tab {
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 10px 12px 8px;
   color: #475569;
-  max-width: 52rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.listado-vistas__tab:hover {
+  color: #0f172a;
+}
+
+.listado-vistas__tab.is-active {
+  border-bottom-color: #1f4e8c;
+  color: #1f4e8c;
+}
+
+.listado-vistas__tab:focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -2px;
 }
 
 .listado-grid-shell {

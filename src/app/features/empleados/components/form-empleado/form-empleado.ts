@@ -207,7 +207,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   readonly rutModalRutDuplicado = this.presentacion.rutModalRutDuplicado;
 
   etiquetaEstadoAvanzado(): string {
-    return "Bitácora laboral";
+    return "En alta";
   }
   readonly mensajeExito = this.presentacion.mensajeExito;
   /** Flujo que originó el último guardado exitoso (para el modal, sin depender solo de la ruta). */
@@ -1064,7 +1064,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       visible: this.esModoAvanzado() && totalVisible > 0,
       expandedByDefault: onSummary && totalVisible > 0,
       collapsedLabel:
-        totalVisible === 1 ? '1 pendiente · Bitácora' : `${totalVisible} pendientes · Bitácora`,
+        totalVisible === 1 ? '1 pendiente' : `${totalVisible} pendientes`,
       motivoPrincipal: panel.motivoPrincipal,
       faltantes,
       revisionesNormativas,
@@ -1388,7 +1388,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   }
 
   etiquetaNumeroPasoAsistente(stepIndex: number): string {
-    return String(stepIndex + 1).padStart(2, "0");
+    return String(stepIndex + 1);
   }
 
   etiquetaEtapaPasoAsistente(stepIndex: number): string {
@@ -1579,7 +1579,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
     return parts.length
       ? parts.join(" · ")
-      : "Bitácora sin pendientes visibles";
+      : "Sin pendientes";
   }
 
   private resolverPasoAsistente(rule: ReglaValidacion): number {

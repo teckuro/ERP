@@ -33,6 +33,9 @@ yarn-error.log
 # Cursor — reglas/skills locales (no publicar)
 .cursor/
 
+# Claude Code — ajustes personales (CLAUDE.md, .claude/settings.json, rules y hooks sí se versionan)
+.claude/settings.local.json
+
 # Datos reales para scripts/crear-empresa.mjs
 *.empresa.json
 

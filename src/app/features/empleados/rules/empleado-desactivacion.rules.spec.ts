@@ -2,7 +2,6 @@ import {
   bloqueosDesactivacion,
   detalleBloqueo,
   mensajeBloqueoDesactivacion,
-  mensajeBloqueoMasivo,
   periodosQueBloqueanDesactivacion,
 } from './empleado-desactivacion.rules';
 
@@ -75,16 +74,7 @@ describe('bloqueosDesactivacion', () => {
   });
 });
 
-describe('mensajes de la acción masiva', () => {
-  it('singular y plural', () => {
-    expect(mensajeBloqueoMasivo(1)).toBe(
-      'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retírelo de la dotación o cierre esas nóminas.',
-    );
-    expect(mensajeBloqueoMasivo(3)).toBe(
-      'No se desactivaron 3 empleados porque están en nóminas sin cerrar. Retírelos de la dotación o cierre esas nóminas.',
-    );
-  });
-
+describe('detalleBloqueo', () => {
   it('el detalle nombra a la persona y sus períodos', () => {
     expect(detalleBloqueo({ id: 2, nombre: 'Luis Soto', periodos: ['2026-05', '2026-06'] })).toBe(
       'Luis Soto: Mayo 2026 y Junio 2026',

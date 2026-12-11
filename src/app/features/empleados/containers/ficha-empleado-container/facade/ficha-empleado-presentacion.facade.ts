@@ -67,6 +67,7 @@ import {
 } from '../../../rules/empleado-perfil-laboral.rules';
 import { FichaEmpleadoOverlaysPort } from './ficha-empleado-overlays.port';
 import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
+import { formatearTelefonoChile } from '../../../utils/empleado-telefono';
 
 type TabFichaEmpleado = ClaveTabFichaEmpleado;
 
@@ -889,7 +890,7 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
             value: this.optionText(personal.estadoCivil, this.catalogos().estadosCivil),
           },
           { label: 'Email', value: this.emptyText(contacto.email) },
-          { label: 'Teléfono', value: this.emptyText(contacto.telefono) },
+          { label: 'Teléfono', value: this.emptyText(formatearTelefonoChile(contacto.telefono)) },
           this.detailSection('Domicilio particular'),
           { label: 'Calle o avenida', value: this.emptyText(contacto.direccion) },
           { label: 'Número', value: this.emptyText(contacto.numeroDireccion) },

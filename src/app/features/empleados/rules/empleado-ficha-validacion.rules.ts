@@ -368,8 +368,10 @@ function buildItems(s: EmpleadoFichaValidacionSnapshot): EmpleadoFichaValidacion
     severity: 'error',
     blocking: true,
     label: 'Ingrese el correo de contacto',
+    detalle: 'El contrato dependiente exige correo para entregar liquidaciones y documentos.',
     controlPath: 'contacto.email',
     category: 'Información base',
+    visible: esContratoDependiente,
     complete: hasText(s.email),
   });
   add({
@@ -378,9 +380,9 @@ function buildItems(s: EmpleadoFichaValidacionSnapshot): EmpleadoFichaValidacion
     tabFicha: 'general',
     formTab: 'datosPersonales',
     wizardStep: 0,
-    severity: 'error',
-    blocking: true,
-    label: 'Ingrese el teléfono de contacto',
+    severity: 'warning',
+    blocking: false,
+    label: 'Agregue un teléfono de contacto',
     controlPath: 'contacto.telefono',
     category: 'Información base',
     complete: hasText(s.telefono),

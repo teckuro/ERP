@@ -86,7 +86,7 @@ export class EmpleadosFormOrchestratorService {
         }),
         telefono: new FormControl('', {
           nonNullable: true,
-          validators: [Validators.required, Validators.maxLength(20), phoneFormatValidator],
+          validators: [Validators.maxLength(20), phoneFormatValidator],
         }),
         direccion: new FormControl('', {
           nonNullable: true,
@@ -498,6 +498,13 @@ export class EmpleadosFormOrchestratorService {
     const registroDtActivo = casaParticularActiva && controls.casaParticularRegistroDtEstado.value === 'REGISTRADO';
     const exclusionJornadaActiva = !esHonorarios && controls.excluidoLimiteJornada.value === true;
 
+    // E6: el correo es obligatorio solo en contrato dependiente (entrega de liquidaciones).
+    this.setControlValidators(
+      form.controls.contacto.controls.email,
+      esHonorarios
+        ? [Validators.email, Validators.maxLength(120)]
+        : [Validators.required, Validators.email, Validators.maxLength(120)],
+    );
     this.setControlValidators(
       controls.tipoContrato,
       esHonorarios ? [] : [Validators.required],
