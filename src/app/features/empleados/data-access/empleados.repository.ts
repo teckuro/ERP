@@ -10,6 +10,7 @@ import { SEXO_OPTIONS } from '../catalogs/sexo.options';
 import { EmpleadoFormCatalogos } from '../models/empleado-catalogos.model';
 import {
   EmpleadoEstado,
+  EstadoFueraDeNomina,
   EmpleadoFichaDetalle,
   EmpleadoHistorialCambio,
   EmpleadoListado,
@@ -703,30 +704,25 @@ export class EmpleadosRepository {
     return this.obtenerPorId(personaId);
   }
 
-  async actualizarEstadoPersonas(ids: number[], estado: EmpleadoEstado): Promise<number[]> {
+  /**
+   * Saca de la nómina a las personas: el estado deja de ser activo y se baja el registro de
+   * aptitud, que vuelve a revisarse con la regla al activarlas otra vez.
+   */
+  async actualizarEstadoPersonas(ids: number[], estado: EstadoFueraDeNomina): Promise<number[]> {
     const normalizedIds = [...new Set(ids)].filter((id) => Number.isInteger(id));
 
     if (normalizedIds.length === 0) {
       return [];
     }
 
-    const updatePayload =
-      estado === 'activo'
-        ? {
-            estado: mapEmpleadoEstadoToPersonaEstado(estado),
-            apto_para_remuneraciones: false,
-            fecha_activacion: new Date().toISOString(),
-          }
-        : {
-            estado: mapEmpleadoEstadoToPersonaEstado(estado),
-            estado_ficha: mapEmpleadoEstadoToEstadoFicha(estado),
-            apto_para_remuneraciones: false,
-            fecha_activacion: null,
-          };
-
     const { data, error } = await this.supabase
       .from('persona')
-      .update(updatePayload)
+      .update({
+        estado: mapEmpleadoEstadoToPersonaEstado(estado),
+        estado_ficha: mapEmpleadoEstadoToEstadoFicha(estado),
+        apto_para_remuneraciones: false,
+        fecha_activacion: null,
+      })
       .in('id_persona', normalizedIds)
       .select('id_persona');
 
@@ -738,6 +734,62 @@ export class EmpleadosRepository {
     }
 
     return (data ?? []).map((row) => row.id_persona);
+  }
+
+  /**
+   * Activa personas ya evaluadas con la regla única. Las aptas quedan registradas como aptas
+   * (igual que al validar la ficha); las que no participan en la nómina (honorarios) quedan
+   * activas sin aptitud. Conserva la fecha de activación si ya tenían una.
+   */
+  async activarPersonas(
+    aptas: readonly number[],
+    sinNomina: readonly number[],
+  ): Promise<{ aptas: number[]; sinNomina: number[] }> {
+    const normalizar = (ids: readonly number[]) =>
+      [...new Set(ids)].filter((id) => Number.isInteger(id));
+    const idsAptas = normalizar(aptas);
+    const idsSinNomina = normalizar(sinNomina);
+
+    const activar = async (
+      ids: number[],
+      cambios: { estado_ficha?: 'VALIDO'; apto_para_remuneraciones: boolean },
+    ): Promise<number[]> => {
+      if (ids.length === 0) {
+        return [];
+      }
+      const { data, error } = await this.supabase
+        .from('persona')
+        .update({ estado: mapEmpleadoEstadoToPersonaEstado('activo'), ...cambios })
+        .in('id_persona', ids)
+        .select('id_persona');
+      if (error) {
+        throw buildRepositoryError('No fue posible activar a los empleados.', error.message);
+      }
+      return (data ?? []).map((row) => row.id_persona);
+    };
+
+    const activadasAptas = await activar(idsAptas, {
+      estado_ficha: 'VALIDO',
+      apto_para_remuneraciones: true,
+    });
+    const activadasSinNomina = await activar(idsSinNomina, { apto_para_remuneraciones: false });
+    const activadas = [...activadasAptas, ...activadasSinNomina];
+
+    if (activadas.length > 0) {
+      const { error } = await this.supabase
+        .from('persona')
+        .update({ fecha_activacion: new Date().toISOString() })
+        .in('id_persona', activadas)
+        .is('fecha_activacion', null);
+      if (error) {
+        throw buildRepositoryError(
+          'No fue posible registrar la fecha de activación de los empleados.',
+          error.message,
+        );
+      }
+    }
+
+    return { aptas: activadasAptas, sinNomina: activadasSinNomina };
   }
 
   /**

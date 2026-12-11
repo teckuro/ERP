@@ -125,7 +125,7 @@
             ></lucide-icon>
             {{ menuPrimaryActionLabel(menuEmpleado) }}
           </a>
-          @if (puedeEditar) {
+          @if (puedeDesactivar(menuEmpleado)) {
             <button
               type="button"
               class="employee-action-menu__item employee-action-menu__item--danger"

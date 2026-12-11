@@ -9,6 +9,12 @@ export type EmpleadoEstado =
   | 'desvinculado'
   | 'bloqueado';
 
+/** Estados que se pueden asignar desde la grilla. «Borrador» solo lo pone el alta. */
+export type EstadoMasivoEmpleado = Exclude<EmpleadoEstado, 'borrador'>;
+
+/** Estados que dejan a la persona fuera de la nómina. */
+export type EstadoFueraDeNomina = Exclude<EstadoMasivoEmpleado, 'activo'>;
+
 export type EmpleadoEstadoFicha = 'BORRADOR' | 'INCOMPLETO' | 'VALIDO';
 export type EmpleadoHistorialOperacion = 'INSERT' | 'UPDATE' | 'DELETE' | string;
 

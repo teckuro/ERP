@@ -3,7 +3,7 @@ import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
-import { EmpleadoListado } from '../../models/empleado-listado.model';
+import type { EmpleadoListado, EstadoMasivoEmpleado } from '../../models/empleado-listado.model';
 import { EmpleadosService } from '../../services/empleados.service';
 import {
   DataGridBulkActionEvent,
@@ -13,17 +13,34 @@ import { PeriodoActivoService } from '../../../../core/services/periodo-activo.s
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import {
   bloqueosDesactivacion,
-  detalleBloqueo,
   mensajeBloqueoDesactivacion,
-  mensajeBloqueoMasivo,
   type BloqueoDesactivacion,
 } from '../../rules/empleado-desactivacion.rules';
+import {
+  cantidadOmitidos,
+  estadoMasivoDesdeValor,
+  estadoResultadoCambioEstado,
+  mensajeOmitidos,
+  mensajeResultadoCambioEstado,
+  seccionesOmitidos,
+  separarParaCambioEstado,
+  type OmitidosCambioEstado,
+} from '../../rules/empleado-cambio-estado-masivo.rules';
+import { etiquetaEstadoEmpleado } from '../../utils/tabla-empleados-listado.presenter';
+
+const SIN_OMITIDOS: OmitidosCambioEstado = {
+  conAltaPendiente: [],
+  fichasIncompletas: [],
+  sinDatosTermino: [],
+  enNominasSinCerrar: [],
+};
 
 @Component({
   selector: 'app-listado-empleados',
-  imports: [CommonModule, TablaEmpleadosComponent, MessageBoxComponent],
+  imports: [CommonModule, TablaEmpleadosComponent, MessageBoxComponent, WorkspaceLoadingComponent],
   templateUrl: './listado-empleados-container.html',
   styleUrl: './listado-empleados-container.css',
 })
@@ -47,12 +64,15 @@ export class ListadoEmpleadosContainer implements OnInit {
   readonly empleadoPorDesactivar = signal<EmpleadoListado | null>(null);
   /** Motivo por el que no se puede desactivar (nóminas no cerradas o error al revisarlas). */
   readonly motivoBloqueoDesactivar = signal<string | null>(null);
-  /** Seleccionados que la acción masiva no desactivó, con los períodos que lo impiden. */
-  readonly bloqueosDesactivar = signal<BloqueoDesactivacion[]>([]);
-  readonly mensajeBloqueosDesactivar = computed(() => mensajeBloqueoMasivo(this.bloqueosDesactivar().length));
-  readonly seccionesBloqueosDesactivar = computed(() => [
-    { title: 'Nóminas sin cerrar', items: this.bloqueosDesactivar().map(detalleBloqueo) },
-  ]);
+  /** Seleccionados que el cambio de estado no alcanzó, agrupados por motivo. */
+  readonly omitidos = signal<OmitidosCambioEstado>(SIN_OMITIDOS);
+  /** Estado que se intentó aplicar, para el título del detalle de omitidos. */
+  readonly etiquetaEstadoOmitidos = signal('');
+  readonly hayOmitidos = computed(() => cantidadOmitidos(this.omitidos()) > 0);
+  readonly mensajeOmitidos = computed(() =>
+    mensajeOmitidos(this.omitidos(), this.etiquetaEstadoOmitidos()),
+  );
+  readonly seccionesOmitidos = computed(() => seccionesOmitidos(this.omitidos()));
   /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
   readonly revisandoDesactivar = signal(false);
 
@@ -89,56 +109,91 @@ export class ListadoEmpleadosContainer implements OnInit {
     }
   }
 
+  /**
+   * Cambia el estado solo de los seleccionados. No toca a quienes ya estaban en ese estado ni
+   * a quienes siguen en el alta; para sacar a alguien de la nómina revisa que no esté en una
+   * nómina sin cerrar (REQ-021); para activar exige la ficha completa, y para desvincular la
+   * fecha de término y la causal del contrato.
+   */
   async manejarAccionMasiva(event: DataGridBulkActionEvent<EmpleadoListado>): Promise<void> {
-    const estadoSiguiente = this.normalizarEstadoMasivo(event.value);
-    this.cargandoAccionMasiva.set(true);
+    if (this.cargandoAccionMasiva()) {
+      return;
+    }
+    const total = event.rows.length;
+    const destino = estadoMasivoDesdeValor(event.value);
     this.resultadoAccionMasiva.set(null);
-    this.bloqueosDesactivar.set([]);
+    this.omitidos.set(SIN_OMITIDOS);
 
-    try {
-      const bloqueos =
-        estadoSiguiente === 'inactivo' ? await this.revisarBloqueos(event.rows) : [];
-      const idsBloqueados = new Set(bloqueos.map((bloqueo) => bloqueo.id));
-      const idsPermitidos = event.rows
-        .map((empleado) => empleado.id)
-        .filter((id) => !idsBloqueados.has(id));
-      this.bloqueosDesactivar.set(bloqueos);
-
-      const idsActualizados =
-        idsPermitidos.length > 0
-          ? await this.empleadosService.actualizarEstadoPersonas(idsPermitidos, estadoSiguiente)
-          : [];
-      const idsActualizadosSet = new Set(idsActualizados);
-      const procesados = idsActualizados.length;
-
-      this.empleados.update((empleados) =>
-        empleados.map((empleado) =>
-          idsActualizadosSet.has(empleado.id)
-            ? {
-                ...empleado,
-                estado: estadoSiguiente,
-                aptoParaRemuneraciones: false,
-              }
-            : empleado,
-        ),
-      );
-
+    if (destino === null) {
       this.resultadoAccionMasiva.set({
         action: event.action,
         rows: event.rows,
-        status:
-          procesados === event.rows.length
-            ? 'success'
-            : idsPermitidos.length === 0
-              ? 'error'
-              : 'partial',
-        processed: procesados,
-        total: event.rows.length,
-        message: this.mensajeResultadoAccionMasiva(
-          event.label ?? 'estado seleccionado',
-          procesados,
-          event.rows.length,
-        ),
+        status: 'error',
+        processed: 0,
+        total,
+        message: 'La acción no corresponde a un estado de empleado. No se modificó ningún registro.',
+      });
+      return;
+    }
+
+    const etiqueta = etiquetaEstadoEmpleado(destino);
+    const { aCambiar, sinCambio, conAltaPendiente } = separarParaCambioEstado(event.rows, destino);
+    this.cargandoAccionMasiva.set(true);
+
+    try {
+      const omitidos: OmitidosCambioEstado = {
+        conAltaPendiente: conAltaPendiente.map((empleado) => empleado.nombre),
+        fichasIncompletas: [],
+        sinDatosTermino: [],
+        enNominasSinCerrar: [],
+      };
+      let actualizados: number[] = [];
+
+      if (destino === 'activo') {
+        const { aptas, sinNomina, fichasIncompletas } = await this.empleadosService.activarPersonas(
+          aCambiar,
+          this.periodoActivo.periodoYm(),
+        );
+        const incompletas = new Set(fichasIncompletas);
+        omitidos.fichasIncompletas = aCambiar
+          .filter((empleado) => incompletas.has(empleado.id))
+          .map((empleado) => empleado.nombre);
+        actualizados = [...aptas, ...sinNomina];
+        this.aplicarEstadoLocal(aptas, destino);
+        this.aplicarEstadoLocal(sinNomina, destino, { participaEnNomina: false });
+      } else {
+        let candidatos = aCambiar;
+        if (destino === 'desvinculado') {
+          const sinDatos = new Set(await this.empleadosService.sinDatosDeTermino(aCambiar));
+          omitidos.sinDatosTermino = aCambiar
+            .filter((empleado) => sinDatos.has(empleado.id))
+            .map((empleado) => empleado.nombre);
+          candidatos = aCambiar.filter((empleado) => !sinDatos.has(empleado.id));
+        }
+        omitidos.enNominasSinCerrar =
+          candidatos.length > 0 ? await this.revisarBloqueos(candidatos) : [];
+        const bloqueados = new Set(omitidos.enNominasSinCerrar.map((bloqueo) => bloqueo.id));
+        const permitidos = candidatos
+          .map((empleado) => empleado.id)
+          .filter((id) => !bloqueados.has(id));
+        actualizados =
+          permitidos.length > 0
+            ? await this.empleadosService.actualizarEstadoPersonas(permitidos, destino)
+            : [];
+        this.aplicarEstadoLocal(actualizados, destino);
+      }
+
+      this.etiquetaEstadoOmitidos.set(etiqueta);
+      this.omitidos.set(omitidos);
+
+      const listos = actualizados.length + sinCambio.length;
+      this.resultadoAccionMasiva.set({
+        action: event.action,
+        rows: event.rows,
+        status: estadoResultadoCambioEstado(listos, total),
+        processed: listos,
+        total,
+        message: mensajeResultadoCambioEstado(etiqueta, actualizados.length, sinCambio.length, total),
       });
     } catch (err) {
       this.resultadoAccionMasiva.set({
@@ -146,12 +201,16 @@ export class ListadoEmpleadosContainer implements OnInit {
         rows: event.rows,
         status: 'error',
         processed: 0,
-        total: event.rows.length,
+        total,
         message: mensajeErrorSupabaseParaUsuario(err, 'actualizar el estado de los empleados'),
       });
     } finally {
       this.cargandoAccionMasiva.set(false);
     }
+  }
+
+  cerrarOmitidos(): void {
+    this.omitidos.set(SIN_OMITIDOS);
   }
 
   /** Antes de confirmar, revisa que la persona no esté en una nómina no cerrada (REQ-021). */
@@ -208,22 +267,28 @@ export class ListadoEmpleadosContainer implements OnInit {
     return valor === 'incompletas' || valor === 'aptas' ? valor : null;
   }
 
-  private normalizarEstadoMasivo(value: string | undefined): EmpleadoListado['estado'] {
-    switch (value) {
-      case 'en_proceso':
-      case 'activo':
-      case 'suspendido':
-      case 'inactivo':
-      case 'desvinculado':
-      case 'bloqueado':
-        return value;
-      default:
-        return 'en_proceso';
+  /** Refleja en la grilla lo que se escribió, igual que lo deja el repositorio. */
+  private aplicarEstadoLocal(
+    ids: readonly number[],
+    destino: EstadoMasivoEmpleado,
+    { participaEnNomina = true }: { participaEnNomina?: boolean } = {},
+  ): void {
+    if (ids.length === 0) {
+      return;
     }
-  }
-
-  private mensajeResultadoAccionMasiva(label: string, procesados: number, total: number): string {
-    const textoEstado = procesados === total ? `${procesados}` : `${procesados} de ${total}`;
-    return `${textoEstado} empleados actualizados a ${label}.`;
+    const actualizados = new Set(ids);
+    this.empleados.update((empleados) =>
+      empleados.map((empleado) => {
+        if (!actualizados.has(empleado.id)) {
+          return empleado;
+        }
+        if (destino !== 'activo') {
+          return { ...empleado, estado: destino, estadoFicha: 'INCOMPLETO', aptoParaRemuneraciones: false };
+        }
+        return participaEnNomina
+          ? { ...empleado, estado: destino, estadoFicha: 'VALIDO', aptoParaRemuneraciones: true }
+          : { ...empleado, estado: destino, aptoParaRemuneraciones: false };
+      }),
+    );
   }
 }

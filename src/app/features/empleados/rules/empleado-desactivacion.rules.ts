@@ -54,13 +54,6 @@ export function mensajeBloqueoDesactivacion(nombre: string, periodos: readonly s
   return `${nombre} está incluido en las nóminas de ${lista}. Retírelo de la dotación o cierre esas nóminas.`;
 }
 
-/** Resumen de la acción masiva; el detalle por persona va con `detalleBloqueo`. */
-export function mensajeBloqueoMasivo(cantidad: number): string {
-  return cantidad === 1
-    ? 'No se desactivó 1 empleado porque está en nóminas sin cerrar. Retírelo de la dotación o cierre esas nóminas.'
-    : `No se desactivaron ${cantidad} empleados porque están en nóminas sin cerrar. Retírelos de la dotación o cierre esas nóminas.`;
-}
-
 export function detalleBloqueo({ nombre, periodos }: BloqueoDesactivacion): string {
   return `${nombre}: ${listarPeriodos(periodos)}`;
 }

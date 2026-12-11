@@ -14,15 +14,28 @@ describe('ListadoEmpleadosContainer', () => {
   let component: ListadoEmpleadosContainer;
   let fixture: ComponentFixture<ListadoEmpleadosContainer>;
 
-  const ana = { id: 1, nombre: 'Ana Rojas', estado: 'activo' } as EmpleadoListado;
-  const luis = { id: 2, nombre: 'Luis Soto', estado: 'activo' } as EmpleadoListado;
+  const base = { cargo: 'Analista', fechaIngreso: '2024-01-15', departamento: 'Operaciones' };
+  const ana = { ...base, id: 1, nombre: 'Ana Rojas', estado: 'activo', pasoAltaAvanzada: null } as EmpleadoListado;
+  const luis = { ...base, id: 2, nombre: 'Luis Soto', estado: 'activo', pasoAltaAvanzada: null } as EmpleadoListado;
+  const marta = {
+    ...base,
+    id: 3,
+    nombre: 'Marta Díaz',
+    estado: 'inactivo',
+    estadoFicha: 'INCOMPLETO',
+    aptoParaRemuneraciones: false,
+    pasoAltaAvanzada: null,
+  } as EmpleadoListado;
+  const pedro = { ...base, id: 4, nombre: 'Pedro Vera', estado: 'en_proceso', pasoAltaAvanzada: 2 } as EmpleadoListado;
   const actualizar = vi.fn();
+  const activar = vi.fn();
+  const sinDatosTermino = vi.fn();
   const listarNominas = vi.fn();
 
   const masiva = (value: string, rows: EmpleadoListado[]): DataGridBulkActionEvent<EmpleadoListado> => ({
-    action: 'deactivate',
+    action: 'cambio',
     value,
-    label: value === 'inactivo' ? 'Inactivo' : 'Suspendido',
+    label: value,
     rows,
   });
   const enNomina = (id: number): Map<number, NominaDePersona[]> =>
@@ -30,7 +43,13 @@ describe('ListadoEmpleadosContainer', () => {
 
   beforeEach(async () => {
     actualizar.mockReset().mockImplementation(async (ids: number[]) => ids);
+    activar.mockReset().mockImplementation(async (empleados: EmpleadoListado[]) => ({
+      aptas: empleados.map((empleado) => empleado.id),
+      sinNomina: [],
+      fichasIncompletas: [],
+    }));
     listarNominas.mockReset().mockResolvedValue(new Map());
+    sinDatosTermino.mockReset().mockResolvedValue([]);
 
     await TestBed.configureTestingModule({
       imports: [ListadoEmpleadosContainer],
@@ -43,6 +62,8 @@ describe('ListadoEmpleadosContainer', () => {
           useValue: {
             listarConCompletitud: async () => [],
             actualizarEstadoPersonas: actualizar,
+            activarPersonas: activar,
+            sinDatosDeTermino: sinDatosTermino,
             listarNominasDePersonas: listarNominas,
           },
         },
@@ -66,7 +87,9 @@ describe('ListadoEmpleadosContainer', () => {
     expect(listarNominas).toHaveBeenCalledWith([1, 2]);
     expect(actualizar).toHaveBeenCalledWith([1], 'inactivo');
     expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'partial', processed: 1, total: 2 });
-    expect(component.bloqueosDesactivar()).toEqual([{ id: 2, nombre: 'Luis Soto', periodos: ['2026-06'] }]);
+    expect(component.omitidos().enNominasSinCerrar).toEqual([
+      { id: 2, nombre: 'Luis Soto', periodos: ['2026-06'] },
+    ]);
   });
 
   it('el detalle de los omitidos se muestra en pantalla', async () => {
@@ -77,7 +100,8 @@ describe('ListadoEmpleadosContainer', () => {
     await fixture.whenStable();
 
     const texto = (fixture.nativeElement as HTMLElement).querySelector('[role="dialog"]')?.textContent;
-    expect(texto).toContain('No se desactivó 1 empleado');
+    expect(texto).toContain('No todos quedaron en Inactivo');
+    expect(texto).toContain('Están en nóminas sin cerrar');
     expect(texto).toContain('Luis Soto: Junio 2026');
   });
 
@@ -100,11 +124,68 @@ describe('ListadoEmpleadosContainer', () => {
     expect(component.cargandoAccionMasiva()).toBe(false);
   });
 
-  it('otros estados no revisan nóminas', async () => {
+  it('suspender o desvincular también revisa las nóminas sin cerrar', async () => {
+    listarNominas.mockResolvedValue(enNomina(2));
+
     await component.manejarAccionMasiva(masiva('suspendido', [luis]));
 
+    expect(listarNominas).toHaveBeenCalledWith([2]);
+    expect(actualizar).not.toHaveBeenCalled();
+  });
+
+  it('desvincular exige fecha de término y causal en el contrato', async () => {
+    sinDatosTermino.mockResolvedValue([2]);
+
+    await component.manejarAccionMasiva(masiva('desvinculado', [ana, luis]));
+
+    expect(listarNominas).toHaveBeenCalledWith([1]);
+    expect(actualizar).toHaveBeenCalledWith([1], 'desvinculado');
+    expect(component.omitidos().sinDatosTermino).toEqual(['Luis Soto']);
+  });
+
+  it('no toca a quienes ya están en el estado pedido', async () => {
+    await component.manejarAccionMasiva(masiva('inactivo', [marta]));
+
     expect(listarNominas).not.toHaveBeenCalled();
-    expect(actualizar).toHaveBeenCalledWith([2], 'suspendido');
+    expect(actualizar).not.toHaveBeenCalled();
+    expect(component.resultadoAccionMasiva()).toMatchObject({
+      status: 'success',
+      message: 'El empleado ya estaba en Inactivo.',
+    });
+  });
+
+  it('omite las altas sin terminar y lo informa', async () => {
+    await component.manejarAccionMasiva(masiva('suspendido', [ana, pedro]));
+
+    expect(actualizar).toHaveBeenCalledWith([1], 'suspendido');
+    expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'partial', processed: 1, total: 2 });
+    expect(component.omitidos().conAltaPendiente).toEqual(['Pedro Vera']);
+  });
+
+  it('activar exige la ficha completa y deja aptas a las activadas', async () => {
+    const tomas = { ...marta, id: 5, nombre: 'Tomás Leiva' } as EmpleadoListado;
+    component.empleados.set([ana, marta, tomas]);
+    activar.mockResolvedValue({ aptas: [3], sinNomina: [], fichasIncompletas: [5] });
+
+    await component.manejarAccionMasiva(masiva('activo', [ana, marta, tomas]));
+
+    expect(activar).toHaveBeenCalledWith([marta, tomas], expect.any(String));
+    expect(actualizar).not.toHaveBeenCalled();
+    expect(component.omitidos().fichasIncompletas).toEqual(['Tomás Leiva']);
+    expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'partial', processed: 2, total: 3 });
+    expect(component.empleados().find((empleado) => empleado.id === 3)).toMatchObject({
+      estado: 'activo',
+      estadoFicha: 'VALIDO',
+      aptoParaRemuneraciones: true,
+    });
+  });
+
+  it('una acción sin estado conocido no escribe nada', async () => {
+    await component.manejarAccionMasiva(masiva('otro', [ana]));
+
+    expect(actualizar).not.toHaveBeenCalled();
+    expect(activar).not.toHaveBeenCalled();
+    expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'error', processed: 0 });
   });
 
   it('desde el menú de la fila: bloquea con motivo o pide confirmación', async () => {
@@ -123,6 +204,6 @@ describe('ListadoEmpleadosContainer', () => {
     await component.confirmarDesactivar();
 
     expect(actualizar).not.toHaveBeenCalled();
-    expect(component.bloqueosDesactivar()).toHaveLength(1);
+    expect(component.omitidos().enNominasSinCerrar).toHaveLength(1);
   });
 });

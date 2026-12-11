@@ -7,9 +7,9 @@ import {
 } from '../data-access/empleados.repository';
 import { EmpleadoFormCatalogos } from '../models/empleado-catalogos.model';
 import {
-  EmpleadoEstado,
   EmpleadoFichaDetalle,
   EmpleadoListado,
+  EstadoFueraDeNomina,
   NominaDePersona,
 } from '../models/empleado-listado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
@@ -32,6 +32,16 @@ export interface RevisionAptitudRegistrada {
   desactualizadas: number[];
   /** De esas, las que quedaron corregidas en la base. */
   corregidas: number[];
+}
+
+/** Resultado de activar desde la grilla. */
+export interface ResultadoActivacion {
+  /** Quedaron activas y aptas para la nómina. */
+  aptas: number[];
+  /** Quedaron activas, pero no participan en la nómina (honorarios). */
+  sinNomina: number[];
+  /** No se activaron porque la ficha no cumple la regla única. */
+  fichasIncompletas: number[];
 }
 
 @Injectable({
@@ -242,8 +252,59 @@ export class EmpleadosService {
     return this.empleadosRepository.validarFichaParaRemuneraciones(personaId, payload);
   }
 
-  actualizarEstadoPersonas(ids: number[], estado: EmpleadoEstado): Promise<number[]> {
+  actualizarEstadoPersonas(ids: number[], estado: EstadoFueraDeNomina): Promise<number[]> {
     return this.empleadosRepository.actualizarEstadoPersonas(ids, estado);
+  }
+
+  /**
+   * Personas a las que les falta la fecha de término o la causal (Tabla N°1 DT) en el contrato:
+   * sin ellas no se pueden desvincular, porque el LRE y el finiquito las exigen.
+   */
+  async sinDatosDeTermino(empleados: readonly EmpleadoListado[]): Promise<number[]> {
+    if (empleados.length === 0) {
+      return [];
+    }
+    const fichas = new Map(
+      (await this.empleadosRepository.obtenerFichasDetalle(empleados)).map((ficha) => [ficha.id, ficha]),
+    );
+    return empleados
+      .filter(({ id }) => {
+        const contrato = fichas.get(id)?.valoresGuardados.contrato;
+        return !contrato?.['fechaTermino'] || contrato['causalTerminoLre'] == null;
+      })
+      .map(({ id }) => id);
+  }
+
+  /**
+   * Activa desde la grilla con la misma regla que «Validar ficha»: cada ficha se evalúa en el
+   * momento (no con el listado en pantalla). Las completas quedan aptas para la nómina; las
+   * incompletas no se activan.
+   */
+  async activarPersonas(
+    empleados: readonly EmpleadoListado[],
+    periodoYm: string,
+  ): Promise<ResultadoActivacion> {
+    if (empleados.length === 0) {
+      return { aptas: [], sinNomina: [], fichasIncompletas: [] };
+    }
+
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    const aptas: number[] = [];
+    const sinNomina: number[] = [];
+    const fichasIncompletas: number[] = [];
+    for (const { id } of empleados) {
+      const evaluacion = evaluaciones.get(id);
+      if (evaluacion?.completitud.participaEnNomina === false) {
+        sinNomina.push(id);
+      } else if (evaluacion?.aptoParaRemuneraciones) {
+        aptas.push(id);
+      } else {
+        fichasIncompletas.push(id);
+      }
+    }
+
+    const activadas = await this.empleadosRepository.activarPersonas(aptas, sinNomina);
+    return { ...activadas, fichasIncompletas };
   }
 
   listarNominasDePersonas(ids: readonly number[]): Promise<Map<number, NominaDePersona[]>> {

@@ -53,6 +53,9 @@ export function formatearFechaIngresoListado(value: string): string {
   return formatearFecha(date);
 }
 
+const MENSAJE_FUERA_DE_NOMINA =
+  'Quedarán fuera de la nómina hasta que se activen otra vez. Se omiten quienes estén en una nómina sin cerrar, quienes tengan el alta sin terminar y quienes ya estén en este estado.';
+
 export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[] {
   return [
     {
@@ -60,42 +63,56 @@ export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[]
       label: 'En proceso',
       value: 'en_proceso',
       tone: 'info',
-      confirmLabel: 'Pasar a en proceso',
+      confirmTitle: 'Pasar a En proceso',
+      confirmLabel: 'Pasar a En proceso',
+      confirmMessage: MENSAJE_FUERA_DE_NOMINA,
     },
     {
       id: 'activate',
       label: 'Activo',
       value: 'activo',
       tone: 'success',
-      confirmLabel: 'Activar seleccion',
+      confirmTitle: 'Activar empleados',
+      confirmLabel: 'Activar selección',
+      confirmMessage:
+        'Solo se activan las fichas completas, que quedan aptas para la nómina. Se omiten las fichas incompletas, las altas sin terminar y quienes ya estén activos.',
     },
     {
-      id: 'change-status',
+      id: 'suspend',
       label: 'Suspendido',
       value: 'suspendido',
       tone: 'warning',
-      confirmLabel: 'Suspender seleccion',
+      confirmTitle: 'Suspender empleados',
+      confirmLabel: 'Suspender selección',
+      confirmMessage: MENSAJE_FUERA_DE_NOMINA,
     },
     {
       id: 'deactivate',
       label: 'Inactivo',
       value: 'inactivo',
       tone: 'danger',
-      confirmLabel: 'Desactivar seleccion',
+      confirmTitle: 'Desactivar empleados',
+      confirmLabel: 'Desactivar selección',
+      confirmMessage: MENSAJE_FUERA_DE_NOMINA,
     },
     {
       id: 'set-unlinked',
       label: 'Desvinculado',
       value: 'desvinculado',
       tone: 'danger',
-      confirmLabel: 'Desvincular seleccion',
+      confirmTitle: 'Desvincular empleados',
+      confirmLabel: 'Desvincular selección',
+      confirmMessage:
+        'Quedarán fuera de la nómina. Solo se desvincula a quien tenga fecha de término y causal en el contrato; se omiten además quienes estén en una nómina sin cerrar, quienes tengan el alta sin terminar y quienes ya estén desvinculados.',
     },
     {
       id: 'set-blocked',
       label: 'Bloqueado',
       value: 'bloqueado',
       tone: 'blocked',
-      confirmLabel: 'Bloquear seleccion',
+      confirmTitle: 'Bloquear empleados',
+      confirmLabel: 'Bloquear selección',
+      confirmMessage: MENSAJE_FUERA_DE_NOMINA,
     },
   ];
 }
