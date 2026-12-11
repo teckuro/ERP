@@ -118,6 +118,34 @@ describe('TablaEmpleadosComponent', () => {
     );
   });
 
+  it('el nombre abre la ficha (E4)', async () => {
+    fixture.componentRef.setInput('empleados', [
+      fila({ id: 7, nombre: 'Ana Rojas', estado: 'activo', estadoFicha: 'VALIDO' }),
+    ]);
+    await fixture.whenStable();
+
+    const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
+      '[data-testid="abrir-ficha-nombre"]',
+    );
+    expect(enlace?.textContent?.trim()).toBe('Ana Rojas');
+    expect(enlace?.getAttribute('href')).toBe('/empleados/7');
+  });
+
+  it('Reactivar solo para Inactivos y Desactivar solo para quien no lo está (E7)', () => {
+    const inactivo = fila({ estado: 'inactivo', estadoFicha: 'INCOMPLETO' });
+    const activo = fila({ estado: 'activo', estadoFicha: 'VALIDO' });
+    const enAlta = fila({ estado: 'en_proceso', pasoAltaAvanzada: 2 });
+
+    expect(component.puedeReactivar(inactivo)).toBe(true);
+    expect(component.puedeDesactivar(inactivo)).toBe(false);
+    expect(component.puedeReactivar(activo)).toBe(false);
+    expect(component.puedeDesactivar(activo)).toBe(true);
+    expect(component.puedeDesactivar(enAlta)).toBe(false);
+
+    component.puedeEditar = false;
+    expect(component.puedeReactivar(inactivo)).toBe(false);
+  });
+
   it('Activo no apto muestra Revisar pendientes', () => {
     const e = fila({
       estado: 'activo',

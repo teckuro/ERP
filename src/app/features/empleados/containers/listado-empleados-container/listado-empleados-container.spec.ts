@@ -180,6 +180,27 @@ describe('ListadoEmpleadosContainer', () => {
     });
   });
 
+  it('pestañas: Activos, En alta y Todos (E5)', () => {
+    component.empleados.set([ana, marta, pedro]);
+
+    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([1]);
+    component.vista.set('alta');
+    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([4]);
+    component.vista.set('todos');
+    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([1, 3, 4]);
+  });
+
+  it('reactivar desde el menú usa la activación con la regla de aptitud (E7)', async () => {
+    component.empleados.set([marta]);
+    component.empleadoPorReactivar.set(marta);
+
+    await component.confirmarReactivar();
+
+    expect(activar).toHaveBeenCalledWith([marta], expect.any(String));
+    expect(component.empleadoPorReactivar()).toBeNull();
+    expect(component.empleados()[0].estado).toBe('activo');
+  });
+
   it('una acción sin estado conocido no escribe nada', async () => {
     await component.manejarAccionMasiva(masiva('otro', [ana]));
 

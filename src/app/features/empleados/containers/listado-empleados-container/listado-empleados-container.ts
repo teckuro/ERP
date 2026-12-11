@@ -29,7 +29,12 @@ import {
   separarParaCambioEstado,
   type OmitidosCambioEstado,
 } from '../../rules/empleado-cambio-estado-masivo.rules';
-import { etiquetaEstadoEmpleado } from '../../utils/tabla-empleados-listado.presenter';
+import {
+  VISTAS_LISTADO_EMPLEADOS,
+  empleadoEnVista,
+  etiquetaEstadoEmpleado,
+  type VistaListadoEmpleados,
+} from '../../utils/tabla-empleados-listado.presenter';
 
 const SIN_OMITIDOS: OmitidosCambioEstado = {
   conAltaPendiente: [],
@@ -54,12 +59,20 @@ export class ListadoEmpleadosContainer implements OnInit {
   readonly puedeEditarEmpleados = computed(() => this.permisos.permisosModulos().empleados.editar);
 
   readonly empleados = signal<EmpleadoListado[]>([]);
+  readonly vistas = VISTAS_LISTADO_EMPLEADOS;
+  /** Pestaña activa (E5). Con un filtro de situación desde el Resumen se muestran todos. */
+  readonly vista = signal<VistaListadoEmpleados>('activos');
+  readonly empleadosVisibles = computed(() =>
+    this.empleados().filter((empleado) => empleadoEnVista(empleado, this.vista())),
+  );
   readonly cargando = signal(true);
   readonly mensajeError = signal<string | null>(null);
   readonly cargandoAccionMasiva = signal(false);
   readonly resultadoAccionMasiva = signal<DataGridBulkActionResult<EmpleadoListado> | null>(null);
   readonly navegandoCreacion = signal(false);
   readonly filtroSituacionFicha = signal<'incompletas' | 'aptas' | null>(null);
+  /** Empleado inactivo que espera confirmación para reactivarse (REQ-052). */
+  readonly empleadoPorReactivar = signal<EmpleadoListado | null>(null);
   /** Empleado que espera confirmación para desactivarse desde el menú de su fila. */
   readonly empleadoPorDesactivar = signal<EmpleadoListado | null>(null);
   /** Motivo por el que no se puede desactivar (nóminas no cerradas o error al revisarlas). */
@@ -78,6 +91,9 @@ export class ListadoEmpleadosContainer implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.filtroSituacionFicha.set(this.leerFiltroSituacion());
+    if (this.filtroSituacionFicha() !== null) {
+      this.vista.set('todos');
+    }
     await this.cargarEmpleados();
   }
 
@@ -211,6 +227,24 @@ export class ListadoEmpleadosContainer implements OnInit {
 
   cerrarOmitidos(): void {
     this.omitidos.set(SIN_OMITIDOS);
+  }
+
+  /**
+   * Reactivar desde el menú (REQ-052): mismo camino que «Activo» en masa, que recalcula la
+   * aptitud con la regla única y no activa fichas incompletas.
+   */
+  async confirmarReactivar(): Promise<void> {
+    const empleado = this.empleadoPorReactivar();
+    this.empleadoPorReactivar.set(null);
+    if (!empleado) {
+      return;
+    }
+    await this.manejarAccionMasiva({
+      action: 'activate',
+      value: 'activo',
+      label: 'Activo',
+      rows: [empleado],
+    });
   }
 
   /** Antes de confirmar, revisa que la persona no esté en una nómina no cerrada (REQ-021). */

@@ -1,14 +1,26 @@
 <section class="listado-page" aria-label="Listado de empleados">
   <div class="listado-grid-shell">
-    <section class="listado-franja-operativa" aria-label="Contexto del listado">
-      <p class="listado-franja-operativa__lead">
-        Gestione el personal activo y acceda a la ficha de cada trabajador.
-      </p>
+    <section class="listado-franja-operativa" aria-label="Vistas del listado">
+      <div class="listado-vistas" role="tablist" aria-label="Vistas del listado de empleados">
+        @for (opcion of vistas; track opcion.id) {
+          <button
+            type="button"
+            role="tab"
+            class="listado-vistas__tab"
+            [class.is-active]="vista() === opcion.id"
+            [attr.aria-selected]="vista() === opcion.id"
+            [attr.data-testid]="'vista-' + opcion.id"
+            (click)="vista.set(opcion.id)"
+          >
+            {{ opcion.label }}
+          </button>
+        }
+      </div>
     </section>
     <app-tabla-empleados
       #tabla
       class="block w-full min-w-0"
-      [empleados]="empleados()"
+      [empleados]="empleadosVisibles()"
       [loading]="cargando()"
       [mensajeError]="mensajeError() ?? ''"
       [bulkActionLoading]="cargandoAccionMasiva()"
@@ -18,10 +30,25 @@
       [puedeEditar]="puedeEditarEmpleados()"
       (createEmpleado)="crearEmpleado()"
       (desactivarEmpleado)="solicitarDesactivar($event)"
+      (reactivarEmpleado)="empleadoPorReactivar.set($event)"
       (bulkAction)="manejarAccionMasiva($event)"
       (refresh)="cargarEmpleados()"
     ></app-tabla-empleados>
   </div>
+
+  @if (empleadoPorReactivar(); as empleado) {
+    <app-message-box
+      variant="info"
+      mode="modal"
+      title="Reactivar empleado"
+      [message]="'¿Desea reactivar a ' + empleado.nombre + '? Si la ficha está completa quedará Activo y apto para la nómina; si no, se le indicará qué falta.'"
+      primaryLabel="Reactivar"
+      secondaryLabel="Cancelar"
+      (action)="confirmarReactivar()"
+      (secondary)="empleadoPorReactivar.set(null)"
+      (dismiss)="empleadoPorReactivar.set(null)"
+    />
+  }
 
   @if (empleadoPorDesactivar(); as empleado) {
     <app-message-box
