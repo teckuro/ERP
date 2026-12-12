@@ -47,6 +47,13 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     ],
   },
   {
+    match: '/remuneraciones/declaraciones',
+    breadcrumbs: [
+      { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
+      { label: 'Declaraciones' },
+    ],
+  },
+  {
     match: '/remuneraciones/previred',
     breadcrumbs: [
       { label: 'Remuneraciones', path: '/remuneraciones/nominas' },

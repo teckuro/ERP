@@ -16,8 +16,7 @@ describe('shell-navigation.config', () => {
       '/remuneraciones/novedades-mensuales',
       '/remuneraciones/nominas',
       '/remuneraciones/liquidaciones',
-      '/remuneraciones/lre',
-      '/remuneraciones/previred',
+      '/remuneraciones/declaraciones',
     ]);
   });
 

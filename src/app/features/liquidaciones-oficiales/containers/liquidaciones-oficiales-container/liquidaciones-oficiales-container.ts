@@ -672,7 +672,8 @@ export class LiquidacionesOficialesContainer {
 
           ? {
 
-              label: this.nominaInterna()?.estado === 'cerrada' ? 'Congelada' : estadoNominaToBadge(this.nominaInterna()!.estado).label,
+              // H3: el chip dice el estado real de la nómina («Cerrada», no «Congelada»).
+              label: estadoNominaToBadge(this.nominaInterna()?.estado ?? 'borrador').label,
 
               tone: this.nominaInterna()?.estado === 'cerrada' ? 'success' : 'warning',
 
