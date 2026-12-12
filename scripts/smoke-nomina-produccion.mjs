@@ -13,13 +13,13 @@
  * Rollback de incidente: npm run rollback:nomina:feature-gates -- --empresa-id=N
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env.staging'), quiet: true });
+cargarEntornoStaging();
 
 const TABLAS_NOMINA = [
   'nomina_periodo',
@@ -128,12 +128,6 @@ async function main() {
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();
-  // Falla cerrado: sin la URL de staging, o si app-config.json apunta a otra base, no corre.
-  const staging = (process.env['STAGING_SUPABASE_URL'] ?? '').trim().replace(/\/$/, '');
-  if (!staging || supabaseUrl !== staging) {
-    fail('public/app-config.json no apunta a staging. Corra npm run config:staging antes.');
-    process.exit(1);
-  }
   console.log('[smoke nomina] Base URL:', supabaseUrl);
 
   const authHealth = await fetch(`${supabaseUrl}/auth/v1/health`, {

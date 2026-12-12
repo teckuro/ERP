@@ -9,7 +9,7 @@
  *   node scripts/seed-empleados-prueba-errores.mjs --confirm --append
  *     (solo borra RUT 26.100.001–010 y recrea ERR; no toca U1–U8 ni el resto de personas)
  *
- * Requiere en .env (auth API):
+ * Requiere en .env.staging (auth API):
  *   E2E_SUPABASE_AUTH_EMAIL
  *   E2E_SUPABASE_AUTH_PASSWORD
  * Para borrar contrato/persona sin fallar el trigger de auditoria, ademas:
@@ -19,7 +19,7 @@
  */
 
 import fs from 'node:fs';
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import { resolve } from 'node:path';
 
 import {
@@ -28,7 +28,7 @@ import {
   limpiarEmpleadosPorPersonas,
 } from './lib/empleados-cleanup.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const FECHA_INICIO = '2024-05-01';
 const RUT_PREFIX = '261000';

@@ -1,36 +1,20 @@
 /**
  * Limpieza de empleados (persona + dependencias) para scripts Node.
- * Requiere SUPABASE_DB_URL (o _LOCAL) + psql para borrar contrato/persona (trigger auditoría).
+ * Requiere STAGING_DB_URL (la carga entorno-staging.mjs) + psql para borrar contrato/persona (trigger auditoría).
  */
 
 import { createClient } from '@supabase/supabase-js';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 export function normalizeSupabaseUrl(raw) {
   return (raw ?? '').replace(/\/$/, '').replace('.supabase.com', '.supabase.co');
 }
 
+/** Conexión que fijó `cargarEntornoStaging`. Sin respaldo a otro archivo: esto borra personas. */
 export function resolveDbUrl() {
-  if (process.env.SUPABASE_DB_URL) return process.env.SUPABASE_DB_URL;
-  if (process.env.SUPABASE_DB_URL_LOCAL) return process.env.SUPABASE_DB_URL_LOCAL;
-  if (process.env.DATABASE_URL) return process.env.DATABASE_URL;
-
-  const envPath = resolve(process.cwd(), '.env');
-  if (!existsSync(envPath)) return '';
-
-  const lines = readFileSync(envPath, 'utf8').split(/\r?\n/);
-  let remote = '';
-  let local = '';
-  for (const line of lines) {
-    if (/^\s*#/.test(line)) continue;
-    const remoteMatch = line.match(/^\s*SUPABASE_DB_URL\s*=\s*(.+)\s*$/);
-    if (remoteMatch) remote = remoteMatch[1].trim().replace(/^['"]|['"]$/g, '');
-    const localMatch = line.match(/^\s*SUPABASE_DB_URL_LOCAL\s*=\s*(.+)\s*$/);
-    if (localMatch) local = localMatch[1].trim().replace(/^['"]|['"]$/g, '');
-  }
-  return remote || local || '';
+  return (process.env.SUPABASE_DB_URL ?? '').trim();
 }
 
 function limpiarContratoPersonaConPsql(dbUrl, personaIds) {
@@ -106,7 +90,7 @@ export async function createSupabaseScriptClient() {
   }
   if (!email || !password) {
     throw new Error(
-      'Define E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env, o E2E_SUPABASE_SERVICE_ROLE_KEY.',
+      'Define E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging, o E2E_SUPABASE_SERVICE_ROLE_KEY.',
     );
   }
 
@@ -216,7 +200,7 @@ export async function limpiarEmpleadosPorPersonas(supabase, personaIds, { log = 
   if (!dbUrl) {
     throw new Error(
       'No se puede borrar contrato/persona: el trigger de auditoria bloquea DELETE via API. ' +
-        'Define SUPABASE_DB_URL en .env y ten psql instalado, o borra manualmente en BD.',
+        'Define STAGING_DB_URL en .env.staging y ten psql instalado, o borra manualmente en BD.',
     );
   }
 

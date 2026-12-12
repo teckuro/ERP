@@ -1,13 +1,13 @@
 /**
  * Diagnóstico flujo crear nómina (preview + confirm + lectura).
- * Requiere E2E_SUPABASE_AUTH_EMAIL/PASSWORD o SERVICE_ROLE en .env
+ * Requiere E2E_SUPABASE_AUTH_EMAIL/PASSWORD o SERVICE_ROLE en .env.staging
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
-loadEnv();
+cargarEntornoStaging();
 
 const periodo = process.argv[2] ?? '2026-07';
 const cfg = JSON.parse(readFileSync(resolve('public/app-config.json'), 'utf8').replace(/^\uFEFF/, ''));

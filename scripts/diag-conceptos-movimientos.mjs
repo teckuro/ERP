@@ -5,9 +5,9 @@
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
-loadEnv();
+cargarEntornoStaging();
 
 const periodoArg = process.argv.find((arg) => arg.startsWith('--periodo='))?.slice('--periodo='.length)
   ?? process.argv[process.argv.indexOf('--periodo') + 1]

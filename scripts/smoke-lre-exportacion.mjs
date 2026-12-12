@@ -9,13 +9,13 @@
  * Uso: node scripts/smoke-lre-exportacion.mjs
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 const CODIGOS_LRE_OFICIALES = ['2101', '3141', '3143', '3161'];
 const CONCEPTOS_ESPERADOS = [
@@ -66,7 +66,7 @@ async function main() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();

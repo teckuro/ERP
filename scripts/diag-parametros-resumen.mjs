@@ -1,10 +1,9 @@
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 
 import { resolveParametrosDbUrl } from './lib/parametros-e2e-db.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const periodo = process.argv[2] ?? '2026-05';
 const dbUrl = resolveParametrosDbUrl();
