@@ -67,6 +67,7 @@
     "apply:calc-srv03-bd": "node scripts/apply-calc-srv03-bd.mjs",
     "apply:conc02-bd": "node scripts/apply-conc02-bd.mjs",
     "apply:lre-dt-bd": "node scripts/apply-lre-dt-bd.mjs",
+    "apply:sec09-bd": "node scripts/apply-sec09-bd.mjs",
     "check:sec-migrations": "node scripts/check-sec-migrations-applied.mjs",
     "test:e2e:sec:guards": "playwright test tests/sec-guards-consulta.e2e.spec.ts --workers=1",
     "seed:lre:chain": "node scripts/seed-lre-export-chain.mjs verify",
