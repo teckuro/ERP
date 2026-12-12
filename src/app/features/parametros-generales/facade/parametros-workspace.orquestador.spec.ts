@@ -20,6 +20,7 @@ describe('ParametrosWorkspaceOrquestador', () => {
         {
           provide: ParametrosGeneralesService,
           useValue: {
+            invalidarCache: vi.fn(),
             listarPeriodos: vi.fn().mockResolvedValue([]),
             listarPeriodosConDatosMensuales: vi.fn().mockResolvedValue([]),
           },
@@ -58,6 +59,7 @@ describe('ParametrosWorkspaceOrquestador', () => {
     const svc = {
       listarPeriodos: vi.fn().mockResolvedValue([]),
       listarPeriodosConDatosMensuales: vi.fn().mockResolvedValue([]),
+      invalidarCache: vi.fn(),
       listar: vi.fn().mockResolvedValue([]),
       listarCatalogos: vi.fn().mockResolvedValue({}),
       obtenerPeriodoRemuneracion: vi.fn().mockResolvedValue(null),

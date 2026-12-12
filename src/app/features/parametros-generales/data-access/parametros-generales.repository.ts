@@ -698,12 +698,40 @@ export class ParametrosGeneralesRepository {
   }
 
   async listarCatalogos(periodo: string): Promise<ParametrosGeneralesCatalogos> {
-    const afp = await this.safeListWithError(() => this.listarAfp(periodo));
-    const isapres = await this.safeListWithError(() => this.listarIsapres(periodo));
-    const saludInstituciones = await this.safeListWithError(() => this.listarSaludInstituciones(periodo));
-    const tramosCarga = await this.safeListWithError(() => this.listarTramosCarga(periodo));
-    const tablaImpuestoUnico = await this.safeListWithError(() => this.listarTablaImpuestoUnico(periodo));
-    const tramosImpuestoLegacy = await this.safeListWithError(() => this.listarTramosImpuesto(periodo));
+    // Consultas independientes: en paralelo en vez de una tras otra (G3).
+    const [
+      afp,
+      isapres,
+      saludInstituciones,
+      tramosCarga,
+      tablaImpuestoUnico,
+      tramosImpuestoLegacy,
+      reformaPensiones,
+      trabajosPesados,
+      reformaPrevisional,
+      ley16744Parametros,
+      organismosLey16744,
+      ccafEntidades,
+      apvInstituciones,
+      apvFormasPago,
+      afcParametros,
+    ] = await Promise.all([
+      this.safeListWithError(() => this.listarAfp(periodo)),
+      this.safeListWithError(() => this.listarIsapres(periodo)),
+      this.safeListWithError(() => this.listarSaludInstituciones(periodo)),
+      this.safeListWithError(() => this.listarTramosCarga(periodo)),
+      this.safeListWithError(() => this.listarTablaImpuestoUnico(periodo)),
+      this.safeListWithError(() => this.listarTramosImpuesto(periodo)),
+      this.safeListWithError(() => this.listarParametrosLegales(periodo)),
+      this.safeListWithError(() => this.listarTrabajosPesados(periodo)),
+      this.safeListWithError(() => this.listarReformaPrevisional(periodo)),
+      this.safeListWithError(() => this.listarLey16744Parametros(periodo)),
+      this.safeListWithError(() => this.listarOrganismosLey16744(periodo)),
+      this.safeListWithError(() => this.listarCcafEntidades(periodo)),
+      this.safeListWithError(() => this.listarApvInstituciones(periodo)),
+      this.safeListWithError(() => this.listarApvFormasPago(periodo)),
+      this.safeListWithError(() => this.listarAfcParametros(periodo)),
+    ]);
     const tramosImpuestoData =
       tablaImpuestoUnico.data.length > 0
         ? this.mapTablaImpuestoATramosCompat(tablaImpuestoUnico.data)
@@ -712,16 +740,6 @@ export class ParametrosGeneralesRepository {
       data: tramosImpuestoData,
       error: tablaImpuestoUnico.error ?? tramosImpuestoLegacy.error,
     };
-    const reformaPensiones = await this.safeListWithError(() => this.listarParametrosLegales(periodo));
-    const trabajosPesados = await this.safeListWithError(() => this.listarTrabajosPesados(periodo));
-    const reformaPrevisional = await this.safeListWithError(() => this.listarReformaPrevisional(periodo));
-    const ley16744Parametros = await this.safeListWithError(() => this.listarLey16744Parametros(periodo));
-    const organismosLey16744 = await this.safeListWithError(() => this.listarOrganismosLey16744(periodo));
-    const ccafEntidades = await this.safeListWithError(() => this.listarCcafEntidades(periodo));
-    const apvInstituciones = await this.safeListWithError(() => this.listarApvInstituciones(periodo));
-    const apvFormasPago = await this.safeListWithError(() => this.listarApvFormasPago(periodo));
-    const afcParametros = await this.safeListWithError(() => this.listarAfcParametros(periodo));
-
     const result: ParametrosGeneralesCatalogos = {
       afp: afp.data,
       isapres: isapres.data,
