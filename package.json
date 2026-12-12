@@ -62,6 +62,7 @@
     "apply:liq-audit-bd": "node scripts/apply-liq-audit-bd.mjs",
     "apply:liq-pago01-bd": "node scripts/apply-liq-pago01-bd.mjs",
     "apply:emp01-bd": "node scripts/apply-emp01-bd.mjs",
+    "apply:dotacion-creacion-bd": "node scripts/apply-dotacion-creacion-bd.mjs",
     "apply:calc-srv01-bd": "node scripts/apply-calc-srv01-bd.mjs",
     "apply:calc-srv02-bd": "node scripts/apply-calc-srv02-bd.mjs",
     "apply:calc-srv03-bd": "node scripts/apply-calc-srv03-bd.mjs",
