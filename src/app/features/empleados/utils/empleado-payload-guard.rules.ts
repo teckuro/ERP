@@ -3,12 +3,10 @@ import { buildRepositoryError } from './empleados-repository-errors';
 import { isValidDigitsOnlyValue, isValidPersonNameValue } from './empleado-form.validators';
 
 export function assertPayloadIdentificacionValida(payload: CrearEmpleadoPayload): void {
-  if (!payload.email.trim()) {
+  // E6: el correo es obligatorio solo en contrato dependiente (entrega de liquidaciones);
+  // el teléfono es opcional. Misma regla que los validadores del formulario.
+  if (payload.relacionLaboral !== 'HONORARIOS' && !payload.email.trim()) {
     throw buildRepositoryError('El correo de contacto es obligatorio.', '');
-  }
-
-  if (!payload.telefono.trim()) {
-    throw buildRepositoryError('El teléfono de contacto es obligatorio.', '');
   }
 
   if (!isValidPersonNameValue(payload.nombres)) {
