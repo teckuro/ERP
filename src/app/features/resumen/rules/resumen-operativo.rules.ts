@@ -6,6 +6,10 @@ import {
 import { formatearClp } from '../../../shared/dominio/moneda';
 import type { LicenciaMedica } from '../../licencias-medicas/models/licencia-medica.model';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
+import {
+  pasoNominaEnCurso,
+  textoPasoNomina,
+} from '../../nomina-mensual/rules/nomina-periodo-state.rules';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
 import { estadoNominaToBadge } from '../../nomina-mensual/containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 
@@ -344,7 +348,7 @@ export function construirResumenOperativo(input: {
       tone: nominasCurso && nominasCurso > 0 ? 'warning' : 'neutral',
       ruta: '/remuneraciones/nominas',
       icon: 'clipboard-list',
-      hint: progresoNomina != null ? `Etapa ${progresoNomina.etapa} de ${progresoNomina.total}` : 'Sin nómina abierta',
+      hint: progresoNomina != null ? progresoNomina.texto : 'Sin nómina abierta',
       progreso: progresoNomina?.ratio ?? null,
     },
     {
@@ -573,26 +577,17 @@ export function construirComposicionCosto(
 
 function progresoNominaPeriodo(
   nominasPeriodo: readonly NominaPeriodoResumen[],
-): { etapa: number; total: number; ratio: number } | null {
+): { texto: string; ratio: number } | null {
   const enCurso = nominasPeriodo.find(
     (n) => n.estado !== 'cerrada' && n.estado !== 'anulada',
   );
-  if (!enCurso) {
+  const paso = enCurso ? pasoNominaEnCurso(enCurso.estado) : null;
+  if (!paso) {
     return null;
   }
-  const orden: Record<string, number> = {
-    borrador: 1,
-    reabierta: 1,
-    dotacion_generada: 2,
-    en_revision: 3,
-    calculada: 4,
-    validada: 5,
-    aprobada: 6,
-    liquidada: 6,
-  };
-  const etapa = orden[enCurso.estado] ?? 1;
-  const total = 6;
-  return { etapa, total, ratio: etapa / total };
+  // G5: la misma escala de 5 pasos del Generador.
+  // La barra muestra los pasos ya terminados: en Cierre aún falta cerrar.
+  return { texto: textoPasoNomina(paso), ratio: (paso.numero - 1) / paso.total };
 }
 
 function resolverAccionRecomendada(input: {

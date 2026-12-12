@@ -11,7 +11,7 @@ import type {
   NominaPeriodoResumen,
   TipoNomina,
 } from '../../../models/nomina-periodo.models';
-import type { PayrollStepId } from '../../../models/nomina-generador.models';
+import { ETIQUETA_PASO_NOMINA, type PayrollStepId } from '../../../models/nomina-generador.models';
 import { formatearFecha, formatearFechaHora } from '../../../../../shared/dominio/fecha';
 
 const ETIQUETA_PROXIMO_PASO: Record<string, string> = {
@@ -151,13 +151,7 @@ export function proximoPasoToIcon(paso: NominaPeriodoResumen['proximoPaso']): st
  * Etiqueta humana administrativa para cada paso del Generador. Se usa en el
  * sub-renglón de la celda "Siguiente acción".
  */
-const ETIQUETA_PASO_COMPLETADO: Record<PayrollStepId, string> = {
-  parameters: 'Parámetros',
-  dotacion: 'Dotación',
-  movements: 'Movimientos',
-  calculation: 'Cálculo',
-  closure: 'Cierre',
-};
+const ETIQUETA_PASO_COMPLETADO = ETIQUETA_PASO_NOMINA;
 
 /**
  * Mapeo `PayrollStepId` (canónico del Generador) → `PasoSiguienteNomina`

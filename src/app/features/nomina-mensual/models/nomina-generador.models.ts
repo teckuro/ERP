@@ -24,6 +24,15 @@ export const ORDEN_PASOS_NOMINA: readonly PayrollStepId[] = [
   'closure',
 ] as const;
 
+/** Nombre visible de cada paso: la misma escala en el Generador, la bandeja y el Resumen (G5). */
+export const ETIQUETA_PASO_NOMINA: Readonly<Record<PayrollStepId, string>> = {
+  parameters: 'Parámetros',
+  dotacion: 'Dotación',
+  movements: 'Movimientos',
+  calculation: 'Cálculo',
+  closure: 'Cierre',
+};
+
 export type TipoAlcanceNomina =
   | 'empresaCompleta'
   | 'grupo'
