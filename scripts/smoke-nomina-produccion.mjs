@@ -1,9 +1,10 @@
 /**
  * Smoke post-despliegue — flujo Administrador + Generador (F21).
  *
- * Requiere:
- *   - public/app-config.json con Supabase configurado
- *   - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD (usuario con empresa en JWT)
+ * Corre solo contra staging (las pruebas no apuntan a producción):
+ *   - public/app-config.json de staging (`npm run config:staging`); con otro ambiente no corre
+ *   - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en .env.staging (usuario con empresa
+ *     en JWT). No lee .env: sus credenciales son de producción y no sirven contra staging.
  *
  * Verifica infraestructura, sesión, feature gates Anexo B, vista previa de
  * «Nueva nómina» (período actual, mensual) y lectura de nomina_periodo.
@@ -18,7 +19,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+loadEnv({ path: path.resolve(__dirname, '..', '.env.staging'), quiet: true });
 
 const TABLAS_NOMINA = [
   'nomina_periodo',
@@ -122,11 +123,17 @@ async function main() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
     process.exit(1);
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();
+  // Falla cerrado: sin la URL de staging, o si app-config.json apunta a otra base, no corre.
+  const staging = (process.env['STAGING_SUPABASE_URL'] ?? '').trim().replace(/\/$/, '');
+  if (!staging || supabaseUrl !== staging) {
+    fail('public/app-config.json no apunta a staging. Corra npm run config:staging antes.');
+    process.exit(1);
+  }
   console.log('[smoke nomina] Base URL:', supabaseUrl);
 
   const authHealth = await fetch(`${supabaseUrl}/auth/v1/health`, {
