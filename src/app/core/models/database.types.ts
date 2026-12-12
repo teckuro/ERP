@@ -10,7 +10,7 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.18"
   }
   graphql_public: {
     Tables: {
@@ -52,6 +52,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           aplica_seguro?: boolean
           aplica_trabajador?: boolean
@@ -93,6 +94,7 @@ export type Database = {
           vigencia_inicio: string | null
           vigente: boolean | null
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           comision?: number | null
@@ -137,6 +139,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           comision?: number
           forma_pago_apvi?: number | null
@@ -181,6 +184,7 @@ export type Database = {
           observacion: string | null
           sueldo_base_nuevo: number | null
         }
+        ComputedFields: never
         Insert: {
           fecha_cambio: string
           id_anexo?: number
@@ -224,6 +228,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           deposito_convenido_apvi?: number
           id_apv?: number
@@ -294,6 +299,7 @@ export type Database = {
           operacion: string | null
           usuario: string | null
         }
+        ComputedFields: never
         Insert: {
           datos_json?: Json | null
           esquema_tabla?: string | null
@@ -326,6 +332,7 @@ export type Database = {
           nombre_corto: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo_sbif: string
@@ -366,6 +373,7 @@ export type Database = {
           vigencia_inicio: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           afecta_liquido?: boolean | null
           clasificacion_lre?: string | null
@@ -406,10 +414,11 @@ export type Database = {
           created_at: string
           glosa_previred: string | null
           id_catalogo_previred: number
-          metadata: Json
+          metadata: NonNullable<Json>
           updated_at: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           campo_archivo?: number | null
           codigo_lre: string
@@ -417,7 +426,7 @@ export type Database = {
           created_at?: string
           glosa_previred?: string | null
           id_catalogo_previred?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           updated_at?: string
           vigente?: boolean
         }
@@ -428,7 +437,7 @@ export type Database = {
           created_at?: string
           glosa_previred?: string | null
           id_catalogo_previred?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           updated_at?: string
           vigente?: boolean
         }
@@ -443,6 +452,7 @@ export type Database = {
           periodo: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           fuente?: string | null
@@ -467,6 +477,7 @@ export type Database = {
           id_centro_costo: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           id_centro_costo?: number
@@ -485,6 +496,7 @@ export type Database = {
           id_comuna: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           id_ciudad: number
           id_comuna: number
@@ -513,6 +525,7 @@ export type Database = {
           id_provincia: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_creacion?: string
@@ -546,14 +559,13 @@ export type Database = {
       }
       concepto: {
         Row: {
-          afecto_horas_extra: boolean
-          afecto_semana_corrida: boolean
-          proporcional_dias: boolean
           afecta_afc: boolean
           afecta_afp: boolean
           afecta_liquido: boolean
           afecta_salud: boolean
           afecta_sis: boolean
+          afecto_horas_extra: boolean
+          afecto_semana_corrida: boolean
           calculo_automatico: boolean
           codigo: string
           codigo_motor: string | null
@@ -567,6 +579,7 @@ export type Database = {
           nombre: string
           observacion_normativa_lre: string | null
           orden_impresion: number
+          proporcional_dias: boolean
           requiere_exportacion_lre: boolean
           tipo: string | null
           tributable: boolean
@@ -574,15 +587,15 @@ export type Database = {
           vigencia_inicio: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
-          afecto_horas_extra?: boolean
-          afecto_semana_corrida?: boolean
-          proporcional_dias?: boolean
           afecta_afc?: boolean
           afecta_afp?: boolean
           afecta_liquido?: boolean
           afecta_salud?: boolean
           afecta_sis?: boolean
+          afecto_horas_extra?: boolean
+          afecto_semana_corrida?: boolean
           calculo_automatico?: boolean
           codigo: string
           codigo_motor?: string | null
@@ -596,6 +609,7 @@ export type Database = {
           nombre: string
           observacion_normativa_lre?: string | null
           orden_impresion?: number
+          proporcional_dias?: boolean
           requiere_exportacion_lre?: boolean
           tipo?: string | null
           tributable?: boolean
@@ -604,14 +618,13 @@ export type Database = {
           vigente?: boolean
         }
         Update: {
-          afecto_horas_extra?: boolean
-          afecto_semana_corrida?: boolean
-          proporcional_dias?: boolean
           afecta_afc?: boolean
           afecta_afp?: boolean
           afecta_liquido?: boolean
           afecta_salud?: boolean
           afecta_sis?: boolean
+          afecto_horas_extra?: boolean
+          afecto_semana_corrida?: boolean
           calculo_automatico?: boolean
           codigo?: string
           codigo_motor?: string | null
@@ -625,6 +638,7 @@ export type Database = {
           nombre?: string
           observacion_normativa_lre?: string | null
           orden_impresion?: number
+          proporcional_dias?: boolean
           requiere_exportacion_lre?: boolean
           tipo?: string | null
           tributable?: boolean
@@ -651,6 +665,7 @@ export type Database = {
           tipo_dato: string | null
           valor: string
         }
+        ComputedFields: never
         Insert: {
           clave: string
           descripcion?: string | null
@@ -700,6 +715,7 @@ export type Database = {
           relacion_laboral: string
           seguro_cesantia: boolean
         }
+        ComputedFields: never
         Insert: {
           cargo?: string | null
           casa_particular_asistencia_cuidado?: boolean
@@ -819,6 +835,7 @@ export type Database = {
           id_contrato_centro_costo: number
           porcentaje: number
         }
+        ComputedFields: never
         Insert: {
           id_centro_costo: number
           id_contrato: number
@@ -872,6 +889,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
           created_at?: string
@@ -946,6 +964,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           id_contrato: number
           id_cuenta2_afp?: number
@@ -998,6 +1017,7 @@ export type Database = {
           id_sucursal: number | null
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           id_departamento_empresa?: number
@@ -1045,6 +1065,7 @@ export type Database = {
           tabla_origen: string
           usuario: string | null
         }
+        ComputedFields: never
         Insert: {
           campos_modificados?: string[]
           datos_antes?: Json | null
@@ -1108,7 +1129,6 @@ export type Database = {
       }
       empresa: {
         Row: {
-          metodo_descuento_ausencias: string
           actividad_economica: string | null
           aplica_ley_16744: boolean
           ciudad: string | null
@@ -1118,12 +1138,13 @@ export type Database = {
           direccion_linea_2: string | null
           dv: string
           email_contacto: string | null
-          feature_gates: Json
+          feature_gates: NonNullable<Json>
           fecha_creacion: string | null
           fuente_resolucion_o_certificado: string | null
           giro: string | null
           id_empresa: number
           id_organismo_administrador_ley_16744: number | null
+          metodo_descuento_ausencias: string
           nombre_fantasia: string | null
           razon_social: string
           region: string | null
@@ -1139,8 +1160,8 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
-          metodo_descuento_ausencias?: string
           actividad_economica?: string | null
           aplica_ley_16744?: boolean
           ciudad?: string | null
@@ -1150,12 +1171,13 @@ export type Database = {
           direccion_linea_2?: string | null
           dv: string
           email_contacto?: string | null
-          feature_gates?: Json
+          feature_gates?: NonNullable<Json>
           fecha_creacion?: string | null
           fuente_resolucion_o_certificado?: string | null
           giro?: string | null
           id_empresa?: number
           id_organismo_administrador_ley_16744?: number | null
+          metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
           razon_social: string
           region?: string | null
@@ -1172,7 +1194,6 @@ export type Database = {
           vigencia_inicio?: string | null
         }
         Update: {
-          metodo_descuento_ausencias?: string
           actividad_economica?: string | null
           aplica_ley_16744?: boolean
           ciudad?: string | null
@@ -1182,12 +1203,13 @@ export type Database = {
           direccion_linea_2?: string | null
           dv?: string
           email_contacto?: string | null
-          feature_gates?: Json
+          feature_gates?: NonNullable<Json>
           fecha_creacion?: string | null
           fuente_resolucion_o_certificado?: string | null
           giro?: string | null
           id_empresa?: number
           id_organismo_administrador_ley_16744?: number | null
+          metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
           razon_social?: string
           region?: string | null
@@ -1224,6 +1246,7 @@ export type Database = {
           texto_pie: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           id_empresa: number
           logo_url?: string | null
@@ -1260,6 +1283,7 @@ export type Database = {
           nombre: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           id_entidad_previsional_ips?: number
           nombre: string
@@ -1286,6 +1310,7 @@ export type Database = {
           version_estado_esperada: number | null
           version_estado_resultante: number | null
         }
+        ComputedFields: never
         Insert: {
           accion: string
           created_at?: string
@@ -1330,6 +1355,7 @@ export type Database = {
           nombre: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo_base?: string | null
           codigo_previred_ejemplo?: string | null
@@ -1359,6 +1385,7 @@ export type Database = {
           resuelto: boolean
           severidad: Database["public"]["Enums"]["tipo_severidad_validacion_enum"]
         }
+        ComputedFields: never
         Insert: {
           campo?: string | null
           codigo: string
@@ -1407,6 +1434,7 @@ export type Database = {
           validado_en: string
           validado_por: number | null
         }
+        ComputedFields: never
         Insert: {
           apto_para_activacion?: boolean
           apto_para_remuneraciones?: boolean
@@ -1464,6 +1492,7 @@ export type Database = {
           total: number
           vacaciones_proporcionales: number
         }
+        ComputedFields: never
         Insert: {
           anios_servicio: number
           causal: string
@@ -1515,6 +1544,7 @@ export type Database = {
           periodo: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           id_forma_pago_apv?: number
@@ -1533,7 +1563,6 @@ export type Database = {
       }
       haberdescuento_persona: {
         Row: {
-          valor_moneda: number | null
           estado: boolean | null
           id_asignacion: number
           id_concepto: number
@@ -1545,11 +1574,12 @@ export type Database = {
           porcentaje: number | null
           tipo: string | null
           tipohaber: string | null
+          valor_moneda: number | null
           vigencia_fin: string | null
           vigencia_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
-          valor_moneda?: number | null
           estado?: boolean | null
           id_asignacion?: number
           id_concepto: number
@@ -1561,11 +1591,11 @@ export type Database = {
           porcentaje?: number | null
           tipo?: string | null
           tipohaber?: string | null
+          valor_moneda?: number | null
           vigencia_fin?: string | null
           vigencia_inicio?: string | null
         }
         Update: {
-          valor_moneda?: number | null
           estado?: boolean | null
           id_asignacion?: number
           id_concepto?: number
@@ -1577,6 +1607,7 @@ export type Database = {
           porcentaje?: number | null
           tipo?: string | null
           tipohaber?: string | null
+          valor_moneda?: number | null
           vigencia_fin?: string | null
           vigencia_inicio?: string | null
         }
@@ -1635,6 +1666,7 @@ export type Database = {
           tipo: string
           version_calculo_snapshot: number | null
         }
+        ComputedFields: never
         Insert: {
           bloqueante?: boolean
           created_at?: string
@@ -1706,6 +1738,7 @@ export type Database = {
           periodo: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           id_institucion_apv?: number
@@ -1737,6 +1770,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           escenario_empresa: string
           fuente?: string | null
@@ -1780,6 +1814,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           cotizacion_basica_empleador: number
@@ -1825,6 +1860,7 @@ export type Database = {
           origen: string
           tipo: string | null
         }
+        ComputedFields: never
         Insert: {
           creado_por?: string | null
           dias?: number | null
@@ -1908,7 +1944,7 @@ export type Database = {
       }
       licencia_medica_ingreso_correo: {
         Row: {
-          adjuntos: Json
+          adjuntos: NonNullable<Json>
           asunto: string | null
           cuerpo_html: string | null
           cuerpo_texto: string | null
@@ -1921,8 +1957,9 @@ export type Database = {
           recibido_en: string
           remitente: string
         }
+        ComputedFields: never
         Insert: {
-          adjuntos?: Json
+          adjuntos?: NonNullable<Json>
           asunto?: string | null
           cuerpo_html?: string | null
           cuerpo_texto?: string | null
@@ -1936,7 +1973,7 @@ export type Database = {
           remitente: string
         }
         Update: {
-          adjuntos?: Json
+          adjuntos?: NonNullable<Json>
           asunto?: string | null
           cuerpo_html?: string | null
           cuerpo_texto?: string | null
@@ -2001,6 +2038,7 @@ export type Database = {
           valorutm: number | null
           zona_extrema: number | null
         }
+        ComputedFields: never
         Insert: {
           afc_empleador?: number | null
           afc_trabajador?: number | null
@@ -2125,6 +2163,7 @@ export type Database = {
           tipo_haber: string | null
           tributable: boolean
         }
+        ComputedFields: never
         Insert: {
           afecta_afc?: boolean
           afecta_afp?: boolean
@@ -2183,6 +2222,7 @@ export type Database = {
           nombre: string
           simbolo: string
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           id_moneda?: number
@@ -2206,6 +2246,7 @@ export type Database = {
           nombre: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           descuenta_dias?: boolean
@@ -2232,6 +2273,7 @@ export type Database = {
           id_motivo_inasistencia: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo: string
@@ -2265,6 +2307,7 @@ export type Database = {
           observacion: string | null
           tipomovimiento: number | null
         }
+        ComputedFields: never
         Insert: {
           cantidad?: number | null
           diainasist?: number | null
@@ -2371,6 +2414,7 @@ export type Database = {
           unidad: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           cantidad?: number | null
           categoria: string
@@ -2490,6 +2534,7 @@ export type Database = {
           unidad: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo_desde: string
           activo_hasta?: string | null
@@ -2605,6 +2650,7 @@ export type Database = {
           origen: string
           periodo: string
         }
+        ComputedFields: never
         Insert: {
           estado?: string
           fecha_actualizacion?: string
@@ -2673,6 +2719,7 @@ export type Database = {
           trazabilidad_json: Json | null
           tributable: boolean
         }
+        ComputedFields: never
         Insert: {
           afecta_liquido?: boolean
           codigo_lre_snapshot?: string | null
@@ -2733,6 +2780,7 @@ export type Database = {
           origen: string
           severidad: string
         }
+        ComputedFields: never
         Insert: {
           campo?: string | null
           codigo: string
@@ -2793,6 +2841,7 @@ export type Database = {
           valor_numerico: number | null
           vigencia: string | null
         }
+        ComputedFields: never
         Insert: {
           clave: string
           created_at?: string
@@ -2820,15 +2869,15 @@ export type Database = {
       nomina_calculo_periodo: {
         Row: {
           activo: boolean
-          aprobacion_operativa_advertencias: Json
+          aprobacion_operativa_advertencias: NonNullable<Json>
           aprobacion_operativa_estado: string | null
           aprobacion_operativa_fecha: string | null
-          aprobacion_operativa_metadata: Json
+          aprobacion_operativa_metadata: NonNullable<Json>
           aprobacion_operativa_usuario_id: string | null
           aprobacion_operativa_usuario_label: string | null
           cierre_operativo_estado: string | null
           cierre_operativo_fecha: string | null
-          cierre_operativo_metadata: Json
+          cierre_operativo_metadata: NonNullable<Json>
           cierre_operativo_observacion: string | null
           cierre_operativo_usuario_id: string | null
           cierre_operativo_usuario_label: string | null
@@ -2846,7 +2895,7 @@ export type Database = {
           origen: string
           periodo: string
           reapertura_operativa_fecha: string | null
-          reapertura_operativa_metadata: Json
+          reapertura_operativa_metadata: NonNullable<Json>
           reapertura_operativa_usuario_id: string | null
           reapertura_operativa_usuario_label: string | null
           reemplazado_por: number | null
@@ -2861,17 +2910,18 @@ export type Database = {
           usuario_generador: string | null
           version_motor: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
-          aprobacion_operativa_advertencias?: Json
+          aprobacion_operativa_advertencias?: NonNullable<Json>
           aprobacion_operativa_estado?: string | null
           aprobacion_operativa_fecha?: string | null
-          aprobacion_operativa_metadata?: Json
+          aprobacion_operativa_metadata?: NonNullable<Json>
           aprobacion_operativa_usuario_id?: string | null
           aprobacion_operativa_usuario_label?: string | null
           cierre_operativo_estado?: string | null
           cierre_operativo_fecha?: string | null
-          cierre_operativo_metadata?: Json
+          cierre_operativo_metadata?: NonNullable<Json>
           cierre_operativo_observacion?: string | null
           cierre_operativo_usuario_id?: string | null
           cierre_operativo_usuario_label?: string | null
@@ -2889,7 +2939,7 @@ export type Database = {
           origen?: string
           periodo: string
           reapertura_operativa_fecha?: string | null
-          reapertura_operativa_metadata?: Json
+          reapertura_operativa_metadata?: NonNullable<Json>
           reapertura_operativa_usuario_id?: string | null
           reapertura_operativa_usuario_label?: string | null
           reemplazado_por?: number | null
@@ -2906,15 +2956,15 @@ export type Database = {
         }
         Update: {
           activo?: boolean
-          aprobacion_operativa_advertencias?: Json
+          aprobacion_operativa_advertencias?: NonNullable<Json>
           aprobacion_operativa_estado?: string | null
           aprobacion_operativa_fecha?: string | null
-          aprobacion_operativa_metadata?: Json
+          aprobacion_operativa_metadata?: NonNullable<Json>
           aprobacion_operativa_usuario_id?: string | null
           aprobacion_operativa_usuario_label?: string | null
           cierre_operativo_estado?: string | null
           cierre_operativo_fecha?: string | null
-          cierre_operativo_metadata?: Json
+          cierre_operativo_metadata?: NonNullable<Json>
           cierre_operativo_observacion?: string | null
           cierre_operativo_usuario_id?: string | null
           cierre_operativo_usuario_label?: string | null
@@ -2932,7 +2982,7 @@ export type Database = {
           origen?: string
           periodo?: string
           reapertura_operativa_fecha?: string | null
-          reapertura_operativa_metadata?: Json
+          reapertura_operativa_metadata?: NonNullable<Json>
           reapertura_operativa_usuario_id?: string | null
           reapertura_operativa_usuario_label?: string | null
           reemplazado_por?: number | null
@@ -3011,6 +3061,7 @@ export type Database = {
           total_haberes_no_imponibles: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_imponible_previsional?: number
           base_tributable?: number
@@ -3109,6 +3160,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string | null
         }
+        ComputedFields: never
         Insert: {
           campo_fuente: string
           codigo: string
@@ -3168,27 +3220,28 @@ export type Database = {
       nomina_calculo_verificacion: {
         Row: {
           coincide: boolean
-          diferencias: Json
+          diferencias: NonNullable<Json>
           duracion_ms: number | null
           id: number
           id_calculo_periodo: number | null
           id_empresa: number
           id_nomina_periodo: string
-          totales: Json
+          totales: NonNullable<Json>
           trabajadores_comparados: number
           trabajadores_con_diferencia: number
           verificado_at: string
           verificado_por: string | null
         }
+        ComputedFields: never
         Insert: {
           coincide: boolean
-          diferencias?: Json
+          diferencias?: NonNullable<Json>
           duracion_ms?: number | null
           id?: never
           id_calculo_periodo?: number | null
           id_empresa: number
           id_nomina_periodo: string
-          totales?: Json
+          totales?: NonNullable<Json>
           trabajadores_comparados?: number
           trabajadores_con_diferencia?: number
           verificado_at?: string
@@ -3196,13 +3249,13 @@ export type Database = {
         }
         Update: {
           coincide?: boolean
-          diferencias?: Json
+          diferencias?: NonNullable<Json>
           duracion_ms?: number | null
           id?: never
           id_calculo_periodo?: number | null
           id_empresa?: number
           id_nomina_periodo?: string
-          totales?: Json
+          totales?: NonNullable<Json>
           trabajadores_comparados?: number
           trabajadores_con_diferencia?: number
           verificado_at?: string
@@ -3233,11 +3286,12 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata: Json
+          metadata: NonNullable<Json>
           monto_pagado: number
           tipo: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estado?: string
@@ -3245,7 +3299,7 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           monto_pagado?: number
           tipo: string
           updated_at?: string
@@ -3257,7 +3311,7 @@ export type Database = {
           id_empresa?: number
           id_nomina_destino?: string
           id_nomina_origen?: string
-          metadata?: Json
+          metadata?: NonNullable<Json>
           monto_pagado?: number
           tipo?: string
           updated_at?: string
@@ -3290,7 +3344,7 @@ export type Database = {
         Row: {
           congelado_at: string
           congelado_by: string | null
-          datos: Json
+          datos: NonNullable<Json>
           huella: string
           id: number
           id_contrato: number | null
@@ -3298,10 +3352,11 @@ export type Database = {
           id_nomina_periodo: string
           id_persona: number
         }
+        ComputedFields: never
         Insert: {
           congelado_at?: string
           congelado_by?: string | null
-          datos: Json
+          datos: NonNullable<Json>
           huella: string
           id?: never
           id_contrato?: number | null
@@ -3312,7 +3367,7 @@ export type Database = {
         Update: {
           congelado_at?: string
           congelado_by?: string | null
-          datos?: Json
+          datos?: NonNullable<Json>
           huella?: string
           id?: never
           id_contrato?: number | null
@@ -3348,13 +3403,14 @@ export type Database = {
           id_concepto: number | null
           id_liquidacion_concepto: number
           id_liquidacion_trabajador: number
-          metadata: Json
+          metadata: NonNullable<Json>
           monto: number
           nombre: string
           orden: number
           tasa: number | null
           tipo: string
         }
+        ComputedFields: never
         Insert: {
           base?: number | null
           cantidad?: number | null
@@ -3365,7 +3421,7 @@ export type Database = {
           id_concepto?: number | null
           id_liquidacion_concepto?: number
           id_liquidacion_trabajador: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           monto?: number
           nombre: string
           orden?: number
@@ -3382,7 +3438,7 @@ export type Database = {
           id_concepto?: number | null
           id_liquidacion_concepto?: number
           id_liquidacion_trabajador?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           monto?: number
           nombre?: string
           orden?: number
@@ -3413,18 +3469,19 @@ export type Database = {
           id_liquidacion_emision: number
           id_liquidacion_periodo: number
           id_liquidacion_trabajador: number
-          metadata: Json
+          metadata: NonNullable<Json>
           usuario_id: string | null
           usuario_label: string
           version_liquidacion: number
         }
+        ComputedFields: never
         Insert: {
           canal?: string
           emitido_en?: string
           id_liquidacion_emision?: number
           id_liquidacion_periodo: number
           id_liquidacion_trabajador: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           usuario_id?: string | null
           usuario_label: string
           version_liquidacion?: number
@@ -3435,7 +3492,7 @@ export type Database = {
           id_liquidacion_emision?: number
           id_liquidacion_periodo?: number
           id_liquidacion_trabajador?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           usuario_id?: string | null
           usuario_label?: string
           version_liquidacion?: number
@@ -3470,7 +3527,7 @@ export type Database = {
           id_liquidacion_reemplazada: number | null
           id_nomina_periodo: string | null
           id_preparacion_nomina: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           tipo_liquidacion: string
           total_descuentos: number
@@ -3482,6 +3539,7 @@ export type Database = {
           usuario_generacion_label: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           created_at?: string
@@ -3494,7 +3552,7 @@ export type Database = {
           id_liquidacion_reemplazada?: number | null
           id_nomina_periodo?: string | null
           id_preparacion_nomina?: number | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           periodo: string
           tipo_liquidacion?: string
           total_descuentos?: number
@@ -3518,7 +3576,7 @@ export type Database = {
           id_liquidacion_reemplazada?: number | null
           id_nomina_periodo?: string | null
           id_preparacion_nomina?: number | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           periodo?: string
           tipo_liquidacion?: string
           total_descuentos?: number
@@ -3590,11 +3648,12 @@ export type Database = {
           id_liquidacion_periodo: number
           id_liquidacion_revision_evento: number
           id_liquidacion_trabajador: number
-          metadata: Json
+          metadata: NonNullable<Json>
           registrado_en: string
           usuario_id: string | null
           usuario_label: string
         }
+        ComputedFields: never
         Insert: {
           accion: string
           estado_nuevo: string
@@ -3602,7 +3661,7 @@ export type Database = {
           id_liquidacion_periodo: number
           id_liquidacion_revision_evento?: number
           id_liquidacion_trabajador: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           registrado_en?: string
           usuario_id?: string | null
           usuario_label: string
@@ -3614,7 +3673,7 @@ export type Database = {
           id_liquidacion_periodo?: number
           id_liquidacion_revision_evento?: number
           id_liquidacion_trabajador?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           registrado_en?: string
           usuario_id?: string | null
           usuario_label?: string
@@ -3655,15 +3714,16 @@ export type Database = {
           id_liquidacion_trabajador: number
           id_persona: number | null
           liquido_pagar: number
-          metadata: Json
+          metadata: NonNullable<Json>
           nombre_trabajador: string
-          observaciones: Json
+          observaciones: NonNullable<Json>
           rut: string | null
           total_aportes_empleador_referencia: number
           total_descuentos: number
           total_haberes: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           base_imponible?: number
           base_tributable?: number
@@ -3682,9 +3742,9 @@ export type Database = {
           id_liquidacion_trabajador?: number
           id_persona?: number | null
           liquido_pagar?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           nombre_trabajador: string
-          observaciones?: Json
+          observaciones?: NonNullable<Json>
           rut?: string | null
           total_aportes_empleador_referencia?: number
           total_descuentos?: number
@@ -3709,9 +3769,9 @@ export type Database = {
           id_liquidacion_trabajador?: number
           id_persona?: number | null
           liquido_pagar?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           nombre_trabajador?: string
-          observaciones?: Json
+          observaciones?: NonNullable<Json>
           rut?: string | null
           total_aportes_empleador_referencia?: number
           total_descuentos?: number
@@ -3739,6 +3799,70 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "vw_persona_factores"
             referencedColumns: ["id_persona"]
+          },
+        ]
+      }
+      nomina_lre_exportacion: {
+        Row: {
+          canal: string
+          conceptos_sin_codigo: number
+          exportado_en: string
+          id_liquidacion_periodo: number
+          id_lre_exportacion: number
+          id_nomina_periodo: string | null
+          metadata: NonNullable<Json>
+          periodo: string
+          total_lineas: number
+          total_trabajadores: number
+          usuario_id: string | null
+          usuario_label: string
+          version_liquidacion: number
+        }
+        ComputedFields: never
+        Insert: {
+          canal?: string
+          conceptos_sin_codigo?: number
+          exportado_en?: string
+          id_liquidacion_periodo: number
+          id_lre_exportacion?: number
+          id_nomina_periodo?: string | null
+          metadata?: NonNullable<Json>
+          periodo: string
+          total_lineas?: number
+          total_trabajadores?: number
+          usuario_id?: string | null
+          usuario_label: string
+          version_liquidacion?: number
+        }
+        Update: {
+          canal?: string
+          conceptos_sin_codigo?: number
+          exportado_en?: string
+          id_liquidacion_periodo?: number
+          id_lre_exportacion?: number
+          id_nomina_periodo?: string | null
+          metadata?: NonNullable<Json>
+          periodo?: string
+          total_lineas?: number
+          total_trabajadores?: number
+          usuario_id?: string | null
+          usuario_label?: string
+          version_liquidacion?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "nomina_lre_exportacion_id_liquidacion_periodo_fkey"
+            columns: ["id_liquidacion_periodo"]
+            isOneToOne: false
+            referencedRelation: "nomina_liquidacion_periodo"
+            referencedColumns: ["id_liquidacion_periodo"]
+          },
+          {
+            foreignKeyName: "nomina_lre_exportacion_id_nomina_periodo_fkey"
+            columns: ["id_nomina_periodo"]
+            isOneToOne: false
+            referencedRelation: "nomina_periodo"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3780,6 +3904,7 @@ export type Database = {
           version_calculo: number
           version_estado: number
         }
+        ComputedFields: never
         Insert: {
           aprobado_at?: string | null
           calculado_at?: string | null
@@ -3901,12 +4026,14 @@ export type Database = {
           estado: string
           fingerprint: string | null
           id_diagnostico: number
-          payload: Json
+          id_empresa: number
+          payload: NonNullable<Json>
           periodo: string
           updated_at: string
           verificado_en: string
           verificado_por: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           cerrado_en?: string | null
@@ -3915,7 +4042,8 @@ export type Database = {
           estado?: string
           fingerprint?: string | null
           id_diagnostico?: number
-          payload: Json
+          id_empresa?: number
+          payload: NonNullable<Json>
           periodo: string
           updated_at?: string
           verificado_en?: string
@@ -3929,19 +4057,28 @@ export type Database = {
           estado?: string
           fingerprint?: string | null
           id_diagnostico?: number
-          payload?: Json
+          id_empresa?: number
+          payload?: NonNullable<Json>
           periodo?: string
           updated_at?: string
           verificado_en?: string
           verificado_por?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "nomina_periodo_diagnostico_id_empresa_fkey"
+            columns: ["id_empresa"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
+          },
+        ]
       }
       nomina_plantilla_ciclo: {
         Row: {
           activo: boolean
           codigo: string
-          configuracion: Json
+          configuracion: NonNullable<Json>
           created_at: string
           descripcion: string | null
           id: string
@@ -3950,15 +4087,16 @@ export type Database = {
           nombre: string
           politica_fin_semana: string
           regla_anticipo: Json | null
-          regla_fecha_pago: Json
+          regla_fecha_pago: NonNullable<Json>
           tipo: string
           updated_at: string
           version: number
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo: string
-          configuracion?: Json
+          configuracion?: NonNullable<Json>
           created_at?: string
           descripcion?: string | null
           id?: string
@@ -3967,7 +4105,7 @@ export type Database = {
           nombre: string
           politica_fin_semana?: string
           regla_anticipo?: Json | null
-          regla_fecha_pago: Json
+          regla_fecha_pago: NonNullable<Json>
           tipo: string
           updated_at?: string
           version?: number
@@ -3975,7 +4113,7 @@ export type Database = {
         Update: {
           activo?: boolean
           codigo?: string
-          configuracion?: Json
+          configuracion?: NonNullable<Json>
           created_at?: string
           descripcion?: string | null
           id?: string
@@ -3984,7 +4122,7 @@ export type Database = {
           nombre?: string
           politica_fin_semana?: string
           regla_anticipo?: Json | null
-          regla_fecha_pago?: Json
+          regla_fecha_pago?: NonNullable<Json>
           tipo?: string
           updated_at?: string
           version?: number
@@ -4002,16 +4140,20 @@ export type Database = {
       nomina_politica_calculo: {
         Row: {
           actualizado_at: string
+          calculo_solo_servidor: boolean
           id_empresa: number
           verificacion_servidor_obligatoria: boolean
         }
+        ComputedFields: never
         Insert: {
           actualizado_at?: string
+          calculo_solo_servidor?: boolean
           id_empresa: number
           verificacion_servidor_obligatoria?: boolean
         }
         Update: {
           actualizado_at?: string
+          calculo_solo_servidor?: boolean
           id_empresa?: number
           verificacion_servidor_obligatoria?: boolean
         }
@@ -4043,7 +4185,7 @@ export type Database = {
           id_liquidacion_origen: number | null
           id_preparacion_nomina: number
           id_preparacion_origen: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso: string | null
           motivo: string | null
@@ -4053,6 +4195,7 @@ export type Database = {
           tipo_preparacion: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           anulada_at?: string | null
@@ -4070,7 +4213,7 @@ export type Database = {
           id_liquidacion_origen?: number | null
           id_preparacion_nomina?: number
           id_preparacion_origen?: number | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso?: string | null
           motivo?: string | null
@@ -4097,7 +4240,7 @@ export type Database = {
           id_liquidacion_origen?: number | null
           id_preparacion_nomina?: number
           id_preparacion_origen?: number | null
-          metadata?: Json
+          metadata?: NonNullable<Json>
           metodo_alcance?: string
           modo_reproceso?: string | null
           motivo?: string | null
@@ -4150,16 +4293,17 @@ export type Database = {
           created_at: string
           id_preparacion_evento: number
           id_preparacion_nomina: number
-          metadata: Json
+          metadata: NonNullable<Json>
           tipo_evento: string
           usuario_id: string | null
           usuario_label: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id_preparacion_evento?: number
           id_preparacion_nomina: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           tipo_evento: string
           usuario_id?: string | null
           usuario_label?: string | null
@@ -4168,7 +4312,7 @@ export type Database = {
           created_at?: string
           id_preparacion_evento?: number
           id_preparacion_nomina?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           tipo_evento?: string
           usuario_id?: string | null
           usuario_label?: string | null
@@ -4191,10 +4335,11 @@ export type Database = {
           id_persona: number
           id_preparacion_nomina: number
           id_preparacion_trabajador: number
-          metadata: Json
+          metadata: NonNullable<Json>
           motivo: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estado: string
@@ -4202,7 +4347,7 @@ export type Database = {
           id_persona: number
           id_preparacion_nomina: number
           id_preparacion_trabajador?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           motivo?: string | null
           updated_at?: string
         }
@@ -4213,7 +4358,7 @@ export type Database = {
           id_persona?: number
           id_preparacion_nomina?: number
           id_preparacion_trabajador?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           motivo?: string | null
           updated_at?: string
         }
@@ -4250,7 +4395,7 @@ export type Database = {
           id_liquidacion_periodo: number
           id_nomina_periodo: string | null
           id_previred_exportacion: number
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           total_lineas: number
           total_trabajadores: number
@@ -4258,6 +4403,7 @@ export type Database = {
           usuario_label: string
           version_liquidacion: number
         }
+        ComputedFields: never
         Insert: {
           canal?: string
           conceptos_sin_codigo?: number
@@ -4266,7 +4412,7 @@ export type Database = {
           id_liquidacion_periodo: number
           id_nomina_periodo?: string | null
           id_previred_exportacion?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           periodo: string
           total_lineas?: number
           total_trabajadores?: number
@@ -4282,7 +4428,7 @@ export type Database = {
           id_liquidacion_periodo?: number
           id_nomina_periodo?: string | null
           id_previred_exportacion?: number
-          metadata?: Json
+          metadata?: NonNullable<Json>
           periodo?: string
           total_lineas?: number
           total_trabajadores?: number
@@ -4300,69 +4446,6 @@ export type Database = {
           },
           {
             foreignKeyName: "nomina_previred_exportacion_id_nomina_periodo_fkey"
-            columns: ["id_nomina_periodo"]
-            isOneToOne: false
-            referencedRelation: "nomina_periodo"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      nomina_lre_exportacion: {
-        Row: {
-          canal: string
-          conceptos_sin_codigo: number
-          exportado_en: string
-          id_liquidacion_periodo: number
-          id_lre_exportacion: number
-          id_nomina_periodo: string | null
-          metadata: Json
-          periodo: string
-          total_lineas: number
-          total_trabajadores: number
-          usuario_id: string | null
-          usuario_label: string
-          version_liquidacion: number
-        }
-        Insert: {
-          canal?: string
-          conceptos_sin_codigo?: number
-          exportado_en?: string
-          id_liquidacion_periodo: number
-          id_lre_exportacion?: number
-          id_nomina_periodo?: string | null
-          metadata?: Json
-          periodo: string
-          total_lineas?: number
-          total_trabajadores?: number
-          usuario_id?: string | null
-          usuario_label: string
-          version_liquidacion?: number
-        }
-        Update: {
-          canal?: string
-          conceptos_sin_codigo?: number
-          exportado_en?: string
-          id_liquidacion_periodo?: number
-          id_lre_exportacion?: number
-          id_nomina_periodo?: string | null
-          metadata?: Json
-          periodo?: string
-          total_lineas?: number
-          total_trabajadores?: number
-          usuario_id?: string | null
-          usuario_label?: string
-          version_liquidacion?: number
-        }
-        Relationships: [
-          {
-            foreignKeyName: "nomina_lre_exportacion_id_liquidacion_periodo_fkey"
-            columns: ["id_liquidacion_periodo"]
-            isOneToOne: false
-            referencedRelation: "nomina_liquidacion_periodo"
-            referencedColumns: ["id_liquidacion_periodo"]
-          },
-          {
-            foreignKeyName: "nomina_lre_exportacion_id_nomina_periodo_fkey"
             columns: ["id_nomina_periodo"]
             isOneToOne: false
             referencedRelation: "nomina_periodo"
@@ -4396,6 +4479,7 @@ export type Database = {
           tipo_movimiento: string
           unidad: string | null
         }
+        ComputedFields: never
         Insert: {
           aprobado_por?: string | null
           cantidad?: number | null
@@ -4514,6 +4598,7 @@ export type Database = {
           tipo: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           id_organismo_administrador_ley_16744?: number
@@ -4544,6 +4629,7 @@ export type Database = {
           nombre: string
           nombre_iso: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo_iso2: string
@@ -4605,6 +4691,7 @@ export type Database = {
           uta: number | null
           utm: number | null
         }
+        ComputedFields: never
         Insert: {
           afc_empleador_indefinido?: number | null
           afc_empleador_plazo?: number | null
@@ -4730,6 +4817,7 @@ export type Database = {
           uta: number | null
           utm: number | null
         }
+        ComputedFields: never
         Insert: {
           afc_empleador_casa_particular?: number | null
           afc_empleador_indefinido?: number | null
@@ -4857,6 +4945,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           id_parametro?: number
           nombre: string
@@ -4885,10 +4974,11 @@ export type Database = {
           id_empresa: number
           id_perfil: number
           nombre: string
-          permisos: Json
+          permisos: NonNullable<Json>
           rol_base: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           descripcion?: string | null
@@ -4896,7 +4986,7 @@ export type Database = {
           id_empresa: number
           id_perfil?: number
           nombre: string
-          permisos?: Json
+          permisos?: NonNullable<Json>
           rol_base: string
           updated_at?: string
         }
@@ -4907,7 +4997,7 @@ export type Database = {
           id_empresa?: number
           id_perfil?: number
           nombre?: string
-          permisos?: Json
+          permisos?: NonNullable<Json>
           rol_base?: string
           updated_at?: string
         }
@@ -4932,6 +5022,7 @@ export type Database = {
           id_periodo: number
           mes: number
         }
+        ComputedFields: never
         Insert: {
           anio: number
           codigo: string
@@ -4992,6 +5083,7 @@ export type Database = {
           tramo_carga_manual: boolean
           villa: string | null
         }
+        ComputedFields: never
         Insert: {
           apellido_materno?: string | null
           apellido_paterno: string
@@ -5104,6 +5196,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
           created_at?: string
@@ -5149,6 +5242,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           id_persona: number
           id_persona_tramo_carga?: number
@@ -5203,6 +5297,7 @@ export type Database = {
           saldo_pendiente: number | null
           valor_cuota: number | null
         }
+        ComputedFields: never
         Insert: {
           caja?: string | null
           cuotas_pagadas?: number | null
@@ -5265,6 +5360,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           id_afp?: number | null
           id_contrato: number
@@ -5361,6 +5457,7 @@ export type Database = {
           id_region: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_creacion?: string
@@ -5408,6 +5505,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           aporte_empleador_total: number
           codigo?: string | null
@@ -5452,6 +5550,7 @@ export type Database = {
           tasa_cotizacion_referencia: number | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo_base?: string | null
           codigo_previred?: string | null
@@ -5489,6 +5588,7 @@ export type Database = {
           id_regimen: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           id_regimen?: number
           nombre: string
@@ -5507,6 +5607,7 @@ export type Database = {
           nombre: string
           ordinal: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           fecha_creacion?: string
@@ -5538,6 +5639,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           base_calculo?: string | null
@@ -5594,6 +5696,7 @@ export type Database = {
           vigencia_inicio: string
           zona_extrema_activa: boolean
         }
+        ComputedFields: never
         Insert: {
           dias_semanales?: number
           distribucion_jornada?: string | null
@@ -5664,6 +5767,7 @@ export type Database = {
           vigencia_inicio: string | null
           vigente: boolean | null
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           id_salud?: number
@@ -5702,6 +5806,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           adicional_ges_referencia?: number
           codigo?: string | null
@@ -5754,6 +5859,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           adicional_auge_ges?: number
           codigo_plan_externo?: string | null
@@ -5838,6 +5944,7 @@ export type Database = {
           trabajador_ids: number[]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           estado?: string
@@ -5894,6 +6001,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           activa?: boolean
           dias_laborables: number[]
@@ -5935,6 +6043,7 @@ export type Database = {
           id_sucursal: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           direccion?: string | null
@@ -5971,12 +6080,13 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           desde: number
           factor: number
           hasta?: number | null
           id?: number
-          periodo?: string | null
+          periodo?: never
           rebaja: number
           tramo: number
           vigencia_fin?: string | null
@@ -5987,7 +6097,7 @@ export type Database = {
           factor?: number
           hasta?: number | null
           id?: number
-          periodo?: string | null
+          periodo?: never
           rebaja?: number
           tramo?: number
           vigencia_fin?: string | null
@@ -6011,6 +6121,7 @@ export type Database = {
           updated_at: string | null
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           afecta_afc?: boolean
           afecta_prevision?: boolean
@@ -6052,6 +6163,7 @@ export type Database = {
           nombre: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           codigo: string
@@ -6075,6 +6187,7 @@ export type Database = {
           id_tipo_jornada: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           id_tipo_jornada?: number
           nombre: string
@@ -6094,6 +6207,7 @@ export type Database = {
           id_tipo_movimiento: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean
           afecta_dias_trabajados?: boolean
@@ -6117,6 +6231,7 @@ export type Database = {
           id_tipo_trabajador: number
           nombre: string
         }
+        ComputedFields: never
         Insert: {
           id_tipo_trabajador?: number
           nombre: string
@@ -6142,6 +6257,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo: string
           fuente?: string | null
@@ -6181,6 +6297,7 @@ export type Database = {
           tramo: string | null
           valor: number | null
         }
+        ComputedFields: never
         Insert: {
           desde?: number | null
           hasta?: number | null
@@ -6208,6 +6325,7 @@ export type Database = {
           periodo: string
           rebaja: number | null
         }
+        ComputedFields: never
         Insert: {
           desde?: number | null
           factor?: number | null
@@ -6231,19 +6349,20 @@ export type Database = {
           actualizado_en: string
           clave: string
           id_usuario: string
-          valor: Json
+          valor: NonNullable<Json>
         }
+        ComputedFields: never
         Insert: {
           actualizado_en?: string
           clave: string
           id_usuario: string
-          valor?: Json
+          valor?: NonNullable<Json>
         }
         Update: {
           actualizado_en?: string
           clave?: string
           id_usuario?: string
-          valor?: Json
+          valor?: NonNullable<Json>
         }
         Relationships: []
       }
@@ -6256,6 +6375,7 @@ export type Database = {
           observacion: string | null
           tipo: Database["public"]["Enums"]["tipo_mov_vacaciones_enum"]
         }
+        ComputedFields: never
         Insert: {
           dias: number
           fecha: string
@@ -6296,6 +6416,7 @@ export type Database = {
           id_vacacion_saldo: number
           saldo_dias: number
         }
+        ComputedFields: never
         Insert: {
           fecha_actualizacion?: string
           id_contrato: number
@@ -6335,6 +6456,7 @@ export type Database = {
           tipo: string | null
           valor: string | null
         }
+        ComputedFields: never
         Insert: {
           activo?: boolean | null
           codigo: string
@@ -6365,6 +6487,7 @@ export type Database = {
           vigencia_fin: string | null
           vigencia_inicio: string
         }
+        ComputedFields: never
         Insert: {
           id_contrato: number
           id_zona_extrema?: number
@@ -6420,6 +6543,7 @@ export type Database = {
           vigencia_inicio: string
           vigente: boolean
         }
+        ComputedFields: never
         Insert: {
           codigo?: string | null
           id_comuna?: number | null
@@ -6503,6 +6627,7 @@ export type Database = {
           reemplazado_por: number | null
           total_liquidaciones: number | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "nomina_calculo_periodo_id_empresa_fkey"
@@ -6592,6 +6717,7 @@ export type Database = {
           valor_plan: number | null
           zona_extrema_activa: boolean | null
         }
+        ComputedFields: never
         Relationships: [
           {
             foreignKeyName: "contrato_id_empresa_fkey"
@@ -6669,9 +6795,9 @@ export type Database = {
           id_liquidacion_trabajador: number
           id_persona: number | null
           liquido_pagar: number
-          metadata: Json
+          metadata: NonNullable<Json>
           nombre_trabajador: string
-          observaciones: Json
+          observaciones: NonNullable<Json>
           rut: string | null
           total_aportes_empleador_referencia: number
           total_descuentos: number
@@ -6810,7 +6936,7 @@ export type Database = {
           id_liquidacion_origen: number | null
           id_preparacion_nomina: number
           id_preparacion_origen: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso: string | null
           motivo: string | null
@@ -6932,15 +7058,15 @@ export type Database = {
         }
         Returns: {
           activo: boolean
-          aprobacion_operativa_advertencias: Json
+          aprobacion_operativa_advertencias: NonNullable<Json>
           aprobacion_operativa_estado: string | null
           aprobacion_operativa_fecha: string | null
-          aprobacion_operativa_metadata: Json
+          aprobacion_operativa_metadata: NonNullable<Json>
           aprobacion_operativa_usuario_id: string | null
           aprobacion_operativa_usuario_label: string | null
           cierre_operativo_estado: string | null
           cierre_operativo_fecha: string | null
-          cierre_operativo_metadata: Json
+          cierre_operativo_metadata: NonNullable<Json>
           cierre_operativo_observacion: string | null
           cierre_operativo_usuario_id: string | null
           cierre_operativo_usuario_label: string | null
@@ -6958,7 +7084,7 @@ export type Database = {
           origen: string
           periodo: string
           reapertura_operativa_fecha: string | null
-          reapertura_operativa_metadata: Json
+          reapertura_operativa_metadata: NonNullable<Json>
           reapertura_operativa_usuario_id: string | null
           reapertura_operativa_usuario_label: string | null
           reemplazado_por: number | null
@@ -6990,7 +7116,8 @@ export type Database = {
           estado: string
           fingerprint: string | null
           id_diagnostico: number
-          payload: Json
+          id_empresa: number
+          payload: NonNullable<Json>
           periodo: string
           updated_at: string
           verificado_en: string
@@ -7002,13 +7129,6 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
-      }
-      congelar_insumos_nomina: {
-        Args: { p_nomina_periodo_id: string }
-        Returns: {
-          datos: Json
-          id_persona: number
-        }[]
       }
       confirmar_creacion_nomina: {
         Args: {
@@ -7065,7 +7185,7 @@ export type Database = {
           id_liquidacion_origen: number | null
           id_preparacion_nomina: number
           id_preparacion_origen: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso: string | null
           motivo: string | null
@@ -7090,6 +7210,13 @@ export type Database = {
           p_trabajador_ids?: number[]
         }
         Returns: Json
+      }
+      congelar_insumos_nomina: {
+        Args: { p_nomina_periodo_id: string }
+        Returns: {
+          datos: Json
+          id_persona: number
+        }[]
       }
       crear_nomina_preparacion: {
         Args: {
@@ -7122,7 +7249,7 @@ export type Database = {
           id_liquidacion_origen: number | null
           id_preparacion_nomina: number
           id_preparacion_origen: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso: string | null
           motivo: string | null
@@ -7151,9 +7278,15 @@ export type Database = {
         }
         Returns: string
       }
-      current_user_empresa_id: { Args: never; Returns: number }
-      current_user_id: { Args: never; Returns: string }
-      dblink_dteconfiguracion: { Args: never; Returns: string }
+      current_user_empresa_id: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      current_user_id: { Args: Record<PropertyKey, never>; Returns: string }
+      dblink_dteconfiguracion: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       definir_alcance_nomina_preparacion: {
         Args: {
           p_id_preparacion_nomina: number
@@ -7177,7 +7310,7 @@ export type Database = {
           id_liquidacion_origen: number | null
           id_preparacion_nomina: number
           id_preparacion_origen: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           metodo_alcance: string
           modo_reproceso: string | null
           motivo: string | null
@@ -7203,7 +7336,7 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata: Json
+          metadata: NonNullable<Json>
           monto_pagado: number
           tipo: string
           updated_at: string
@@ -7228,7 +7361,7 @@ export type Database = {
           id_liquidacion_emision: number
           id_liquidacion_periodo: number
           id_liquidacion_trabajador: number
-          metadata: Json
+          metadata: NonNullable<Json>
           usuario_id: string | null
           usuario_label: string
           version_liquidacion: number
@@ -7252,8 +7385,19 @@ export type Database = {
         Args: { p_tabla: string }
         Returns: string
       }
-      erp_es_admin_sistema: { Args: never; Returns: boolean }
+      erp_es_admin_sistema: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      erp_es_calculo_servidor: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       erp_etiqueta_usuario: { Args: { p_id: string }; Returns: string }
+      erp_iniciar_calculo_servidor: {
+        Args: { p_claims: Json }
+        Returns: undefined
+      }
       erp_nomina_feature_habilitado: {
         Args: { p_gate: string }
         Returns: boolean
@@ -7262,7 +7406,10 @@ export type Database = {
         Args: { p_permiso: string }
         Returns: boolean
       }
-      erp_usuario_sesion_label: { Args: never; Returns: string }
+      erp_usuario_sesion_label: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       fn_aplicar_politica_fds: {
         Args: { p_fecha: string; p_politica: string }
         Returns: string
@@ -7279,15 +7426,15 @@ export type Database = {
         }
         Returns: {
           activo: boolean
-          aprobacion_operativa_advertencias: Json
+          aprobacion_operativa_advertencias: NonNullable<Json>
           aprobacion_operativa_estado: string | null
           aprobacion_operativa_fecha: string | null
-          aprobacion_operativa_metadata: Json
+          aprobacion_operativa_metadata: NonNullable<Json>
           aprobacion_operativa_usuario_id: string | null
           aprobacion_operativa_usuario_label: string | null
           cierre_operativo_estado: string | null
           cierre_operativo_fecha: string | null
-          cierre_operativo_metadata: Json
+          cierre_operativo_metadata: NonNullable<Json>
           cierre_operativo_observacion: string | null
           cierre_operativo_usuario_id: string | null
           cierre_operativo_usuario_label: string | null
@@ -7305,7 +7452,7 @@ export type Database = {
           origen: string
           periodo: string
           reapertura_operativa_fecha: string | null
-          reapertura_operativa_metadata: Json
+          reapertura_operativa_metadata: NonNullable<Json>
           reapertura_operativa_usuario_id: string | null
           reapertura_operativa_usuario_label: string | null
           reemplazado_por: number | null
@@ -7476,7 +7623,7 @@ export type Database = {
           id_liquidacion_reemplazada: number | null
           id_nomina_periodo: string | null
           id_preparacion_nomina: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           tipo_liquidacion: string
           total_descuentos: number
@@ -7513,7 +7660,7 @@ export type Database = {
           id_liquidacion_reemplazada: number | null
           id_nomina_periodo: string | null
           id_preparacion_nomina: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           tipo_liquidacion: string
           total_descuentos: number
@@ -7629,6 +7776,22 @@ export type Database = {
         }
         Returns: number
       }
+      guardar_nomina_calculo_snapshot_servidor: {
+        Args: {
+          p_cabecera: Json
+          p_claims: Json
+          p_conceptos?: Json
+          p_id_empresa: number
+          p_id_nomina_periodo?: string
+          p_id_preparacion_nomina?: number
+          p_observaciones?: Json
+          p_parametros?: Json
+          p_periodo: string
+          p_trabajadores: Json
+          p_trazabilidad?: Json
+        }
+        Returns: number
+      }
       guardar_nomina_periodo_diagnostico: {
         Args: { p_fingerprint?: string; p_payload: Json; p_periodo: string }
         Returns: {
@@ -7639,7 +7802,8 @@ export type Database = {
           estado: string
           fingerprint: string | null
           id_diagnostico: number
-          payload: Json
+          id_empresa: number
+          payload: NonNullable<Json>
           periodo: string
           updated_at: string
           verificado_en: string
@@ -7668,7 +7832,7 @@ export type Database = {
           id_empresa: number
           id_perfil: number
           nombre: string
-          permisos: Json
+          permisos: NonNullable<Json>
           rol_base: string
           updated_at: string
         }
@@ -7685,6 +7849,10 @@ export type Database = {
       }
       invalidar_decisiones_incidencias_nomina: {
         Args: { p_nomina_id: string }
+        Returns: number
+      }
+      invalidar_liquidaciones_por_reapertura: {
+        Args: { p_id_nomina_periodo: string; p_motivo?: string }
         Returns: number
       }
       listar_calculo_trabajadores_nomina: {
@@ -7723,7 +7891,7 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata: Json
+          metadata: NonNullable<Json>
           monto_pagado: number
           tipo: string
           updated_at: string
@@ -7829,7 +7997,7 @@ export type Database = {
           id_liquidacion_reemplazada: number | null
           id_nomina_periodo: string | null
           id_preparacion_nomina: number | null
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           tipo_liquidacion: string
           total_descuentos: number
@@ -7847,10 +8015,6 @@ export type Database = {
           isOneToOne: false
           isSetofReturn: true
         }
-      }
-      invalidar_liquidaciones_por_reapertura: {
-        Args: { p_id_nomina_periodo: string; p_motivo?: string | null }
-        Returns: number
       }
       listar_movimientos_trabajadores_nomina: {
         Args: {
@@ -7888,7 +8052,7 @@ export type Database = {
           id_empresa: number
           id_perfil: number
           nombre: string
-          permisos: Json
+          permisos: NonNullable<Json>
           rol_base: string
           updated_at: string
         }[]
@@ -7965,12 +8129,28 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      nomina_calculo_empresa: {
+        Args: { p_id_calculo_periodo: number }
+        Returns: number
+      }
       nomina_calculo_periodo_tenant_ok: {
+        Args: { p_id_calculo_periodo: number }
+        Returns: boolean
+      }
+      nomina_calculo_solo_servidor: {
+        Args: { p_id_empresa: number }
+        Returns: boolean
+      }
+      nomina_calculo_tiene_verificacion: {
         Args: { p_id_calculo_periodo: number }
         Returns: boolean
       }
       nomina_calculo_trabajador_tenant_ok: {
         Args: { p_id_calculo_trabajador: number }
+        Returns: boolean
+      }
+      nomina_calculo_verificacion_coincide: {
+        Args: { p_id_calculo_periodo: number; p_id_nomina_periodo: string }
         Returns: boolean
       }
       nomina_dotacion_ids_origen: {
@@ -7981,8 +8161,12 @@ export type Database = {
         Args: { p_nomina_id: string }
         Returns: string
       }
+      nomina_verificacion_servidor_obligatoria: {
+        Args: { p_id_empresa: number }
+        Returns: boolean
+      }
       obtener_config_documento_liquidacion: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           id_empresa: number
           logo_url: string | null
@@ -8000,7 +8184,10 @@ export type Database = {
           isSetofReturn: true
         }
       }
-      obtener_feature_gates_nomina: { Args: never; Returns: Json }
+      obtener_feature_gates_nomina: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       obtener_licencia_medica: {
         Args: { p_id_licencia: number }
         Returns: {
@@ -8042,7 +8229,8 @@ export type Database = {
           estado: string
           fingerprint: string | null
           id_diagnostico: number
-          payload: Json
+          id_empresa: number
+          payload: NonNullable<Json>
           periodo: string
           updated_at: string
           verificado_en: string
@@ -8056,7 +8244,7 @@ export type Database = {
         }
       }
       obtener_perfil_acceso_actual: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           activo: boolean
           descripcion: string | null
@@ -8064,7 +8252,7 @@ export type Database = {
           id_empresa: number
           id_perfil: number
           nombre: string
-          permisos: Json
+          permisos: NonNullable<Json>
           rol_base: string
           updated_at: string
         }[]
@@ -8076,6 +8264,10 @@ export type Database = {
         }
       }
       obtener_preferencia_ui: { Args: { p_clave: string }; Returns: Json }
+      portafolio_parametros_publicos: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       preferencia_ui_establecida: {
         Args: { p_clave: string }
         Returns: boolean
@@ -8115,15 +8307,15 @@ export type Database = {
         }
         Returns: {
           activo: boolean
-          aprobacion_operativa_advertencias: Json
+          aprobacion_operativa_advertencias: NonNullable<Json>
           aprobacion_operativa_estado: string | null
           aprobacion_operativa_fecha: string | null
-          aprobacion_operativa_metadata: Json
+          aprobacion_operativa_metadata: NonNullable<Json>
           aprobacion_operativa_usuario_id: string | null
           aprobacion_operativa_usuario_label: string | null
           cierre_operativo_estado: string | null
           cierre_operativo_fecha: string | null
-          cierre_operativo_metadata: Json
+          cierre_operativo_metadata: NonNullable<Json>
           cierre_operativo_observacion: string | null
           cierre_operativo_usuario_id: string | null
           cierre_operativo_usuario_label: string | null
@@ -8141,7 +8333,7 @@ export type Database = {
           origen: string
           periodo: string
           reapertura_operativa_fecha: string | null
-          reapertura_operativa_metadata: Json
+          reapertura_operativa_metadata: NonNullable<Json>
           reapertura_operativa_usuario_id: string | null
           reapertura_operativa_usuario_label: string | null
           reemplazado_por: number | null
@@ -8172,7 +8364,7 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata: Json
+          metadata: NonNullable<Json>
           monto_pagado: number
           tipo: string
           updated_at: string
@@ -8226,6 +8418,38 @@ export type Database = {
         }
         Returns: string
       }
+      registrar_exportacion_lre: {
+        Args: {
+          p_canal?: string
+          p_conceptos_sin_codigo?: number
+          p_id_liquidacion_periodo: number
+          p_id_nomina_periodo?: string
+          p_metadata?: Json
+          p_total_lineas?: number
+          p_total_trabajadores?: number
+        }
+        Returns: {
+          canal: string
+          conceptos_sin_codigo: number
+          exportado_en: string
+          id_liquidacion_periodo: number
+          id_lre_exportacion: number
+          id_nomina_periodo: string | null
+          metadata: NonNullable<Json>
+          periodo: string
+          total_lineas: number
+          total_trabajadores: number
+          usuario_id: string | null
+          usuario_label: string
+          version_liquidacion: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nomina_lre_exportacion"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       registrar_exportacion_previred: {
         Args: {
           p_canal?: string
@@ -8245,7 +8469,7 @@ export type Database = {
           id_liquidacion_periodo: number
           id_nomina_periodo: string | null
           id_previred_exportacion: number
-          metadata: Json
+          metadata: NonNullable<Json>
           periodo: string
           total_lineas: number
           total_trabajadores: number
@@ -8256,38 +8480,6 @@ export type Database = {
         SetofOptions: {
           from: "*"
           to: "nomina_previred_exportacion"
-          isOneToOne: true
-          isSetofReturn: false
-        }
-      }
-      registrar_exportacion_lre: {
-        Args: {
-          p_canal?: string
-          p_conceptos_sin_codigo?: number
-          p_id_liquidacion_periodo: number
-          p_id_nomina_periodo?: string
-          p_metadata?: Json
-          p_total_lineas?: number
-          p_total_trabajadores?: number
-        }
-        Returns: {
-          canal: string
-          conceptos_sin_codigo: number
-          exportado_en: string
-          id_liquidacion_periodo: number
-          id_lre_exportacion: number
-          id_nomina_periodo: string | null
-          metadata: Json
-          periodo: string
-          total_lineas: number
-          total_trabajadores: number
-          usuario_id: string | null
-          usuario_label: string
-          version_liquidacion: number
-        }
-        SetofOptions: {
-          from: "*"
-          to: "nomina_lre_exportacion"
           isOneToOne: true
           isSetofReturn: false
         }
@@ -8357,6 +8549,10 @@ export type Database = {
         Args: { p_id_contrato: number }
         Returns: boolean
       }
+      sec_exigir_escritura_licencias: {
+        Args: { p_rpc: string }
+        Returns: undefined
+      }
       sec_haberdescuento_persona_tenant_ok: {
         Args: { p_id_contrato: number; p_id_persona: number }
         Returns: boolean
@@ -8365,7 +8561,10 @@ export type Database = {
         Args: { p_id_liquidacion_periodo: number }
         Returns: boolean
       }
-      sec_movvar_escritura_ok: { Args: never; Returns: boolean }
+      sec_movvar_escritura_ok: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       sec_nomina_periodo_uuid_tenant_ok: {
         Args: { p_id: string }
         Returns: boolean
@@ -8388,6 +8587,64 @@ export type Database = {
       }
       transicionar_nomina_periodo: {
         Args: {
+          p_estado_destino: string
+          p_estado_esperado: string
+          p_id_calculo_periodo?: number
+          p_motivo?: string
+          p_nomina_id: string
+          p_total_descuentos?: number
+          p_total_haberes?: number
+          p_total_liquido?: number
+          p_total_trabajadores?: number
+          p_version_estado_esperada?: number
+        }
+        Returns: {
+          aprobado_at: string | null
+          calculado_at: string | null
+          calculo_vigente: boolean
+          closed_at: string | null
+          codigo_ciclo: string
+          created_at: string
+          empresa_nombre: string | null
+          estado: string
+          fecha_fin: string
+          fecha_inicio: string
+          fecha_pago: string | null
+          id: string
+          id_calculo_periodo_vigente: number | null
+          id_empresa: number
+          maximo_paso_completado: string | null
+          maximo_paso_completado_at: string | null
+          motivo_cierre: string | null
+          naturaleza: string
+          nomina_origen_id: string | null
+          paso_visitado_at: string | null
+          periodo: string
+          plantilla_ciclo_id: string | null
+          tipo: string
+          total_advertencias: number
+          total_descuentos: number
+          total_haberes: number
+          total_incidencias_criticas: number
+          total_liquido: number
+          total_segmentos: number
+          total_trabajadores: number
+          ultimo_paso_visitado: string | null
+          updated_at: string
+          validado_at: string | null
+          version_calculo: number
+          version_estado: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "nomina_periodo"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      transicionar_nomina_periodo_servidor: {
+        Args: {
+          p_claims: Json
           p_estado_destino: string
           p_estado_esperado: string
           p_id_calculo_periodo?: number
@@ -8499,7 +8756,7 @@ export type Database = {
           id_empresa: number
           id_nomina_destino: string
           id_nomina_origen: string
-          metadata: Json
+          metadata: NonNullable<Json>
           monto_pagado: number
           tipo: string
           updated_at: string
@@ -8572,12 +8829,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8601,11 +8858,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8626,11 +8883,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends DefaultSchemaTableNameOrOptions extends {
+  TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8651,11 +8908,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never = never,
+    : never) = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -8668,11 +8925,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never = never,
+    : never) = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }

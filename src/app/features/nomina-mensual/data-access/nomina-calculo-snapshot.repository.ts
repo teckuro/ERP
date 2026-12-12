@@ -637,7 +637,7 @@ export class NominaCalculoSnapshotRepository {
     const { error } = await this.supabase
       .from('nomina_calculo_periodo')
       .update({
-        cierre_operativo_metadata: buildBorradorPersistMetadataPayload(context) as Json,
+        cierre_operativo_metadata: buildBorradorPersistMetadataPayload(context) as NonNullable<Json>,
       })
       .eq('id_calculo_periodo', idCalculoPeriodo);
     if (error) {
@@ -674,7 +674,7 @@ export class NominaCalculoSnapshotRepository {
     const { error } = await this.supabase
       .from('nomina_calculo_periodo')
       .update({
-        cierre_operativo_metadata: metadataOverlay as Json,
+        cierre_operativo_metadata: metadataOverlay as NonNullable<Json>,
       })
       .eq('id_calculo_periodo', idCalculoPeriodo);
     if (error) {

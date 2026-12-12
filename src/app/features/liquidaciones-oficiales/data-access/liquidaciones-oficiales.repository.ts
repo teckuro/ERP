@@ -113,7 +113,7 @@ export class LiquidacionesOficialesRepository {
     const { data: actualizado, error: updateError } = await this.supabase
       .from('nomina_liquidacion_trabajador')
       .update({
-        metadata: metadata as Json,
+        metadata: metadata as NonNullable<Json>,
         estado_revision: estadoRevision,
       })
       .eq('id_liquidacion_trabajador', idLiquidacionTrabajador)

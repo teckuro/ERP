@@ -88,7 +88,7 @@ export function plantillaNuevaToInsert(
     nombre: plantilla.nombre,
     tipo: plantilla.tipo,
     naturaleza: plantilla.naturaleza,
-    regla_fecha_pago: plantilla.reglaFechaPago as unknown as Json,
+    regla_fecha_pago: plantilla.reglaFechaPago as unknown as NonNullable<Json>,
     politica_fin_semana: plantilla.politicaFinSemana,
     regla_anticipo: reglaAnticipo,
     descripcion: plantilla.descripcion ?? null,
