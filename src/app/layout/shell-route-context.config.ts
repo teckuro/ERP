@@ -15,7 +15,7 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     match: '/remuneraciones/nominas',
     breadcrumbs: [
       { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-      { label: 'Administrador de nóminas' },
+      { label: 'Nóminas' },
     ],
   },
   {
@@ -44,6 +44,13 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     breadcrumbs: [
       { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
       { label: 'Liquidaciones' },
+    ],
+  },
+  {
+    match: '/remuneraciones/declaraciones',
+    breadcrumbs: [
+      { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
+      { label: 'Declaraciones' },
     ],
   },
   {
@@ -90,7 +97,7 @@ export function resolveShellRouteBreadcrumbs(url: string): ShellBreadcrumbItem[]
   if (/^\/remuneraciones\/nominas\/[^/]+$/.test(normalized)) {
     return [
       { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-      { label: 'Administrador de nóminas', path: '/remuneraciones/nominas' },
+      { label: 'Nóminas', path: '/remuneraciones/nominas' },
       { label: 'Nómina' },
     ];
   }

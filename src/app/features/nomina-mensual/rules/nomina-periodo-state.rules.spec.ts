@@ -6,6 +6,8 @@ import {
   nominaRequiereAccion,
   puedeTransicionarNomina,
   proximoPasoNomina,
+  pasoNominaEnCurso,
+  textoPasoNomina,
 } from './nomina-periodo-state.rules';
 
 describe('nomina-periodo-state.rules', () => {
@@ -43,5 +45,31 @@ describe('nomina-periodo-state.rules', () => {
     expect(proximoPasoNomina('cerrada')).toBe('sin_accion');
     expect(nominaRequiereAccion('reabierta')).toBe(true);
     expect(nominaRequiereAccion('cerrada')).toBe(false);
+  });
+
+  describe('pasoNominaEnCurso (G5: una sola escala de 5 pasos)', () => {
+    it.each([
+      ['borrador', 1, 'Parámetros'],
+      ['dotacion_generada', 2, 'Dotación'],
+      ['en_revision', 3, 'Movimientos'],
+      ['reabierta', 3, 'Movimientos'],
+      ['calculada', 5, 'Cierre'],
+      ['validada', 5, 'Cierre'],
+      ['aprobada', 5, 'Cierre'],
+      ['liquidada', 5, 'Cierre'],
+    ] as const)('%s → paso %i (%s) de 5', (estado, numero, etiqueta) => {
+      const paso = pasoNominaEnCurso(estado);
+      expect(paso).toMatchObject({ numero, total: 5, etiqueta });
+    });
+
+    it('cerrada y anulada no tienen paso en curso', () => {
+      expect(pasoNominaEnCurso('cerrada')).toBeNull();
+      expect(pasoNominaEnCurso('anulada')).toBeNull();
+    });
+
+    it('arma el texto con la misma escala del Generador', () => {
+      const paso = pasoNominaEnCurso('borrador');
+    expect(paso && textoPasoNomina(paso)).toBe('Paso 1 de 5 · Parámetros');
+    });
   });
 });

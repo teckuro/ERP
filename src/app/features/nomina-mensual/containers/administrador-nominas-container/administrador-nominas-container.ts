@@ -217,9 +217,36 @@ export class AdministradorNominasContainer {
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
-    void this.featureGates.cargar();
-    void this.cargarResumenes();
+    const gates = this.featureGates.cargar();
+    const resumenes = this.cargarResumenes();
     this.abrirNuevaDesdeEnlace();
+    void Promise.all([gates, resumenes]).then(() => this.abrirRectificacionDesdeEnlace());
+  }
+
+  /**
+   * H2: `?rectificar=<id>` (desde una liquidación con rectificación solicitada)
+   * abre el modal de rectificación de esa nómina, si su estado y los permisos lo
+   * permiten. Se limpia el parámetro para que recargar no lo reabra.
+   */
+  private abrirRectificacionDesdeEnlace(): void {
+    const id = this.route?.snapshot.queryParamMap.get('rectificar');
+    if (!id) return;
+    const fila = this.resumenes().find((r) => r.id === id);
+    if (fila && this.puedeCrearRectificacionFila(fila)) {
+      this.abrirRectificacion(fila);
+    } else if (fila && fila.estado !== 'cerrada') {
+      this.errorAccion.set('Para rectificar esta nómina, primero ciérrela.');
+    } else if (fila && !this.featureGates.gates().rectificacion) {
+      this.errorAccion.set('La rectificación de nóminas no está habilitada para su empresa.');
+    } else {
+      this.errorAccion.set('No es posible rectificar esa nómina con su perfil.');
+    }
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { rectificar: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
   }
 
   /**
@@ -241,9 +268,9 @@ export class AdministradorNominasContainer {
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-        { label: 'Administrador de nóminas' },
+        { label: 'Nóminas' },
       ],
-      pageTitle: 'Administrador de nóminas',
+      pageTitle: 'Nóminas',
       pageSubtitle: this.subtitulo(),
     };
   }

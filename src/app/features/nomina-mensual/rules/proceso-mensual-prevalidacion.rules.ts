@@ -482,7 +482,7 @@ export function construirPrevalidacionMensual(hechos: ProcesoMensualHechosPreval
   }
   items.push({
     area: 'HABERES_RECURRENTES',
-    etiqueta: 'Haberes recurrentes',
+    etiqueta: 'Recurrentes',
     estado: itemRec,
     detalle: detalleRec,
   });
@@ -681,7 +681,7 @@ function completarItemsVacios(parcial: ProcesoMensualItem[]): ProcesoMensualItem
     PARAMETROS: 'Parámetros',
     TRABAJADORES: 'Trabajadores',
     CONCEPTOS: 'Conceptos',
-    HABERES_RECURRENTES: 'Haberes recurrentes',
+    HABERES_RECURRENTES: 'Recurrentes',
     ENTRADAS_MENSUALES: 'Entradas mensuales',
     MOVIMIENTOS_VARIABLES: 'Movimientos del mes',
     PROCESO: 'Liquidaciones oficiales',

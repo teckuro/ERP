@@ -3,6 +3,11 @@ import type {
   NominaPeriodoResumen,
   PasoSiguienteNomina,
 } from '../models/nomina-periodo.models';
+import {
+  ETIQUETA_PASO_NOMINA,
+  ORDEN_PASOS_NOMINA,
+  type PayrollStepId,
+} from '../models/nomina-generador.models';
 
 const TRANSICIONES: Record<EstadoNomina, readonly EstadoNomina[]> = {
   borrador: ['dotacion_generada', 'anulada'],
@@ -52,6 +57,46 @@ export function proximoPasoNomina(estado: EstadoNomina): PasoSiguienteNomina {
     case 'cerrada': return 'sin_accion';
     case 'anulada': return 'sin_accion';
   }
+}
+
+const PASO_GENERADOR_POR_PROXIMO: Record<PasoSiguienteNomina, PayrollStepId | null> = {
+  parametros: 'parameters',
+  dotacion: 'dotacion',
+  movimientos: 'movements',
+  calculo: 'calculation',
+  validacion: 'closure',
+  cierre: 'closure',
+  liquidaciones: 'closure',
+  sin_accion: null,
+};
+
+export interface PasoNominaEnCurso {
+  paso: PayrollStepId;
+  /** Posición del paso, desde 1. */
+  numero: number;
+  total: number;
+  etiqueta: string;
+}
+
+/**
+ * G5 · Única escala de avance: los 5 pasos del Generador. Los 10 estados de la
+ * nómina se traducen al paso en que se trabaja; una nómina cerrada o anulada
+ * no tiene paso en curso.
+ */
+export function pasoNominaEnCurso(estado: EstadoNomina): PasoNominaEnCurso | null {
+  const paso = PASO_GENERADOR_POR_PROXIMO[proximoPasoNomina(estado)];
+  if (!paso) return null;
+  return {
+    paso,
+    numero: ORDEN_PASOS_NOMINA.indexOf(paso) + 1,
+    total: ORDEN_PASOS_NOMINA.length,
+    etiqueta: ETIQUETA_PASO_NOMINA[paso],
+  };
+}
+
+/** Texto de avance: «Paso 4 de 5 · Cálculo». */
+export function textoPasoNomina(paso: Pick<PasoNominaEnCurso, 'numero' | 'total' | 'etiqueta'>): string {
+  return `Paso ${paso.numero} de ${paso.total} · ${paso.etiqueta}`;
 }
 
 export function nominaRequiereAccion(estado: EstadoNomina): boolean {

@@ -776,7 +776,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-        { label: 'Administrador de nóminas', path: '/remuneraciones/nominas' },
+        { label: 'Nóminas', path: '/remuneraciones/nominas' },
         ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
         { label: this.pageTitle() },
       ],
