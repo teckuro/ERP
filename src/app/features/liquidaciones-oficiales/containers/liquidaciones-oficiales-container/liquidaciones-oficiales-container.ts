@@ -1400,6 +1400,16 @@ export class LiquidacionesOficialesContainer {
     const trabajador = this.trabajadoresLiquidacion().find(
       (fila) => fila.idLiquidacionTrabajador === event.idLiquidacionTrabajador,
     );
+    // H2: la rectificación se resuelve creando la nómina rectificatoria en el Administrador.
+    if (event.tipo === 'rectificar_nomina') {
+      const nominaId = this.nominaPeriodoId();
+      if (nominaId) {
+        void this.router.navigate([this.rutaAdministradorNominas], {
+          queryParams: { rectificar: nominaId },
+        });
+      }
+      return;
+    }
     // LIQ-PAGO-01: el pago pide forma y fecha, así que pasa por el modal.
     if (event.tipo === 'registrar_pago') {
       if (trabajador) this.abrirAccionLote('registrar_pago', [trabajador]);
@@ -1470,7 +1480,7 @@ export class LiquidacionesOficialesContainer {
       case 'documento_enviado':
         return 'Documento marcado como entregado.';
       case 'rectificacion_solicitada':
-        return 'Rectificación solicitada: corrija desde Nómina mensual o una futura reliquidación antes de emitir una nueva versión.';
+        return 'Rectificación solicitada. Use «Rectificar nómina» para crear la nómina rectificatoria y emitir una nueva versión.';
       default:
         return 'Estado actualizado.';
 
@@ -1620,7 +1630,7 @@ export class LiquidacionesOficialesContainer {
           catalogos,
         }),
       );
-      void this.registrarEmisionSegura(trabajador.idLiquidacionTrabajador, 'vista_oficial');
+      // H1: ver no es emitir. La emisión se registra al imprimir o descargar.
     } catch {
       this.error.set('No se pudo preparar la liquidación para imprimir.');
       this.previewPdfTrabajador.set(null);

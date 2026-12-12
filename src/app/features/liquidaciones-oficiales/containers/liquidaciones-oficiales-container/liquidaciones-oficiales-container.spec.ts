@@ -48,6 +48,8 @@ describe('LiquidacionesOficialesContainer', () => {
     obtenerDetalleTrabajador: ReturnType<typeof vi.fn>;
     listarTrabajadoresLiquidacion: ReturnType<typeof vi.fn>;
     guardarEstadoRevisionTrabajador: ReturnType<typeof vi.fn>;
+    registrarEmisionLiquidacionTrabajador: ReturnType<typeof vi.fn>;
+    obtenerUltimaEmisionTrabajador: ReturnType<typeof vi.fn>;
   };
   let nominaService: {
     obtenerNomina: ReturnType<typeof vi.fn>;
@@ -71,6 +73,8 @@ describe('LiquidacionesOficialesContainer', () => {
       obtenerDetalleTrabajador: vi.fn().mockResolvedValue([]),
       listarTrabajadoresLiquidacion: vi.fn().mockResolvedValue(opts.trabajadoresLiquidacion ?? []),
       guardarEstadoRevisionTrabajador: vi.fn().mockResolvedValue({}),
+      registrarEmisionLiquidacionTrabajador: vi.fn().mockResolvedValue({}),
+      obtenerUltimaEmisionTrabajador: vi.fn().mockResolvedValue(null),
     };
     nominaService = {
       obtenerNomina: vi.fn().mockResolvedValue(opts.nomina ?? null),
@@ -125,12 +129,16 @@ describe('LiquidacionesOficialesContainer', () => {
           useValue: {
             getSnapshot: vi.fn().mockReturnValue(null),
             cargarPeriodo: vi.fn().mockResolvedValue(undefined),
+            obtenerUltimoHastaPeriodo: vi.fn().mockResolvedValue(null),
+            obtenerUltimaClienteConfigHastaPeriodo: vi.fn().mockResolvedValue(null),
+            listarCatalogos: vi.fn().mockResolvedValue(null),
           },
         },
         {
           provide: EmpleadosService,
           useValue: {
             obtenerEmpleadoBasico: vi.fn().mockResolvedValue(null),
+            obtenerPorId: vi.fn().mockResolvedValue(null),
           },
         },
         {
@@ -285,6 +293,78 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(fixture.nativeElement.querySelector('.liq-grid-block__title')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Ver detalle"]')).toBeNull();
     expect(service.consultarEstadoPeriodo).not.toHaveBeenCalled();
+  });
+
+  it('H1: ver la liquidación no registra emisión; imprimir sí', async () => {
+    const trabajador = {
+      idLiquidacionTrabajador: 5,
+      idLiquidacionPeriodo: 1,
+      idTrabajador: 1,
+      nombreTrabajador: 'Ana Pérez',
+      rut: '11.111.111-1',
+      cargo: 'Analista',
+      centroCosto: 'RRHH',
+      totalHaberes: 100,
+      totalDescuentos: 10,
+      liquidoPagar: 90,
+      baseImponible: 100,
+      baseTributable: 90,
+      observaciones: [],
+    };
+    await configurar(
+      { nominaPeriodoId: 'nom-99', periodo: '2026-04' },
+      {
+        nomina: crearNomina({ id: 'nom-99', periodo: '2026-04', estado: 'liquidada', trabajadorIds: ['1'] }),
+        liquidacionesNomina: [
+          {
+            idLiquidacionPeriodo: 1,
+            idNominaPeriodo: 'nom-99',
+            periodo: '2026-04',
+            version: 1,
+            estado: 'generada',
+            activo: true,
+            idLiquidacionReemplazada: null,
+            fechaGeneracion: '2026-04-01T00:00:00Z',
+            totalTrabajadores: 1,
+            totalHaberes: 100,
+            totalDescuentos: 10,
+            totalLiquido: 90,
+          },
+        ],
+        trabajadoresLiquidacion: [trabajador],
+      },
+    );
+    await fixture.whenStable();
+    await vi.waitUntil(() => service.listarTrabajadoresLiquidacion.mock.calls.length > 0);
+    service.obtenerDetalleTrabajador.mockResolvedValue([
+      {
+        idLiquidacionConcepto: 1,
+        idLiquidacionTrabajador: 5,
+        idConcepto: 1,
+        codigo: 'SUELDO_BASE',
+        codigoLre: '2101',
+        nombre: 'Sueldo base',
+        tipo: 'HABER',
+        clasificacion: 'IMPONIBLE',
+        cantidad: null,
+        base: null,
+        tasa: null,
+        monto: 100,
+        orden: 1,
+        metadata: {},
+      },
+    ]);
+    const print = vi.spyOn(window, 'print').mockImplementation(() => undefined);
+
+    await fixture.componentInstance.abrirPreviewPdf(trabajador as never);
+    expect(fixture.componentInstance.error()).toBeNull();
+    expect(fixture.componentInstance.previewPdfLiquidacion()).not.toBeNull();
+    expect(service.registrarEmisionLiquidacionTrabajador).not.toHaveBeenCalled();
+
+    fixture.componentInstance.imprimirPreviewPdf();
+    expect(service.registrarEmisionLiquidacionTrabajador).toHaveBeenCalledWith(5, 'impresion_navegador');
+    expect(print).toHaveBeenCalled();
+    print.mockRestore();
   });
 
   it('franja origen expone export Previred con title accesible', async () => {
