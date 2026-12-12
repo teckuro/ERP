@@ -262,7 +262,7 @@ export function buildValidacionCalculoPreliminarView(
   if (resultado.resumen.recurrentesAplicablesAlPeriodo > 0) {
     informaciones.push({
       codigo: 'INFO-004',
-      titulo: 'Movimientos recurrentes cargados',
+      titulo: 'Recurrentes cargados',
       descripcion: 'Hay movimientos recurrentes vigentes considerados para el período.',
       severidad: 'info',
     });
@@ -366,7 +366,7 @@ function itemDesdeMensaje(
 function tituloMensajeOperativo(mensaje: ProcesoMensualMensaje): string {
   if (mensaje.area === 'PARAMETROS') return 'Parámetros del período por revisar';
   if (mensaje.area === 'TRABAJADORES') return 'Trabajadores por revisar';
-  if (mensaje.area === 'HABERES_RECURRENTES') return 'Movimientos recurrentes por revisar';
+  if (mensaje.area === 'HABERES_RECURRENTES') return 'Recurrentes por revisar';
   if (mensaje.area === 'ENTRADAS_MENSUALES' || mensaje.area === 'MOVIMIENTOS_VARIABLES') {
     return 'Movimientos del período por revisar';
   }

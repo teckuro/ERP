@@ -146,7 +146,7 @@ export class ListadoEmpresasContainer implements OnInit {
       breadcrumbs: [{ label: 'Empresas' }],
       pageTitle: 'Empresas',
       pageSubtitle:
-        'Datos de cada empresa que usan las remuneraciones y las declaraciones. La comuna es obligatoria para el Libro de Remuneraciones.',
+        'Datos de cada empresa que usan las remuneraciones y las declaraciones. La comuna es obligatoria para el Libro de remuneraciones.',
     };
   }
 

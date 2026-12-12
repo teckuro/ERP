@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { importProvidersFrom, signal } from '@angular/core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { LucideAngularModule, X } from 'lucide-angular';
+import { LucideAngularModule, TriangleAlert, X } from 'lucide-angular';
 
 import { EmpresaActivaService } from '../../../../../../core/services/empresa-activa.service';
 import { NominaPeriodoService } from '../../../../services/nomina-periodo.service';
@@ -96,7 +96,7 @@ function configurar(opts: {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
-      importProvidersFrom(LucideAngularModule.pick({ X })),
+      importProvidersFrom(LucideAngularModule.pick({ X, TriangleAlert })),
       { provide: NominaPeriodoService, useValue: servicio },
       { provide: EmpresaActivaService, useValue: empresaActiva },
     ],
@@ -240,6 +240,33 @@ describe('AdminNominasModalNuevaNominaComponent (F04 — creación directa)', ()
     expect(cmp.empresas().map((e) => e.id)).toEqual(['42']);
     cmp.setEmpresa(cmp.empresas()[0]!.id);
     expect(cmp.empresaId()).toBe('42');
+  });
+
+  it('G4 — con empresa activa, la única opción es esa empresa (no las de nóminas antiguas)', () => {
+    const fixture = TestBed.createComponent(AdminNominasModalNuevaNominaComponent);
+    fixture.componentRef.setInput('empresasDisponibles', [
+      resumenMock({ empresaId: '42', empresaNombre: 'Otra' }),
+    ]);
+    const cmp = fixture.componentInstance;
+    expect(cmp.empresas()).toEqual([{ id: '7', nombre: 'Demo' }]);
+    expect(cmp.multiplesEmpresas()).toBe(false);
+  });
+
+  it('G6 — advierte meses anteriores sin cerrar sin impedir previsualizar', () => {
+    const fixture = TestBed.createComponent(AdminNominasModalNuevaNominaComponent);
+    fixture.componentRef.setInput('empresasDisponibles', [
+      resumenMock({ id: 'jun', periodo: '2026-06', empresaId: '7', estado: 'liquidada' }),
+    ]);
+    const cmp = fixture.componentInstance;
+    cmp.setPeriodo('2026-07');
+    fixture.detectChanges();
+    expect(cmp.avisoMesesAbiertos()).toContain('sigue sin cerrar');
+    expect(fixture.nativeElement.querySelector('[data-testid="aviso-meses-abiertos"]')).toBeTruthy();
+    expect(cmp.puedePrevisualizar()).toBe(true);
+
+    cmp.setPeriodo('2026-06');
+    fixture.detectChanges();
+    expect(cmp.avisoMesesAbiertos()).toBeNull();
   });
 
   it('previsualizar carga trabajadores paginados cuando detallePaginado=true', async () => {

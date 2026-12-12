@@ -46,6 +46,12 @@
         } @else {
           <small class="adm-nom-modal__hint">{{ etiquetaPeriodo() }}</small>
         }
+        @if (avisoMesesAbiertos(); as aviso) {
+          <p class="adm-nom-modal__aviso" role="status" data-testid="aviso-meses-abiertos">
+            <lucide-icon name="triangle-alert" aria-hidden="true"></lucide-icon>
+            <span>{{ aviso }}</span>
+          </p>
+        }
       </div>
 
       @if (multiplesEmpresas()) {

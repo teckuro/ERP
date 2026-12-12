@@ -241,9 +241,9 @@ export class AdministradorNominasContainer {
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-        { label: 'Administrador de nóminas' },
+        { label: 'Nóminas' },
       ],
-      pageTitle: 'Administrador de nóminas',
+      pageTitle: 'Nóminas',
       pageSubtitle: this.subtitulo(),
     };
   }

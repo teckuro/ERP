@@ -94,7 +94,9 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
           <lucide-icon [img]="buildingIcon"></lucide-icon>
         </div>
         <div class="erp-sidebar__brand-copy">
-          <span class="erp-sidebar__brand-title">Empresa ERP</span>
+          <span class="erp-sidebar__brand-title" [attr.title]="nombreEmpresa()">{{
+            nombreEmpresa()
+          }}</span>
           <span class="erp-sidebar__brand-sub">Remuneraciones</span>
         </div>
       </div>
@@ -639,6 +641,7 @@ export class SidebarComponent implements OnInit {
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly router = inject(Router);
   readonly navUi = inject(ShellNavUiService);
+  readonly nombreEmpresa = computed(() => this.empresaActiva.empresaActivaNombre() ?? 'Empresa ERP');
   readonly cerrandoSesion = signal(false);
 
   /**

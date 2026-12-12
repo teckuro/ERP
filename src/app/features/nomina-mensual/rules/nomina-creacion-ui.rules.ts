@@ -136,3 +136,38 @@ export function construirEmptyCreacionPreview(
     icon: 'alert-triangle',
   };
 }
+
+/**
+ * G6: nóminas mensuales de meses anteriores que siguen sin cerrar en la misma
+ * empresa. Se advierte (no bloquea) al crear la del período elegido.
+ */
+export function nominasAnterioresAbiertas(
+  resumenes: readonly NominaPeriodoResumen[],
+  periodo: string,
+  empresaId: string,
+): NominaPeriodoResumen[] {
+  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)) return [];
+  return resumenes
+    .filter(
+      (r) =>
+        r.periodo < periodo &&
+        r.estado !== 'cerrada' &&
+        r.estado !== 'anulada' &&
+        r.tipo === 'mensual' &&
+        (!empresaId || r.empresaId === empresaId),
+    )
+    .sort((a, b) => a.periodo.localeCompare(b.periodo));
+}
+
+/** Texto del aviso G6: «Quedan sin cerrar: Mayo 2026 y Junio 2026.» */
+export function textoAvisoMesesAbiertos(abiertas: readonly NominaPeriodoResumen[]): string | null {
+  if (abiertas.length === 0) return null;
+  const periodos = [...new Set(abiertas.map((r) => etiquetaPeriodoLegible(r.periodo)))];
+  const lista =
+    periodos.length === 1
+      ? periodos[0]
+      : `${periodos.slice(0, -1).join(', ')} y ${periodos[periodos.length - 1]}`;
+  return periodos.length === 1
+    ? `La nómina de ${lista} sigue sin cerrar. Puede crear esta igual, pero conviene cerrarla primero.`
+    : `Las nóminas de ${lista} siguen sin cerrar. Puede crear esta igual, pero conviene cerrarlas primero.`;
+}

@@ -9,6 +9,8 @@ import {
   construirHandoffCreacionPreview,
   etiquetaPeriodoLegible,
   inferirSiguientePasoPreview,
+  nominasAnterioresAbiertas,
+  textoAvisoMesesAbiertos,
 } from './nomina-creacion-ui.rules';
 
 function resumen(overrides: Parameters<typeof crearNominaResumen>[0] = {}) {
@@ -90,5 +92,35 @@ describe('nomina-creacion-ui.rules', () => {
       { busquedaActiva: true },
     );
     expect(busqueda.title).toContain('búsqueda');
+  });
+});
+
+describe('G6 · meses anteriores sin cerrar', () => {
+  const lista = [
+    resumen({ id: 'a', periodo: '2026-05', estado: 'liquidada' }),
+    resumen({ id: 'b', periodo: '2026-06', estado: 'calculada' }),
+    resumen({ id: 'c', periodo: '2026-04', estado: 'cerrada' }),
+    resumen({ id: 'd', periodo: '2026-03', estado: 'anulada' }),
+    resumen({ id: 'e', periodo: '2026-07', estado: 'borrador' }),
+    resumen({ id: 'f', periodo: '2026-02', estado: 'borrador', empresaId: '9' }),
+    resumen({ id: 'g', periodo: '2026-01', estado: 'borrador', tipo: 'extraordinaria' }),
+  ];
+
+  it('solo meses anteriores, mensuales, de la misma empresa y sin cerrar ni anular', () => {
+    expect(nominasAnterioresAbiertas(lista, '2026-07', '7').map((r) => r.id)).toEqual(['a', 'b']);
+  });
+
+  it('período inválido o sin pendientes: no hay aviso', () => {
+    expect(nominasAnterioresAbiertas(lista, '2026-13', '7')).toEqual([]);
+    expect(textoAvisoMesesAbiertos(nominasAnterioresAbiertas(lista, '2026-05', '7'))).toBeNull();
+  });
+
+  it('nombra los meses con período legible, en singular y plural', () => {
+    expect(textoAvisoMesesAbiertos([lista[1]])).toBe(
+      `La nómina de ${etiquetaPeriodoLegible('2026-06')} sigue sin cerrar. Puede crear esta igual, pero conviene cerrarla primero.`,
+    );
+    expect(textoAvisoMesesAbiertos(nominasAnterioresAbiertas(lista, '2026-07', '7'))).toBe(
+      `Las nóminas de ${etiquetaPeriodoLegible('2026-05')} y ${etiquetaPeriodoLegible('2026-06')} siguen sin cerrar. Puede crear esta igual, pero conviene cerrarlas primero.`,
+    );
   });
 });

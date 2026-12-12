@@ -254,6 +254,7 @@ export class LreExportContainer {
         return {
           breadcrumbs: [
             { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
+            { label: 'Declaraciones', path: '/remuneraciones/declaraciones' },
             { label: 'Libro de remuneraciones' },
           ],
           statusChip: this.cargandoBorrador()

@@ -33,7 +33,7 @@ export function pendientesEmpresa(
   const pendientes: string[] = [];
   const comuna = datos.comuna?.trim();
   if (!comuna) {
-    pendientes.push('Falta la comuna, que exige el Libro de Remuneraciones de la DT.');
+    pendientes.push('Falta la comuna, que exige el Libro de remuneraciones de la DT.');
   } else if (!comunaReconocida(comuna)) {
     pendientes.push(`La comuna «${comuna}» no se reconoce. Elíjala de la lista.`);
   }

@@ -74,7 +74,7 @@ export function mensajeErrorSupabaseConocido(error: unknown, contexto = 'la oper
   }
 
   if (/no fue posible recuperar la n[oó]mina/i.test(texto)) {
-    return 'La nómina se creó pero no pudimos abrirla en la bandeja. Recargue el Administrador de nóminas.';
+    return 'La nómina se creó pero no pudimos abrirla en la bandeja. Recargue la pantalla Nóminas.';
   }
 
   if (/jwt|session|not authenticated|401/i.test(texto)) {

@@ -36,6 +36,8 @@ import {
   buscarNominaCoincidenteBandeja,
   construirAvisoNominaExistente,
   etiquetaPeriodoLegible,
+  nominasAnterioresAbiertas,
+  textoAvisoMesesAbiertos,
 } from '../../../../rules/nomina-creacion-ui.rules';
 import type {
   ConfirmarCreacionResultado,
@@ -123,18 +125,22 @@ export class AdminNominasModalNuevaNominaComponent {
   readonly avisoDescartado = signal(false);
 
   readonly empresas = computed<OpcionEmpresa[]>(() => {
+    // G4: la empresa sale de la tabla empresa (la activa de la sesión, SEC-07).
+    // Las nóminas existentes solo sirven de respaldo mientras esa carga llega.
+    const empresaActivaSnap = this.empresaActiva.empresa();
+    if (empresaActivaSnap) {
+      return [
+        {
+          id: String(empresaActivaSnap.idEmpresa),
+          nombre: empresaActivaSnap.nombre || empresaActivaSnap.razonSocial,
+        },
+      ];
+    }
     const fuente = this.empresasDisponibles();
     const mapa = new Map<string, string>();
     for (const r of fuente) {
       if (!mapa.has(r.empresaId)) {
         mapa.set(r.empresaId, r.empresaNombre);
-      }
-    }
-    const empresaActivaSnap = this.empresaActiva.empresa();
-    if (empresaActivaSnap) {
-      const id = String(empresaActivaSnap.idEmpresa);
-      if (!mapa.has(id)) {
-        mapa.set(id, empresaActivaSnap.nombre || empresaActivaSnap.razonSocial);
       }
     }
     return [...mapa.entries()]
@@ -179,6 +185,13 @@ export class AdminNominasModalNuevaNominaComponent {
     );
     return fila ? construirAvisoNominaExistente(fila) : null;
   });
+
+  /** G6: meses anteriores con la nómina sin cerrar (aviso, no bloqueo). */
+  readonly avisoMesesAbiertos = computed(() =>
+    textoAvisoMesesAbiertos(
+      nominasAnterioresAbiertas(this.empresasDisponibles(), this.periodo(), this.empresaId()),
+    ),
+  );
 
   readonly subtituloConfiguracion = computed(() => {
     if (this.periodoEsValido()) {
