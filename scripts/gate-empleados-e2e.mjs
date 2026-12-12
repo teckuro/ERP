@@ -27,7 +27,6 @@ run('nómina fixtures', 'npx', [
   'playwright',
   'test',
   'tests/empleados-nomina-error-fixtures.spec.ts',
-  '--project=empleados-nomina',
   '--workers=1',
 ], {
   E2E_EMPLEADOS_NOMINA_FIXTURES: '1',

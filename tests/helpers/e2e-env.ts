@@ -17,3 +17,15 @@ export function isE2eNominaRealEnabled(): boolean {
   const v = (process.env['E2E_NOMINA_REAL'] ?? '').trim().toLowerCase();
   return v === '1' || v === 'true' || v === 'yes' || v === 'on';
 }
+
+/** Activa el E2E que crea empleados de prueba para errores de remuneraciones. */
+export function isE2eEmpleadosNominaFixturesEnabled(): boolean {
+  const v = (process.env['E2E_EMPLEADOS_NOMINA_FIXTURES'] ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+}
+
+/** Activa los E2E que escriben parámetros en la base (`tests/parametros-workspace-flujos.spec.ts`). */
+export function isE2eParametrosPersistenciaEnabled(): boolean {
+  const v = (process.env['E2E_PARAMETROS_PERSISTENCIA'] ?? '').trim().toLowerCase();
+  return v === '1' || v === 'true' || v === 'yes' || v === 'on';
+}
