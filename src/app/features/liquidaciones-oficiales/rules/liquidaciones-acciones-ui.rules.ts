@@ -33,13 +33,19 @@ export type LiquidacionAccionUiTipo =
   | 'enviar_documento'
   | 'solicitar_rectificacion';
 
+/**
+ * Acciones de los botones: las de revisión (se guardan en la auditoría) más
+ * `rectificar_nomina` (H2), que solo lleva a crear la nómina rectificatoria.
+ */
+export type LiquidacionAccionUiBotonTipo = LiquidacionAccionUiTipo | 'rectificar_nomina';
+
 export interface LiquidacionAccionUiEvent {
   idLiquidacionTrabajador: number;
-  tipo: LiquidacionAccionUiTipo;
+  tipo: LiquidacionAccionUiBotonTipo;
 }
 
 export interface LiquidacionAccionUiAction {
-  tipo: LiquidacionAccionUiTipo;
+  tipo: LiquidacionAccionUiBotonTipo;
   label: string;
   icon: string;
   tone: 'primary' | 'neutral' | 'danger';
@@ -177,7 +183,13 @@ function buildLiquidacionAccionUiViewEditable(estado: LiquidacionAccionUiEstado)
         estado,
         estadoLabel: 'Rectificación solicitada',
         estadoTone: 'danger',
-        primaryAction: null,
+        // H2: la salida es crear la nómina rectificatoria desde el Administrador.
+        primaryAction: accion(
+          'rectificar_nomina',
+          'Rectificar nómina',
+          'repeat',
+          'Crear la nómina rectificatoria',
+        ),
         secondaryActions: [],
         pdfLabel: 'Imprimir liquidación',
         pdfDisabled: false,
@@ -206,7 +218,7 @@ export function resumirEstadosLiquidacionUi(
 }
 
 function accion(
-  tipo: LiquidacionAccionUiTipo,
+  tipo: LiquidacionAccionUiBotonTipo,
   label: string,
   icon: string,
   ariaLabel: string,

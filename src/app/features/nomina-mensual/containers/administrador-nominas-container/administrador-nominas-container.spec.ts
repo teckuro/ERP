@@ -49,6 +49,7 @@ function configurar(opts: {
   servicio: ServicioMock;
   navigate?: ReturnType<typeof vi.fn>;
   queryParams?: Record<string, string>;
+  gateRectificacion?: boolean;
   capabilities?: Partial<{
     esAdmin: () => boolean;
     puedeEscribirNomina: () => boolean;
@@ -65,9 +66,10 @@ function configurar(opts: {
     esSoloLectura: () => false,
     ...opts.capabilities,
   };
+  const gates = { anticipos: false, extraordinaria: false, rectificacion: opts.gateRectificacion ?? false };
   const featureGates = {
-    gates: () => ({ anticipos: false, extraordinaria: false, rectificacion: false }),
-    cargar: vi.fn().mockResolvedValue({ anticipos: false, extraordinaria: false, rectificacion: false }),
+    gates: () => gates,
+    cargar: vi.fn().mockResolvedValue(gates),
   };
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
@@ -226,6 +228,35 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
       [],
       expect.objectContaining({ queryParams: { nueva: null }, replaceUrl: true }),
     );
+  });
+
+  it('H2 — ?rectificar=<id> abre la rectificación de esa nómina cerrada y limpia el parámetro', async () => {
+    servicio.listarResumenes.mockResolvedValue([resumenMock({ id: 'nom-c', estado: 'cerrada' })]);
+    const { navigate } = configurar({
+      servicio,
+      queryParams: { rectificar: 'nom-c' },
+      gateRectificacion: true,
+    });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await vi.waitUntil(() => navigate.mock.calls.length > 0);
+    expect(fixture.componentInstance.rectificacionOrigen()?.id).toBe('nom-c');
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { rectificar: null }, replaceUrl: true }),
+    );
+  });
+
+  it('H2 — ?rectificar=<id> de una nómina sin cerrar explica qué falta', async () => {
+    servicio.listarResumenes.mockResolvedValue([resumenMock({ id: 'nom-l', estado: 'liquidada' })]);
+    const { navigate } = configurar({
+      servicio,
+      queryParams: { rectificar: 'nom-l' },
+      gateRectificacion: true,
+    });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await vi.waitUntil(() => navigate.mock.calls.length > 0);
+    expect(fixture.componentInstance.rectificacionOrigen()).toBeNull();
+    expect(fixture.componentInstance.errorAccion()).toBe('Para rectificar esta nómina, primero ciérrela.');
   });
 
   it('no abre modal nueva nómina en perfil solo lectura', () => {

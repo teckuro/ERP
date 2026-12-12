@@ -26,7 +26,7 @@ const REGLAS_USO_PERIODO: readonly ReglaUsoPeriodo[] = [
   { patron: /^\/remuneraciones\/nominas$/, uso: 'inicial' },
   { patron: /^\/remuneraciones\/(nominas\/.+|nomina-mensual-v2)(\/|$)/, uso: 'no-aplica' },
   { patron: /^(\/remuneraciones)?\/liquidaciones(-oficiales)?$/, uso: 'inicial' },
-  { patron: /^\/remuneraciones\/(lre|previred)$/, uso: 'inicial' },
+  { patron: /^\/remuneraciones\/(lre|previred|declaraciones)$/, uso: 'inicial' },
   { patron: /^\/parametros(\/|$)/, uso: 'inicial' },
 ];
 

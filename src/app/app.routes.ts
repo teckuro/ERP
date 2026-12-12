@@ -1,4 +1,5 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Router, Routes } from '@angular/router';
 import { adminSistemaGuard } from './core/auth/admin-sistema.guard';
 import { authChildGuard } from './core/auth/auth.guard';
 import {
@@ -144,14 +145,27 @@ export const routes: Routes = [
             loadComponent: () => import('./pages/liquidaciones.page').then((m) => m.LiquidacionesPage),
           },
           {
-            path: 'previred',
+            // H4: Libro de remuneraciones y Previred en una pantalla con pestañas.
+            path: 'declaraciones',
             canActivate: [crearModuloPermisoGuard('liquidaciones')],
-            loadComponent: () => import('./pages/previred.page').then((m) => m.PreviredPage),
+            loadComponent: () =>
+              import('./pages/declaraciones.page').then((m) => m.DeclaracionesPage),
+          },
+          {
+            path: 'previred',
+            pathMatch: 'full',
+            redirectTo: ({ queryParams }) =>
+              inject(Router).createUrlTree(['/remuneraciones/declaraciones'], {
+                queryParams: { ...queryParams, pestana: 'previred' },
+              }),
           },
           {
             path: 'lre',
-            canActivate: [crearModuloPermisoGuard('liquidaciones')],
-            loadComponent: () => import('./pages/lre.page').then((m) => m.LrePage),
+            pathMatch: 'full',
+            redirectTo: ({ queryParams }) =>
+              inject(Router).createUrlTree(['/remuneraciones/declaraciones'], {
+                queryParams: { ...queryParams, pestana: 'lre' },
+              }),
           },
           {
             path: 'liquidaciones-oficiales',

@@ -536,6 +536,14 @@ export class DetalleLiquidacionPage {
     if (!this.puedeEscribir()) return;
     const trabajador = this.trabajador();
     if (!trabajador) return;
+    // H2: la rectificación se resuelve creando la nómina rectificatoria en el Administrador.
+    if (action.tipo === 'rectificar_nomina') {
+      const nominaId = this.queryListado()['nominaPeriodoId'];
+      void this.router.navigate(['/remuneraciones/nominas'], {
+        queryParams: nominaId ? { rectificar: nominaId } : {},
+      });
+      return;
+    }
     if (action.tipo === 'registrar_pago') {
       this.pagoError.set(null);
       this.pagoAbierto.set(true);
@@ -597,9 +605,7 @@ export class DetalleLiquidacionPage {
         catalogos,
       }),
     );
-    void this.service.registrarEmisionLiquidacionTrabajador(trabajador.idLiquidacionTrabajador, 'vista_oficial')
-      .then((emision) => this.ultimaEmision.set(emision))
-      .catch(() => undefined);
+    // H1: ver no es emitir. La emisión se registra al imprimir.
   }
 
   cerrarPreview(): void {

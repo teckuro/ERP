@@ -31,6 +31,12 @@ describe('liquidaciones-acciones-ui.rules', () => {
     );
   });
 
+  it('H2: con rectificación solicitada ofrece «Rectificar nómina» y no la oculta tras otra acción', () => {
+    const view = buildLiquidacionAccionUiView('rectificacion_solicitada');
+    expect(view.primaryAction).toMatchObject({ tipo: 'rectificar_nomina', label: 'Rectificar nómina' });
+    expect(buildLiquidacionAccionUiView('rectificacion_solicitada', { soloLectura: true }).primaryAction).toBeNull();
+  });
+
   it('ignora acciones fuera de secuencia', () => {
     expect(siguienteEstadoLiquidacionUi('pendiente_autorizar', 'registrar_pago')).toBe('pendiente_autorizar');
     expect(siguienteEstadoLiquidacionUi('documento_enviado', 'enviar_documento')).toBe('documento_enviado');
