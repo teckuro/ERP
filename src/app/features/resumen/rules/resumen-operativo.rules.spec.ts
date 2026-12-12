@@ -44,6 +44,21 @@ describe('resumen-operativo.rules', () => {
     ]);
   });
 
+  it('la nómina en curso usa la escala de 5 pasos del Generador (G5)', () => {
+    const snapshot = construirResumenOperativo({
+      periodoYm: '2026-07',
+      nominas: [
+        { periodo: '2026-07', estado: 'calculada', totalIncidenciasCriticas: 0, totalHaberes: 0 } as never,
+      ],
+      empleados: [],
+      licenciasPendientes: [],
+      novedades: [],
+    });
+    const kpi = snapshot.kpis.find((k) => k.id === 'nominas-curso');
+    expect(kpi?.hint).toBe('Paso 5 de 5 · Cierre');
+    expect(kpi?.progreso).toBe(0.8);
+  });
+
   it('los aptos y la bandeja salen de la misma regla y dicen su universo', () => {
     const completitud = {
       porcentaje: 100,
