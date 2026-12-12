@@ -949,6 +949,8 @@ export class ParametrosWorkspaceOrquestador {
   ): Promise<void> {
     const showOverlay = options?.showLoadingOverlay !== false;
     const preservarEdicion = options?.preservarModoEdicion === true && this.generalesEditando();
+    // Esta pantalla siempre muestra lo que hay en la base, sin la caché de lectura (G3).
+    this.service.invalidarCache();
     if (showOverlay) {
       this.enterCargar();
     }
