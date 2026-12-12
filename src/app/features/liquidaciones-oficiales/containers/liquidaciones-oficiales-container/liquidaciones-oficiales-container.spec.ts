@@ -288,7 +288,7 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(fixture.componentInstance.versionesModalAbierto()).toBe(true);
     expect(document.body.textContent).toContain('Versiones de las liquidaciones');
     expect(fixture.nativeElement.textContent).toContain('Ana Pérez');
-    expect(fixture.nativeElement.querySelector('[title="Administrador de nóminas"]')).toBeTruthy();
+    expect(fixture.nativeElement.querySelector('[title="Nóminas"]')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.liq-origen')).toBeTruthy();
     expect(fixture.nativeElement.querySelector('.liq-grid-block__title')).toBeNull();
     expect(fixture.nativeElement.querySelector('[aria-label="Ver detalle"]')).toBeNull();

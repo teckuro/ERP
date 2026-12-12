@@ -44,11 +44,13 @@ class PaginaVacia {}
 
 describe('SidebarComponent', () => {
   const rol = signal<RolRemuneracionesLogico>('admin_sistema');
+  const nombreEmpresa = signal<string | null>('Empresa Demo SpA');
   let fixture: ComponentFixture<SidebarComponent>;
 
   beforeEach(async () => {
     localStorage.clear();
     rol.set('admin_sistema');
+    nombreEmpresa.set('Empresa Demo SpA');
     await TestBed.configureTestingModule({
       imports: [
         SidebarComponent,
@@ -98,7 +100,10 @@ describe('SidebarComponent', () => {
             asegurarPermisosPerfil: async () => undefined,
           },
         },
-        { provide: EmpresaActivaService, useValue: { limpiar: () => undefined } },
+        {
+          provide: EmpresaActivaService,
+          useValue: { limpiar: () => undefined, empresaActivaNombre: nombreEmpresa },
+        },
         {
           provide: PeriodoActivoService,
           useValue: {
@@ -110,6 +115,16 @@ describe('SidebarComponent', () => {
 
     fixture = TestBed.createComponent(SidebarComponent);
     fixture.detectChanges();
+  });
+
+  it('muestra la empresa activa en el menú y vuelve al genérico sin empresa', () => {
+    const titulo = () =>
+      fixture.nativeElement.querySelector('.erp-sidebar__brand-title') as HTMLElement;
+    expect(titulo().textContent?.trim()).toBe('Empresa Demo SpA');
+    expect(titulo().getAttribute('title')).toBe('Empresa Demo SpA');
+    nombreEmpresa.set(null);
+    fixture.detectChanges();
+    expect(titulo().textContent?.trim()).toBe('Empresa ERP');
   });
 
   it('usa el ancho del shell y los grupos del ciclo mensual', () => {

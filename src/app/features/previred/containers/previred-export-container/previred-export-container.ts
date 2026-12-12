@@ -348,6 +348,7 @@ export class PreviredExportContainer {
         return {
           breadcrumbs: [
             { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
+            { label: 'Declaraciones', path: '/remuneraciones/declaraciones' },
             { label: 'Previred' },
           ],
           statusChip: this.cargandoBorrador()

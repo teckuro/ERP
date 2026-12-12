@@ -24,7 +24,7 @@ describe('shell-route-context.config', () => {
     );
     expect(crumbs.map((b) => b.label)).toEqual([
       'Remuneraciones',
-      'Administrador de nóminas',
+      'Nóminas',
       'Nómina',
     ]);
   });

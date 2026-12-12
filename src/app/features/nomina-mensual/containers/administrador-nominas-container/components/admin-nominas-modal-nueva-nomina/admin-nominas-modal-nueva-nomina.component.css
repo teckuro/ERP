@@ -247,6 +247,27 @@
   line-height: 1.4;
 }
 
+.adm-nom-modal__aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin: 4px 0 0;
+  border: 1px solid #e7d3a6;
+  border-radius: 6px;
+  background: #fdf8ec;
+  padding: 6px 8px;
+  color: #6b4e16;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.adm-nom-modal__aviso lucide-icon {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+}
+
 .adm-nom-modal__hint--error {
   color: #8c4a44;
 }
