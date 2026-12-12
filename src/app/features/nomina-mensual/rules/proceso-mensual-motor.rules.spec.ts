@@ -306,6 +306,91 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.cotizacionAfcEmpleador).toBe(24000);
   });
 
+  describe('AFC según contrato y condición del trabajador (Ley 19.728)', () => {
+    const afcIndefinido = () => ({ ...catalogos().afcParametros[0], tasaTrabajador: 0.6, tasaEmpleador: 2.4 });
+
+    it('pensionado: sin AFC de trabajador ni de empleador, y sin bloqueo (art. 2)', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        trabajadores: [{ ...input().trabajadores[0], pensionado: true }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(0);
+      expect(liq.cotizacionAfcEmpleador).toBe(0);
+      expect(liq.issues.some((i) => i.codigo === 'FALTA_AFC')).toBe(false);
+      expect(liq.trazabilidad.some((t) => t.codigo === 'AFC_NO_APLICA' && t.valorEntrada === 'PENSIONADO')).toBe(true);
+    });
+
+    it('pensionado por invalidez parcial: sí cotiza AFC', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        trabajadores: [{ ...input().trabajadores[0], pensionado: true, pensionadoInvalidezParcial: true }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(4800);
+    });
+
+    it('menor de 18 años: sin AFC hasta que los cumple', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        trabajadores: [{ ...input().trabajadores[0], fechaNacimiento: '2008-06-15' }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(0);
+      expect(liq.cotizacionAfcEmpleador).toBe(0);
+    });
+
+    it('tipo de contrato con aplica_seguro = false: sin AFC y sin bloqueo', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        catalogos: catalogos({ afcParametros: [{ ...afcIndefinido(), aplicaSeguro: false }] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(0);
+      expect(liq.cotizacionAfcEmpleador).toBe(0);
+      expect(liq.issues.some((i) => i.codigo === 'FALTA_AFC')).toBe(false);
+    });
+
+    it('aplica_trabajador = false: el trabajador no cotiza aunque la tasa venga cargada', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        catalogos: catalogos({ afcParametros: [{ ...afcIndefinido(), aplicaTrabajador: false }] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(0);
+      expect(liq.cotizacionAfcEmpleador).toBe(19200);
+    });
+
+    it('indefinido con 11 años o más: trabajador 0 % y empleador 0,8 % (art. 5)', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ afcEmpleadorIndefinidoOnceAnosMas: 0.8 }),
+        trabajadores: [{ ...input().trabajadores[0], fechaIngreso: '2015-05-01' }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(0);
+      expect(liq.cotizacionAfcEmpleador).toBe(6400);
+    });
+
+    it('indefinido con 10 años: sigue con 0,6 % + 2,4 %', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ afcEmpleadorIndefinidoOnceAnosMas: 0.8 }),
+        trabajadores: [{ ...input().trabajadores[0], fechaIngreso: '2016-01-01' }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionAfc).toBe(4800);
+      expect(liq.cotizacionAfcEmpleador).toBe(19200);
+    });
+
+    it('tipo de contrato sin tasa en afc_parametro: sigue bloqueando', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        trabajadores: [{ ...input().trabajadores[0], tipoContrato: 'CASA_PARTICULAR' }],
+        catalogos: catalogos({ afcParametros: [afcIndefinido()] }),
+      }), 'now').liquidaciones[0];
+
+      expect(liq.issues.some((i) => i.codigo === 'FALTA_AFC')).toBe(true);
+    });
+  });
+
   it('AFC interpreta 0.6 como 0,6% (no 60%)', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       catalogos: catalogos({

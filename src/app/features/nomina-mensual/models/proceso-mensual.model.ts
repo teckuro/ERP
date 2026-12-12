@@ -246,6 +246,11 @@ export interface TrabajadorMotorCalculoSnapshot {
   fechaIngreso?: string | null;
   /** Fecha de retiro/termino del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
   fechaRetiro?: string | null;
+  /** Fecha de nacimiento ('YYYY-MM-DD'): menores de 18 sin seguro de cesantía. */
+  fechaNacimiento?: string | null;
+  /** Condición de pensionado (excluye del seguro de cesantía, salvo invalidez parcial). */
+  pensionado?: boolean | null;
+  pensionadoInvalidezParcial?: boolean | null;
 }
 
 export interface EmpresaLey16744CalculoSnapshot {
@@ -580,6 +585,7 @@ export type MotorCatalogosLegales = {
 export function trabajadorSnapshotDesdeFicha(ficha: EmpleadoFichaDetalle): TrabajadorMotorCalculoSnapshot {
   const contrato = ficha.formValue.contrato;
   const previsionSalud = ficha.formValue.previsionSalud;
+  const perfilLaboral = ficha.formValue.perfilLaboral as Record<string, unknown> | undefined;
   const asNumber = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const asString = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v.trim() : null);
   return {
@@ -604,5 +610,9 @@ export function trabajadorSnapshotDesdeFicha(ficha: EmpleadoFichaDetalle): Traba
         : null,
     fechaIngreso: asString(contrato['fechaIngreso']) ?? asString(ficha.fechaIngreso),
     fechaRetiro: asString(contrato['fechaTermino']) ?? asString(contrato['fechaRetiro']),
+    fechaNacimiento: asString(ficha.formValue.datosPersonales?.['fechaNacimiento']),
+    pensionado:
+      perfilLaboral?.['pensionado'] === true || perfilLaboral?.['pensionadoInvalidezTotal'] === true,
+    pensionadoInvalidezParcial: perfilLaboral?.['pensionadoInvalidezParcial'] === true,
   };
 }

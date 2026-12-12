@@ -1,5 +1,4 @@
 import type {
-  AfcParametro,
   AfpParametro,
   IsapreParametro,
   ParametroGeneral,
@@ -25,6 +24,7 @@ import {
   clasificarEntradaMensualMotor,
   normalizarMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
+import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 
 export function generarCalculoPreliminarPeriodo(
   input: MotorCalculoInput,
@@ -292,11 +292,28 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'SALUD_PARAMETRO_APLICADO', 'parametros', saludCalc.origenTabla, saludCalc.campo, saludCalc.valorEntrada, saludCalc.formula, saludCalc.monto, salud?.vigenciaInicio, salud?.vigenciaFin);
   }
 
-  const afc = resolverAfc(input.catalogos.afcParametros, trabajador.tipoContrato);
-  if (!trabajador.tipoContrato || !afc) {
+  // Ley 19.728: tipo de contrato, menores de 18, pensionados y 11 años o más.
+  const afcResuelta = resolverAfcTrabajador({
+    catalogo: input.catalogos.afcParametros,
+    periodo: input.periodo,
+    tipoContrato: trabajador.tipoContrato,
+    fechaIngreso: trabajador.fechaIngreso ?? null,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    pensionado: trabajador.pensionado ?? null,
+    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
+    tasaEmpleadorOnceAniosMas: input.parametrosPeriodo?.afcEmpleadorIndefinidoOnceAnosMas ?? null,
+  });
+  const afc = afcResuelta.estado === 'falta_parametro' ? null : afcResuelta.parametro;
+  if (!trabajador.tipoContrato || afcResuelta.estado === 'falta_parametro') {
     pushIssue(issues, 'FALTA_AFC', 'BLOQUEO', 'Falta tipo de contrato o tasa AFC aplicable.', 'afc_parametro', trabajador.idPersona, 'codigo_tipo_contrato');
   }
-  const tasaAfc = afc ? normalizarTasa(afc.tasaTrabajador) : null;
+  if (afcResuelta.estado === 'no_aplica') {
+    pushTraza(trazabilidad, 'AFC_NO_APLICA', 'parametros', afcResuelta.motivo === 'CONTRATO_SIN_SEGURO' ? 'afc_parametro' : 'empleados', afcResuelta.motivo === 'CONTRATO_SIN_SEGURO' ? 'aplica_seguro' : afcResuelta.motivo === 'MENOR_18' ? 'fecha_nacimiento' : 'condicion_trabajador', afcResuelta.motivo, 'Ley 19.728 art. 2: sin seguro de cesantia', 0, afc?.vigenciaInicio ?? null, afc?.vigenciaFin ?? null);
+  }
+  if (afcResuelta.estado === 'aplica' && afcResuelta.onceAniosOMas) {
+    pushTraza(trazabilidad, 'AFC_ONCE_ANIOS_O_MAS', 'parametros', 'parametros_legales', 'AFC_EMPLEADOR_INDEFINIDO_11_ANOS_MAS', afcResuelta.tasaEmpleador, 'Ley 19.728 art. 5: 11 anios o mas, trabajador sin cotizacion', 0, afc?.vigenciaInicio ?? null, afc?.vigenciaFin ?? null);
+  }
+  const tasaAfc = afcResuelta.estado === 'aplica' ? normalizarTasa(afcResuelta.tasaTrabajador) : null;
   const topeAfc = resolverTopePesos(input.parametrosPeriodo, 'cesantia');
   const baseAfc = topeAfc == null ? baseImponiblePrevisional : redondear(Math.min(baseImponibleSinTope, topeAfc.valor));
   const cotizacionAfc = tasaAfc == null ? 0 : redondear(baseAfc * tasaAfc);
@@ -305,7 +322,7 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'AFC_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_trabajador', tasaAfc, 'baseAfc * tasaTrabajador', cotizacionAfc, afc?.vigenciaInicio, afc?.vigenciaFin);
   }
   // Aporte empleador al seguro de cesantía (Ley 19.728): misma base AFC; no afecta el líquido.
-  const tasaAfcEmpleador = afc ? normalizarTasa(afc.tasaEmpleador) : null;
+  const tasaAfcEmpleador = afcResuelta.estado === 'aplica' ? normalizarTasa(afcResuelta.tasaEmpleador) : null;
   const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear(baseAfc * tasaAfcEmpleador);
   if (cotizacionAfcEmpleador > 0) {
     pushTraza(trazabilidad, 'AFC_EMPLEADOR_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_empleador', tasaAfcEmpleador, 'baseAfc * tasaEmpleador', cotizacionAfcEmpleador, afc?.vigenciaInicio, afc?.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
@@ -608,12 +625,6 @@ function calcularSalud(
     return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: null, formula: 'sin calculo' };
   }
   return { monto: Math.max(legal, trabajador.valorPlanSalud), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
-}
-
-function resolverAfc(afc: AfcParametro[], tipoContrato: string | null): AfcParametro | null {
-  const tipo = normalizar(tipoContrato);
-  if (!tipo) return null;
-  return afc.find((a) => normalizar(a.codigoTipoContrato) === tipo) ?? afc.find((a) => tipo.includes(normalizar(a.codigoTipoContrato))) ?? null;
 }
 
 function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[]): {
