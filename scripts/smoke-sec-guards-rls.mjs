@@ -1,24 +1,20 @@
 /**
  * Smoke SEC — anon sin acceso; sesión autenticada con lectura tenant.
  *
- * Corre contra la URL de public/app-config.json (staging con `npm run config:staging`).
+ * Corre solo contra staging (`npm run config:staging`); con otra base no corre.
  *
- * Variables (.env.local.e2e, luego .env.staging; .env solo como respaldo, gana el primero):
+ * Variables en .env.staging:
  * - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD (obligatorias)
  * - E2E_SUPABASE_AUTH_EMAIL_CONSULTA / E2E_SUPABASE_AUTH_PASSWORD_CONSULTA (opcional, perfil consulta)
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// dotenv no sobrescribe: el primer archivo que define una variable gana. Las credenciales del
-// ambiente que se prueba (staging) van antes que las de .env (producción).
-loadEnv({ path: path.resolve(__dirname, '..', '.env.local.e2e'), quiet: true });
-loadEnv({ path: path.resolve(__dirname, '..', '.env.staging'), quiet: true });
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 function fail(msg) {
   console.error(`[smoke sec] FAIL: ${msg}`);
@@ -211,7 +207,7 @@ async function main() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();

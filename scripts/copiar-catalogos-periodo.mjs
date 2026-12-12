@@ -3,13 +3,12 @@
  *
  * Uso: node scripts/copiar-catalogos-periodo.mjs --origen 2026-05 --destino 2026-06
  */
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import { execFileSync } from 'node:child_process';
-import { resolve } from 'node:path';
 
 import { ensurePeriodoRemuneracionAbierto, mesActualYm, parsePeriodoYm, resolveParametrosDbUrl, runPsql } from './lib/parametros-e2e-db.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 function psqlAt(dbUrl, sql) {
   return execFileSync('psql', [dbUrl, '-At', '-c', sql], { encoding: 'utf8' }).trim();

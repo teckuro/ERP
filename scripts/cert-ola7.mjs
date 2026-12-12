@@ -2,12 +2,12 @@
  * Certificación Ola 7 — unit + smoke + E2E opcional (NOMINA_GATE_E2E=1).
  */
 import { spawnSync } from 'node:child_process';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 function run(label, command, args, extraEnv = {}) {
   console.log(`[cert ola7] ${label}`);
@@ -36,7 +36,7 @@ if (process.env['NOMINA_GATE_E2E'] === '1' && e2eOn) {
   run('Playwright liquidaciones estado', 'npm', ['run', 'test:e2e:liquidaciones']);
   run('Playwright previred exportación', 'npm', ['run', 'test:e2e:previred']);
 } else if (process.env['NOMINA_GATE_E2E'] === '1') {
-  console.warn('[cert ola7] NOMINA_GATE_E2E=1 pero faltan credenciales E2E en .env — E2E omitido.');
+  console.warn('[cert ola7] NOMINA_GATE_E2E=1 pero faltan credenciales E2E en .env.staging — E2E omitido.');
 } else {
   console.log('[cert ola7] E2E omitido (defina NOMINA_GATE_E2E=1 para Playwright).');
 }

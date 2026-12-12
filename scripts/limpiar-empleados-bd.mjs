@@ -12,8 +12,7 @@
  *   public/app-config.json
  */
 
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
 import {
   createSupabaseScriptClient,
@@ -22,7 +21,7 @@ import {
   loadAppConfig,
 } from './lib/empleados-cleanup.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 async function main() {
   const confirm = process.argv.includes('--confirm');

@@ -6,12 +6,11 @@
  * históricos (HONORARIOS, INCOMPLETO) se removieron. Casos especiales
  * (honorarios/básico/ficha incompleta) ahora viven en `seed:empleados:errores`.
  */
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
 import { createSupabaseScriptClient } from './lib/empleados-cleanup.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const RUT_BODIES = {
   U1: '25050001',

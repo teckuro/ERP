@@ -8,8 +8,7 @@
  *
  * Requiere psql y SUPABASE_DB_URL_LOCAL / DATABASE_URL / SUPABASE_DB_URL.
  */
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
 import {
   E2E_PARAMETROS_PERIODO_DEFAULT,
@@ -28,7 +27,7 @@ function periodoVecinos(periodo) {
   return [prev, next];
 }
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 function argValue(flag) {
   const idx = process.argv.indexOf(flag);

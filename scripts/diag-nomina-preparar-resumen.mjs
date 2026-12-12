@@ -2,14 +2,14 @@
  * Diagnóstico completo del resumen que ve la UI en Preparar nómina.
  * Uso: node scripts/diag-nomina-preparar-resumen.mjs [YYYY-MM]
  */
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { mesActualYm } from './lib/parametros-e2e-db.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const periodo = process.argv[2] ?? mesActualYm();
 const cfg = JSON.parse(readFileSync(resolve('public/app-config.json'), 'utf8').replace(/^\uFEFF/, ''));

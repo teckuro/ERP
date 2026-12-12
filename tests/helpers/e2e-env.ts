@@ -1,11 +1,10 @@
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from '../../scripts/lib/entorno-staging.mjs';
 
 /**
- * Carga `.env` desde la raíz del proyecto (misma convención que `playwright.config.ts`).
- * Idempotente: dotenv no borra variables ya definidas en el entorno del proceso.
+ * Deja el proceso apuntando a staging (misma convención que `playwright.config.ts`).
+ * Idempotente: respeta las opciones E2E ya definidas en la terminal.
  */
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 /** Activa E2E de empleados con persistencia Supabase (`tests/empleados-borrador-persistencia.spec.ts`). */
 export function isE2eEmpleadosBorradorEnabled(): boolean {

@@ -79,7 +79,7 @@ export async function loginE2eNomina(client) {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    throw new Error('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    throw new Error('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
   }
   const { error } = await client.auth.signInWithPassword({ email, password });
   if (error) throw new Error(`Login → ${error.message}`);

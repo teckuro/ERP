@@ -5,9 +5,9 @@
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from '../scripts/lib/entorno-staging.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 function isEnabled() {
   const v = (process.env.E2E_PARAMETROS_PERSISTENCIA ?? '').trim().toLowerCase();

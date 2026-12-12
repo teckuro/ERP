@@ -13,13 +13,13 @@
  * una clave publicada en el repo. Tampoco escribe .env.local.e2e: ese archivo tapaba .env.staging.
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env.staging'), quiet: true });
+cargarEntornoStaging();
 
 const CONSULTA_EMAIL = (
   process.env['E2E_SUPABASE_AUTH_EMAIL_CONSULTA'] ?? 'consulta@erp-staging.test'
@@ -43,15 +43,6 @@ function loadAppConfig() {
     supabaseUrl: (parsed.supabaseUrl ?? '').replace(/\/$/, ''),
     supabaseAnonKey: parsed.supabaseAnonKey ?? '',
   };
-}
-
-/** Falla cerrado: sin la URL de staging, o si app-config.json apunta a otra base, no corre. */
-function exigirStaging(supabaseUrl) {
-  const staging = (process.env['STAGING_SUPABASE_URL'] ?? '').trim().replace(/\/$/, '');
-  if (!staging) fail('Falta STAGING_SUPABASE_URL en .env.staging.');
-  if (supabaseUrl !== staging) {
-    fail('public/app-config.json no apunta a staging. Corra npm run config:staging antes.');
-  }
 }
 
 async function obtenerIdPerfilConsulta(client) {
@@ -124,7 +115,6 @@ async function main() {
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();
-  exigirStaging(supabaseUrl);
 
   // Si el usuario ya existe y entra, no hace falta crearlo (ni la Edge Function admin-usuarios).
   const rolExistente = await loginConsulta(supabaseUrl, supabaseAnonKey);
