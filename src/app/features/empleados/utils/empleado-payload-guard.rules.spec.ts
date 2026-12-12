@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { payloadUsuarioDependienteCompleto } from '../testing/empleado-payload.fixtures';
+import {
+  payloadUsuarioDependienteCompleto,
+  payloadUsuarioHonorarios,
+} from '../testing/empleado-payload.fixtures';
 import { assertPayloadIdentificacionValida } from './empleado-payload-guard.rules';
 
 describe('empleado-payload-guard.rules', () => {
@@ -13,9 +16,14 @@ describe('empleado-payload-guard.rules', () => {
     expect(() => assertPayloadIdentificacionValida(payload)).toThrow(/correo de contacto es obligatorio/i);
   });
 
-  it('rechaza teléfono vacío', () => {
+  it('acepta teléfono vacío: es opcional en todo contrato (E6)', () => {
     const payload = payloadUsuarioDependienteCompleto({ telefono: '' });
-    expect(() => assertPayloadIdentificacionValida(payload)).toThrow(/teléfono de contacto es obligatorio/i);
+    expect(() => assertPayloadIdentificacionValida(payload)).not.toThrow();
+  });
+
+  it('acepta correo vacío en honorarios: solo el dependiente recibe liquidaciones por correo (E6)', () => {
+    const payload = payloadUsuarioHonorarios({ email: ' ', telefono: '' });
+    expect(() => assertPayloadIdentificacionValida(payload)).not.toThrow();
   });
 
   it('rechaza nombres con dígitos', () => {
