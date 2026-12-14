@@ -39,6 +39,25 @@ export type Database = {
   }
   public: {
     Tables: {
+      administracion_uso: {
+        Row: {
+          cantidad: number
+          id_usuario: string
+          ventana_inicio: string
+        }
+        ComputedFields: never
+        Insert: {
+          cantidad: number
+          id_usuario: string
+          ventana_inicio: string
+        }
+        Update: {
+          cantidad?: number
+          id_usuario?: string
+          ventana_inicio?: string
+        }
+        Relationships: []
+      }
       afc_parametro: {
         Row: {
           aplica_seguro: boolean
@@ -289,6 +308,25 @@ export type Database = {
           },
         ]
       }
+      asistente_uso: {
+        Row: {
+          cantidad: number
+          id_usuario: string
+          ventana_inicio: string
+        }
+        ComputedFields: never
+        Insert: {
+          cantidad: number
+          id_usuario: string
+          ventana_inicio: string
+        }
+        Update: {
+          cantidad?: number
+          id_usuario?: string
+          ventana_inicio?: string
+        }
+        Relationships: []
+      }
       audit_log: {
         Row: {
           datos_json: Json | null
@@ -319,6 +357,51 @@ export type Database = {
           usuario?: string | null
         }
         Relationships: []
+      }
+      auditoria_administracion: {
+        Row: {
+          accion: string
+          detalle: NonNullable<Json>
+          fecha: string
+          id_actor: string | null
+          id_auditoria: number
+          id_empresa: number
+          id_perfil: number | null
+          id_usuario_objetivo: string | null
+          resultado: string
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          detalle?: NonNullable<Json>
+          fecha?: string
+          id_actor?: string | null
+          id_auditoria?: never
+          id_empresa: number
+          id_perfil?: number | null
+          id_usuario_objetivo?: string | null
+          resultado?: string
+        }
+        Update: {
+          accion?: string
+          detalle?: NonNullable<Json>
+          fecha?: string
+          id_actor?: string | null
+          id_auditoria?: never
+          id_empresa?: number
+          id_perfil?: number | null
+          id_usuario_objetivo?: string | null
+          resultado?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "auditoria_administracion_id_empresa_fkey"
+            columns: ["id_empresa"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
+          },
+        ]
       }
       banco: {
         Row: {
@@ -5067,6 +5150,7 @@ export type Database = {
           fecha_creacion: string
           fecha_nacimiento: string
           id_comuna: number | null
+          id_empresa_registro: number | null
           id_pais: number | null
           id_persona: number
           id_tramo_carga: number | null
@@ -5105,6 +5189,7 @@ export type Database = {
           fecha_creacion?: string
           fecha_nacimiento: string
           id_comuna?: number | null
+          id_empresa_registro?: number | null
           id_pais?: number | null
           id_persona?: number
           id_tramo_carga?: number | null
@@ -5142,6 +5227,7 @@ export type Database = {
           fecha_creacion?: string
           fecha_nacimiento?: string
           id_comuna?: number | null
+          id_empresa_registro?: number | null
           id_pais?: number | null
           id_persona?: number
           id_tramo_carga?: number | null
@@ -5165,6 +5251,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "comuna"
             referencedColumns: ["id_comuna"]
+          },
+          {
+            foreignKeyName: "persona_id_empresa_registro_fkey"
+            columns: ["id_empresa_registro"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
           },
           {
             foreignKeyName: "persona_id_pais_fkey"
@@ -6913,6 +7006,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      administracion_consumir_operacion: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       anular_nomina_preparacion: {
         Args: {
           p_id_preparacion_nomina: number
@@ -7002,6 +7099,13 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      asistente_consumir_consulta: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          estado: string
+          reintentar_en_segundos: number
+        }[]
       }
       cerrar_nomina: {
         Args: { p_motivo?: string; p_nomina_id: string }
@@ -7385,6 +7489,14 @@ export type Database = {
         Args: { p_tabla: string }
         Returns: string
       }
+      erp_admins_activos: {
+        Args: { p_excluir?: string; p_id_empresa: number }
+        Returns: number
+      }
+      erp_cerrar_sesiones_usuario: {
+        Args: { p_id_empresa: number; p_id_usuario: string }
+        Returns: number
+      }
       erp_es_admin_sistema: {
         Args: Record<PropertyKey, never>
         Returns: boolean
@@ -7394,15 +7506,6 @@ export type Database = {
         Returns: boolean
       }
       erp_etiqueta_usuario: { Args: { p_id: string }; Returns: string }
-      estado_cuentas_bancarias: {
-        Args: { p_ids_persona: number[] }
-        Returns: {
-          estado_numero: string
-          id_persona: number
-          tiene_banco: boolean
-          tiene_tipo_cuenta: boolean
-        }[]
-      }
       erp_iniciar_calculo_servidor: {
         Args: { p_claims: Json }
         Returns: undefined
@@ -7418,6 +7521,16 @@ export type Database = {
       erp_usuario_sesion_label: {
         Args: Record<PropertyKey, never>
         Returns: string
+      }
+      erp_usuarios_empresa: { Args: { p_id_empresa: number }; Returns: Json }
+      estado_cuentas_bancarias: {
+        Args: { p_ids_persona: number[] }
+        Returns: {
+          estado_numero: string
+          id_persona: number
+          tiene_banco: boolean
+          tiene_tipo_cuenta: boolean
+        }[]
       }
       fn_aplicar_politica_fds: {
         Args: { p_fecha: string; p_politica: string }
@@ -8273,6 +8386,7 @@ export type Database = {
         }
       }
       obtener_preferencia_ui: { Args: { p_clave: string }; Returns: Json }
+      perfil_permisos_validos: { Args: { p_permisos: Json }; Returns: boolean }
       portafolio_parametros_publicos: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -8534,6 +8648,14 @@ export type Database = {
           ya_en_nomina: number
         }[]
       }
+      sec_acceso_actual: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id_perfil: number
+          permisos: Json
+          rol: string
+        }[]
+      }
       sec_apply_auth_only_policies: {
         Args: { p_legacy_prefix: string; p_ops?: string[]; p_table: unknown }
         Returns: undefined
@@ -8578,8 +8700,16 @@ export type Database = {
         Args: { p_id: string }
         Returns: boolean
       }
+      sec_permiso_modulo: {
+        Args: { p_accion: string; p_modulo: string }
+        Returns: boolean
+      }
       sec_permiso_modulo_escritura_ok: {
         Args: { p_modulo: string }
+        Returns: boolean
+      }
+      sec_persona_empresa_ok: {
+        Args: { p_id_empresa_registro: number; p_id_persona: number }
         Returns: boolean
       }
       sec_persona_tenant_ok: {
@@ -8590,6 +8720,8 @@ export type Database = {
         Args: { p_id_preparacion_nomina: number }
         Returns: boolean
       }
+      sec_puede_ver: { Args: { p_modulos: string[] }; Returns: boolean }
+      sec_rol_canonico: { Args: { p_rol: string }; Returns: string }
       sincronizar_incidencias_nomina: {
         Args: { p_nomina_id: string }
         Returns: Json
