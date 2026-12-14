@@ -4,9 +4,9 @@ Pipeline Python que scrapea fuentes oficiales (PreviRed, SII, SP, IPS), normaliz
 
 ## Ejecución automática (GitHub Actions)
 
-`.github/workflows/sync-parametros-v611.yml` corre este pipeline los días **3, 6 y 9 de cada mes**
+`.github/workflows/sync-parametros-v611.yml` corre este pipeline los días **15, 18 y 22 de cada mes**
 (12:00 UTC) para el mes en curso (hora de Chile), con `--strict-sources`, y aplica el SQL en Supabase.
-Las corridas extra son reintentos: PreviRed publica el PDF de indicadores en los primeros días del mes
+Las corridas extra son reintentos: PreviRed publica el PDF de indicadores cerca del día 13
 y el SQL es reejecutable. Si una fuente no está disponible o viene incompleta, el job falla y GitHub
 avisa por correo; no se aplica nada a medias.
 

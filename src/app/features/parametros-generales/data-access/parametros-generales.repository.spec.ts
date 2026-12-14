@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 
 import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
+import type { ParametroGeneralUpsert } from '../models/parametro-general.model';
 import { ParametrosGeneralesRepository } from './parametros-generales.repository';
 
 type Respuesta = { data: { periodo: string | null }[] | null; error: unknown };
@@ -64,5 +65,39 @@ describe('ParametrosGeneralesRepository.listarPeriodosConDatosMensuales', () => 
     }
 
     await expect(promesa).rejects.toThrow(/sesión expiró/i);
+  });
+});
+
+describe('ParametrosGeneralesRepository · sueldos mínimos por tramo de edad', () => {
+  it('guarda como SUELDO_MINIMO_18_65 el de 18 a 65, no el de menores y mayores', async () => {
+    const upsert = vi.fn().mockResolvedValue({ error: null });
+    const borrado = { eq: () => borrado, in: () => Promise.resolve({ error: null }) };
+    const repository = crearRepositorio({ from: () => ({ delete: () => borrado, upsert }) });
+
+    await repository['guardarParametrosLegales'](
+      {
+        periodo: '2026-07',
+        sueldoMinimo: 553553,
+        sueldoMinimo18a65: 553553,
+        sueldoMinimoMenor18Mayor65: 412938,
+      } as ParametroGeneralUpsert,
+      '2026-07-01',
+    );
+
+    const filas = upsert.mock.calls[0][0] as { nombre: string; valor_entero: number | null }[];
+    expect(filas.find((fila) => fila.nombre === 'SUELDO_MINIMO_18_65')?.valor_entero).toBe(553553);
+  });
+
+  it('no completa el tramo de menores y mayores con el de 18 a 65 cuando falta', () => {
+    const repository = crearRepositorio({});
+
+    const modelo = repository['toModel']({
+      periodo: '2026-07',
+      sueldo_minimo18_65: 553553,
+      sueldo_minimo_menor18_mayor65: null,
+    } as Parameters<ParametrosGeneralesRepository['toModel']>[0]);
+
+    expect(modelo.sueldoMinimo18a65).toBe(553553);
+    expect(modelo.sueldoMinimoMenor18Mayor65).toBeNull();
   });
 });
