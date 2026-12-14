@@ -16,7 +16,7 @@ export interface ConceptoAccionesPermitidas {
 export type ConceptoAccionesInput = Pick<
   ConceptoMantenimientoFila,
   'tipo' | 'esSistema' | 'calculoAutomatico' | 'vigente' | 'vigenciaInicio' | 'vigenciaFin'
->;
+> & { codigo?: string | null };
 
 function pushMotivoUnico(list: string[], msg: string): void {
   if (!list.includes(msg)) {
@@ -37,7 +37,8 @@ export function evaluarConceptoAccionesPermitidas(
   const puedeAsignar = esConceptoAsignable(row as ConceptoAsignableInput, ref);
   const puedeCrear = opciones.esAdministrador;
 
-  const puedeEditarBase = !protegido || opciones.puedeEditarModoAdmin;
+  // Los conceptos de sistema no se editan con ningún perfil: la base también lo rechaza (CONC-SIS-01).
+  const puedeEditarBase = !row.esSistema && (!protegido || opciones.puedeEditarModoAdmin);
   const puedeEditar =
     puedeEditarBase && (row.tipo !== 'APORTE_EMPLEADOR' || opciones.esAdministrador);
   if (!puedeEditar && row.tipo === 'APORTE_EMPLEADOR' && !opciones.esAdministrador) {
@@ -45,10 +46,15 @@ export function evaluarConceptoAccionesPermitidas(
       motivosBloqueo,
       'Los aportes empleador solo pueden editarse con perfil administrador de remuneraciones.',
     );
+  } else if (row.esSistema) {
+    pushMotivoUnico(
+      motivosBloqueo,
+      'Edición bloqueada: es un concepto de sistema y su definición no se modifica.',
+    );
   } else if (!puedeEditar) {
     pushMotivoUnico(
       motivosBloqueo,
-      'Edición bloqueada: concepto de sistema o marcado como automático en liquidación, sin perfil administrador.',
+      'Edición bloqueada: concepto marcado como automático en liquidación, sin perfil administrador.',
     );
   }
 

@@ -15,6 +15,7 @@ import {
 } from '../models/haber-descuento-asignacion.model';
 import {
   esConceptoAsignable,
+  esConceptoSistemaSinCargaManual,
   inicioDiaReferencia,
   motivosNoAsignableConcepto,
   type ConceptoAsignableInput,
@@ -177,10 +178,11 @@ export class HaberesDescuentosService {
     if (tipoNorm === 'APORTE_EMPLEADOR') {
       throw new Error('Los aportes del empleador no se registran como movimientos del mes del trabajador.');
     }
-    if (meta.esSistema || meta.calculoAutomatico) {
+    if (esConceptoSistemaSinCargaManual(meta) || meta.calculoAutomatico) {
       throw new Error('Los conceptos automáticos o de sistema no se cargan manualmente.');
     }
     const input: ConceptoAsignableInput = {
+      codigo: meta.codigo,
       tipo: meta.tipo ?? '',
       esSistema: meta.esSistema,
       calculoAutomatico: meta.calculoAutomatico,

@@ -120,6 +120,16 @@ describe('mensajeErrorAccion', () => {
     );
   });
 
+  it('explica que un concepto de sistema está protegido', () => {
+    const error = {
+      code: 'P0001',
+      message: 'CONCEPTO_SISTEMA_PROTEGIDO: no se puede modificar un concepto de sistema.',
+    };
+    expect(mensajeErrorSupabaseParaUsuario(error, 'guardar')).toBe(
+      'Es un concepto de sistema: su definición no se puede modificar ni eliminar.',
+    );
+  });
+
   it('no repite un mensaje que ya está redactado para el usuario', () => {
     const yaListo = 'No se pudo consultar la dotación. Intente de nuevo o contacte a soporte.';
     expect(mensajeErrorAccion(new Error(yaListo), 'cargar la dotación')).toBe(yaListo);

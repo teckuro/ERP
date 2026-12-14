@@ -89,6 +89,16 @@ describe('movimiento-variable-validacion.rules', () => {
       );
     });
 
+    it('con snapshot: acepta «Horas extra» de sistema', () => {
+      const r = validarMovimientoVariableInput(base, {
+        tipo: 'HABER',
+        codigo: 'HORAS_EXTRAS',
+        nombre: 'Horas extra',
+        esSistema: true,
+      });
+      expect(r.motivos).toEqual([]);
+    });
+
     it('con snapshot: rechaza concepto reservado de sueldo base', () => {
       const r = validarMovimientoVariableInput(base, {
         tipo: 'HABER',

@@ -52,6 +52,10 @@ export function mensajeErrorSupabaseConocido(error: unknown, contexto = 'la oper
     );
   }
 
+  if (/CONCEPTO_SISTEMA_PROTEGIDO/.test(texto)) {
+    return 'Es un concepto de sistema: su definición no se puede modificar ni eliminar.';
+  }
+
   if (/sin empresa activa en la sesi[oó]n/i.test(texto)) {
     return 'Su sesión no tiene empresa asignada. Cierre sesión, vuelva a entrar o contacte al administrador.';
   }

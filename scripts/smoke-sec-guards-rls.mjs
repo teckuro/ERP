@@ -193,6 +193,54 @@ async function probarEscrituraAdmin(client, role) {
   await client.from('concepto').delete().eq('id_concepto', id);
 }
 
+/** CONC-SIS-01: ni el administrador modifica, borra o crea conceptos de sistema. */
+async function probarConceptosDeSistema(client, role) {
+  if (/consulta/i.test(String(role))) return;
+  const codigos = ['SUELDO_BASE', 'HORAS_EXTRAS', 'GRATIFICACION'];
+  const { data, error } = await client
+    .from('concepto')
+    .select('id_concepto, codigo, es_sistema, orden_impresion')
+    .in('codigo', codigos);
+  if (error) fail(`Lectura conceptos de sistema → ${error.message}`);
+
+  const exigirRechazo = (label, err) => {
+    if (!/CONCEPTO_SISTEMA_PROTEGIDO/.test(err?.message ?? '')) {
+      fail(`${label} debió rechazarse por ser de sistema → ${err?.message ?? 'se permitió'}`);
+    }
+    ok(`${label} rechazado (concepto de sistema)`);
+  };
+
+  for (const codigo of codigos) {
+    const fila = (data ?? []).find((c) => c.codigo === codigo);
+    if (!fila?.es_sistema) fail(`${codigo} debería ser concepto de sistema`);
+    const tabla = () => client.from('concepto');
+    // Primero UPDATE: si la protección faltara, se corta aquí, antes de intentar el DELETE.
+    const cambio = await tabla()
+      .update({ orden_impresion: fila.orden_impresion + 1 })
+      .eq('id_concepto', fila.id_concepto);
+    if (!cambio.error) {
+      await tabla()
+        .update({ orden_impresion: fila.orden_impresion })
+        .eq('id_concepto', fila.id_concepto);
+    }
+    exigirRechazo(`UPDATE ${codigo}`, cambio.error);
+    exigirRechazo(
+      `DELETE ${codigo}`,
+      (await tabla().delete().eq('id_concepto', fila.id_concepto)).error,
+    );
+  }
+
+  const alta = await client
+    .from('concepto')
+    .insert({
+      codigo: `SEC_SIS_${Date.now()}`,
+      nombre: 'Smoke concepto de sistema',
+      tipo: 'HABER',
+      es_sistema: true,
+    });
+  exigirRechazo('INSERT con es_sistema', alta.error);
+}
+
 async function probarEscrituraConsulta(client, role) {
   if (!/consulta/i.test(String(role))) {
     warn(`Rol "${role}" no es consulta; omitiendo smoke de permisos RPC/movvar`);
@@ -215,6 +263,7 @@ async function main() {
 
   const { client, role } = await probarSesionAutenticada(supabaseUrl, supabaseAnonKey, email, password);
   await probarEscrituraAdmin(client, role);
+  await probarConceptosDeSistema(client, role);
   await probarEscrituraConsulta(client, role);
 
   const consultaEmail = process.env['E2E_SUPABASE_AUTH_EMAIL_CONSULTA'] ?? '';

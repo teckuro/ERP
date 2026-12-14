@@ -56,6 +56,16 @@ describe('esConceptoAsignable', () => {
     expect(esConceptoAsignable(base({ esSistema: true }), ref)).toBe(false);
   });
 
+  it('«Horas extra» es de sistema, pero se sigue cargando a mano', () => {
+    const horasExtra = base({ esSistema: true, codigo: 'HORAS_EXTRAS' });
+    expect(esConceptoAsignable(horasExtra, ref)).toBe(true);
+    expect(motivosNoAsignableConcepto(horasExtra, ref)).toEqual([]);
+  });
+
+  it.each(['SUELDO_BASE', 'GRATIFICACION'])('%s de sistema no se carga a mano', (codigo) => {
+    expect(esConceptoAsignable(base({ esSistema: true, codigo }), ref)).toBe(false);
+  });
+
   it('false para vencido respecto a referencia', () => {
     expect(
       esConceptoAsignable(

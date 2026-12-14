@@ -5,6 +5,7 @@ import {
   esConceptoReservadoContrato,
   motivoConceptoReservadoContrato,
 } from '../../haberes-descuentos/rules/concepto-contrato-reservado.rules';
+import { esConceptoSistemaSinCargaManual } from '../../haberes-descuentos/rules/concepto-asignabilidad.rules';
 
 export interface MovimientoVariableInput {
   idPersona: number | null;
@@ -86,7 +87,7 @@ export function validarMovimientoVariableInput(
     if (concepto.calculoAutomatico === true) {
       motivos.push('No se permiten conceptos con cálculo automático para movimiento puntual manual en v1.');
     }
-    if (concepto.esSistema === true) {
+    if (esConceptoSistemaSinCargaManual(concepto)) {
       motivos.push('No se permiten conceptos de sistema para movimiento puntual manual en v1.');
     }
     if (
