@@ -71,4 +71,4 @@ Lee solo la guía del tema que vas a tocar.
 - **Datos:** la base dev se clonó con datos ficticios. Si producción llega a tener trabajadores reales, no se copian tal cual a dev: se anonimizan (RUT, nombres, sueldos).
 - Las migraciones se prueban primero en **staging** (`STAGING_DB_URL`) y se aplican en producción solo con el OK explícito del usuario.
 - Los cambios de esquema van como migración en `supabase/migrations/`, y se aplican en producción solo con el OK explícito del usuario.
-- Las Edge Functions (`admin-usuarios`, asistente) rechazan `localhost` por CORS: no se pueden probar en local.
+- CORS de las Edge Functions: `ERP_ALLOWED_ORIGIN` es una lista separada por comas. En producción `localhost` se rechaza siempre; en staging se acepta porque tiene `ERP_AMBIENTE=dev`. Prueba: `npm run test:edge`.

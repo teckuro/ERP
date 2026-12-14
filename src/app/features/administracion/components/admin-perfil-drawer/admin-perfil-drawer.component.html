@@ -166,7 +166,7 @@
                       <input
                         type="checkbox"
                         [checked]="permisoEfectivoFn(modulo, 'editar')"
-                        [disabled]="modulo === 'administracion'"
+                        [disabled]="modulo === 'administracion' || modulo === 'asistente'"
                         (change)="alternarPermiso.emit({ modulo, tipo: 'editar' }); marcarTocado()"
                         [attr.aria-label]="'Editar ' + etiquetasModulo[modulo]"
                       />

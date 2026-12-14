@@ -5,8 +5,8 @@ Código fuente desplegado en Supabase como **`super-service`**. El ERP llama ví
 ## Dashboard
 
 1. **Secrets:** `NVIDIA_API_KEY`, `NVIDIA_MODEL` (`qwen/qwen3.5-122b-a10b`).
-2. **`ERP_ALLOWED_ORIGIN`** (opcional, SEC-05/SEC-06): origen del ERP en producción para CORS restringido (origen ajeno: OPTIONS 403 / sin `Allow-Origin`).
-3. **Rate limit SEC-06:** 10 consultas / 60s por usuario (memoria isolate; cold start reinicia contador).
+2. **`ERP_ALLOWED_ORIGIN`** (obligatorio en producción, SEC-05/SEC-06): orígenes del ERP separados por coma. Un origen ajeno recibe 403. `localhost` solo se acepta con `ERP_AMBIENTE=dev`, que se define únicamente en staging.
+3. **Permiso y límite (ASIS-01):** `asistente_consumir_consulta()` revisa el permiso «asistente» del perfil y cuenta 10 consultas por minuto y usuario en `asistente_uso`. Requiere la migración `20261216120000`: sin ella responde 503.
 4. **super-service:** pegar `index.ts` de esta carpeta → **Deploy**.
 5. No usar `jsr:@supabase/server` en el editor (provoca 500).
 

@@ -1,8 +1,11 @@
+import { origenPermitido } from './origenes.ts';
+
 /**
- * SEC-05/SEC-06: CORS restringido al origen del ERP cuando `ERP_ALLOWED_ORIGIN` está definido.
+ * SEC-05/SEC-06: CORS restringido a los orígenes de `ERP_ALLOWED_ORIGIN`.
  *
- * - Sin env o `*`: Allow-Origin `*` (dev).
- * - Con origen fijo: solo ese Origin recibe Allow-Origin; el resto no (preflight 403).
+ * - Lista separada por comas; cada origen recibe su propio Allow-Origin.
+ * - Producción: coincidencia exacta, sin localhost. Sin lista, se rechaza todo origen.
+ * - `ERP_AMBIENTE=dev` (solo staging): admite localhost y comodines para los previews.
  * - Request sin header Origin (webhooks/curl): no se otorga Allow-Origin; el caller
  *   decide si rechaza (browser APIs con Origin presente) o acepta (webhook + secreto).
  */
@@ -21,25 +24,20 @@ function buildAllowHeaders(extraAllowHeaders: string): string {
 
 /** Resuelve CORS; preferir sobre `buildCorsHeaders` cuando haga falta rechazar OPTIONS. */
 export function resolveCors(req: Request, extraAllowHeaders = ''): CorsResolveResult {
-  const configured = Deno.env.get('ERP_ALLOWED_ORIGIN')?.trim();
   const origin = req.headers.get('Origin');
   const allowHeaders = buildAllowHeaders(extraAllowHeaders);
 
-  if (!configured || configured === '*') {
+  if (
+    origin &&
+    origenPermitido(origin, {
+      lista: Deno.env.get('ERP_ALLOWED_ORIGIN'),
+      ambiente: Deno.env.get('ERP_AMBIENTE'),
+    })
+  ) {
     return {
       allowed: true,
       headers: {
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Headers': allowHeaders,
-      },
-    };
-  }
-
-  if (origin === configured) {
-    return {
-      allowed: true,
-      headers: {
-        'Access-Control-Allow-Origin': configured,
+        'Access-Control-Allow-Origin': origin,
         'Access-Control-Allow-Headers': allowHeaders,
         Vary: 'Origin',
       },
