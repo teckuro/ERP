@@ -107,7 +107,7 @@
     {
       "nombre": "SUELDO_MINIMO_18_65",
       "valor_decimal": null,
-      "valor_entero": 402082,
+      "valor_entero": 539000,
       "vigencia_inicio": "2026-05-01",
       "vigencia_fin": null,
       "periodo": "2026-05"
@@ -223,8 +223,8 @@
     "utm": 70588,
     "uta": 847056,
     "sueldo_minimo": 539000,
-    "sueldo_minimo18_65": 402082,
-    "sueldo_minimo_menor18_mayor65": null,
+    "sueldo_minimo18_65": 539000,
+    "sueldo_minimo_menor18_mayor65": 402082,
     "sueldo_minimo_casa_particular": 539000,
     "ingreso_minimo_no_remuneracional": 347434,
     "gratificacion": true,
