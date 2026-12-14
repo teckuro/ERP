@@ -49,6 +49,7 @@
     "smoke:lre:exportacion:persist": "node scripts/smoke-lre-exportacion-persist.mjs",
     "smoke:asistente": "node scripts/smoke-asistente.mjs",
     "smoke:admin": "node scripts/smoke-admin-usuarios.mjs",
+    "smoke:calculo": "node scripts/smoke-calcular-nomina.mjs",
     "smoke:sec": "node scripts/smoke-sec-guards-rls.mjs",
     "smoke:sec:gate": "node scripts/smoke-sec-guards-rls.mjs && node scripts/smoke-nomina-produccion.mjs && node scripts/smoke-previred-exportacion.mjs",
     "fixture:sec:consulta": "node scripts/sec-provision-consulta-e2e.mjs",

@@ -7394,6 +7394,15 @@ export type Database = {
         Returns: boolean
       }
       erp_etiqueta_usuario: { Args: { p_id: string }; Returns: string }
+      estado_cuentas_bancarias: {
+        Args: { p_ids_persona: number[] }
+        Returns: {
+          estado_numero: string
+          id_persona: number
+          tiene_banco: boolean
+          tiene_tipo_cuenta: boolean
+        }[]
+      }
       erp_iniciar_calculo_servidor: {
         Args: { p_claims: Json }
         Returns: undefined
