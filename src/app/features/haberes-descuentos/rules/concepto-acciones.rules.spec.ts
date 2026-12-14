@@ -42,7 +42,7 @@ describe('evaluarConceptoAccionesPermitidas', () => {
     expect(a.motivosBloqueo.length).toBeGreaterThan(0);
   });
 
-  it('permite edición con modo admin en concepto sistema', () => {
+  it('bloquea la edición de un concepto de sistema también con perfil administrador', () => {
     const a = evaluarConceptoAccionesPermitidas(
       {
         tipo: 'HABER',
@@ -55,7 +55,8 @@ describe('evaluarConceptoAccionesPermitidas', () => {
       ref,
       admin,
     );
-    expect(a.puedeEditar).toBe(true);
+    expect(a.puedeEditar).toBe(false);
+    expect(a.motivosBloqueo.some((m) => m.includes('concepto de sistema'))).toBe(true);
   });
 
   it('bloquea APORTE_EMPLEADOR para operador', () => {

@@ -13,7 +13,24 @@ export type VigenciaConceptoPeriodo =
 export type ConceptoAsignableInput = Pick<
   ConceptoMantenimientoFila,
   'tipo' | 'esSistema' | 'calculoAutomatico' | 'vigente' | 'vigenciaInicio' | 'vigenciaFin'
->;
+> & {
+  /** Necesario para reconocer los conceptos de sistema que se cargan a mano; sin código, se bloquean. */
+  codigo?: string | null;
+};
+
+/**
+ * Conceptos de sistema que igual se cargan a mano. El motor no calcula horas extra por cantidad de
+ * horas: el monto llega como movimiento del mes. Lo protegido es su definición, no su uso.
+ */
+const CODIGOS_SISTEMA_CON_CARGA_MANUAL: readonly string[] = ['HORAS_EXTRAS'];
+
+export function esConceptoSistemaSinCargaManual(row: {
+  esSistema?: boolean | null;
+  codigo?: string | null;
+}): boolean {
+  const codigo = (row.codigo ?? '').trim().toUpperCase();
+  return row.esSistema === true && !CODIGOS_SISTEMA_CON_CARGA_MANUAL.includes(codigo);
+}
 
 function parseIsoDateOnly(value: string | null | undefined): Date | null {
   if (value == null || String(value).trim() === '') {
@@ -79,7 +96,7 @@ export function esConceptoAsignable(row: ConceptoAsignableInput, ref: Date): boo
   if (tipo !== 'HABER' && tipo !== 'DESCUENTO') {
     return false;
   }
-  if (row.esSistema || row.calculoAutomatico) {
+  if (esConceptoSistemaSinCargaManual(row) || row.calculoAutomatico) {
     return false;
   }
   if (!row.vigente) {
@@ -129,7 +146,7 @@ export function motivosNoAsignableConcepto(row: ConceptoAsignableInput, ref: Dat
       out.push('El concepto no tiene tipo habilitado para asignación recurrente.');
     }
   }
-  if (row.esSistema) {
+  if (esConceptoSistemaSinCargaManual(row)) {
     out.push('Es concepto de sistema.');
   }
   if (row.calculoAutomatico) {

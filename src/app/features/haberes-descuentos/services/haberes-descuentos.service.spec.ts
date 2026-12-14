@@ -437,6 +437,20 @@ describe('HaberesDescuentosService', () => {
       );
     });
 
+    it('acepta «Horas extra» aunque sea de sistema', async () => {
+      repository.obtenerConceptoParaAsignacion.mockResolvedValue({
+        ...conceptoAsignable(),
+        codigo: 'HORAS_EXTRAS',
+        nombre: 'Horas extra',
+        tipo: 'HABER',
+        esSistema: true,
+      });
+
+      await expect(
+        service.resolverSnapshotConceptoParaMovimientoVariableManual(12, refMayo2026),
+      ).resolves.toMatchObject({ codigo: 'HORAS_EXTRAS', esSistema: true });
+    });
+
     it('rechaza concepto sistema o automatico antes de esConceptoAsignable', async () => {
       repository.obtenerConceptoParaAsignacion.mockResolvedValue({
         ...conceptoAsignable(),
