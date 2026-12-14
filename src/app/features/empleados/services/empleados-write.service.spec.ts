@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EmpleadosRepository } from '../data-access/empleados.repository';
 import { payloadUsuarioDependienteCompleto, payloadUsuarioHonorarios } from '../testing/empleado-payload.fixtures';
+import { EmpleadoAltaIncompletaError } from '../utils/empleados-repository-errors';
 import { EmpleadosWriteService } from './empleados-write.service';
 
 describe('EmpleadosWriteService.crear', () => {
@@ -23,7 +24,7 @@ describe('EmpleadosWriteService.crear', () => {
       insertarContratoCentroCosto: vi.fn().mockResolvedValue(undefined),
       activarPersonaCreada: vi.fn().mockResolvedValue(undefined),
       obtenerCentroCostoNombre: vi.fn().mockResolvedValue('Operaciones'),
-      rollbackCreacion: vi.fn().mockResolvedValue(undefined),
+      rollbackCreacion: vi.fn().mockResolvedValue(true),
     };
   }
 
@@ -74,5 +75,34 @@ describe('EmpleadosWriteService.crear', () => {
     expect(repository.reemplazarCondicionesTrabajador).not.toHaveBeenCalled();
     expect(repository.insertarRemuneracion).toHaveBeenCalled();
     expect(repository.insertarCuentaBancaria).toHaveBeenCalled();
+  });
+
+  function crearConFallaEnPrevision(deshecho: boolean) {
+    const repository = buildRepositoryMock();
+    const causa = new Error('No fue posible guardar la previsión.');
+    repository.insertarPrevision.mockRejectedValue(causa);
+    repository.rollbackCreacion.mockResolvedValue(deshecho);
+    TestBed.configureTestingModule({
+      providers: [
+        EmpleadosWriteService,
+        { provide: EmpleadosRepository, useValue: repository },
+      ],
+    });
+    const alta = TestBed.inject(EmpleadosWriteService).crear(payloadUsuarioDependienteCompleto());
+    return { alta, causa, repository };
+  }
+
+  it('si falla a medias y se deshace, informa solo la causa', async () => {
+    const { alta, causa, repository } = crearConFallaEnPrevision(true);
+
+    await expect(alta).rejects.toBe(causa);
+    expect(repository.rollbackCreacion).toHaveBeenCalledWith(20, 10);
+  });
+
+  it('si falla a medias y no se deshace, avisa que puede quedar una ficha incompleta', async () => {
+    const { alta } = crearConFallaEnPrevision(false);
+
+    await expect(alta).rejects.toBeInstanceOf(EmpleadoAltaIncompletaError);
+    await expect(alta).rejects.toThrow(/No fue posible guardar la previsión\. .*ficha incompleta/);
   });
 });

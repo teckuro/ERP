@@ -10,6 +10,7 @@ import {
   evaluarCompletitudYAptitudEmpleado,
 } from '../utils/empleado-completitud.rules';
 import { parseRut } from '../utils/empleado-rut';
+import { EmpleadoAltaIncompletaError } from '../utils/empleados-repository-errors';
 
 @Injectable({
   providedIn: 'root',
@@ -62,8 +63,8 @@ export class EmpleadosWriteService {
         evaluacionPost.aptoParaRemuneraciones,
       );
     } catch (error) {
-      await this.empleadosRepository.rollbackCreacion(contratoId, personaId);
-      throw error;
+      const deshecho = await this.empleadosRepository.rollbackCreacion(contratoId, personaId);
+      throw deshecho ? error : new EmpleadoAltaIncompletaError(error);
     }
   }
 

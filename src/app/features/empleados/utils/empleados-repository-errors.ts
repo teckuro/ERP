@@ -26,6 +26,18 @@ export class EmpleadoReferenciaInvalidaError extends Error {
   }
 }
 
+/** El alta falló y tampoco se pudo deshacer: puede quedar una ficha a medias. */
+export class EmpleadoAltaIncompletaError extends Error {
+  constructor(causa: unknown) {
+    const motivo = causa instanceof Error ? causa.message : 'No fue posible registrar la ficha.';
+    super(
+      `${motivo} Puede haber quedado una ficha incompleta: búsquela en Empleados antes de volver a crearla.`,
+      { cause: causa },
+    );
+    this.name = 'EmpleadoAltaIncompletaError';
+  }
+}
+
 /**
  * `message`: texto de negocio del repositorio (p. ej. 'No fue posible cargar las comunas.').
  * `details`: texto de negocio (validación del repositorio o `raise exception` de un RPC) o
