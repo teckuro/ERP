@@ -37,7 +37,7 @@
 }
 
 :host.employee-layout-advanced .employee-section-shell {
-  gap: 1.25rem;
+  gap: var(--seccion-separacion, 1.25rem);
 }
 
 :host.employee-layout-advanced .employee-grid-adv-bancario {

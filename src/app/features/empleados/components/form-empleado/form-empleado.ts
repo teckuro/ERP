@@ -15,6 +15,7 @@ import {
 } from "@angular/forms";
 import { ActivatedRoute, Router } from "@angular/router";
 import { LucideAngularModule } from "lucide-angular";
+import { Check } from "lucide-angular/src/icons";
 
 import { BancarioComponent } from "../secciones/bancario/bancario";
 import { ContratoComponent } from "../secciones/contrato/contrato";
@@ -206,9 +207,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   /** RUT duplicado: modal estructurado (mismo layout que éxito básico, variante error). */
   readonly rutModalRutDuplicado = this.presentacion.rutModalRutDuplicado;
 
-  etiquetaEstadoAvanzado(): string {
-    return "En alta";
-  }
   readonly mensajeExito = this.presentacion.mensajeExito;
   /** Flujo que originó el último guardado exitoso (para el modal, sin depender solo de la ruta). */
   readonly flujoExito = this.presentacion.flujoExito;
@@ -258,25 +256,23 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     "Acta de revisión con datos principales, decisiones registradas y pendientes de cierre.",
   ] as const;
 
+  readonly iconoPasoListo = Check;
+
   readonly gruposMapaAsistente: readonly GrupoMapaAsistente[] = [
     {
       title: "Identidad",
-      description: "Apertura de ficha",
       stepIndexes: [0, 1],
     },
     {
       title: "Relación laboral",
-      description: "Contrato y jornada",
       stepIndexes: [2, 3, 4],
     },
     {
       title: "Pago y previsión",
-      description: "Cotizaciones y abono",
       stepIndexes: [5, 6, 7],
     },
     {
       title: "Revisión",
-      description: "Control y cierre",
       stepIndexes: [8, 9],
     },
   ] as const;
@@ -1409,25 +1405,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       return "Acta de revisión";
     }
     return "Registro de revisión";
-  }
-
-  etiquetaDecisionPasoAsistente(stepIndex: number): string {
-    const kind = this.tipoUiPasoAsistente(stepIndex);
-    switch (kind) {
-      case "actual":
-        return "Registro abierto";
-      case "completo":
-        return "Registro listo";
-      case "errores":
-        return "Requiere corrección";
-      case "opcional":
-        return "Registrar solo si corresponde";
-      case "no-aplica":
-        return "Fuera de este caso";
-      case "pendiente":
-      default:
-        return "Pendiente de datos";
-    }
   }
 
   filasRevisionAvanzada(): {
@@ -2876,7 +2853,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
       // En carril móvil/tablet, centra el chip activo en el scroll horizontal.
       host
-        .querySelector<HTMLElement>(".advanced-stepper-scroll .flow-tab.is-active")
+        .querySelector<HTMLElement>(".advanced-stepper-scroll .paso-alta.is-active")
         ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 
       // En desktop, opcionalmente enfocar el primer campo habilitado para dejar el cursor listo.
@@ -2888,8 +2865,9 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         return;
       }
 
+      // Los botones de ayuda van antes del control en el DOM: no son el primer campo.
       const firstField = stepPanel?.querySelector<HTMLElement>(
-        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        'input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled]):not(.erp-field-help-tip__trigger), [tabindex]:not([tabindex="-1"])',
       );
 
       firstField?.focus({ preventScroll: true });

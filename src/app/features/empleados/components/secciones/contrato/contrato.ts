@@ -172,7 +172,7 @@ export class ContratoComponent {
       return null;
     }
 
-    return `No se encontró ${this.tipoTrabajadorBaseEsperado} en el catálogo tipo_trabajador.`;
+    return 'No está disponible el tipo de trabajador de esta relación laboral. Solicite su habilitación a un administrador.';
   }
 
   etiquetaServicioOCargo(): string {
