@@ -13,3 +13,13 @@ content_path = "./supabase/templates/recovery.html"
 
 [functions.calcular-nomina]
 verify_jwt = true
+
+[functions.admin-usuarios]
+verify_jwt = true
+
+[functions.super-service]
+verify_jwt = true
+
+# Webhook de correo: quien llama no tiene sesión. Se autentica con el secreto x-lm-webhook-secret.
+[functions.licencia-medica-inbound]
+verify_jwt = false
