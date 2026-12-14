@@ -1,8 +1,8 @@
 /**
  * ADMIN-01: administración de usuarios del ERP.
  *
- * Requiere JWT de un usuario autenticado con rol admin del sistema en
- * `app_metadata.role`. Opera solo sobre usuarios de la misma empresa
+ * Requiere JWT de un administrador del sistema vigente: lo decide la base con
+ * `erp_es_admin_sistema()` (SEC-11), no el rol del token. Opera solo sobre usuarios de la misma empresa
  * (`app_metadata.id_empresa`) usando la Admin API con service role.
  *
  * Acciones (POST JSON `{ accion, ... }`):
@@ -18,8 +18,6 @@ import type { User } from 'https://esm.sh/@supabase/supabase-js@2.49.1';
 
 import { corsPreflightResponse, resolveCors } from '../_shared/cors.ts';
 import { checkRateLimit, clientKeyFromRequest } from '../_shared/rate-limit.ts';
-
-const ROLES_ADMIN_SISTEMA = new Set(['admin', 'admin_sistema', 'administrador', 'administrator']);
 
 const ROLES_BASE_VALIDOS = new Set([
   'admin_sistema',
@@ -111,7 +109,7 @@ Deno.serve(async (req) => {
   if (!rate.ok) {
     return new Response(
       JSON.stringify({
-        error: 'Demasiadas operaciones administrativas. Espera un momento e intenta nuevamente.',
+        error: 'Demasiadas operaciones administrativas. Espere un momento e intente nuevamente.',
       }),
       {
         status: 429,
@@ -125,14 +123,14 @@ Deno.serve(async (req) => {
   }
 
   const callerMeta = (caller.app_metadata ?? {}) as Record<string, unknown>;
-  const callerRol = normalizarRol(callerMeta['role'] ?? callerMeta['rol']);
-  if (!ROLES_ADMIN_SISTEMA.has(callerRol)) {
+  const { data: esAdmin, error: permisoError } = await supabaseCaller.rpc('erp_es_admin_sistema');
+  if (permisoError || esAdmin !== true) {
     return jsonResponse(corsHeaders, { error: 'Requiere permisos de administrador del sistema' }, 403);
   }
 
   const idEmpresa = parseIdEmpresa(callerMeta['id_empresa'] ?? callerMeta['idEmpresa']);
   if (idEmpresa == null) {
-    return jsonResponse(corsHeaders, { error: 'Tu sesión no tiene empresa asignada' }, 403);
+    return jsonResponse(corsHeaders, { error: 'Su sesión no tiene empresa asignada' }, 403);
   }
 
   let body: AccionPayload;
@@ -249,6 +247,10 @@ async function asignarPerfil(
     return jsonResponse(corsHeaders, { error: 'Debe indicar un perfil válido' }, 400);
   }
 
+  if (perfil.rol_base !== 'admin_sistema' && !(await quedaOtroAdmin(admin, idEmpresa, objetivo.id))) {
+    return jsonResponse(corsHeaders, { error: SIN_OTRO_ADMIN }, 409);
+  }
+
   const { data, error } = await admin.auth.admin.updateUserById(objetivo.id, {
     app_metadata: {
       ...(objetivo.app_metadata ?? {}),
@@ -274,7 +276,11 @@ async function cambiarBloqueo(
     return jsonResponse(corsHeaders, { error: 'Usuario no encontrado' }, 404);
   }
   if (bloquear && objetivo.id === callerId) {
-    return jsonResponse(corsHeaders, { error: 'No puedes desactivar tu propia cuenta' }, 400);
+    return jsonResponse(corsHeaders, { error: 'No puede desactivar su propia cuenta' }, 400);
+  }
+
+  if (bloquear && !(await quedaOtroAdmin(admin, idEmpresa, objetivo.id))) {
+    return jsonResponse(corsHeaders, { error: SIN_OTRO_ADMIN }, 409);
   }
 
   const { data, error } = await admin.auth.admin.updateUserById(objetivo.id, {
@@ -283,6 +289,23 @@ async function cambiarBloqueo(
   if (error) throw error;
 
   return jsonResponse(corsHeaders, { ok: true, usuario: mapUsuario(data.user as User) });
+}
+
+const SIN_OTRO_ADMIN =
+  'La empresa quedaría sin administrador del sistema. Asigne ese nivel a otro usuario antes de hacer este cambio.';
+
+/** ¿Queda un administrador del sistema con acceso, sin contar a `userId`? */
+async function quedaOtroAdmin(
+  admin: AdminClient,
+  idEmpresa: number,
+  userId: string,
+): Promise<boolean> {
+  const { data, error } = await admin.rpc('erp_admins_activos', {
+    p_id_empresa: idEmpresa,
+    p_excluir: userId,
+  });
+  if (error) throw error;
+  return Number(data) > 0;
 }
 
 async function obtenerUsuarioEmpresa(
@@ -337,13 +360,6 @@ function mapUsuario(u: User): UsuarioResumen {
     ultimoAcceso: u.last_sign_in_at ?? null,
     creadoEn: u.created_at ?? null,
   };
-}
-
-function normalizarRol(raw: unknown): string {
-  return String(raw ?? '')
-    .trim()
-    .toLowerCase()
-    .replace(/-/g, '_');
 }
 
 function parseIdEmpresa(raw: unknown): number | null {

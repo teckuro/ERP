@@ -1,3 +1,4 @@
+import { permisosPorDefectoDesdeRol, type PermisosPorModulo } from './erp-permisos-modulos.rules';
 import type {
   PermisosNominaMensual,
   RolRemuneracionesLogico,
@@ -10,13 +11,9 @@ export function normalizarRolClaim(raw: unknown): string {
     .replace(/-/g, '_');
 }
 
-const ROLES_ADMIN = new Set([
-  'admin',
-  'admin_sistema',
-  'admin_remuneraciones',
-  'administrador',
-  'administrator',
-]);
+const ROLES_ADMIN_SISTEMA = new Set(['admin', 'admin_sistema', 'administrador', 'administrator']);
+
+const ROLES_ADMIN = new Set([...ROLES_ADMIN_SISTEMA, 'admin_remuneraciones']);
 
 const ROLES_CONSULTA = new Set([
   'consulta',
@@ -46,53 +43,47 @@ export function esRolOperadorRemuneraciones(role: string): boolean {
 }
 
 /**
- * Resuelve el rol efectivo. La administración solo se confía desde
- * `app_metadata` (SEG-01b / BKL-07); `user_metadata` no eleva a admin.
+ * Resuelve el rol desde `app_metadata`, que solo escribe el servidor (SEC-07). Un rol
+ * vacío o desconocido queda sin acceso, igual que en la base (`sec_rol_canonico()`).
  */
 export function resolverRolRemuneracionesDesdeClaims(input: {
   appMetadataRole?: unknown;
-  userMetadataRole?: unknown;
   autenticado?: boolean;
 }): RolRemuneracionesLogico {
   if (input.autenticado === false) return 'sin_sesion';
 
-  const appRole = normalizarRolClaim(input.appMetadataRole);
-  if (esRolAdministradorRemuneraciones(appRole)) {
-    if (appRole === 'admin_sistema' || appRole === 'admin') return 'admin_sistema';
-    return 'admin_remuneraciones';
-  }
-
-  const userRole = normalizarRolClaim(input.userMetadataRole);
-
-  if (esRolConsultaRemuneraciones(appRole) || esRolConsultaRemuneraciones(userRole)) {
-    return 'consulta_remuneraciones';
-  }
-
-  if (esRolOperadorRemuneraciones(appRole) || esRolOperadorRemuneraciones(userRole)) {
-    return 'operador_remuneraciones';
-  }
-
-  return 'operador_remuneraciones';
+  const rol = normalizarRolClaim(input.appMetadataRole);
+  if (ROLES_ADMIN_SISTEMA.has(rol)) return 'admin_sistema';
+  if (esRolAdministradorRemuneraciones(rol)) return 'admin_remuneraciones';
+  if (esRolOperadorRemuneraciones(rol)) return 'operador_remuneraciones';
+  if (esRolConsultaRemuneraciones(rol)) return 'consulta_remuneraciones';
+  return 'sin_acceso';
 }
 
-export function resolverPermisosNominaMensual(rol: RolRemuneracionesLogico): PermisosNominaMensual {
-  const esConsulta = rol === 'consulta_remuneraciones';
-  const esAdmin = rol === 'admin_sistema' || rol === 'admin_remuneraciones';
-  const esOperador = rol === 'operador_remuneraciones';
+/**
+ * Acciones de nómina según el rol y los permisos por módulo ya combinados con el
+ * perfil. Misma matriz que `erp_nomina_permiso_efectivo()` en la base.
+ */
+export function resolverPermisosNominaMensual(
+  rol: RolRemuneracionesLogico,
+  modulos: PermisosPorModulo = permisosPorDefectoDesdeRol(rol),
+): PermisosNominaMensual {
+  const editar = modulos.nominas.editar;
+  const administrar = editar && (rol === 'admin_sistema' || rol === 'admin_remuneraciones');
 
   return {
-    puedeVerNomina: rol !== 'sin_sesion',
-    puedeCrearNomina: esAdmin || esOperador,
-    puedeEditarNomina: esAdmin || esOperador,
-    puedeEliminarNomina: esAdmin,
-    puedeReabrirNomina: esAdmin,
-    puedeCerrarNomina: esAdmin,
-    puedeRecargarParametrosBase: esAdmin,
-    puedeValidarNomina: esAdmin || esOperador,
-    puedeAprobarNomina: esAdmin || esOperador,
-    puedeConsolidarNomina: esAdmin || esOperador,
-    puedeGenerarLiquidaciones: esAdmin || esOperador,
-    puedeRectificarNomina: esAdmin || esOperador,
+    puedeVerNomina: modulos.nominas.ver,
+    puedeCrearNomina: editar,
+    puedeEditarNomina: editar,
+    puedeEliminarNomina: administrar,
+    puedeReabrirNomina: administrar,
+    puedeCerrarNomina: administrar,
+    puedeRecargarParametrosBase: administrar && modulos.parametros.editar,
+    puedeValidarNomina: editar,
+    puedeAprobarNomina: editar,
+    puedeConsolidarNomina: editar,
+    puedeGenerarLiquidaciones: editar && modulos.liquidaciones.editar,
+    puedeRectificarNomina: editar,
   };
 }
 

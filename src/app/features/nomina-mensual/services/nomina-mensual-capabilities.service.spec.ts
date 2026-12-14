@@ -54,7 +54,7 @@ describe('NominaMensualCapabilitiesService', () => {
         {
           provide: AuthService,
           useValue: {
-            currentUser: () => ({ user_metadata: { role: 'consulta_remuneraciones' } }),
+            currentUser: () => ({ app_metadata: { role: 'consulta_remuneraciones' } }),
           },
         },
       ],

@@ -59,12 +59,15 @@ function permiso(ver: boolean, editar: boolean): PermisoModulo {
   return { ver, editar: editar && ver };
 }
 
-/** Permisos por defecto del rol base, alineados a `matriz-roles-permisos.md`. */
+/**
+ * Permisos por defecto del rol base, alineados a `matriz-roles-permisos.md`.
+ * `sec_permiso_modulo()` repite esta matriz en la base: se cambian juntas.
+ */
 export function permisosPorDefectoDesdeRol(rol: RolRemuneracionesLogico): PermisosPorModulo {
   const esAdminSistema = rol === 'admin_sistema';
   const esAdmin = esAdminSistema || rol === 'admin_remuneraciones';
   const esOperador = rol === 'operador_remuneraciones';
-  const conSesion = rol !== 'sin_sesion';
+  const conSesion = rol !== 'sin_sesion' && rol !== 'sin_acceso';
 
   return {
     empleados: permiso(conSesion, esAdmin || esOperador),
@@ -84,7 +87,8 @@ export function permisosPorDefectoDesdeRol(rol: RolRemuneracionesLogico): Permis
 
 /**
  * Combina los permisos por defecto del rol base con los ajustes finos del
- * perfil. Solo se aplican claves definidas; `editar: true` implica `ver: true`.
+ * perfil. Solo se aplican claves definidas; `editar: true` implica `ver: true` y
+ * quitar «ver» quita también el «editar» que venía del rol base.
  * La administración de seguridad nunca se habilita vía ajuste fino: requiere
  * rol base admin del sistema.
  */
@@ -101,7 +105,7 @@ export function combinarPermisosPerfil(
     if (modulo === 'administracion') continue;
 
     const ver = ajuste.ver ?? resultado[modulo].ver;
-    const editar = ajuste.editar ?? resultado[modulo].editar;
+    const editar = ajuste.editar ?? (ver && resultado[modulo].editar);
     resultado[modulo] = {
       ver: ver || editar,
       editar,

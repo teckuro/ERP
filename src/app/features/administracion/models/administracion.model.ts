@@ -3,7 +3,7 @@ import type {
 } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { RolRemuneracionesLogico } from '../../../core/auth/erp-rol-remuneraciones.models';
 
-export type RolBasePerfil = Exclude<RolRemuneracionesLogico, 'sin_sesion'>;
+export type RolBasePerfil = Exclude<RolRemuneracionesLogico, 'sin_acceso' | 'sin_sesion'>;
 
 export interface PerfilAcceso {
   idPerfil: number;

@@ -1,4 +1,4 @@
-import { mapParametrosEjemplo } from './administracion.mapper';
+import { mapGuardarPerfilToRpc, mapParametrosEjemplo } from './administracion.mapper';
 
 const RESPUESTA = {
   periodos: [
@@ -44,5 +44,12 @@ describe('mapParametrosEjemplo', () => {
     ],
   ])('devuelve null con %s', (_caso, respuesta) => {
     expect(mapParametrosEjemplo(respuesta)).toBeNull();
+  });
+});
+
+describe('mapGuardarPerfilToRpc', () => {
+  it('distingue borrar la descripción de no enviarla', () => {
+    expect(mapGuardarPerfilToRpc({ idPerfil: 1, descripcion: null })['p_descripcion']).toBe('');
+    expect(mapGuardarPerfilToRpc({ idPerfil: 1 })['p_descripcion']).toBeNull();
   });
 });

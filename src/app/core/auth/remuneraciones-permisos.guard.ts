@@ -9,11 +9,13 @@ export function crearRemuneracionesPermisosGuard(
   selector: (permisos: PermisosNominaMensual) => boolean,
   redirectPath = '/remuneraciones/nominas',
 ): CanActivateFn {
-  return () => {
+  return async () => {
     const permisos = inject(ErpPermisosRemuneracionesService);
+    const router = inject(Router);
+    await permisos.asegurarPermisosPerfil();
     if (selector(permisos.permisosNomina())) return true;
 
-    return inject(Router).createUrlTree([redirectPath], {
+    return router.createUrlTree([redirectPath], {
       queryParams: { acceso: 'denegado' },
     });
   };

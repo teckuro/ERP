@@ -23,6 +23,7 @@ export function provideErpPermisosStub(opciones: { soloConsulta?: boolean } = {}
       puedeEscribirNomina: computed(() => editar),
       esSoloConsulta: computed(() => !editar),
       esAdministradorRemuneraciones: computed(() => editar),
+      errorCarga: signal(false),
       asegurarPermisosPerfil: () => Promise.resolve(),
     } satisfies Partial<Record<keyof ErpPermisosRemuneracionesService, unknown>>,
   };

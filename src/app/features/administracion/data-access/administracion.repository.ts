@@ -1,6 +1,9 @@
 import { Injectable } from '@angular/core';
 
-import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import {
+  lanzarErrorSupabaseRepositorio,
+  mensajeErrorAccion,
+} from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type { ParametrosLiquidacionEjemplo } from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import type {
@@ -39,7 +42,8 @@ export class AdministracionRepository {
     );
 
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'guardar el perfil');
+      // Conserva el motivo de la base: usuarios asignados, último administrador…
+      throw new Error(mensajeErrorAccion(error, 'guardar el perfil'));
     }
     return mapRowToPerfilAcceso(data as PerfilAccesoRow);
   }

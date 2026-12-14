@@ -38,7 +38,8 @@ export function mapGuardarPerfilToRpc(input: GuardarPerfilAccesoInput): Record<s
   return {
     p_id_perfil: input.idPerfil ?? null,
     p_nombre: input.nombre ?? null,
-    p_descripcion: input.descripcion ?? null,
+    // `undefined` conserva la descripción; vacía, la borra.
+    p_descripcion: input.descripcion === undefined ? null : (input.descripcion ?? ''),
     p_rol_base: input.rolBase ?? null,
     p_permisos: input.permisos ?? null,
     p_activo: input.activo ?? null,

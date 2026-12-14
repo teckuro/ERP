@@ -20,7 +20,10 @@ function ejecutarGuard(
       provideRouter([]),
       {
         provide: ErpPermisosRemuneracionesService,
-        useValue: { permisosNomina: () => permisos },
+        useValue: {
+          permisosNomina: () => permisos,
+          asegurarPermisosPerfil: vi.fn().mockResolvedValue(undefined),
+        },
       },
     ],
   });
