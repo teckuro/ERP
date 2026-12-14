@@ -1,11 +1,9 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from '../../scripts/lib/entorno-staging.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
-config({ path: resolve(process.cwd(), '.env.local.e2e'), quiet: true });
+cargarEntornoStaging();
 
 export function consultaCredentialsReady(): boolean {
   const email =

@@ -64,10 +64,11 @@ Lee solo la guía del tema que vas a tocar.
   - En **producción**: no guardes, confirmes, emitas ni elimines nada. Ver o imprimir una liquidación oficial registra una emisión. Las consultas con psql van dentro de `begin read only; … rollback;`.
   - Al conectar a cualquier base con psql, no imprimas errores sin filtrar: pueden mostrar partes de la URL (contraseña).
 - SQL desde la terminal: `npm run db:dev -- <archivo.sql>` (o `--sql "..."`) contra dev/staging; `npm run db:prod -- …` contra producción, **siempre en una transacción de solo lectura con rollback** (el pooler ignora PGOPTIONS, por eso no se usa). Ambos ocultan la URL en los errores. `start:dev` y `config:dev` son alias de staging.
+- **Scripts y E2E que inician sesión o escriben** (smokes, seeds, fixtures, limpieza, Playwright): llaman a `cargarEntornoStaging()` de `scripts/lib/entorno-staging.mjs`, nunca a `dotenv` directo. Lee solo `.env.staging`, fija ahí también la conexión de `psql` y no corre si `app-config.json` apunta a otra base. Prueba: `node --test scripts/lib/entorno-staging.test.mjs`.
 - **Producción, solo a propósito:** `npm run start:prod` / `config:prod` exigen `ERP_CONFIRMO_PROD=si`. La app muestra una franja **DEV** (azul) contra la base de pruebas y **PRODUCCIÓN** (roja) si se usa la base real desde localhost.
 - **Clonar el repo no trae nada de producción:** sin `.env.staging` la app no arranca (copiar `.env.staging.example` y completar con credenciales de **dev**). Las credenciales de producción solo las tiene el dueño (`.env` local, secreto de GitHub y variables de Vercel).
 - **Antes de commitear:** `npm run check:secretos` (o `-- --todo` para todo el repo) busca contraseñas en URLs, claves `sb_secret_`, JWT, tokens `sbp_` y el id del proyecto de producción.
 - **Datos:** la base dev se clonó con datos ficticios. Si producción llega a tener trabajadores reales, no se copian tal cual a dev: se anonimizan (RUT, nombres, sueldos).
 - Las migraciones se prueban primero en **staging** (`STAGING_DB_URL`) y se aplican en producción solo con el OK explícito del usuario.
 - Los cambios de esquema van como migración en `supabase/migrations/`, y se aplican en producción solo con el OK explícito del usuario.
-- Las Edge Functions (`admin-usuarios`, asistente) rechazan `localhost` por CORS: no se pueden probar en local.
+- CORS de las Edge Functions: `ERP_ALLOWED_ORIGIN` es una lista separada por comas. En producción `localhost` se rechaza siempre; en staging se acepta porque tiene `ERP_AMBIENTE=dev`. Prueba: `npm run test:edge`.

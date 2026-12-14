@@ -1,9 +1,10 @@
 /**
  * Smoke post-despliegue — flujo Administrador + Generador (F21).
  *
- * Requiere:
- *   - public/app-config.json con Supabase configurado
- *   - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD (usuario con empresa en JWT)
+ * Corre solo contra staging (las pruebas no apuntan a producción):
+ *   - public/app-config.json de staging (`npm run config:staging`); con otro ambiente no corre
+ *   - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en .env.staging (usuario con empresa
+ *     en JWT). No lee .env: sus credenciales son de producción y no sirven contra staging.
  *
  * Verifica infraestructura, sesión, feature gates Anexo B, vista previa de
  * «Nueva nómina» (período actual, mensual) y lectura de nomina_periodo.
@@ -12,13 +13,13 @@
  * Rollback de incidente: npm run rollback:nomina:feature-gates -- --empresa-id=N
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 const TABLAS_NOMINA = [
   'nomina_periodo',
@@ -122,7 +123,7 @@ async function main() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
     process.exit(1);
   }
 

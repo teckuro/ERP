@@ -146,4 +146,19 @@ describe('NovedadesMensualesService', () => {
     await expect(service.actualizarNovedad(1, { monto: 2000 })).rejects.toThrow(/calculada/);
     expect(repository.actualizar).not.toHaveBeenCalled();
   });
+
+  it('eliminar borra una novedad en borrador', async () => {
+    repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'borrador' }));
+
+    await service.eliminarSoloBorrador(1);
+
+    expect(repository.eliminarSoloBorrador).toHaveBeenCalledWith(1);
+  });
+
+  it('eliminar no permite una novedad aprobada', async () => {
+    repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'aprobada' }));
+
+    await expect(service.eliminarSoloBorrador(1)).rejects.toThrow(/borrador/);
+    expect(repository.eliminarSoloBorrador).not.toHaveBeenCalled();
+  });
 });

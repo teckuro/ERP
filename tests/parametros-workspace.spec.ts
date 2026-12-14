@@ -9,7 +9,7 @@ import {
  * Smoke UI del workspace de parámetros (sin guardar ni sincronizar).
  * Un solo recorrido por sesión para evitar flakiness por recargas sucesivas.
  *
- * Credenciales: `E2E_SUPABASE_AUTH_EMAIL` y `E2E_SUPABASE_AUTH_PASSWORD` en `.env`
+ * Credenciales: `E2E_SUPABASE_AUTH_EMAIL` y `E2E_SUPABASE_AUTH_PASSWORD` en `.env.staging`
  * (misma convención que empleados).
  */
 test.describe('parametros — workspace (UI, sin persistencia)', () => {

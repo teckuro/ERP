@@ -7,12 +7,12 @@
   [title]="tituloModal()"
   [message]="subtituloModal()"
   [actions]="accionesModal()"
-  [disableClose]="guardando || bloquearCierre"
+  [disableClose]="guardando() || bloquearCierre()"
   (dismiss)="cerrar.emit()"
   (actionSelect)="onAccionModal($event)"
 >
   <div class="adm-usuario-modal">
-    @if (modo === 'editar' && usuario; as u) {
+    @if (modo() === 'editar' && usuario(); as u) {
       <div class="adm-usuario-modal__estado">
         <span class="adm-chip" [class.is-off]="u.desactivado">{{ etiquetaEstado(u) }}</span>
       </div>
@@ -23,10 +23,6 @@
           <div>
             <dt>Correo</dt>
             <dd>{{ u.email || '—' }}</dd>
-          </div>
-          <div>
-            <dt>Nombre</dt>
-            <dd>{{ u.nombre?.trim() || 'Sin nombre registrado' }}</dd>
           </div>
           <div>
             <dt>Perfil asignado</dt>
@@ -57,12 +53,42 @@
             <strong>Perfil actual:</strong> {{ desc }}
           </p>
         }
+        @if (!u.desactivado) {
+          <button
+            type="button"
+            class="adm-btn"
+            [disabled]="guardando()"
+            (click)="enviarRecuperacion.emit()"
+          >
+            Enviar enlace para cambiar la contraseña
+          </button>
+        }
       </section>
 
-      <section class="adm-seccion" aria-label="Cambiar perfil">
-        <h3 class="adm-seccion__title">Cambiar perfil</h3>
+      <section class="adm-seccion" aria-label="Datos que puede cambiar">
+        <h3 class="adm-seccion__title">Nombre y perfil</h3>
+        <label class="adm-field" [class.has-error]="!!errorNombreEdicion()">
+          <span>Nombre completo</span>
+          <input
+            type="text"
+            class="adm-input"
+            maxlength="120"
+            [class.is-invalid]="!!errorNombreEdicion()"
+            [attr.aria-invalid]="!!errorNombreEdicion()"
+            [attr.aria-describedby]="errorNombreEdicion() ? 'adm-usuario-nombre-error' : null"
+            [ngModel]="nombre()"
+            (ngModelChange)="nombre.set($event)"
+            name="nombreEditar"
+            autocomplete="off"
+          />
+          @if (errorNombreEdicion(); as errorNombre) {
+            <p id="adm-usuario-nombre-error" class="adm-field-error" role="alert">
+              {{ errorNombre }}
+            </p>
+          }
+        </label>
         <label class="adm-field">
-          <span>Nuevo perfil de acceso</span>
+          <span>Perfil de acceso</span>
           <select
             class="adm-input"
             [ngModel]="idPerfil()"
@@ -73,7 +99,7 @@
               <option [ngValue]="perfil.idPerfil">{{ perfil.nombre }}</option>
             }
           </select>
-          <p class="adm-field__ayuda">El cambio aplica al próximo inicio de sesión del usuario.</p>
+          <p class="adm-field__ayuda">El cambio aplica de inmediato. Si la persona tiene el ERP abierto, debe recargar la página.</p>
         </label>
 
         @if (perfilSeleccionado(); as perfil) {
@@ -84,7 +110,7 @@
               <p class="adm-perfil-preview__desc">{{ perfil.descripcion }}</p>
             }
             @if (perfilCambiara()) {
-              <p class="adm-perfil-preview__aviso">Se aplicará al guardar el cambio de perfil.</p>
+              <p class="adm-perfil-preview__aviso">Se aplicará al guardar los cambios.</p>
             }
           </div>
         }
@@ -154,7 +180,7 @@
               />
               <button type="button" class="adm-btn" (click)="generarPassword()">Generar</button>
             </div>
-            <p class="adm-field__ayuda">Mínimo 8 caracteres, con letras y números.</p>
+            <p class="adm-field__ayuda">Mínimo 8 caracteres, con letras y números. La persona debe cambiarla al ingresar por primera vez.</p>
             @if (mostrarError('password'); as errorPassword) {
               <p class="adm-field-error" role="alert">{{ errorPassword }}</p>
             }

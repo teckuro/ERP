@@ -147,11 +147,11 @@ export class ConceptosRemuneracionContainer implements OnInit {
   });
 
   readonly puedeCrearConcepto = computed(
-    () => this.permisosRemuneraciones.esAdministradorRemuneraciones(),
+    () => this.permisosRemuneraciones.permisosModulos().conceptos.editar,
   );
 
   readonly puedeEditarConceptoCatalogo = computed(
-    () => this.permisosRemuneraciones.esAdministradorRemuneraciones(),
+    () => this.permisosRemuneraciones.permisosModulos().conceptos.editar,
   );
 
   readonly pendientesExportacionLre = computed(() =>
@@ -184,7 +184,7 @@ export class ConceptosRemuneracionContainer implements OnInit {
   private opcionesAccionesConcepto() {
     return {
       puedeEditarModoAdmin: this.puedeEditarConceptoCatalogo(),
-      esAdministrador: this.permisosRemuneraciones.esAdministradorRemuneraciones(),
+      esAdministrador: this.permisosRemuneraciones.permisosModulos().conceptos.editar,
     };
   }
 

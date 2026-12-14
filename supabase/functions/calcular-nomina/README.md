@@ -19,7 +19,7 @@ CALC-SRV-01/02/03: cálculo de la nómina en el servidor, con **el mismo código
 3. En Vercel (Preview) o en `.env.staging`: `ERP_CALCULO_SERVIDOR=comparar`, y regenerar `app-config.json`.
 4. Calcular una nómina en el preview y revisar la consola del navegador (`[calculo-servidor]`) o los logs de la función en el Dashboard.
 
-Como las otras funciones, rechaza `localhost` si `ERP_ALLOWED_ORIGIN` está definido: se prueba en el preview de Vercel.
+Como las otras funciones, rechaza `localhost` salvo que el proyecto tenga `ERP_AMBIENTE=dev` (staging).
 
 ## Calcular solo en el servidor (CALC-SRV-02 y 03)
 

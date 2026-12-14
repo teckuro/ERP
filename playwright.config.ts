@@ -1,10 +1,8 @@
-import { resolve } from 'node:path';
-
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './scripts/lib/entorno-staging.mjs';
 import { defineConfig } from '@playwright/test';
 
-// Variables para E2E (p. ej. `E2E_EMPLEADOS_BORRADOR`) sin depender solo del shell.
-loadEnv({ path: resolve(process.cwd(), '.env'), quiet: true });
+// Credenciales y opciones E2E: solo staging. No corre si la app apunta a otra base.
+cargarEntornoStaging();
 
 export default defineConfig({
   testDir: './tests',

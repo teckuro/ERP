@@ -33,6 +33,21 @@ describe('authGuard', () => {
     );
   });
 
+  it('con contraseña temporal lleva a cambiarla', async () => {
+    const auth = {
+      getSession: vi.fn().mockResolvedValue({
+        user: { id: 'u1', app_metadata: { debe_cambiar_password: true } },
+      }),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: AuthService, useValue: auth }, provideRouter([])],
+    });
+    const result = await TestBed.runInInjectionContext(() =>
+      authGuard({} as ActivatedRouteSnapshot, { url: '/nominas' } as RouterStateSnapshot),
+    );
+    expect(String(result)).toBe('/actualizar-contrasena');
+  });
+
   it('authChildGuard reutiliza la misma regla', async () => {
     const auth = {
       getSession: vi.fn().mockResolvedValue({ user: { id: 'u1' } }),

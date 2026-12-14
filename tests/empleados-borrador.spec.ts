@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 /**
  * UI sin persistencia. E2E que escriben en Supabase: `tests/empleados-borrador-persistencia.spec.ts`.
- * Activación: en `.env` del proyecto, `E2E_EMPLEADOS_BORRADOR=1` (también `true` / `yes` / `on`),
+ * Activación: en `.env.staging`, `E2E_EMPLEADOS_BORRADOR=1` (también `true` / `yes` / `on`),
  * luego `npm run test:e2e:empleados-borrador`. Alternativa: exportar la variable en el shell y
  * `npm run test:visual -- tests/empleados-borrador-persistencia.spec.ts`.
  */

@@ -1,5 +1,24 @@
-export const LICENCIA_MEDICA_TIPOS = ['comun', 'accidente', 'maternal', 'paternal'] as const;
+/** Los 7 tipos del formulario oficial, en su orden (CHECK `licencia_medica_tipo_check`). */
+export const LICENCIA_MEDICA_TIPOS = [
+  'comun',
+  'prorroga_preventiva',
+  'maternal',
+  'hijo_menor',
+  'accidente',
+  'enf_profesional',
+  'patologia_embarazo',
+] as const;
 export type LicenciaMedicaTipo = (typeof LICENCIA_MEDICA_TIPOS)[number];
+
+export const ETIQUETAS_TIPO_LICENCIA: Record<LicenciaMedicaTipo, string> = {
+  comun: 'Enfermedad o accidente común',
+  prorroga_preventiva: 'Prórroga de medicina preventiva',
+  maternal: 'Maternal pre y postnatal',
+  hijo_menor: 'Enfermedad grave de hijo menor de un año',
+  accidente: 'Accidente del trabajo o del trayecto',
+  enf_profesional: 'Enfermedad profesional',
+  patologia_embarazo: 'Patología del embarazo',
+};
 
 export const LICENCIA_MEDICA_ESTADOS = [
   'pendiente_revision',

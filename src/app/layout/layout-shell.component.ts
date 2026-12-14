@@ -56,10 +56,16 @@ import {
             <span>Está trabajando contra la base real desde su equipo. Todo lo que guarde es definitivo.</span>
           </p>
         }
+        @if (errorPermisos()) {
+          <p class="erp-modo-consulta" role="alert">
+            <strong>Permisos no disponibles</strong>
+            <span>No se pudo consultar su perfil de acceso. Recargue la página para intentarlo de nuevo.</span>
+          </p>
+        }
         @if (modoConsulta()) {
           <p class="erp-modo-consulta" role="status">
             <strong>Modo consulta</strong>
-            <span>Perfil de solo lectura: puede recorrer todo el ERP, pero no guardar cambios.</span>
+            <span>Perfil de solo lectura: puede consultar los módulos de su menú, pero no guardar cambios.</span>
           </p>
         }
         <div class="app-outlet-scroll erp-shell-scroll">
@@ -222,6 +228,7 @@ export class LayoutShellComponent {
 
   /** Aviso persistente para perfiles de solo consulta (p. ej. la cuenta demo). */
   readonly modoConsulta = this.permisos.esSoloConsulta;
+  readonly errorPermisos = this.permisos.errorCarga;
 
   /** Aviso de ambiente: DEV (base de pruebas) o PRODUCCIÓN usada desde localhost. */
   readonly ambiente = getEtiquetaAmbiente();

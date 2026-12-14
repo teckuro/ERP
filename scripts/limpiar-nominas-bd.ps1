@@ -118,31 +118,23 @@ if (-not [string]::IsNullOrWhiteSpace($Periodo) -and $Periodo -notmatch '^\d{4}-
   Fail "Periodo invalido. Usa YYYY-MM, -TodosLosPeriodos, o deja vacio con -TodosLosPeriodos."
 }
 
-function Resolve-DbUrlFromDotEnv {
-  $envPath = Join-Path $PSScriptRoot "..\.env"
+# Borra nóminas: solo toma la conexión de staging. Otra base exige pasar -DbUrl a propósito.
+function Resolve-StagingDbUrl {
+  $envPath = Join-Path $PSScriptRoot "..\.env.staging"
   if (-not (Test-Path -LiteralPath $envPath)) { return $null }
-  $remote = $null
-  $local = $null
   foreach ($line in Get-Content $envPath) {
-    if ($line -match '^\s*SUPABASE_DB_URL\s*=' -and $line -notmatch '^\s*#') {
-      $remote = ($line.Split('=', 2)[1]).Trim().Trim('"').Trim("'")
-    }
-    if ($line -match '^\s*SUPABASE_DB_URL_LOCAL\s*=' -and $line -notmatch '^\s*#') {
-      $local = ($line.Split('=', 2)[1]).Trim().Trim('"').Trim("'")
+    if ($line -match '^\s*STAGING_DB_URL\s*=') {
+      return ($line.Split('=', 2)[1]).Trim().Trim('"').Trim("'")
     }
   }
-  if (-not [string]::IsNullOrWhiteSpace($remote)) { return $remote }
-  return $local
+  return $null
 }
 
 $resolvedDbUrl = $DbUrl
-if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) { $resolvedDbUrl = $env:SUPABASE_DB_URL }
-if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) { $resolvedDbUrl = $env:DATABASE_URL }
-if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) { $resolvedDbUrl = $env:SUPABASE_DB_URL_LOCAL }
-if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) { $resolvedDbUrl = Resolve-DbUrlFromDotEnv }
+if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) { $resolvedDbUrl = Resolve-StagingDbUrl }
 
 if ([string]::IsNullOrWhiteSpace($resolvedDbUrl)) {
-  Fail "Define SUPABASE_DB_URL, SUPABASE_DB_URL_LOCAL o DATABASE_URL (o pasa -DbUrl)."
+  Fail "Define STAGING_DB_URL en .env.staging (o pasa -DbUrl)."
 }
 
 $psql = Get-Command psql -ErrorAction SilentlyContinue

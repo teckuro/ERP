@@ -4,11 +4,13 @@ import { CanActivateFn, Router } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from './erp-permisos-remuneraciones.service';
 
 /** Reservado al administrador del sistema (módulo Administrador: usuarios, perfiles, documento). */
-export const adminSistemaGuard: CanActivateFn = () => {
+export const adminSistemaGuard: CanActivateFn = async () => {
   const permisos = inject(ErpPermisosRemuneracionesService);
+  const router = inject(Router);
+  await permisos.asegurarPermisosPerfil();
   if (permisos.rol() === 'admin_sistema') return true;
 
-  return inject(Router).createUrlTree(['/'], {
+  return router.createUrlTree(['/'], {
     queryParams: { acceso: 'denegado' },
   });
 };

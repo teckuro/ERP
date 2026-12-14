@@ -6,14 +6,14 @@
  *   node scripts/diag-previred-personales.mjs --nomina-periodo-id <uuid>
  *   node scripts/diag-previred-personales.mjs --periodo 2026-07 --json
  *
- * Requiere: E2E_SUPABASE_AUTH_EMAIL/PASSWORD o SERVICE_ROLE en .env
+ * Requiere: E2E_SUPABASE_AUTH_EMAIL/PASSWORD o SERVICE_ROLE en .env.staging
  */
 import { createClient } from '@supabase/supabase-js';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
-loadEnv();
+cargarEntornoStaging();
 
 function parseArgs(argv) {
   const args = { periodo: null, nominaId: null, json: false };

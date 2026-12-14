@@ -6,8 +6,7 @@
  * Requiere E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD y app-config.
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
 import {
   evaluarFixturesF20,
@@ -18,7 +17,7 @@ import {
   periodoE2eDefault,
 } from './lib/nominas-e2e-fixtures.mjs';
 
-loadEnv({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 async function main() {
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();

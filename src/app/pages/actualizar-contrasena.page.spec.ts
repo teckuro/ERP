@@ -13,6 +13,7 @@ function createAuthMock() {
     esperarSesionRecuperacion: vi.fn().mockResolvedValue(true),
     actualizarContrasena: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
+    debeCambiarPassword: vi.fn().mockReturnValue(false),
   };
 }
 
@@ -54,8 +55,8 @@ describe('ActualizarContrasenaPage', () => {
     const { fixture } = await setup(auth);
 
     fixture.componentInstance.form.setValue({
-      password: 'nueva-clave',
-      confirmPassword: 'nueva-clave',
+      password: 'nueva-clave1',
+      confirmPassword: 'nueva-clave1',
     });
     await fixture.componentInstance.submit();
     fixture.detectChanges();
@@ -64,12 +65,29 @@ describe('ActualizarContrasenaPage', () => {
     expect(fixture.nativeElement.textContent).toContain('Solicite un nuevo enlace');
   });
 
+  it('con contraseña temporal explica por qué debe cambiarla', async () => {
+    const auth = createAuthMock();
+    auth.debeCambiarPassword.mockReturnValue(true);
+    const { fixture } = await setup(auth);
+    expect(fixture.nativeElement.textContent).toContain('Ingresó con una contraseña temporal');
+  });
+
+  it('exige letras y números', async () => {
+    const { fixture, auth } = await setup();
+    fixture.componentInstance.form.setValue({
+      password: 'solo-letras',
+      confirmPassword: 'solo-letras',
+    });
+    await fixture.componentInstance.submit();
+    expect(auth.actualizarContrasena).not.toHaveBeenCalled();
+  });
+
   it('valida coincidencia de contrasenas', async () => {
     const { fixture, auth } = await setup();
 
     fixture.componentInstance.form.setValue({
-      password: 'nueva-clave',
-      confirmPassword: 'otra-clave',
+      password: 'nueva-clave1',
+      confirmPassword: 'otra-clave1',
     });
     await fixture.componentInstance.submit();
     fixture.detectChanges();
@@ -82,13 +100,13 @@ describe('ActualizarContrasenaPage', () => {
     const { fixture, auth } = await setup();
 
     fixture.componentInstance.form.setValue({
-      password: 'nueva-clave',
-      confirmPassword: 'nueva-clave',
+      password: 'nueva-clave1',
+      confirmPassword: 'nueva-clave1',
     });
     await fixture.componentInstance.submit();
     fixture.detectChanges();
 
-    expect(auth.actualizarContrasena).toHaveBeenCalledWith('nueva-clave');
+    expect(auth.actualizarContrasena).toHaveBeenCalledWith('nueva-clave1');
     expect(auth.logout).toHaveBeenCalled();
     expect(fixture.nativeElement.textContent).toContain('Contraseña actualizada');
   });

@@ -1,24 +1,20 @@
 /**
  * Smoke SEC — anon sin acceso; sesión autenticada con lectura tenant.
  *
- * Corre contra la URL de public/app-config.json (staging con `npm run config:staging`).
+ * Corre solo contra staging (`npm run config:staging`); con otra base no corre.
  *
- * Variables (.env.local.e2e, luego .env.staging; .env solo como respaldo, gana el primero):
+ * Variables en .env.staging:
  * - E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD (obligatorias)
  * - E2E_SUPABASE_AUTH_EMAIL_CONSULTA / E2E_SUPABASE_AUTH_PASSWORD_CONSULTA (opcional, perfil consulta)
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-// dotenv no sobrescribe: el primer archivo que define una variable gana. Las credenciales del
-// ambiente que se prueba (staging) van antes que las de .env (producción).
-loadEnv({ path: path.resolve(__dirname, '..', '.env.local.e2e'), quiet: true });
-loadEnv({ path: path.resolve(__dirname, '..', '.env.staging'), quiet: true });
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 function fail(msg) {
   console.error(`[smoke sec] FAIL: ${msg}`);
@@ -197,6 +193,101 @@ async function probarEscrituraAdmin(client, role) {
   await client.from('concepto').delete().eq('id_concepto', id);
 }
 
+/** CONC-SIS-01: ni el administrador modifica, borra o crea conceptos de sistema. */
+async function probarConceptosDeSistema(client, role) {
+  if (/consulta/i.test(String(role))) return;
+  const codigos = ['SUELDO_BASE', 'HORAS_EXTRAS', 'GRATIFICACION'];
+  const { data, error } = await client
+    .from('concepto')
+    .select('id_concepto, codigo, es_sistema, orden_impresion')
+    .in('codigo', codigos);
+  if (error) fail(`Lectura conceptos de sistema → ${error.message}`);
+
+  const exigirRechazo = (label, err) => {
+    if (!/CONCEPTO_SISTEMA_PROTEGIDO/.test(err?.message ?? '')) {
+      fail(`${label} debió rechazarse por ser de sistema → ${err?.message ?? 'se permitió'}`);
+    }
+    ok(`${label} rechazado (concepto de sistema)`);
+  };
+
+  for (const codigo of codigos) {
+    const fila = (data ?? []).find((c) => c.codigo === codigo);
+    if (!fila?.es_sistema) fail(`${codigo} debería ser concepto de sistema`);
+    const tabla = () => client.from('concepto');
+    // Primero UPDATE: si la protección faltara, se corta aquí, antes de intentar el DELETE.
+    const cambio = await tabla()
+      .update({ orden_impresion: fila.orden_impresion + 1 })
+      .eq('id_concepto', fila.id_concepto);
+    if (!cambio.error) {
+      await tabla()
+        .update({ orden_impresion: fila.orden_impresion })
+        .eq('id_concepto', fila.id_concepto);
+    }
+    exigirRechazo(`UPDATE ${codigo}`, cambio.error);
+    exigirRechazo(
+      `DELETE ${codigo}`,
+      (await tabla().delete().eq('id_concepto', fila.id_concepto)).error,
+    );
+  }
+
+  const alta = await client
+    .from('concepto')
+    .insert({
+      codigo: `SEC_SIS_${Date.now()}`,
+      nombre: 'Smoke concepto de sistema',
+      tipo: 'HABER',
+      es_sistema: true,
+    });
+  exigirRechazo('INSERT con es_sistema', alta.error);
+}
+
+/**
+ * SEC-10: tablas de nómina que solo validaban la empresa.
+ *
+ * Cada fila lleva un valor que la tabla rechaza por su cuenta. RLS se revisa antes: con la
+ * protección puesta responde 42501; sin ella, falla por otro motivo y no queda nada escrito.
+ */
+async function probarEscrituraSec10Consulta(client) {
+  const { data: nominas } = await client.from('nomina_periodo').select('id, id_empresa').limit(1);
+  if (!nominas?.length) {
+    warn('Sin nóminas legibles; omitiendo SEC-10');
+    return;
+  }
+  const { id, id_empresa } = nominas[0];
+  const filas = {
+    evento_auditoria_nomina: { id_nomina_periodo: id, accion: 'SMOKE_SEC10' },
+    incidencia_nomina: { id_nomina_periodo: id, severidad: 'SMOKE', tipo: 'x', mensaje: 'x' },
+    nomina_consolidacion: {
+      id_empresa,
+      id_nomina_origen: id,
+      id_nomina_destino: id,
+      tipo: 'anticipo',
+    },
+    nomina_liquidacion_periodo: { id_empresa, id_nomina_periodo: id, periodo: null },
+    nomina_liquidacion_emision: { usuario_label: null },
+    nomina_lre_exportacion: { id_nomina_periodo: id, periodo: null },
+    nomina_previred_exportacion: { id_nomina_periodo: id, periodo: null },
+  };
+  for (const [tabla, fila] of Object.entries(filas)) {
+    const { error } = await client.from(tabla).insert(fila);
+    if (error?.code !== '42501') {
+      fail(`${tabla} INSERT consulta debió dar 42501 → ${error?.code ?? 'se permitió'}`);
+    }
+    ok(`RLS ${tabla} INSERT bloqueado (consulta)`);
+  }
+
+  const evento = await client.rpc('registrar_evento_auditoria_nomina', {
+    p_id_nomina_periodo: id,
+    p_accion: 'SMOKE_SEC10',
+  });
+  if (evento.error?.code !== '42501') fail('registrar_evento_auditoria_nomina debió dar 42501');
+  ok('RPC registrar_evento_auditoria_nomina bloqueada (consulta)');
+
+  const sinc = await client.rpc('sincronizar_incidencias_nomina', { p_nomina_id: id });
+  if (sinc.error) fail(`Consulta no puede abrir la nómina → ${sinc.error.message}`);
+  ok('Consulta abre la nómina sin sincronizar incidencias');
+}
+
 async function probarEscrituraConsulta(client, role) {
   if (!/consulta/i.test(String(role))) {
     warn(`Rol "${role}" no es consulta; omitiendo smoke de permisos RPC/movvar`);
@@ -205,13 +296,14 @@ async function probarEscrituraConsulta(client, role) {
   await probarPermisosNominaConsulta(client);
   await probarEscrituraMovvarConsulta(client);
   await probarEscrituraSec02eConsulta(client);
+  await probarEscrituraSec10Consulta(client);
 }
 
 async function main() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
   }
 
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();
@@ -219,6 +311,7 @@ async function main() {
 
   const { client, role } = await probarSesionAutenticada(supabaseUrl, supabaseAnonKey, email, password);
   await probarEscrituraAdmin(client, role);
+  await probarConceptosDeSistema(client, role);
   await probarEscrituraConsulta(client, role);
 
   const consultaEmail = process.env['E2E_SUPABASE_AUTH_EMAIL_CONSULTA'] ?? '';

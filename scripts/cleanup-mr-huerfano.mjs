@@ -2,6 +2,10 @@ import { createClient } from '@supabase/supabase-js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
+
+cargarEntornoStaging();
+
 const cfg = JSON.parse(readFileSync(resolve('public/app-config.json'), 'utf8').replace(/^\uFEFF/, ''));
 const sb = createClient(cfg.supabaseUrl.replace(/\/$/, ''), cfg.supabaseAnonKey, {
   auth: { persistSession: false, autoRefreshToken: false },

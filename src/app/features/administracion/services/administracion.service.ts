@@ -2,16 +2,21 @@ import { Injectable, inject } from '@angular/core';
 
 import { DocumentoLiquidacionService } from '../../../core/services/documento-liquidacion.service';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
+import {
+  PARAMETROS_EJEMPLO_RESPALDO,
+  type ParametrosLiquidacionEjemplo,
+} from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import { AdminUsuariosClient } from '../data-access/admin-usuarios.client';
 import { AdministracionRepository } from '../data-access/administracion.repository';
 import type {
   ConfigDocumentoLiquidacion,
   CrearUsuarioInput,
+  EditarUsuarioInput,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
-import { validarFormularioCrearUsuario } from '../rules/administracion.rules';
+import { validarFormularioCrearUsuario, validarNombreUsuario } from '../rules/administracion.rules';
 
 @Injectable({ providedIn: 'root' })
 export class AdministracionService {
@@ -63,8 +68,16 @@ export class AdministracionService {
     return this.usuariosClient.crear({ ...input, email, nombre });
   }
 
-  asignarPerfil(userId: string, idPerfil: number): Promise<UsuarioErp> {
-    return this.usuariosClient.asignarPerfil(userId, idPerfil);
+  editarUsuario(input: EditarUsuarioInput): Promise<UsuarioErp> {
+    if (input.nombre !== undefined) {
+      const nombre = validarNombreUsuario(input.nombre);
+      if (!nombre.valido) return Promise.reject(new Error(nombre.mensaje ?? 'Revise el nombre.'));
+    }
+    return this.usuariosClient.editar(input);
+  }
+
+  enviarRecuperacion(userId: string): Promise<void> {
+    return this.usuariosClient.enviarRecuperacion(userId);
   }
 
   desactivarUsuario(userId: string): Promise<UsuarioErp> {
@@ -98,6 +111,15 @@ export class AdministracionService {
       throw new Error('El logo no debe superar 1 MB.');
     }
     return this.repository.subirLogo(empresa.idEmpresa, archivo);
+  }
+
+  /** Indicadores para el ejemplo de la vista previa. Es solo una muestra: si falla, usa el respaldo. */
+  async obtenerParametrosEjemplo(): Promise<ParametrosLiquidacionEjemplo> {
+    try {
+      return (await this.repository.obtenerParametrosEjemplo()) ?? PARAMETROS_EJEMPLO_RESPALDO;
+    } catch {
+      return PARAMETROS_EJEMPLO_RESPALDO;
+    }
   }
 
   async obtenerDetalleEmpresaDocumento(): Promise<{

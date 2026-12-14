@@ -2,20 +2,28 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   EventEmitter,
+  Injector,
   Input,
+  OnInit,
   Output,
   ViewEncapsulation,
+  afterNextRender,
   computed,
+  inject,
   signal,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import {
   ETIQUETAS_MODULO_PERMISO,
   MODULOS_PERMISO,
+  moduloAdmiteEdicion,
   type ModuloPermiso,
 } from '../../../../core/auth/erp-permisos-modulos.rules';
+import { formatearFechaHora } from '../../../../shared/dominio/fecha';
 import {
   MessageBoxComponent,
   type MessageBoxAction,
@@ -42,7 +50,10 @@ export interface PerfilEditorState {
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class AdminPerfilDrawerComponent {
+export class AdminPerfilDrawerComponent implements OnInit {
+  private readonly injector = inject(Injector);
+  private readonly campoNombre = viewChild<ElementRef<HTMLInputElement>>('campoNombre');
+
   @Input({ required: true }) editor!: PerfilEditorState;
   @Input() permisoEfectivoFn!: (modulo: ModuloPermiso, tipo: 'ver' | 'editar') => boolean;
   @Input() perfilesExistentes: readonly PerfilAcceso[] = [];
@@ -57,6 +68,7 @@ export class AdminPerfilDrawerComponent {
 
   readonly modulosPermiso = MODULOS_PERMISO;
   readonly etiquetasModulo = ETIQUETAS_MODULO_PERMISO;
+  readonly admiteEdicion = moduloAdmiteEdicion;
   readonly rolesBase: readonly RolBasePerfil[] = [
     'admin_sistema',
     'admin_remuneraciones',
@@ -65,25 +77,37 @@ export class AdminPerfilDrawerComponent {
   ];
 
   readonly formTocado = signal(false);
+  /** Un perfil existente se abre para leer; uno nuevo, directo en el formulario. */
+  readonly editando = signal(false);
 
-  readonly tituloModal = computed(() =>
-    this.editor.nombre.trim() || (this.editor.idPerfil ? 'Editar perfil de acceso' : 'Nuevo perfil de acceso'),
-  );
+  // Métodos y no `computed`: `editor` es un @Input, no una señal, y quedarían fijos.
+  tituloModal(): string {
+    return (
+      this.editor.nombre.trim() ||
+      (this.editor.idPerfil ? 'Perfil sin nombre' : 'Nuevo perfil de acceso')
+    );
+  }
 
-  readonly subtituloModal = computed(() =>
-    this.editor.idPerfil
+  subtituloModal(): string {
+    if (!this.editando()) return this.editor.descripcion.trim() || 'Sin descripción.';
+    return this.editor.idPerfil
       ? 'Configure el nivel base y los permisos por módulo.'
-      : 'Defina nombre, nivel base y permisos para asignar a usuarios.',
-  );
+      : 'Defina nombre, nivel base y permisos para asignar a usuarios.';
+  }
 
   readonly resumenPermisos = computed(() => {
     let ver = 0;
     let editar = 0;
     for (const modulo of this.modulosPermiso) {
       if (this.permisoEfectivoFn(modulo, 'ver')) ver += 1;
-      if (this.permisoEfectivoFn(modulo, 'editar')) editar += 1;
+      if (moduloAdmiteEdicion(modulo) && this.permisoEfectivoFn(modulo, 'editar')) editar += 1;
     }
-    return { ver, editar, total: this.modulosPermiso.length };
+    return {
+      ver,
+      editar,
+      total: this.modulosPermiso.length,
+      totalEditables: this.modulosPermiso.filter(moduloAdmiteEdicion).length,
+    };
   });
 
   readonly validacion = computed(() =>
@@ -98,19 +122,29 @@ export class AdminPerfilDrawerComponent {
 
   readonly puedeGuardar = computed(() => this.validacion().valido);
 
-  readonly accionesModal = computed<MessageBoxAction[]>(() => [
-    { label: 'Cancelar', role: 'ghost', value: 'cancelar' },
-    {
-      label: this.guardando ? 'Guardando…' : 'Guardar perfil',
-      role: 'primary',
-      value: 'guardar',
-      disabled: this.guardando || !this.puedeGuardar(),
-    },
-  ]);
-
-  formatearFecha(iso: string | null | undefined): string {
-    return iso ? new Date(iso).toLocaleString('es-CL') : '—';
+  accionesModal(): MessageBoxAction[] {
+    if (!this.editando()) {
+      return [
+        { label: 'Cerrar', role: 'ghost', value: 'cancelar' },
+        { label: 'Editar', role: 'primary', value: 'editar' },
+      ];
+    }
+    return [
+      { label: 'Cancelar', role: 'ghost', value: 'cancelar' },
+      {
+        label: this.guardando ? 'Guardando…' : 'Guardar perfil',
+        role: 'primary',
+        value: 'guardar',
+        disabled: this.guardando || !this.puedeGuardar(),
+      },
+    ];
   }
+
+  ngOnInit(): void {
+    this.editando.set(this.editor.idPerfil == null);
+  }
+
+  readonly formatearFecha = formatearFechaHora;
 
   etiquetaRol(rolBase: string): string {
     return etiquetaRolBase(rolBase);
@@ -130,9 +164,19 @@ export class AdminPerfilDrawerComponent {
       this.cerrar.emit();
       return;
     }
+    if (valor === 'editar') {
+      this.editar();
+      return;
+    }
     if (valor === 'guardar') {
       this.emitirGuardar();
     }
+  }
+
+  /** Pasa a edición y lleva el foco al formulario: el botón «Editar» deja de existir. */
+  editar(): void {
+    this.editando.set(true);
+    afterNextRender(() => this.campoNombre()?.nativeElement.focus(), { injector: this.injector });
   }
 
   emitirGuardar(): void {

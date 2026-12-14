@@ -1,6 +1,6 @@
 /**
  * Gate E2E nómina — certificación Playwright F20.
- * Auth: E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en `.env`.
+ * Auth: E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en `.env.staging`.
  */
 import { spawnSync } from 'node:child_process';
 

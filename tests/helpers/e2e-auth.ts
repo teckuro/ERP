@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test';
 import { expect } from '@playwright/test';
 
-/** Login Supabase si la ruta redirige a `/login` (credenciales en `.env`). */
+/** Login Supabase si la ruta redirige a `/login` (credenciales en `.env.staging`). */
 export async function ensureLoggedIn(page: Page): Promise<void> {
   await loginIfRedirected(page);
   if (await page.getByRole('heading', { name: 'Iniciar sesión' }).isVisible({ timeout: 500 }).catch(() => false)) {

@@ -239,7 +239,7 @@
 
         <aside class="adm-doc-split__preview" aria-label="Vista previa del PDF en tiempo real">
           <div class="adm-doc-split__preview-head">
-            <p class="adm-doc-split__preview-label">Vista previa</p>
+            <p class="adm-doc-split__preview-label">Vista previa con datos de ejemplo</p>
             <button type="button" class="adm-btn" (click)="imprimirPreviewDocumento()">Imprimir</button>
           </div>
 
@@ -253,6 +253,7 @@
             <app-admin-documento-preview-sheet
               [vista]="vistaPreviaDocumento()"
               [logoRoto]="logoPreviewRoto()"
+              [parametros]="parametrosEjemplo()"
               (logoError)="onLogoPreviewError()"
             />
           </div>
@@ -270,7 +271,8 @@
       [bloquearCierre]="errorUsuarioDrawer() != null"
       (cerrar)="cerrarDrawerUsuario()"
       (crear)="confirmarCrearUsuario($event)"
-      (cambiarPerfil)="confirmarCambioPerfil($event)"
+      (guardarCambios)="confirmarCambiosUsuario($event)"
+      (enviarRecuperacion)="enviarRecuperacionDesdeDrawer()"
       (desactivar)="solicitarDesactivarDesdeDrawer()"
       (reactivar)="reactivarDesdeDrawer()"
     />

@@ -1,7 +1,11 @@
 import { Injectable } from '@angular/core';
 
-import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import {
+  lanzarErrorSupabaseRepositorio,
+  mensajeErrorAccion,
+} from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import type { ParametrosLiquidacionEjemplo } from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import type {
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
@@ -9,6 +13,7 @@ import type {
 } from '../models/administracion.model';
 import {
   mapGuardarPerfilToRpc,
+  mapParametrosEjemplo,
   mapRowToConfigDocumento,
   mapRowToPerfilAcceso,
   type ConfigDocumentoRow,
@@ -37,7 +42,8 @@ export class AdministracionRepository {
     );
 
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'guardar el perfil');
+      // Conserva el motivo de la base: usuarios asignados, último administrador…
+      throw new Error(mensajeErrorAccion(error, 'guardar el perfil'));
     }
     return mapRowToPerfilAcceso(data as PerfilAccesoRow);
   }
@@ -63,14 +69,26 @@ export class AdministracionRepository {
     });
 
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'guardar la configuración del documento');
+      // Conserva el motivo de la base: largo de los textos, logo no válido…
+      throw new Error(mensajeErrorAccion(error, 'guardar la configuración del documento'));
     }
     return mapRowToConfigDocumento(data as ConfigDocumentoRow);
   }
 
+  /** Indicadores oficiales del último período cargado (sin datos de empresas ni trabajadores). */
+  async obtenerParametrosEjemplo(): Promise<ParametrosLiquidacionEjemplo | null> {
+    const { data, error } = await this.supabase.rpc('portafolio_parametros_publicos');
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'cargar los indicadores vigentes');
+    }
+    return mapParametrosEjemplo(data);
+  }
+
   /** Sube el logo al bucket `logos-empresa/<idEmpresa>/...` y retorna la URL pública. */
   async subirLogo(idEmpresa: number, archivo: File): Promise<string> {
-    const extension = archivo.name.split('.').pop()?.toLowerCase() || 'png';
+    // Del tipo y no del nombre: la base solo acepta nombres de archivo simples.
+    const extension = archivo.type === 'image/png' ? 'png' : 'jpg';
     const path = `${idEmpresa}/logo-${Date.now()}.${extension}`;
 
     const { error } = await this.supabase.storage

@@ -210,4 +210,15 @@ describe('resumen-operativo.rules', () => {
     expect(composicion.segmentos.find((s) => s.id === 'liquido')?.porcentaje).toBe(75);
     expect(composicion.segmentos.find((s) => s.id === 'descuentos')?.porcentaje).toBe(25);
   });
+
+  it('sin datos cargados no muestra ceros ni afirma que no hay pendientes (SEC-12)', () => {
+    const { kpis } = construirResumenOperativo({
+      periodoYm: '2026-12',
+      nominas: null,
+      empleados: null,
+      licenciasPendientes: null,
+      novedades: null,
+    });
+    expect(kpis.map((kpi) => [kpi.value, kpi.hint])).toEqual(kpis.map(() => [null, 'Sin datos']));
+  });
 });

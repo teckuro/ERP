@@ -13,7 +13,7 @@
  *   node scripts/seed-empleados-aptos.mjs --confirm --append
  *     (solo borra RUT 27.000.001–010 y recrea APTOS; no toca U1–U8 ni ERR)
  *
- * Requiere en .env (igual que `seed-empleados-prueba-errores.mjs`):
+ * Requiere en .env.staging (igual que `seed-empleados-prueba-errores.mjs`):
  *   E2E_SUPABASE_AUTH_EMAIL, E2E_SUPABASE_AUTH_PASSWORD
  *   (opcional) E2E_SUPABASE_SERVICE_ROLE_KEY para saltar login
  *   SUPABASE_DB_URL (o SUPABASE_DB_URL_LOCAL) + psql en PATH para borrados
@@ -21,7 +21,7 @@
  */
 
 import fs from 'node:fs';
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import { resolve } from 'node:path';
 
 import {
@@ -30,7 +30,7 @@ import {
   limpiarEmpleadosPorPersonas,
 } from './lib/empleados-cleanup.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const FECHA_INICIO = '2024-05-01';
 const RUT_PREFIX = '270000';

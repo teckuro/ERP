@@ -15,6 +15,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { ChartPie } from 'lucide-angular/src/icons';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
+import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
@@ -89,6 +90,7 @@ export class ResumenContainer implements OnInit {
   private readonly previredService = inject(PreviredExportService);
   private readonly novedadesService = inject(NovedadesMensualesService);
   private readonly parametrosService = inject(ParametrosGeneralesService);
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly destroyRef = inject(DestroyRef);
   private pantallaInicializada = false;
 
@@ -281,12 +283,20 @@ export class ResumenContainer implements OnInit {
     const periodo = this.periodoActivo.periodoYm();
     const periodoPrev = periodoAnteriorYm(periodo);
 
+    // Sin «Ver», la base devuelve vacío (SEC-12): se muestra «sin datos», no un cero.
+    await this.permisos.asegurarPermisosPerfil();
+    const ver = this.permisos.permisosModulos();
+    const siVe = <T>(puede: boolean, pedir: () => Promise<T>): Promise<T | null> =>
+      puede ? pedir() : Promise.resolve(null);
+
     const [nominasR, empleadosR, licenciasR, novedadesR, parametrosR, parametrosPrevR] =
       await Promise.allSettled([
-        this.nominaService.listarResumenes(),
-        this.empleadosService.listarConCompletitud(periodo),
-        this.licenciasService.listar({ estado: 'pendiente_revision' }),
-        this.novedadesService.listarNovedadesPeriodo(periodo),
+        siVe(ver.nominas.ver, () => this.nominaService.listarResumenes()),
+        siVe(ver.empleados.ver, () => this.empleadosService.listarConCompletitud(periodo)),
+        siVe(ver.licencias.ver, () =>
+          this.licenciasService.listar({ estado: 'pendiente_revision' }),
+        ),
+        siVe(ver.movimientos.ver, () => this.novedadesService.listarNovedadesPeriodo(periodo)),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodo),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodoPrev),
       ]);
@@ -320,7 +330,7 @@ export class ResumenContainer implements OnInit {
       parametrosR.status === 'fulfilled' ? (parametrosR.value?.periodo ?? '').slice(0, 7) : null,
     );
     this.declaraciones.set(
-      nominasR.status === 'fulfilled'
+      nominasR.status === 'fulfilled' && nominasR.value && ver.liquidaciones.ver
         ? await this.consultarDeclaraciones(periodo, nominasR.value)
         : null,
     );

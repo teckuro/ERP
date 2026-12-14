@@ -5,13 +5,13 @@
  * Requiere: E2E_SUPABASE_URL (.supabase.co), E2E_SUPABASE_ANON_KEY, auth email/password
  */
 import { createClient } from '@supabase/supabase-js';
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-config({ path: path.join(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 function normalizeSupabaseUrl(raw) {
   let url = (raw ?? '').replace(/\/$/, '');

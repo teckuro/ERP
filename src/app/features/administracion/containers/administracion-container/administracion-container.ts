@@ -29,6 +29,10 @@ import {
   DataGridFilter,
 } from '../../../../shared/components/ui/data-grid';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import {
+  PARAMETROS_EJEMPLO_RESPALDO,
+  type ParametrosLiquidacionEjemplo,
+} from '../../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import {
   AdminPerfilDrawerComponent,
@@ -41,6 +45,7 @@ import {
 } from '../../components/admin-usuario-drawer/admin-usuario-drawer.component';
 import type {
   ConfigDocumentoLiquidacion,
+  EditarUsuarioInput,
   PerfilAcceso,
   RolBasePerfil,
   UsuarioErp,
@@ -122,6 +127,8 @@ export class AdministracionContainer implements OnInit {
     direccion: string | null;
     representanteLegal: string | null;
   } | null>(null);
+  /** Indicadores vigentes con que se calcula el ejemplo de la vista previa. */
+  readonly parametrosEjemplo = signal<ParametrosLiquidacionEjemplo>(PARAMETROS_EJEMPLO_RESPALDO);
   readonly logoPreviewRoto = signal(false);
   readonly tabDocumentoSalidaPendiente = signal<AdminTab | null>(null);
 
@@ -484,12 +491,13 @@ export class AdministracionContainer implements OnInit {
     password: string;
     idPerfil: number;
   }): Promise<void> {
+    if (this.guardando()) return;
     this.guardando.set(true);
     this.errorUsuarioDrawer.set(null);
     try {
       await this.service.crearUsuario(payload);
       this.cerrarDrawerUsuario();
-      this.mostrarExito('Usuario creado. Entregue la contraseña temporal por un canal seguro.');
+      this.mostrarExito('Usuario creado. Entregue la contraseña temporal por un canal seguro: deberá cambiarla al ingresar.');
       await this.recargarUsuarios();
     } catch (err) {
       this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'crear el usuario'));
@@ -498,16 +506,35 @@ export class AdministracionContainer implements OnInit {
     }
   }
 
-  async confirmarCambioPerfil(payload: { userId: string; idPerfil: number }): Promise<void> {
+  async confirmarCambiosUsuario(cambios: EditarUsuarioInput): Promise<void> {
+    if (this.guardando()) return;
     this.guardando.set(true);
     this.errorUsuarioDrawer.set(null);
     try {
-      await this.service.asignarPerfil(payload.userId, payload.idPerfil);
+      await this.service.editarUsuario(cambios);
       this.cerrarDrawerUsuario();
-      this.mostrarExito('Perfil actualizado. El cambio aplica al próximo inicio de sesión.');
+      this.mostrarExito(
+        'Usuario actualizado. Si la persona tiene el ERP abierto, debe recargar la página.',
+      );
       await this.recargarUsuarios();
     } catch (err) {
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'cambiar el perfil del usuario'));
+      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'guardar los cambios del usuario'));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  async enviarRecuperacionDesdeDrawer(): Promise<void> {
+    const usuario = this.usuarioSeleccionado();
+    if (!usuario || this.guardando()) return;
+    this.guardando.set(true);
+    this.errorUsuarioDrawer.set(null);
+    try {
+      await this.service.enviarRecuperacion(usuario.id);
+      this.cerrarDrawerUsuario();
+      this.mostrarExito('Enlace enviado. La persona lo recibirá en su correo.');
+    } catch (err) {
+      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'enviar el enlace'));
     } finally {
       this.guardando.set(false);
     }
@@ -579,11 +606,8 @@ export class AdministracionContainer implements OnInit {
     });
   }
 
-  abrirPerfil(perfil: PerfilGridRow): void {
-    this.editarPerfil(perfil);
-  }
-
-  editarPerfil(perfil: PerfilAcceso): void {
+  /** Abre el perfil en modo lectura; el drawer pasa a edición con «Editar». */
+  abrirPerfil(perfil: PerfilAcceso): void {
     this.errorPerfilDrawer.set(null);
     this.perfilEditor.set({
       idPerfil: perfil.idPerfil,
@@ -668,6 +692,7 @@ export class AdministracionContainer implements OnInit {
   }
 
   async cargarDetalleEmpresaDocumento(): Promise<void> {
+    void this.service.obtenerParametrosEjemplo().then((p) => this.parametrosEjemplo.set(p));
     try {
       this.empresaDetalleDocumento.set(await this.service.obtenerDetalleEmpresaDocumento());
     } catch {
@@ -721,7 +746,7 @@ export class AdministracionContainer implements OnInit {
       this.configDocumentoSnapshot.set({ ...guardada });
       this.mostrarExito('Configuración del documento guardada.');
     } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'guardar la configuración'));
+      this.mensajeError.set(mensajeErrorParaUsuario(err, 'guardar la configuración'));
     } finally {
       this.guardando.set(false);
     }

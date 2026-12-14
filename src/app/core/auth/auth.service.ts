@@ -3,6 +3,10 @@ import { AuthChangeEvent, Session, Subscription, User } from '@supabase/supabase
 
 import { injectSupabase } from '../services/supabase.service';
 
+export function tienePasswordTemporal(user: Pick<User, 'app_metadata'> | null | undefined): boolean {
+  return user?.app_metadata?.['debe_cambiar_password'] === true;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AuthService implements OnDestroy {
   private static readonly RECOVERY_FLAG_KEY = 'angular-erp-password-recovery';
@@ -21,6 +25,8 @@ export class AuthService implements OnDestroy {
   readonly currentEmail = computed(() => this.currentUser()?.email ?? null);
   readonly isAuthenticated = computed(() => this.currentUser() != null);
   readonly isReady = computed(() => this.readyState());
+  /** SEC-13: ingresó con la contraseña temporal; la base no le entrega datos hasta cambiarla. */
+  readonly debeCambiarPassword = computed(() => tienePasswordTemporal(this.currentUser()));
   readonly isPasswordRecovery = computed(() => this.passwordRecoveryState());
 
   constructor() {
@@ -98,6 +104,11 @@ export class AuthService implements OnDestroy {
       throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
     }
 
+    if (this.debeCambiarPassword()) {
+      await this.reemplazarPasswordTemporal(normalizedPassword);
+      return;
+    }
+
     if (!this.tieneSesionRecuperacion()) {
       throw new Error('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
     }
@@ -113,6 +124,23 @@ export class AuthService implements OnDestroy {
     const session = await this.getSession();
     this.sessionState.set(session);
     this.readyState.set(true);
+  }
+
+  /** En el servidor: solo él puede quitar la marca de contraseña temporal. */
+  private async reemplazarPasswordTemporal(password: string): Promise<void> {
+    const { data, error } = await this.supabase.functions.invoke<{ ok?: boolean }>(
+      'admin-usuarios',
+      { body: { accion: 'cambiar_password_inicial', password } },
+    );
+    if (!error && data?.ok) return;
+
+    const respuesta: unknown = (error as { context?: unknown } | null)?.context;
+    let motivo: string | null = null;
+    if (respuesta instanceof Response) {
+      const cuerpo = (await respuesta.json().catch(() => null)) as { error?: unknown } | null;
+      motivo = typeof cuerpo?.error === 'string' ? cuerpo.error : null;
+    }
+    throw new Error(motivo ?? 'No fue posible actualizar la contraseña. Intente nuevamente.');
   }
 
   async logout(): Promise<void> {
@@ -168,7 +196,10 @@ export class AuthService implements OnDestroy {
   }
 
   tieneSesionRecuperacion(): boolean {
-    return this.passwordRecoveryState() && this.sessionState()?.user != null;
+    return (
+      this.sessionState()?.user != null &&
+      (this.passwordRecoveryState() || this.debeCambiarPassword())
+    );
   }
 
   ngOnDestroy(): void {

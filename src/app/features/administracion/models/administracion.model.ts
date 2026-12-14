@@ -3,7 +3,7 @@ import type {
 } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { RolRemuneracionesLogico } from '../../../core/auth/erp-rol-remuneraciones.models';
 
-export type RolBasePerfil = Exclude<RolRemuneracionesLogico, 'sin_sesion'>;
+export type RolBasePerfil = Exclude<RolRemuneracionesLogico, 'sin_acceso' | 'sin_sesion'>;
 
 export interface PerfilAcceso {
   idPerfil: number;
@@ -32,6 +32,8 @@ export interface UsuarioErp {
   rol: string | null;
   idPerfil: number | null;
   desactivado: boolean;
+  /** Aún no reemplaza la contraseña temporal: entra, pero no ve datos. */
+  debeCambiarPassword: boolean;
   ultimoAcceso: string | null;
   creadoEn: string | null;
 }
@@ -41,6 +43,13 @@ export interface CrearUsuarioInput {
   password: string;
   nombre: string;
   idPerfil: number;
+}
+
+/** Cambios sobre un usuario existente: solo viaja lo que cambió. */
+export interface EditarUsuarioInput {
+  userId: string;
+  nombre?: string;
+  idPerfil?: number;
 }
 
 export interface ConfigDocumentoLiquidacion {

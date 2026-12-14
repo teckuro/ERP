@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { config } from 'dotenv';
+import { cargarEntornoStaging } from '../../scripts/lib/entorno-staging.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 export type SupabaseE2eConfig = {
   supabaseUrl: string;

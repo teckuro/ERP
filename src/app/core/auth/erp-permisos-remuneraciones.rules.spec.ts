@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { combinarPermisosPerfil, permisosPorDefectoDesdeRol } from './erp-permisos-modulos.rules';
 import {
   esRolAdministradorRemuneraciones,
   esRolConsultaRemuneraciones,
@@ -17,27 +18,41 @@ describe('erp-permisos-remuneraciones.rules', () => {
       }),
     ).toBe('admin_remuneraciones');
 
-    expect(
-      resolverRolRemuneracionesDesdeClaims({
-        autenticado: true,
-        userMetadataRole: 'admin',
-      }),
-    ).toBe('operador_remuneraciones');
+    expect(resolverRolRemuneracionesDesdeClaims({ appMetadataRole: 'administrador' })).toBe(
+      'admin_sistema',
+    );
   });
 
-  it('reconoce consulta desde user_metadata', () => {
-    expect(
-      resolverRolRemuneracionesDesdeClaims({
-        autenticado: true,
-        userMetadataRole: 'CONSULTA_REMUNERACIONES',
-      }),
-    ).toBe('consulta_remuneraciones');
+  it.each([undefined, '', 'gerente'])('un rol vacío o desconocido (%s) queda sin acceso', (rol) => {
+    expect(resolverRolRemuneracionesDesdeClaims({ appMetadataRole: rol })).toBe('sin_acceso');
   });
 
-  it('default operador cuando hay sesion sin rol explicito', () => {
-    expect(
-      resolverRolRemuneracionesDesdeClaims({ autenticado: true }),
-    ).toBe('operador_remuneraciones');
+  it('los ajustes del perfil mandan sobre las acciones de nómina', () => {
+    const base = permisosPorDefectoDesdeRol('admin_remuneraciones');
+    const sinNominas = resolverPermisosNominaMensual(
+      'admin_remuneraciones',
+      combinarPermisosPerfil(base, { nominas: { ver: true, editar: false } }),
+    );
+    expect(sinNominas.puedeVerNomina).toBe(true);
+    expect(sinNominas.puedeAprobarNomina).toBe(false);
+    expect(sinNominas.puedeCerrarNomina).toBe(false);
+
+    const sinLiquidaciones = resolverPermisosNominaMensual(
+      'admin_remuneraciones',
+      combinarPermisosPerfil(base, { liquidaciones: { editar: false } }),
+    );
+    expect(sinLiquidaciones.puedeCerrarNomina).toBe(true);
+    expect(sinLiquidaciones.puedeGenerarLiquidaciones).toBe(false);
+
+    // Cerrar sigue siendo de administración, aunque el perfil permita editar.
+    const consultaAmpliada = resolverPermisosNominaMensual(
+      'consulta_remuneraciones',
+      combinarPermisosPerfil(permisosPorDefectoDesdeRol('consulta_remuneraciones'), {
+        nominas: { ver: true, editar: true },
+      }),
+    );
+    expect(consultaAmpliada.puedeAprobarNomina).toBe(true);
+    expect(consultaAmpliada.puedeCerrarNomina).toBe(false);
   });
 
   it('matriz §8.1: operador crea/edita; admin acciones criticas', () => {

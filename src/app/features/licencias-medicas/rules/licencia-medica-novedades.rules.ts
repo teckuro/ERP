@@ -1,5 +1,5 @@
 import { calcularDiasAusenciaEnPeriodo } from '../../nomina-mensual/novedades/utils/novedades-ausencia-rango.util';
-import type { LicenciaMedicaTipo } from '../models/licencia-medica.model';
+import { ETIQUETAS_TIPO_LICENCIA, type LicenciaMedicaTipo } from '../models/licencia-medica.model';
 
 const MILISEGUNDOS_POR_DIA = 86_400_000;
 
@@ -135,8 +135,9 @@ export function periodosIntersectadosLicencia(
   return out;
 }
 
+/** Accidentes del trabajo y enfermedades profesionales (Ley 16.744) van aparte en Previred. */
 export function codigoMotivoDesdeTipoLicencia(tipo: LicenciaMedicaTipo | null | undefined): string {
-  if (tipo === 'accidente') {
+  if (tipo === 'accidente' || tipo === 'enf_profesional') {
     return 'LICENCIA_ACCIDENTE';
   }
   return 'LICENCIA_MEDICA';
@@ -218,18 +219,8 @@ export function etiquetaEstadoLicenciaMedica(estado: string | null | undefined):
 }
 
 export function etiquetaTipoLicenciaMedica(tipo: string | null | undefined): string {
-  switch (tipo) {
-    case 'comun':
-      return 'Común';
-    case 'accidente':
-      return 'Accidente del trabajo';
-    case 'maternal':
-      return 'Maternal';
-    case 'paternal':
-      return 'Paternal';
-    default:
-      return tipo?.trim() ? tipo : '—';
-  }
+  if (!tipo?.trim()) return '—';
+  return ETIQUETAS_TIPO_LICENCIA[tipo as LicenciaMedicaTipo] ?? tipo;
 }
 
 export function etiquetaOrigenLicenciaMedica(origen: string | null | undefined): string {

@@ -124,6 +124,10 @@ type RemuneracionRow = Tables<'remuneracion'>;
 type PrevisionRow = Tables<'prevision'>;
 type SaludTrabajadorRow = Tables<'salud_trabajador'>;
 type CuentaBancariaRow = Tables<'cuenta_bancaria'>;
+type CuentaFicha = Pick<
+  CuentaBancariaRow,
+  'id_banco' | 'id_tipo_cuenta_bancaria' | 'numero_cuenta'
+>;
 type SemanaCorridaRow = Tables<'semana_corrida'>;
 type ZonaExtremaRow = Tables<'zona_extrema'>;
 type ApvRow = Tables<'apv'>;
@@ -153,7 +157,13 @@ interface CondicionTrabajadorRow {
 }
 
 /** Filas con que se arma una ficha (último registro de cada bloque del contrato). */
-type TablaPorPersona = 'persona' | 'contrato' | 'cuenta_bancaria';
+/** Equivalentes de `estado_numero` para la regla de completitud. No son números de cuenta. */
+const NUMERO_SEGUN_ESTADO: Readonly<Record<string, string>> = {
+  registrado: '0',
+  borrador: 'DRAFT-',
+};
+
+type TablaPorPersona = 'persona' | 'contrato';
 type TablaPorContrato =
   | 'remuneracion'
   | 'prevision'
@@ -183,7 +193,7 @@ interface OpcionesLecturaFicha {
 interface FilasFichaEmpleado {
   persona: PersonaRow;
   contrato: ContratoRow | null;
-  cuentaBancaria: CuentaBancariaRow | null;
+  cuentaBancaria: CuentaFicha | null;
   remuneracion: RemuneracionRow | null;
   prevision: PrevisionRow | null;
   salud: SaludTrabajadorRow | null;
@@ -201,7 +211,8 @@ interface InsumoFichaCongelado {
   departamento: string | null;
   persona: PersonaRow | null;
   contrato: ContratoRow | null;
-  cuenta_bancaria: CuentaBancariaRow | null;
+  /** Solo en insumos congelados antes de SEC-12; el cálculo no la usa. */
+  cuenta_bancaria?: CuentaBancariaRow | null;
   remuneracion: RemuneracionRow | null;
   prevision: PrevisionRow | null;
   salud_trabajador: SaludTrabajadorRow | null;
@@ -1588,14 +1599,15 @@ export class EmpleadosRepository {
 
   /**
    * Fichas de varias personas con una consulta por tabla, no por persona (REQ-020).
-   * `historial` queda vacío: no forma parte de los datos de la ficha.
+   * `historial` queda vacío: no forma parte de los datos de la ficha. `bancario` solo dice si
+   * hay cuenta registrada (ver `fetchPresenciaCuentas`), no cuál es.
    */
   async obtenerFichasDetalle(resumenes: readonly EmpleadoListado[]): Promise<EmpleadoFichaDetalle[]> {
     const idsPersona = resumenes.map((resumen) => resumen.id);
     const [personas, contratos, cuentas] = await Promise.all([
       this.fetchUltimaPorId<PersonaRow>('persona', 'id_persona', idsPersona, 'id_persona'),
       this.fetchUltimaPorId<ContratoRow>('contrato', 'id_persona', idsPersona, 'id_contrato'),
-      this.fetchUltimaPorId<CuentaBancariaRow>('cuenta_bancaria', 'id_persona', idsPersona, 'id_cuenta'),
+      this.fetchPresenciaCuentas(idsPersona),
     ]);
 
     const idsContrato = [...contratos.values()].map((contrato) => contrato.id_contrato);
@@ -1650,6 +1662,34 @@ export class EmpleadosRepository {
   }
 
   /** Catálogos que necesita la evaluación de la ficha, sin cargar los del formulario completo. */
+  /**
+   * SEC-12: evaluar la aptitud exige saber si hay una cuenta registrada, y lo necesita también
+   * quien solo ve Nóminas. La base responde la presencia de cada dato; aquí se representa con
+   * valores que la regla de completitud reconoce, nunca con la cuenta real.
+   */
+  private async fetchPresenciaCuentas(ids: readonly number[]): Promise<Map<number, CuentaFicha>> {
+    const cuentas = new Map<number, CuentaFicha>();
+    if (ids.length === 0) return cuentas;
+
+    const { data, error } = await this.supabase.rpc('estado_cuentas_bancarias', {
+      p_ids_persona: [...ids],
+    });
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible revisar las cuentas bancarias registradas.',
+        error.message,
+      );
+    }
+    for (const fila of data ?? []) {
+      cuentas.set(fila.id_persona, {
+        id_banco: fila.tiene_banco ? 1 : 0,
+        id_tipo_cuenta_bancaria: fila.tiene_tipo_cuenta ? 1 : 0,
+        numero_cuenta: NUMERO_SEGUN_ESTADO[fila.estado_numero] ?? '',
+      });
+    }
+    return cuentas;
+  }
+
   async obtenerCatalogosCompletitud(): Promise<CatalogosFichaPayload> {
     const [salud, monedas] = await Promise.all([
       this.supabase.from('salud').select('id_salud,nombre,tipo'),
@@ -1863,7 +1903,7 @@ export class EmpleadosRepository {
       {
         persona: datos.persona,
         contrato: datos.contrato,
-        cuentaBancaria: datos.cuenta_bancaria,
+        cuentaBancaria: null,
         remuneracion: datos.remuneracion,
         prevision: datos.prevision,
         salud: datos.salud_trabajador,
@@ -2205,7 +2245,7 @@ export class EmpleadosRepository {
     remuneracion: RemuneracionRow | null,
     prevision: PrevisionRow | null,
     salud: SaludTrabajadorRow | null,
-    cuenta: CuentaBancariaRow | null,
+    cuenta: CuentaFicha | null,
     centroCosto: { id_centro_costo: number | null } | null,
     semanaCorrida: SemanaCorridaRow | null,
     zonaExtrema: ZonaExtremaRow | null,

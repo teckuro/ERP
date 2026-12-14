@@ -1,7 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 
 import { corsPreflightResponse, resolveCors } from "../_shared/cors.ts";
-import { checkRateLimit, clientKeyFromRequest } from "../_shared/rate-limit.ts";
 
 const SYSTEM_PROMPT = `Eres un asistente para usuarios de RRHH de un ERP chileno de remuneraciones.
 Responde solo en español de Chile, de forma breve y clara.
@@ -10,9 +9,6 @@ No ejecutes acciones en el sistema; solo orienta.`;
 
 const DEFAULT_MODEL = "qwen/qwen3.5-122b-a10b";
 const NIM_URL = "https://integrate.api.nvidia.com/v1/chat/completions";
-/** SEC-06: tope asistente (coste NVIDIA). */
-const RATE_LIMIT = 10;
-const RATE_WINDOW_MS = 60_000;
 
 interface ReqPayload {
   pregunta?: string;
@@ -57,27 +53,6 @@ Deno.serve(async (req) => {
     return jsonResponse({ error: "Sesión inválida" }, 401);
   }
 
-  const rate = checkRateLimit({
-    key: `asistente:${clientKeyFromRequest(req, user.id)}`,
-    limit: RATE_LIMIT,
-    windowMs: RATE_WINDOW_MS,
-  });
-  if (!rate.ok) {
-    return new Response(
-      JSON.stringify({
-        error: "Demasiadas consultas al asistente. Espera un momento e intenta nuevamente.",
-      }),
-      {
-        status: 429,
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json",
-          "Retry-After": String(rate.retryAfterSec),
-        },
-      },
-    );
-  }
-
   let body: ReqPayload;
   try {
     body = (await req.json()) as ReqPayload;
@@ -88,6 +63,33 @@ Deno.serve(async (req) => {
   const pregunta = body.pregunta?.trim() ?? "";
   if (!pregunta) {
     return jsonResponse({ error: "Escribe una pregunta" }, 400);
+  }
+
+  // ASIS-01: permiso y límite de uso se resuelven en la base, con la identidad de quien pregunta.
+  const { data: uso, error: usoError } = await supabase
+    .rpc("asistente_consumir_consulta")
+    .single<{ estado: string; reintentar_en_segundos: number }>();
+  if (usoError || !uso) {
+    console.error("asistente: no se pudo validar el uso", usoError?.code ?? "sin datos");
+    return jsonResponse({ error: "El asistente no está disponible. Intente de nuevo más tarde." }, 503);
+  }
+  if (uso.estado === "limite") {
+    return new Response(
+      JSON.stringify({
+        error: "Demasiadas consultas al asistente. Espere un momento e intente nuevamente.",
+      }),
+      {
+        status: 429,
+        headers: {
+          ...corsHeaders,
+          "Content-Type": "application/json",
+          "Retry-After": String(uso.reintentar_en_segundos),
+        },
+      },
+    );
+  }
+  if (uso.estado !== "ok") {
+    return jsonResponse({ error: "Su perfil no tiene acceso al asistente." }, 403);
   }
 
   const apiKey = Deno.env.get("NVIDIA_API_KEY");

@@ -67,7 +67,7 @@
                   <lucide-icon [name]="kpi.icon"></lucide-icon>
                 </span>
               </span>
-              <strong>{{ formatearValorKpi(kpi.value ?? 0, kpi.formato ?? 'entero') }}</strong>
+              <strong>{{ formatearValorKpi(kpi.value, kpi.formato ?? 'entero') }}</strong>
               @if (kpi.hint) {
                 <span class="res-kpi__hint">{{ kpi.hint }}</span>
               }

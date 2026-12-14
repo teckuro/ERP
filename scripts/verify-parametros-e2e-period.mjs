@@ -2,12 +2,11 @@
  * Diagnóstico rápido del periodo E2E (cliente vs oficial).
  * Uso: node scripts/verify-parametros-e2e-period.mjs --periodo 2026-06
  */
-import { config } from 'dotenv';
-import { resolve } from 'node:path';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 
 import { createParametrosE2eSupabaseAdmin, E2E_PARAMETROS_PERIODO_DEFAULT, resolveParametrosDbUrl, runPsql } from './lib/parametros-e2e-db.mjs';
 
-config({ path: resolve(process.cwd(), '.env'), quiet: true });
+cargarEntornoStaging();
 
 const periodo = process.argv.includes('--periodo')
   ? process.argv[process.argv.indexOf('--periodo') + 1]

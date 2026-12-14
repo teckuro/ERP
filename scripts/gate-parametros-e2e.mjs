@@ -1,7 +1,7 @@
 /**
  * Gate parámetros: unit del feature + smoke E2E UI del workspace (sin BD).
  * Requiere app en :4200 (Playwright levanta webServer si no hay servidor).
- * Auth: E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en `.env`.
+ * Auth: E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en `.env.staging`.
  */
 import { spawnSync } from 'node:child_process';
 

@@ -1,4 +1,4 @@
-import type { PerfilAcceso, UsuarioErp } from '../models/administracion.model';
+import type { EditarUsuarioInput, PerfilAcceso, UsuarioErp } from '../models/administracion.model';
 
 /** Etiqueta RRHH del nivel de acceso base (sin nombres técnicos). */
 export function etiquetaRolBase(rolBase: string): string {
@@ -38,12 +38,15 @@ export function buscarPerfil(
 }
 
 /** Texto RRHH sobre la vigencia del acceso al sistema. */
-export function resumenAccesoUsuario(usuario: Pick<UsuarioErp, 'desactivado' | 'ultimoAcceso'>): string {
+export function resumenAccesoUsuario(usuario: Pick<UsuarioErp, 'desactivado' | 'ultimoAcceso' | 'debeCambiarPassword'>): string {
   if (usuario.desactivado) {
     return 'No puede iniciar sesión hasta que se reactive su acceso.';
   }
   if (!usuario.ultimoAcceso) {
     return 'Aún no ha iniciado sesión con esta cuenta.';
+  }
+  if (usuario.debeCambiarPassword) {
+    return 'Ingresó, pero aún no cambia la contraseña temporal. Hasta entonces no ve información.';
   }
   return 'Puede iniciar sesión con su correo y contraseña.';
 }
@@ -125,6 +128,9 @@ export function validarNombreUsuario(nombre: string): ValidacionCampo {
   if (valor.length < 3) {
     return { valido: false, mensaje: 'El nombre debe tener al menos 3 caracteres.' };
   }
+  if (valor.length > 120) {
+    return { valido: false, mensaje: 'El nombre no puede superar 120 caracteres.' };
+  }
   return { valido: true, mensaje: null };
 }
 
@@ -142,20 +148,41 @@ export function validarPasswordTemporal(password: string): ValidacionCampo {
   return { valido: true, mensaje: null };
 }
 
-export function generarPasswordTemporal(longitud = 12): string {
-  const letras = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
-  const numeros = '23456789';
-  const todos = letras + numeros;
+const LETRAS_PASSWORD = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+const NUMEROS_PASSWORD = '23456789';
+
+/**
+ * Contraseña temporal con el generador criptográfico del navegador y sin caracteres que se
+ * confundan al dictarla (0/O, 1/l/I). Solo se usa hasta el primer ingreso.
+ */
+export function generarPasswordTemporal(longitud = 14): string {
+  const alfabeto = LETRAS_PASSWORD + NUMEROS_PASSWORD;
+  // Se descartan los bytes del último tramo incompleto: con «%» unas letras saldrían más que otras.
+  const tope = 256 - (256 % alfabeto.length);
   let resultado = '';
-  resultado += letras[Math.floor(Math.random() * letras.length)];
-  resultado += numeros[Math.floor(Math.random() * numeros.length)];
-  for (let i = 2; i < longitud; i += 1) {
-    resultado += todos[Math.floor(Math.random() * todos.length)];
-  }
-  return resultado
-    .split('')
-    .sort(() => Math.random() - 0.5)
-    .join('');
+  do {
+    resultado = '';
+    while (resultado.length < longitud) {
+      for (const byte of crypto.getRandomValues(new Uint8Array(longitud))) {
+        if (byte < tope && resultado.length < longitud) {
+          resultado += alfabeto[byte % alfabeto.length];
+        }
+      }
+    }
+  } while (!validarPasswordTemporal(resultado).valido);
+  return resultado;
+}
+
+/** Qué cambió en la ficha del usuario, o null si no hay nada que guardar. */
+export function cambiosUsuario(
+  usuario: Pick<UsuarioErp, 'id' | 'nombre' | 'idPerfil'>,
+  form: { nombre: string; idPerfil: number | null },
+): EditarUsuarioInput | null {
+  const nombre = form.nombre.trim();
+  const cambios: EditarUsuarioInput = { userId: usuario.id };
+  if (nombre !== (usuario.nombre ?? '').trim()) cambios.nombre = nombre;
+  if (form.idPerfil != null && form.idPerfil !== usuario.idPerfil) cambios.idPerfil = form.idPerfil;
+  return cambios.nombre === undefined && cambios.idPerfil === undefined ? null : cambios;
 }
 
 export function validarFormularioCrearUsuario(input: {

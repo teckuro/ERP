@@ -5,7 +5,7 @@
  * Uso: node scripts/liquidaciones-e2e-fixture-estado.mjs prepare|restore
  */
 import { createClient } from '@supabase/supabase-js';
-import { config as loadEnv } from 'dotenv';
+import { cargarEntornoStaging } from './lib/entorno-staging.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SNAPSHOT_PATH = path.resolve(__dirname, '..', '.cursor', 'e2e-liq-estado-restore.json');
 
-loadEnv({ path: path.resolve(__dirname, '..', '.env'), quiet: true });
+cargarEntornoStaging();
 
 function fail(msg) {
   console.error(`[liq e2e fixture] FAIL: ${msg}`);
@@ -34,7 +34,7 @@ async function createAuthedClient() {
   const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
   const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
   if (!email || !password) {
-    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env');
+    fail('Defina E2E_SUPABASE_AUTH_EMAIL y E2E_SUPABASE_AUTH_PASSWORD en .env.staging');
   }
   const { supabaseUrl, supabaseAnonKey } = loadAppConfig();
   const client = createClient(supabaseUrl, supabaseAnonKey, {

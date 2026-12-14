@@ -26,12 +26,21 @@ import {
 export function resolverRolRemuneracionesDesdeUser(user: User | null): RolRemuneracionesLogico {
   if (!user) return 'sin_sesion';
   const appMeta = user.app_metadata as Record<string, unknown> | undefined;
-  const userMeta = user.user_metadata as Record<string, unknown> | undefined;
   return resolverRolRemuneracionesDesdeClaims({
     autenticado: true,
     appMetadataRole: appMeta?.['role'] ?? appMeta?.['rol'],
-    userMetadataRole: userMeta?.['role'] ?? userMeta?.['rol'],
   });
+}
+
+function tienePerfilAsignado(user: User | null): boolean {
+  const idPerfil = (user?.app_metadata as Record<string, unknown> | undefined)?.['id_perfil'];
+  return idPerfil != null && String(idPerfil).trim() !== '';
+}
+
+/** Perfil según la base. `null` = cargado, pero la persona no tiene un perfil vigente. */
+interface PerfilVigente {
+  rol: RolRemuneracionesLogico;
+  permisos: PermisosFinosPerfil;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -39,63 +48,88 @@ export class ErpPermisosRemuneracionesService {
   private readonly auth = inject(AuthService);
   private readonly supabase = injectSupabase();
 
-  /** Ajustes finos del perfil asignado (`perfil_acceso.permisos`); null = solo rol base. */
-  private readonly permisosFinosState = signal<PermisosFinosPerfil | null>(null);
-  private cargaPermisosFinosPromise: Promise<void> | null = null;
+  /** `undefined` = sin cargar; `null` = sin perfil vigente en la base. */
+  private readonly perfilState = signal<PerfilVigente | null | undefined>(undefined);
+  private readonly errorCargaState = signal(false);
+  private cargaPerfilPromise: Promise<void> | null = null;
 
-  // Los ajustes finos son del perfil del usuario: no se heredan entre sesiones.
+  // El perfil es del usuario: no se hereda entre sesiones.
   private readonly generacionSesion = limpiarAlCambiarUsuario(() => {
-    this.permisosFinosState.set(null);
-    this.cargaPermisosFinosPromise = null;
+    this.perfilState.set(undefined);
+    this.errorCargaState.set(false);
+    this.cargaPerfilPromise = null;
   });
 
-  readonly rol = computed<RolRemuneracionesLogico>(() =>
-    resolverRolRemuneracionesDesdeUser(this.auth.currentUser()),
-  );
+  /** No se pudo consultar el perfil: se trabaja sin permisos hasta lograrlo. */
+  readonly errorCarga = this.errorCargaState.asReadonly();
 
   /**
-   * Permisos por módulo: por defecto derivan del rol base; si el usuario tiene
-   * un perfil de acceso asignado (ADMIN-01), sus ajustes finos se aplican encima.
+   * Nivel de acceso vigente. Manda el perfil que informa la base; el rol del token solo
+   * vale para quien no tiene un perfil asignado. Con perfil asignado y sin confirmar
+   * (cargando, con error o inactivo) no hay acceso: se falla cerrado.
    */
-  readonly permisosModulos = computed<PermisosPorModulo>(() =>
-    combinarPermisosPerfil(permisosPorDefectoDesdeRol(this.rol()), this.permisosFinosState()),
-  );
+  readonly rol = computed<RolRemuneracionesLogico>(() => {
+    const user = this.auth.currentUser();
+    if (!user) return 'sin_sesion';
+    const perfil = this.perfilState();
+    if (perfil) return perfil.rol;
+    return tienePerfilAsignado(user) ? 'sin_acceso' : resolverRolRemuneracionesDesdeUser(user);
+  });
 
-  /**
-   * Carga perezosa de los ajustes finos del perfil. Silenciosa ante errores:
-   * sin perfil (o sin RPC desplegada) se mantiene el comportamiento por rol base.
-   */
+  /** Permisos por módulo: los del nivel de acceso, con los ajustes del perfil encima (ADMIN-01). */
+  readonly permisosModulos = computed<PermisosPorModulo>(() => {
+    const rol = this.rol();
+    const base = permisosPorDefectoDesdeRol(rol);
+    // Sin acceso, un ajuste del perfil tampoco lo otorga.
+    return rol === 'sin_acceso' || rol === 'sin_sesion'
+      ? base
+      : combinarPermisosPerfil(base, this.perfilState()?.permisos);
+  });
+
+  /** Carga el perfil una vez por sesión. Si falla, la siguiente llamada reintenta. */
   async asegurarPermisosPerfil(): Promise<void> {
-    if (this.permisosFinosState() !== null) return;
-    if (this.cargaPermisosFinosPromise) return this.cargaPermisosFinosPromise;
+    if (this.perfilState() !== undefined) return;
+    if (this.cargaPerfilPromise) return this.cargaPerfilPromise;
 
     const generacion = this.generacionSesion();
-    this.cargaPermisosFinosPromise = (async () => {
+    const carga = (async () => {
+      let perfil: PerfilVigente | null | undefined;
       try {
         const { data, error } = await this.supabase.rpc('obtener_perfil_acceso_actual');
-        if (error || generacion !== this.generacionSesion()) return;
-        const perfil = (data ?? [])[0];
-        if (perfil) {
-          this.permisosFinosState.set(normalizarPermisosFinos(perfil.permisos));
+        if (!error) {
+          const fila = (data ?? [])[0];
+          perfil = fila
+            ? {
+                rol: resolverRolRemuneracionesDesdeClaims({ appMetadataRole: fila.rol_base }),
+                permisos: normalizarPermisosFinos(fila.permisos),
+              }
+            : null;
         }
       } catch {
-        /* fallback silencioso al rol base */
-      } finally {
-        this.cargaPermisosFinosPromise = null;
+        /* Red caída: queda sin cargar y se avisa con errorCarga. */
       }
+      if (generacion !== this.generacionSesion()) return;
+      this.perfilState.set(perfil);
+      this.errorCargaState.set(perfil === undefined);
+      this.cargaPerfilPromise = null;
     })();
-    return this.cargaPermisosFinosPromise;
+    this.cargaPerfilPromise = carga;
+    return carga;
   }
 
   readonly permisosNomina = computed<PermisosNominaMensual>(() =>
-    resolverPermisosNominaMensual(this.rol()),
+    resolverPermisosNominaMensual(this.rol(), this.permisosModulos()),
   );
 
   readonly esAdministradorRemuneraciones = computed(
     () => this.permisosNomina().puedeEliminarNomina,
   );
 
-  readonly esSoloConsulta = computed(() => this.rol() === 'consulta_remuneraciones');
+  /** Ve módulos, pero no edita ninguno. */
+  readonly esSoloConsulta = computed(() => {
+    const modulos = Object.values(this.permisosModulos());
+    return modulos.some((m) => m.ver) && !modulos.some((m) => m.editar);
+  });
 
   readonly puedeEscribirNomina = computed(() => this.permisosNomina().puedeEditarNomina);
 
