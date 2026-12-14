@@ -1495,14 +1495,30 @@ export class EmpleadosRepository {
     return data?.nombre ?? null;
   }
 
-  async rollbackCreacion(contratoId: number | null, personaId: number | null): Promise<void> {
+  /**
+   * Borra lo creado por un alta fallida. Devuelve `false` si algo quedó sin borrar: RLS no da error
+   * al rechazar un DELETE, solo borra 0 filas, por eso se cuentan las filas devueltas.
+   */
+  async rollbackCreacion(contratoId: number | null, personaId: number | null): Promise<boolean> {
     if (contratoId !== null) {
-      await this.supabase.from('contrato').delete().eq('id_contrato', contratoId);
+      const { data, error } = await this.supabase
+        .from('contrato')
+        .delete()
+        .eq('id_contrato', contratoId)
+        .select('id_contrato');
+      if (error || data.length === 0) return false;
     }
 
     if (personaId !== null) {
-      await this.supabase.from('persona').delete().eq('id_persona', personaId);
+      const { data, error } = await this.supabase
+        .from('persona')
+        .delete()
+        .eq('id_persona', personaId)
+        .select('id_persona');
+      if (error || data.length === 0) return false;
     }
+
+    return true;
   }
 
   private async obtenerFichaDetalle(resumen: EmpleadoListado): Promise<EmpleadoFichaDetalle> {
