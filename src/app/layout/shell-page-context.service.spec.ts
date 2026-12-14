@@ -114,6 +114,18 @@ describe('ShellPageContextService — transición de navegación', () => {
     expect(service.isBindingActive()).toBe(true);
   });
 
+  it('si solo cambia la query, el dueño conserva su contexto y puede actualizarlo', () => {
+    const tA = service.claimOwnership();
+    service.setContextWithToken(tA, ctxA);
+
+    service.beginNavigationTransition();
+    service.resolveNavigationTransition('/empleados/nuevo?idPersona=10', true);
+    expect(service.context()).toEqual(ctxA);
+
+    service.setContextWithToken(tA, ctxB);
+    expect(service.context()).toEqual(ctxB);
+  });
+
   it('navegación sin dueño previo aplica fallback directamente', () => {
     service.beginNavigationTransition();
     service.resolveNavigationTransition('/empleados');

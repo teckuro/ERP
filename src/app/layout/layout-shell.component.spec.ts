@@ -5,6 +5,7 @@ import { provideRouter, Router } from '@angular/router';
 import { provideErpPermisosStub } from '../core/auth/testing/erp-permisos.stub';
 import { LayoutShellComponent } from './layout-shell.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
+import { ShellPageContextService } from './shell-page-context.service';
 
 @Component({ standalone: true, template: '' })
 class PaginaVacia {}
@@ -14,7 +15,7 @@ describe('LayoutShellComponent: panel de contexto', () => {
   let navUi: ShellNavUiService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: 'empleados', component: PaginaVacia }]), provideErpPermisosStub()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }]), provideErpPermisosStub()] });
     navUi = TestBed.inject(ShellNavUiService);
     shell = TestBed.runInInjectionContext(() => new LayoutShellComponent());
     navUi.toggleContextPanel();
@@ -48,5 +49,19 @@ describe('LayoutShellComponent: panel de contexto', () => {
     navUi.toggleContextPanel();
     await router.navigateByUrl('/empleados?filtro=activos');
     expect(navUi.contextPanelOpen()).toBe(true);
+  });
+
+  it('la pantalla conserva su cabecera al cambiar la query y la suelta al cambiar de pantalla', async () => {
+    const router = TestBed.inject(Router);
+    const cabecera = TestBed.inject(ShellPageContextService);
+    await router.navigateByUrl('/empleados');
+    const dueno = cabecera.claimOwnership();
+    cabecera.setContextWithToken(dueno, { breadcrumbs: [], pageTitle: 'Crear empleado' });
+
+    await router.navigateByUrl('/empleados?idPersona=10');
+    expect(cabecera.pageTitle()).toBe('Crear empleado');
+
+    await router.navigateByUrl('/');
+    expect(cabecera.pageTitle()).toBeUndefined();
   });
 });
