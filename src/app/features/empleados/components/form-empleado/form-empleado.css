@@ -537,9 +537,14 @@
 .advanced-wizard-step { grid-row: 3; }
 
 /* Los pendientes reservan su lugar: nunca quedan encima del formulario. */
-.alta-bitacora-console-host { grid-row: 4; }
+.alta-bitacora-console-host {
+  --consola-posicion: abajo;
+  grid-row: 4;
+}
 
 @container alta (min-width: 1100px) {
+  .alta-bitacora-console-host { --consola-posicion: costado; }
+
   .advanced-wizard-content:has(.step-panel--resumen):has(.alta-bitacora-console-host--expanded) {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
