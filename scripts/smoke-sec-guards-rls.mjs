@@ -241,6 +241,53 @@ async function probarConceptosDeSistema(client, role) {
   exigirRechazo('INSERT con es_sistema', alta.error);
 }
 
+/**
+ * SEC-10: tablas de nómina que solo validaban la empresa.
+ *
+ * Cada fila lleva un valor que la tabla rechaza por su cuenta. RLS se revisa antes: con la
+ * protección puesta responde 42501; sin ella, falla por otro motivo y no queda nada escrito.
+ */
+async function probarEscrituraSec10Consulta(client) {
+  const { data: nominas } = await client.from('nomina_periodo').select('id, id_empresa').limit(1);
+  if (!nominas?.length) {
+    warn('Sin nóminas legibles; omitiendo SEC-10');
+    return;
+  }
+  const { id, id_empresa } = nominas[0];
+  const filas = {
+    evento_auditoria_nomina: { id_nomina_periodo: id, accion: 'SMOKE_SEC10' },
+    incidencia_nomina: { id_nomina_periodo: id, severidad: 'SMOKE', tipo: 'x', mensaje: 'x' },
+    nomina_consolidacion: {
+      id_empresa,
+      id_nomina_origen: id,
+      id_nomina_destino: id,
+      tipo: 'anticipo',
+    },
+    nomina_liquidacion_periodo: { id_empresa, id_nomina_periodo: id, periodo: null },
+    nomina_liquidacion_emision: { usuario_label: null },
+    nomina_lre_exportacion: { id_nomina_periodo: id, periodo: null },
+    nomina_previred_exportacion: { id_nomina_periodo: id, periodo: null },
+  };
+  for (const [tabla, fila] of Object.entries(filas)) {
+    const { error } = await client.from(tabla).insert(fila);
+    if (error?.code !== '42501') {
+      fail(`${tabla} INSERT consulta debió dar 42501 → ${error?.code ?? 'se permitió'}`);
+    }
+    ok(`RLS ${tabla} INSERT bloqueado (consulta)`);
+  }
+
+  const evento = await client.rpc('registrar_evento_auditoria_nomina', {
+    p_id_nomina_periodo: id,
+    p_accion: 'SMOKE_SEC10',
+  });
+  if (evento.error?.code !== '42501') fail('registrar_evento_auditoria_nomina debió dar 42501');
+  ok('RPC registrar_evento_auditoria_nomina bloqueada (consulta)');
+
+  const sinc = await client.rpc('sincronizar_incidencias_nomina', { p_nomina_id: id });
+  if (sinc.error) fail(`Consulta no puede abrir la nómina → ${sinc.error.message}`);
+  ok('Consulta abre la nómina sin sincronizar incidencias');
+}
+
 async function probarEscrituraConsulta(client, role) {
   if (!/consulta/i.test(String(role))) {
     warn(`Rol "${role}" no es consulta; omitiendo smoke de permisos RPC/movvar`);
@@ -249,6 +296,7 @@ async function probarEscrituraConsulta(client, role) {
   await probarPermisosNominaConsulta(client);
   await probarEscrituraMovvarConsulta(client);
   await probarEscrituraSec02eConsulta(client);
+  await probarEscrituraSec10Consulta(client);
 }
 
 async function main() {

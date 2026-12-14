@@ -9,7 +9,10 @@
 
 import type { RolRemuneracionesLogico } from './erp-rol-remuneraciones.models';
 
-/** En el orden y con los nombres del menú (`shell-navigation.config.ts`). */
+/**
+ * En el orden y con los nombres del menú (`shell-navigation.config.ts`).
+ * La base valida la misma lista en `perfil_permisos_validos()`: un módulo nuevo va en los dos lados.
+ */
 export const MODULOS_PERMISO = [
   'parametros',
   'movimientos',
