@@ -100,10 +100,10 @@ Las dos primeras capas son de experiencia de usuario. **La que protege los datos
 | Función | Uso | Autenticación |
 |---------|-----|---------------|
 | `admin-usuarios` | Listar, crear, asignar perfil, desactivar y reactivar usuarios de la misma empresa (Admin API) | JWT con rol admin del sistema en `app_metadata.role` |
-| `super-service` | Asistente preguntor (`{ pregunta }`); límite de 10 consultas por minuto y usuario (SEC-06) | JWT del usuario |
+| `super-service` | Asistente preguntor (`{ pregunta }`); límite persistido de 10 consultas por minuto y usuario (ASIS-01) | JWT del usuario y permiso «asistente» |
 | `erp-asistente-preguntor` | Fuente del asistente; su README indica que se despliega como `super-service` (los dos `index.ts` son idénticos) | — |
 | `licencia-medica-inbound` | Webhook de correos reenviados con licencias médicas | Secreto `x-lm-webhook-secret` (`--no-verify-jwt`) |
-| `_shared/` | `cors.ts`, `rate-limit.ts` | — |
+| `_shared/` | `cors.ts`, `origenes.ts`, `rate-limit.ts` | — |
 
 Las Edge Functions rechazan `localhost` por CORS: no se pueden probar en local.
 

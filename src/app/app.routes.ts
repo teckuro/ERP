@@ -192,6 +192,7 @@ export const routes: Routes = [
       },
       {
         path: 'preguntor',
+        canActivate: [crearModuloPermisoGuard('asistente')],
         loadComponent: () => import('./pages/preguntor.page').then((m) => m.PreguntorPage),
       },
       {

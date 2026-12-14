@@ -39,8 +39,9 @@ describe('shell-navigation.config', () => {
   it('los permisos del perfil siguen el orden y los nombres del menú', () => {
     const items = SHELL_NAV_SECTIONS.flatMap((s) => s.items).filter((i) => i.modulo);
     const modulosMenu = [...new Set(items.map((i) => i.modulo))];
-    // Reportes tiene permiso, pero está oculto en el menú.
-    expect(MODULOS_PERMISO.filter((m) => m !== 'reportes')).toEqual(modulosMenu);
+    // Reportes y el Preguntor tienen permiso, pero no están en el menú.
+    const fueraDelMenu = ['reportes', 'asistente'];
+    expect(MODULOS_PERMISO.filter((m) => !fueraDelMenu.includes(m))).toEqual(modulosMenu);
     for (const item of items) {
       const etiqueta = ETIQUETAS_MODULO_PERMISO[item.modulo!].toLowerCase();
       expect(etiqueta).toContain(item.label.toLowerCase());

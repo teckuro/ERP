@@ -20,6 +20,7 @@ export const MODULOS_PERMISO = [
   'conceptos',
   'empresas',
   'reportes',
+  'asistente',
   'administracion',
 ] as const;
 
@@ -47,6 +48,7 @@ export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
   licencias: 'Licencias médicas',
   empresas: 'Empresas',
   reportes: 'Reportes',
+  asistente: 'Preguntor (asistente)',
   administracion: 'Administrador',
 };
 
@@ -71,6 +73,8 @@ export function permisosPorDefectoDesdeRol(rol: RolRemuneracionesLogico): Permis
     licencias: permiso(conSesion, esAdmin || esOperador),
     empresas: permiso(conSesion, esAdmin),
     reportes: permiso(conSesion, esAdmin),
+    // Solo consulta: no hay nada que editar. La Edge Function valida «ver» en la base (ASIS-01).
+    asistente: permiso(conSesion, false),
     administracion: permiso(esAdminSistema, esAdminSistema),
   };
 }
