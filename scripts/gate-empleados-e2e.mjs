@@ -16,8 +16,8 @@ function run(label, command, args, extraEnv = {}) {
   }
 }
 
-run('UI (17 specs)', 'npm', ['run', 'test:e2e:empleados:ui']);
-run('BD empleados-db (15 specs)', 'npm', ['run', 'test:e2e:empleados:db'], {
+run('UI sin guardar', 'npm', ['run', 'test:e2e:empleados:ui']);
+run('alta con persistencia', 'npm', ['run', 'test:e2e:empleados-borrador'], {
   E2E_EMPLEADOS_BORRADOR: '1',
 });
 run('verify post-E2E', 'npm', ['run', 'verify:empleados-qa'], {

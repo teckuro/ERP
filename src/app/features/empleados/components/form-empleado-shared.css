@@ -22,11 +22,11 @@
 
 .employee-section-shell {
   display: grid;
-  gap: 16px;
+  gap: var(--seccion-separacion, 16px);
 }
 
 .employee-section-shell--compact {
-  margin-top: 12px;
+  margin-top: var(--seccion-separacion, 12px);
 }
 
 /* Separacion titulos / borde inferior respetando aire antes del contenido (alineado entre pasos del flujo avanzado) */
@@ -69,7 +69,8 @@
   display: block;
   padding: 0;
   border-color: var(--form-border);
-  border-radius: 8px;
+  border-width: var(--seccion-borde, 1px);
+  border-radius: var(--seccion-radio, 8px);
   background: var(--form-surface);
   box-shadow: none;
 }
@@ -83,9 +84,9 @@
   gap: 4px;
   margin: 0;
   padding: 16px 16px 12px;
-  border-bottom: 1px solid var(--form-border);
+  border-bottom: var(--seccion-cabecera-linea, 1px) solid var(--form-border);
   border-radius: 0;
-  background: var(--form-bg);
+  background: var(--seccion-cabecera, var(--form-bg));
 }
 
 .employee-block-head h4,
@@ -137,7 +138,7 @@
   border-top: 1px solid var(--form-border);
   color: var(--form-muted);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 16px;
   text-transform: uppercase;
@@ -169,12 +170,12 @@
 .employee-grid {
   display: grid;
   width: 100%;
-  gap: 12px 16px;
+  gap: var(--seccion-fila, 12px) 16px;
   align-items: start;
 }
 
 .employee-block > .employee-grid {
-  padding: 16px;
+  padding: 16px 16px var(--seccion-pie, 16px);
 }
 
 .employee-block > .employee-grid + .employee-grid {
@@ -405,16 +406,11 @@
 @media (max-width: 768px) {
   .employee-block {
     padding: 0;
-    border-radius: 8px;
   }
 
   .employee-block-head {
     margin: 0;
     padding: 16px 16px 12px;
-  }
-
-  .employee-section-shell {
-    gap: 16px;
   }
 
   .employee-section-title {

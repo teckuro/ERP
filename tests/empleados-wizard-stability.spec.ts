@@ -1,19 +1,11 @@
 import { test, expect } from '@playwright/test';
 
-async function waitForWizardReady(page: import('@playwright/test').Page) {
-  await page.goto('/empleados/nuevo');
-  await page.waitForLoadState('networkidle');
-  // Carga inicial de catálogos / overlay
-  await expect(page.getByText('Preparando campos')).toBeHidden({ timeout: 60_000 });
-  // Header del wizard avanzado (default)
-  await expect(page.getByRole('heading', { name: 'Creación avanzada' })).toBeVisible();
-  await expect(page.locator('.advanced-step-header')).toBeVisible();
-  await expect(page.locator('.advanced-step-actions')).toBeVisible();
-}
-
-async function stepKickerText(page: import('@playwright/test').Page) {
-  return (await page.locator('.advanced-step-kicker').innerText()).trim();
-}
+import './helpers/e2e-env';
+import {
+  gotoAltaAvanzada,
+  selectWizardStepByIndex,
+  waitAdvancedFormReady,
+} from './helpers/empleados-borrador-e2e';
 
 async function stepActionsMetrics(page: import('@playwright/test').Page) {
   const actions = page.locator('.advanced-step-actions');
@@ -52,66 +44,28 @@ async function assertScrolledToUsefulStart(page: import('@playwright/test').Page
 }
 
 test('empleados - wizard avanzado sin saltos (acciones del paso / scroll)', async ({ page }) => {
-  test.slow();
-  await waitForWizardReady(page);
+  test.setTimeout(90_000);
+  await gotoAltaAvanzada(page);
+  await waitAdvancedFormReady(page);
 
-  const next = page.getByRole('button', { name: 'Siguiente' });
-  const prev = page.getByRole('button', { name: 'Anterior' });
-
-  // Primero ir al paso 9 y usarlo como referencia (marco común).
-  for (let i = 0; i < 12; i++) {
-    const kicker = await stepKickerText(page);
-    if (kicker.includes('Paso 9 de')) {
-      break;
-    }
-    await next.click();
-    await page.waitForTimeout(120);
-  }
-
-  await expect(page.locator('.advanced-step-kicker')).toContainText('Paso 9 de', { timeout: 10_000 });
-
+  // El paso 9 es la referencia; se recorre hacia atrás y se vuelve a él.
+  await selectWizardStepByIndex(page, 8);
+  await expect(page.locator('.advanced-step-kicker')).toContainText('Paso 9 de');
   await stepActionsMetrics(page);
-  const baselineActionsOffset = await stepActionsOffsetFromWizardContentTop(page);
-  expect(baselineActionsOffset).not.toBeNull();
-  const baselineContent = await contentMetrics(page);
+  const baseActions = await stepActionsOffsetFromWizardContentTop(page);
+  expect(baseActions).not.toBeNull();
+  const baseContent = await contentMetrics(page);
 
-  const maxActionsOffsetDeltaPx = 8;
-  const maxContentLeftDeltaPx = 6;
-  const maxContentWidthDeltaPx = 10;
-
-  // Volver hacia atrás y verificar estabilidad contra el máximo (paso 9).
-  for (let i = 0; i < 12; i++) {
-    await prev.click();
-    await page.waitForTimeout(150);
-
+  for (const paso of [7, 6, 5, 4, 3, 2, 1, 0, 8]) {
+    await selectWizardStepByIndex(page, paso);
+    await expect(page.locator('.advanced-step-kicker')).toContainText(`Paso ${paso + 1} de`);
     await stepActionsMetrics(page);
-    const actionsOffset = await stepActionsOffsetFromWizardContentTop(page);
-    expect(actionsOffset).not.toBeNull();
+    const actions = await stepActionsOffsetFromWizardContentTop(page);
     const content = await contentMetrics(page);
 
-    expect(Math.abs(actionsOffset! - baselineActionsOffset!)).toBeLessThanOrEqual(maxActionsOffsetDeltaPx);
-    expect(Math.abs(content.x - baselineContent.x)).toBeLessThanOrEqual(maxContentLeftDeltaPx);
-    expect(Math.abs(content.width - baselineContent.width)).toBeLessThanOrEqual(maxContentWidthDeltaPx);
-
-    await assertScrolledToUsefulStart(page);
-
-    if ((await prev.isDisabled()) || (await prev.getAttribute('disabled')) !== null) {
-      break;
-    }
-  }
-
-  // Volver al paso 9 también debe mantenerse estable.
-  for (let i = 0; i < 12; i++) {
-    const kicker = await stepKickerText(page);
-    if (kicker.includes('Paso 9 de')) {
-      break;
-    }
-    await next.click();
-    await page.waitForTimeout(150);
-
-    const actionsOffset = await stepActionsOffsetFromWizardContentTop(page);
-    expect(actionsOffset).not.toBeNull();
-    expect(Math.abs(actionsOffset! - baselineActionsOffset!)).toBeLessThanOrEqual(maxActionsOffsetDeltaPx);
+    expect(Math.abs(actions! - baseActions!)).toBeLessThanOrEqual(8);
+    expect(Math.abs(content.x - baseContent.x)).toBeLessThanOrEqual(6);
+    expect(Math.abs(content.width - baseContent.width)).toBeLessThanOrEqual(10);
     await assertScrolledToUsefulStart(page);
   }
 });

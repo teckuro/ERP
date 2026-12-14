@@ -148,11 +148,13 @@ export class ShellPageContextService {
    *   y no es `NO_TOKEN`, se considera que el container del lado anterior
    *   se quedó sin destruir todavía o nunca reclamó nuevo dueño (página sin
    *   helper). Lo liberamos para que el header no muestre el shell viejo.
+   * - Si solo cambió la query (`mismaPantalla`), el container sigue vivo y conserva la cabecera.
    * - Aplicamos `applyRouteFallback(url)` (breadcrumbs de ruta) si nadie es
    *   dueño activo en este momento.
    */
-  resolveNavigationTransition(routeFallbackUrl: string): void {
+  resolveNavigationTransition(routeFallbackUrl: string, mismaPantalla = false): void {
     const hadStaleOwner =
+      !mismaPantalla &&
       this.currentOwnerToken !== NO_TOKEN &&
       this.currentOwnerToken === this.tokenAtNavigationStart;
     if (hadStaleOwner) {
