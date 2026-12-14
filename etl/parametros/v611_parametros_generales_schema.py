@@ -105,12 +105,13 @@ def apply_sanna_to_parametros_generales_compat(
 
 
 # Columnas obligatorias del snapshot mensual (alineado a parametros-completitud.rules.ts).
-# Sin sueldo_minimo_menor18_mayor65: Previred mensual no lo trae; completitud UI lo evalúa aparte.
 PARAMETROS_GENERALES_STRICT_REQUIRED_COLUMNS: tuple[str, ...] = (
     "uf",
     "utm",
     "uta",
+    "sueldo_minimo",
     "sueldo_minimo18_65",
+    "sueldo_minimo_menor18_mayor65",
     "sueldo_minimo_casa_particular",
     "ingreso_minimo_no_remuneracional",
     "tope_afp_uf",
@@ -158,4 +159,18 @@ def validate_parametros_generales_compat_scalars(
     for column in required:
         if compat.get(column) is None:
             errors.append(f"parametros_generales_compat.{column} está vacío (snapshot oficial incompleto).")
+    errors.extend(validate_sueldos_minimos(compat))
+    return errors
+
+
+def validate_sueldos_minimos(compat: dict[str, object]) -> list[str]:
+    """Detecta montos cruzados: el mínimo de 18 a 65 es el general y el otro tramo nunca es mayor."""
+    general = _coerce_numeric(compat.get("sueldo_minimo"))
+    de_18_a_65 = _coerce_numeric(compat.get("sueldo_minimo18_65"))
+    otros = _coerce_numeric(compat.get("sueldo_minimo_menor18_mayor65"))
+    errors: list[str] = []
+    if general is not None and de_18_a_65 is not None and general != de_18_a_65:
+        errors.append("sueldo_minimo18_65 no coincide con sueldo_minimo: revise las filas del PDF de Previred.")
+    if de_18_a_65 is not None and otros is not None and otros > de_18_a_65:
+        errors.append("sueldo_minimo_menor18_mayor65 es mayor que sueldo_minimo18_65: montos cruzados.")
     return errors

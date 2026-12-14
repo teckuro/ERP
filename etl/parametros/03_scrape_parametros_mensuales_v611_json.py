@@ -284,7 +284,10 @@ def parse_previred_indicadores(periodo: str, url: str | None = None) -> dict[str
     if len(afp_money) < 2 or len(inp_money) < 2 or len(afc_money) < 2 or not sueldo_no_rem_money:
         raise ValueError("No pude interpretar topes o rentas mínimas desde el PDF Previred.")
     tope_afp_pesos, sueldo_minimo = afp_money[0], afp_money[1]
-    tope_inp_pesos, sueldo_minimo_18_65 = inp_money[0], inp_money[1]
+    # Columna «Rentas mínimas imponibles»: junto a AFP va el ingreso mínimo general (18 a 65 años)
+    # y junto al ex INP, el de menores de 18 y mayores de 65.
+    tope_inp_pesos, sueldo_minimo_menor18_mayor65 = inp_money[0], inp_money[1]
+    sueldo_minimo_18_65 = sueldo_minimo
     tope_afc_pesos, sueldo_minimo_tpc = afc_money[0], afc_money[1]
     sueldo_minimo_no_rem = sueldo_no_rem_money[0]
 
@@ -434,6 +437,7 @@ def parse_previred_indicadores(periodo: str, url: str | None = None) -> dict[str
             "TOPE_AFC_PESOS": tope_afc_pesos,
             "SUELDO_MINIMO": sueldo_minimo,
             "SUELDO_MINIMO_18_65": sueldo_minimo_18_65,
+            "SUELDO_MINIMO_MENOR18_MAYOR65": sueldo_minimo_menor18_mayor65,
             "SUELDO_MINIMO_TPC": sueldo_minimo_tpc,
             "SUELDO_MINIMO_NO_REM": sueldo_minimo_no_rem,
             "SALUD_CCAF": salud_ccaf,
@@ -662,7 +666,6 @@ def build_parametros_generales_compat(periodo: str, previred_data: dict[str, Any
         "uta": parse_chile_int(p.get("UTA")),
         "sueldo_minimo": parse_chile_int(p.get("SUELDO_MINIMO")),
         "sueldo_minimo18_65": parse_chile_int(p.get("SUELDO_MINIMO_18_65")),
-        # El PDF mensual no trae fila dedicada; dejar NULL (completar en ERP o ampliar parser).
         "sueldo_minimo_menor18_mayor65": parse_chile_int(p.get("SUELDO_MINIMO_MENOR18_MAYOR65")),
         "sueldo_minimo_casa_particular": parse_chile_int(p.get("SUELDO_MINIMO_TPC")),
         "ingreso_minimo_no_remuneracional": parse_chile_int(p.get("SUELDO_MINIMO_NO_REM")),
