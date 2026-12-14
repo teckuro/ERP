@@ -45,6 +45,7 @@
 
             <div
               class="employee-record-main"
+              id="employee-tabpanel"
               role="tabpanel"
               [attr.aria-labelledby]="'employee-tab-' + f.tabActivo()"
             >
@@ -114,6 +115,7 @@
                                   <button
                                     type="button"
                                     class="section-edit-button erp-btn-ghost"
+                                    [attr.aria-label]="'Editar ' + block.title"
                                     (click)="f.startEditing(block.id)"
                                   >
                                     <lucide-icon

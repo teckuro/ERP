@@ -18,16 +18,17 @@
   inset: 0;
   z-index: 11050;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   padding: 16px;
   background: rgb(15 23 42 / 0.28);
 }
 
 .ficha-edit-modal {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  width: min(56rem, 96vw);
-  max-height: min(85dvh, 100%);
+  display: flex;
+  flex-direction: column;
+  width: min(56rem, 100%);
+  max-height: calc(100dvh - 32px);
   border: 1px solid var(--employee-exp-border, #d7dde5);
   border-radius: 6px;
   background: var(--employee-exp-panel, #ffffff);
@@ -37,6 +38,7 @@
 
 .ficha-edit-modal__head {
   display: flex;
+  flex: 0 0 auto;
   flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
@@ -119,18 +121,25 @@
   background: #f8fafc;
 }
 
-.ficha-edit-modal__body {
-  display: block;
+/* La cabecera mide lo que necesita y el formulario desplaza en el alto restante. */
+.ficha-edit-modal__body,
+.ficha-edit-modal__body > app-ficha-empleado-edit-form {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   min-height: 0;
+}
+
+.ficha-edit-modal__body {
   overflow: visible;
   padding: 0;
   background: #ffffff;
 }
 
 .ficha-edit-form {
-  display: block;
+  flex: 0 1 auto;
   min-width: 0;
-  max-height: min(65dvh, calc(85dvh - 7.5rem));
+  min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
 }
@@ -262,7 +271,12 @@
 @media (max-width: 560px) {
   .ficha-edit-modal__head {
     flex-direction: column;
+    flex-wrap: nowrap;
     align-items: stretch;
+  }
+
+  .ficha-edit-modal__head-copy {
+    flex-basis: auto;
   }
 
   .ficha-edit-modal__actions {

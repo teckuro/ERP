@@ -1,4 +1,7 @@
-﻿<aside class="employee-record-status" aria-label="Diagnóstico operativo de la ficha">
+﻿<aside
+  class="employee-record-status"
+  [class.employee-record-status--expandido]="detalleExpandido()"
+  aria-label="Diagnóstico operativo de la ficha">
   <div class="employee-record-status__card">
     <section class="employee-record-status__progress-panel" aria-labelledby="employee-record-status-title">
       <div class="employee-record-status__progress-head">
@@ -21,23 +24,31 @@
         <span [ngStyle]="progressStyle"></span>
       </div>
     </section>
-    <div class="employee-record-status__section">
+    <!-- Solo visible en la vista de una columna (ver el CSS del componente). -->
+    <button
+      type="button"
+      class="employee-record-status__alternar"
+      [attr.aria-expanded]="detalleExpandido()"
+      (click)="alternarDetalle()"
+    >
+      {{ etiquetaAlternar() }}
+    </button>
+    <div class="employee-record-status__section employee-record-status__section--detalle">
       <p class="employee-record-status__label">Resultado operativo</p>
-      <dl class="employee-record-status__kv">
-        <div>
-          <dt>Remuneraciones</dt>
-          <dd>{{ estado.remuneracionesLabel }}</dd>
-        </div>
-      </dl>
+      <p class="employee-record-status__resultado">{{ estado.remuneracionesLabel }}</p>
     </div>
     @if (estado.faltantes.length) {
-      <div class="employee-record-status__section">
+      <div class="employee-record-status__section employee-record-status__section--detalle">
         <p class="employee-record-status__label">Pendientes y avisos</p>
         <ul class="employee-record-status__faltantes">
           @for (issue of estado.faltantes; track issue.claveBloque + issue.mensaje) {
             <li>
-              <button type="button" class="employee-record-status__issue" (click)="navegarFaltante.emit(issue)">
-                <span class="employee-record-status__issue-dot" aria-hidden="true"></span>
+              <button type="button" class="employee-record-status__issue" (click)="irAFaltante(issue)">
+                <span
+                  class="employee-record-status__issue-dot"
+                  [class.employee-record-status__issue-dot--critico]="issue.severidad === 'critico'"
+                  aria-hidden="true"
+                ></span>
                 <span class="employee-record-status__issue-block">{{ issue.etiquetaBloque }}</span>
                 <span class="employee-record-status__issue-msg">{{ issue.mensaje }}</span>
                 <lucide-icon class="employee-record-status__issue-chevron" [img]="chevronRightIcon" aria-hidden="true" />
@@ -47,7 +58,7 @@
         </ul>
       </div>
     } @else {
-      <div class="employee-record-status__section">
+      <div class="employee-record-status__section employee-record-status__section--detalle">
         <p class="employee-record-status__label">Pendientes y avisos</p>
         <p class="employee-record-status__empty">Sin pendientes bloqueantes.</p>
       </div>

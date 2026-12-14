@@ -1,9 +1,4 @@
-﻿.employee-record-layout {
-  grid-template-columns: minmax(var(--emp-diag-width-min), 304px) minmax(0, 1fr);
-}
-
-@media (min-width: 1280px) {
-  .employee-record-layout {
-    grid-template-columns: minmax(var(--emp-diag-width-min), var(--emp-diag-width-max)) minmax(0, 1fr);
-  }
+﻿/* La ficha se adapta a su propio ancho, no al de la ventana: el menú lateral le quita espacio. */
+:host {
+  container: ficha / inline-size;
 }
