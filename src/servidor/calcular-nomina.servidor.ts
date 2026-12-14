@@ -22,6 +22,7 @@ import {
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { AuthService } from '../app/core/auth/auth.service';
+import { ErpPermisosRemuneracionesService } from '../app/core/auth/erp-permisos-remuneraciones.service';
 import type { Database } from '../app/core/models/database.types';
 import { SUPABASE_CLIENT } from '../app/core/services/supabase.service';
 import {
@@ -75,12 +76,15 @@ export async function compararCalculoNominaEnServidor(
 
   const injector = crearInjectorServidor(cliente);
   try {
-    const { auth, adaptador } = runInInjectionContext(injector, () => ({
+    const { auth, permisos, adaptador } = runInInjectionContext(injector, () => ({
       auth: inject(AuthService),
+      permisos: inject(ErpPermisosRemuneracionesService),
       adaptador: inject(NominaPeriodoCalculoAdapterService),
     }));
     // AuthService lee la sesión del cliente; la empresa activa sale de su JWT.
     await auth.getSession();
+    // Sin el perfil confirmado los servicios no conceden permisos (SEC-11).
+    await permisos.asegurarPermisosPerfil();
 
     const [resumen, guardado] = await Promise.all([
       adaptador.obtenerResumenCalculo(entrada.nominaPeriodoId),
@@ -204,11 +208,14 @@ export async function calcularYGuardarNominaEnServidor(
   const servicio = createClient<Database>(entrada.supabaseUrl, entrada.serviceRoleKey, opcionesCliente);
   const injector = crearInjectorServidor(clienteConRpcDeServidor(usuario, servicio, claims));
   try {
-    const { auth, adaptador } = runInInjectionContext(injector, () => ({
+    const { auth, permisos, adaptador } = runInInjectionContext(injector, () => ({
       auth: inject(AuthService),
+      permisos: inject(ErpPermisosRemuneracionesService),
       adaptador: inject(NominaPeriodoCalculoAdapterService),
     }));
     await auth.getSession();
+    // Sin el perfil confirmado los servicios no conceden permisos (SEC-11).
+    await permisos.asegurarPermisosPerfil();
 
     const { resultado, idCalculoPeriodo, idEmpresa } = await adaptador.calcular(entrada.nominaPeriodoId);
     if (idEmpresa == null) {

@@ -322,7 +322,7 @@ export function construirResumenOperativo(input: {
   const evolucion = construirEvolucionCosto(input.periodoYm, input.nominas ?? []);
   const composicion = construirComposicionCosto(nominasPeriodo);
 
-  const kpis: ResumenKpi[] = [
+  const indicadores: ResumenKpi[] = [
     {
       id: 'empleados-activos',
       label: 'Empleados activos',
@@ -371,6 +371,9 @@ export function construirResumenOperativo(input: {
       formato: 'clp-entero',
     },
   ];
+
+  // Sin dato (error o sin permiso) no se afirma «Sin pendientes» ni «Sin nómina abierta».
+  const kpis = indicadores.map((kpi) => (kpi.value === null ? { ...kpi, hint: 'Sin datos' } : kpi));
 
   const atencion: ResumenAtencionItem[] = [];
   if (licenciasCount && licenciasCount > 0) {

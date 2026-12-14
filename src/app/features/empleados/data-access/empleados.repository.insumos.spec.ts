@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
+import type { EmpleadoFichaDetalle } from '../models/empleado-listado.model';
 import { EmpleadosRepository } from './empleados.repository';
 
 /** Filas de un trabajador tal como las devuelve la base (datos ficticios). */
@@ -67,7 +68,7 @@ const FILAS = {
 };
 
 /** Builder encadenable mínimo: `maybeSingle()` da la primera fila; `await` da todas. */
-function crearSupabaseFalso(tablas: Record<string, unknown[]>, rpc = vi.fn()) {
+function crearSupabaseFalso(tablas: Record<string, unknown[]>, rpc = vi.fn().mockResolvedValue({ data: [], error: null })) {
   const from = (tabla: string) => {
     const filas = tablas[tabla] ?? [];
     const builder: Record<string, unknown> = {};
@@ -80,6 +81,17 @@ function crearSupabaseFalso(tablas: Record<string, unknown[]>, rpc = vi.fn()) {
     return builder;
   };
   return { from, rpc };
+}
+
+const SIN_CUENTA = { idBanco: null, idTipoCuentaBancaria: null, numeroCuenta: '' };
+
+function sinCuenta(ficha: EmpleadoFichaDetalle): EmpleadoFichaDetalle {
+  return {
+    ...ficha,
+    historial: [],
+    formValue: { ...ficha.formValue, bancario: SIN_CUENTA },
+    valoresGuardados: { ...ficha.valoresGuardados, bancario: SIN_CUENTA },
+  };
 }
 
 function crearRepositorio(cliente: unknown): EmpleadosRepository {
@@ -151,7 +163,9 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
 
     expect(rpc).toHaveBeenCalledWith('congelar_insumos_nomina', { p_nomina_periodo_id: 'nom-1' });
     expect(fichaEnVivo).not.toBeNull();
-    expect(fichasCongeladas).toEqual([{ ...fichaEnVivo!, historial: [] }]);
+    // SEC-12: los insumos no llevan la cuenta bancaria, aunque un registro antiguo la traiga.
+    expect(fichasCongeladas[0].formValue.bancario['numeroCuenta']).toBe('');
+    expect(fichasCongeladas).toEqual([sinCuenta(fichaEnVivo!)]);
   });
 
   it('lee las fichas ya congeladas sin llamar a la RPC que congela (CALC-SRV-01)', async () => {
@@ -192,6 +206,12 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
   });
 
   it('por lote arma la misma ficha que la lectura individual (REQ-020)', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: [
+        { id_persona: 2, tiene_banco: true, tiene_tipo_cuenta: true, estado_numero: 'registrado' },
+      ],
+      error: null,
+    });
     const repository = crearRepositorio(
       crearSupabaseFalso({
         vw_persona_factores: [FILAS.vw_persona_factores],
@@ -206,14 +226,21 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
         persona_condicion_trabajador: [{ ...FILAS.condicion, id_contrato: 20 }],
         tipo_condicion_trabajador: [{ id_tipo_condicion_trabajador: 9, codigo: 'NOCTURNO' }],
         empleado_historial: [],
-      }),
+      }, rpc),
     );
     const individual = await repository.obtenerPorId(2);
     const [resumen] = await repository.listar();
     const porLote = await repository.obtenerFichasDetalle([resumen]);
 
     expect(individual).not.toBeNull();
-    expect(porLote.map((ficha) => ficha.formValue)).toEqual([individual!.formValue]);
+    expect(porLote.map((ficha) => sinCuenta(ficha).formValue)).toEqual([
+      sinCuenta(individual!).formValue,
+    ]);
+    // SEC-12: por lote se sabe que hay cuenta, pero no cuál es.
+    expect(rpc).toHaveBeenCalledWith('estado_cuentas_bancarias', { p_ids_persona: [2] });
+    const { bancario } = porLote[0].formValue;
+    expect(bancario['numeroCuenta']).not.toBe(FILAS.cuenta_bancaria.numero_cuenta);
+    expect(Number(bancario['idBanco'])).toBeGreaterThan(0);
   });
 
   it('valoresGuardados conserva los vacíos que el formulario rellena (REQ-020)', async () => {
@@ -243,10 +270,22 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
       builder[metodo] = () => builder;
     }
     builder['then'] = (ok: (v: unknown) => unknown) => Promise.resolve(fallo).then(ok);
-    const repository = crearRepositorio({ from: () => builder });
+    const repository = crearRepositorio({
+      from: () => builder,
+      rpc: vi.fn().mockResolvedValue({ data: [], error: null }),
+    });
 
     await expect(repository.obtenerFichasDetalle([{ id: 2 } as never])).rejects.toThrow(
       /No fue posible cargar los datos de las fichas/,
+    );
+  });
+
+  it('por lote propaga un error al revisar las cuentas, sin darlas por faltantes (SEC-12)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: null, error: { message: 'boom' } });
+    const repository = crearRepositorio(crearSupabaseFalso({}, rpc));
+
+    await expect(repository.obtenerFichasDetalle([{ id: 2 } as never])).rejects.toThrow(
+      /No fue posible revisar las cuentas bancarias/,
     );
   });
 
