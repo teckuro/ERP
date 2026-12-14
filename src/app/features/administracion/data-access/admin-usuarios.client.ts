@@ -6,7 +6,7 @@
 import { Injectable } from '@angular/core';
 
 import { injectSupabase } from '../../../core/services/supabase.service';
-import type { CrearUsuarioInput, UsuarioErp } from '../models/administracion.model';
+import type { CrearUsuarioInput, EditarUsuarioInput, UsuarioErp } from '../models/administracion.model';
 
 const FUNCTION_NAME = 'admin-usuarios';
 
@@ -40,12 +40,16 @@ export class AdminUsuariosClient {
     return data.usuario;
   }
 
-  async asignarPerfil(userId: string, idPerfil: number): Promise<UsuarioErp> {
-    const data = await this.invocar({ accion: 'asignar_perfil', userId, idPerfil });
+  async editar(input: EditarUsuarioInput): Promise<UsuarioErp> {
+    const data = await this.invocar({ accion: 'editar', ...input });
     if (!data.usuario) {
-      throw new Error('No fue posible actualizar el perfil del usuario.');
+      throw new Error('No fue posible guardar los cambios del usuario.');
     }
     return data.usuario;
+  }
+
+  async enviarRecuperacion(userId: string): Promise<void> {
+    await this.invocar({ accion: 'enviar_recuperacion', userId });
   }
 
   async desactivar(userId: string): Promise<UsuarioErp> {

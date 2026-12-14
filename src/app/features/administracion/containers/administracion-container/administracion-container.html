@@ -271,7 +271,8 @@
       [bloquearCierre]="errorUsuarioDrawer() != null"
       (cerrar)="cerrarDrawerUsuario()"
       (crear)="confirmarCrearUsuario($event)"
-      (cambiarPerfil)="confirmarCambioPerfil($event)"
+      (guardarCambios)="confirmarCambiosUsuario($event)"
+      (enviarRecuperacion)="enviarRecuperacionDesdeDrawer()"
       (desactivar)="solicitarDesactivarDesdeDrawer()"
       (reactivar)="reactivarDesdeDrawer()"
     />

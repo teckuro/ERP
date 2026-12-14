@@ -32,6 +32,8 @@ export interface UsuarioErp {
   rol: string | null;
   idPerfil: number | null;
   desactivado: boolean;
+  /** Aún no reemplaza la contraseña temporal: entra, pero no ve datos. */
+  debeCambiarPassword: boolean;
   ultimoAcceso: string | null;
   creadoEn: string | null;
 }
@@ -41,6 +43,13 @@ export interface CrearUsuarioInput {
   password: string;
   nombre: string;
   idPerfil: number;
+}
+
+/** Cambios sobre un usuario existente: solo viaja lo que cambió. */
+export interface EditarUsuarioInput {
+  userId: string;
+  nombre?: string;
+  idPerfil?: number;
 }
 
 export interface ConfigDocumentoLiquidacion {

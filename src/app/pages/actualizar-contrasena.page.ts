@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from '../core/auth/auth.service';
@@ -23,25 +23,31 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
     <app-auth-access-shell
       brandEyebrow="Defina su"
       brandTitle="Nueva contraseña"
-      brandLead="Use el enlace del correo para crear una clave nueva. Al guardar, cerramos la sesión temporal de recuperación."
+      brandLead="Cree una clave que solo usted conozca. Al guardar, deberá iniciar sesión con ella."
       featurePrimaryIcon="lock"
       featurePrimaryTitle="Clave nueva"
-      featurePrimaryLead="Mínimo 8 caracteres, distinta a la anterior"
+      featurePrimaryLead="Mínimo 8 caracteres, con letras y números, distinta a la anterior"
       featureSecondaryIcon="check"
       featureSecondaryTitle="Acceso controlado"
-      featureSecondaryLead="Solo el enlace vigente permite el cambio"
+      featureSecondaryLead="Solo usted puede definirla"
       supportTitle="¿El enlace no funciona?"
     >
       <div class="login-card">
-        <a class="login-card__back" routerLink="/login">
+        <!-- Con la sesión abierta, /login devolvería a esta misma pantalla. -->
+        <button class="login-card__back" type="button" (click)="volver()">
           <lucide-icon name="arrow-left" aria-hidden="true"></lucide-icon>
           Volver al inicio de sesión
-        </a>
+        </button>
 
         <div class="login-card__header">
           <h2 id="update-password-title" class="login-card__title">Crear nueva contraseña</h2>
           <p class="login-card__lead">
-            Defina una clave nueva para su cuenta. Al guardar, cerraremos la sesión temporal del enlace.
+            @if (passwordTemporal()) {
+              Ingresó con una contraseña temporal. Cámbiela para entrar al sistema.
+            } @else {
+              Defina una clave nueva para su cuenta. Al guardar, cerraremos la sesión temporal del
+              enlace.
+            }
           </p>
         </div>
 
@@ -67,7 +73,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
                   [type]="showPassword() ? 'text' : 'password'"
                   autocomplete="new-password"
                   formControlName="password"
-                  placeholder="Mínimo 8 caracteres"
+                  placeholder="Mínimo 8 caracteres, con letras y números"
                   [class.login-input--invalid]="showPasswordError()"
                   [attr.aria-invalid]="showPasswordError()"
                 />
@@ -81,7 +87,7 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
                 </button>
               </span>
               @if (showPasswordError()) {
-                <small>Use al menos 8 caracteres.</small>
+                <small>Use al menos 8 caracteres, con letras y números.</small>
               }
             </label>
 
@@ -120,18 +126,25 @@ import { AuthAccessShellComponent } from './auth-access-shell.component';
 })
 export class ActualizarContrasenaPage implements OnInit {
   private readonly auth = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly isSubmitting = signal(false);
   readonly submitted = signal(false);
   readonly recoverySessionReady = signal(false);
   readonly showPassword = signal(false);
+  /** Se fija al entrar: al guardar, la marca desaparece junto con la sesión. */
+  readonly passwordTemporal = signal(false);
   readonly mensajeError = signal<string | null>(null);
   readonly mensajeExito = signal<string | null>(null);
 
   readonly form = new FormGroup({
     password: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.minLength(8)],
+      validators: [
+        Validators.required,
+        Validators.minLength(8),
+        Validators.pattern(/^(?=.*[A-Za-z])(?=.*[0-9])/),
+      ],
     }),
     confirmPassword: new FormControl('', {
       nonNullable: true,
@@ -142,8 +155,17 @@ export class ActualizarContrasenaPage implements OnInit {
   async ngOnInit(): Promise<void> {
     const recoveryReady = await this.auth.esperarSesionRecuperacion();
     this.recoverySessionReady.set(recoveryReady);
+    this.passwordTemporal.set(this.auth.debeCambiarPassword());
     if (!recoveryReady) {
       this.mensajeError.set('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
+    }
+  }
+
+  async volver(): Promise<void> {
+    try {
+      await this.auth.logout();
+    } finally {
+      await this.router.navigateByUrl('/login');
     }
   }
 

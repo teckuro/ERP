@@ -20,6 +20,7 @@ import { FormsModule } from '@angular/forms';
 import {
   ETIQUETAS_MODULO_PERMISO,
   MODULOS_PERMISO,
+  moduloAdmiteEdicion,
   type ModuloPermiso,
 } from '../../../../core/auth/erp-permisos-modulos.rules';
 import { formatearFechaHora } from '../../../../shared/dominio/fecha';
@@ -67,6 +68,7 @@ export class AdminPerfilDrawerComponent implements OnInit {
 
   readonly modulosPermiso = MODULOS_PERMISO;
   readonly etiquetasModulo = ETIQUETAS_MODULO_PERMISO;
+  readonly admiteEdicion = moduloAdmiteEdicion;
   readonly rolesBase: readonly RolBasePerfil[] = [
     'admin_sistema',
     'admin_remuneraciones',
@@ -98,9 +100,14 @@ export class AdminPerfilDrawerComponent implements OnInit {
     let editar = 0;
     for (const modulo of this.modulosPermiso) {
       if (this.permisoEfectivoFn(modulo, 'ver')) ver += 1;
-      if (this.permisoEfectivoFn(modulo, 'editar')) editar += 1;
+      if (moduloAdmiteEdicion(modulo) && this.permisoEfectivoFn(modulo, 'editar')) editar += 1;
     }
-    return { ver, editar, total: this.modulosPermiso.length };
+    return {
+      ver,
+      editar,
+      total: this.modulosPermiso.length,
+      totalEditables: this.modulosPermiso.filter(moduloAdmiteEdicion).length,
+    };
   });
 
   readonly validacion = computed(() =>

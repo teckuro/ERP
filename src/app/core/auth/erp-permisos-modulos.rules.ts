@@ -41,6 +41,14 @@ export type PermisosFinosPerfil = Partial<
   Record<ModuloPermiso, Partial<PermisoModulo>>
 >;
 
+/**
+ * ¿«Editar» cambia algo en el módulo? Reportes y Asistente solo se consultan, y Administración
+ * depende del nivel de acceso.
+ */
+export function moduloAdmiteEdicion(modulo: ModuloPermiso): boolean {
+  return modulo !== 'reportes' && modulo !== 'asistente' && modulo !== 'administracion';
+}
+
 export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
   empleados: 'Empleados',
   nominas: 'Nóminas',

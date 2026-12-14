@@ -57,6 +57,17 @@ describe('AdminPerfilDrawerComponent', () => {
     expect(boton(el, 'Editar')).toBeUndefined();
   });
 
+  it('no ofrece «Editar» en los módulos que solo se consultan', () => {
+    const el = crear(PERFIL);
+    boton(el, 'Editar')?.click();
+    fixture.detectChanges();
+
+    for (const modulo of ['Reportes', 'Asistente', 'Administración']) {
+      expect(el.querySelector(`input[aria-label^="Editar ${modulo}"]`)).toBeNull();
+    }
+    expect(el.querySelector('input[aria-label="Editar Nóminas"]')).not.toBeNull();
+  });
+
   it('un perfil nuevo abre directo en el formulario', () => {
     const el = crear({ ...PERFIL, idPerfil: null, nombre: '', descripcion: '' });
 

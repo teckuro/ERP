@@ -11,11 +11,12 @@ import { AdministracionRepository } from '../data-access/administracion.reposito
 import type {
   ConfigDocumentoLiquidacion,
   CrearUsuarioInput,
+  EditarUsuarioInput,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
-import { validarFormularioCrearUsuario } from '../rules/administracion.rules';
+import { validarFormularioCrearUsuario, validarNombreUsuario } from '../rules/administracion.rules';
 
 @Injectable({ providedIn: 'root' })
 export class AdministracionService {
@@ -67,8 +68,16 @@ export class AdministracionService {
     return this.usuariosClient.crear({ ...input, email, nombre });
   }
 
-  asignarPerfil(userId: string, idPerfil: number): Promise<UsuarioErp> {
-    return this.usuariosClient.asignarPerfil(userId, idPerfil);
+  editarUsuario(input: EditarUsuarioInput): Promise<UsuarioErp> {
+    if (input.nombre !== undefined) {
+      const nombre = validarNombreUsuario(input.nombre);
+      if (!nombre.valido) return Promise.reject(new Error(nombre.mensaje ?? 'Revise el nombre.'));
+    }
+    return this.usuariosClient.editar(input);
+  }
+
+  enviarRecuperacion(userId: string): Promise<void> {
+    return this.usuariosClient.enviarRecuperacion(userId);
   }
 
   desactivarUsuario(userId: string): Promise<UsuarioErp> {
