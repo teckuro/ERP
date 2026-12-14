@@ -329,7 +329,6 @@ async function limpiarFixturesActuales(supabase: SupabaseClient): Promise<void> 
   await deleteByIn(supabase, 'haberdescuento_persona', 'id_persona', personaIds);
   await deleteByIn(supabase, 'cuenta_bancaria', 'id_persona', personaIds);
   await deleteByIn(supabase, 'ficha_validacion_resumen', 'id_persona', personaIds);
-  await deleteByIn(supabase, 'empleado_historial', 'id_persona', personaIds);
 
   await deleteByIn(supabase, 'contrato_centro_costo', 'id_contrato', contratoIds);
   await deleteByIn(supabase, 'remuneracion', 'id_contrato', contratoIds);
