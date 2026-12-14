@@ -1,12 +1,17 @@
-﻿<nav class="employee-record-tabbar" role="tablist" aria-label="Expediente del trabajador">
+﻿<div class="employee-record-tabbar">
   <p class="employee-record-tabbar__meta">
     <span class="employee-record-tabbar__title">Expediente</span>
     <span class="employee-record-tabbar__count">{{ totalBloques }} bloques de información laboral</span>
   </p>
-  <ul class="employee-record-tabbar__list" role="presentation">
-    @for (item of items; track item.clave) {
+  <ul
+    class="employee-record-tabbar__list"
+    role="tablist"
+    aria-label="Expediente del trabajador"
+  >
+    @for (item of items; track item.clave; let indice = $index) {
       <li role="presentation">
         <button
+          #pestana
           type="button"
           class="employee-record-tabbar__tab"
           role="tab"
@@ -14,7 +19,10 @@
           [attr.aria-selected]="item.estaActivo"
           [attr.tabindex]="item.estaActivo ? 0 : -1"
           [attr.id]="'employee-tab-' + item.clave"
+          aria-controls="employee-tabpanel"
+          [attr.title]="etiquetaEstado(item.estado)"
           (click)="seleccionarTab.emit(item.clave)"
+          (keydown)="moverConTeclado($event, indice)"
         >
           <span class="employee-record-tabbar__tab-label">
             <span
@@ -27,4 +35,4 @@
       </li>
     }
   </ul>
-</nav>
+</div>
