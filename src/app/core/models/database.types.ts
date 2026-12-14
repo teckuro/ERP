@@ -8712,6 +8712,10 @@ export type Database = {
         Args: { p_id_empresa_registro: number; p_id_persona: number }
         Returns: boolean
       }
+      sec_persona_nunca_activada: {
+        Args: { p_id_persona: number }
+        Returns: boolean
+      }
       sec_persona_tenant_ok: {
         Args: { p_id_persona: number }
         Returns: boolean

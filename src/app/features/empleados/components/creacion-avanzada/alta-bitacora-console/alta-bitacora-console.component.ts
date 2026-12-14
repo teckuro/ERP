@@ -1,10 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   HostBinding,
   Input,
   OnChanges,
   SimpleChanges,
+  inject,
   output,
   signal,
 } from '@angular/core';
@@ -45,6 +47,7 @@ export class AltaBitacoraConsoleComponent implements OnChanges {
   readonly chevronUpIcon = ChevronUp;
 
   readonly expanded = signal(false);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   @HostBinding('class.alta-bitacora-console-host--expanded')
   get hostExpanded(): boolean {
@@ -75,13 +78,19 @@ export class AltaBitacoraConsoleComponent implements OnChanges {
     const currDefault = vm.expandedByDefault;
 
     if (currDefault && !prevDefault) {
-      this.expanded.set(true);
+      this.expanded.set(!this.vaDebajoDelFormulario());
       return;
     }
 
     if (!currDefault && prevDefault) {
       this.expanded.set(false);
     }
+  }
+
+  /** Debajo taparía el resumen: ahí la abre el usuario. El padre define el lugar en su CSS. */
+  private vaDebajoDelFormulario(): boolean {
+    const estilos = getComputedStyle(this.host.nativeElement);
+    return estilos.getPropertyValue('--consola-posicion').trim() === 'abajo';
   }
 
   toggleExpanded(): void {

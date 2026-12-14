@@ -77,6 +77,18 @@ describe('AltaBitacoraConsoleComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Pendientes del expediente');
   });
 
+  it('debajo del formulario no se abre sola, pero el usuario puede abrirla', () => {
+    const host = fixture.nativeElement as HTMLElement;
+    host.style.setProperty('--consola-posicion', 'abajo');
+    fixture.componentRef.setInput('vm', vmBase({ expandedByDefault: true }));
+    fixture.detectChanges();
+    expect(host.querySelector('.alta-bitacora-console__body')).toBeNull();
+
+    (fixture.nativeElement.querySelector('.alta-bitacora-console__toggle') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(host.querySelector('.alta-bitacora-console__body')).not.toBeNull();
+  });
+
   it('emite navegarFaltante al pulsar un pendiente de expediente', () => {
     const vm = vmBase({ expandedByDefault: true });
     fixture.componentRef.setInput('vm', vm);
