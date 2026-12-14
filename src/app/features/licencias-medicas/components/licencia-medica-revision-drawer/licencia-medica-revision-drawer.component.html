@@ -70,10 +70,9 @@
           <label class="lm-field">
             <span>Tipo <span class="lm-req" aria-hidden="true">*</span></span>
             <select class="lm-input" [ngModel]="tipo()" (ngModelChange)="tipo.set($event)" name="tipo">
-              <option value="comun">Enfermedad común</option>
-              <option value="accidente">Accidente del trabajo / trayecto</option>
-              <option value="maternal">Maternal / prenatal-postnatal</option>
-              <option value="paternal">Paternal</option>
+              @for (opcion of tiposLicencia; track opcion) {
+                <option [value]="opcion">{{ etiquetasTipo[opcion] }}</option>
+              }
             </select>
           </label>
         </div>

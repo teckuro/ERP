@@ -19,7 +19,13 @@ import {
   type MessageBoxSection,
 } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
-import type { LicenciaMedica, LicenciaMedicaIngresoCorreo, LicenciaMedicaTipo } from '../../models/licencia-medica.model';
+import {
+  ETIQUETAS_TIPO_LICENCIA,
+  LICENCIA_MEDICA_TIPOS,
+  type LicenciaMedica,
+  type LicenciaMedicaIngresoCorreo,
+  type LicenciaMedicaTipo,
+} from '../../models/licencia-medica.model';
 import {
   calcularDiasLicenciaInclusive,
   etiquetaEstadoLicenciaMedica,
@@ -55,6 +61,8 @@ export class LicenciaMedicaRevisionDrawerComponent implements OnChanges {
   readonly idPersona = signal<number | null>(null);
   readonly idContrato = signal<number | null>(null);
   readonly folio = signal('');
+  readonly tiposLicencia = LICENCIA_MEDICA_TIPOS;
+  readonly etiquetasTipo = ETIQUETAS_TIPO_LICENCIA;
   readonly tipo = signal<LicenciaMedicaTipo>('comun');
   readonly fechaInicio = signal('');
   readonly fechaTermino = signal('');
