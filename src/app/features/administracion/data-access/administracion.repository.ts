@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import type { ParametrosLiquidacionEjemplo } from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import type {
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
@@ -9,6 +10,7 @@ import type {
 } from '../models/administracion.model';
 import {
   mapGuardarPerfilToRpc,
+  mapParametrosEjemplo,
   mapRowToConfigDocumento,
   mapRowToPerfilAcceso,
   type ConfigDocumentoRow,
@@ -66,6 +68,16 @@ export class AdministracionRepository {
       lanzarErrorSupabaseRepositorio(error, 'guardar la configuración del documento');
     }
     return mapRowToConfigDocumento(data as ConfigDocumentoRow);
+  }
+
+  /** Indicadores oficiales del último período cargado (sin datos de empresas ni trabajadores). */
+  async obtenerParametrosEjemplo(): Promise<ParametrosLiquidacionEjemplo | null> {
+    const { data, error } = await this.supabase.rpc('portafolio_parametros_publicos');
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'cargar los indicadores vigentes');
+    }
+    return mapParametrosEjemplo(data);
   }
 
   /** Sube el logo al bucket `logos-empresa/<idEmpresa>/...` y retorna la URL pública. */

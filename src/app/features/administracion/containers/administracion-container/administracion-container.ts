@@ -29,6 +29,10 @@ import {
   DataGridFilter,
 } from '../../../../shared/components/ui/data-grid';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import {
+  PARAMETROS_EJEMPLO_RESPALDO,
+  type ParametrosLiquidacionEjemplo,
+} from '../../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import {
   AdminPerfilDrawerComponent,
@@ -122,6 +126,8 @@ export class AdministracionContainer implements OnInit {
     direccion: string | null;
     representanteLegal: string | null;
   } | null>(null);
+  /** Indicadores vigentes con que se calcula el ejemplo de la vista previa. */
+  readonly parametrosEjemplo = signal<ParametrosLiquidacionEjemplo>(PARAMETROS_EJEMPLO_RESPALDO);
   readonly logoPreviewRoto = signal(false);
   readonly tabDocumentoSalidaPendiente = signal<AdminTab | null>(null);
 
@@ -579,11 +585,8 @@ export class AdministracionContainer implements OnInit {
     });
   }
 
-  abrirPerfil(perfil: PerfilGridRow): void {
-    this.editarPerfil(perfil);
-  }
-
-  editarPerfil(perfil: PerfilAcceso): void {
+  /** Abre el perfil en modo lectura; el drawer pasa a edición con «Editar». */
+  abrirPerfil(perfil: PerfilAcceso): void {
     this.errorPerfilDrawer.set(null);
     this.perfilEditor.set({
       idPerfil: perfil.idPerfil,
@@ -668,6 +671,7 @@ export class AdministracionContainer implements OnInit {
   }
 
   async cargarDetalleEmpresaDocumento(): Promise<void> {
+    void this.service.obtenerParametrosEjemplo().then((p) => this.parametrosEjemplo.set(p));
     try {
       this.empresaDetalleDocumento.set(await this.service.obtenerDetalleEmpresaDocumento());
     } catch {
