@@ -116,12 +116,19 @@ export class NovedadesMensualesRepository {
   }
 
   async eliminarSoloBorrador(idNovedad: number): Promise<void> {
-    const { error } = await this.supabase
+    const { data, error } = await this.supabase
       .from('novedad_remuneracion_periodo')
       .delete()
       .eq('id_novedad_remuneracion_periodo', idNovedad)
-      .eq('estado', 'borrador');
+      .eq('estado', 'borrador')
+      .select('id_novedad_remuneracion_periodo');
 
     if (error) lanzarErrorSupabaseRepositorio(error, 'eliminar la novedad en borrador');
+    // RLS descarta filas sin dar error: sin filas devueltas, no se borró nada.
+    if (!data?.length) {
+      throw new Error(
+        'La novedad no se eliminó: ya no está en borrador o no tiene permiso para eliminarla.',
+      );
+    }
   }
 }
