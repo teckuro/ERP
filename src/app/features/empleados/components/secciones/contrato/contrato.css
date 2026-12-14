@@ -24,7 +24,8 @@
   display: block;
   padding: 0;
   border-color: #e5e7eb;
-  border-radius: 8px;
+  border-width: var(--seccion-borde, 1px);
+  border-radius: var(--seccion-radio, 8px);
   background: #ffffff;
   box-shadow: none;
 }
@@ -44,9 +45,9 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  padding: 12px 14px 8px;
-  border-bottom: 1px solid #e5e7eb;
-  background: #f8fafc;
+  padding: 12px 16px 8px;
+  border-bottom: var(--seccion-cabecera-linea, 1px) solid #e5e7eb;
+  background: var(--seccion-cabecera, #f8fafc);
 }
 
 .labor-block-head h4 {
@@ -132,7 +133,7 @@
   min-height: 1.1rem;
   color: #64748b;
   font-size: 0.7rem;
-  font-weight: 450;
+  font-weight: 400;
   line-height: 1.35;
 }
 
@@ -195,7 +196,7 @@
 .readonly-field.readonly-field--calculated {
   border-style: dashed;
   color: #334155;
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: 0.01em;
 }
 
@@ -209,7 +210,7 @@
   padding: 2px 8px;
   color: #64748b;
   font-size: 0.68rem;
-  font-weight: 550;
+  font-weight: 500;
   line-height: 1.2;
 }
 
@@ -340,10 +341,6 @@
   }
 }
 
-:host.labor-layout-advanced .labor-shell {
-  gap: 1.25rem;
-}
-
 :host.labor-layout-advanced .labor-grid {
   width: 100%;
   max-width: none;
@@ -406,16 +403,16 @@
 }
 
 :host.labor-layout-advanced .labor-shell {
-  gap: 8px;
+  gap: var(--seccion-separacion, 8px);
 }
 
 :host.labor-layout-advanced .labor-block-head {
-  padding: 9px 12px 6px;
+  padding: 12px 16px 6px;
 }
 
 :host.labor-layout-advanced .labor-block > .labor-grid,
 :host.labor-layout-advanced .labor-block > .relation-grid {
-  padding: 9px 12px 10px;
+  padding: 6px 16px 10px;
 }
 
 :host.labor-layout-advanced .relation-grid {
@@ -458,7 +455,7 @@
   max-width: 14rem;
   min-height: 0;
   margin-top: 2px;
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.66rem;
   line-height: 1.25;
 }
@@ -470,9 +467,9 @@
 :host.labor-layout-advanced .labor-grid--contract .labor-field-section-title {
   padding: 0 0 3px;
   border-bottom-color: #f8fafc;
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.66rem;
-  font-weight: 550;
+  font-weight: 500;
   letter-spacing: 0.02em;
   text-transform: none;
 }
@@ -526,14 +523,14 @@
   max-width: 14rem;
   min-height: 0;
   margin-top: 1px;
-  color: #94a3b8;
+  color: #64748b;
   font-size: 0.63rem;
   line-height: 1.18;
 }
 
 :host.labor-layout-advanced .labor-block--distribution .labor-block-head,
 :host.labor-layout-advanced .labor-block--pay-conditions .labor-block-head {
-  padding: 8px 14px 6px;
+  padding: 12px 16px 6px;
 }
 
 :host.labor-layout-advanced .labor-block--distribution .labor-block-head p {
@@ -558,7 +555,7 @@
 }
 
 :host.labor-layout-advanced :is(.labor-block--loads, .labor-block--zone, .labor-block--week) .labor-block-head {
-  padding: 8px 12px 6px;
+  padding: 12px 16px 6px;
 }
 
 :host.labor-layout-advanced :is(.labor-block--loads, .labor-block--zone, .labor-block--week) .labor-block-head p {
@@ -718,7 +715,7 @@
 
 }
 
-@media (max-width: 1130px) {
+@media (max-width: 900px) {
   :host.labor-layout-advanced :is(.labor-grid--loads, .labor-grid--zone, .labor-grid--week) {
     grid-template-columns: minmax(0, 1fr);
   }

@@ -791,4 +791,47 @@ describe('FormEmpleadoComponent - consola bitácora pendientes', () => {
 
     expect(vm.expandedByDefault).toBe(true);
   });
+
+  it('el mapa muestra un solo estado por paso y no repite la cabecera', async () => {
+    const { fixture } = await setupAvanzado();
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const pasos = [...host.querySelectorAll('.advanced-wizard-map__item')];
+
+    expect(pasos).toHaveLength(10);
+    expect(pasos.every((paso) => paso.querySelectorAll('.advanced-wizard-map__state').length === 1)).toBe(true);
+    expect(host.textContent).not.toContain('Alta del trabajador');
+    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('10');
+  });
+
+  it('al cambiar de paso enfoca el primer campo, no el botón de ayuda', async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+    const { fixture, component } = await setupAvanzado();
+    document.body.appendChild(fixture.nativeElement);
+    onTestFinished(() => fixture.nativeElement.remove());
+    component.seleccionarPasoAsistente(7);
+    fixture.detectChanges();
+    vi.runAllTimers();
+
+    const activo = document.activeElement as HTMLElement;
+    expect(activo.closest('.step-panel')).not.toBeNull();
+    expect(activo.classList.contains('erp-field-help-tip__trigger')).toBe(false);
+  });
+
+  it('la línea de avance distingue el paso con errores sin depender del color', async () => {
+    const { fixture, component } = await setupAvanzado();
+    component.pasosAsistenteIntentados.set(new Set([0]));
+    component.seleccionarPasoAsistente(1);
+    fixture.detectChanges();
+    const pasos = (fixture.nativeElement as HTMLElement).querySelectorAll('.paso-alta');
+
+    expect(pasos).toHaveLength(10);
+    expect(pasos[0].querySelector('.paso-alta__marca')?.textContent?.trim()).toBe('!');
+    expect(pasos[0].getAttribute('aria-label')).toBe('Datos personales: Revisar');
+    expect(pasos[1].getAttribute('aria-current')).toBe('step');
+    expect(pasos[5].querySelector('.paso-alta__marca')?.textContent?.trim()).toBe('6');
+  });
 });

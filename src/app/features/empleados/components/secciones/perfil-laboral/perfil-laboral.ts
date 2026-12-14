@@ -11,6 +11,7 @@ import { CalendarInputComponent } from '../../../../../shared/components/ui/form
 import { CardComponent } from '../../../../../shared/components/ui/primitives/card.component';
 import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/empleado-field-required.component';
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
+import { formatearFecha } from '../../../../../shared/dominio/fecha';
 import { buildTodayValue } from '../../../utils/empleado-form-defaults';
 
 interface EdadLaboralInfo {
@@ -146,7 +147,7 @@ export class PerfilLaboralComponent {
   }
 
   get fechaReferenciaLabel(): string {
-    return this.fechaIngreso || 'Fecha de ingreso pendiente';
+    return this.fechaIngreso ? formatearFecha(this.fechaIngreso) : 'Fecha de ingreso pendiente';
   }
 
   get edadReferenciaLabel(): string {

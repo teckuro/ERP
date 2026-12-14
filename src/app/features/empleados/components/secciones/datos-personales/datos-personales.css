@@ -236,7 +236,7 @@
 
 :host.employee-layout-advanced .employee-grid-adv--base {
   max-width: none;
-  gap: 8px 12px;
+  gap: var(--seccion-fila, 8px) 16px;
 }
 
 :host.employee-layout-advanced .employee-grid-adv--contact {
@@ -261,15 +261,15 @@
 }
 
 :host.employee-layout-advanced .employee-section-shell {
-  gap: 10px;
+  gap: var(--seccion-separacion, 10px);
 }
 
 :host.employee-layout-advanced .employee-block-head {
-  padding: 12px 14px 8px;
+  padding: 12px 16px 8px;
 }
 
 :host.employee-layout-advanced .employee-block > .employee-grid {
-  padding: 12px 14px 14px;
+  padding: 4px 16px var(--seccion-pie, 14px);
 }
 
 :host.employee-layout-advanced .employee-block--narrow .employee-block-head {

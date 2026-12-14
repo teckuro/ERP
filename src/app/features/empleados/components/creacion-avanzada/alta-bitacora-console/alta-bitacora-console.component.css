@@ -1,44 +1,37 @@
-/* Anclaje al panel derecho del wizard (padre: .advanced-wizard-content) */
+/* Ocupa su propio lugar en el asistente; el padre decide si va abajo o al costado. */
 :host {
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  z-index: 5;
   display: block;
-  max-width: min(240px, 100%);
+  min-width: 0;
+  min-height: 0;
 }
 
 :host(.alta-bitacora-console-host--hidden) {
   display: none;
 }
 
-:host(.alta-bitacora-console-host--expanded) {
-  max-width: min(360px, calc(100% - 0.5rem));
-}
-
 .alta-bitacora-console {
   display: flex;
   flex-direction: column;
-  border: 1px solid #d7dde5;
-  border-right: 0;
-  border-bottom: 0;
-  border-radius: 6px 0 0 0;
+  border: solid #d7dde5;
+  border-width: var(--consola-borde, 1px 0 0);
   background: #fff;
   overflow: hidden;
 }
 
 .alta-bitacora-console--expanded {
-  max-height: min(40vh, 420px);
-  box-shadow: 0 1px 3px rgb(15 23 42 / 0.08);
+  height: var(--consola-alto, auto);
+  max-height: var(--consola-alto, min(36vh, 320px));
 }
 
 .alta-bitacora-console__toggle {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex: 0 0 auto;
   width: 100%;
+  min-height: 32px;
   margin: 0;
-  padding: 4px 8px;
+  padding: 4px 16px;
   border: 0;
   background: #f8fafc;
   color: #0f172a;
@@ -49,9 +42,9 @@
   cursor: pointer;
 }
 
-.alta-bitacora-console--expanded .alta-bitacora-console__toggle {
-  padding: 8px 10px;
-  font-size: 0.72rem;
+.alta-bitacora-console button:focus-visible {
+  outline: 2px solid var(--erp-primary, #1f4e8c);
+  outline-offset: -2px;
 }
 
 .alta-bitacora-console__toggle:hover {
@@ -79,7 +72,7 @@
 }
 
 .alta-bitacora-console__section {
-  padding: 8px 10px;
+  padding: 8px 16px;
 }
 
 .alta-bitacora-console__section + .alta-bitacora-console__section {
@@ -146,6 +139,11 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 0;
+}
+
+.alta-bitacora-console__row-copy {
+  display: grid;
+  min-width: 0;
 }
 
 .alta-bitacora-console__row-label {
@@ -245,15 +243,4 @@
   font-size: 0.75rem;
   line-height: 1.4;
   color: #374151;
-}
-
-@media (max-width: 720px) {
-  :host(.alta-bitacora-console-host--expanded) {
-    left: 0;
-    max-width: none;
-  }
-
-  .alta-bitacora-console--expanded {
-    max-height: min(36vh, 320px);
-  }
 }

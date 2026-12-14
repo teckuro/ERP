@@ -111,55 +111,27 @@
                 />
                 }
                 <div class="advanced-create-inner">
-                  <header class="summary-identity advanced-create-header">
-                    <div
-                      class="summary-person advanced-create-header__identity"
-                    >
-                      <div class="summary-title-row">
-                        <h2>Alta del trabajador</h2>
-                        <span class="summary-status-badge"
-                          >{{ etiquetaEstadoAvanzado() }}</span
-                        >
-                      </div>
-                      <p class="advanced-create-header__subtitle">
-                        Ficha en construcción con registros, decisiones y
-                        pendientes visibles para RRHH.
-                      </p>
-                    </div>
-
-                  </header>
                   <div class="advanced-wizard-layout">
                     <aside
                       class="advanced-wizard-map"
                       aria-label="Pasos del alta"
                     >
                       <div class="advanced-wizard-map__head">
-                        <h3 class="advanced-wizard-map__title">
+                        <h2 class="advanced-wizard-map__title">
                           Pasos del alta
-                        </h3>
+                        </h2>
                         <div
-                          class="advanced-wizard-map__progress"
-                          aria-label="Progreso de la ficha"
+                          class="advanced-wizard-map__progress-track"
+                          role="progressbar"
+                          aria-label="Avance por los pasos del alta"
+                          aria-valuemin="0"
+                          aria-valuemax="100"
+                          [attr.aria-valuenow]="porcentajeProgresoAsistente()"
                         >
-                          <div class="advanced-wizard-map__progress-row">
-                            <span
-                              >Paso {{
-                              etiquetaNumeroPasoAsistente(pasoWizardActivo()) }} de {{
-                              totalPasos }}</span
-                            >
-                            <strong
-                              >{{ porcentajeProgresoAsistente() }}% recorrido</strong
-                            >
-                          </div>
                           <span
-                            class="advanced-wizard-map__progress-track"
-                            aria-hidden="true"
-                          >
-                            <span
-                              class="advanced-wizard-map__progress-fill"
-                              [style.width.%]="porcentajeProgresoAsistente()"
-                            ></span>
-                          </span>
+                            class="advanced-wizard-map__progress-fill"
+                            [style.width.%]="porcentajeProgresoAsistente()"
+                          ></span>
                         </div>
                         <p class="advanced-wizard-map__summary">
                           {{ etiquetaResumenMapaAsistente() }}
@@ -168,7 +140,7 @@
 
                       <div
                         class="advanced-wizard-map__groups"
-                        aria-label="Registros agrupados de la bitácora"
+                        aria-label="Pasos agrupados por tema"
                       >
                         @for (group of gruposMapaAsistente; track group.title) {
                         <section
@@ -177,7 +149,6 @@
                         >
                           <div class="advanced-wizard-map__group-head">
                             <strong>{{ group.title }}</strong>
-                            <span>{{ group.description }}</span>
                           </div>
                           <ol class="advanced-wizard-map__list">
                             @for (index of group.stepIndexes; track index) {
@@ -203,17 +174,15 @@
                                   class="advanced-wizard-map__marker"
                                   aria-hidden="true"
                                 >
-                                  <span class="advanced-wizard-map__num"
-                                    >{{ etiquetaNumeroPasoAsistente(index) }}</span
-                                  >
+                                  <span class="advanced-wizard-map__num">
+                                    @switch (tipoUiPasoAsistente(index)) { @case ('completo') {
+                                    <lucide-icon [img]="iconoPasoListo" [size]="12" [strokeWidth]="3" />
+                                    } @case ('errores') { ! } @default {
+                                    {{ etiquetaNumeroPasoAsistente(index) }} } }
+                                  </span>
                                 </span>
-                                <span class="advanced-wizard-map__body">
-                                  <span class="advanced-wizard-map__label">
-                                    {{ etiquetaCortaPasoAsistente(index) }}
-                                  </span>
-                                  <span class="advanced-wizard-map__decision">
-                                    {{ etiquetaDecisionPasoAsistente(index) }}
-                                  </span>
+                                <span class="advanced-wizard-map__label">
+                                  {{ etiquetaCortaPasoAsistente(index) }}
                                 </span>
                                 <span class="advanced-wizard-map__state">
                                   {{ etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))
@@ -246,9 +215,9 @@
                               etiquetaNumeroPasoAsistente(pasoWizardActivo()) }} de {{
                               totalPasos }}
                             </p>
-                            <h3 class="advanced-step-title">
+                            <h2 class="advanced-step-title">
                               {{ etiquetaCompletaPasoAsistente(pasoWizardActivo()) }}
-                            </h3>
+                            </h2>
                             <p class="advanced-step-copy">
                               {{ descripcionPasoAsistente(pasoWizardActivo()) }}
                             </p>
@@ -289,7 +258,7 @@
                             class="form-action-button form-action-button--secondary advanced-step-normativa-hint__btn"
                             (click)="abrirGuiaNormativa()"
                           >
-                            Abrir bitácora
+                            Ver pendientes
                           </button>
                         </div>
                         }
@@ -297,51 +266,51 @@
                           @if (
                           obtenerResumenValidacionPasoAsistente(pasoWizardActivo()).blockingPending
                           > 0 && pasosAsistenteIntentados().has(pasoWizardActivo())
-                          ) { Hay datos obligatorios pendientes en este registro
-                          de la bitácora. } @else if (pasoWizardActivo() ===
-                          indicePasoResumenAsistente()) { @if (esModoHonorarios()) {
-                          Revise los datos y finalice el registro de
-                          honorarios. } @else if (cantidadPendientesMapaAsistente() +
+                          ) { Faltan datos obligatorios en este paso. } @else if
+                          (pasoWizardActivo() === indicePasoResumenAsistente()) {
+                          @if (esModoHonorarios()) { Revise los datos y finalice el
+                          registro de honorarios. } @else if
+                          (cantidadPendientesMapaAsistente() +
                           cantidadErroresMapaAsistente() > 0) { Cierre los registros
-                          pendientes antes de finalizar la ficha. } @else { La
-                          bitácora está lista para cerrar el alta. } } @else {
-                          Complete los registros de la bitácora. Puede volver a
-                          pasos anteriores sin perder datos. }
+                          pendientes antes de finalizar la ficha. } @else { Todo
+                          listo para finalizar el alta. } }
                         </p>
                       </section>
 
                       <div
-                        class="content-head advanced-stepper-scroll"
+                        class="advanced-stepper-scroll"
+                        role="navigation"
                         aria-label="Navegación de pasos"
                       >
-                        <ol class="flow-tabs" aria-label="Pasos del alta">
+                        <ol class="pasos-alta">
                           @for (step of etiquetasAsistenteAvanzado; track step; let
                           index = $index) {
-                          <li>
+                          <li
+                            class="pasos-alta__item"
+                            [class.is-recorrido]="index <= pasoWizardActivo()"
+                          >
                             <button
                               type="button"
-                              class="flow-tab"
+                              class="paso-alta"
                               [class.is-active]="esPasoAsistenteActivo(index)"
-                              [class.flow-tab--complete]="tipoUiPasoAsistente(index) === 'completo'"
-                              [class.flow-tab--pending]="tipoUiPasoAsistente(index) === 'pendiente'"
-                              [class.flow-tab--invalid]="tipoUiPasoAsistente(index) === 'errores'"
-                              [class.flow-tab--optional]="tipoUiPasoAsistente(index) === 'opcional'"
-                              [class.flow-tab--na]="tipoUiPasoAsistente(index) === 'no-aplica'"
+                              [class.is-complete]="tipoUiPasoAsistente(index) === 'completo'"
+                              [class.is-invalid]="tipoUiPasoAsistente(index) === 'errores'"
+                              [class.is-optional]="tipoUiPasoAsistente(index) === 'opcional'"
+                              [class.is-na]="tipoUiPasoAsistente(index) === 'no-aplica'"
                               [attr.aria-current]="esPasoAsistenteActivo(index) ? 'step' : null"
+                              [attr.aria-label]="etiquetaCompletaPasoAsistente(index) + ': ' + etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))"
+                              [title]="etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))"
                               (click)="seleccionarPasoAsistente(index)"
                             >
-                              <span class="flow-tab-num"
-                                >{{ etiquetaNumeroPasoAsistente(index) }}</span
-                              >
-                              <div class="flow-tab-body">
-                                <p class="flow-tab-title">
-                                  {{ etiquetaCortaPasoAsistente(index) }}
-                                </p>
-                                <small class="flow-tab-state">
-                                  {{ etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))
-                                  }}
-                                </small>
-                              </div>
+                              <span class="paso-alta__marca" aria-hidden="true">
+                                @switch (tipoUiPasoAsistente(index)) { @case ('completo') {
+                                <lucide-icon [img]="iconoPasoListo" [size]="12" [strokeWidth]="3" />
+                                } @case ('errores') { ! } @default {
+                                {{ etiquetaNumeroPasoAsistente(index) }} } }
+                              </span>
+                              <span class="paso-alta__nombre">
+                                {{ etiquetaCortaPasoAsistente(index) }}
+                              </span>
                             </button>
                           </li>
                           }
@@ -490,24 +459,12 @@
                               class="wizard-na-panel bitacora-decision-card"
                               role="status"
                             >
-                              <span class="bitacora-decision-card__eyebrow"
-                                >Decisión del sistema</span
-                              >
                               <h3 class="wizard-na-title">APVI no requerido</h3>
                               <p class="wizard-na-text">
                                 Este registro se activa solo cuando el régimen
                                 previsional corresponde a AFP. Para este caso
-                                puede continuar con la bitácora.
+                                puede continuar.
                               </p>
-                              <dl class="bitacora-decision-card__meta">
-                                <div>
-                                  <dt>Siguiente acción</dt>
-                                  <dd>
-                                    Avanzar al registro de pago o guardar como
-                                    borrador.
-                                  </dd>
-                                </div>
-                              </dl>
                             </div>
                             } @else if
                             (!form.controls.previsionSalud.controls.tieneApv.value)
@@ -516,24 +473,14 @@
                               class="wizard-optional-panel bitacora-decision-card bitacora-decision-card--optional"
                               role="status"
                             >
-                              <span class="bitacora-decision-card__eyebrow"
-                                >Registro condicional</span
-                              >
                               <h3 class="wizard-optional-title">
                                 APVI solo si aplica
                               </h3>
                               <p class="wizard-optional-text">
                                 El trabajador no tiene APVI activo. Si existe
-                                una declaración vigente, actívala en Previsión y
-                                salud; si no corresponde, continúa con la
-                                bitácora.
+                                una declaración vigente, actívela en Previsión y
+                                salud; si no corresponde, continúe.
                               </p>
-                              <dl class="bitacora-decision-card__meta">
-                                <div>
-                                  <dt>Siguiente acción</dt>
-                                  <dd>Continuar al registro de pago.</dd>
-                                </div>
-                              </dl>
                             </div>
                             } @else {
                             <app-empleado-prevision-salud
@@ -600,16 +547,6 @@
                           <div class="step-panel step-panel--resumen">
                             <app-card className="resumen-card">
                               <app-card-content className="resumen-card-inner">
-                                <h3 class="resumen-title">
-                                  Acta de revisión de la ficha
-                                </h3>
-                                <p class="resumen-lead">
-                                  Cierre administrativo de la bitácora: datos
-                                  principales, decisiones registradas y
-                                  pendientes visibles. Revisiones normativas y
-                                  pendientes operativos: consola de bitácora
-                                  (abajo a la derecha).
-                                </p>
                                 @if (esModoHonorarios()) {
                                 <div
                                   class="bitacora-decision-card bitacora-decision-card--neutral"
@@ -664,10 +601,6 @@
                                 >
                                   <div class="contract-diagnosis-panel__head">
                                     <div>
-                                      <span
-                                        class="contract-diagnosis-panel__eyebrow"
-                                        >Decisiones registradas</span
-                                      >
                                       <h4>Diagnóstico del expediente</h4>
                                       <p>
                                         {{ diagnosticoContractualDescripcion()

@@ -124,7 +124,6 @@ export interface ResumenValidacionGlobal {
 
 export interface GrupoMapaAsistente {
   title: string;
-  description: string;
   stepIndexes: readonly number[];
 }
 
