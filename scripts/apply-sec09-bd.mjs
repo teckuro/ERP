@@ -1,9 +1,10 @@
-// Aplica en PRODUCCIÓN las migraciones SEC-09 (auditoría de Supabase 2026-12):
+// Aplica en PRODUCCIÓN las migraciones SEC-09 (auditoría de Supabase 2026-12) y NOV-DEL-01:
 //   sec09  vistas con security_invoker
 //   sec09b RLS en las 17 tablas legacy
 //   sec09c anon sin acceso a public (también objetos futuros)
 //   sec09d índices de id_empresa y FK, y fuera los índices duplicados
 //   sec09e authenticated sin TRUNCATE y sin permisos de escritura sobrantes
+//   nov    eliminar una novedad en borrador (va después de sec09e, que quita ese permiso)
 //
 //   PowerShell: $env:ERP_CONFIRMO_PROD='si'; npm run apply:sec09-bd
 //   bash:       ERP_CONFIRMO_PROD=si npm run apply:sec09-bd
@@ -27,6 +28,7 @@ const MIGRACIONES = [
   '20261211122000_sec09c_revoke_anon_default_privileges.sql',
   '20261211123000_sec09d_indices_fk_y_duplicados.sql',
   '20261213120000_sec09e_revoke_truncate_authenticated.sql',
+  '20261213130000_nov_eliminar_borrador.sql',
 ];
 const PREFIJO = '[apply sec09]';
 
