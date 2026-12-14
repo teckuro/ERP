@@ -32,7 +32,7 @@
           </div>
           <div>
             <dt>Módulos con edición</dt>
-            <dd>{{ resumenPermisos().editar }} de {{ resumenPermisos().total }}</dd>
+            <dd>{{ resumenPermisos().editar }} de {{ resumenPermisos().totalEditables }}</dd>
           </div>
           <div>
             <dt>Registrado</dt>
@@ -56,7 +56,9 @@
               <tr>
                 <th scope="row">{{ etiquetasModulo[modulo] }}</th>
                 <td>{{ permisoEfectivoFn(modulo, 'ver') ? 'Sí' : 'No' }}</td>
-                <td>{{ permisoEfectivoFn(modulo, 'editar') ? 'Sí' : 'No' }}</td>
+                <td>
+                  {{ !admiteEdicion(modulo) ? '—' : permisoEfectivoFn(modulo, 'editar') ? 'Sí' : 'No' }}
+                </td>
               </tr>
             }
           </tbody>
@@ -163,13 +165,16 @@
                       />
                     </td>
                     <td>
-                      <input
-                        type="checkbox"
-                        [checked]="permisoEfectivoFn(modulo, 'editar')"
-                        [disabled]="modulo === 'administracion' || modulo === 'asistente'"
-                        (change)="alternarPermiso.emit({ modulo, tipo: 'editar' }); marcarTocado()"
-                        [attr.aria-label]="'Editar ' + etiquetasModulo[modulo]"
-                      />
+                      @if (admiteEdicion(modulo)) {
+                        <input
+                          type="checkbox"
+                          [checked]="permisoEfectivoFn(modulo, 'editar')"
+                          (change)="alternarPermiso.emit({ modulo, tipo: 'editar' }); marcarTocado()"
+                          [attr.aria-label]="'Editar ' + etiquetasModulo[modulo]"
+                        />
+                      } @else {
+                        <span title="Este módulo no tiene edición por perfil">—</span>
+                      }
                     </td>
                   </tr>
                 }
@@ -177,8 +182,8 @@
             </table>
           </div>
           <p class="adm-field__ayuda">
-            La administración del sistema solo está disponible para el nivel «Administración del
-            sistema».
+            Los módulos con «—» no tienen edición por perfil. La administración del sistema solo está
+            disponible para el nivel «Administración del sistema».
           </p>
           @if (mostrarError('permisos'); as errorPermisos) {
             <p class="adm-field-error" role="alert">{{ errorPermisos }}</p>

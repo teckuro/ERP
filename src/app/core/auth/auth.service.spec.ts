@@ -6,6 +6,7 @@ import { AuthService } from './auth.service';
 
 function createSupabaseMock() {
   return {
+    functions: { invoke: vi.fn() },
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
       signInWithPassword: vi.fn(),
@@ -196,6 +197,36 @@ describe('AuthService', () => {
     expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'nueva-clave' });
     expect(service.currentEmail()).toBe('rrhh@empresa.cl');
     expect(service.isPasswordRecovery()).toBe(true);
+  });
+
+  it('la contraseña temporal se reemplaza en el servidor y conserva el motivo del rechazo', async () => {
+    const supabase = createSupabaseMock();
+    const session = { user: { id: 'u1', app_metadata: { debe_cambiar_password: true } } };
+    supabase.auth.getSession.mockResolvedValue({ data: { session }, error: null });
+    supabase.functions.invoke.mockResolvedValueOnce({
+      data: null,
+      error: {
+        context: new Response(JSON.stringify({ error: 'Debe ser distinta de la temporal' }), {
+          status: 400,
+        }),
+      },
+    });
+    supabase.functions.invoke.mockResolvedValueOnce({ data: { ok: true }, error: null });
+    TestBed.configureTestingModule({
+      providers: [AuthService, { provide: SUPABASE_CLIENT, useValue: supabase }],
+    });
+    const service = TestBed.inject(AuthService);
+
+    expect(await service.esperarSesionRecuperacion(500)).toBe(true);
+    await expect(service.actualizarContrasena('temporal123')).rejects.toThrow(
+      'Debe ser distinta de la temporal',
+    );
+    await service.actualizarContrasena('nueva-clave1');
+
+    expect(supabase.functions.invoke).toHaveBeenLastCalledWith('admin-usuarios', {
+      body: { accion: 'cambiar_password_inicial', password: 'nueva-clave1' },
+    });
+    expect(supabase.auth.updateUser).not.toHaveBeenCalled();
   });
 
   it('esperarSesionRecuperacion reconoce PASSWORD_RECOVERY', async () => {

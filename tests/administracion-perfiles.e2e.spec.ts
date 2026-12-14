@@ -30,6 +30,25 @@ test.describe('Administrador: perfiles y vista previa del documento', () => {
     await expect(dialogo).toBeHidden();
   });
 
+  test('un usuario permite corregir el nombre y «Guardar cambios» espera un cambio', async ({ page }) => {
+    await page.locator('button.adm-link').first().click();
+    const dialogo = page.getByRole('dialog');
+    const guardar = dialogo.getByRole('button', { name: 'Guardar cambios' });
+    await expect(guardar).toBeDisabled();
+    await expect(
+      dialogo.getByRole('button', { name: 'Enviar enlace para cambiar la contraseña' }),
+    ).toBeVisible();
+
+    await dialogo.getByLabel('Nombre completo').fill('Nombre De Prueba');
+    await expect(guardar).toBeEnabled();
+    await dialogo.getByLabel('Nombre completo').fill('Al');
+    await expect(dialogo.getByText('al menos 3 caracteres')).toBeVisible();
+    await expect(guardar).toBeDisabled();
+
+    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await expect(dialogo).toBeHidden();
+  });
+
   test('la vista previa usa los indicadores del último período', async ({ page }) => {
     const respuesta = page.waitForResponse((r) => r.url().includes('portafolio_parametros_publicos'));
     await page.getByRole('button', { name: /^Documento/ }).click();

@@ -9,7 +9,10 @@ import {
   etiquetaRolBase,
   nombrePerfil,
   perfilListoParaGuardar,
+  cambiosUsuario,
+  generarPasswordTemporal,
   resumenAccesoUsuario,
+  validarPasswordTemporal,
   tiempoRelativo,
   validarFormularioCrearUsuario,
   validarFormularioPerfil,
@@ -44,9 +47,42 @@ describe('administracion.rules', () => {
   });
 
   it('resumenAccesoUsuario describe vigencia en lenguaje RRHH', () => {
-    expect(resumenAccesoUsuario({ desactivado: true, ultimoAcceso: null })).toContain('No puede iniciar');
-    expect(resumenAccesoUsuario({ desactivado: false, ultimoAcceso: null })).toContain('Aún no ha iniciado');
-    expect(resumenAccesoUsuario({ desactivado: false, ultimoAcceso: '2026-01-01T12:00:00Z' })).toContain('Puede iniciar');
+    expect(resumenAccesoUsuario({ desactivado: true, debeCambiarPassword: false, ultimoAcceso: null })).toContain('No puede iniciar');
+    expect(resumenAccesoUsuario({ desactivado: false, debeCambiarPassword: false, ultimoAcceso: null })).toContain('Aún no ha iniciado');
+    expect(resumenAccesoUsuario({ desactivado: false, debeCambiarPassword: false, ultimoAcceso: '2026-01-01T12:00:00Z' })).toContain('Puede iniciar');
+    expect(
+      resumenAccesoUsuario({
+        desactivado: false,
+        debeCambiarPassword: true,
+        ultimoAcceso: '2026-01-01T12:00:00Z',
+      }),
+    ).toContain('aún no cambia la contraseña temporal');
+  });
+
+  it('generarPasswordTemporal entrega claves válidas, distintas y sin caracteres confusos', () => {
+    const azar = vi.spyOn(Math, 'random');
+    const claves = Array.from({ length: 200 }, () => generarPasswordTemporal());
+    expect(new Set(claves).size).toBe(200);
+    for (const clave of claves) {
+      expect(clave).toHaveLength(14);
+      expect(validarPasswordTemporal(clave).valido).toBe(true);
+      expect(clave).not.toMatch(/[0O1lI]/);
+    }
+    expect(azar).not.toHaveBeenCalled();
+    azar.mockRestore();
+  });
+
+  it('cambiosUsuario informa solo lo que cambió', () => {
+    const usuario = { id: 'u1', nombre: 'Persona Ficticia', idPerfil: 1 };
+    expect(cambiosUsuario(usuario, { nombre: ' Persona Ficticia ', idPerfil: 1 })).toBeNull();
+    expect(cambiosUsuario(usuario, { nombre: 'Otra Persona', idPerfil: 1 })).toEqual({
+      userId: 'u1',
+      nombre: 'Otra Persona',
+    });
+    expect(cambiosUsuario(usuario, { nombre: 'Persona Ficticia', idPerfil: 2 })).toEqual({
+      userId: 'u1',
+      idPerfil: 2,
+    });
   });
 
   it('tiempoRelativo devuelve texto legible o sin registro', () => {

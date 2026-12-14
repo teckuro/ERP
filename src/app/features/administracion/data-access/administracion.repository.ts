@@ -69,7 +69,8 @@ export class AdministracionRepository {
     });
 
     if (error) {
-      lanzarErrorSupabaseRepositorio(error, 'guardar la configuración del documento');
+      // Conserva el motivo de la base: largo de los textos, logo no válido…
+      throw new Error(mensajeErrorAccion(error, 'guardar la configuración del documento'));
     }
     return mapRowToConfigDocumento(data as ConfigDocumentoRow);
   }
@@ -86,7 +87,8 @@ export class AdministracionRepository {
 
   /** Sube el logo al bucket `logos-empresa/<idEmpresa>/...` y retorna la URL pública. */
   async subirLogo(idEmpresa: number, archivo: File): Promise<string> {
-    const extension = archivo.name.split('.').pop()?.toLowerCase() || 'png';
+    // Del tipo y no del nombre: la base solo acepta nombres de archivo simples.
+    const extension = archivo.type === 'image/png' ? 'png' : 'jpg';
     const path = `${idEmpresa}/logo-${Date.now()}.${extension}`;
 
     const { error } = await this.supabase.storage

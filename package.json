@@ -27,7 +27,7 @@
     "seed:empleados:errores:append": "node scripts/seed-empleados-prueba-errores.mjs --confirm --append",
     "seed:empleados:ok": "npm run seed:empleados:auditoria",
     "seed:empleados-prueba-errores": "npm run seed:empleados:errores",
-    "test:edge": "node --test supabase/functions/_shared/origenes.test.mjs",
+    "test:edge": "node --test supabase/functions/_shared/origenes.test.mjs supabase/functions/_shared/usuarios.test.mjs",
     "test:supabase": "node scripts/test-supabase-api.mjs",
     "list:supabase:endpoints": "node scripts/list-supabase-endpoints.mjs",
     "test:visual": "playwright test",

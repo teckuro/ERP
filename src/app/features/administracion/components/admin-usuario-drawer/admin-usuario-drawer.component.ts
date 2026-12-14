@@ -2,14 +2,13 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  EventEmitter,
-  Input,
-  OnChanges,
-  Output,
-  SimpleChanges,
   ViewEncapsulation,
   computed,
+  effect,
+  input,
+  output,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
@@ -17,9 +16,10 @@ import {
   MessageBoxComponent,
   type MessageBoxAction,
 } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
-import type { PerfilAcceso, UsuarioErp } from '../../models/administracion.model';
+import type { EditarUsuarioInput, PerfilAcceso, UsuarioErp } from '../../models/administracion.model';
 import {
   buscarPerfil,
+  cambiosUsuario,
   etiquetaEstadoUsuario,
   etiquetaRolBase,
   generarPasswordTemporal,
@@ -27,6 +27,7 @@ import {
   resumenAccesoUsuario,
   tiempoRelativo,
   validarFormularioCrearUsuario,
+  validarNombreUsuario,
 } from '../../rules/administracion.rules';
 
 export type AdminUsuarioDrawerModo = 'crear' | 'editar';
@@ -40,24 +41,27 @@ export type AdminUsuarioDrawerModo = 'crear' | 'editar';
   changeDetection: ChangeDetectionStrategy.OnPush,
   encapsulation: ViewEncapsulation.None,
 })
-export class AdminUsuarioDrawerComponent implements OnChanges {
-  @Input({ required: true }) modo!: AdminUsuarioDrawerModo;
-  @Input() usuario: UsuarioErp | null = null;
-  @Input() perfiles: readonly PerfilAcceso[] = [];
-  @Input() guardando = false;
+export class AdminUsuarioDrawerComponent {
+  // Entradas como señales: los `computed` de abajo dependen de ellas. Con @Input() el botón
+  // «Crear usuario» seguía activo mientras se guardaba.
+  readonly modo = input.required<AdminUsuarioDrawerModo>();
+  readonly usuario = input<UsuarioErp | null>(null);
+  readonly perfiles = input<readonly PerfilAcceso[]>([]);
+  readonly guardando = input(false);
   /** Bloquea cerrar el drawer mientras hay un MessageBox de error encima. */
-  @Input() bloquearCierre = false;
+  readonly bloquearCierre = input(false);
 
-  @Output() cerrar = new EventEmitter<void>();
-  @Output() crear = new EventEmitter<{
+  readonly cerrar = output<void>();
+  readonly crear = output<{
     email: string;
     nombre: string;
     password: string;
     idPerfil: number;
   }>();
-  @Output() cambiarPerfil = new EventEmitter<{ userId: string; idPerfil: number }>();
-  @Output() desactivar = new EventEmitter<void>();
-  @Output() reactivar = new EventEmitter<void>();
+  readonly guardarCambios = output<EditarUsuarioInput>();
+  readonly enviarRecuperacion = output<void>();
+  readonly desactivar = output<void>();
+  readonly reactivar = output<void>();
 
   readonly email = signal('');
   readonly nombre = signal('');
@@ -65,20 +69,28 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
   readonly idPerfil = signal<number | null>(null);
   readonly formTocado = signal(false);
 
-  readonly perfilesActivos = computed(() => this.perfiles.filter((p) => p.activo));
+  readonly perfilesActivos = computed(() => this.perfiles().filter((p) => p.activo));
 
-  readonly perfilSeleccionado = computed(() => buscarPerfil(this.perfiles, this.idPerfil()));
+  readonly perfilSeleccionado = computed(() => buscarPerfil(this.perfiles(), this.idPerfil()));
 
-  readonly perfilActual = computed(() =>
-    this.modo === 'editar' && this.usuario
-      ? buscarPerfil(this.perfiles, this.usuario.idPerfil)
-      : null,
-  );
+  readonly perfilActual = computed(() => {
+    const u = this.usuario();
+    return this.modo() === 'editar' && u ? buscarPerfil(this.perfiles(), u.idPerfil) : null;
+  });
 
-  readonly perfilCambiara = computed(() => {
-    const u = this.usuario;
-    const id = this.idPerfil();
-    return this.modo === 'editar' && u != null && id != null && id !== u.idPerfil;
+  /** Cambios pendientes de la ficha; null si no hay nada que guardar. */
+  readonly cambios = computed(() => {
+    const u = this.usuario();
+    if (this.modo() !== 'editar' || !u) return null;
+    return cambiosUsuario(u, { nombre: this.nombre(), idPerfil: this.idPerfil() });
+  });
+
+  readonly perfilCambiara = computed(() => this.cambios()?.idPerfil !== undefined);
+
+  /** Solo se exige un nombre válido si se está cambiando: hay cuentas antiguas sin nombre. */
+  readonly errorNombreEdicion = computed(() => {
+    const nombre = this.cambios()?.nombre;
+    return nombre === undefined ? null : validarNombreUsuario(nombre).mensaje;
   });
 
   readonly validacionCrear = computed(() =>
@@ -94,42 +106,41 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
   readonly puedeCrear = computed(() => this.validacionCrear().valido);
 
   readonly tituloModal = computed(() => {
-    if (this.modo === 'editar' && this.usuario) {
-      return this.usuario.nombre?.trim() || this.usuario.email || 'Usuario';
-    }
+    const u = this.usuario();
+    if (this.modo() === 'editar' && u) return u.nombre?.trim() || u.email || 'Usuario';
     return 'Crear usuario';
   });
 
   readonly subtituloModal = computed(() => {
-    if (this.modo === 'crear') {
+    if (this.modo() === 'crear') {
       return 'Complete los datos de acceso. Entregue la contraseña temporal por un canal seguro.';
     }
-    return this.usuario?.email ?? 'Revise el acceso y el perfil asignado.';
+    return this.usuario()?.email ?? 'Revise el acceso y el perfil asignado.';
   });
 
   readonly accionesModal = computed<MessageBoxAction[]>(() => {
-    if (this.modo === 'crear') {
+    if (this.modo() === 'crear') {
       return [
         { label: 'Cancelar', role: 'ghost', value: 'cancelar' },
         {
-          label: this.guardando ? 'Creando…' : 'Crear usuario',
+          label: this.guardando() ? 'Creando…' : 'Crear usuario',
           role: 'primary',
           value: 'crear',
-          disabled: this.guardando || !this.puedeCrear(),
+          disabled: this.guardando() || !this.puedeCrear(),
         },
       ];
     }
 
-    const u = this.usuario;
+    const u = this.usuario();
     const izquierda: MessageBoxAction[] = u?.desactivado
-      ? [{ label: 'Reactivar acceso', role: 'ghost', value: 'reactivar', align: 'left', disabled: this.guardando }]
+      ? [{ label: 'Reactivar acceso', role: 'ghost', value: 'reactivar', align: 'left', disabled: this.guardando() }]
       : [
           {
             label: 'Desactivar acceso',
             role: 'danger',
             value: 'desactivar',
             align: 'left',
-            disabled: this.guardando,
+            disabled: this.guardando(),
           },
         ];
 
@@ -137,23 +148,27 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
       ...izquierda,
       { label: 'Cancelar', role: 'ghost', value: 'cancelar' },
       {
-        label: this.guardando ? 'Guardando…' : 'Cambiar perfil',
+        label: this.guardando() ? 'Guardando…' : 'Guardar cambios',
         role: 'primary',
-        value: 'cambiar-perfil',
-        disabled: this.guardando || this.idPerfil() == null || !this.perfilCambiara(),
+        value: 'guardar',
+        disabled: this.guardando() || !this.cambios() || !!this.errorNombreEdicion(),
       },
     ];
   });
 
-  ngOnChanges(changes: SimpleChanges): void {
-    if (changes['modo'] || changes['usuario']) {
-      this.resetFormulario();
-      this.formTocado.set(false);
-    }
+  constructor() {
+    effect(() => {
+      this.modo();
+      this.usuario();
+      untracked(() => {
+        this.resetFormulario();
+        this.formTocado.set(false);
+      });
+    });
   }
 
   etiquetaPerfil(idPerfil: number | null): string {
-    return nombrePerfil(this.perfiles, idPerfil);
+    return nombrePerfil(this.perfiles(), idPerfil);
   }
 
   etiquetaRol(rolBase: string | null | undefined): string {
@@ -198,8 +213,8 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
       case 'crear':
         this.emitirCrear();
         break;
-      case 'cambiar-perfil':
-        this.emitirCambiarPerfil();
+      case 'guardar':
+        this.emitirGuardarCambios();
         break;
       case 'desactivar':
         this.desactivar.emit();
@@ -215,7 +230,8 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
   emitirCrear(): void {
     this.formTocado.set(true);
     const idPerfil = this.idPerfil();
-    if (!this.puedeCrear() || idPerfil == null) return;
+    // Enter en el formulario llega aquí sin pasar por el botón.
+    if (this.guardando() || !this.puedeCrear() || idPerfil == null) return;
     this.crear.emit({
       email: this.email().trim().toLowerCase(),
       nombre: this.nombre().trim(),
@@ -224,22 +240,21 @@ export class AdminUsuarioDrawerComponent implements OnChanges {
     });
   }
 
-  emitirCambiarPerfil(): void {
-    const u = this.usuario;
-    const idPerfil = this.idPerfil();
-    if (!u || idPerfil == null) return;
-    this.cambiarPerfil.emit({ userId: u.id, idPerfil });
+  emitirGuardarCambios(): void {
+    const cambios = this.cambios();
+    if (this.guardando() || !cambios || this.errorNombreEdicion()) return;
+    this.guardarCambios.emit(cambios);
   }
 
   private resetFormulario(): void {
-    if (this.modo === 'crear') {
+    if (this.modo() === 'crear') {
       this.email.set('');
       this.nombre.set('');
       this.password.set('');
       this.idPerfil.set(this.perfilesActivos()[0]?.idPerfil ?? null);
       return;
     }
-    const u = this.usuario;
+    const u = this.usuario();
     this.email.set(u?.email ?? '');
     this.nombre.set(u?.nombre ?? '');
     this.password.set('');
