@@ -15,7 +15,8 @@ if str(ROOT) not in sys.path:
 
 from v611_parametros_generales_schema import validate_sueldos_minimos  # noqa: E402
 
-# Filas con el formato del PDF «Indicadores Previsionales Previred» de julio de 2026.
+# Texto abreviado con las filas que lee el parser. Sueldos mínimos de julio de 2026 (Previred);
+# la asignación familiar es solo de relleno, para que el parser llegue al final.
 TEXTO_PDF = """
 Al 31 de Julio del 2026: $40.844,79 $71.649 $859.788
 Al 30 de Junio del 2026: $40.820,31
@@ -23,6 +24,10 @@ Para afiliados a una AFP (90 UF): $3.676.031 Trab. Dependientes e Independientes
 Para afiliados al INP (60 UF): $2.450.687 Menores de 18 y Mayores de 65: $412.938
 Para Seguro de Cesantía (135,2 UF): $5.522.216 Trabajadores de Casa Particular: $553.553
 Para fines no remuneracionales: $356.815
+1 (A) $22.007 Renta < ó = $631.976
+2 (B) $13.505 Renta > $631.976 < = $923.067
+3 (C) $4.267 Renta > $923.067 < = $1.439.668
+4 (D) - Renta > $1.439.668
 """
 
 
