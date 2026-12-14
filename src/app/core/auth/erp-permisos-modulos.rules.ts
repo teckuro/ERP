@@ -9,14 +9,15 @@
 
 import type { RolRemuneracionesLogico } from './erp-rol-remuneraciones.models';
 
+/** En el orden y con los nombres del menú (`shell-navigation.config.ts`). */
 export const MODULOS_PERMISO = [
-  'empleados',
+  'parametros',
+  'movimientos',
   'nominas',
   'liquidaciones',
-  'parametros',
-  'conceptos',
-  'movimientos',
+  'empleados',
   'licencias',
+  'conceptos',
   'empresas',
   'reportes',
   'administracion',
@@ -39,14 +40,14 @@ export type PermisosFinosPerfil = Partial<
 export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
   empleados: 'Empleados',
   nominas: 'Nóminas',
-  liquidaciones: 'Liquidaciones',
+  liquidaciones: 'Liquidaciones y declaraciones',
   parametros: 'Parámetros',
   conceptos: 'Conceptos',
   movimientos: 'Movimientos',
   licencias: 'Licencias médicas',
   empresas: 'Empresas',
   reportes: 'Reportes',
-  administracion: 'Administración',
+  administracion: 'Administrador',
 };
 
 function permiso(ver: boolean, editar: boolean): PermisoModulo {

@@ -2,6 +2,10 @@ import { Injectable, inject } from '@angular/core';
 
 import { DocumentoLiquidacionService } from '../../../core/services/documento-liquidacion.service';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
+import {
+  PARAMETROS_EJEMPLO_RESPALDO,
+  type ParametrosLiquidacionEjemplo,
+} from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import { AdminUsuariosClient } from '../data-access/admin-usuarios.client';
 import { AdministracionRepository } from '../data-access/administracion.repository';
 import type {
@@ -98,6 +102,15 @@ export class AdministracionService {
       throw new Error('El logo no debe superar 1 MB.');
     }
     return this.repository.subirLogo(empresa.idEmpresa, archivo);
+  }
+
+  /** Indicadores para el ejemplo de la vista previa. Es solo una muestra: si falla, usa el respaldo. */
+  async obtenerParametrosEjemplo(): Promise<ParametrosLiquidacionEjemplo> {
+    try {
+      return (await this.repository.obtenerParametrosEjemplo()) ?? PARAMETROS_EJEMPLO_RESPALDO;
+    } catch {
+      return PARAMETROS_EJEMPLO_RESPALDO;
+    }
   }
 
   async obtenerDetalleEmpresaDocumento(): Promise<{

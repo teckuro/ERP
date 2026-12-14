@@ -1,6 +1,13 @@
 import type { LiquidacionCalculada } from '../../../features/nomina-mensual/models/proceso-mensual.model';
 import type { VistaPreviaDocumentoLiquidacion } from '../../../features/administracion/rules/administracion.rules';
+import { formatearFecha } from '../../dominio/fecha';
 import { liquidoEnPalabras } from './liquidacion-en-palabras';
+import {
+  PARAMETROS_EJEMPLO_RESPALDO,
+  calcularLiquidacionEjemplo,
+  ultimoDiaPeriodo,
+  type ParametrosLiquidacionEjemplo,
+} from './liquidacion-ejemplo.rules';
 import { normalizarEtiquetaConceptoDocumento } from './liquidacion-documento-sheet-enriquecimiento.rules';
 import { sanitizarLiquidacionDocumentoSheetVm } from './liquidacion-documento-sheet.presentacion.rules';
 import type {
@@ -199,73 +206,77 @@ export function buildLiquidacionDocumentoSheetFromCalculada(input: {
 /** Datos de ejemplo para el editor de Administración (encabezado/pie reales, cuerpo fijo). */
 export function buildLiquidacionDocumentoSheetEjemplo(
   vista: VistaPreviaDocumentoLiquidacion,
+  parametros: ParametrosLiquidacionEjemplo = PARAMETROS_EJEMPLO_RESPALDO,
 ): LiquidacionDocumentoSheetPresentacionVm {
+  const calculo = calcularLiquidacionEjemplo(parametros);
+  const fechaPago = ultimoDiaPeriodo(parametros.periodo);
   return sanitizarLiquidacionDocumentoSheetVm({
-    periodoLabel: 'julio 2026',
-    periodoCorto: 'JUL-26',
-    numeroDocumento: 'S-0024-26',
-    fechaPago: '2026-07-31',
-    fechaEmision: '31-07-2026',
+    periodoLabel: periodoHumanoDocumento(parametros.periodo),
+    periodoCorto: periodoCortoDocumento(parametros.periodo),
+    numeroDocumento: 'EJEMPLO-001',
+    fechaPago,
+    fechaEmision: formatearFecha(fechaPago),
     empresa: mapEmpresa(vista),
     trabajador: {
-      nombre: 'Immanuel Soto de la Carrera',
+      nombre: 'Trabajador de ejemplo',
       rut: '11.111.111-1',
-      cargo: 'Project Manager',
+      cargo: 'Analista',
       diasTrabajados: 30,
       tipoContrato: 'Indefinido',
-      afp: 'ProVida',
-      tasaAfp: 11.45,
-      salud: 'Cruz del Norte',
+      afp: parametros.afpNombre,
+      tasaAfp: parametros.afpPorcentaje,
+      salud: 'Fonasa',
       mutual: 'ACHS',
       apv: null,
       apvCotizacion: null,
       ccaf: null,
-      fechaIngreso: '06-06-2020',
-      email: 'immanuel@demo.cl',
+      fechaIngreso: '01-03-2024',
+      email: 'trabajador@ejemplo.test',
     },
     detalle: {
       diasBase: 30,
       ausencias: 0,
       diasTrabajados: 30,
-      utm: 50_978,
-      uf: 29_123.74,
-      cargas: 3,
+      utm: parametros.utm,
+      uf: parametros.uf,
+      cargas: 0,
     },
     cierre: {
       anticipos: 0,
       prestamos: 0,
       otrosDescuentos: 0,
-      autorizadoPor: vista.nombreFirmaEmpleador ?? vista.representanteLegal ?? 'Jeremias Vergara D.',
+      autorizadoPor: vista.nombreFirmaEmpleador ?? vista.representanteLegal ?? null,
       unidadNegocio: 'Operaciones',
       categoria: 'Profesional',
-      proyecto: 'ERP',
+      proyecto: null,
       emitidoPor: 'ERP',
     },
     bonificacionesDescuentos: [],
     totalBonificaciones: 0,
     haberesImponibles: [
-      { descripcion: 'Sueldo base', monto: 4_500_000 },
-      { descripcion: 'Grat. legal', monto: 629_240 },
+      { descripcion: 'Sueldo base', monto: calculo.sueldoBase },
+      { descripcion: 'Grat. legal', monto: calculo.gratificacion },
     ],
     haberesNoImponibles: [],
     descuentosLegales: [
-      { descripcion: 'Previsión', monto: 587_298 },
-      { descripcion: 'Salud', monto: 359_047 },
-      { descripcion: 'Seguro de cesantía', monto: 26_003 },
+      { descripcion: 'Previsión', monto: calculo.afp },
+      { descripcion: 'Salud', monto: calculo.salud },
+      { descripcion: 'Seguro de cesantía', monto: calculo.cesantia },
+      { descripcion: 'Impuesto único', monto: calculo.impuesto },
     ],
     descuentosVoluntarios: [],
-    subtotalHaberesImponibles: 5_129_240,
+    subtotalHaberesImponibles: calculo.imponible,
     subtotalHaberesNoImponibles: 0,
-    subtotalDescuentosLegales: 972_348,
+    subtotalDescuentosLegales: calculo.totalDescuentos,
     subtotalDescuentosVoluntarios: 0,
-    totalHaberes: 5_129_240,
-    totalDescuentos: 972_348,
-    baseImponiblePrevisional: 5_129_240,
-    baseTributable: 4_668_798,
+    totalHaberes: calculo.imponible,
+    totalDescuentos: calculo.totalDescuentos,
+    baseImponiblePrevisional: calculo.imponible,
+    baseTributable: calculo.baseTributable,
     cotizacionSis: 0,
     cotizacionSanna: 0,
     cotizacionLey16744: 0,
-    liquidoAPago: 4_156_892,
-    liquidoEnPalabras: 'Cuatro millones ciento cincuenta y seis mil ochocientos noventa y dos pesos',
+    liquidoAPago: calculo.liquido,
+    liquidoEnPalabras: liquidoEnPalabras(calculo.liquido),
   });
 }

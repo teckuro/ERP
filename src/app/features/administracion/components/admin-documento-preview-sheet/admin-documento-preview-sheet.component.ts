@@ -15,6 +15,8 @@ import {
   buildLiquidacionDocumentoSheetEjemplo,
   ERP_DOC_SHEET_PRINTING_CLASS,
   LiquidacionDocumentoSheetComponent,
+  PARAMETROS_EJEMPLO_RESPALDO,
+  type ParametrosLiquidacionEjemplo,
 } from '../../../../shared/components/documento-liquidacion-sheet';
 
 @Component({
@@ -34,10 +36,14 @@ import {
 export class AdminDocumentoPreviewSheetComponent implements OnDestroy {
   readonly vista = input.required<VistaPreviaDocumentoLiquidacion>();
   readonly logoRoto = input(false);
+  /** Indicadores vigentes con que se calcula el ejemplo. */
+  readonly parametros = input<ParametrosLiquidacionEjemplo>(PARAMETROS_EJEMPLO_RESPALDO);
 
   readonly logoError = output<void>();
 
-  readonly vistaSheet = computed(() => buildLiquidacionDocumentoSheetEjemplo(this.vista()));
+  readonly vistaSheet = computed(() => 
+    buildLiquidacionDocumentoSheetEjemplo(this.vista(), this.parametros()),
+  );
 
   @HostListener('window:beforeprint')
   onBeforePrint(): void {
