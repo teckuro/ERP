@@ -18,7 +18,11 @@ export interface MotivoAusenciaOpcion {
 
 export const MOTIVOS_AUSENCIA_OPCIONES: readonly MotivoAusenciaOpcion[] = [
   { codigo: 'LICENCIA_MEDICA', etiqueta: 'Licencia médica', esLicenciaMedica: true },
-  { codigo: 'LICENCIA_ACCIDENTE', etiqueta: 'Licencia por accidente del trabajo', esLicenciaMedica: true },
+  {
+    codigo: 'LICENCIA_ACCIDENTE',
+    etiqueta: 'Licencia por accidente del trabajo o enfermedad profesional',
+    esLicenciaMedica: true,
+  },
   { codigo: 'AUSENCIA_INJUSTIFICADA', etiqueta: 'Ausencia injustificada', esLicenciaMedica: false },
   { codigo: 'PERMISO_LEGAL', etiqueta: 'Permiso legal', esLicenciaMedica: false },
   { codigo: 'PERMISO_SIN_GOCE', etiqueta: 'Permiso sin goce de sueldo', esLicenciaMedica: false },

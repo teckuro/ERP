@@ -21,6 +21,16 @@ export const NOVEDADES_APROBADAS: ReadonlySet<string> = new Set([
   'calculada',
 ]);
 
+/**
+ * Accidente del trabajo o enfermedad profesional (código 6). Manda el motivo registrado; el texto
+ * de la observación solo se mira en novedades antiguas sin motivo, porque un «accidente común»
+ * también lo contiene.
+ */
+function esLicenciaLey16744(novedad: NovedadMensual): boolean {
+  if (novedad.codigoMotivoAusencia) return novedad.codigoMotivoAusencia === 'LICENCIA_ACCIDENTE';
+  return (novedad.observacion ?? '').toLowerCase().includes('accidente');
+}
+
 export function resolverMovimientoPersonalPrevired(
   novedades: readonly NovedadMensual[],
 ): PreviredMovimientoPersonalResult {
@@ -39,10 +49,7 @@ export function resolverMovimientoPersonalPrevired(
     };
   }
 
-  const esAccidente = licencias.some((n) =>
-    (n.observacion ?? '').toLowerCase().includes('accidente'),
-  );
-  const codigo = esAccidente ? 6 : 3;
+  const codigo = licencias.some(esLicenciaLey16744) ? 6 : 3;
   const diasLicencia = licencias.reduce(
     (acc, n) => acc + Math.max(0, Number(n.cantidad ?? 0)),
     0,

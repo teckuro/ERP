@@ -1,8 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
+import { LICENCIA_MEDICA_TIPOS } from '../models/licencia-medica.model';
+
 import {
   calcularDiasLicenciaInclusive,
   codigoMotivoDesdeTipoLicencia,
+  etiquetaTipoLicenciaMedica,
   licenciaMedicaEsBorradorVacio,
   licenciaMedicaEstadoEsFinal,
   licenciaMedicaListaParaVincular,
@@ -20,6 +23,22 @@ describe('licencia-medica-novedades.rules', () => {
   it('mapea tipo accidente a motivo LICENCIA_ACCIDENTE', () => {
     expect(codigoMotivoDesdeTipoLicencia('accidente')).toBe('LICENCIA_ACCIDENTE');
     expect(codigoMotivoDesdeTipoLicencia('comun')).toBe('LICENCIA_MEDICA');
+  });
+
+  it('solo accidente del trabajo y enfermedad profesional van por Ley 16.744', () => {
+    const ley16744 = LICENCIA_MEDICA_TIPOS.filter(
+      (tipo) => codigoMotivoDesdeTipoLicencia(tipo) === 'LICENCIA_ACCIDENTE',
+    );
+    expect(ley16744).toEqual(['accidente', 'enf_profesional']);
+  });
+
+  it('ofrece los 7 tipos del formulario, cada uno con nombre; sin Paternal', () => {
+    expect(LICENCIA_MEDICA_TIPOS).toHaveLength(7);
+    expect(LICENCIA_MEDICA_TIPOS).not.toContain('paternal');
+    for (const tipo of LICENCIA_MEDICA_TIPOS) {
+      expect(etiquetaTipoLicenciaMedica(tipo)).not.toBe(tipo);
+    }
+    expect(etiquetaTipoLicenciaMedica(null)).toBe('—');
   });
 
   it('planifica una novedad por mes con días recortados', () => {
