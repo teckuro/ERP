@@ -26,3 +26,22 @@ describe('permiso del asistente (ASIS-01)', () => {
     expect({ ...efectivos, asistente: base.asistente }).toEqual(base);
   });
 });
+
+describe('combinarPermisosPerfil', () => {
+  const operador = permisosPorDefectoDesdeRol('operador_remuneraciones');
+
+  it('quitar «ver» quita también el «editar» del rol base', () => {
+    const efectivos = combinarPermisosPerfil(operador, { empleados: { ver: false } });
+    expect(efectivos.empleados).toEqual({ ver: false, editar: false });
+  });
+
+  it('un ajuste de administración no tiene efecto', () => {
+    const finos = { administracion: { ver: true, editar: true } };
+    expect(combinarPermisosPerfil(operador, finos).administracion.editar).toBe(false);
+  });
+
+  it('sin acceso no se ve ningún módulo', () => {
+    const modulos = Object.values(permisosPorDefectoDesdeRol('sin_acceso'));
+    expect(modulos.some((m) => m.ver || m.editar)).toBe(false);
+  });
+});

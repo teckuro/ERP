@@ -4,6 +4,8 @@ export type RolRemuneracionesLogico =
   | 'admin_remuneraciones'
   | 'operador_remuneraciones'
   | 'consulta_remuneraciones'
+  /** Hay sesión, pero sus permisos no están cargados o su perfil no está vigente. */
+  | 'sin_acceso'
   | 'sin_sesion';
 
 export interface PermisosNominaMensual {

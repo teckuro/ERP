@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 import {
   consultaCredentialsReady,
@@ -6,23 +6,28 @@ import {
   loginConsulta,
 } from './helpers/sec-guards-e2e';
 
-test.describe('SEC-04 — guards perfil consulta', () => {
+/** Responde por la base el perfil vigente, sin tocar staging. Solo cambia lo que ve la pantalla. */
+async function simularPerfil(page: Page, perfiles: object[], status = 200): Promise<void> {
+  await page.route('**/rest/v1/rpc/obtener_perfil_acceso_actual', (route) =>
+    route.fulfill({ status, json: perfiles }),
+  );
+}
+
+test.describe('SEC-04 / SEC-11 — guards perfil consulta', () => {
   test.skip(!consultaCredentialsReady(), 'Requiere fixture consulta (npm run fixture:sec:consulta).');
 
   test.beforeEach(async ({ page }) => {
     await loginConsulta(page);
   });
 
-  test('sidebar oculta Parámetros y Administrador', async ({ page }) => {
-    await page.goto('/');
+  test('ve los módulos, sin Administrador ni acciones de escritura', async ({ page }) => {
+    await page.goto('/remuneraciones/conceptos');
     const sidebar = page.locator('.erp-sidebar');
-    await expect(sidebar.getByRole('link', { name: 'Parámetros' })).toHaveCount(0);
-    await expect(sidebar.getByRole('link', { name: 'Administrador' })).toHaveCount(0);
     await expect(sidebar.getByRole('link', { name: 'Empleados' })).toBeVisible();
-  });
-
-  test('bloquea parámetros por URL directa', async ({ page }) => {
-    await expectAccesoDenegado(page, '/parametros');
+    await expect(sidebar.getByRole('link', { name: 'Administrador' })).toHaveCount(0);
+    await expect(page.locator('.erp-modo-consulta')).toContainText('Modo consulta');
+    await expect(page.locator('app-data-grid tbody tr').first()).toBeVisible();
+    await expect(page.getByRole('button', { name: /Nuevo concepto|Crear concepto/i })).toHaveCount(0);
   });
 
   test('bloquea administración del sistema', async ({ page }) => {
@@ -30,27 +35,28 @@ test.describe('SEC-04 — guards perfil consulta', () => {
   });
 
   test('bloquea alta de empleado', async ({ page }) => {
-    await expectAccesoDenegado(page, '/empleados/crear');
+    await expectAccesoDenegado(page, '/empleados/nuevo');
   });
 
-  test('bloquea generador de nómina', async ({ page }) => {
-    await page.goto('/remuneraciones/nominas');
-    await page.waitForLoadState('networkidle');
-    const linkNomina = page.locator('a[href*="/remuneraciones/nominas/"]').first();
-    if (await linkNomina.isVisible({ timeout: 5_000 }).catch(() => false)) {
-      const href = await linkNomina.getAttribute('href');
-      if (href && /\/nominas\/[^/]+/.test(href) && !href.endsWith('/nominas')) {
-        await expectAccesoDenegado(page, href);
-        return;
-      }
-    }
-    await expectAccesoDenegado(
-      page,
-      '/remuneraciones/nominas/00000000-0000-0000-0000-000000000001',
-    );
+  test('un perfil sin «Ver» en un módulo no entra ni lo tiene en el menú', async ({ page }) => {
+    await simularPerfil(page, [
+      { rol_base: 'consulta_remuneraciones', permisos: { licencias: { ver: false, editar: false } } },
+    ]);
+    await expectAccesoDenegado(page, '/licencias-medicas');
+    const sidebar = page.locator('.erp-sidebar');
+    await expect(sidebar.getByRole('link', { name: 'Empleados' })).toBeVisible();
+    await expect(sidebar.getByRole('link', { name: 'Licencias médicas' })).toHaveCount(0);
   });
 
-  test('bloquea edición de conceptos', async ({ page }) => {
-    await expectAccesoDenegado(page, '/remuneraciones/conceptos');
+  test('un perfil que ya no está vigente no entra a ningún módulo', async ({ page }) => {
+    await simularPerfil(page, []);
+    await expectAccesoDenegado(page, '/empleados');
+    await expect(page.locator('.erp-sidebar').getByRole('link', { name: 'Empleados' })).toHaveCount(0);
+  });
+
+  test('si no se puede consultar el perfil, avisa y no concede acceso', async ({ page }) => {
+    await simularPerfil(page, [], 500);
+    await expectAccesoDenegado(page, '/empleados');
+    await expect(page.getByRole('alert')).toContainText('Permisos no disponibles');
   });
 });

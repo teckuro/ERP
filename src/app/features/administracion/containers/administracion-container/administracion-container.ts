@@ -510,7 +510,7 @@ export class AdministracionContainer implements OnInit {
     try {
       await this.service.asignarPerfil(payload.userId, payload.idPerfil);
       this.cerrarDrawerUsuario();
-      this.mostrarExito('Perfil actualizado. El cambio aplica al próximo inicio de sesión.');
+      this.mostrarExito('Perfil actualizado. Si la persona tiene el ERP abierto, debe recargar la página.');
       await this.recargarUsuarios();
     } catch (err) {
       this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'cambiar el perfil del usuario'));
