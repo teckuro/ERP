@@ -15,7 +15,7 @@ Este repo no tiene backend PHP/Laravel. El servidor es Postgres con RLS y RPC (`
 - Todo cambio de esquema es una migración nueva en `supabase/migrations/` con nombre `AAAAMMDDHHMMSS_descripcion.sql`. Nunca se edita una migración ya aplicada.
 - Palabras clave, tipos y funciones nativas de SQL en MAYÚSCULAS; identificadores en minúsculas.
 - Se prueba primero en staging (`npm run db:dev -- <archivo>`). En producción solo con OK explícito del usuario, en el release. **Pedir confirmación antes de aplicar cualquier migración.**
-- Después de un cambio de esquema: `npm run types:supabase` para regenerar `database.types.ts`.
+- Después de un cambio de esquema: `npm run types:supabase` para regenerar `database.types.ts` (lee el esquema de staging).
 
 ## Autorización (equivalente a Policies/Gates)
 
