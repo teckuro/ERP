@@ -247,11 +247,12 @@ export class LayoutShellComponent {
         this.navUi.closeNav();
         // Un cambio de query (p. ej. un filtro) no cierra el panel; cambiar de pantalla, sí.
         const ruta = event.urlAfterRedirects.split(/[?#]/)[0];
-        if (ruta !== this.rutaActual) {
+        const mismaPantalla = ruta === this.rutaActual;
+        if (!mismaPantalla) {
           this.navUi.closeContextPanel();
         }
         this.rutaActual = ruta;
-        this.shellContext.resolveNavigationTransition(event.urlAfterRedirects);
+        this.shellContext.resolveNavigationTransition(event.urlAfterRedirects, mismaPantalla);
       }
     });
   }

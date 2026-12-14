@@ -1,5 +1,40 @@
-import type { Page } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { expect } from '@playwright/test';
+
+import {
+  createSupabaseScriptClient,
+  limpiarEmpleadosPorPersonas,
+} from '../../scripts/lib/empleados-cleanup.mjs';
+import { ensureLoggedIn } from './e2e-auth';
+
+/** Correo de todas las fichas que crean estos specs: la limpieza borra solo las que lo tienen. */
+export const EMAIL_E2E_ALTA = 'e2e.alta@erp-staging.test';
+
+export interface PersonaE2e {
+  id_persona: number;
+  nombres: string;
+  estado: string;
+  estado_ficha: string;
+  apto_para_remuneraciones: boolean;
+}
+
+export async function leerPersonasE2e(): Promise<PersonaE2e[]> {
+  const supabase = await createSupabaseScriptClient();
+  const { data, error } = await supabase
+    .from('persona')
+    .select('id_persona,nombres,estado,estado_ficha,apto_para_remuneraciones')
+    .eq('email', EMAIL_E2E_ALTA);
+  if (error) throw new Error(`No se pudieron leer las fichas E2E: ${error.message}`);
+  return data;
+}
+
+/** Borra las fichas creadas por estos specs (psql contra staging: la app no borra a un activo). */
+export async function limpiarPersonasE2e(): Promise<void> {
+  const ids = (await leerPersonasE2e()).map((persona) => persona.id_persona);
+  if (ids.length === 0) return;
+  const supabase = await createSupabaseScriptClient();
+  await limpiarEmpleadosPorPersonas(supabase, ids, { log: () => undefined });
+}
 
 /** DV modulo 11 para cuerpo numérico del RUT (sin puntos ni guión). */
 export function computeChileRutDv(body: string): string {
@@ -17,7 +52,7 @@ export function computeChileRutDv(body: string): string {
 
 /** RUT único formateado para E2E (datos ficticios). */
 export function uniqueFormattedRut(): string {
-  const base = String(Date.now() % 99_000_000 + 1_000_000).padStart(8, '0');
+  const base = String((Date.now() % 99_000_000) + 1_000_000).padStart(8, '0');
   const dv = computeChileRutDv(base);
   return `${base.slice(0, 2)}.${base.slice(2, 5)}.${base.slice(5, 8)}-${dv}`;
 }
@@ -27,29 +62,16 @@ export function parseIdPersonaFromUrl(url: string): number | null {
   return m ? Number(m[1]) : null;
 }
 
-async function loginIfRedirected(page: Page): Promise<void> {
-  const loginHeading = page.getByRole('heading', { name: 'Iniciar sesión' });
-  if (!(await loginHeading.isVisible({ timeout: 1000 }).catch(() => false))) {
-    return;
-  }
-
-  const email = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
-  const password = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
-  expect(email, 'Falta E2E_SUPABASE_AUTH_EMAIL para ejecutar E2E empleados autenticado.').not.toBe('');
-  expect(password, 'Falta E2E_SUPABASE_AUTH_PASSWORD para ejecutar E2E empleados autenticado.').not.toBe('');
-
-  await page.locator('#login-email').fill(email);
-  await page.locator('#login-password').fill(password);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByText('Sesion activa')).toBeVisible({ timeout: 30_000 });
+/** Abre el alta de empleado; `query` va sin `?` (por ejemplo `idPersona=10`). */
+export async function gotoAltaAvanzada(page: Page, query = ''): Promise<void> {
+  await page.goto(`/empleados/nuevo${query ? `?${query}` : ''}`);
   await page.waitForLoadState('networkidle');
+  await ensureLoggedIn(page);
 }
 
 export async function waitAdvancedFormReady(page: Page): Promise<void> {
-  await page.waitForLoadState('networkidle');
-  await loginIfRedirected(page);
   await expect(page.getByText('Preparando campos')).toBeHidden({ timeout: 60_000 });
-  await expect(page.getByRole('heading', { name: 'Creación avanzada' })).toBeVisible();
+  await expect(page.locator('.advanced-wizard-content')).toBeVisible({ timeout: 60_000 });
 }
 
 /** Convierte `YYYY-MM-DD` al texto que espera el mask dd/mm/aaaa del calendar-input. */
@@ -67,11 +89,18 @@ function calendarDisplayValueFromIsoOrPassThrough(value: string): string {
  * lo que rompe el strict mode de Playwright con `#id` a secas.
  * Usar `YYYY-MM-DD` o ya `dd/mm/aaaa`: el mask del componente no acepta ISO literal en el input.
  */
-export async function fillCalendarInputByHostId(page: Page, hostId: string, value: string): Promise<void> {
+export async function fillCalendarInputByHostId(
+  page: Page,
+  hostId: string,
+  value: string,
+): Promise<void> {
   const input = page.locator(`app-calendar-input input#${hostId}`);
   await expect(input).toBeVisible({ timeout: 15_000 });
   await input.fill(calendarDisplayValueFromIsoOrPassThrough(value));
+  // Cierra el calendario: abierto tapa los campos de abajo.
+  await input.press('Escape');
   await input.blur();
+  await expect(input).not.toHaveValue('');
 }
 
 /** Botón disparador del `app-search-select`: el `id` queda solo en `button.select-field`. */
@@ -96,10 +125,11 @@ export async function pickSearchSelectOption(
   await opt.click();
 }
 
-export async function fillPaso0BorradorMinimo(
+/** Identificación del paso 1, sin correo ni teléfono. */
+export async function fillPaso0SinContacto(
   page: Page,
   rut: string,
-  nombres = 'Test Borrador E2E',
+  nombres = 'Test Borrador',
   apellido = 'Automatizado',
 ): Promise<void> {
   await page.locator('#empleado-rut').fill(rut);
@@ -112,18 +142,30 @@ export async function fillPaso0BorradorMinimo(
   await pickSearchSelectOption(page, 'empleado-estadoCivil', /Soltero/i);
 }
 
+export async function fillPaso0BorradorMinimo(
+  page: Page,
+  rut: string,
+  nombres = 'Test Borrador',
+  apellido = 'Automatizado',
+): Promise<void> {
+  await fillPaso0SinContacto(page, rut, nombres, apellido);
+  await page.locator('#empleado-email').fill(EMAIL_E2E_ALTA);
+  await page.locator('#empleado-telefono').fill('+56 9 1234 5678');
+}
+
 export async function openEmpleadosListado(page: Page): Promise<void> {
   await page.goto('/empleados');
   await page.waitForLoadState('networkidle');
-  await loginIfRedirected(page);
-  await expect(page.getByText('Listado de empleados').first()).toBeVisible({ timeout: 60_000 });
+  await ensureLoggedIn(page);
+  await expect(page.locator('tbody tr').first()).toBeVisible({ timeout: 60_000 });
 }
 
-export async function applyEstadoBorradorFilter(page: Page): Promise<void> {
-  const estadoBlock = page.locator('label.data-grid-filter-field').filter({ hasText: 'Estado' });
-  await estadoBlock.locator('select.data-grid-filter-control').selectOption('borrador');
-  await page.getByRole('button', { name: 'Buscar' }).click();
-  await page.waitForLoadState('networkidle');
+/** El listado abre en «Activos»; los borradores están en otra vista. */
+export async function abrirVistaListado(
+  page: Page,
+  vista: 'activos' | 'alta' | 'todos',
+): Promise<void> {
+  await page.getByTestId(`vista-${vista}`).click();
 }
 
 /** Filtro de texto «RUT» en la grilla (contiene). */
@@ -134,11 +176,13 @@ export async function applyRutContainsFilter(page: Page, rutDigits: string): Pro
   await page.waitForLoadState('networkidle');
 }
 
-/** Usa el mapa lateral (siempre en el DOM); los `flow-tab` horizontales pueden quedar no visibles por layout. */
+export function pasosDelMapa(page: Page): Locator {
+  return page.locator('aside.advanced-wizard-map button.advanced-wizard-map__item');
+}
+
+/** Usa el mapa lateral (siempre en el DOM); los `paso-alta` horizontales pueden quedar no visibles por layout. */
 export async function selectWizardStepByIndex(page: Page, zeroBasedIndex: number): Promise<void> {
-  const tab = page
-    .locator('aside.advanced-wizard-map ol.advanced-wizard-map__list button.advanced-wizard-map__item')
-    .nth(zeroBasedIndex);
+  const tab = pasosDelMapa(page).nth(zeroBasedIndex);
   await expect(tab).toBeAttached({ timeout: 15_000 });
   await tab.evaluate((el: HTMLElement) => {
     el.click();
@@ -170,12 +214,109 @@ export async function clickWizardSiguiente(page: Page): Promise<void> {
   await page.waitForTimeout(250);
 }
 
-/**
- * Espera a que termine la petición de guardar borrador (el botón vuelve de «Guardando…» a «Guardar borrador»).
- * El mensaje verde en `.advanced-draft-feedback` dura ~4,5 s: no usarlo como única señal si el backend es lento.
- */
-export async function waitGuardarBorradorTerminado(page: Page, timeoutMs = 90_000): Promise<void> {
-  await expect(page.getByTestId('guardar-borrador-avanzado')).toHaveText('Guardar borrador', {
-    timeout: timeoutMs,
-  });
+/** Botón principal de la cabecera: «Guardar borrador» o, en el resumen, «Finalizar alta». */
+export function accionPrincipal(page: Page): Locator {
+  return page.getByTestId('empleado-alta-avanzada-guardar');
+}
+
+/** Guarda el borrador, espera la confirmación y la cierra. Devuelve el id de la ficha. */
+export async function guardarBorrador(
+  page: Page,
+  titulo: 'Borrador guardado' | 'Borrador actualizado' = 'Borrador guardado',
+): Promise<number> {
+  await accionPrincipal(page).click();
+  const aviso = page.getByRole('dialog', { name: titulo });
+  await expect(aviso).toBeVisible({ timeout: 45_000 });
+  await aviso.getByRole('button', { name: 'Aceptar' }).click();
+  await expect(aviso).toBeHidden();
+  await expect(page).toHaveURL(/idPersona=\d+/);
+  return parseIdPersonaFromUrl(page.url())!;
+}
+
+/** Domicilio, contrato, jornada, previsión y banco de un trabajador dependiente. */
+export async function fillWizardDependienteCompleto(page: Page): Promise<void> {
+  await fillDomicilio(page);
+
+  // Un alta nueva trae la fecha de hoy; un borrador retomado sin fechas las pide.
+  await selectWizardStepByIndex(page, 2);
+  const hoy = new Date().toLocaleDateString('en-CA');
+  await fillCalendarInputByHostId(page, 'empleado-fecha-ingreso', hoy);
+  await fillCalendarInputByHostId(page, 'empleado-fecha-contrato', hoy);
+  await pickSearchSelectOption(page, 'empleado-tipo-contrato', /Indefinido/i);
+  await pickFirstSearchSelectOption(page, 'empleado-departamento');
+  await pickFirstSearchSelectOption(page, 'empleado-sucursal');
+  await pickFirstSearchSelectOption(page, 'empleado-centro-costo');
+  await page.locator('#empleado-cargo').fill('Analista de prueba');
+
+  await selectWizardStepByIndex(page, 3);
+  await pickFirstSearchSelectOption(page, 'empleado-tipo-jornada');
+  await page.locator('#empleado-horas-semanales').fill('42');
+  await page.locator('#empleado-dias-semanales').fill('5');
+  await page.locator('#empleado-distribucion-jornada').fill('Lunes a viernes');
+  await page.locator('#empleado-tiempo-colacion').fill('60');
+  await page.locator('#empleado-sueldo-base').fill('850000');
+  await pickFirstSearchSelectOption(page, 'empleado-id-moneda');
+  await pickFirstSearchSelectOption(page, 'empleado-tipo-gratificacion');
+
+  await selectWizardStepByIndex(page, 5);
+  await pickSearchSelectOption(page, 'empleado-tipo-regimen-previsional', /^AFP/i);
+  await pickFirstSearchSelectOption(page, 'empleado-afp');
+  await pickSearchSelectOption(page, 'empleado-salud', /Fonasa/i);
+
+  await fillBanco(page);
+}
+
+/** Cambia a boleta de honorarios y completa servicio, monto, domicilio y banco. */
+export async function fillWizardHonorariosMinimo(page: Page): Promise<void> {
+  await fillDomicilio(page);
+  await selectRelacionHonorarios(page);
+  await pickFirstSearchSelectOption(page, 'empleado-sucursal');
+  await pickFirstSearchSelectOption(page, 'empleado-centro-costo');
+  await page.locator('#empleado-cargo').fill('Asesoría de prueba');
+  await selectWizardStepByIndex(page, 3);
+  await page.locator('#empleado-sueldo-base').fill('500000');
+  await pickFirstSearchSelectOption(page, 'empleado-id-moneda');
+  await fillBanco(page);
+}
+
+export async function selectRelacionHonorarios(page: Page): Promise<void> {
+  await selectWizardStepByIndex(page, 2);
+  await page.getByRole('radio', { name: 'Boleta de honorarios' }).check({ force: true });
+  const dialogo = page.getByRole('dialog', { name: 'Cambiar a boleta de honorarios' });
+  await dialogo.getByRole('button', { name: 'Confirmar cambio' }).click();
+  await expect(dialogo).toBeHidden();
+}
+
+export async function selectWizardResumenStep(page: Page): Promise<void> {
+  await selectWizardStepByIndex(page, (await pasosDelMapa(page).count()) - 1);
+}
+
+/** Va al resumen, pide finalizar y confirma. */
+export async function finalizarAlta(page: Page): Promise<void> {
+  await selectWizardResumenStep(page);
+  await accionPrincipal(page).click();
+  const dialogo = page.getByRole('dialog', { name: /^Finalizar/ });
+  await dialogo.getByRole('button', { name: /^Finalizar/ }).click();
+}
+
+export async function expectFinalizarAltaExito(page: Page): Promise<void> {
+  await expect(page.getByRole('dialog', { name: 'Empleado registrado correctamente' })).toBeVisible(
+    { timeout: 60_000 },
+  );
+}
+
+async function fillDomicilio(page: Page): Promise<void> {
+  await selectWizardStepByIndex(page, 1);
+  await page.locator('#empleado-direccion').fill('Calle Ficticia');
+  await page.locator('#empleado-numero-direccion').fill('200');
+  await pickFirstSearchSelectOption(page, 'empleado-comuna');
+}
+
+async function fillBanco(page: Page): Promise<void> {
+  await selectWizardStepByIndex(page, 7);
+  await pickFirstSearchSelectOption(page, 'empleado-banco');
+  await pickFirstSearchSelectOption(page, 'empleado-tipo-cuenta');
+  // Único por corrida: `uq_cuenta_bancaria_numero` rechaza repetidos.
+  const numero = String(Date.now() % 1_000_000_000).padStart(9, '0');
+  await page.locator('#empleado-numero-cuenta').fill(numero);
 }
