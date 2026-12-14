@@ -42,7 +42,8 @@ export function esUuid(valor: unknown): valor is string {
 export function detalleErrorParaLog(error: unknown): string {
   if (typeof error !== 'object' || error === null) return 'desconocido';
   const { name, code, status } = error as Record<string, unknown>;
-  return [name, code, status]
-    .filter((v) => typeof v === 'string' || typeof v === 'number')
-    .join(' ') || 'desconocido';
+  return (
+    [name, code, status].filter((v) => typeof v === 'string' || typeof v === 'number').join(' ') ||
+    'desconocido'
+  );
 }

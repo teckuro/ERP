@@ -1,13 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import {
-  detalleErrorParaLog,
-  errorEmail,
-  errorNombre,
-  errorPassword,
-  esUuid,
-} from './usuarios.ts';
+import { detalleErrorParaLog, errorEmail, errorNombre, errorPassword, esUuid } from './usuarios.ts';
 
 test('la contraseña exige 8 caracteres, letras y números', () => {
   assert.equal(errorPassword('clave123'), null);
@@ -43,7 +37,12 @@ test('el id de usuario es un UUID', () => {
 });
 
 test('el log no lleva el mensaje, que puede traer el correo', () => {
-  const error = { name: 'AuthApiError', code: 'email_exists', status: 422, message: 'a@b.cl ya existe' };
+  const error = {
+    name: 'AuthApiError',
+    code: 'email_exists',
+    status: 422,
+    message: 'a@b.cl ya existe',
+  };
   assert.equal(detalleErrorParaLog(error), 'AuthApiError email_exists 422');
   assert.equal(detalleErrorParaLog('texto'), 'desconocido');
 });
