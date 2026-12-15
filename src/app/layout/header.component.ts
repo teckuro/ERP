@@ -4,7 +4,6 @@ import {
   HomeIcon,
   InfoIcon,
   LucideAngularModule,
-  MenuIcon,
   PlayIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
@@ -38,16 +37,6 @@ import { ShellPageContextService } from './shell-page-context.service';
     >
       <div class="erp-shell-header__inner" [class.erp-shell-header__inner--with-title]="!!pageTitle()">
         <div class="erp-shell-header__lead">
-          <button
-            type="button"
-            class="erp-shell-header__menu-btn"
-            aria-controls="erp-shell-nav"
-            [attr.aria-expanded]="navUi.mobileNavOpen()"
-            [attr.aria-label]="navUi.mobileNavOpen() ? 'Cerrar menú de navegación' : 'Abrir menú de navegación'"
-            (click)="navUi.toggleNav()"
-          >
-            <lucide-icon [img]="menuIcon" aria-hidden="true"></lucide-icon>
-          </button>
           <nav class="erp-shell-header__breadcrumb" aria-label="Ruta actual">
             <a routerLink="/" class="erp-shell-header__crumb-home" aria-label="Inicio">
               <lucide-icon [img]="homeIcon"></lucide-icon>
@@ -181,7 +170,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         gap: 10px;
       }
 
-      .erp-shell-header__menu-btn,
       .erp-shell-header__panel-btn {
         display: inline-flex;
         flex: 0 0 auto;
@@ -197,18 +185,12 @@ import { ShellPageContextService } from './shell-page-context.service';
         cursor: pointer;
       }
 
-      .erp-shell-header__menu-btn {
-        display: none;
-      }
-
-      .erp-shell-header__menu-btn:hover,
       .erp-shell-header__panel-btn:hover {
         border-color: #cbd5e1;
         background: #f8fafc;
         color: #0f172a;
       }
 
-      .erp-shell-header__menu-btn lucide-icon,
       .erp-shell-header__panel-btn lucide-icon {
         width: 16px;
         height: 16px;
@@ -420,20 +402,9 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__cta:focus-visible,
-      .erp-shell-header__menu-btn:focus-visible,
       .erp-shell-header__panel-btn:focus-visible {
         outline: 2px solid #0c447c;
         outline-offset: 2px;
-      }
-
-      @media (max-width: 1024px) {
-        .erp-shell-header {
-          left: 0 !important;
-        }
-
-        .erp-shell-header__menu-btn {
-          display: inline-flex;
-        }
       }
 
       /* Compacto: el título pasa junto a las migas y deja de repetirse en ellas. */
@@ -503,7 +474,6 @@ import { ShellPageContextService } from './shell-page-context.service';
 export class HeaderComponent {
   readonly homeIcon = HomeIcon;
   readonly infoIcon = InfoIcon;
-  readonly menuIcon = MenuIcon;
   readonly playIcon = PlayIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;
   readonly panelCloseIcon = PanelRightCloseIcon;

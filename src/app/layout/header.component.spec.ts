@@ -144,22 +144,8 @@ describe('HeaderComponent', () => {
     expect(repetidas[0].textContent).toContain('Nómina');
   });
 
-  it('el botón de menú alterna el drawer móvil vía ShellNavUiService', () => {
-    const btn = fixture.nativeElement.querySelector('.erp-shell-header__menu-btn') as HTMLButtonElement;
-    expect(btn).toBeTruthy();
-    expect(btn.getAttribute('aria-controls')).toBe('erp-shell-nav');
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(navUi.mobileNavOpen()).toBe(false);
-
-    btn.click();
-    fixture.detectChanges();
-    expect(navUi.mobileNavOpen()).toBe(true);
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-
-    btn.click();
-    fixture.detectChanges();
-    expect(navUi.mobileNavOpen()).toBe(false);
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
+  it('no repite el botón del menú: el menú lateral se abre desde su propio borde', () => {
+    expect(fixture.nativeElement.querySelector('.erp-shell-header__menu-btn')).toBeNull();
   });
 
   it('el botón del panel tiene tooltip que explica qué hace', () => {

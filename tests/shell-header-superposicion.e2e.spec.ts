@@ -14,7 +14,6 @@ const credencialesPresentes = Boolean(EMAIL) && Boolean(PASSWORD);
 
 /** Bloques de la cabecera, en orden visual de izquierda a derecha. */
 const BLOQUES = [
-  '.erp-shell-header__menu-btn',
   '.erp-shell-header__breadcrumb',
   '.erp-shell-header__title',
   '.erp-shell-header__cta',
@@ -90,7 +89,8 @@ test.describe('Cabecera del generador sin superposiciones (F6)', () => {
 
     await test.step('375 px: título visible, sin ruta ni scroll horizontal', async () => {
       await page.setViewportSize({ width: 375, height: 812 });
-      await expect(page.locator('.erp-shell-header__menu-btn')).toBeVisible();
+      // El menú queda como franja de íconos y su botón del borde sigue a mano.
+      await expect(page.getByRole('button', { name: 'Expandir menú lateral' })).toBeVisible();
       await expect(titulo).toBeVisible();
       await expect(rutaActual).toBeHidden();
       await expect.poll(() => buscarSuperposiciones(page)).toEqual([]);

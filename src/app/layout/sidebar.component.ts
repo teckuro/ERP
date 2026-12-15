@@ -16,8 +16,8 @@ import {
   ChevronDownIcon,
   ChevronsLeftIcon,
   ChevronsRightIcon,
-  LogOutIcon,
   LucideAngularModule,
+  PowerIcon,
 } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 
@@ -78,13 +78,13 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         type="button"
         class="erp-sidebar__collapse"
         aria-controls="erp-shell-nav"
-        [attr.aria-expanded]="!navUi.navCollapsed()"
-        [attr.aria-label]="navUi.navCollapsed() ? 'Expandir menú lateral' : 'Colapsar menú lateral'"
-        [attr.title]="navUi.navCollapsed() ? 'Expandir menú' : 'Colapsar menú'"
-        (click)="navUi.toggleNavCollapsed()"
+        [attr.aria-expanded]="!soloIconos()"
+        [attr.aria-label]="soloIconos() ? 'Expandir menú lateral' : 'Colapsar menú lateral'"
+        [attr.title]="soloIconos() ? 'Expandir menú' : 'Colapsar menú'"
+        (click)="navUi.alternarMenuLateral()"
       >
         <lucide-icon
-          [img]="navUi.navCollapsed() ? expandIcon : collapseIcon"
+          [img]="soloIconos() ? expandIcon : collapseIcon"
           aria-hidden="true"
         ></lucide-icon>
       </button>
@@ -597,25 +597,14 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         padding: 0;
       }
 
+      /* Estrecho: franja de íconos fija; desplegada, se superpone al contenido. */
       @media (max-width: 1024px) {
         .erp-sidebar {
           z-index: 40;
-          width: ${SHELL_NAV_WIDTH_PX}px !important;
-          transform: translateX(-100%);
-          transition: transform 180ms ease;
-          box-shadow: none;
-          visibility: visible;
-          pointer-events: none;
         }
 
         .erp-sidebar--open {
-          transform: translateX(0);
-          pointer-events: auto;
           box-shadow: 2px 0 12px rgba(15, 23, 42, 0.12);
-        }
-
-        .erp-sidebar__collapse {
-          display: none;
         }
       }
 
@@ -633,7 +622,7 @@ export class SidebarComponent implements OnInit {
   readonly chevronDownIcon = ChevronDownIcon;
   readonly collapseIcon = ChevronsLeftIcon;
   readonly expandIcon = ChevronsRightIcon;
-  readonly logOutIcon = LogOutIcon;
+  readonly logOutIcon = PowerIcon;
 
   private readonly auth = inject(AuthService);
   private readonly permisosRemuneraciones = inject(ErpPermisosRemuneracionesService);
@@ -645,10 +634,15 @@ export class SidebarComponent implements OnInit {
   readonly cerrandoSesion = signal(false);
 
   /**
-   * Modo solo íconos efectivo: la preferencia de escritorio no aplica al
-   * drawer móvil, que siempre se muestra con etiquetas.
+   * Modo solo íconos efectivo. En viewport estrecho el menú es una franja de
+   * íconos que se despliega con etiquetas encima del contenido. En escritorio
+   * manda la preferencia guardada.
    */
-  readonly soloIconos = computed(() => this.navUi.navCollapsed() && !this.navUi.mobileNavOpen());
+  readonly soloIconos = computed(() =>
+    this.navUi.viewportEstrecho()
+      ? !this.navUi.mobileNavOpen()
+      : this.navUi.navCollapsed() && !this.navUi.mobileNavOpen(),
+  );
 
   readonly navWidth = computed(() =>
     this.soloIconos() ? SHELL_NAV_COLLAPSED_WIDTH_PX : SHELL_NAV_WIDTH_PX,
