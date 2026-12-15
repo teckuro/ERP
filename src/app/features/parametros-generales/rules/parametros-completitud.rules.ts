@@ -83,11 +83,8 @@ export const MENSAJES_COMPLETITUD = {
   sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créela en ${EN_CONFIG_EMPRESA}.`,
   sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínalo en ${EN_CONFIG_EMPRESA}.`,
   sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingréselo en ${EN_CONFIG_EMPRESA}.`,
-  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínalo en ${EN_CONFIG_EMPRESA}.`,
-  sinCcaf: `Falta seleccionar la CCAF de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
-  sinMutual: `Falta seleccionar la mutual de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
-  sinAfp: `No hay tasas de AFP vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
-  sinSalud: `No hay instituciones de salud vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'salud')}.`,
+  sinAfp: `No hay tasas de AFP vigentes para el período. Revíselas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
+  sinSalud: `No hay instituciones de salud vigentes para el período. Revíselas en ${ubicacionParametros('catalogosVigencias', 'salud')}.`,
   sinAfc: `No hay tasas de AFC vigentes para el período. ${CARGA_OFICIAL}`,
   sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísela en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
   sinTrabajoPesado: `No hay tasas de trabajo pesado vigentes para el período. ${CARGA_OFICIAL}`,
@@ -363,7 +360,9 @@ function evaluarConfigCliente(
   input: EvaluarCompletitudParametrosInput,
   pendientesGrupo: string[],
 ): ParametrosCompletitudGrupo {
-  let total = 6 + CAMPOS_CLIENTE_OPERATIVOS.length;
+  // La mutual y el método de ausencias son de la empresa (Empresas), y la CCAF es voluntaria
+  // (Ley 18.833): ninguno es un pendiente de esta configuración.
+  let total = 3 + CAMPOS_CLIENTE_OPERATIVOS.length;
   let completos = 0;
   const cfg = input.clienteConfig;
   // Sin configuración del período basta un pendiente: cada dato faltante repetiría lo mismo.
@@ -387,23 +386,6 @@ function evaluarConfigCliente(
     }
   } else {
     completos += 1;
-  }
-
-  completos += cfg?.descuentosBasePorDia !== null && cfg?.descuentosBasePorDia !== undefined ? 1 : 0;
-  if (cfg?.descuentosBasePorDia === null || cfg?.descuentosBasePorDia === undefined) {
-    pendientes.push(MENSAJES_COMPLETITUD.sinMetodoAusencias);
-  }
-
-  const requiereCcaf = input.catalogos.ccafEntidades.length > 0;
-  completos += !requiereCcaf || cfg?.idCcafEntidad ? 1 : 0;
-  if (requiereCcaf && !cfg?.idCcafEntidad) {
-    pendientes.push(MENSAJES_COMPLETITUD.sinCcaf);
-  }
-
-  const requiereOrganismoLey16744 = input.catalogos.organismosLey16744.length > 0;
-  completos += !requiereOrganismoLey16744 || cfg?.idOrganismoAdministradorLey16744 ? 1 : 0;
-  if (requiereOrganismoLey16744 && !cfg?.idOrganismoAdministradorLey16744) {
-    pendientes.push(MENSAJES_COMPLETITUD.sinMutual);
   }
 
   completos += contarCampos(cfg, CAMPOS_CLIENTE_OPERATIVOS, pendientes, mensajeFaltaCampoConfigEmpresa);

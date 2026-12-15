@@ -117,6 +117,7 @@ export function mapDocumentoExtrasDesdeLiquidacionOficial(input: {
   ficha?: EmpleadoFichaDetalle | null;
   configCliente?: ParametrosGeneralesClienteConfig | null;
   catalogos?: ParametrosGeneralesCatalogos | null;
+  idMutualEmpresa?: number | null;
 }): {
   trabajadorMeta: LiquidacionDocumentoTrabajadorMetaInput;
   detalle: LiquidacionDocumentoDetalleInput;

@@ -4,6 +4,9 @@ import type {
   ParametrosDialogAction,
   ParametrosDialogState,
 } from '../models/parametros-workspace.vm';
+import { esMensajeTecnico } from '../../../core/errors/erp-supabase-user-message';
+import type { MetodoDescuentoAusencias } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import { etiquetaMetodoAusencias } from './parametros-ausencias.rules';
 import { formatearCifraParametro, type UnidadParametro } from '../utils/parametros-formato';
 import { formatearPeriodoMesAnio } from '../utils/parametros-workspace-tabs.presenter';
 import {
@@ -26,12 +29,13 @@ function etiquetaPeriodo(periodo: string): string {
   return [mes, ...resto].join(' ');
 }
 
-function envolverDetalleTecnico(detalle: string | null | undefined): string {
+/**
+ * Mensaje que ve el usuario: el que ya viene traducido (permisos, validación, red) o, si no hay
+ * uno legible, el genérico. Nunca se muestra el detalle técnico de la base.
+ */
+export function mensajeErrorParametros(detalle: string | null | undefined, porDefecto: string): string {
   const limpio = (detalle ?? '').trim();
-  if (!limpio) {
-    return '';
-  }
-  return `Código técnico (uso interno): ${limpio}`;
+  return limpio && !esMensajeTecnico(limpio) ? limpio : porDefecto;
 }
 
 export function buildParametrosFormularioInvalidoDialog(
@@ -47,40 +51,7 @@ export function buildParametrosFormularioInvalidoDialog(
     title: 'Hay campos por corregir',
     message: 'Revise los campos marcados en rojo antes de guardar.',
     detail: detalle,
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosPeriodoDuplicadoDialog(periodo: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'warning',
-    title: 'Período ya registrado',
-    message: `Ya hay parámetros guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Puede modificar el registro existente desde el botón "Modificar".',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosExitoGuardadoDialog(periodo: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'success',
-    title: 'Parámetros guardados',
-    message: `Parámetros guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Continúe con la configuración de la empresa para cerrar el período.',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosExitoActualizacionDialog(periodo: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'success',
-    title: 'Parámetros actualizados',
-    message: `Cambios guardados para ${etiquetaPeriodo(periodo)}.`,
-    detail: 'Revise los pendientes desde el resumen de cierre del período.',
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -112,29 +83,7 @@ export function buildParametrosExitoClienteConfigDialog(
     title: 'Configuración guardada',
     message: `Configuración de la empresa guardada para ${periodoLabel}.`,
     detail,
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosErrorGuardadoDialog(mensajeError: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'error',
-    title: 'No se pudo guardar',
-    message: 'No se pudo guardar el período. Reintente en unos segundos.',
-    detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosErrorActualizacionDialog(mensajeError: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'error',
-    title: 'No se pudo actualizar',
-    message: 'No se pudo actualizar el período. Reintente en unos segundos.',
-    detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -143,9 +92,11 @@ export function buildParametrosErrorClienteConfigDialog(mensajeError: string): P
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudo guardar la configuración',
-    message: 'No se pudo guardar la configuración de la empresa. Reintente en unos segundos.',
-    detail: envolverDetalleTecnico(mensajeError) || 'Si el problema continúa, contacta a soporte.',
-    primaryLabel: 'Aceptar',
+    message: mensajeErrorParametros(
+      mensajeError,
+      'No se pudo guardar la configuración de la empresa. Intente nuevamente y, si el problema continúa, contacte a soporte.',
+    ),
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -157,57 +108,23 @@ export function buildParametrosSinOficialesPeriodoDialog(periodo: string): Param
     title: 'Faltan los datos oficiales del período',
     message: `${etiquetaPeriodo(periodo)} aún no tiene datos oficiales cargados, así que no hay valores para actualizar la configuración de la empresa.`,
     detail: 'Cargue los datos oficiales del mes y vuelva a intentarlo, o mantenga la configuración actual de la empresa.',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosSoloConfigClienteEditableDialog(): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'info',
-    title: 'Datos oficiales en solo lectura',
-    message: 'Los datos oficiales se cargan desde el proceso normativo del mes.',
-    detail: 'Desde Parámetros solo se edita la configuración de la empresa para el período.',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosPeriodoInexistenteConfigDialog(periodo: string): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'warning',
-    title: 'Período no habilitado',
-    message: 'Falta crear el período en Remuneraciones antes de configurarlo.',
-    detail: `Cree el período ${etiquetaPeriodo(periodo)} en Remuneraciones para continuar.`,
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosPeriodoCerradoSoloLecturaDialog(): ParametrosDialogState {
-  return {
-    kind: 'alerta',
-    variant: 'warning',
-    title: 'Período cerrado',
-    message: 'El período está cerrado y queda en solo lectura.',
-    detail: 'Cualquier cambio requiere reapertura desde el flujo de corrección auditado.',
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }
 
 export function buildParametrosErrorCargaDialog(detalleTecnico: string, periodo: string): ParametrosDialogState {
   const periodoLabel = etiquetaPeriodo(periodo);
-  const detalleEnvuelto = envolverDetalleTecnico(detalleTecnico);
-  const detail = detalleEnvuelto
-    ? `${detalleEnvuelto}\nPeríodo seleccionado: ${periodoLabel}.`
-    : `Período seleccionado: ${periodoLabel}.`;
 
   return {
     kind: 'alerta',
     variant: 'error',
     title: 'No se pudieron cargar los parámetros',
-    message: `No se pudieron cargar los parámetros para ${periodoLabel}. Reintente en unos segundos.`,
-    detail,
-    primaryLabel: 'Aceptar',
+    message: mensajeErrorParametros(
+      detalleTecnico,
+      `No se pudieron cargar los parámetros de ${periodoLabel}. Intente nuevamente y, si el problema continúa, contacte a soporte.`,
+    ),
+    detail: `Período seleccionado: ${periodoLabel}.`,
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -218,7 +135,7 @@ export function buildParametrosPeriodoNoCoincideDialog(periodoDatos: string, per
     title: 'Datos del período no coinciden',
     message: `Los datos cargados no corresponden a ${etiquetaPeriodo(periodoSeleccionado)}.`,
     detail: `Período en datos: ${etiquetaPeriodo(periodoDatos)}. Vuelva a seleccionar el período para forzar la recarga.`,
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -231,7 +148,7 @@ export function buildParametrosExitoSincronizacionDialog(refresco: boolean): Par
       ? 'Los parámetros del período se actualizaron desde la base de datos.'
       : 'Los parámetros del período se sincronizaron correctamente.',
     detail: 'Continúe con la revisión del cierre del período.',
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -242,31 +159,7 @@ export function buildParametrosErrorSincronizacionSinDatosDialog(): ParametrosDi
     title: 'Sin datos para sincronizar',
     message: 'No hay parámetros normativos disponibles para este período.',
     detail: 'Verifique que el proceso normativo del mes se haya ejecutado.',
-    primaryLabel: 'Aceptar',
-  };
-}
-
-export function buildParametrosConfirmacionModificacionDialog(periodo: string): ParametrosDialogState {
-  const periodoLabel = etiquetaPeriodo(periodo);
-  return {
-    kind: 'confirmar-guardado',
-    variant: 'warning',
-    title: 'Confirmar modificación',
-    message: 'Confirme que los valores corresponden al cierre del período.',
-    sections: [
-      {
-        title: 'Cambio principal',
-        text: `Se actualizará la configuración de la empresa para ${periodoLabel}.`,
-        tone: 'attention',
-      },
-      {
-        title: 'Acción',
-        text: 'Esta acción sobrescribe los valores guardados. Confirme solo si los datos están revisados.',
-        tone: 'info',
-      },
-    ],
-    primaryLabel: 'Confirmar modificación',
-    secondaryLabel: 'Cancelar',
+    primaryLabel: 'Cerrar',
   };
 }
 
@@ -275,19 +168,28 @@ export function buildParametrosDecisionConfigClienteDialog(
   actions: readonly ParametrosConfigClienteActionVm[],
 ): ParametrosDialogState {
   const periodoLabel = etiquetaPeriodo(periodo);
+  const desdeCero: ParametrosConfigClienteActionVm = { label: 'Crear desde cero', action: 'crear-desde-cero' };
+  // Copiar la última configuración es lo habitual (la empresa rara vez cambia de un mes a otro):
+  // va como botón principal. Desde cero queda como alternativa.
+  const principal = actions.find((item) => item.action === 'usar-ultima-config') ?? desdeCero;
+  const resto = [
+    ...actions.filter((item) => item !== principal),
+    ...(principal === desdeCero ? [] : [desdeCero]),
+  ];
   return {
     kind: 'confirmar-config-cliente-extendido',
     variant: 'confirm',
     title: 'Configurar el período',
     message: `No hay configuración de la empresa para ${periodoLabel}.`,
     detail: 'Elija una base para continuar. La configuración se crea solo al guardar.',
-    primaryLabel: 'Crear desde cero',
-    secondaryLabel: actions[0]?.label,
-    secondaryAction: actions[0]?.action,
-    tertiaryLabel: actions[1]?.label,
-    tertiaryAction: actions[1]?.action,
-    fourthLabel: actions[2]?.label,
-    fourthAction: actions[2]?.action,
+    primaryLabel: principal.label,
+    primaryAction: principal.action,
+    secondaryLabel: resto[0]?.label,
+    secondaryAction: resto[0]?.action,
+    tertiaryLabel: resto[1]?.label,
+    tertiaryAction: resto[1]?.action,
+    fourthLabel: resto[2]?.label,
+    fourthAction: resto[2]?.action,
   };
 }
 
@@ -303,19 +205,39 @@ export function buildParametrosSinConfigClienteAnteriorDialog(periodo: string): 
   };
 }
 
-export function buildParametrosConfirmarAbandonarEdicionDialog(
-  motivo: 'cambiar-periodo' | 'cancelar' = 'cambiar-periodo',
+/** Cambio del método de ausencias respecto del mes anterior: se confirma antes de guardar. */
+export function buildParametrosConfirmarCambioMetodoAusenciasDialog(
+  periodo: string,
+  nuevo: MetodoDescuentoAusencias,
+  anterior: MetodoDescuentoAusencias,
 ): ParametrosDialogState {
-  const cancelar = motivo === 'cancelar';
+  return {
+    kind: 'confirmar-cambio-metodo-ausencias',
+    variant: 'warning',
+    title: 'Cambio del método de ausencias',
+    message: `El mes anterior se usó «${etiquetaMetodoAusencias(anterior)}». ${etiquetaPeriodo(periodo)} quedará con «${etiquetaMetodoAusencias(nuevo)}».`,
+    detail:
+      'Afecta el sueldo de quienes tengan ausencias, desde la próxima nómina que se calcule. La Dirección del Trabajo acepta ambos métodos si se aplican de forma constante.',
+    primaryLabel: 'Cambiar método',
+    secondaryLabel: 'Cancelar',
+  };
+}
+
+export function buildParametrosConfirmarAbandonarEdicionDialog(
+  motivo: 'cambiar-periodo' | 'cancelar' | 'salir' = 'cambiar-periodo',
+): ParametrosDialogState {
+  const textos = {
+    'cambiar-periodo': { message: '¿Quiere descartar los cambios y cambiar de período?', primaryLabel: 'Descartar y cambiar' },
+    cancelar: { message: '¿Quiere descartar los cambios que hizo?', primaryLabel: 'Descartar cambios' },
+    salir: { message: '¿Quiere descartar los cambios y salir de Parámetros?', primaryLabel: 'Descartar y salir' },
+  }[motivo];
   return {
     kind: 'confirmar-abandonar-edicion',
     variant: 'confirm',
     title: 'Cambios sin guardar',
-    message: cancelar
-      ? '¿Quiere descartar los cambios que hizo?'
-      : '¿Quiere descartar los cambios y cambiar de período?',
+    message: textos.message,
     detail: 'Los datos editados se perderán si continúa.',
-    primaryLabel: cancelar ? 'Descartar cambios' : 'Descartar y cambiar',
+    primaryLabel: textos.primaryLabel,
     secondaryLabel: 'Seguir editando',
   };
 }
@@ -501,6 +423,6 @@ export function buildParametrosRegistroDecisionReconciliacionDialog(
     title: estado === 'cliente_confirmado' ? 'Configuración mantenida' : 'Revisión postergada',
     message,
     detail,
-    primaryLabel: 'Aceptar',
+    primaryLabel: 'Cerrar',
   };
 }

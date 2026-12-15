@@ -588,11 +588,24 @@ export class ParametrosGeneralesRepository {
     return data ? this.toClienteConfig(data as ParametrosGeneralesClienteConfigRow) : null;
   }
 
-  async obtenerUltimaClienteConfigHastaPeriodo(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
-    const { data, error } = await this.supabaseUntyped
+  /** Última configuración de un mes anterior al indicado (base para crear la del mes). */
+  obtenerUltimaClienteConfigAnterior(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
+    return this.obtenerUltimaClienteConfig(periodo, false);
+  }
+
+  /** Configuración que rige en el período: la del mes o, si falta, la última anterior. */
+  obtenerClienteConfigVigente(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
+    return this.obtenerUltimaClienteConfig(periodo, true);
+  }
+
+  private async obtenerUltimaClienteConfig(
+    periodo: string,
+    incluirPeriodo: boolean,
+  ): Promise<ParametrosGeneralesClienteConfig | null> {
+    const consulta = this.supabaseUntyped
       .from('parametros_generales_cliente')
-      .select(this.clienteConfigSelect)
-      .lt('periodo', periodo)
+      .select(this.clienteConfigSelect);
+    const { data, error } = await (incluirPeriodo ? consulta.lte('periodo', periodo) : consulta.lt('periodo', periodo))
       .order('periodo', { ascending: false })
       .limit(1);
 

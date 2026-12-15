@@ -199,6 +199,7 @@ export const routes: Routes = [
         path: 'parametros',
         canActivate: [crearModuloPermisoGuard('parametros')],
         loadComponent: () => import('./pages/parametros.page').then((m) => m.ParametrosPage),
+        canDeactivate: [(pagina: { puedeSalir(): boolean | Promise<boolean> }) => pagina.puedeSalir()],
       },
       {
         path: 'administracion',

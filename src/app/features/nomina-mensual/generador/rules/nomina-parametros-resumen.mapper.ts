@@ -57,9 +57,6 @@ const CONFIG_CLIENTE_CHECKS: Array<{ label: string; pendiente: string }> = [
   { label: 'Configuración del período', pendiente: MENSAJES_COMPLETITUD.sinConfigEmpresa },
   { label: 'Gratificación', pendiente: MENSAJES_COMPLETITUD.sinGratificacion },
   { label: 'IMM gratificación', pendiente: MENSAJES_COMPLETITUD.sinImmGratificacion },
-  { label: 'Descuentos por ausencias', pendiente: MENSAJES_COMPLETITUD.sinMetodoAusencias },
-  { label: 'CCAF', pendiente: MENSAJES_COMPLETITUD.sinCcaf },
-  { label: 'Mutual Ley 16.744', pendiente: MENSAJES_COMPLETITUD.sinMutual },
 ];
 
 const GRUPOS_OFICIALES_NO_BLOQUEANTES = new Set([

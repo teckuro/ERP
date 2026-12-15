@@ -80,6 +80,7 @@ import {
   aplicarClasificacionConceptos,
   construirEntradasMensualesMotor,
   normalizarMetodoDescuentoAusencias,
+  resolverMetodoDescuentoAusencias,
   type MetodoDescuentoAusencias,
 } from '../rules/proceso-mensual-motor-entradas.rules';
 import {
@@ -1133,7 +1134,7 @@ export class ProcesoMensualService {
     ]);
     const [empresaRow, metodoDescuentoAusencias] = await Promise.all([
       this.cargarEmpresaLey16744(),
-      this.cargarMetodoDescuentoAusencias(),
+      this.cargarMetodoDescuentoAusencias(periodo),
     ]);
     const preNomina = construirPreNominaPeriodo(prevalidacion, new Date().toISOString());
     const entradasPorPersona = new Map<number, EntradaMensualPeriodo[]>();
@@ -1223,8 +1224,21 @@ export class ProcesoMensualService {
    * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
    * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
    */
-  /** CONC-02: sin columna o sin empresa se usa BASE_30, el criterio histórico del motor. */
-  private async cargarMetodoDescuentoAusencias(): Promise<MetodoDescuentoAusencias> {
+  /**
+   * CONC-02: el método de ausencias es configurable por período. Manda la configuración que rige
+   * en el período; la ficha de la empresa es solo el valor inicial. Si la configuración no se puede
+   * leer, el cálculo se detiene (falla cerrado) en vez de seguir con un método supuesto.
+   */
+  private async cargarMetodoDescuentoAusencias(periodo: string): Promise<MetodoDescuentoAusencias> {
+    const config = await this.parametrosGenerales.obtenerClienteConfigVigente(periodo);
+    if (typeof config?.descuentosBasePorDia === 'boolean') {
+      return resolverMetodoDescuentoAusencias(config, null);
+    }
+    return resolverMetodoDescuentoAusencias(null, await this.cargarMetodoDescuentoAusenciasEmpresa());
+  }
+
+  /** Valor inicial de la ficha de la empresa. Sin columna o sin empresa se usa BASE_30. */
+  private async cargarMetodoDescuentoAusenciasEmpresa(): Promise<MetodoDescuentoAusencias> {
     try {
       const empresa = await this.empresaActiva.asegurarCargada();
       if (!empresa) return 'BASE_30';

@@ -135,6 +135,7 @@ import type {
 } from '../../../../shared/components/documento-liquidacion-sheet';
 import { ParametrosGeneralesService } from '../../../parametros-generales/services/parametros-generales.service';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
+import { EmpresasService } from '../../../empresas/services/empresas.service';
 
 import { diffVersionLiquidacionConAnterior } from '../../rules/liquidaciones-version-diff.rules';
 
@@ -259,6 +260,7 @@ export class LiquidacionesOficialesContainer {
   private readonly parametrosGenerales = inject(ParametrosGeneralesService);
 
   private readonly empleadosService = inject(EmpleadosService);
+  private readonly empresasService = inject(EmpresasService);
 
   private readonly nominaService = inject(NominaPeriodoService);
 
@@ -1604,14 +1606,15 @@ export class LiquidacionesOficialesContainer {
         return;
       }
 
-      const [parametros, emision, ficha, configCliente, catalogos] = await Promise.all([
+      const [parametros, emision, ficha, configCliente, catalogos, idMutualEmpresa] = await Promise.all([
         this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo).catch(() => null),
         this.service.obtenerUltimaEmisionTrabajador(trabajador.idLiquidacionTrabajador).catch(() => null),
         trabajador.idPersona
           ? this.empleadosService.obtenerPorId(trabajador.idPersona).catch(() => null)
           : Promise.resolve(null),
-        this.parametrosGenerales.obtenerUltimaClienteConfigHastaPeriodo(periodo).catch(() => null),
+        this.parametrosGenerales.obtenerClienteConfigVigente(periodo).catch(() => null),
         this.parametrosGenerales.listarCatalogos(periodo).catch(() => null),
+        this.empresasService.obtenerIdMutualEmpresaActiva(periodo).catch(() => null),
       ]);
       await this.cargarEmpresaDocumento();
 
@@ -1629,6 +1632,7 @@ export class LiquidacionesOficialesContainer {
           ficha,
           configCliente,
           catalogos,
+          idMutualEmpresa,
         }),
       );
       // H1: ver no es emitir. La emisión se registra al imprimir o descargar.

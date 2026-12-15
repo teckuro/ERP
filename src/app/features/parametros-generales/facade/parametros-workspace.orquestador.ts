@@ -27,6 +27,10 @@ import type {
   PeriodoCargaEstado,
 } from '../models/parametros-workspace.vm';
 import { ParametrosGeneralesService } from '../services/parametros-generales.service';
+import {
+  EmpresasService,
+  type DatosLaboralesEmpresaPeriodo,
+} from '../../empresas/services/empresas.service';
 import { ErpPermisosRemuneracionesService } from '../../../core/auth/erp-permisos-remuneraciones.service';
 import {
   ParametrosConfigClienteBaseOpcion,
@@ -41,29 +45,25 @@ import {
   resolverOpcionesBaseConfigCliente,
 } from '../rules/parametros-completitud.rules';
 import {
+  debeConfirmarCambioMetodoAusencias,
+  metodoAusenciasDesdeBasePorDia,
+} from '../rules/parametros-ausencias.rules';
+import {
   etiquetaCampoParametro,
-  buildParametrosConfirmacionModificacionDialog,
   buildParametrosConfirmarAbandonarEdicionDialog,
+  buildParametrosConfirmarCambioMetodoAusenciasDialog,
   buildParametrosDecisionConfigClienteDialog,
-  buildParametrosErrorActualizacionDialog,
   buildParametrosErrorCargaDialog,
   buildParametrosErrorClienteConfigDialog,
-  buildParametrosErrorGuardadoDialog,
   buildParametrosErrorSincronizacionSinDatosDialog,
-  buildParametrosExitoActualizacionDialog,
   buildParametrosExitoClienteConfigDialog,
-  buildParametrosExitoGuardadoDialog,
   buildParametrosExitoSincronizacionDialog,
   buildParametrosFormularioInvalidoDialog,
-  buildParametrosPeriodoCerradoSoloLecturaDialog,
-  buildParametrosPeriodoDuplicadoDialog,
-  buildParametrosPeriodoInexistenteConfigDialog,
   buildParametrosPeriodoNoCoincideDialog,
   buildParametrosReconciliacionDiferenciasDialog,
   buildParametrosRegistroDecisionReconciliacionDialog,
   buildParametrosSinConfigClienteAnteriorDialog,
   buildParametrosSinOficialesPeriodoDialog,
-  buildParametrosSoloConfigClienteEditableDialog,
 } from '../rules/parametros-dialog.rules';
 import { SearchSelectValue } from '../../../shared/components/ui/forms/search-select.component';
 import { PeriodoActivoService } from '../../../core/services/periodo-activo.service';
@@ -117,6 +117,7 @@ const OBSERVACIONES_RECONCILIACION = {
 @Injectable()
 export class ParametrosWorkspaceOrquestador {
   private readonly service = inject(ParametrosGeneralesService);
+  private readonly empresas = inject(EmpresasService);
   private readonly fb = inject(FormBuilder);
   private readonly cdr = inject(ChangeDetectorRef);
   private readonly destroyRef = inject(DestroyRef);
@@ -158,6 +159,18 @@ export class ParametrosWorkspaceOrquestador {
   readonly parametroReferenciaAnterior = signal<ParametroGeneral | null>(null);
   readonly referenciasMensuales = signal<ParametrosReferenciaMensualInfo>(this.emptyReferenciasMensuales());
   readonly clienteConfig = signal<ParametrosGeneralesClienteConfig | null>(null);
+  /** Mutual y método de ausencias de la empresa: se editan en Empresas y aquí solo se muestran. */
+  readonly datosLaboralesEmpresa = signal<DatosLaboralesEmpresaPeriodo | null>(null);
+  readonly mutualEmpresaNombre = computed(() => {
+    const idMutual = this.datosLaboralesEmpresa()?.idMutual ?? null;
+    if (idMutual == null) {
+      return null;
+    }
+    return (
+      this.catalogos().organismosLey16744.find((item) => item.idOrganismoAdministradorLey16744 === idMutual)
+        ?.nombre ?? null
+    );
+  });
   readonly periodosGeneralesCatalogo = signal<string[]>([]);
   readonly periodosMensualesCatalogo = signal<string[]>([]);
   readonly periodoRemuneracion = signal<PeriodoRemuneracionEstadoInfo | null>(null);
@@ -730,7 +743,7 @@ export class ParametrosWorkspaceOrquestador {
       return 'Editando configuración de la empresa.';
     }
     if (!this.hasAnySyncedData()) {
-      return 'Aún no hay carga oficial. Puede capturar valores tentativos; la carga de fin de mes los actualizará.';
+      return 'Aún no hay carga oficial. Puede capturar valores tentativos. La carga de fin de mes los actualizará.';
     }
     const referencia = this.referenciaVisualPrincipalLabelCapitalizado();
     if (referencia && this.periodoEstadoDetalle().includes(referencia)) {
@@ -777,8 +790,8 @@ export class ParametrosWorkspaceOrquestador {
       ? `${mes} aún no tiene carga oficial. Los valores que se muestran son de ${referencia}, solo como referencia.`
       : `${mes} aún no tiene carga oficial ni un mes anterior que sirva de referencia.`;
     const detalle = estado === 'configuracion_parcial'
-      ? 'La configuración de la empresa ya está guardada; la carga oficial de fin de mes completará el resto.'
-      : 'Puede capturar valores tentativos con «Modificar»; la carga oficial de fin de mes los actualizará.';
+      ? 'La configuración de la empresa ya está guardada. La carga oficial de fin de mes completará el resto.'
+      : 'Puede capturar valores tentativos con «Modificar». La carga oficial de fin de mes los actualizará.';
     return { titulo: 'Sin carga oficial del mes', mensaje: base, detalle };
   });
 
@@ -960,13 +973,15 @@ export class ParametrosWorkspaceOrquestador {
     try {
       const selectedPeriodo = periodo ?? this.selectedPeriodo();
       this.periodoRemuneracion.set(null);
-      const [rowsRaw, catalogos, periodoRemuneracion, clienteConfig, ultimoHastaPeriodo] = await Promise.all([
+      const [rowsRaw, catalogos, periodoRemuneracion, clienteConfig, ultimoHastaPeriodo, datosLaborales] = await Promise.all([
         // Siempre se consulta por periodo seleccionado para evitar traer todo el histórico.
         this.service.listar({ periodo: selectedPeriodo }),
         this.service.listarCatalogos(selectedPeriodo),
         this.service.obtenerPeriodoRemuneracion(selectedPeriodo),
         this.service.obtenerClienteConfig(selectedPeriodo),
         this.service.obtenerUltimoHastaPeriodo(selectedPeriodo, { enriquecer: false }),
+        // Sin estos datos la pantalla sigue: se muestran como «Sin información».
+        this.empresas.obtenerDatosLaboralesEmpresaActiva(selectedPeriodo).catch(() => null),
       ]);
       const rows = rowsRaw ?? [];
       const referenciaVisual = await this.service.obtenerReferenciaVisualMensual(
@@ -985,6 +1000,7 @@ export class ParametrosWorkspaceOrquestador {
       this.referenciasMensuales.set(referenciaVisual.referencias);
       this.periodoRemuneracion.set(periodoRemuneracion);
       this.clienteConfig.set(clienteConfig);
+      this.datosLaboralesEmpresa.set(datosLaborales);
       this.ultimoHastaPeriodoOficial.set(ultimoHastaPeriodo);
       this.assertCatalogosArrayShape(referenciaVisual.catalogos);
       this.ensureCatalogSelection(referenciaVisual.catalogos);
@@ -1098,19 +1114,23 @@ export class ParametrosWorkspaceOrquestador {
       this.resolverAbandonoEdicion(true);
       return;
     }
-    if (dlg.kind === 'confirmar-guardado') {
-      this.dialogState.set(null);
-      this.mostrarSoloConfigClienteEditable();
-      return;
-    }
     if (dlg.kind === 'confirmar-config-cliente' || dlg.kind === 'confirmar-config-cliente-extendido') {
       this.dialogState.set(null);
-      this.iniciarEdicionConfigClienteDesdeCero();
+      if (dlg.primaryAction) {
+        void this.ejecutarAccionDialogo(dlg.primaryAction);
+      } else {
+        this.iniciarEdicionConfigClienteDesdeCero();
+      }
       return;
     }
     if (dlg.kind === 'reconciliacion-diferencias') {
       this.dialogState.set(null);
       void this.mantenerConfiguracionCliente();
+      return;
+    }
+    if (dlg.kind === 'confirmar-cambio-metodo-ausencias') {
+      this.dialogState.set(null);
+      void this.ejecutarGuardarClienteConfig();
       return;
     }
     if (dlg.kind === 'config-cliente-sin-base') {
@@ -1172,6 +1192,9 @@ export class ParametrosWorkspaceOrquestador {
 
   private async ejecutarAccionDialogo(action: ParametrosDialogAction | undefined): Promise<void> {
     switch (action) {
+      case 'crear-desde-cero':
+        this.iniciarEdicionConfigClienteDesdeCero();
+        return;
       case 'usar-ultima-config':
         await this.prepararConfigClienteDesdeUltima();
         return;
@@ -1209,18 +1232,6 @@ export class ParametrosWorkspaceOrquestador {
       .map((key) => etiquetaCampoParametro(String(key)));
   }
 
-  private mostrarPeriodoDuplicado(periodo: string): void {
-    this.dialogState.set(buildParametrosPeriodoDuplicadoDialog(periodo));
-  }
-
-  private mostrarExitoGuardado(periodo: string): void {
-    this.dialogState.set(buildParametrosExitoGuardadoDialog(periodo));
-  }
-
-  private mostrarExitoActualizacion(periodo: string): void {
-    this.dialogState.set(buildParametrosExitoActualizacionDialog(periodo));
-  }
-
   private mostrarExitoClienteConfig(
     periodo: string,
     source: ConfigClienteDraftSource = 'existente',
@@ -1229,28 +1240,8 @@ export class ParametrosWorkspaceOrquestador {
     this.dialogState.set(buildParametrosExitoClienteConfigDialog(periodo, source, sourcePeriodo));
   }
 
-  private mostrarErrorGuardado(mensajeError: string): void {
-    this.dialogState.set(buildParametrosErrorGuardadoDialog(mensajeError));
-  }
-
-  private mostrarErrorActualizacion(mensajeError: string): void {
-    this.dialogState.set(buildParametrosErrorActualizacionDialog(mensajeError));
-  }
-
   private mostrarErrorClienteConfig(mensajeError: string): void {
     this.dialogState.set(buildParametrosErrorClienteConfigDialog(mensajeError));
-  }
-
-  private mostrarSoloConfigClienteEditable(): void {
-    this.dialogState.set(buildParametrosSoloConfigClienteEditableDialog());
-  }
-
-  private mostrarPeriodoInexistenteConfig(): void {
-    this.dialogState.set(buildParametrosPeriodoInexistenteConfigDialog(this.selectedPeriodo()));
-  }
-
-  private mostrarPeriodoCerradoSoloLectura(): void {
-    this.dialogState.set(buildParametrosPeriodoCerradoSoloLecturaDialog());
   }
 
   private mostrarErrorCargaParametros(detalleTecnico: string): void {
@@ -1265,10 +1256,6 @@ export class ParametrosWorkspaceOrquestador {
     this.dialogState.set(buildParametrosErrorSincronizacionSinDatosDialog());
   }
 
-  private mostrarConfirmacionModificacion(): void {
-    this.dialogState.set(buildParametrosConfirmacionModificacionDialog(this.selectedPeriodo()));
-  }
-
   private async mostrarDecisionConfigCliente(): Promise<void> {
     const periodo = this.selectedPeriodo();
     const hasOficiales = this.parametroOficialSeleccionado()?.periodo === periodo;
@@ -1277,7 +1264,7 @@ export class ParametrosWorkspaceOrquestador {
 
     this.isLoadingPlantilla.set(true);
     try {
-      ultimaConfigDisponible = (await this.service.obtenerUltimaClienteConfigHastaPeriodo(periodo)) !== null;
+      ultimaConfigDisponible = (await this.service.obtenerUltimaClienteConfigAnterior(periodo)) !== null;
     } catch {
       ultimaConfigDisponible = false;
     } finally {
@@ -1382,6 +1369,10 @@ export class ParametrosWorkspaceOrquestador {
   }
 
   private mostrarAvisoReconciliacionSiCorresponde(): void {
+    // Sus botones guardan una decisión: a quien solo consulta, la base se la rechazaría.
+    if (!this.puedeEditarParametros()) {
+      return;
+    }
     const periodo = this.selectedPeriodo();
     const oficial = this.oficialComparacionResuelto();
     const diferencias = compararOficialCliente(oficial, this.clienteConfig());
@@ -1449,7 +1440,6 @@ export class ParametrosWorkspaceOrquestador {
       this.clienteConfig.set(saved);
       this.patchForm(this.parametroConClienteConfig(oficial, saved), this.selectedPeriodo());
       this.selectedCcafId.set(saved.idCcafEntidad);
-      this.selectedOrganismoLey16744Id.set(saved.idOrganismoAdministradorLey16744);
       this.mostrarExitoClienteConfig(saved.periodo, 'oficiales', oficial.periodo);
     } catch (err) {
       this.mostrarErrorClienteConfig(this.extractErrorDetail(err) || 'No fue posible actualizar la configuración con oficiales.');
@@ -1633,7 +1623,7 @@ export class ParametrosWorkspaceOrquestador {
   private async prepararConfigClienteDesdeUltima(): Promise<void> {
     this.isLoadingPlantilla.set(true);
     try {
-      const base = await this.service.obtenerUltimaClienteConfigHastaPeriodo(this.selectedPeriodo());
+      const base = await this.service.obtenerUltimaClienteConfigAnterior(this.selectedPeriodo());
       if (!base) {
         this.mostrarSinConfigClienteAnterior();
         return;
@@ -1661,8 +1651,8 @@ export class ParametrosWorkspaceOrquestador {
     }
 
     this.patchForm(oficial, this.selectedPeriodo());
+    this.form.controls.descuentosBasePorDia.setValue(this.descuentosBasePorDiaInicial());
     this.selectedCcafId.set(null);
-    this.selectedOrganismoLey16744Id.set(null);
     this.configDraftSource.set('oficiales');
     this.configDraftSourcePeriodo.set(oficial.periodo);
     this.generalesEditando.set(true);
@@ -1678,8 +1668,8 @@ export class ParametrosWorkspaceOrquestador {
     }
 
     this.patchForm({ ...referencia, periodo: this.selectedPeriodo() }, this.selectedPeriodo());
+    this.form.controls.descuentosBasePorDia.setValue(this.descuentosBasePorDiaInicial());
     this.selectedCcafId.set(null);
-    this.selectedOrganismoLey16744Id.set(null);
     this.configDraftSource.set('referencia');
     this.configDraftSourcePeriodo.set(referencia.periodo);
     this.generalesEditando.set(true);
@@ -1727,7 +1717,7 @@ export class ParametrosWorkspaceOrquestador {
         trabajoPesadoTrabajador: config?.trabajoPesadoTrabajador ?? null,
         trabajoMenosPesadoEmpleador: config?.trabajoMenosPesadoEmpleador ?? null,
         trabajoMenosPesadoTrabajador: config?.trabajoMenosPesadoTrabajador ?? null,
-        descuentosBasePorDia: config?.descuentosBasePorDia ?? false,
+        descuentosBasePorDia: config?.descuentosBasePorDia ?? this.descuentosBasePorDiaInicial(),
         gratificacion: config?.gratificacion ?? true,
         immGratificacion: config?.immGratificacion ?? 4.75,
       },
@@ -1735,7 +1725,6 @@ export class ParametrosWorkspaceOrquestador {
     );
 
     this.selectedCcafId.set(config?.idCcafEntidad ?? null);
-    this.selectedOrganismoLey16744Id.set(config?.idOrganismoAdministradorLey16744 ?? null);
   }
 
   private baseActualParaConfigCliente(): ParametroGeneral {
@@ -1781,8 +1770,49 @@ export class ParametrosWorkspaceOrquestador {
       this.mostrarFormularioInvalido();
       return;
     }
+    if (await this.mostrarConfirmacionCambioMetodoAusenciasSiCorresponde()) {
+      return;
+    }
 
     await this.ejecutarGuardarClienteConfig();
+  }
+
+  /** Avisa si esta edición deja el período con un método de ausencias distinto al del mes anterior. */
+  private async mostrarConfirmacionCambioMetodoAusenciasSiCorresponde(): Promise<boolean> {
+    const periodo = this.selectedPeriodo();
+    const nuevo = this.form.controls.descuentosBasePorDia.value;
+    const anterior = await this.metodoAusenciasAnterior(periodo);
+    const confirmar = debeConfirmarCambioMetodoAusencias({
+      nuevo,
+      guardadoPeriodo: this.clienteConfig()?.descuentosBasePorDia ?? null,
+      anterior,
+    });
+    if (!confirmar || anterior === null) {
+      return false;
+    }
+    this.dialogState.set(
+      buildParametrosConfirmarCambioMetodoAusenciasDialog(
+        periodo,
+        metodoAusenciasDesdeBasePorDia(nuevo),
+        metodoAusenciasDesdeBasePorDia(anterior),
+      ),
+    );
+    this.cdr.markForCheck();
+    return true;
+  }
+
+  /** Método del mes anterior; sin configuración anterior, el valor inicial de la ficha de la empresa. */
+  private async metodoAusenciasAnterior(periodo: string): Promise<boolean | null> {
+    try {
+      const anterior = await this.service.obtenerUltimaClienteConfigAnterior(periodo);
+      if (typeof anterior?.descuentosBasePorDia === 'boolean') {
+        return anterior.descuentosBasePorDia;
+      }
+    } catch {
+      // Sin la configuración anterior no hay con qué comparar: se sigue con la ficha.
+    }
+    const empresa = this.datosLaboralesEmpresa()?.metodoDescuentoAusencias;
+    return empresa ? empresa === 'DIAS_MES' : null;
   }
 
   private async ejecutarGuardarClienteConfig(): Promise<void> {
@@ -1878,20 +1908,30 @@ export class ParametrosWorkspaceOrquestador {
     }
   }
 
+  /** Valor inicial del método de ausencias para una configuración nueva: el de la ficha de la empresa. */
+  private descuentosBasePorDiaInicial(): boolean {
+    return this.datosLaboralesEmpresa()?.metodoDescuentoAusencias === 'DIAS_MES';
+  }
+
   setDescuentosBase(value: boolean): void {
     if (!this.generalesEditando()) {
       return;
     }
-
-    this.form.controls.descuentosBasePorDia.setValue(value);
+    const control = this.form.controls.descuentosBasePorDia;
+    if (control.value !== value) {
+      // setValue no marca el formulario como modificado: sin esto, salir no pediría confirmación.
+      control.setValue(value);
+      this.form.markAsDirty();
+    }
   }
 
   seleccionarCcaf(value: SearchSelectValue): void {
-    this.selectedCcafId.set(this.catalogIdFromSearchValue(value));
-  }
-
-  seleccionarOrganismoLey16744(value: SearchSelectValue): void {
-    this.selectedOrganismoLey16744Id.set(this.catalogIdFromSearchValue(value));
+    const idCcaf = this.catalogIdFromSearchValue(value);
+    if (this.generalesEditando() && idCcaf !== this.selectedCcafId()) {
+      // La CCAF vive fuera del formulario: sin esto, cambiarla y cancelar no pediría confirmación.
+      this.form.markAsDirty();
+    }
+    this.selectedCcafId.set(idCcaf);
   }
 
   isConfigurableTab(): boolean {
@@ -1946,7 +1986,7 @@ export class ParametrosWorkspaceOrquestador {
       return 'Use las acciones del resumen de cierre para completar la configuración.';
     }
     if (!this.hasAnySyncedData()) {
-      return 'Captura valores tentativos del cliente para este período. La carga oficial de fin de mes los actualizará y te mostrará las diferencias.';
+      return 'Capture valores tentativos de la empresa para este período. La carga oficial de fin de mes los actualizará y le mostrará las diferencias.';
     }
     if (!this.isConfigurableTab()) {
       return 'Modificar aplica a la configuración de la empresa. Los datos oficiales se cargan por proceso normativo.';
@@ -1977,10 +2017,20 @@ export class ParametrosWorkspaceOrquestador {
 
   private abandonoEdicionPendiente: ((continuar: boolean) => void) | null = null;
 
+  /** Hay datos editados que se perderían al salir (F-13). */
+  tieneCambiosSinGuardar(): boolean {
+    return this.generalesEditando() && this.form.dirty;
+  }
+
+  /** Guard de salida de la ruta: pregunta solo si hay cambios sin guardar. */
+  confirmarSalida(): Promise<boolean> {
+    return this.confirmarAbandonarEdicionConDialog('salir');
+  }
+
   private confirmarAbandonarEdicionConDialog(
-    motivo: 'cambiar-periodo' | 'cancelar' = 'cambiar-periodo',
+    motivo: 'cambiar-periodo' | 'cancelar' | 'salir' = 'cambiar-periodo',
   ): Promise<boolean> {
-    if (!this.generalesEditando() || !this.form.dirty) {
+    if (!this.tieneCambiosSinGuardar()) {
       return Promise.resolve(true);
     }
     if (this.abandonoEdicionPendiente) {
@@ -2175,11 +2225,12 @@ export class ParametrosWorkspaceOrquestador {
     const ccafExists = catalogos.ccafEntidades.some((row) => row.idCcafEntidad === configCcafId);
     this.selectedCcafId.set(ccafExists ? configCcafId : null);
 
-    const configOrganismoId = config?.idOrganismoAdministradorLey16744 ?? null;
+    // La mutual es la de la empresa (Empresas), la misma que usa el cálculo.
+    const mutualEmpresaId = this.datosLaboralesEmpresa()?.idMutual ?? null;
     const organismoExists = catalogos.organismosLey16744.some(
-      (row) => row.idOrganismoAdministradorLey16744 === configOrganismoId,
+      (row) => row.idOrganismoAdministradorLey16744 === mutualEmpresaId,
     );
-    this.selectedOrganismoLey16744Id.set(organismoExists ? configOrganismoId : null);
+    this.selectedOrganismoLey16744Id.set(organismoExists ? mutualEmpresaId : null);
   }
 
   /** Valores neutros para un periodo sin registro (sin datos de otros periodos). */

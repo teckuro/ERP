@@ -33,7 +33,6 @@ import {
     } @else {
       <span
         class="param-cifra"
-        [class.param-cifra--destacada]="destacada"
         [class.param-cifra--vacia]="texto === null"
       >
         @if (texto === null) {
@@ -93,19 +92,6 @@ import {
         font-weight: 500;
       }
 
-      .param-cifra--destacada {
-        height: auto;
-        padding: 6px 10px 5px;
-        font-size: 1.2rem;
-        font-weight: 650;
-        line-height: 1.2;
-        letter-spacing: -0.01em;
-      }
-
-      .param-cifra--destacada .param-cifra__unidad {
-        font-size: 0.75rem;
-      }
-
       .param-cifra__nota {
         display: block;
         margin-top: 4px;
@@ -146,7 +132,6 @@ export class ParametroCifraComponent {
   @Input() decimales: DecimalesCifra | undefined;
   @Input() step = 'any';
   @Input() editable = false;
-  @Input() destacada = false;
   @Input() nota: string | null = null;
   /** Valor oficial del mes. Si la cifra mostrada (configuración del cliente) difiere, se indica debajo. */
   @Input() oficial: number | null | undefined = undefined;

@@ -28,18 +28,19 @@ export interface MonthOption {
 
 export type ParametrosDialogKind =
   | 'alerta'
-  | 'confirmar-guardado'
   | 'confirmar-config-cliente'
   | 'confirmar-config-cliente-extendido'
   | 'config-cliente-sin-base'
   | 'reconciliacion-diferencias'
-  | 'confirmar-abandonar-edicion';
+  | 'confirmar-abandonar-edicion'
+  | 'confirmar-cambio-metodo-ausencias';
 
 export type PeriodoCargaEstado = ParametrosEstadoVisual;
 
 export type ConfigClienteDraftSource = 'cero' | 'ultima' | 'referencia' | 'oficiales' | 'existente';
 
 export type ParametrosDialogAction =
+  | 'crear-desde-cero'
   | 'usar-ultima-config'
   | 'usar-referencia'
   | 'usar-oficiales'
@@ -56,6 +57,8 @@ export interface ParametrosDialogState {
   detail?: string;
   sections?: MessageBoxSection[];
   primaryLabel?: string;
+  /** Acción del botón principal cuando no es la propia del tipo de diálogo. */
+  primaryAction?: ParametrosDialogAction;
   secondaryLabel?: string;
   tertiaryLabel?: string;
   fourthLabel?: string;

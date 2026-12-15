@@ -165,6 +165,7 @@ describe('ProcesoMensualService', () => {
     obtenerUltimoHastaPeriodo: ReturnType<typeof vi.fn>;
     obtenerPeriodoRemuneracion: ReturnType<typeof vi.fn>;
     obtenerClienteConfig: ReturnType<typeof vi.fn>;
+    obtenerClienteConfigVigente: ReturnType<typeof vi.fn>;
     listarCatalogos: ReturnType<typeof vi.fn>;
   };
   let empleados: {
@@ -196,7 +197,10 @@ describe('ProcesoMensualService', () => {
     obtenerActivo: ReturnType<typeof vi.fn>;
     cerrar: ReturnType<typeof vi.fn>;
   };
-  let empresas: { obtenerDatosLey16744: ReturnType<typeof vi.fn> };
+  let empresas: {
+    obtenerDatosLey16744: ReturnType<typeof vi.fn>;
+    obtenerMetodoDescuentoAusencias: ReturnType<typeof vi.fn>;
+  };
   let empresaActiva: { asegurarCargada: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -209,6 +213,7 @@ describe('ProcesoMensualService', () => {
         fechaFin: '2026-05-31',
       }),
       obtenerClienteConfig: vi.fn().mockResolvedValue(clienteConfigMock),
+      obtenerClienteConfigVigente: vi.fn().mockResolvedValue(clienteConfigMock),
       listarCatalogos: vi.fn().mockResolvedValue(catalogosMock),
     };
     empleados = {
@@ -301,7 +306,10 @@ describe('ProcesoMensualService', () => {
       cerrar: vi.fn().mockResolvedValue(undefined),
     };
 
-    empresas = { obtenerDatosLey16744: vi.fn().mockResolvedValue(null) };
+    empresas = {
+      obtenerDatosLey16744: vi.fn().mockResolvedValue(null),
+      obtenerMetodoDescuentoAusencias: vi.fn().mockResolvedValue('BASE_30'),
+    };
     empresaActiva = { asegurarCargada: vi.fn().mockResolvedValue({ idEmpresa: 7 }) };
 
     TestBed.configureTestingModule({
@@ -635,6 +643,32 @@ describe('ProcesoMensualService', () => {
     await svc.generarCalculoPeriodo('2026-05');
 
     expect(empresas.obtenerDatosLey16744).toHaveBeenCalledWith(7);
+  });
+
+  it('CONC-02: el método de ausencias sale de la configuración que rige en el período', async () => {
+    const svc = TestBed.inject(ProcesoMensualService);
+    await svc.generarCalculoPeriodo('2026-05');
+
+    expect(parametros.obtenerClienteConfigVigente).toHaveBeenCalledWith('2026-05');
+    // La configuración trae el método: la ficha de la empresa no se consulta.
+    expect(empresas.obtenerMetodoDescuentoAusencias).not.toHaveBeenCalled();
+  });
+
+  it('CONC-02: sin configuración vigente usa el valor inicial de la ficha de la empresa', async () => {
+    parametros.obtenerClienteConfigVigente.mockResolvedValue(null);
+    const svc = TestBed.inject(ProcesoMensualService);
+    await svc.generarCalculoPeriodo('2026-05');
+
+    expect(empresas.obtenerMetodoDescuentoAusencias).toHaveBeenCalledWith(7);
+  });
+
+  it('CONC-02: si no se puede leer la configuración, el cálculo se detiene (falla cerrado)', async () => {
+    parametros.obtenerClienteConfigVigente.mockRejectedValue(
+      new Error('No tiene permisos para consultar o guardar los parámetros.'),
+    );
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('No tiene permisos');
   });
 
   it('no bloquea el cálculo si falla la lectura de la mutual', async () => {

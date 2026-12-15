@@ -39,6 +39,7 @@ import { LiquidacionesOficialesContainer } from './liquidaciones-oficiales-conta
 import { PreviredExportService } from '../../../previred/services/previred-export.service';
 import { ParametrosGeneralesService } from '../../../parametros-generales/services/parametros-generales.service';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
+import { EmpresasService } from '../../../empresas/services/empresas.service';
 
 describe('LiquidacionesOficialesContainer', () => {
   let fixture: ComponentFixture<LiquidacionesOficialesContainer>;
@@ -130,9 +131,13 @@ describe('LiquidacionesOficialesContainer', () => {
             getSnapshot: vi.fn().mockReturnValue(null),
             cargarPeriodo: vi.fn().mockResolvedValue(undefined),
             obtenerUltimoHastaPeriodo: vi.fn().mockResolvedValue(null),
-            obtenerUltimaClienteConfigHastaPeriodo: vi.fn().mockResolvedValue(null),
+            obtenerClienteConfigVigente: vi.fn().mockResolvedValue(null),
             listarCatalogos: vi.fn().mockResolvedValue(null),
           },
+        },
+        {
+          provide: EmpresasService,
+          useValue: { obtenerIdMutualEmpresaActiva: vi.fn().mockResolvedValue(null) },
         },
         {
           provide: EmpleadosService,

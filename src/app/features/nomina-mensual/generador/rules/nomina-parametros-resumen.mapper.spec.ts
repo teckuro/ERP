@@ -23,7 +23,7 @@ describe('nomina-parametros-resumen.mapper', () => {
 
   it('configuracion cliente solo incluye validaciones de cliente y reconciliacion', () => {
     const completitud = completitudMock({
-      pendientes: [MENSAJES_COMPLETITUD.sinCcaf],
+      pendientes: [MENSAJES_COMPLETITUD.sinGratificacion],
       grupos: {
         configuracionCliente: grupo('configuracionCliente', 0, 1),
         consistencia: grupo('consistencia', 0, 1),
@@ -42,13 +42,10 @@ describe('nomina-parametros-resumen.mapper', () => {
       'Configuración del período',
       'Gratificación',
       'IMM gratificación',
-      'Descuentos por ausencias',
-      'CCAF',
-      'Mutual Ley 16.744',
       'Valores operativos',
       'Reconciliación oficial/cliente',
     ]);
-    expect(config?.items.find((item) => item.label === 'CCAF')?.estado).toBe('revisar');
+    expect(config?.items.find((item) => item.label === 'Gratificación')?.estado).toBe('revisar');
     expect(config?.items.some((item) => item.label.includes('Centros'))).toBe(false);
     expect(config?.items.some((item) => item.label.includes('Jornadas'))).toBe(false);
   });
@@ -98,7 +95,7 @@ describe('nomina-parametros-resumen.mapper', () => {
         { id: 'mensuales_uf_utm_sueldo', clasificacion: 'FALTANTE', detalle: 'sin_fila' },
       ],
       completitud: completitudMock({
-        pendientes: [MENSAJES_COMPLETITUD.sinMutual],
+        pendientes: [MENSAJES_COMPLETITUD.sinImmGratificacion],
         grupos: {
           configuracionCliente: grupo('configuracionCliente', 0, 1),
         },
@@ -175,7 +172,7 @@ describe('nomina-parametros-resumen.mapper', () => {
       periodo: '2026-05',
       gruposMinimos: gruposOk,
       completitud: completitudMock({
-        pendientes: [MENSAJES_COMPLETITUD.sinCcaf],
+        pendientes: [MENSAJES_COMPLETITUD.sinGratificacion],
         grupos: {
           configuracionCliente: grupo('configuracionCliente', 0, 1),
         },

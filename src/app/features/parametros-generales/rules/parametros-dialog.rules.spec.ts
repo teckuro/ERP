@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  buildParametrosConfirmacionModificacionDialog,
   buildParametrosConfirmarAbandonarEdicionDialog,
   buildParametrosDecisionConfigClienteDialog,
   buildParametrosErrorCargaDialog,
+  buildParametrosErrorClienteConfigDialog,
   buildParametrosExitoClienteConfigDialog,
   buildParametrosFormularioInvalidoDialog,
   buildParametrosReconciliacionDiferenciasDialog,
@@ -14,34 +14,50 @@ import {
 } from './parametros-dialog.rules';
 
 describe('parametros-dialog.rules', () => {
-  it('construye confirmación de modificación con período formateado', () => {
-    expect(buildParametrosConfirmacionModificacionDialog('2026-05')).toMatchObject({
-      kind: 'confirmar-guardado',
-      variant: 'warning',
-      title: 'Confirmar modificación',
-      sections: expect.any(Array),
-      primaryLabel: 'Confirmar modificación',
-      secondaryLabel: 'Cancelar',
-    });
-  });
-
   it('describe origen de configuración cliente desde referencia con periodo formateado', () => {
     expect(buildParametrosExitoClienteConfigDialog('2026-05', 'referencia', '2026-04').detail).toBe(
       'Base utilizada: referencia de Abril 2026.',
     );
   });
 
-  it('limita decisión de configuración cliente a tres acciones auxiliares', () => {
+  it('la última configuración es el botón principal y crear desde cero queda como alternativa', () => {
     const dialog = buildParametrosDecisionConfigClienteDialog('2026-05', [
       { label: 'Usar oficiales', action: 'usar-oficiales' },
-      { label: 'Usar referencia anterior', action: 'usar-referencia' },
       { label: 'Usar última configuración', action: 'usar-ultima-config' },
     ]);
 
+    expect(dialog.primaryLabel).toBe('Usar última configuración');
+    expect(dialog.primaryAction).toBe('usar-ultima-config');
     expect(dialog.secondaryAction).toBe('usar-oficiales');
-    expect(dialog.tertiaryAction).toBe('usar-referencia');
-    expect(dialog.fourthAction).toBe('usar-ultima-config');
+    expect(dialog.tertiaryAction).toBe('crear-desde-cero');
+    expect(dialog.fourthAction).toBeUndefined();
+  });
+
+  it('sin configuración anterior, crear desde cero es el botón principal', () => {
+    const dialog = buildParametrosDecisionConfigClienteDialog('2026-05', [
+      { label: 'Usar oficiales', action: 'usar-oficiales' },
+    ]);
+
     expect(dialog.primaryLabel).toBe('Crear desde cero');
+    expect(dialog.primaryAction).toBe('crear-desde-cero');
+    expect(dialog.secondaryAction).toBe('usar-oficiales');
+    expect(dialog.tertiaryAction).toBeUndefined();
+  });
+
+  it('un error ya traducido se muestra tal cual, sin código técnico', () => {
+    const permiso = buildParametrosErrorClienteConfigDialog(
+      'No tiene permisos para consultar o guardar los parámetros.',
+    );
+    expect(permiso.message).toBe('No tiene permisos para consultar o guardar los parámetros.');
+    expect(permiso.detail).toBeUndefined();
+    expect(JSON.stringify(permiso)).not.toContain('Código técnico');
+  });
+
+  it('un error técnico de la base no llega al usuario', () => {
+    const tecnico = buildParametrosErrorCargaDialog('permission denied for table parametros_generales_cliente (42501)', '2026-05');
+    expect(tecnico.message).toContain('No se pudieron cargar los parámetros de Mayo 2026');
+    expect(JSON.stringify(tecnico)).not.toContain('42501');
+    expect(tecnico.primaryLabel).toBe('Cerrar');
   });
 
   it('expone acciones de reconciliación sin mutar datos', () => {
@@ -95,10 +111,10 @@ describe('parametros-dialog.rules', () => {
     expect(dialog.detail).toContain('campos obligatorios');
   });
 
-  it('error de carga envuelve detalle técnico con etiqueta neutra', () => {
+  it('error de carga no muestra el código técnico y conserva el período', () => {
     const dialog = buildParametrosErrorCargaDialog('PGRST116: violates RLS policy', '2026-05');
-    expect(dialog.detail).toContain('Código técnico (uso interno): PGRST116');
-    expect(dialog.detail).toContain('Mayo 2026');
+    expect(JSON.stringify(dialog)).not.toContain('PGRST116');
+    expect(dialog.detail).toBe('Período seleccionado: Mayo 2026.');
   });
 
   it('confirmar abandono de edición ofrece descartar o seguir editando', () => {

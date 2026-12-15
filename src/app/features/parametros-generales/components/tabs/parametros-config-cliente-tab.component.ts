@@ -14,7 +14,13 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
 @Component({
   selector: 'app-parametros-config-cliente-tab',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, SearchSelectComponent, ParametroCifraComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    ReactiveFormsModule,
+    SearchSelectComponent,
+    ParametroCifraComponent,
+  ],
   template: `
     <form class="tab-panel parametros-tab-panel parametros-form" [formGroup]="form" (ngSubmit)="enviarFormulario?.()">
       <section class="param-group parametros-section-card" aria-labelledby="gratificacion-title">
@@ -46,8 +52,15 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
 
       <section class="param-group parametros-section-card" aria-labelledby="ausencias-title">
         <h2 id="ausencias-title">Ausencias</h2>
-        <p class="param-section-lead">Método de descuento por ausencias.</p>
-        <div class="field-grid parametros-form-grid field-grid--values">
+        <p class="param-section-lead">
+          Cómo se descuentan las ausencias en este período. La Dirección del Trabajo acepta ambos
+          métodos si se aplican de forma constante.
+        </p>
+        <div
+          class="field-grid parametros-form-grid field-grid--values"
+          role="radiogroup"
+          aria-labelledby="ausencias-title"
+        >
           <label class="erp-choice-radio">
             <span>En base a 30 días</span>
             <input
@@ -63,7 +76,7 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
             <input
               type="radio"
               name="descuentosBase"
-              [checked]="(form.get('descuentosBasePorDia')?.value ?? false)"
+              [checked]="form.get('descuentosBasePorDia')?.value ?? false"
               [disabled]="!editable"
               (change)="setDescuentosBase(true)"
             />
@@ -77,7 +90,8 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
       >
         <h2 id="ccaf-title">CCAF y mutual</h2>
         <p class="param-section-lead">
-          Caja de compensación, mutual y tasa base usadas como referencia en el período activo.
+          La caja de compensación es voluntaria y se elige para el período. La mutual es la de la ficha de la
+          empresa: para cambiarla, contacte al administrador del sistema.
         </p>
         <div
           class="field-grid parametros-form-grid parametros-form-grid-compact field-grid--ccaf field-grid--ccaf-compact"
@@ -97,19 +111,12 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
             ></app-search-select>
           </label>
 
-          <label class="param-field">
-            <span>Mutual de Seguridad</span>
-            <app-search-select
-              class="param-field-search-select"
-              [ngModel]="selectedOrganismoLey16744Id"
-              [ngModelOptions]="{ standalone: true }"
-              (ngModelChange)="seleccionarOrganismoLey16744?.($event)"
-              [options]="organismosLeySelectOptions"
-              [disabled]="!editable"
-              placeholder="Sin mutual seleccionada"
-              searchPlaceholder="Buscar mutual"
-            ></app-search-select>
-          </label>
+          <div class="param-field">
+            <span id="mutual-empresa-label">Mutual o ISL de la empresa</span>
+            <output class="param-texto" aria-labelledby="mutual-empresa-label">{{
+              mutualEmpresaNombre ?? 'Sin información'
+            }}</output>
+          </div>
 
           <label class="param-field">
             <span>Cotización básica</span>
@@ -129,10 +136,24 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
         min-height: var(--erp-control-height, 21px);
       }
 
-      .param-group--ccaf-current {
-        width: min(56rem, 100%);
-        max-width: 100%;
-        align-self: flex-start;
+      /* Texto de solo lectura con la misma caja que app-parametro-cifra, alineado a la izquierda. */
+      .param-texto {
+        display: block;
+        width: 100%;
+        min-width: 0;
+        box-sizing: border-box;
+        height: var(--erp-control-height, 21px);
+        padding: 0 8px;
+        border-radius: 6px 6px 0 0;
+        background: var(--prm-soft, #f8fafc);
+        box-shadow: inset 0 -1px 0 var(--prm-line, #d7dde5);
+        color: var(--prm-ink, #111827);
+        font-size: 0.8rem;
+        font-weight: 600;
+        line-height: var(--erp-control-height, 21px);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
 
       .field-grid--ccaf-compact {
@@ -148,14 +169,14 @@ export class ParametrosConfigClienteTabComponent {
   @Input() hasClienteConfig = false;
   @Input() periodoLabel = 'este período';
   @Input() selectedCcafId: number | null = null;
-  @Input() selectedOrganismoLey16744Id: number | null = null;
+  /** Mutual vigente de la empresa (se edita en Empresas). */
+  @Input() mutualEmpresaNombre: string | null = null;
+  @Input() setDescuentosBaseFn: ((value: boolean) => void) | null = null;
   @Input() selectedLey16744CotizacionBasica: number | null = null;
   @Input() fechaActualizacionLabel: string | null = null;
   @Input() enviarFormulario: (() => void) | null = null;
   @Input() bloquearSiLectura: ((event: Event) => void) | null = null;
-  @Input() setDescuentosBaseFn: ((value: boolean) => void) | null = null;
   @Input() seleccionarCcaf: ((value: SearchSelectValue) => void) | null = null;
-  @Input() seleccionarOrganismoLey16744: ((value: SearchSelectValue) => void) | null = null;
 
   get ccafSelectOptions(): SearchSelectOption<number | null>[] {
     return [
@@ -163,16 +184,6 @@ export class ParametrosConfigClienteTabComponent {
       ...this.catalogos.ccafEntidades.map((ccaf) => ({
         value: ccaf.idCcafEntidad,
         label: ccaf.nombre,
-      })),
-    ];
-  }
-
-  get organismosLeySelectOptions(): SearchSelectOption<number | null>[] {
-    return [
-      { value: null, label: 'Sin mutual seleccionada' },
-      ...this.catalogos.organismosLey16744.map((organismo) => ({
-        value: organismo.idOrganismoAdministradorLey16744,
-        label: organismo.nombre,
       })),
     ];
   }
@@ -187,4 +198,5 @@ export class ParametrosConfigClienteTabComponent {
     }
     this.setDescuentosBaseFn?.(value);
   }
+
 }

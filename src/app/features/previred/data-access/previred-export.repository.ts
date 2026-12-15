@@ -19,7 +19,10 @@ import {
   mapearCodigoCcafPrevired,
   mapearCodigoMutualPrevired,
   mapearFilaPersonaFactores,
+  TASA_EXPECTATIVA_VIDA_DEFECTO,
+  tasaExpectativaVidaDesdePorcentaje,
 } from '../rules/previred-trabajador-datos.rules';
+import { resolveEmpresaMutualSnapshot } from '../../nomina-mensual/rules/proceso-mensual-empresa-ley16744.rules';
 
 type Tables = Database['public']['Tables'];
 type CatalogoPreviredRow = Tables['catalogo_previred']['Row'];
@@ -135,23 +138,31 @@ export class PreviredExportRepository {
     return { porClave, porPersona };
   }
 
-  async obtenerParametrosEmpresaPrevired(periodo: string): Promise<PreviredParametrosEmpresa> {
-    const fallback: PreviredParametrosEmpresa = {
-      codigoCcaf: '00',
-      codigoMutual: '00',
-      tasaExpectativaVida: 0.009,
-    };
-
-    const { data: params, error: paramsError } = await this.supabase
-      .from('parametros_generales_cliente')
-      .select(
-        'seguro_social_expectativa_vida, id_ccaf_entidad, id_organismo_administrador_ley_16744',
-      )
-      .eq('periodo', periodo.trim())
-      .maybeSingle();
+  /**
+   * CCAF y tasa de expectativa de vida salen de la configuración del período; la mutual sale de
+   * la empresa (la misma que usa el cálculo), vigente en el período.
+   */
+  async obtenerParametrosEmpresaPrevired(
+    periodo: string,
+    idEmpresa: number | null,
+  ): Promise<PreviredParametrosEmpresa> {
+    const p = periodo.trim();
+    const [configuracion, codigoMutual] = await Promise.all([
+      this.supabase
+        .from('parametros_generales_cliente')
+        .select('seguro_social_expectativa_vida, id_ccaf_entidad')
+        .eq('periodo', p)
+        .maybeSingle(),
+      this.obtenerCodigoMutualEmpresaPrevired(idEmpresa, p),
+    ]);
+    const { data: params, error: paramsError } = configuracion;
 
     if (paramsError && !esTablaInexistente(paramsError)) {
-      return fallback;
+      return {
+        codigoCcaf: '00',
+        codigoMutual,
+        tasaExpectativaVida: TASA_EXPECTATIVA_VIDA_DEFECTO,
+      };
     }
 
     let codigoCcaf = '00';
@@ -164,24 +175,44 @@ export class PreviredExportRepository {
       codigoCcaf = mapearCodigoCcafPrevired(ccaf?.codigo ?? null);
     }
 
-    let codigoMutual = '00';
-    if (params?.id_organismo_administrador_ley_16744 != null) {
-      const { data: mutual } = await this.supabase
-        .from('organismo_administrador_ley_16744')
-        .select('codigo')
-        .eq('id_organismo_administrador_ley_16744', params.id_organismo_administrador_ley_16744)
-        .maybeSingle();
-      codigoMutual = mapearCodigoMutualPrevired(mutual?.codigo ?? null);
-    }
-
     return {
       codigoCcaf,
       codigoMutual,
-      tasaExpectativaVida:
-        params?.seguro_social_expectativa_vida == null
-          ? 0.009
-          : Number(params.seguro_social_expectativa_vida),
+      tasaExpectativaVida: tasaExpectativaVidaDesdePorcentaje(params?.seguro_social_expectativa_vida),
     };
+  }
+
+  /** Código Previred de la mutual de la empresa en el período; '00' si no aplica o no está vigente. */
+  private async obtenerCodigoMutualEmpresaPrevired(
+    idEmpresa: number | null,
+    periodo: string,
+  ): Promise<string> {
+    if (idEmpresa == null) {
+      return '00';
+    }
+    const { data: empresa, error } = await this.supabase
+      .from('empresa')
+      .select(
+        'id_empresa, aplica_ley_16744, id_organismo_administrador_ley_16744, tasa_adicional_diferenciada, vigencia_inicio, vigencia_fin',
+      )
+      .eq('id_empresa', idEmpresa)
+      .maybeSingle();
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'consultar la mutual de la empresa');
+    }
+    const mutual = resolveEmpresaMutualSnapshot(empresa, periodo);
+    if (mutual?.idOrganismoAdministradorLey16744 == null) {
+      return '00';
+    }
+    const { data: organismo, error: organismoError } = await this.supabase
+      .from('organismo_administrador_ley_16744')
+      .select('codigo')
+      .eq('id_organismo_administrador_ley_16744', mutual.idOrganismoAdministradorLey16744)
+      .maybeSingle();
+    if (organismoError) {
+      lanzarErrorSupabaseRepositorio(organismoError, 'consultar la mutual de la empresa');
+    }
+    return mapearCodigoMutualPrevired(organismo?.codigo ?? null);
   }
 
   async obtenerUltimaExportacion(
