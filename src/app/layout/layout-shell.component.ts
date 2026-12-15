@@ -190,13 +190,13 @@ import {
         }
       }
 
+      /* Estrecho: el menú queda como franja de íconos y el contenido empieza después. */
       @media (max-width: 1024px) {
         .erp-shell-layout {
-          --erp-shell-nav-width: 0px;
+          --erp-shell-nav-width: ${SHELL_NAV_COLLAPSED_WIDTH_PX}px;
         }
 
         .erp-shell-main {
-          margin-left: 0;
           padding-top: ${SHELL_HEADER_HEIGHT_PX}px;
         }
 
