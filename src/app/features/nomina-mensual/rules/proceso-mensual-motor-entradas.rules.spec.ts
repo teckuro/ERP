@@ -13,6 +13,7 @@ import {
   diasEnMes,
   entradaMensualAptaParaMotor,
   mapEntradaMensualMotor,
+  resolverMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
 
 function entradaMotor(over: Partial<EntradaMensualMotor> = {}): EntradaMensualMotor {
@@ -438,5 +439,28 @@ describe('identidad del concepto en la línea (nombre, código y código LRE)', 
     const c = clasificarEntradaMensualMotor(mapEntradaMensualMotor(anticipo));
 
     expect(c).toMatchObject({ clase: 'ANTICIPO', codigo: 'ANTICIPO' });
+  });
+});
+
+describe('resolverMetodoDescuentoAusencias (CONC-02, configurable por período)', () => {
+  it('manda la configuración del período: días del mes', () => {
+    expect(resolverMetodoDescuentoAusencias({ descuentosBasePorDia: true }, 'BASE_30')).toBe('DIAS_MES');
+  });
+
+  it('manda la configuración del período: base 30 aunque la empresa diga días del mes', () => {
+    expect(resolverMetodoDescuentoAusencias({ descuentosBasePorDia: false }, 'DIAS_MES')).toBe('BASE_30');
+  });
+
+  it('sin configuración usa el valor inicial de la ficha de la empresa', () => {
+    expect(resolverMetodoDescuentoAusencias(null, 'DIAS_MES')).toBe('DIAS_MES');
+  });
+
+  it('configuración sin método definido también cae en la ficha de la empresa', () => {
+    expect(resolverMetodoDescuentoAusencias({ descuentosBasePorDia: null }, 'DIAS_MES')).toBe('DIAS_MES');
+  });
+
+  it('sin configuración ni ficha usa base 30, el criterio histórico', () => {
+    expect(resolverMetodoDescuentoAusencias(null, null)).toBe('BASE_30');
+    expect(resolverMetodoDescuentoAusencias(null, 'valor raro')).toBe('BASE_30');
   });
 });

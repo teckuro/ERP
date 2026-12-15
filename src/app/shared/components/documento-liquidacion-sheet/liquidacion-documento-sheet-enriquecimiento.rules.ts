@@ -39,6 +39,8 @@ export interface EnriquecerDocumentoLiquidacionInput {
   ficha?: EmpleadoFichaDetalle | null;
   configCliente?: ParametrosGeneralesClienteConfig | null;
   catalogos?: ParametrosGeneralesCatalogos | null;
+  /** Organismo Ley 16.744 de la empresa vigente en el período (el mismo que usa el cálculo). */
+  idMutualEmpresa?: number | null;
 }
 
 export interface DocumentoLiquidacionEnriquecido {
@@ -247,10 +249,13 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
       ? mapTrabajadorMetaDesdeFichaEmpleado(input.ficha, input.catalogos)
       : null;
   const metaConceptos = inferirInstitucionesDesdeConceptos(input.conceptos);
-  const instEmpresa =
-    input.configCliente && input.catalogos
-      ? mapInstitucionesEmpresaDesdeParametros(input.configCliente, input.catalogos)
-      : null;
+  const instEmpresa = input.catalogos
+    ? mapInstitucionesEmpresaDesdeParametros(
+        input.configCliente ?? null,
+        input.catalogos,
+        input.idMutualEmpresa ?? null,
+      )
+    : null;
 
   const trabajadorMeta = mergeTrabajadorMeta(metaOficial, metaFicha, metaConceptos, instEmpresa);
 
@@ -459,19 +464,23 @@ export function mapTrabajadorMetaDesdeFichaEmpleado(
   };
 }
 
-/** Mutual y CCAF de la empresa desde config cliente del período. */
+/**
+ * Mutual y CCAF de la empresa para el documento. La mutual sale de la empresa (la misma que usa
+ * el cálculo); la CCAF, de la configuración que rige en el período.
+ */
 export function mapInstitucionesEmpresaDesdeParametros(
-  config: ParametrosGeneralesClienteConfig,
+  config: ParametrosGeneralesClienteConfig | null,
   catalogos: ParametrosGeneralesCatalogos,
+  idMutualEmpresa: number | null,
 ): Pick<LiquidacionDocumentoTrabajadorMetaInput, 'mutual' | 'ccaf'> {
   const mutual =
-    config.idOrganismoAdministradorLey16744 != null
+    idMutualEmpresa != null
       ? (catalogos.organismosLey16744.find(
-          (item) => item.idOrganismoAdministradorLey16744 === config.idOrganismoAdministradorLey16744,
+          (item) => item.idOrganismoAdministradorLey16744 === idMutualEmpresa,
         )?.nombre ?? null)
       : null;
   const ccaf =
-    config.idCcafEntidad != null
+    config?.idCcafEntidad != null
       ? (catalogos.ccafEntidades.find((item) => item.idCcafEntidad === config.idCcafEntidad)?.nombre ??
         null)
       : null;

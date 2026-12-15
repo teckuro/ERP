@@ -40,6 +40,7 @@ import {
 import { mapLiquidacionOficialAPreview, mapDocumentoExtrasDesdeLiquidacionOficial } from '../features/liquidaciones-oficiales/rules/liquidaciones-preview.mapper';
 import { ParametrosGeneralesService } from '../features/parametros-generales/services/parametros-generales.service';
 import { EmpleadosService } from '../features/empleados/services/empleados.service';
+import { EmpresasService } from '../features/empresas/services/empresas.service';
 import type {
   LiquidacionDocumentoCierreInput,
   LiquidacionDocumentoDetalleInput,
@@ -312,6 +313,7 @@ export class DetalleLiquidacionPage {
   private readonly documentoLiquidacion = inject(DocumentoLiquidacionService);
   private readonly parametrosGenerales = inject(ParametrosGeneralesService);
   private readonly empleadosService = inject(EmpleadosService);
+  private readonly empresasService = inject(EmpresasService);
 
   readonly etiquetaCanalEmision = etiquetaCanalEmision;
 
@@ -577,7 +579,7 @@ export class DetalleLiquidacionPage {
     }
     const periodo = this.periodoNomina() ?? '—';
     await this.cargarEmpresaDocumento();
-    const [parametros, ficha, configCliente, catalogos] = await Promise.all([
+    const [parametros, ficha, configCliente, catalogos, idMutualEmpresa] = await Promise.all([
       periodo !== '—'
         ? this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo).catch(() => null)
         : Promise.resolve(null),
@@ -585,10 +587,13 @@ export class DetalleLiquidacionPage {
         ? this.empleadosService.obtenerPorId(trabajador.idPersona).catch(() => null)
         : Promise.resolve(null),
       periodo !== '—'
-        ? this.parametrosGenerales.obtenerUltimaClienteConfigHastaPeriodo(periodo).catch(() => null)
+        ? this.parametrosGenerales.obtenerClienteConfigVigente(periodo).catch(() => null)
         : Promise.resolve(null),
       periodo !== '—'
         ? this.parametrosGenerales.listarCatalogos(periodo).catch(() => null)
+        : Promise.resolve(null),
+      periodo !== '—'
+        ? this.empresasService.obtenerIdMutualEmpresaActiva(periodo).catch(() => null)
         : Promise.resolve(null),
     ]);
     this.previewLiquidacion.set(mapLiquidacionOficialAPreview({ trabajador, conceptos, periodo }));
@@ -603,6 +608,7 @@ export class DetalleLiquidacionPage {
         ficha,
         configCliente,
         catalogos,
+        idMutualEmpresa,
       }),
     );
     // H1: ver no es emitir. La emisión se registra al imprimir.

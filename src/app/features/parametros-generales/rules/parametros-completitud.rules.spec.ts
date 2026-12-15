@@ -68,6 +68,26 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.diferencias).toEqual([]);
   });
 
+  it('Ley 18.833: una empresa sin CCAF, y sin mutual ni método de ausencias en la configuración, no queda pendiente', () => {
+    // La afiliación a una CCAF es voluntaria; la mutual y las ausencias se definen en Empresas.
+    const resultado = evaluarCompletitudParametrosMensual({
+      periodo,
+      periodoRemuneracion: periodoInfo('cerrado'),
+      oficial: parametroOficial(),
+      clienteConfig: {
+        ...clienteConfig(),
+        idCcafEntidad: null,
+        idOrganismoAdministradorLey16744: null,
+        descuentosBasePorDia: null,
+      },
+      catalogos: catalogosCompletos(),
+    });
+
+    expect(resultado.pendientes).toEqual([]);
+    expect(resultado.grupos.configuracionCliente.completo).toBe(true);
+    expect(resultado.porcentaje).toBe(100);
+  });
+
   it('mantiene estado corregido cuando el periodo esta completo y sin diferencias', () => {
     const resultado = evaluarCompletitudParametrosMensual({
       periodo,

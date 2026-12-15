@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  HostListener,
   OnInit,
   ViewEncapsulation,
   inject,
@@ -51,6 +52,19 @@ export class ParametrosWorkspaceContainer implements OnInit {
       breadcrumbs: [{ label: 'Parámetros' }],
     }));
     // El effect que sincroniza con el periodo global vive en el orquestador (con guard de inicialización).
+  }
+
+  @HostListener('window:beforeunload', ['$event'])
+  avisarAntesDeCerrarPestana(event: BeforeUnloadEvent): void {
+    if (this.orq.tieneCambiosSinGuardar()) {
+      event.preventDefault();
+      event.returnValue = '';
+    }
+  }
+
+  /** Guard de salida del módulo (F-13). */
+  puedeSalir(): boolean | Promise<boolean> {
+    return this.orq.tieneCambiosSinGuardar() ? this.orq.confirmarSalida() : true;
   }
 
   async ngOnInit(): Promise<void> {

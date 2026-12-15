@@ -126,6 +126,24 @@ export function mapearCodigoMutualPrevired(codigoErp: string | null | undefined)
   return MAPEO_MUTUAL_ERP_PREVIRED[codigoErp.trim().toUpperCase()] ?? '00';
 }
 
+/** Tasa del seguro social de expectativa de vida (Ley 21.735) si falta en la configuración: 0,9 %. */
+export const TASA_EXPECTATIVA_VIDA_DEFECTO = 0.009;
+
+/**
+ * La configuración guarda la tasa en porcentaje (0,9 = 0,9 %) y el archivo la aplica como
+ * fracción sobre la renta imponible. Sin valor, o con un valor inválido, usa la tasa por defecto.
+ */
+export function tasaExpectativaVidaDesdePorcentaje(porcentaje: number | string | null | undefined): number {
+  if (porcentaje === null || porcentaje === undefined || porcentaje === '') {
+    return TASA_EXPECTATIVA_VIDA_DEFECTO;
+  }
+  const valor = Number(porcentaje);
+  if (!Number.isFinite(valor) || valor < 0) {
+    return TASA_EXPECTATIVA_VIDA_DEFECTO;
+  }
+  return valor / 100;
+}
+
 export function mapearRegimenPrevisional(
   tipoPrevision: string | null | undefined,
   nombreRegimen: string | null | undefined,

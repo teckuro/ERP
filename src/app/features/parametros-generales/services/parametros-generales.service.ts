@@ -114,8 +114,14 @@ export class ParametrosGeneralesService {
     );
   }
 
-  obtenerUltimaClienteConfigHastaPeriodo(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
-    return this.repository.obtenerUltimaClienteConfigHastaPeriodo(periodo);
+  obtenerUltimaClienteConfigAnterior(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
+    return this.repository.obtenerUltimaClienteConfigAnterior(periodo);
+  }
+
+  obtenerClienteConfigVigente(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
+    return this.conCache(`clienteConfigVigente:${periodo}`, () =>
+      this.repository.obtenerClienteConfigVigente(periodo),
+    );
   }
 
   guardarClienteConfig(

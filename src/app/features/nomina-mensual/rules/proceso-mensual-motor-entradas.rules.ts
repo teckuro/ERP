@@ -272,6 +272,21 @@ export function normalizarMetodoDescuentoAusencias(valor: string | null | undefi
   return (valor ?? '').trim().toUpperCase() === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30';
 }
 
+/**
+ * Método de ausencias que usa el cálculo del período. Manda la configuración que rige en el
+ * período (la del mes o, si falta, la última anterior). Sin configuración, el de la ficha de la
+ * empresa, que solo es el valor inicial. `descuentosBasePorDia` true significa días del mes.
+ */
+export function resolverMetodoDescuentoAusencias(
+  configVigente: { descuentosBasePorDia: boolean | null } | null,
+  metodoEmpresa: string | null | undefined,
+): MetodoDescuentoAusencias {
+  if (typeof configVigente?.descuentosBasePorDia === 'boolean') {
+    return configVigente.descuentosBasePorDia ? 'DIAS_MES' : 'BASE_30';
+  }
+  return normalizarMetodoDescuentoAusencias(metodoEmpresa);
+}
+
 /** Fracción del mes que se paga: días pagados sobre el divisor del método. */
 export interface FraccionPagadaMes {
   dias: number;

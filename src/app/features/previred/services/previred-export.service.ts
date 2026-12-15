@@ -1,6 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 
 import { AuthService } from '../../../core/auth/auth.service';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import {
   resolverUsuarioResponsableActual,
   usuarioResponsableDisponible,
@@ -40,6 +41,7 @@ export class PreviredExportService {
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly previredRepo = inject(PreviredExportRepository);
   private readonly auth = inject(AuthService);
+  private readonly empresaActiva = inject(EmpresaActivaService);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -54,6 +56,7 @@ export class PreviredExportService {
 
     const idCalculo = nomina.evidenciaCalculo?.idCalculoPeriodo;
     if (!idCalculo) return null;
+    const empresa = await this.empresaActiva.asegurarCargada().catch(() => null);
 
     const [
       liquidacion,
@@ -65,7 +68,7 @@ export class PreviredExportService {
       this.liquidaciones.obtenerLiquidacionPeriodo(nomina.periodo, idCalculo),
       this.previredRepo.listarCatalogoPrevired(),
       this.previredRepo.listarCatalogoCampoArchivo(),
-      this.previredRepo.obtenerParametrosEmpresaPrevired(nomina.periodo),
+      this.previredRepo.obtenerParametrosEmpresaPrevired(nomina.periodo, empresa?.idEmpresa ?? null),
       this.novedadesRepo.listarPorPeriodo(nomina.periodo),
     ]);
     if (!liquidacion) return null;

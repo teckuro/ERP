@@ -28,7 +28,6 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
               [decimales]="{ min: 2, max: 2 }"
               step="0.01"
               [editable]="officialEditable"
-              [destacada]="true"
               [nota]="notaUf"
             />
           </label>
@@ -40,7 +39,6 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
               unidad="CLP"
               step="1"
               [editable]="officialEditable"
-              [destacada]="true"
             />
           </label>
 
@@ -51,7 +49,6 @@ import { ParametroCifraComponent } from '../parametro-cifra/parametro-cifra.comp
               unidad="CLP"
               step="1"
               [editable]="officialEditable"
-              [destacada]="true"
             />
           </label>
         </div>

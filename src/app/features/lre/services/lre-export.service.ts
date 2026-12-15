@@ -101,7 +101,7 @@ export class LreExportService {
     const [terminoEIps, comuna, parametros, novedades] = await Promise.all([
       this.lreRepo.obtenerTerminoEIps(idsContrato, periodo),
       empresaActiva ? this.lreRepo.obtenerComunaEmpresa(empresaActiva.idEmpresa) : Promise.resolve(null),
-      this.previredRepo.obtenerParametrosEmpresaPrevired(periodo),
+      this.previredRepo.obtenerParametrosEmpresaPrevired(periodo, empresaActiva?.idEmpresa ?? null),
       this.novedadesRepo.listarPorPeriodo(periodo),
     ]);
     const empresa: LreDatosEmpresa = {

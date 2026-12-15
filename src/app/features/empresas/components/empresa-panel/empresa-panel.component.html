@@ -327,6 +327,13 @@
                 <option value="BASE_30">Base 30 días</option>
                 <option value="DIAS_MES">Días del mes</option>
               </select>
+              <p class="emp-panel__nota" role="note">
+                Es el valor inicial. El método de cada período se define en Parámetros, en Configuración
+                cliente.
+                @if (model().metodoDescuentoAusencias === 'DIAS_MES') {
+                  Con días del mes, el valor del día cambia según el mes (28 a 31 días).
+                }
+              </p>
             </div>
           </div>
 
