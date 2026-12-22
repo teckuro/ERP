@@ -37,6 +37,18 @@
       "vigencia_fin": null
     },
     {
+      "codigo": "29",
+      "nombre": "PlanVital",
+      "tasa_obligatoria": 10.0,
+      "comision": 1.16,
+      "sis": 0.0,
+      "tasa_empleador": 0.0,
+      "vigente": true,
+      "forma_pago_apvi": null,
+      "vigencia_inicio": "2026-01-01",
+      "vigencia_fin": null
+    },
+    {
       "codigo": "33",
       "nombre": "Capital",
       "tasa_obligatoria": 10.0,
@@ -102,6 +114,18 @@
       "afp_nombre": "Provida",
       "tasa_obligatoria": 10.0,
       "comision": 1.45,
+      "sis": 1.54,
+      "tasa_empleador": 0.0,
+      "tope_imponible_uf": 89.9,
+      "forma_pago_apvi": null,
+      "vigente": true,
+      "vigencia_inicio": "2026-01-01",
+      "vigencia_fin": null
+    },
+    {
+      "afp_nombre": "PlanVital",
+      "tasa_obligatoria": 10.0,
+      "comision": 1.16,
       "sis": 1.54,
       "tasa_empleador": 0.0,
       "tope_imponible_uf": 89.9,

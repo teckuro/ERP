@@ -171,8 +171,23 @@ def build_previred_indicadores_url_candidates(periodo: str) -> list[str]:
 
 
 def build_sii_impuesto_url(periodo: str) -> str:
+    """Tabla general (art. 43 N° 1 LIR). La «_art52» rige solo para autoridades (art. 52 bis)."""
     year, _month = periodo.split("-")
-    return f"https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto{year}_art52.htm"
+    return f"https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto{year}.htm"
+
+
+def validar_tabla_impuesto_general(rows: list[dict[str, Any]]) -> None:
+    """La tabla general exime hasta 13,5 UTM y aplica 40 % sobre 310 UTM (art. 43 N° 1 LIR)."""
+    exento_hasta = rows[0]["hasta"] if rows else None
+    if not exento_hasta or rows[-1]["factor"] != 0.4 or len(rows) < 2 or rows[-2]["hasta"] is None:
+        raise ValueError("Tabla de impuesto único del SII incompleta o con otra estructura.")
+    utm = exento_hasta / 13.5
+    corte_utm = rows[-2]["hasta"] / utm
+    if abs(corte_utm - 310) > 0.01:
+        raise ValueError(
+            f"El tramo de 40 % del impuesto único parte en {corte_utm:.2f} UTM y debe partir en 310: "
+            "no es la tabla general del SII."
+        )
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> str:
@@ -541,6 +556,7 @@ def parse_sii_impuesto_unico(periodo: str, url: str | None = None) -> dict[str, 
 
     if not rows:
         raise ValueError(f"No pude extraer tabla mensual de impuesto único para {month_title}.")
+    validar_tabla_impuesto_general(rows)
 
     return {"source_url": url, "tabla_impuesto_unico": rows}
 
@@ -627,8 +643,9 @@ def build_afp_updates(struct_seed: dict[str, Any], vigencia_inicio: str, sis: fl
         name = normalize_space(item.get("nombre"))
         if name:
             names.append(name)
-    if not names:
-        names = KNOWN_AFP_NAMES[:]
+    # El seed no puede dejar fuera una AFP vigente: sin su vigencia no se calcula la cotización.
+    presentes = {name.lower() for name in names}
+    names.extend(name for name in KNOWN_AFP_NAMES if name.lower() not in presentes)
     updates = []
     for name in names:
         updates.append(
