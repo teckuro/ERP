@@ -4,6 +4,15 @@
     <!-- toolbar minimal comentado -->
   }
 
+  @if (f.contextoNomina; as contexto) {
+    <p class="ficha-desde-nomina">
+      <span>Complete lo pendiente de esta ficha y vuelva a la nómina para continuar.</span>
+      <a [routerLink]="contexto.volver.ruta" [queryParams]="contexto.volver.queryParams">
+        Volver a la nómina
+      </a>
+    </p>
+  }
+
   <div
     class="file-content-card"
     [class.file-content-card--loaded]="f.empleado() && !f.isLoading() && !f.mensajeError()"

@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { LucideAngularModule, TriangleAlert, X } from 'lucide-angular';
 
+import { provideRouter } from '@angular/router';
+
+import { provideErpPermisosStub } from '../../../../../../core/auth/testing/erp-permisos.stub';
 import { EmpresaActivaService } from '../../../../../../core/services/empresa-activa.service';
 import { NominaPeriodoService } from '../../../../services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../../models/nomina-periodo.models';
@@ -63,6 +66,7 @@ function configurar(opts: {
   listar?: ReturnType<typeof vi.fn>;
   preview?: ReturnType<typeof vi.fn>;
   listarTrabajadores?: ReturnType<typeof vi.fn>;
+  soloConsulta?: boolean;
   empresaSnap?: { idEmpresa: number; nombre: string; razonSocial: string; rut: string; dv: string } | null;
 } = {}) {
   const empresaSnap = opts.empresaSnap === undefined
@@ -97,6 +101,8 @@ function configurar(opts: {
   TestBed.configureTestingModule({
     providers: [
       importProvidersFrom(LucideAngularModule.pick({ X, TriangleAlert })),
+      provideRouter([]),
+      provideErpPermisosStub({ soloConsulta: opts.soloConsulta }),
       { provide: NominaPeriodoService, useValue: servicio },
       { provide: EmpresaActivaService, useValue: empresaActiva },
     ],
@@ -323,5 +329,63 @@ describe('AdminNominasModalNuevaNominaComponent · tamaño de página guardado',
 
     expect(listarTrabajadores.mock.calls[1]![3]).toEqual({ page: 1, pageSize: 100, total: 0 });
     expect(cmp.filasPreview()).toHaveLength(100);
+  });
+});
+
+describe('AdminNominasModalNuevaNominaComponent · trabajadores excluidos', () => {
+  const excluidos = [
+    { idPersona: 8, rut: '8-0', nombre: 'Rosa Prueba', motivo: 'ficha_no_apta', motivoHumano: 'Ficha no apta para remuneraciones' },
+    { idPersona: 9, rut: '9-0', nombre: 'Luis Prueba', motivo: 'persona_inactiva', motivoHumano: 'Persona inactiva en el período' },
+  ];
+
+  async function abrirExcluidos(opts: Parameters<typeof configurar>[0] = {}) {
+    const listar = vi.fn().mockImplementation((_periodo, _tipo, clasificacion) =>
+      Promise.resolve(clasificacion === 'excluidos' ? { filas: excluidos, total: 2 } : { filas: [], total: 0 }),
+    );
+    configurar({
+      listarTrabajadores: listar,
+      preview: vi.fn().mockResolvedValue(
+        previewMock({ totales: { incluidos: 1, excluidos: 2, conflictos: 0 } }),
+      ),
+      ...opts,
+    });
+    const fixture = TestBed.createComponent(AdminNominasModalNuevaNominaComponent);
+    fixture.detectChanges();
+    await fixture.componentInstance.previsualizarDotacion();
+    await fixture.componentInstance.alternarExcluidos();
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('muestra por qué queda fuera cada uno y enlaza solo las fichas por completar', async () => {
+    const fixture = await abrirExcluidos();
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Ficha no apta para remuneraciones');
+    expect(texto).toContain('Persona inactiva en el período');
+    // La grilla dibuja cada fila dos veces (tabla y tarjeta móvil).
+    const enlaces = [...fixture.nativeElement.querySelectorAll('a.adm-nom-modal__icono')].map(
+      (a: HTMLAnchorElement) => a.getAttribute('href'),
+    );
+    expect([...new Set(enlaces)]).toEqual(['/empleados/8?desdeNomina=nueva']);
+  });
+
+  it('en solo consulta muestra los motivos sin ofrecer completar la ficha', async () => {
+    const fixture = await abrirExcluidos({ soloConsulta: true });
+    expect(fixture.nativeElement.textContent).toContain('Rosa Prueba');
+    expect(fixture.nativeElement.querySelector('a.adm-nom-modal__icono')).toBeNull();
+  });
+
+  it('si no se pueden cargar vuelve a los incluidos y lo informa', async () => {
+    const fixture = await abrirExcluidos({
+      listarTrabajadores: vi.fn().mockImplementation((_p, _t, clasificacion) =>
+        clasificacion === 'excluidos'
+          ? Promise.reject(new Error('sin red'))
+          : Promise.resolve({ filas: [], total: 0 }),
+      ),
+    });
+    expect(fixture.componentInstance.verExcluidos()).toBe(false);
+    expect(fixture.componentInstance.error()).toBeTruthy();
   });
 });

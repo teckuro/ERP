@@ -3,7 +3,10 @@
  */
 
 import type { DataGridColumn } from '../../../shared/components/ui/data-grid/data-grid.types';
-import type { TrabajadorIncluidoPreview } from '../models/nomina-creacion-preview.models';
+import type {
+  TrabajadorExcluidoPreview,
+  TrabajadorIncluidoPreview,
+} from '../models/nomina-creacion-preview.models';
 
 export interface FilaPreviewCreacionTrabajador extends TrabajadorIncluidoPreview {
   id: string;
@@ -35,6 +38,48 @@ export const COLUMNAS_PREVIEW_CREACION_TRABAJADORES: DataGridColumn<FilaPreviewC
     filterable: false,
   },
 ];
+
+export interface FilaExcluidoCreacion extends TrabajadorExcluidoPreview {
+  id: string;
+  /** El motivo se resuelve completando la ficha (no es una baja ni un contrato terminado). */
+  seCorrigeEnFicha: boolean;
+}
+
+export const COLUMNAS_EXCLUIDOS_CREACION: DataGridColumn<FilaExcluidoCreacion>[] = [
+  {
+    id: 'nombre',
+    header: 'Trabajador',
+    field: 'nombre',
+    type: 'text',
+    minWidth: '180px',
+    filterable: false,
+  },
+  {
+    id: 'motivoHumano',
+    header: 'Por qué queda fuera',
+    field: 'motivoHumano',
+    type: 'text',
+    minWidth: '200px',
+    filterable: false,
+  },
+  {
+    id: 'acciones',
+    header: 'Acciones',
+    width: '80px',
+    filterable: false,
+    sortable: false,
+  },
+];
+
+export function mapearFilasExcluidosCreacion(
+  filas: readonly TrabajadorExcluidoPreview[],
+): FilaExcluidoCreacion[] {
+  return filas.map((fila) => ({
+    ...fila,
+    id: String(fila.idPersona),
+    seCorrigeEnFicha: fila.motivo === 'ficha_no_apta',
+  }));
+}
 
 export function mapearFilasPreviewCreacion(
   filas: readonly TrabajadorIncluidoPreview[],

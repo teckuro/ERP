@@ -8,6 +8,7 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
  */
 
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { Eye, FileStack, FileText } from 'lucide-angular/src/icons';
 import { construirContextoGeneradorNomina } from '../../../../presenters/nomina-generador-context.presenter';
@@ -35,6 +36,12 @@ import type {
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { NominaPeriodoCalculoAdapterService } from '../../../../../services/nomina-periodo-calculo-adapter.service';
 import { CALCULO_SERVIDOR_SOMBRA } from '../../../../../services/calculo-servidor-sombra.service';
+import { NominaBloqueosCalculoService } from '../../../../../services/nomina-bloqueos-calculo.service';
+import {
+  textoBloqueosTrabajador,
+  type BloqueoTrabajador,
+} from '../../../../../rules/nomina-bloqueos-trabajador.rules';
+import { enlaceCompletarFicha } from '../../../../../../empleados/rules/enlace-completar-ficha.rules';
 import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
 import {
@@ -102,6 +109,8 @@ import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-det
 import { FechaPipe } from '../../../../../../../shared/pipes/fecha.pipe';
 import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
+const ID_AVISO_BLOQUEOS = 'bloqueos-trabajador';
+
 const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
   trabajadoresCalculados: 0,
   totalHaberes: 0,
@@ -123,6 +132,7 @@ const RESUMEN_CALCULO_VACIO: ResumenCalculoNomina = {
     ButtonComponent,
     LucideAngularModule,
     CommonModule,
+    RouterLink,
     DataGridComponent,
     DataGridCellDirective,
     MessageBoxComponent,
@@ -144,6 +154,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   private readonly servicio = inject(NominaPeriodoService);
   private readonly orquestador = inject(NominaMensualV2OrquestadorPort);
   private readonly trazabilidadService = inject(NominaMensualV2TrazabilidadService);
+  private readonly bloqueosCalculo = inject(NominaBloqueosCalculoService);
   private readonly verificaciones = inject(NominaCalculoVerificacionRepository);
   private readonly sombraServidor = inject(CALCULO_SERVIDOR_SOMBRA, { optional: true });
 
@@ -162,6 +173,11 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly calculando = signal(false);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+  /** Trabajadores que impidieron el último intento de cálculo. */
+  readonly bloqueos = signal<BloqueoTrabajador[]>([]);
+  readonly parametrosBloqueantes = signal<string[]>([]);
+  readonly bloqueosAbierto = signal(false);
+  readonly textoBloqueos = computed(() => textoBloqueosTrabajador(this.bloqueos().length));
   readonly totalesRectificacion = signal<TotalesRectificacionVista | null>(null);
   readonly diffRecalculo = signal<DiffRecalculoView | null>(null);
   /** CALC-SRV-01: última verificación del servidor leída de la base. */
@@ -317,6 +333,14 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         id: 'incidencias',
         tono: recalculo ? 'revisar' : 'bloqueo',
         texto: `Resuelva las incidencias críticas en Dotación antes de ${recalculo ? 'recalcular' : 'calcular'}.`,
+      });
+    }
+    if (this.bloqueos().length > 0) {
+      avisos.push({
+        id: ID_AVISO_BLOQUEOS,
+        tono: 'bloqueo',
+        texto: this.textoBloqueos(),
+        accion: 'Ver qué falta',
       });
     }
     const avisoServidor = this.calculoDisponible() ? this.vistaVerificacion().aviso : null;
@@ -498,6 +522,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     if (!nomina) return;
     this.calculando.set(true);
     this.error.set(null);
+    this.bloqueos.set([]);
+    this.parametrosBloqueantes.set([]);
     try {
       const { resultado } = await this.calculoAdapter.calcular(nomina.id);
       this.nomina.set(await this.servicio.obtenerNomina(nomina.id));
@@ -513,10 +539,30 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
       this.registrarEventoCalculoTrazabilidad(resultado);
       this.nominaCabeceraCambiada.emit();
     } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'ejecutar el cálculo'));
+      await this.explicarCalculoRechazado(nomina.id, error);
     } finally {
       this.calculando.set(false);
     }
+  }
+
+  /** Si el rechazo se debe a datos de trabajadores, los muestra; si no, el motivo original. */
+  private async explicarCalculoRechazado(nominaPeriodoId: string, error: unknown): Promise<void> {
+    const bloqueos = await this.bloqueosCalculo.listarBloqueos(nominaPeriodoId).catch(() => null);
+    if (!bloqueos || bloqueos.trabajadores.length === 0) {
+      this.error.set(mensajeErrorAccion(error, 'ejecutar el cálculo'));
+      return;
+    }
+    this.bloqueos.set(bloqueos.trabajadores);
+    this.parametrosBloqueantes.set(bloqueos.parametros);
+    this.bloqueosAbierto.set(true);
+  }
+
+  enlaceFicha(bloqueo: BloqueoTrabajador) {
+    return enlaceCompletarFicha(
+      bloqueo.idPersona,
+      { tipo: 'nomina', nominaId: this.nominaPeriodoId() ?? '' },
+      bloqueo.problemas[0]?.seccion,
+    );
   }
 
   private registrarEventoCalculoTrazabilidad(resultado: MotorCalculoPeriodoResultado): void {
@@ -534,6 +580,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   resolverAviso(aviso: PasoAviso): void {
     if (aviso.id === ID_AVISO_VERIFICACION_SERVIDOR) {
       void this.abrirDiferencias();
+    } else if (aviso.id === ID_AVISO_BLOQUEOS) {
+      this.bloqueosAbierto.set(true);
     } else if (aviso.id === ID_AVISO_VERIFICAR_SERVIDOR) {
       void this.verificarDeNuevo();
     }

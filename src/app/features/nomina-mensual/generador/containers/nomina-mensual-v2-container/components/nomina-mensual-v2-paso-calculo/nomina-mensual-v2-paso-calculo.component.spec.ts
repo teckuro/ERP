@@ -16,9 +16,11 @@ import {
   presentarFilaCalculo,
 } from '../../../../presenters/paso-calculo-fila.presenter';
 import { NominaMensualV2PasoCalculoComponent } from './nomina-mensual-v2-paso-calculo.component';
+import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 import { DocumentoLiquidacionService } from '../../../../../../../core/services/documento-liquidacion.service';
 import { ParametrosGeneralesService } from '../../../../../../parametros-generales/services/parametros-generales.service';
+import { NominaBloqueosCalculoService } from '../../../../../services/nomina-bloqueos-calculo.service';
 import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import {
   CALCULO_SERVIDOR_SOMBRA,
@@ -26,9 +28,16 @@ import {
 } from '../../../../../services/calculo-servidor-sombra.service';
 import type { VerificacionCalculoServidor } from '../../../../../models/calculo-servidor-verificacion.models';
 import { signal } from '@angular/core';
+import { provideRouter } from '@angular/router';
 
 /** Empresa y UF/UTM de la previsualización de liquidación: no se prueban aquí. */
 const stubsPreviewDocumento = [
+  provideRouter([]),
+  // Sin trabajadores que bloqueen el cálculo salvo que el test los defina.
+  {
+    provide: NominaBloqueosCalculoService,
+    useValue: { listarBloqueos: vi.fn().mockResolvedValue({ trabajadores: [], parametros: [] }) },
+  },
   {
     provide: DocumentoLiquidacionService,
     useValue: { obtenerEmpresaDocumento: vi.fn().mockResolvedValue(null) },
@@ -671,5 +680,98 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(cmp.avisos().some((a) => a.id === 'verificacion-servidor')).toBe(false);
       expect(cmp.vistaVerificacion().verificado).toBe(false);
     });
+  });
+});
+
+describe('NominaMensualV2PasoCalculoComponent · cálculo rechazado', () => {
+  const nominaId = '3f2b8c1e-0000-4000-8000-0123456789ab';
+  const bloqueo = {
+    idPersona: 8,
+    nombre: 'Rosa Prueba',
+    rut: '8-0',
+    problemas: [
+      {
+        mensaje: 'Falta la AFP vigente.',
+        seccion: 'prevision',
+      },
+    ],
+    seCorrigeEnFicha: true,
+  };
+
+  async function calcularConRechazo(
+    listarBloqueos: ReturnType<typeof vi.fn>,
+    soloConsulta = false,
+  ) {
+    configurarTestBed();
+    TestBed.overrideProvider(NominaBloqueosCalculoService, { useValue: { listarBloqueos } });
+    TestBed.overrideProvider(NominaPeriodoCalculoAdapterService, {
+      useValue: {
+        calcular: vi.fn().mockRejectedValue(new Error('El cálculo preliminar tiene bloqueos.')),
+        listarFilasCalculoPaginado: vi.fn().mockResolvedValue({ filas: [], total: 0 }),
+        obtenerResumenCalculo: vi.fn().mockResolvedValue(null),
+      },
+    });
+    if (soloConsulta) {
+      TestBed.overrideProvider(ErpPermisosRemuneracionesService, {
+        useValue: (provideErpPermisosStub({ soloConsulta: true }) as { useValue: unknown }).useValue,
+      });
+    }
+    const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
+    fixture.detectChanges();
+    fixture.componentRef.setInput('nominaPeriodoId', nominaId);
+    await fixture.whenStable();
+    fixture.componentInstance.nomina.set(nominaMock({ id: nominaId, estado: 'en_revision' }));
+    await fixture.componentInstance.calcular();
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it('dice qué trabajador lo impide, qué falta y lleva a la sección de su ficha', async () => {
+    const fixture = await calcularConRechazo(vi.fn().mockResolvedValue({ trabajadores: [bloqueo], parametros: [] }));
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('1 trabajador impide calcular la nómina.');
+    expect(texto).toContain('Rosa Prueba');
+    expect(texto).toContain('Falta la AFP vigente.');
+    expect(
+      fixture.nativeElement.getElementsByClassName('paso-calc__bloqueo-accion')[0]?.getAttribute('href'),
+    ).toBe(`/empleados/8?desdeNomina=${nominaId}&seccion=prevision`);
+    expect(fixture.componentInstance.error()).toBeNull();
+  });
+
+  it('si además faltan parámetros del período, no los oculta', async () => {
+    const fixture = await calcularConRechazo(
+      vi.fn().mockResolvedValue({
+        trabajadores: [bloqueo],
+        parametros: ['Falta la fila oficial del período.'],
+      }),
+    );
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('También faltan parámetros del período');
+    expect(texto).toContain('Falta la fila oficial del período.');
+  });
+
+  it('al cerrar el aviso queda a mano en la pantalla y se puede volver a abrir', async () => {
+    const fixture = await calcularConRechazo(vi.fn().mockResolvedValue({ trabajadores: [bloqueo], parametros: [] }));
+    const cmp = fixture.componentInstance;
+    cmp.bloqueosAbierto.set(false);
+    const aviso = cmp.avisos().find((a) => a.accion === 'Ver qué falta');
+    expect(aviso?.texto).toBe('1 trabajador impide calcular la nómina.');
+    cmp.resolverAviso(aviso!);
+    expect(cmp.bloqueosAbierto()).toBe(true);
+  });
+
+  it('sin permiso sobre Empleados muestra el problema, pero no el enlace', async () => {
+    const fixture = await calcularConRechazo(vi.fn().mockResolvedValue({ trabajadores: [bloqueo], parametros: [] }), true);
+    expect(fixture.nativeElement.textContent).toContain('Rosa Prueba');
+    expect(fixture.nativeElement.querySelector('.paso-calc__bloqueo-accion')).toBeNull();
+  });
+
+  it.each([
+    ['no hay trabajadores con problemas', () => vi.fn().mockResolvedValue({ trabajadores: [], parametros: ['x'] })],
+    ['no se pudo averiguar', () => vi.fn().mockRejectedValue(new Error('sin red'))],
+  ])('si %s, muestra el motivo original', async (_caso, crear) => {
+    const { componentInstance } = await calcularConRechazo(crear());
+    expect(componentInstance.bloqueosAbierto()).toBe(false);
+    expect(componentInstance.error()).toContain('El cálculo preliminar tiene bloqueos');
   });
 });

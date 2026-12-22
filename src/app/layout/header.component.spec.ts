@@ -48,7 +48,7 @@ describe('HeaderComponent', () => {
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Remuneraciones');
     expect(text).toContain('Nómina mensual');
-    expect(fixture.nativeElement.querySelector('.erp-shell-header__title h1')?.textContent).toContain(
+    expect(fixture.nativeElement.querySelector('h1.erp-shell-header__title')?.textContent).toContain(
       'Administrador de nóminas',
     );
   });
@@ -61,7 +61,7 @@ describe('HeaderComponent', () => {
     });
     fixture.detectChanges();
 
-    expect(fixture.nativeElement.querySelector('.erp-shell-header__title p')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.erp-shell-header p')).toBeNull();
     const info = fixture.nativeElement.querySelector('.erp-shell-header__info') as HTMLButtonElement | null;
     expect(info?.getAttribute('aria-label')).toContain('Revise folio, trabajador y vigencia.');
   });
@@ -132,16 +132,26 @@ describe('HeaderComponent', () => {
     expect(padre.getAttribute('href')).toBe('/empresas');
   });
 
-  it('marca la miga que repite el título para ocultarla al compactar', () => {
+  it('muestra la ruta completa en una línea y el título una sola vez, al final', () => {
     shellContext.setContext({
-      breadcrumbs: [{ label: 'Remuneraciones', path: '/remuneraciones/nominas' }, { label: 'Nómina' }],
-      pageTitle: 'Nómina',
+      breadcrumbs: [
+        { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
+        { label: 'Nóminas', path: '/remuneraciones/nominas' },
+        { label: 'Nómina Junio 2026' },
+        { label: 'Cálculo' },
+      ],
+      pageTitle: 'Cálculo',
     });
     fixture.detectChanges();
 
-    const repetidas = fixture.nativeElement.querySelectorAll('.erp-shell-header__crumb-item--duplicate');
-    expect(repetidas.length).toBe(1);
-    expect(repetidas[0].textContent).toContain('Nómina');
+    const niveles = [
+      ...fixture.nativeElement.querySelectorAll('.erp-shell-header__crumb, .erp-shell-header__title'),
+    ].map((el) => (el as HTMLElement).textContent?.trim());
+    expect(niveles).toEqual(['Proceso del mes', 'Nóminas', 'Nómina Junio 2026', 'Cálculo']);
+    const actual = fixture.nativeElement.querySelector('h1') as HTMLElement;
+    expect(actual.getAttribute('aria-current')).toBe('page');
+    const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;
+    expect(nav.contains(actual)).toBe(true);
   });
 
   it('no repite el botón del menú: el menú lateral se abre desde su propio borde', () => {

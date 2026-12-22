@@ -49,6 +49,7 @@ import {
   type EstadoNavegacionFichaEmpleado,
   type FichaEstadoPanelVm,
 } from '../../../rules/ficha-empleado-presentacion.rules';
+import { leerContextoCompletarFicha } from '../../../rules/enlace-completar-ficha.rules';
 import { textoPendienteFicha } from '../../../rules/empleado-pendientes-ficha.rules';
 import { DataGridColumn } from '../../../../../shared/components/ui/data-grid';
 import { type MessageBoxSection } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
@@ -113,6 +114,8 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
   private readonly overlaysPort = inject(FichaEmpleadoOverlaysPort);
 
   readonly empleadoId = Number(this.route.snapshot.paramMap.get('id'));
+  /** La ficha se abrió desde una nómina para corregir un dato (null: visita normal). */
+  readonly contextoNomina = leerContextoCompletarFicha(this.route.snapshot.queryParamMap);
   readonly empleado = signal<EmpleadoFichaDetalle | null>(null);
   /** Escritura de ficha según perfil (SEC-04 / permisosModulos). */
   readonly puedeEditarEmpleados = computed(
@@ -257,12 +260,22 @@ export class FichaEmpleadoPresentacionFacade implements OnInit {
         this.mensajeError.set('No se encontró la ficha solicitada.');
       } else {
         this.patchFormFromEmployee(this.empleado()!);
+        this.abrirDatoPendienteDeNomina(this.empleado()!);
       }
     } catch {
       this.mensajeError.set('No fue posible cargar la ficha del empleado.');
     } finally {
       this.cargandoCatalogos.set(false);
       this.isLoading.set(false);
+    }
+  }
+
+  private abrirDatoPendienteDeNomina(empleado: EmpleadoFichaDetalle): void {
+    if (!this.contextoNomina) return;
+    if (this.contextoNomina.seccion) {
+      this.selectTab(this.contextoNomina.seccion);
+    } else {
+      this.selectRecommendedTab(empleado);
     }
   }
 

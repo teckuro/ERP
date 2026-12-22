@@ -131,3 +131,21 @@
   flex: 0 0 1.25rem;
 }
 
+.ficha-desde-nomina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0 0 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--erp-border, #e5e7eb);
+  border-radius: 6px;
+  background: var(--erp-primary-soft, #eff6ff);
+  font-size: 13px;
+}
+
+.ficha-desde-nomina a {
+  color: var(--erp-primary, #1f4e8c);
+  font-weight: 600;
+}

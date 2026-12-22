@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, type Params } from '@angular/router';
 import { provideRouter } from '@angular/router';
 
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
@@ -147,8 +147,10 @@ describe('FichaEmpleadoContainer', () => {
     validarFichaParaRemuneraciones: ReturnType<typeof vi.fn>;
   };
   let shellContext: ShellPageContextService;
+  let queryParams: Params;
 
   beforeEach(async () => {
+    queryParams = {};
     empleadosServiceMock = {
       obtenerPorId: vi.fn().mockResolvedValue(null),
       guardarSeccionFicha: vi.fn().mockResolvedValue(null),
@@ -161,7 +163,14 @@ describe('FichaEmpleadoContainer', () => {
         provideRouter([]),
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => '1' } } },
+          useValue: {
+            snapshot: {
+              paramMap: { get: () => '1' },
+              get queryParamMap() {
+                return convertToParamMap(queryParams);
+              },
+            },
+          },
         },
         {
           provide: EmpleadosService,
@@ -290,6 +299,42 @@ describe('FichaEmpleadoContainer', () => {
     component.confirmarDescarte();
     expect(component.confirmacionDescarte()).toBeNull();
     expect(component.tabActivo()).toBe('pago');
+  });
+
+  describe('abierta desde una nómina', () => {
+    const nominaId = '3f2b8c1e-0000-4000-8000-0123456789ab';
+    const enlaceVolver = (f: ComponentFixture<FichaEmpleadoContainer>) =>
+      f.nativeElement
+        .getElementsByClassName('ficha-desde-nomina')[0]
+        ?.querySelector('a') as HTMLAnchorElement | undefined;
+
+    async function abrirFicha(params: Params): Promise<ComponentFixture<FichaEmpleadoContainer>> {
+      queryParams = params;
+      const detalle = empleado({ estado: 'en_proceso' });
+      detalle.formValue.contacto['idComuna'] = null;
+      empleadosServiceMock.obtenerPorId.mockResolvedValue(detalle);
+      const abierta = TestBed.createComponent(FichaEmpleadoContainer);
+      await abierta.componentInstance.ngOnInit();
+      abierta.detectChanges();
+      return abierta;
+    }
+
+    it('abre la sección con el dato que falta y ofrece volver al paso Cálculo', async () => {
+      const abierta = await abrirFicha({ desdeNomina: nominaId, seccion: 'prevision' });
+      expect(abierta.componentInstance.tabActivo()).toBe('prevision');
+      expect(enlaceVolver(abierta)?.getAttribute('href')).toBe(
+        `/remuneraciones/nominas/${nominaId}?paso=calculation`,
+      );
+    });
+
+    it('sin sección abre el primer dato pendiente', async () => {
+      const abierta = await abrirFicha({ desdeNomina: nominaId });
+      expect(abierta.componentInstance.tabActivo()).toBe('general');
+    });
+
+    it('en una visita normal no muestra el enlace', async () => {
+      expect(enlaceVolver(await abrirFicha({ seccion: 'pago' }))).toBeUndefined();
+    });
   });
 
   it('cuenta DRAFT se muestra como pendiente visual en ficha', () => {

@@ -16,6 +16,7 @@ import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
 import { mapFichaGuardadaToPayload } from '../mappers/empleado-ficha-payload.mapper';
 import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
+import type { PendienteFicha } from '../rules/empleado-pendientes-ficha.rules';
 import { aptitudRegistradaDesactualizada } from '../rules/empleado-completitud-ficha.rules';
 import {
   evaluarCompletitudYAptitudEmpleado,
@@ -203,6 +204,23 @@ export class EmpleadosService {
       }),
     );
     return new Map(evaluadas);
+  }
+
+  /** Datos obligatorios que faltan en cada ficha, con la regla única. No escribe. */
+  async pendientesDeFichas(
+    idsPersona: readonly number[],
+    periodoYm: string,
+  ): Promise<Map<number, PendienteFicha[]>> {
+    if (idsPersona.length === 0) return new Map();
+    const ids = new Set(idsPersona);
+    const empleados = (await this.empleadosRepository.listar()).filter(({ id }) => ids.has(id));
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    return new Map(
+      [...evaluaciones].map(([id, evaluacion]) => [
+        id,
+        evaluacion.pendientes.filter((pendiente) => pendiente.obligatorio),
+      ]),
+    );
   }
 
   obtenerPorId(id: number): Promise<EmpleadoFichaDetalle | null> {

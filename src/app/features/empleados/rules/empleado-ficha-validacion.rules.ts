@@ -726,7 +726,7 @@ function buildItems(s: EmpleadoFichaValidacionSnapshot): EmpleadoFichaValidacion
     severity: 'error',
     blocking: true,
     label: 'Complete las horas semanales pactadas',
-    detalle: 'Ingrese una jornada semanal valida antes de activar la ficha.',
+    detalle: 'Ingrese una jornada semanal válida antes de activar la ficha.',
     controlPath: 'contrato.horasSemanales',
     category: 'Jornada',
     visible: esContratoDependiente,

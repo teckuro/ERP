@@ -286,6 +286,53 @@
   </app-message-box>
 }
 
+@if (bloqueosAbierto()) {
+  <app-message-box
+    mode="modal"
+    variant="warning"
+    width="md"
+    [title]="textoBloqueos()"
+    message="Complete lo que falta en cada ficha y vuelva a calcular."
+    primaryLabel="Cerrar"
+    (action)="bloqueosAbierto.set(false)"
+    (dismiss)="bloqueosAbierto.set(false)"
+  >
+    <ul class="paso-calc__bloqueos">
+      @for (bloqueo of bloqueos(); track bloqueo.idPersona) {
+        <li class="paso-calc__bloqueo">
+          <div>
+            <strong>{{ bloqueo.nombre }}</strong>
+            <span class="paso-calc__cell-rut">{{ bloqueo.rut }}</span>
+            @for (problema of bloqueo.problemas; track problema.mensaje) {
+              <p>{{ problema.mensaje }}</p>
+            }
+          </div>
+          @if (bloqueo.seCorrigeEnFicha) {
+            <ng-container *erpPuedeEscribir="'empleados'">
+              @let enlace = enlaceFicha(bloqueo);
+              <a
+                class="paso-calc__bloqueo-accion"
+                [routerLink]="enlace.ruta"
+                [queryParams]="enlace.queryParams"
+                [attr.aria-label]="'Completar ficha de ' + bloqueo.nombre"
+                >Completar ficha</a
+              >
+            </ng-container>
+          }
+        </li>
+      }
+    </ul>
+    @if (parametrosBloqueantes().length > 0) {
+      <div class="paso-calc__bloqueos-parametros">
+        <strong>También faltan parámetros del período</strong>
+        @for (parametro of parametrosBloqueantes(); track parametro) {
+          <p>{{ parametro }}</p>
+        }
+      </div>
+    }
+  </app-message-box>
+}
+
 @if (error(); as msg) {
   <app-message-box
     mode="modal"
