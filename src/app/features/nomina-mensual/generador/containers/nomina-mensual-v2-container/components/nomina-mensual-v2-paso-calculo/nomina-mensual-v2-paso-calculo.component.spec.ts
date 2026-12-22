@@ -750,6 +750,23 @@ describe('NominaMensualV2PasoCalculoComponent · cálculo rechazado', () => {
     expect(texto).toContain('Falta la fila oficial del período.');
   });
 
+  it('si solo faltan parámetros del período, los muestra sin hablar de fichas', async () => {
+    const fixture = await calcularConRechazo(
+      vi.fn().mockResolvedValue({
+        trabajadores: [],
+        parametros: ['Falta la fila oficial del período.'],
+      }),
+    );
+    const cmp = fixture.componentInstance;
+    const texto = fixture.nativeElement.textContent as string;
+    expect(texto).toContain('Faltan parámetros del período para calcular la nómina.');
+    expect(texto).toContain('Falta la fila oficial del período.');
+    expect(texto).not.toContain('También faltan');
+    expect(texto).not.toContain('cada ficha');
+    expect(cmp.error()).toBeNull();
+    expect(cmp.avisos().some((a) => a.accion === 'Ver qué falta')).toBe(true);
+  });
+
   it('al cerrar el aviso queda a mano en la pantalla y se puede volver a abrir', async () => {
     const fixture = await calcularConRechazo(vi.fn().mockResolvedValue({ trabajadores: [bloqueo], parametros: [] }));
     const cmp = fixture.componentInstance;
@@ -767,7 +784,7 @@ describe('NominaMensualV2PasoCalculoComponent · cálculo rechazado', () => {
   });
 
   it.each([
-    ['no hay trabajadores con problemas', () => vi.fn().mockResolvedValue({ trabajadores: [], parametros: ['x'] })],
+    ['no hay nada que lo explique', () => vi.fn().mockResolvedValue({ trabajadores: [], parametros: [] })],
     ['no se pudo averiguar', () => vi.fn().mockRejectedValue(new Error('sin red'))],
   ])('si %s, muestra el motivo original', async (_caso, crear) => {
     const { componentInstance } = await calcularConRechazo(crear());

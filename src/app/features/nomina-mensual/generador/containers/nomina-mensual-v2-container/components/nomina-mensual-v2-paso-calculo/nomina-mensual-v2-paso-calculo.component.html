@@ -292,7 +292,11 @@
     variant="warning"
     width="md"
     [title]="textoBloqueos()"
-    message="Complete lo que falta en cada ficha y vuelva a calcular."
+    [message]="
+      bloqueos().length > 0
+        ? 'Complete lo que falta en cada ficha y vuelva a calcular.'
+        : 'Complételos en Parámetros y vuelva a calcular.'
+    "
     primaryLabel="Cerrar"
     (action)="bloqueosAbierto.set(false)"
     (dismiss)="bloqueosAbierto.set(false)"
@@ -324,7 +328,9 @@
     </ul>
     @if (parametrosBloqueantes().length > 0) {
       <div class="paso-calc__bloqueos-parametros">
-        <strong>También faltan parámetros del período</strong>
+        @if (bloqueos().length > 0) {
+          <strong>También faltan parámetros del período</strong>
+        }
         @for (parametro of parametrosBloqueantes(); track parametro) {
           <p>{{ parametro }}</p>
         }

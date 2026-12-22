@@ -177,7 +177,11 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
   readonly bloqueos = signal<BloqueoTrabajador[]>([]);
   readonly parametrosBloqueantes = signal<string[]>([]);
   readonly bloqueosAbierto = signal(false);
-  readonly textoBloqueos = computed(() => textoBloqueosTrabajador(this.bloqueos().length));
+  readonly textoBloqueos = computed(() =>
+    this.bloqueos().length > 0
+      ? textoBloqueosTrabajador(this.bloqueos().length)
+      : 'Faltan parámetros del período para calcular la nómina.',
+  );
   readonly totalesRectificacion = signal<TotalesRectificacionVista | null>(null);
   readonly diffRecalculo = signal<DiffRecalculoView | null>(null);
   /** CALC-SRV-01: última verificación del servidor leída de la base. */
@@ -335,7 +339,7 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
         texto: `Resuelva las incidencias críticas en Dotación antes de ${recalculo ? 'recalcular' : 'calcular'}.`,
       });
     }
-    if (this.bloqueos().length > 0) {
+    if (this.bloqueos().length > 0 || this.parametrosBloqueantes().length > 0) {
       avisos.push({
         id: ID_AVISO_BLOQUEOS,
         tono: 'bloqueo',
@@ -545,10 +549,10 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
     }
   }
 
-  /** Si el rechazo se debe a datos de trabajadores, los muestra; si no, el motivo original. */
+  /** Si el rechazo se debe a trabajadores o parámetros del período, los muestra; si no, el motivo original. */
   private async explicarCalculoRechazado(nominaPeriodoId: string, error: unknown): Promise<void> {
     const bloqueos = await this.bloqueosCalculo.listarBloqueos(nominaPeriodoId).catch(() => null);
-    if (!bloqueos || bloqueos.trabajadores.length === 0) {
+    if (!bloqueos || (bloqueos.trabajadores.length === 0 && bloqueos.parametros.length === 0)) {
       this.error.set(mensajeErrorAccion(error, 'ejecutar el cálculo'));
       return;
     }
