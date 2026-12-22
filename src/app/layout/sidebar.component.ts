@@ -191,15 +191,11 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
   `,
   styles: [
     `
-      /*
-       * Sobre la carga de pantalla (workspace-loading en modo shell, 11000) para que el
-       * botón del borde no quede bajo el velo. Bajo los modales de pantalla completa (11050+).
-       */
       .erp-sidebar {
         position: fixed;
         top: 0;
         left: 0;
-        z-index: 11001;
+        z-index: 20;
         display: flex;
         height: 100vh;
         flex-direction: column;
@@ -208,6 +204,15 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         color: #334155;
         font-family: var(--erp-font-sans, Inter, system-ui, sans-serif);
         transition: width 160ms ease;
+      }
+
+      /*
+       * Solo durante la carga de pantalla (workspace-loading en modo shell, 11000) el menú sube,
+       * para que el botón del borde no quede bajo el velo. El resto del tiempo queda bajo los
+       * modales, que parten en 120.
+       */
+      :host-context(body:has(.erp-workspace-loading--shell)) .erp-sidebar {
+        z-index: 11001;
       }
 
       .erp-sidebar__user {
@@ -604,6 +609,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       /* Estrecho: franja de íconos fija; desplegada, se superpone al contenido. */
       @media (max-width: 1024px) {
         .erp-sidebar--open {
+          z-index: 40;
           box-shadow: 2px 0 12px rgba(15, 23, 42, 0.12);
         }
       }
