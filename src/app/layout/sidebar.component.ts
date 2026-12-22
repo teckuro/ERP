@@ -211,7 +211,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
        * para que el botón del borde no quede bajo el velo. El resto del tiempo queda bajo los
        * modales, que parten en 120.
        */
-      ::ng-deep body:has(.erp-workspace-loading--shell) .erp-sidebar {
+      :host-context(body:has(.erp-workspace-loading--shell)) .erp-sidebar {
         z-index: 11001;
       }
 
