@@ -37,6 +37,19 @@ export function construirRutaCabecera(
   };
 }
 
+/**
+ * Nivel anterior que se conserva cuando falta espacio: el más cercano con enlace, para que
+ * siempre se pueda volver. Si ninguno tiene enlace, el inmediatamente anterior.
+ */
+export function indiceNivelParaVolver(anteriores: readonly ShellBreadcrumbItem[]): number {
+  for (let i = anteriores.length - 1; i >= 0; i--) {
+    if (anteriores[i].path) {
+      return i;
+    }
+  }
+  return anteriores.length - 1;
+}
+
 function conGrupoDelMenu(migas: readonly ShellBreadcrumbItem[]): ShellBreadcrumbItem[] {
   const [primera, ...resto] = migas;
   const empiezaGenerica =

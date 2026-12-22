@@ -148,6 +148,10 @@ describe('HeaderComponent', () => {
       ...fixture.nativeElement.querySelectorAll('.erp-shell-header__crumb, .erp-shell-header__title'),
     ].map((el) => (el as HTMLElement).textContent?.trim());
     expect(niveles).toEqual(['Proceso del mes', 'Nóminas', 'Nómina Junio 2026', 'Cálculo']);
+    const paraVolver = fixture.nativeElement.querySelector(
+      '.erp-shell-header__crumb-item--parent a',
+    ) as HTMLAnchorElement | null;
+    expect(paraVolver?.getAttribute('href')).toBe('/remuneraciones/nominas');
     const actual = fixture.nativeElement.querySelector('h1') as HTMLElement;
     expect(actual.getAttribute('aria-current')).toBe('page');
     const nav = fixture.nativeElement.querySelector('nav') as HTMLElement;

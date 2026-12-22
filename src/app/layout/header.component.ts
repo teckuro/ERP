@@ -13,7 +13,7 @@ import { SHELL_HEADER_HEIGHT_PX, SHELL_STRIP_PADDING_X_PX } from './shell-naviga
 import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
 import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.component';
-import { construirRutaCabecera } from './ruta-cabecera.rules';
+import { construirRutaCabecera, indiceNivelParaVolver } from './ruta-cabecera.rules';
 import { ShellPageContextService } from './shell-page-context.service';
 
 /**
@@ -23,7 +23,7 @@ import { ShellPageContextService } from './shell-page-context.service';
  *
  * Al faltar espacio (según el ancho de la barra, no de la ventana) cede en este
  * orden: las migas lejanas y al final el texto de la acción principal. El nivel
- * anterior queda siempre visible, porque es la forma de volver.
+ * anterior con enlace queda siempre visible, porque es la forma de volver.
  */
 @Component({
   selector: 'app-header',
@@ -38,10 +38,10 @@ import { ShellPageContextService } from './shell-page-context.service';
             <a routerLink="/" class="erp-shell-header__crumb-home" aria-label="Inicio">
               <lucide-icon [img]="homeIcon"></lucide-icon>
             </a>
-            @for (crumb of ruta().anteriores; track $index; let ultima = $last) {
+            @for (crumb of ruta().anteriores; track $index) {
               <span
                 class="erp-shell-header__crumb-item"
-                [class.erp-shell-header__crumb-item--parent]="ultima"
+                [class.erp-shell-header__crumb-item--parent]="$index === nivelParaVolver()"
               >
                 <span class="erp-shell-header__crumb-sep" aria-hidden="true">/</span>
                 @if (crumb.path) {
@@ -367,7 +367,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         outline-offset: 2px;
       }
 
-      /* Angosto: de la ruta quedan el nivel padre y la ubicación actual. */
+      /* Angosto: de la ruta quedan el nivel para volver y la ubicación actual. */
       @container (max-width: 720px) {
         .erp-shell-header__crumb-item:not(.erp-shell-header__crumb-item--parent, .erp-shell-header__crumb-item--current) {
           display: none;
@@ -444,6 +444,7 @@ export class HeaderComponent {
   readonly ruta = computed(() =>
     construirRutaCabecera(this.shellContext.breadcrumbs(), this.shellContext.pageTitle()),
   );
+  readonly nivelParaVolver = computed(() => indiceNivelParaVolver(this.ruta().anteriores));
   readonly pageSubtitle = this.shellContext.pageSubtitle;
   readonly primaryAction = this.shellContext.primaryAction;
 
