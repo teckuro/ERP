@@ -386,7 +386,7 @@
     {
       "tramo": 7,
       "desde": 8470560.01,
-      "hasta": 10588200.0,
+      "hasta": 21882280.0,
       "factor": 0.35,
       "rebaja": 1646112.16,
       "vigencia_inicio": "2026-05-01",
@@ -394,10 +394,10 @@
     },
     {
       "tramo": 8,
-      "desde": 10588200.01,
+      "desde": 21882280.01,
       "hasta": null,
       "factor": 0.4,
-      "rebaja": 2175522.16,
+      "rebaja": 2740226.16,
       "vigencia_inicio": "2026-05-01",
       "vigencia_fin": null
     }
@@ -448,16 +448,16 @@
     {
       "periodo": "2026-05",
       "desde": 8470560.01,
-      "hasta": 10588200.0,
+      "hasta": 21882280.0,
       "factor": 0.35,
       "rebaja": 1646112.16
     },
     {
       "periodo": "2026-05",
-      "desde": 10588200.01,
+      "desde": 21882280.01,
       "hasta": null,
       "factor": 0.4,
-      "rebaja": 2175522.16
+      "rebaja": 2740226.16
     }
   ],
   "afp_vigencia_updates": [
@@ -502,7 +502,7 @@
     "periodo_origen": "2026-05",
     "previred_indicadores_url": "https://www.previred.com/wp-content/uploads/2026/05/Indicadores-Previsionales-Previred-Mayo-2026.pdf",
     "afc_cotizaciones_url": "https://www.afc.cl/empleadores/pagos-y-dudas-sobre-cotizaciones/cotizaciones-cuanto-y-como-se-paga/",
-    "sii_impuesto_url": "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026_art52.htm",
+    "sii_impuesto_url": "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm",
     "seed_base_json": "C:\\Users\\PC\\Desktop\\ERP\\Python\\out_v611_seed\\seed_v611.json",
     "generated_at": "2026-05-27T19:59:10.919661",
     "script_version": "mensual_v3_json_only",
@@ -517,7 +517,7 @@
       "sii_impuesto": {
         "key": "sii_impuesto",
         "status": "scraped",
-        "url": "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026_art52.htm",
+        "url": "https://www.sii.cl/valores_y_fechas/impuesto_2da_categoria/impuesto2026.htm",
         "ok": true
       }
     }

@@ -230,6 +230,41 @@ describe('SidebarComponent', () => {
     expect(toggleProceso().classList).toContain('has-active');
   });
 
+  it('en viewport estrecho queda como franja de íconos y el botón del borde la despliega', () => {
+    const navUi = TestBed.inject(ShellNavUiService);
+    // Equivale a matchMedia(SHELL_CONSULTA_ESTRECHO) con un ancho de 1024 px o menos.
+    navUi['estrecho'].set(true);
+    fixture.detectChanges();
+    const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
+    const btn = fixture.nativeElement.querySelector('.erp-sidebar__collapse') as HTMLButtonElement;
+    expect(aside.classList.contains('erp-sidebar--collapsed')).toBe(true);
+    expect(aside.style.width).toBe(`${SHELL_NAV_COLLAPSED_WIDTH_PX}px`);
+    expect(btn.getAttribute('aria-label')).toBe('Expandir menú lateral');
+    expect(btn.getAttribute('aria-expanded')).toBe('false');
+
+    btn.click();
+    fixture.detectChanges();
+    expect(navUi.mobileNavOpen()).toBe(true);
+    expect(aside.classList.contains('erp-sidebar--open')).toBe(true);
+    expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
+    expect(btn.getAttribute('aria-label')).toBe('Colapsar menú lateral');
+    expect(btn.getAttribute('aria-expanded')).toBe('true');
+    expect(localStorage.getItem('erp.shell.navColapsada')).toBeNull();
+
+    btn.click();
+    fixture.detectChanges();
+    expect(navUi.mobileNavOpen()).toBe(false);
+    expect(aside.classList.contains('erp-sidebar--collapsed')).toBe(true);
+  });
+
+  it('Salir usa un ícono distinto de los de colapsar y expandir', () => {
+    const { logOutIcon, collapseIcon, expandIcon } = fixture.componentInstance;
+    expect(logOutIcon).not.toBe(collapseIcon);
+    expect(logOutIcon).not.toBe(expandIcon);
+    const salir = fixture.nativeElement.querySelector('.erp-sidebar__logout') as HTMLButtonElement;
+    expect(salir.getAttribute('title')).toBe('Cerrar sesión');
+  });
+
   it('el drawer móvil ignora el modo solo íconos de escritorio', () => {
     const navUi = TestBed.inject(ShellNavUiService);
     navUi.toggleNavCollapsed();
