@@ -34,7 +34,8 @@ Los tokens del módulo llevan **prefijo propio**. No redefinir `--erp-*` ni `--b
 |-----|-------|-------|
 | Fondo de página | `--bitacora-bg` | `#f6f7f4` |
 | Superficie | `--bitacora-surface` | `#ffffff` |
-| Superficie suave, encabezado de grilla | `--bitacora-surface-soft` | `#fafaf7` |
+| Superficie suave | `--bitacora-surface-soft` | `#fafaf7` |
+| Encabezado de grilla | `--data-grid-head-bg` (lo fija `app-data-grid`) | `#f4f6f9` |
 | Borde | `--bitacora-border` | `#dadfd7` |
 | Texto | `--bitacora-text` | `#172033` (16,3:1) |
 | Texto secundario | `--bitacora-muted` | `#647084` (5,0:1) |

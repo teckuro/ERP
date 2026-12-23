@@ -179,10 +179,32 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
 
     const raiz = fixture.nativeElement as HTMLElement;
     const titulos = Array.from(raiz.querySelector('.adm-nom__row-actions')!.querySelectorAll('button')).map((b) => b.getAttribute('title'));
-    expect(titulos).toEqual(['Abrir nómina', 'Ver detalle e historial', 'Sin cálculo vigente para ver liquidaciones']);
+    expect(titulos).toEqual(['Ver detalle e historial', 'Abrir nómina', 'Sin cálculo vigente para ver liquidaciones']);
     expect(raiz.querySelector('.adm-nom__next-step-label')?.textContent).toContain('Cerrar nómina');
     expect(raiz.querySelector('.adm-nom__en-curso')).toBeNull();
     expect(raiz.querySelector('.adm-nom__menu')).toBeNull();
+  });
+
+  it('cada fila reserva cuatro lugares de acción, con «Ver» primero y eliminar o reabrir al final', async () => {
+    servicio.listarResumenes.mockReset().mockResolvedValue([
+      resumenMock({ id: 'borrador' }),
+      resumenMock({ id: 'liq', estado: 'liquidada', totalIncidenciasCriticas: 0 }),
+    ]);
+    configurar({ servicio });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await fixture.componentInstance.cargarResumenes();
+    fixture.detectChanges();
+
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody .adm-nom__row-actions')];
+    expect(filas).toHaveLength(2);
+    expect(filas.map((fila) => fila.querySelectorAll('[data-peligro]').length).sort()).toEqual([0, 1]);
+    for (const fila of filas) {
+      const lugares = [...fila.children];
+      expect(lugares).toHaveLength(4);
+      expect(lugares[0].getAttribute('title')).toMatch(/^Ver/);
+      const peligro = fila.querySelector('[data-peligro]');
+      if (peligro) expect(peligro).toBe(lugares[3]);
+    }
   });
 
   it('el detalle se abre en un panel lateral con resumen e historial', async () => {

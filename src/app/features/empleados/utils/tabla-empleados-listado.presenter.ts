@@ -270,7 +270,7 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       id: 'acciones',
       header: 'Acción',
       align: 'center',
-      width: '3.25rem',
+      width: '4.25rem',
       minWidth: '3.25rem',
       sortable: false,
       hideable: false,

@@ -1888,23 +1888,43 @@ app-message-box .message-detail:not(.erp-md) code {
   }
 }
 
-/* Grillas: los íconos de las filas van en gris, sin color (sobrio). */
+/* Grillas: los íconos de las filas van en gris y sin marco; el fondo aparece al pasar el mouse. */
 app-data-grid tbody lucide-icon,
 app-data-grid tbody svg.lucide {
-  color: #64748b !important;
+  color: #4d596b !important;
 }
 
-app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child) {
-  border-color: #d7dde5 !important;
-  background-color: #ffffff !important;
-  color: #64748b !important;
+app-data-grid tbody button:has(> lucide-icon:only-child) {
+  border-color: transparent !important;
+  background-color: transparent !important;
+  color: #4d596b !important;
 }
 
 app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover {
-  border-color: #cbd5e1 !important;
-  background-color: #f1f5f9 !important;
+  background-color: #dfe8f2 !important;
 }
 
 app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover lucide-icon {
-  color: #334155 !important;
+  color: #1f4e8c !important;
+}
+
+/* Eliminar: rojo solo al pasar el mouse (`data-peligro` en el botón). */
+app-data-grid tbody button[data-peligro]:not(:disabled):has(> lucide-icon:only-child):hover {
+  background-color: #f9e4e4 !important;
+}
+
+app-data-grid tbody button[data-peligro]:not(:disabled):has(> lucide-icon:only-child):hover lucide-icon {
+  color: #9b2c2c !important;
+}
+
+/* Columna Acciones: mismo tamaño de botón e ícono en todas las pantallas. */
+app-data-grid tbody .data-grid-actions-cell button:has(> lucide-icon:only-child) {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 6px;
+}
+
+app-data-grid tbody .data-grid-actions-cell button > lucide-icon:only-child {
+  width: 1rem;
+  height: 1rem;
 }

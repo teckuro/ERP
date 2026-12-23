@@ -102,9 +102,9 @@
 
 .adm-nom__cell-meta {
   display: block;
-  font-size: 11px;
-  font-weight: 500;
-  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b6678;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -211,15 +211,15 @@
 }
 
 .adm-nom__cell-muted {
-  color: #6b7280;
-  font-size: 12px;
+  color: #4d596b;
+  font-size: 13px;
 }
 
 .adm-nom__next-step {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: #24477a;
   line-height: 1.3;
@@ -256,9 +256,9 @@
 
 .adm-nom__en-curso {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
-  color: #64748b;
+  color: #5b6678;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -267,7 +267,7 @@
 
 .adm-nom__chip--inline {
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px;
   align-self: flex-start;
 }
@@ -297,8 +297,8 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: 4px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
   border: 1px solid transparent;
@@ -317,8 +317,7 @@
 .adm-nom__chip--success,
 .adm-nom__chip--warning,
 .adm-nom__chip--danger {
-  border-color: var(--adm-nom-border);
-  background: var(--adm-nom-surface-soft);
+  padding-inline: 0;
   color: var(--adm-nom-ink);
 }
 
@@ -338,13 +337,17 @@
   background: #a8615b;
 }
 
-/* Los chips de incidencias no llevan punto: el color va en el borde. */
+/* Incidencias: sin punto y con fondo suave, porque piden revisar. */
 .adm-nom__chip--inline.adm-nom__chip--warning {
-  border-color: #b08d4f;
+  padding-inline: 6px;
+  background: #fbf0d9;
+  color: #6b4409;
 }
 
 .adm-nom__chip--inline.adm-nom__chip--danger {
-  border-color: #a8615b;
+  padding-inline: 6px;
+  background: #f9e9e7;
+  color: #8c2626;
 }
 
 /* Acciones por fila -------------------------------------------------------- */
@@ -352,8 +355,13 @@
 .adm-nom__row-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   justify-content: center;
+}
+
+/* Acción que no aplica a la fila: deja el lugar para que los demás íconos no se corran. */
+.adm-nom__row-hueco {
+  flex: 0 0 2rem;
 }
 
 .adm-nom__row-action {
@@ -457,9 +465,6 @@
 
 @media (max-width: 1024px) {
   .adm-nom__row-actions {
-    gap: 2px;
-    flex-wrap: wrap;
-    max-width: 9.5rem;
     justify-content: flex-end;
   }
 

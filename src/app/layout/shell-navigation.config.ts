@@ -12,8 +12,6 @@ export type ShellNavItem = {
 
 export type ShellNavSection = {
   label: string;
-  /** Ícono lucide del encabezado del grupo (nombre registrado en app.config). */
-  icon?: string;
   /** Si es `true`, el grupo se pliega/despliega con su encabezado. */
   collapsible?: boolean;
   /** Estado inicial del grupo plegable (por defecto abierto). */
@@ -47,13 +45,11 @@ export const SHELL_STRIP_PADDING_X_PX = 16;
 export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     label: 'Inicio',
-    icon: 'home',
     collapsible: true,
     items: [{ path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true }],
   },
   {
     label: 'Proceso del mes',
-    icon: 'calendar-check',
     collapsible: true,
     items: [
       { path: '/parametros', label: 'Parámetros', icon: 'settings', modulo: 'parametros' },
@@ -81,7 +77,6 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   },
   {
     label: 'Personas',
-    icon: 'users',
     collapsible: true,
     items: [
       { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
@@ -90,7 +85,6 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   },
   {
     label: 'Configuración',
-    icon: 'sliders-horizontal',
     collapsible: true,
     items: [
       { path: '/remuneraciones/conceptos', label: 'Conceptos', icon: 'tags', exact: true, modulo: 'conceptos' },

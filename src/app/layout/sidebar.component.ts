@@ -114,11 +114,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
                   [attr.aria-controls]="'erp-nav-grupo-' + i"
                   (click)="toggleSection(section)"
                 >
-                  @if (section.icon) {
-                    <span class="erp-sidebar__icon" aria-hidden="true">
-                      <lucide-icon [name]="section.icon"></lucide-icon>
-                    </span>
-                  }
                   <span class="erp-sidebar__item-label">{{ section.label }}</span>
                   <lucide-icon
                     [img]="chevronDownIcon"
@@ -132,7 +127,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
               @if (isSectionOpen(section)) {
                 <ul
                   class="erp-sidebar__items"
-                  [class.erp-sidebar__items--nested]="section.collapsible"
                   [id]="'erp-nav-grupo-' + i"
                 >
                   @for (item of section.items; track item.path) {
@@ -199,9 +193,9 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         display: flex;
         height: 100vh;
         flex-direction: column;
-        border-right: 1px solid #e2e8f0;
+        border-right: 1px solid #dde3ea;
         background: #ffffff;
-        color: #334155;
+        color: #3a4658;
         font-family: var(--erp-font-sans, Inter, system-ui, sans-serif);
         transition: width 160ms ease;
       }
@@ -228,14 +222,14 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__user-avatar {
         display: grid;
-        width: 28px;
-        height: 28px;
-        flex: 0 0 28px;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 32px;
         place-items: center;
         border-radius: 999px;
-        background: #e6f1fb;
-        color: #0c447c;
-        font-size: 11px;
+        background: #e4ecf5;
+        color: #1b4479;
+        font-size: 12px;
         font-weight: 600;
       }
 
@@ -248,33 +242,33 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__user-name {
         overflow: hidden;
-        color: #0f172a;
-        font-size: 12px;
-        font-weight: 500;
-        line-height: 1.2;
+        color: #172033;
+        font-size: 13px;
+        font-weight: 600;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
       .erp-sidebar__user-role {
         overflow: hidden;
-        color: #64748b;
-        font-size: 10px;
-        line-height: 1.2;
+        color: #5b6678;
+        font-size: 12px;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
       .erp-sidebar__logout {
         display: grid;
-        width: 28px;
-        height: 28px;
-        flex: 0 0 28px;
+        width: 32px;
+        height: 32px;
+        flex: 0 0 32px;
         place-items: center;
         border: 0;
-        border-radius: 8px;
+        border-radius: 6px;
         background: transparent;
-        color: #64748b;
+        color: #5b6678;
         cursor: pointer;
       }
 
@@ -295,8 +289,8 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__logout lucide-icon {
         display: inline-flex;
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
       }
 
       .erp-sidebar__spinner {
@@ -350,8 +344,8 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         align-items: center;
         gap: 10px;
         margin: 12px 8px 0;
-        border-radius: 10px;
-        background: #f1f5f9;
+        border-radius: 8px;
+        background: #f4f6f9;
         padding: 10px;
         box-sizing: border-box;
       }
@@ -363,7 +357,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         flex: 0 0 28px;
         place-items: center;
         border-radius: 6px;
-        background: #0c447c;
+        background: #14304f;
         color: #ffffff;
       }
 
@@ -381,18 +375,18 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__brand-title {
         overflow: hidden;
-        color: #0f172a;
+        color: #172033;
         font-size: 13px;
-        font-weight: 500;
-        line-height: 1.2;
+        font-weight: 600;
+        line-height: 1.25;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
 
       .erp-sidebar__brand-sub {
-        color: #64748b;
-        font-size: 11px;
-        line-height: 1.2;
+        color: #5b6678;
+        font-size: 12px;
+        line-height: 1.25;
       }
 
       .erp-sidebar__nav {
@@ -402,7 +396,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         overflow-y: auto;
         /* Reserva el carril del scroll: al aparecer no corre el menú. */
         scrollbar-gutter: stable;
-        padding: 14px 0 12px;
+        padding: 8px 0 12px;
         scrollbar-color: #cbd5e1 transparent;
         scrollbar-width: thin;
       }
@@ -419,45 +413,49 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__sections {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 6px;
+        gap: 8px;
       }
 
       .erp-sidebar__section-label {
-        margin: 0 0 6px;
-        padding: 0 16px;
-        color: #64748b;
-        font-size: 10px;
-        font-weight: 650;
-        letter-spacing: 0.08em;
-        line-height: 1.2;
-        text-transform: uppercase;
+        margin: 0 0 4px;
+        padding: 0 18px;
+        color: #5b6678;
+        font-size: 13px;
+        line-height: 1.25;
       }
 
       .erp-sidebar__section-toggle {
         display: flex;
         width: calc(100% - 16px);
-        min-height: 36px;
+        min-height: 28px;
         align-items: center;
         gap: 9px;
         margin: 0 8px;
         border: 0;
-        border-radius: 8px;
+        border-radius: 6px;
         background: transparent;
         padding: 0 10px;
-        color: #0f172a;
+        color: #5b6678;
         font: inherit;
         font-size: 13px;
-        font-weight: 600;
+        font-weight: 400;
         text-align: left;
         cursor: pointer;
       }
 
       .erp-sidebar__section-toggle:hover {
-        background: #f8fafc;
+        color: #172033;
       }
 
       .erp-sidebar__section-toggle.has-active {
-        color: #0c447c;
+        color: #1b4479;
+        font-weight: 600;
+      }
+
+      .erp-sidebar__section-toggle:focus-visible,
+      .erp-sidebar__link:focus-visible {
+        outline: 2px solid var(--erp-primary);
+        outline-offset: -2px;
       }
 
       .erp-sidebar__section-chevron {
@@ -465,7 +463,8 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         width: 14px;
         height: 14px;
         flex: 0 0 14px;
-        color: #94a3b8;
+        color: currentColor;
+        opacity: 0.75;
         transition: transform 140ms ease;
       }
 
@@ -476,33 +475,21 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__items {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 2px;
-      }
-
-      /* Hijos del grupo con línea guía (patrón de árbol de navegación). */
-      .erp-sidebar__items--nested {
-        margin: 2px 0 4px 22px;
-        border-left: 1px solid #e2e8f0;
-        padding-left: 5px;
-      }
-
-      .erp-sidebar__items--nested .erp-sidebar__link {
-        min-height: 34px;
-        margin: 0 6px 0 0;
-        padding: 0 8px;
+        gap: 1px;
       }
 
       .erp-sidebar__link {
+        position: relative;
         display: flex;
-        min-height: 36px;
+        min-height: 34px;
         align-items: center;
-        gap: 9px;
+        gap: 11px;
         margin: 0 8px;
         border: 0.5px solid transparent;
-        border-radius: 8px;
+        border-radius: 6px;
         padding: 0 10px;
-        color: #64748b;
-        font-size: 13px;
+        color: #3a4658;
+        font-size: 14px;
         font-weight: 500;
         text-decoration: none;
         transition:
@@ -512,23 +499,38 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       .erp-sidebar__link:hover {
-        background: #f8fafc;
-        color: #0f172a;
+        background: #f1f4f8;
+        color: #172033;
       }
 
       .erp-sidebar__link.is-active {
-        border-color: #cbd5e1;
-        background: #ffffff;
-        color: #0c447c;
-        font-weight: 500;
+        background: #e4ecf5;
+        color: #1b4479;
+        font-weight: 600;
+      }
+
+      /* Barra en el borde del menú: la ubicación actual no depende solo del color. */
+      .erp-sidebar__link.is-active::before {
+        content: '';
+        position: absolute;
+        top: 6px;
+        bottom: 6px;
+        left: -8px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--erp-primary);
       }
 
       .erp-sidebar__icon {
         display: inline-flex;
-        width: 15px;
-        height: 15px;
-        flex: 0 0 15px;
-        color: currentColor;
+        width: 17px;
+        height: 17px;
+        flex: 0 0 17px;
+        color: #5b6678;
+      }
+
+      .erp-sidebar__link.is-active .erp-sidebar__icon {
+        color: var(--erp-primary);
       }
 
       .erp-sidebar__item-label {
@@ -585,20 +587,9 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         scrollbar-gutter: auto;
       }
 
-      .erp-sidebar--collapsed .erp-sidebar__items--nested {
-        margin: 0;
-        border-left: 0;
-        padding-left: 0;
-      }
-
-      .erp-sidebar--collapsed .erp-sidebar__items--nested .erp-sidebar__link {
-        min-height: 36px;
-        margin: 0 8px;
-      }
-
       .erp-sidebar--collapsed .erp-sidebar__section + .erp-sidebar__section {
-        border-top: 1px solid #eef2f6;
-        padding-top: 6px;
+        border-top: 1px solid #e2e8f0;
+        padding-top: 8px;
       }
 
       .erp-sidebar--collapsed .erp-sidebar__link {

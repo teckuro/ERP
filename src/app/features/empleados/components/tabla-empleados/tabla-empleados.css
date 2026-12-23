@@ -441,34 +441,21 @@
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button,
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white label {
-  border-radius: 999px;
+  border-radius: 6px;
   padding-left: 0.82rem;
   padding-right: 0.82rem;
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .text-xs {
-  font-size: 0.7rem;
+  font-size: 0.8125rem;
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .lg\:justify-end {
   gap: 0.45rem;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-button,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-wrap {
+:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-button {
   position: relative;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-button::before,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-wrap::before {
-  content: '';
-  position: absolute;
-  left: -0.34rem;
-  top: 50%;
-  width: 1px;
-  height: 1.2rem;
-  background: #dbe5f0;
-  transform: translateY(-50%);
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button {
@@ -507,7 +494,7 @@
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white select {
   min-width: 3.25rem;
-  border-radius: 999px;
+  border-radius: 6px;
   background: #f8fafc;
   padding-left: 0.55rem;
   padding-right: 1.5rem;
@@ -612,10 +599,6 @@
 :host ::ng-deep app-data-grid.empleados-grid-shell thead th {
   padding-top: 0.62rem;
   padding-bottom: 0.62rem;
-  color: #64748b;
-  font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell tbody td {

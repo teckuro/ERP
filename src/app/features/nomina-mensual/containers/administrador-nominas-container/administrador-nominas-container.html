@@ -144,21 +144,21 @@
           <button
             type="button"
             class="adm-nom__row-action"
-            [title]="etiquetaAccionPrimariaFila(fila)"
-            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' ' + (fila.periodo | periodo)"
-            (click)="abrirGenerador(fila)"
-          >
-            <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
-          </button>
-          <button
-            type="button"
-            class="adm-nom__row-action"
             title="Ver detalle e historial"
             [attr.aria-label]="'Ver detalle de ' + (fila.periodo | periodo)"
             [attr.aria-pressed]="nominaSeleccionada()?.id === fila.id"
             (click)="abrirDetalle(fila)"
           >
             <lucide-icon name="eye" aria-hidden="true"></lucide-icon>
+          </button>
+          <button
+            type="button"
+            class="adm-nom__row-action"
+            [title]="etiquetaAccionPrimariaFila(fila)"
+            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' ' + (fila.periodo | periodo)"
+            (click)="abrirGenerador(fila)"
+          >
+            <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
           </button>
           @if (filaTieneAccion(fila, 'ver-liquidaciones')) {
             <button
@@ -171,12 +171,15 @@
             >
               <lucide-icon name="receipt" aria-hidden="true"></lucide-icon>
             </button>
+          } @else {
+            <span class="adm-nom__row-hueco" aria-hidden="true"></span>
           }
           @if (puedeEliminarFila(fila)) {
             <button
               type="button"
               class="adm-nom__row-action"
               title="Eliminar nómina"
+              data-peligro
               [attr.aria-label]="'Eliminar nómina ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('eliminar', fila)"
             >
@@ -192,6 +195,8 @@
             >
               <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
             </button>
+          } @else {
+            <span class="adm-nom__row-hueco" aria-hidden="true"></span>
           }
         </div>
       </ng-template>

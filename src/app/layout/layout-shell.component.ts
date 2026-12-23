@@ -82,7 +82,7 @@ import {
         min-height: 100vh;
         height: 100vh;
         overflow: hidden;
-        background: #f6f7f4;
+        background: #f4f6f9;
         color: #172033;
       }
 
@@ -155,7 +155,7 @@ import {
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        scrollbar-color: #c7d0c4 #eef1ec;
+        scrollbar-color: #c3ccd8 #eef1f5;
         scrollbar-width: thin;
       }
 

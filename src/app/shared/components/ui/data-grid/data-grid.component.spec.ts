@@ -43,6 +43,30 @@ describe('DataGridComponent orden accesible', () => {
   });
 });
 
+describe('DataGridComponent columna Acciones fija', () => {
+  function celdasFijas(cols: DataGridColumn<TestRow>[]): { th: string[]; td: number } {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', cols);
+    fixture.componentRef.setInput('rows', rows.slice(0, 2));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return {
+      th: [...el.querySelectorAll('thead th.data-grid-actions-cell')].map((th) => th.textContent!.trim()),
+      td: el.querySelectorAll('tbody td.data-grid-actions-cell').length,
+    };
+  }
+  const acciones: DataGridColumn<TestRow> = { id: 'acciones', header: 'Acciones', sortable: false };
+
+  it('fija la columna Acciones cuando es la última', () => {
+    expect(celdasFijas([...columns, acciones])).toEqual({ th: ['Acciones'], td: 2 });
+  });
+
+  it('no fija nada si Acciones no es la última o no existe', () => {
+    expect(celdasFijas([acciones, ...columns])).toEqual({ th: [], td: 0 });
+    expect(celdasFijas(columns)).toEqual({ th: [], td: 0 });
+  });
+});
+
 describe('DataGridComponent toolbar operativa', () => {
   it('renderiza barra operativa y oculta footer', () => {
     const fixture = TestBed.createComponent(DataGridComponent<TestRow>);

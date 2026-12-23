@@ -644,19 +644,19 @@
                 <tr>
                   <th
                     scope="col"
-                    class="data-grid-row-number-cell data-grid-head-num border-b border-r border-neutral-200 text-[0.8rem] font-medium uppercase text-neutral-600"
+                    class="data-grid-row-number-cell data-grid-head-num border-b border-neutral-200 text-[0.8125rem]"
                   >
                     N°
                   </th>
                   @if (expandColumnDedicated) {
                     <th
                       scope="col"
-                      class="data-grid-expand-head w-9 border-b border-r border-neutral-200"
+                      class="data-grid-expand-head w-9 border-b border-neutral-200"
                       aria-label="Detalle"
                     ></th>
                   }
                   @if (selectable) {
-                    <th scope="col" class="data-grid-selection-head w-11 border-b border-r border-neutral-200">
+                    <th scope="col" class="data-grid-selection-head w-11 border-b border-neutral-200">
                       <input
                         class="h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-2 focus:ring-blue-500"
                         type="checkbox"
@@ -671,7 +671,8 @@
                   @for (column of visibleColumns; track column.id) {
                     <th
                       scope="col"
-                      class="data-grid-head-cell whitespace-nowrap border-b border-r border-neutral-200 text-[0.8rem] font-medium uppercase text-neutral-600 last:border-r-0"
+                      class="data-grid-head-cell whitespace-nowrap border-b border-neutral-200 text-[0.8125rem]"
+                      [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                       [ngClass]="[alignmentHeaderClass(column), column.headerClass ?? '', column.widthClass ?? '']"
                       [attr.aria-sort]="isSortable(column) ? sortAriaValue(column) : null"
                     >
@@ -699,22 +700,23 @@
                 @if (loading) {
                   @for (skeletonRow of skeletonRows; track skeletonRow) {
                     <tr class="data-grid-skeleton-row" aria-hidden="true">
-                      <td class="data-grid-row-number-cell data-grid-skel-num border-b border-r border-neutral-100">
+                      <td class="data-grid-row-number-cell data-grid-skel-num border-b border-neutral-100">
                         <span class="data-grid-skeleton-line data-grid-skeleton-line--number"></span>
                       </td>
                       @if (expandColumnDedicated) {
-                        <td class="data-grid-expand-cell w-9 border-b border-r border-neutral-100">
+                        <td class="data-grid-expand-cell w-9 border-b border-neutral-100">
                           <span class="data-grid-skeleton-box h-4 w-4 rounded"></span>
                         </td>
                       }
                       @if (selectable) {
-                        <td class="data-grid-skel-select w-11 border-b border-r border-neutral-100">
+                        <td class="data-grid-skel-select w-11 border-b border-neutral-100">
                           <span class="data-grid-skeleton-box h-4 w-4 rounded"></span>
                         </td>
                       }
                       @for (column of visibleColumns; track column.id) {
                         <td
-                          class="data-grid-skel-cell border-b border-r border-neutral-100 last:border-r-0"
+                          class="data-grid-skel-cell border-b border-neutral-100"
+                          [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                           [ngClass]="[alignmentCellClass(column), column.cellClass ?? '', column.widthClass ?? '']"
                         >
                           <span class="data-grid-skeleton-line" [class.data-grid-skeleton-line--short]="column.align === 'right' || column.align === 'center'"></span>
@@ -731,15 +733,13 @@
                       [class.data-grid-row--expanded]="expansionEnabled && isRowExpanded(row)"
                     >
                       <td
-                        class="data-grid-row-number-cell data-grid-body-num border-b border-r border-neutral-100 text-[0.72rem] font-semibold text-slate-500 transition-colors"
-                        [class.bg-blue-50]="isRowSelected(row)"
+                        class="data-grid-row-number-cell data-grid-body-num border-b border-neutral-100 transition-colors"
                       >
                         {{ absoluteIndex(rowIndex) + 1 }}
                       </td>
                       @if (expandColumnDedicated) {
                         <td
-                          class="data-grid-expand-cell w-9 border-b border-r border-neutral-100 transition-colors"
-                          [class.bg-blue-50]="isRowSelected(row)"
+                          class="data-grid-expand-cell w-9 border-b border-neutral-100 transition-colors"
                         >
                           <div class="data-grid-expand-inline-wrap">
                             <button
@@ -772,8 +772,7 @@
                       }
                       @if (selectable) {
                         <td
-                          class="data-grid-selection-cell w-11 border-b border-r border-neutral-100 transition-colors"
-                          [class.bg-blue-50]="isRowSelectionCheckboxChecked(row)"
+                          class="data-grid-selection-cell w-11 border-b border-neutral-100 transition-colors"
                           [class.data-grid-selection-cell--locked]="isRowSelectionDisabledFor(row)"
                         >
                           <input
@@ -793,8 +792,8 @@
                       }
                       @for (column of visibleColumns; track column.id) {
                         <td
-                          class="data-grid-body-cell border-b border-r border-neutral-100 text-[0.76rem] text-neutral-900 transition-colors last:border-r-0"
-                          [class.bg-blue-50]="isRowSelected(row)"
+                          class="data-grid-body-cell border-b border-neutral-100 text-neutral-900 transition-colors"
+                          [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                           [ngClass]="[alignmentCellClass(column), column.cellClass ?? '', column.widthClass ?? '']"
                         >
                           @if (isExpandAnchorColumn(column.id)) {
