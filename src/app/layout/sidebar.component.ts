@@ -18,6 +18,7 @@ import {
   ChevronsRightIcon,
   LucideAngularModule,
   PowerIcon,
+  XIcon,
 } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 
@@ -59,19 +60,15 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       [style.width.px]="navWidth()"
       aria-label="Navegación principal"
     >
-      <div
-        class="erp-sidebar__user"
-        aria-label="Usuario conectado"
-        [attr.title]="soloIconos() ? nombreUsuario() + ' · ' + rolUsuario() : null"
-      >
-        <span class="erp-sidebar__user-avatar" aria-hidden="true">{{ inicialesUsuario() }}</span>
-        <span class="erp-sidebar__user-copy">
-          <span class="erp-sidebar__user-name">{{ nombreUsuario() }}</span>
-          <span class="erp-sidebar__user-role">{{ rolUsuario() }}</span>
-        </span>
-        @if (!soloIconos()) {
-          <ng-container [ngTemplateOutlet]="botonSalir" />
-        }
+      <div class="erp-sidebar__brand" [attr.title]="soloIconos() ? nombreEmpresa() : null">
+        <div class="erp-sidebar__brand-mark" aria-hidden="true">
+          <lucide-icon [img]="buildingIcon"></lucide-icon>
+        </div>
+        <div class="erp-sidebar__brand-copy">
+          <span class="erp-sidebar__brand-title" [attr.title]="nombreEmpresa()">{{
+            nombreEmpresa()
+          }}</span>
+        </div>
       </div>
 
       <button
@@ -84,22 +81,10 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         (click)="navUi.alternarMenuLateral()"
       >
         <lucide-icon
-          [img]="soloIconos() ? expandIcon : collapseIcon"
+          [img]="soloIconos() ? expandIcon : navUi.viewportEstrecho() ? closeIcon : collapseIcon"
           aria-hidden="true"
         ></lucide-icon>
       </button>
-
-      <div class="erp-sidebar__brand">
-        <div class="erp-sidebar__brand-mark" aria-hidden="true">
-          <lucide-icon [img]="buildingIcon"></lucide-icon>
-        </div>
-        <div class="erp-sidebar__brand-copy">
-          <span class="erp-sidebar__brand-title" [attr.title]="nombreEmpresa()">{{
-            nombreEmpresa()
-          }}</span>
-          <span class="erp-sidebar__brand-sub">Remuneraciones</span>
-        </div>
-      </div>
 
       <nav class="erp-sidebar__nav">
         <ul class="erp-sidebar__sections">
@@ -122,7 +107,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
                   ></lucide-icon>
                 </button>
               } @else {
-                <p class="erp-sidebar__section-label">{{ section.label }}</p>
+                <p class="erp-sidebar__section-label" [class.sr-only]="section.sinEncabezado">{{ section.label }}</p>
               }
               @if (isSectionOpen(section)) {
                 <ul
@@ -157,31 +142,33 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         </ul>
       </nav>
 
-      @if (soloIconos()) {
-        <footer class="erp-sidebar__footer">
-          <ng-container [ngTemplateOutlet]="botonSalir" />
-        </footer>
-      }
-    </aside>
-
-    <!-- Desplegado va junto al nombre; plegado, al final del menú. -->
-    <ng-template #botonSalir>
-      <button
-        type="button"
-        class="erp-sidebar__logout"
-        aria-label="Salir"
-        title="Cerrar sesión"
-        [disabled]="cerrandoSesion()"
-        [attr.aria-busy]="cerrandoSesion()"
-        (click)="cerrarSesion()"
+      <footer
+        class="erp-sidebar__user"
+        aria-label="Usuario conectado"
+        [attr.title]="soloIconos() ? nombreUsuario() + ' · ' + rolUsuario() : null"
       >
-        @if (cerrandoSesion()) {
-          <span class="erp-sidebar__spinner" aria-hidden="true"></span>
-        } @else {
-          <lucide-icon [img]="logOutIcon" aria-hidden="true"></lucide-icon>
-        }
-      </button>
-    </ng-template>
+        <span class="erp-sidebar__user-avatar" aria-hidden="true">{{ inicialesUsuario() }}</span>
+        <span class="erp-sidebar__user-copy">
+          <span class="erp-sidebar__user-name">{{ nombreUsuario() }}</span>
+          <span class="erp-sidebar__user-role">{{ rolUsuario() }}</span>
+        </span>
+        <button
+          type="button"
+          class="erp-sidebar__logout"
+          aria-label="Salir"
+          title="Cerrar sesión"
+          [disabled]="cerrandoSesion()"
+          [attr.aria-busy]="cerrandoSesion()"
+          (click)="cerrarSesion()"
+        >
+          @if (cerrandoSesion()) {
+            <span class="erp-sidebar__spinner" aria-hidden="true"></span>
+          } @else {
+            <lucide-icon [img]="logOutIcon" aria-hidden="true"></lucide-icon>
+          }
+        </button>
+      </footer>
+    </aside>
   `,
   styles: [
     `
@@ -211,20 +198,20 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar__user {
         display: flex;
-        height: ${SHELL_HEADER_HEIGHT_PX}px;
-        flex: 0 0 ${SHELL_HEADER_HEIGHT_PX}px;
+        min-height: 58px;
+        flex: none;
         align-items: center;
         gap: 10px;
-        border-bottom: 1px solid #e2e8f0;
-        padding: 0 ${SHELL_STRIP_PADDING_X_PX}px;
+        border-top: 1px solid #e2e8f0;
+        padding: 8px 12px 8px ${SHELL_STRIP_PADDING_X_PX}px;
         box-sizing: border-box;
       }
 
       .erp-sidebar__user-avatar {
         display: grid;
-        width: 32px;
-        height: 32px;
-        flex: 0 0 32px;
+        width: 28px;
+        height: 28px;
+        flex: 0 0 28px;
         place-items: center;
         border-radius: 999px;
         background: #e4ecf5;
@@ -342,11 +329,11 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__brand {
         display: flex;
         align-items: center;
+        flex: 0 0 ${SHELL_HEADER_HEIGHT_PX}px;
+        height: ${SHELL_HEADER_HEIGHT_PX}px;
         gap: 10px;
-        margin: 12px 8px 0;
-        border-radius: 8px;
-        background: #f4f6f9;
-        padding: 10px;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0 ${SHELL_STRIP_PADDING_X_PX}px;
         box-sizing: border-box;
       }
 
@@ -383,12 +370,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         white-space: nowrap;
       }
 
-      .erp-sidebar__brand-sub {
-        color: #5b6678;
-        font-size: 12px;
-        line-height: 1.25;
-      }
-
       .erp-sidebar__nav {
         min-height: 0;
         flex: 1 1 auto;
@@ -396,7 +377,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         overflow-y: auto;
         /* Reserva el carril del scroll: al aparecer no corre el menú. */
         scrollbar-gutter: stable;
-        padding: 8px 0 12px;
+        padding: 12px 0;
         scrollbar-color: #cbd5e1 transparent;
         scrollbar-width: thin;
       }
@@ -552,21 +533,11 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         line-height: 1.2;
       }
 
-      .erp-sidebar__footer {
-        margin-top: auto;
-        border-top: 1px solid #e2e8f0;
-        padding: 8px;
-      }
-
       /* Colapsado: solo íconos; los grupos se muestran abiertos y planos. */
       .erp-sidebar--collapsed .erp-sidebar__user {
-        justify-content: center;
-        padding: 0;
-      }
-
-      .erp-sidebar--collapsed .erp-sidebar__logout {
-        width: 100%;
-        height: 36px;
+        flex-direction: column;
+        gap: 6px;
+        padding: 10px 0;
       }
 
       .erp-sidebar--collapsed .erp-sidebar__user-copy,
@@ -580,7 +551,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
       .erp-sidebar--collapsed .erp-sidebar__brand {
         justify-content: center;
-        padding: 8px 0;
+        padding: 0;
       }
 
       .erp-sidebar--collapsed .erp-sidebar__nav {
@@ -605,6 +576,36 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         }
       }
 
+      /* Móvil: fuera de la pantalla hasta abrirlo con el botón de la cabecera; se cierra con la X. */
+      @media (max-width: 767px) {
+        .erp-sidebar:not(.erp-sidebar--open) {
+          visibility: hidden;
+          transform: translateX(-100%);
+        }
+
+        .erp-sidebar--open .erp-sidebar__collapse {
+          top: 4px;
+          right: 6px;
+          width: 44px;
+          height: 44px;
+          border: 0;
+          box-shadow: none;
+        }
+
+        .erp-sidebar--open .erp-sidebar__collapse lucide-icon {
+          width: 18px;
+          height: 18px;
+        }
+
+        .erp-sidebar__brand {
+          padding-right: 52px;
+        }
+
+        .erp-sidebar__link {
+          min-height: 44px;
+        }
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .erp-sidebar,
         .erp-sidebar__section-chevron {
@@ -619,6 +620,7 @@ export class SidebarComponent implements OnInit {
   readonly chevronDownIcon = ChevronDownIcon;
   readonly collapseIcon = ChevronsLeftIcon;
   readonly expandIcon = ChevronsRightIcon;
+  readonly closeIcon = XIcon;
   readonly logOutIcon = PowerIcon;
 
   private readonly auth = inject(AuthService);

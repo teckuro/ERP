@@ -14,6 +14,8 @@ export type ShellNavSection = {
   label: string;
   /** Si es `true`, el grupo se pliega/despliega con su encabezado. */
   collapsible?: boolean;
+  /** Un grupo de una sola pantalla no necesita encabezado: queda solo para lectores de pantalla. */
+  sinEncabezado?: boolean;
   /** Estado inicial del grupo plegable (por defecto abierto). */
   defaultOpen?: boolean;
   items: ShellNavItem[];
@@ -45,7 +47,7 @@ export const SHELL_STRIP_PADDING_X_PX = 16;
 export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     label: 'Inicio',
-    collapsible: true,
+    sinEncabezado: true,
     items: [{ path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true }],
   },
   {

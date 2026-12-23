@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,13 +11,13 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { ChartPie } from 'lucide-angular/src/icons';
-import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
+import { ChevronRight } from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { formatearClp } from '../../../../shared/dominio/moneda';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { LicenciasMedicasService } from '../../../licencias-medicas/services/licencias-medicas.service';
@@ -43,43 +42,31 @@ import {
   formatearValorEconomico,
   formatearValorKpi,
   periodoAnteriorYm,
-  type ResumenEconomicoFormato,
-  type ResumenKpiTone,
   type ResumenParametrosEconomicos,
 } from '../../rules/resumen-operativo.rules';
 import {
   construirChecklistMes,
   contarLicenciasDelPeriodo,
-  etiquetaEstadoPasoChecklist,
   nominaPrincipalDelMes,
-  type EstadoPasoChecklist,
 } from '../../rules/resumen-checklist-mes.rules';
-
-const ICONO_ESTADO_CHECKLIST: Record<EstadoPasoChecklist, string> = {
-  listo: 'check-circle-2',
-  pendiente: 'circle-dot',
-  revisar: 'alert-triangle',
-  bloqueado: 'lock',
-  'sin-datos': 'circle-dashed',
-};
+import { construirBarrasCosto, construirDetalleCostoMes } from '../../rules/resumen-costo-mes.rules';
+import { construirPendientesHoy, construirRecorridoMes } from '../../rules/resumen-pendientes.rules';
 
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     LucideAngularModule,
     WorkspaceLoadingComponent,
     MessageBoxComponent,
-    EstadoVacioComponent,
   ],
   templateUrl: './resumen-container.html',
   styleUrl: './resumen-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResumenContainer implements OnInit {
-  readonly iconoComposicion = ChartPie;
+  readonly iconoIr = ChevronRight;
   private readonly router = inject(Router);
   readonly periodoActivo = inject(PeriodoActivoService);
   private readonly nominaService = inject(NominaPeriodoService);
@@ -107,6 +94,10 @@ export class ResumenContainer implements OnInit {
   readonly declaraciones = signal<{ lre: boolean; previred: boolean } | null>(null);
   readonly ultimaActualizacion = signal('');
 
+  /** Mes que se mira en el gráfico; sin elegir, el período activo. */
+  readonly mesElegido = signal<string | null>(null);
+
+  readonly formatearClp = formatearClp;
   readonly formatearValorKpi = formatearValorKpi;
   readonly formatearValorEconomico = formatearValorEconomico;
 
@@ -168,52 +159,59 @@ export class ResumenContainer implements OnInit {
     });
   });
 
-  readonly etiquetaEstadoPaso = etiquetaEstadoPasoChecklist;
-
-  iconoEstadoPaso(estado: EstadoPasoChecklist): string {
-    return ICONO_ESTADO_CHECKLIST[estado];
-  }
-
-  readonly costoLabel = computed(() => {
-    const costo = this.snapshot().kpis.find((kpi) => kpi.id === 'costo-esperado');
-    return formatearValorKpi(costo?.value ?? 0, 'clp-entero');
+  readonly recorrido = computed(() => construirRecorridoMes(this.checklist()));
+  readonly pendientes = computed(() =>
+    construirPendientesHoy(this.checklist(), this.snapshot().atencion),
+  );
+  readonly barras = computed(() =>
+    construirBarrasCosto(this.snapshot().evolucion, this.nominas() ?? []),
+  );
+  /** Costo del período activo. */
+  readonly detalle = computed(() =>
+    construirDetalleCostoMes(this.nominas() ?? [], this.periodoActivo.periodoYm()),
+  );
+  /** Costo del mes elegido en el gráfico. */
+  readonly detalleMes = computed(() => {
+    const elegido = this.mesElegido();
+    return elegido ? construirDetalleCostoMes(this.nominas() ?? [], elegido) : this.detalle();
   });
 
-  readonly chartVista = computed(() => construirVistaGrafico(this.snapshot().evolucion));
+  readonly kpisPersonas = computed(() =>
+    this.snapshot()
+      .kpis.filter((kpi) => kpi.id === 'empleados-activos' || kpi.id === 'aptos-nomina')
+      .map((kpi) => {
+        const url = this.router.parseUrl(kpi.ruta);
+        return { ...kpi, ruta: kpi.ruta.split('?')[0], queryParams: url.queryParams };
+      }),
+  );
 
-  readonly donutStyle = computed(() => {
-    const comp = this.snapshot().composicion;
-    const liquido = comp.segmentos.find((s) => s.id === 'liquido');
-    const descuentos = comp.segmentos.find((s) => s.id === 'descuentos');
-    if (!comp.hayDatos || !liquido || !descuentos) {
-      return { background: '#e2e8f0' };
+  readonly textoSinPendientes = computed(() =>
+    this.checklist().pasos.some((paso) => paso.estado === 'sin-datos')
+      ? 'No se pudieron consultar todos los pasos del mes.'
+      : 'No quedan pendientes.',
+  );
+
+  private readonly aviso = computed((): ShellAviso | null | undefined => {
+    if (this.loading()) {
+      return undefined;
     }
-    const hastaLiquido = liquido.porcentaje;
+    const siguiente = this.checklist().siguiente;
+    if (!siguiente) {
+      return null;
+    }
     return {
-      background: `conic-gradient(${liquido.color} 0 ${hastaLiquido}%, ${descuentos.color} ${hastaLiquido}% 100%)`,
+      contexto: this.periodoActivo.etiqueta(),
+      titulo: siguiente.titulo,
+      detalle: siguiente.detalle,
+      cantidad: this.pendientes().length || undefined,
+      accion: {
+        label: siguiente.accion,
+        ejecutar: () =>
+          void this.router.navigate([siguiente.ruta], { queryParams: siguiente.queryParams }),
+      },
+      pasos: this.recorrido().map(({ label, estado }) => ({ label, estado })),
     };
   });
-
-  readonly notaEvolucion = computed(() => {
-    const evo = this.snapshot().evolucion;
-    const ultimo = evo.puntos[evo.puntos.length - 1];
-    if (!ultimo) {
-      return 'Sin períodos para comparar.';
-    }
-    if (!evo.hayDatos) {
-      return 'Sin costo registrado en los últimos meses ($0).';
-    }
-    if (evo.variacionPct == null) {
-      return `Costo del período: ${formatearValorKpi(ultimo.valorActual, 'clp-entero')}. Sin base del año anterior.`;
-    }
-    const signo = evo.variacionPct > 0 ? 'mayor' : evo.variacionPct < 0 ? 'menor' : 'igual';
-    const abs = Math.abs(evo.variacionPct).toFixed(1).replace('.', ',');
-    if (evo.variacionPct === 0) {
-      return `El costo de ${this.periodoActivo.etiqueta()} es igual al mismo período de ${evo.anioAnterior}.`;
-    }
-    return `El costo de ${this.periodoActivo.etiqueta()} es ${abs}% ${signo} que el mismo período de ${evo.anioAnterior}.`;
-  });
-
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
@@ -224,6 +222,7 @@ export class ResumenContainer implements OnInit {
         return;
       }
       untracked(() => {
+        this.mesElegido.set(null);
         void this.cargar();
       });
     });
@@ -235,49 +234,19 @@ export class ResumenContainer implements OnInit {
     });
   }
 
-  claseKpi(tone: ResumenKpiTone): string {
-    return `res-kpi res-kpi--${tone}`;
-  }
-
-  claseEconomico(tone: ResumenKpiTone, disponible: boolean): string {
-    return `res-eco res-eco--${tone}${disponible ? '' : ' is-missing'}`;
-  }
-
-  iconoTendencia(tendencia: 'up' | 'down' | 'flat' | 'unknown'): string {
-    if (tendencia === 'up') {
-      return 'trending-up';
-    }
-    if (tendencia === 'down') {
-      return 'trending-down';
-    }
-    return 'minus-circle';
-  }
-
-  formatearEconomico(value: number | null, formato: ResumenEconomicoFormato): string {
-    return formatearValorEconomico(value ?? 0, formato);
-  }
-
-  formatearMonto(value: number): string {
-    return formatearValorKpi(value, 'clp-entero');
-  }
-
-  ir(ruta: string): void {
-    void this.router.navigateByUrl(ruta);
-  }
-
-  actualizarResumen(): void {
-    void this.cargar();
-  }
-
   private computeShellContext(): ShellPageContext {
     return {
-      breadcrumbs: [{ label: 'Resumen' }],
-      pageTitle: 'Resumen',
+      breadcrumbs: [
+        { label: 'Inicio' },
+        { label: 'Resumen' },
+      ],
+      pageTitle: this.periodoActivo.etiqueta(),
+      aviso: this.aviso(),
       pageSubtitle: 'Estado del período y tareas pendientes del mes.',
     };
   }
 
-  private async cargar(): Promise<void> {
+  async cargar(): Promise<void> {
     this.loading.set(true);
     this.erroresCarga.set([]);
     const periodo = this.periodoActivo.periodoYm();
@@ -389,10 +358,6 @@ export class ResumenContainer implements OnInit {
       return null;
     }
   }
-
-  reintentarCarga(): void {
-    void this.cargar();
-  }
 }
 
 function mapearParametrosEconomicos(
@@ -418,95 +383,4 @@ function formatearMarcaTiempo(fecha: Date): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(fecha);
-}
-
-interface ResumenChartVista {
-  maxLabel: string;
-  midLabel: string;
-  pointsActual: string;
-  pointsAnterior: string;
-  areaActual: string;
-  dots: { x: number; y: number; title: string }[];
-  dotsPrev: { x: number; y: number; title: string }[];
-  labels: { x: number; text: string }[];
-  gridY: number[];
-}
-
-function construirVistaGrafico(evolucion: {
-  puntos: {
-    etiquetaMes: string;
-    valorActual: number;
-    valorAnterior: number;
-    periodoYm: string;
-  }[];
-  maxValor: number;
-  anioActual: number;
-  anioAnterior: number;
-}): ResumenChartVista {
-  const left = 58;
-  const right = 700;
-  const top = 18;
-  const bottom = 228;
-  const n = Math.max(evolucion.puntos.length, 1);
-  const span = right - left;
-  const step = n > 1 ? span / (n - 1) : 0;
-  const max = Math.max(evolucion.maxValor, 1);
-
-  const yOf = (valor: number) => bottom - (valor / max) * (bottom - top);
-  const xOf = (i: number) => left + i * step;
-
-  const coordsActual = evolucion.puntos.map((p, i) => ({ x: xOf(i), y: yOf(p.valorActual) }));
-  const coordsAnterior = evolucion.puntos.map((p, i) => ({
-    x: xOf(i),
-    y: yOf(p.valorAnterior),
-  }));
-
-  const pointsActual = coordsActual.map((c) => `${c.x},${c.y}`).join(' ');
-  const pointsAnterior = coordsAnterior.map((c) => `${c.x},${c.y}`).join(' ');
-
-  const areaActual =
-    coordsActual.length > 0
-      ? [
-          `M ${coordsActual[0].x} ${bottom}`,
-          ...coordsActual.map((c) => `L ${c.x} ${c.y}`),
-          `L ${coordsActual[coordsActual.length - 1].x} ${bottom}`,
-          'Z',
-        ].join(' ')
-      : '';
-
-  const dots = evolucion.puntos.map((p, i) => ({
-    x: coordsActual[i].x,
-    y: coordsActual[i].y,
-    title: `${p.etiquetaMes} ${p.periodoYm.slice(0, 4)}: ${formatearValorKpi(p.valorActual, 'clp-entero')} · año anterior: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
-  }));
-  const dotsPrev = evolucion.puntos.map((p, i) => ({
-    x: coordsAnterior[i].x,
-    y: coordsAnterior[i].y,
-    title: `${p.etiquetaMes} ${Number(p.periodoYm.slice(0, 4)) - 1}: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
-  }));
-  const labels = evolucion.puntos.map((p, i) => ({ x: xOf(i), text: p.etiquetaMes }));
-  const gridY = [top, (top + bottom) / 2, bottom];
-
-  return {
-    maxLabel: formatearEje(max),
-    midLabel: formatearEje(max / 2),
-    pointsActual,
-    pointsAnterior,
-    areaActual,
-    dots,
-    dotsPrev,
-    labels,
-    gridY,
-  };
-}
-
-function formatearEje(valor: number): string {
-  if (valor >= 1_000_000) {
-    const m = valor / 1_000_000;
-    return `$${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)}M`;
-  }
-  if (valor >= 1_000) {
-    return `$${Math.round(valor / 1000)}k`;
-  }
-  return `$${Math.round(valor)}`;
 }

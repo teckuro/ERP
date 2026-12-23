@@ -172,7 +172,7 @@ export async function abrirVistaListado(
 export async function applyRutContainsFilter(page: Page, rutDigits: string): Promise<void> {
   const rutBlock = page.locator('label.data-grid-filter-field').filter({ hasText: 'RUT' });
   await rutBlock.locator('input.data-grid-filter-control').fill(rutDigits);
-  await page.getByRole('button', { name: 'Buscar' }).click();
+  await rutBlock.locator('input.data-grid-filter-control').press('Enter');
   await page.waitForLoadState('networkidle');
 }
 

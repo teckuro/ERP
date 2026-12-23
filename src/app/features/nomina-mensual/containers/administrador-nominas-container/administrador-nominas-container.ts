@@ -22,8 +22,9 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { formatearClp } from '../../../../shared/dominio/moneda';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../services/nomina-periodo.service';
@@ -42,6 +43,7 @@ import {
   PERSISTENCIA_GRILLA_ADMIN,
   crearFiltrosAdminNominas,
   mensajeEmptyFiltradoAdminNominas,
+  avisoNominaPendiente,
   ordenarResumenesOperativos,
 } from '../../presenters/admin-nominas.presenter';
 import { nominaRequiereAccion } from '../../rules/nomina-periodo-state.rules';
@@ -215,6 +217,18 @@ export class AdministradorNominasContainer {
   /** Texto del ícono ⓘ de la cabecera: qué se hace en esta pantalla. */
   readonly subtitulo = computed(() => 'Cree, abra y administre las nóminas de cada período.');
 
+  /** Aviso de la cabecera: la nómina más reciente que no puede avanzar. */
+  private readonly aviso = computed((): ShellAviso | null | undefined => {
+    if (this.cargando() || this.errorCarga()) return undefined;
+    const vista = avisoNominaPendiente(this.resumenesOrdenados());
+    if (!vista) return null;
+    const { nomina, ...textos } = vista;
+    return {
+      ...textos,
+      accion: { label: 'Continuar nómina', ejecutar: () => this.abrirGenerador(nomina) },
+    };
+  });
+
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
     const gates = this.featureGates.cargar();
@@ -271,12 +285,14 @@ export class AdministradorNominasContainer {
         { label: 'Nóminas' },
       ],
       pageTitle: 'Nóminas',
+      aviso: this.aviso(),
       pageSubtitle: this.subtitulo(),
     };
   }
 
   readonly trackResumen = (_index: number, fila: NominaPeriodoResumen): string => fila.id;
 
+  formatearClp = formatearClp;
   estadoNominaToBadge = estadoNominaToBadge;
   formatearActualizada = formatearActualizada;
   formatearActualizadaCompleta = formatearActualizadaCompleta;
@@ -293,6 +309,11 @@ export class AdministradorNominasContainer {
 
   filaTieneAccion(fila: NominaPeriodoResumen, accion: Parameters<typeof evaluarAccionFila>[1]): boolean {
     return evaluarAccionFila(fila, accion, { esAdmin: this.capabilities.esAdmin() });
+  }
+
+  /** Sin cálculo vigente el total de la base es 0 o quedó de una versión anterior: no se muestra. */
+  tieneTotalCalculado(fila: NominaPeriodoResumen): boolean {
+    return !!fila.evidenciaCalculo?.idCalculoPeriodo && fila.evidenciaCalculo.calculoVigente !== false;
   }
 
   liquidacionesDeshabilitadas(fila: NominaPeriodoResumen): boolean {

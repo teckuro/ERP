@@ -10,9 +10,12 @@
         --data-grid-scrollbar-thumb: #c3ccd8;
         --data-grid-text-xs: 0.75rem;
         --data-grid-text-sm: 0.8125rem;
-        --data-grid-text-md: 0.8125rem;
+        --data-grid-text-md: 0.875rem;
         --data-grid-padding-inline: 0.75rem;
-        --data-grid-padding-block-body: 0.625rem;
+        --data-grid-gutter: 1.75rem;
+        --data-grid-monto-bg: #eaf1f8;
+        --data-grid-monto-head: #dfe7f1;
+        --data-grid-padding-block-body: 0.375rem;
         --data-grid-padding-block-head: 0.5rem;
         --data-grid-padding-num-inline: 0.45rem;
         --data-grid-padding-skel: var(--data-grid-padding-block-body);
@@ -74,21 +77,24 @@
       }
 
       .data-grid-filter-grid {
-        display: grid;
-        gap: 0.75rem 0.875rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
         align-items: end;
       }
 
       .data-grid-filter-panel {
-        --data-grid-filter-h: 32px;
-        background: #ffffff !important;
-        border-color: var(--data-grid-border) !important;
+        --data-grid-filter-h: 36px;
+        flex: none;
+        padding: 2px var(--data-grid-gutter) 14px;
+        background: #ffffff;
       }
 
       .data-grid-filter-shell {
-        display: grid !important;
+        display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        align-items: flex-end;
+        align-items: end;
+        gap: 10px;
       }
 
       .data-grid-filter-shell > .min-w-0 {
@@ -97,8 +103,131 @@
       }
 
       .data-grid-filter-actions {
+        display: flex;
+        align-items: center;
+        align-self: end;
+        min-height: var(--data-grid-filter-h);
+      }
+
+      .data-grid-filter-actions:empty {
+        display: none;
+      }
+
+      .data-grid-filter-link {
+        padding: 4px 8px;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #1f4e8c;
+        font-size: var(--data-grid-text-md);
+        font-weight: 500;
+        line-height: 1.4;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .data-grid-filter-link:hover:not(:disabled) {
+        background: #eaf0f7;
+      }
+
+      .data-grid-filter-chips-row {
+        flex: none;
+        padding: 2px var(--data-grid-gutter) 12px;
+      }
+
+      /* Barra: vistas o título a la izquierda, herramientas y alta a la derecha. */
+      .data-grid-bar {
+        position: relative;
+        z-index: 12;
+        display: flex;
+        flex: none;
         flex-wrap: wrap;
-        align-self: flex-end;
+        align-items: flex-end;
+        gap: 4px 8px;
+        padding: 8px var(--data-grid-gutter) 0;
+        background: #ffffff;
+      }
+
+      .data-grid-bar__lead {
+        display: flex;
+        flex: 1 1 auto;
+        align-items: flex-end;
+        min-width: 0;
+      }
+
+      .data-grid-bar__title {
+        margin: 0;
+        padding: 7px 0 15px;
+        color: #172033;
+        font-size: var(--data-grid-text-md);
+        font-weight: 600;
+        line-height: 1.4;
+      }
+
+      .data-grid-bar__count {
+        margin-left: 4px;
+        color: #4d596b;
+        font-weight: 400;
+      }
+
+      .data-grid-bar__tools {
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        margin-bottom: 8px;
+        margin-left: auto;
+      }
+
+      .data-grid-tabs {
+        display: flex;
+        min-width: 0;
+        margin-left: -12px;
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .data-grid-tab {
+        min-height: 36px;
+        padding: 0 12px;
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: transparent;
+        color: #5b6678;
+        font-size: var(--data-grid-text-md);
+        font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+
+      .data-grid-tab:hover:not(:disabled) {
+        color: #172033;
+      }
+
+      .data-grid-tab[aria-pressed='true'] {
+        border-bottom-color: #1f4e8c;
+        color: #1f4e8c;
+        font-weight: 600;
+      }
+
+      .data-grid-tab:focus-visible {
+        outline: 2px solid #1f4e8c;
+        outline-offset: -2px;
+      }
+
+      .data-grid-tab__n {
+        font-weight: 400;
+      }
+
+      /* Monto principal: columna celeste, como en un libro contable. */
+      .data-grid-row > .data-grid-destacada {
+        background: var(--data-grid-monto-bg);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+      }
+
+      .data-grid-head th.data-grid-destacada {
+        background: var(--data-grid-monto-head);
+        color: #172033;
       }
 
       .data-grid-filter-control {
@@ -114,9 +243,9 @@
         background: #ffffff;
         padding: 0 0.625rem;
         color: #172033;
-        font-size: 0.8125rem;
-        font-weight: 500;
-        line-height: 1;
+        font-size: var(--data-grid-text-md);
+        font-weight: 400;
+        line-height: 1.4;
         box-shadow: none;
         outline: none;
         transition:
@@ -144,70 +273,23 @@
         cursor: pointer;
       }
 
-      .data-grid-filter-action {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.375rem;
-        box-sizing: border-box;
-        height: var(--data-grid-filter-h);
-        max-height: var(--data-grid-filter-h);
-        min-height: var(--data-grid-filter-h);
-        padding: 0 0.75rem;
-        border: 1px solid #98a3b3;
-        border-radius: 0.375rem;
-        background: #ffffff;
-        color: #647084;
-        font-size: var(--data-grid-text-sm);
-        font-weight: 500;
-        line-height: 1;
-        cursor: pointer;
-        transition:
-          border-color 150ms ease,
-          background-color 150ms ease,
-          color 150ms ease,
-          box-shadow 150ms ease;
-      }
-
-      .data-grid-filter-action:hover {
-        border-color: #7c8798;
-        background: #f4f6f9;
-        color: #172033;
-      }
-
-      .data-grid-filter-action:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
-      }
-
-      .data-grid-filter-action--primary {
-        border-color: var(--erp-primary, #1f4e8c);
-        background: var(--erp-primary, #1f4e8c);
-        color: #ffffff;
-        box-shadow: none;
-      }
-
-      .data-grid-filter-action--primary:hover {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
-        color: #ffffff;
-      }
-
       .data-grid-primary-action {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.375rem;
         box-sizing: border-box;
-        height: 2rem;
-        min-height: 2rem;
-        padding: 0 0.75rem;
+        height: 36px;
+        min-height: 36px;
+        margin-left: 12px;
+        padding: 0 16px;
         border: 1px solid var(--erp-primary, #1f4e8c);
         border-radius: 0.375rem;
         background: var(--erp-primary, #1f4e8c);
         color: #ffffff;
-        font-size: 0.8125rem;
-        font-weight: 600;
+        font-size: var(--data-grid-text-md);
+        font-weight: 500;
+        white-space: nowrap;
         line-height: 1;
         cursor: pointer;
         transition:
@@ -238,9 +320,9 @@
         max-height: var(--data-grid-filter-h, 22px) !important;
       }
 
-      /* Fechas: control compuesto más alto (32px). */
+      /* Fechas: misma altura que los demás filtros. */
       .data-grid-filter-panel app-calendar-input.data-grid-date-control {
-        --erp-control-height: 32px;
+        --erp-control-height: 36px;
       }
 
       :host ::ng-deep .data-grid-date-control .calendar-field:not(:focus-within, .is-invalid) {
@@ -259,13 +341,11 @@
 
       .data-grid-filter-chip {
         display: inline-flex;
-        max-height: var(--data-grid-filter-h);
-        min-height: var(--data-grid-filter-h);
-        height: var(--data-grid-filter-h);
+        height: 28px;
         align-items: center;
         gap: 0.35rem;
-        border: 1px solid #98a3b3;
-        border-radius: 999px;
+        border: 1px solid #b9c7d8;
+        border-radius: 6px;
         background: #ffffff;
         padding: 0 0.625rem;
         color: #172033;
@@ -296,22 +376,86 @@
 
       .data-grid-filter-field {
         display: flex;
-        min-width: 0;
+        flex: 1 1 150px;
         flex-direction: column;
-        gap: 0.35rem;
+        gap: 3px;
+        min-width: 0;
+        max-width: 190px;
+      }
+
+      .data-grid-filter-field--texto {
+        flex-basis: 220px;
+        max-width: 300px;
       }
 
       .data-grid-filter-field--wide {
-        grid-column: span 2;
+        flex-basis: 300px;
+        max-width: 340px;
       }
 
       .data-grid-filter-label {
-        width: 100%;
-        padding: 0 0.15rem;
-        text-align: left;
-        font-size: var(--data-grid-text-xs);
-        font-weight: 400;
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        min-height: 20px;
         color: #4d596b;
+        font-size: var(--data-grid-text-sm);
+        font-weight: 400;
+        white-space: nowrap;
+      }
+
+      .data-grid-ayuda {
+        position: relative;
+        display: inline-grid;
+        flex: none;
+        place-items: center;
+        width: 15px;
+        height: 15px;
+        padding: 0;
+        border: 1px solid #98a3b3;
+        border-radius: 50%;
+        background: transparent;
+        color: #4d596b;
+        font-size: 10px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: help;
+      }
+
+      .data-grid-ayuda:hover {
+        border-color: #1f4e8c;
+        background: #1f4e8c;
+        color: #ffffff;
+      }
+
+      .data-grid-ayuda:focus-visible {
+        outline: 2px solid #1f4e8c;
+        outline-offset: 2px;
+      }
+
+      .data-grid-head-cell app-tooltip {
+        display: inline-flex;
+        margin-left: 6px;
+        vertical-align: middle;
+      }
+
+      .data-grid-sort {
+        vertical-align: middle;
+      }
+
+      /* La flecha aparece en la columna ordenada; en las demás, al pasar el mouse. */
+      .data-grid-head-cell[aria-sort='none'] .data-grid-sort lucide-icon {
+        opacity: 0;
+        transition: opacity 120ms ease;
+      }
+
+      .data-grid-head-cell[aria-sort='none'] .data-grid-sort:hover lucide-icon,
+      .data-grid-head-cell[aria-sort='none'] .data-grid-sort:focus-visible lucide-icon {
+        opacity: 1;
+      }
+
+      .data-grid-head-cell:is([aria-sort='ascending'], [aria-sort='descending']) .data-grid-sort {
+        color: #1f4e8c;
       }
 
       .data-grid-filter-range {
@@ -373,10 +517,6 @@
         table-layout: auto;
       }
 
-      .data-grid-row-number-col {
-        width: 3rem;
-      }
-
       .data-grid-head-cell,
       .data-grid-selection-head {
         padding: var(--data-grid-padding-block-head) var(--data-grid-padding-inline);
@@ -388,21 +528,23 @@
         vertical-align: middle;
       }
 
-      .data-grid-head-num {
-        padding: var(--data-grid-padding-block-head) var(--data-grid-padding-num-inline);
+      .data-grid-head tr > * {
+        height: 38px;
+        border-top: 1px solid var(--data-grid-border);
+      }
+
+      .data-grid-row > td {
+        height: 44px;
+      }
+
+      /* La primera columna se alinea con la barra, los filtros y el pie. */
+      .data-grid-table-view tr > :first-child:not(.data-grid-selection-cell, .data-grid-selection-head, .data-grid-skel-select, .data-grid-row-detail-cell) {
+        padding-left: var(--data-grid-gutter);
       }
 
       .data-grid-body-cell {
         padding: var(--data-grid-padding-block-body) var(--data-grid-padding-inline);
         font-size: var(--data-grid-text-md);
-        line-height: 1.35;
-      }
-
-      .data-grid-body-num {
-        color: #647084;
-        font-size: var(--data-grid-text-xs);
-        font-variant-numeric: tabular-nums;
-        padding: var(--data-grid-padding-block-body) var(--data-grid-padding-num-inline);
         line-height: 1.35;
       }
 
@@ -440,20 +582,10 @@
         padding: var(--data-grid-padding-skel) var(--data-grid-padding-inline);
       }
 
-      .data-grid-skel-num {
-        padding: var(--data-grid-padding-skel) var(--data-grid-padding-num-inline);
-      }
-
       .data-grid-skel-select {
         padding: var(--data-grid-padding-skel) 0;
         text-align: center;
         vertical-align: middle;
-      }
-
-      .data-grid-row-number-cell {
-        width: 3rem;
-        text-align: center;
-        white-space: nowrap;
       }
 
       .data-grid-selection-col {
@@ -1073,137 +1205,112 @@
 
       .data-grid-footer {
         display: flex;
+        flex: none;
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 10px 12px;
-        padding: 8px 12px;
+        gap: 4px 16px;
+        min-height: 48px;
+        padding: 4px var(--data-grid-gutter);
         border-top: 1px solid var(--data-grid-border);
-        background: var(--erp-surface, #ffffff);
+        background: #ffffff;
+        color: #172033;
+        font-size: var(--data-grid-text-md);
+        font-variant-numeric: tabular-nums;
       }
 
       .data-grid-footer__summary {
         margin: 0;
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1.3;
-        color: var(--erp-muted, #647084);
       }
 
       .data-grid-footer__actions {
         display: flex;
         flex-wrap: wrap;
         align-items: center;
-        gap: 8px;
+        gap: 4px 20px;
         margin-left: auto;
       }
 
-      .data-grid-footer-pagination {
-        display: inline-flex;
-        align-items: stretch;
-        overflow: hidden;
-        border: 1px solid var(--erp-border, var(--data-grid-border));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-      }
-
-      .data-grid-footer-pagination__btn {
+      .data-grid-footer__field {
         display: inline-flex;
         align-items: center;
-        gap: 6px;
-        min-height: 30px;
-        padding: 0 10px;
-        border: 0;
-        border-right: 1px solid var(--erp-border, var(--data-grid-border));
-        background: transparent;
-        color: var(--erp-ink, #243b53);
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1;
-        cursor: pointer;
-        transition: background 120ms ease;
+        gap: 8px;
+        color: #4d596b;
+        white-space: nowrap;
       }
 
-      .data-grid-footer-pagination__btn:last-child {
-        border-right: 0;
+      .data-grid-footer__select {
+        box-sizing: border-box;
+        height: 32px;
+        padding: 0 8px;
+        border: 1px solid #98a3b3;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #172033;
+        font-size: var(--data-grid-text-md);
       }
 
-      .data-grid-footer-pagination__btn:hover:not(:disabled) {
-        background: var(--erp-surface-soft, #f8fafc);
+      .data-grid-footer__select:focus-visible {
+        outline: 2px solid #1f4e8c;
+        outline-offset: 1px;
       }
 
-      .data-grid-footer-pagination__btn:disabled {
-        opacity: 0.5;
-        cursor: not-allowed;
+      .data-grid-footer__page-input {
+        width: 3.25rem;
+        text-align: center;
+        appearance: textfield;
       }
 
-      .data-grid-footer-pagination__btn:focus-visible {
-        outline: none;
-        box-shadow: inset 0 0 0 2px rgba(31, 78, 140, 0.22);
+      .data-grid-footer__page-input::-webkit-outer-spin-button,
+      .data-grid-footer__page-input::-webkit-inner-spin-button {
+        margin: 0;
+        -webkit-appearance: none;
       }
 
-      .data-grid-footer-pagination__current {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 4.5rem;
-        min-height: 30px;
-        padding: 0 10px;
-        border-right: 1px solid var(--erp-border, var(--data-grid-border));
-        background: var(--erp-surface-soft, #f8fafc);
-        color: var(--erp-ink, #243b53);
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 700;
-        font-variant-numeric: tabular-nums;
+      .data-grid-footer__nav {
+        display: flex;
       }
 
       .data-grid-toolbar-icon-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        width: 30px;
-        height: 30px;
+        display: grid;
+        flex: none;
+        place-items: center;
+        width: 36px;
+        height: 36px;
         padding: 0;
-        border: 1px solid var(--erp-border, var(--data-grid-border));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-        color: var(--erp-muted, #647084);
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #5b6678;
         cursor: pointer;
         transition:
           background 120ms ease,
-          border-color 120ms ease,
           color 120ms ease;
       }
 
       .data-grid-toolbar-icon-btn:hover:not(:disabled) {
-        border-color: var(--erp-border-strong, #c7d0c4);
-        background: var(--erp-surface-soft, #f8fafc);
-        color: var(--erp-ink, #243b53);
+        background: #eef2f7;
+        color: #172033;
       }
 
       .data-grid-toolbar-icon-btn:disabled {
-        opacity: 0.5;
+        opacity: 0.4;
         cursor: not-allowed;
       }
 
       .data-grid-toolbar-icon-btn:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
+        outline: 2px solid #1f4e8c;
+        outline-offset: -2px;
       }
 
       .data-grid-toolbar-icon-btn.is-active {
-        border-color: #b5c4d8;
-        background: #eff6ff;
-        color: #193f72;
+        background: #e4ecf5;
+        color: #1f4e8c;
       }
 
       .data-grid-toolbar-icon-btn lucide-icon {
-        width: 14px;
-        height: 14px;
-      }
-
-      .data-grid-toolbar-icon-wrap {
-        position: relative;
+        width: 17px;
+        height: 17px;
       }
 
       .data-grid-overlay-root {
@@ -1224,11 +1331,6 @@
 
       .data-grid-overlay-root .data-grid-overlay-panel {
         top: calc(100% + 6px);
-      }
-
-      .data-grid-overlay-root--up .data-grid-overlay-panel {
-        top: auto;
-        bottom: calc(100% + 6px);
       }
 
       .data-grid-overlay-panel__head {
@@ -1294,81 +1396,6 @@
         padding: 10px 12px 12px;
       }
 
-      .data-grid-overlay-field {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        min-height: 30px;
-        padding: 0 10px;
-        border: 1px solid var(--erp-border, var(--data-grid-border));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-        color: var(--erp-ink, #243b53);
-        font-size: 0.8125rem;
-        font-weight: 500;
-        font-variant-numeric: tabular-nums;
-        outline: none;
-        transition: border-color 120ms ease, box-shadow 120ms ease;
-      }
-
-      .data-grid-overlay-field:focus {
-        border-color: #b5c4d8;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
-      }
-
-      .data-grid-overlay-field-error {
-        margin: 6px 0 0;
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1.35;
-        color: #963a34;
-      }
-
-      .data-grid-overlay-panel__footer {
-        display: flex;
-        justify-content: flex-end;
-        gap: 8px;
-        margin-top: 10px;
-      }
-
-      .data-grid-overlay-action {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 28px;
-        padding: 0 10px;
-        border: 1px solid var(--erp-border, var(--data-grid-border));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-        color: var(--erp-ink, #243b53);
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1;
-        cursor: pointer;
-        transition: background 120ms ease, border-color 120ms ease;
-      }
-
-      .data-grid-overlay-action:hover {
-        background: var(--erp-surface-soft, #f8fafc);
-        border-color: var(--erp-border-strong, #c7d0c4);
-      }
-
-      .data-grid-overlay-action:focus-visible {
-        outline: none;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
-      }
-
-      .data-grid-overlay-action--primary {
-        border-color: var(--erp-primary, #1f4e8c);
-        background: var(--erp-primary, #1f4e8c);
-        color: #ffffff;
-      }
-
-      .data-grid-overlay-action--primary:hover {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
-      }
-
       .data-grid-column-panel__list {
         display: flex;
         flex-direction: column;
@@ -1427,12 +1454,6 @@
         color: var(--erp-muted, #647084);
       }
 
-      .data-grid-toolbar--operativa__tools {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-      }
-
       .data-grid-button-spinner {
         width: 0.75rem;
         height: 0.75rem;
@@ -1465,19 +1486,15 @@
         }
       }
 
-      @media (max-width: 1023px) {
-        .data-grid-filter-field--wide {
-          grid-column: span 1;
-        }
-
-        .data-grid-filter-range {
-          grid-template-columns: minmax(0, 1fr);
-        }
-      }
-
       @media (max-width: 767px) {
         .data-grid-filter-shell {
           grid-template-columns: minmax(0, 1fr);
+        }
+
+        .data-grid-filter-field,
+        .data-grid-filter-field--texto,
+        .data-grid-filter-field--wide {
+          max-width: none;
         }
 
         .data-grid-filter-actions {
@@ -1485,8 +1502,8 @@
           justify-self: stretch;
         }
 
-        .data-grid-filter-panel {
-          padding: 0.75rem;
+        :host {
+          --data-grid-gutter: 1rem;
         }
 
         .data-grid-filter-chips {
@@ -1506,225 +1523,119 @@
         }
 
         .data-grid-card-list {
-          display: grid;
-          gap: 0.75rem;
-          padding: 0.75rem;
-          background: #f8fafc;
+          display: block;
         }
 
         .data-grid-mobile-card {
           display: grid;
-          gap: 0.75rem;
-          border: 1px solid #e5e7eb;
-          border-radius: 8px;
+          gap: 6px;
+          padding: 12px var(--data-grid-gutter);
+          border-bottom: 1px solid var(--data-grid-border-soft);
           background: #ffffff;
-          padding: 0.75rem;
-        }
-
-        .data-grid-mobile-counter {
-          justify-self: start;
-          border-radius: 999px;
-          background: #f1f5f9;
-          padding: 0.15rem 0.5rem;
-          color: #475569;
-          font-size: var(--data-grid-text-sm);
-          font-weight: 700;
         }
 
         .data-grid-mobile-card--selected {
-          border-color: #e8edf2;
-          background: #f8fafc;
+          background: var(--data-grid-row-selected);
         }
 
         .data-grid-mobile-select {
           display: inline-flex;
           align-items: center;
           gap: 0.5rem;
-          color: #374151;
-          font-size: var(--data-grid-text-md);
-          font-weight: 600;
+          min-height: 32px;
+          color: #4d596b;
+          font-size: var(--data-grid-text-sm);
         }
 
+        /* Título y monto en la primera línea; el resto, como «dato: valor» debajo. */
         .data-grid-mobile-fields {
           display: grid;
-          gap: 0.75rem;
+          grid-template-columns: minmax(0, 1fr) auto;
+          gap: 4px 12px;
           margin: 0;
         }
 
         .data-grid-mobile-field {
-          display: grid;
-          gap: 0.25rem;
+          display: flex;
+          grid-column: 1 / -1;
+          align-items: baseline;
+          gap: 8px;
+          min-width: 0;
+          color: #172033;
+          font-size: var(--data-grid-text-sm);
+          line-height: 1.4;
         }
 
         .data-grid-mobile-field dt {
-          color: #6b7280;
-          font-size: var(--data-grid-text-sm);
-          font-weight: 400;
+          flex: none;
+          color: #4d596b;
         }
 
         .data-grid-mobile-field dd {
           min-width: 0;
           margin: 0;
-          color: #111827;
-          font-size: 0.8125rem;
+          text-align: left;
+        }
+
+        .data-grid-mobile-field--primary {
+          grid-column: 1;
+          grid-row: 1;
+          font-size: 0.875rem;
           font-weight: 600;
         }
 
-        .data-grid-mobile-field--primary dd {
+        .data-grid-mobile-field--destacada {
+          grid-column: 2;
+          grid-row: 1;
+          justify-self: end;
           font-size: 0.875rem;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .data-grid-mobile-field--primary dt,
+        .data-grid-mobile-field--destacada dt {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
         }
 
         .data-grid-mobile-actions {
           display: flex;
           justify-content: flex-end;
-          border-top: 1px solid #e5e7eb;
-          padding-top: 0.75rem;
+        }
+
+        .data-grid-bar__lead:has(.data-grid-tabs) {
+          flex-basis: 100%;
+        }
+
+        .data-grid-bar__tools {
+          flex-wrap: wrap;
+        }
+
+        .data-grid-bar__lead:has(.data-grid-tabs) + .data-grid-bar__tools {
+          margin-left: -10px;
+        }
+
+        .data-grid-toolbar-icon-btn,
+        .data-grid-primary-action,
+        .data-grid-tab {
+          min-height: 44px;
+        }
+
+        .data-grid-toolbar-icon-btn {
+          width: 44px;
+        }
+
+        /* Las columnas se eligen en pantallas anchas: aquí cada registro es una ficha. */
+        .data-grid-toolbar-icon-btn--columnas {
+          display: none;
+        }
+
+        .data-grid-footer__field:has(.data-grid-footer__page-size-select) {
+          display: none;
         }
       }
 
-      .data-grid-toolbar--operativa + .data-grid-scroll .data-grid-head {
-        box-shadow: none;
-      }
-
-      .data-grid-toolbar--operativa {
-        display: flex;
-        flex-shrink: 0;
-        flex-wrap: wrap;
-        align-items: center;
-        justify-content: space-between;
-        gap: 8px 12px;
-        min-height: 30px;
-        padding: 4px 10px;
-        border-bottom: 1px solid var(--erp-border, var(--data-grid-border, #dadfd7));
-        background: var(--erp-surface, #ffffff);
-      }
-
-      .data-grid-toolbar--operativa__page,
-      .data-grid-toolbar--operativa__actions {
-        display: flex;
-        flex-wrap: wrap;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-      }
-
-      .data-grid-toolbar--operativa__actions {
-        margin-left: auto;
-        justify-content: flex-end;
-      }
-
-      .data-grid-toolbar--operativa__label {
-        color: var(--erp-muted, #647084);
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1.2;
-        white-space: nowrap;
-      }
-
-      .data-grid-toolbar--operativa__page-input,
-      .data-grid-toolbar--operativa__page-size-select {
-        box-sizing: border-box;
-        min-height: 30px;
-        height: 30px;
-        margin: 0;
-        border: 1px solid var(--erp-border, var(--data-grid-border, #dadfd7));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-        color: var(--erp-ink, #243b53);
-        font-size: var(--data-grid-text-sm, 0.8125rem);
-        font-weight: 500;
-        line-height: 1;
-        outline: none;
-      }
-
-      .data-grid-toolbar--operativa__page-input {
-        width: 3.25rem;
-        padding: 0 6px;
-        text-align: center;
-        -moz-appearance: textfield;
-      }
-
-      .data-grid-toolbar--operativa__page-input::-webkit-outer-spin-button,
-      .data-grid-toolbar--operativa__page-input::-webkit-inner-spin-button {
-        -webkit-appearance: none;
-        margin: 0;
-      }
-
-      .data-grid-toolbar--operativa__page-input:focus,
-      .data-grid-toolbar--operativa__page-size-select:focus {
-        border-color: var(--erp-primary, #243b53);
-        box-shadow: 0 0 0 2px var(--erp-primary-soft, #eef1f5);
-      }
-
-      .data-grid-toolbar--operativa__page-size {
-        display: inline-flex;
-        align-items: center;
-        gap: 6px;
-        min-width: 0;
-      }
-
-      .data-grid-toolbar--operativa__page-size-select {
-        min-width: 3.25rem;
-        padding: 0 6px;
-        cursor: pointer;
-      }
-
-      .data-grid-toolbar--operativa__nav {
-        display: inline-flex;
-        overflow: hidden;
-        border: 1px solid var(--erp-border, var(--data-grid-border, #dadfd7));
-        border-radius: 4px;
-        background: var(--erp-surface, #ffffff);
-      }
-
-      .data-grid-toolbar--operativa__nav-btn {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-width: 28px;
-        min-height: 30px;
-        margin: 0;
-        padding: 0 6px;
-        border: 0;
-        border-right: 1px solid var(--erp-border, var(--data-grid-border, #dadfd7));
-        border-radius: 0;
-        background: var(--erp-surface, #ffffff);
-        color: var(--erp-ink, #243b53);
-        cursor: pointer;
-      }
-
-      .data-grid-toolbar--operativa__nav-btn:last-child {
-        border-right: 0;
-      }
-
-      .data-grid-toolbar--operativa__nav-btn:hover:not(:disabled) {
-        background: var(--erp-metric-tile, #f3f4f1);
-      }
-
-      .data-grid-toolbar--operativa__nav-btn:focus-visible {
-        outline: 2px solid var(--erp-primary, #243b53);
-        outline-offset: -2px;
-        z-index: 1;
-      }
-
-      .data-grid-toolbar--operativa__nav-btn:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
-
-      .data-grid-toolbar--operativa__nav-icon {
-        width: 0.875rem;
-        height: 0.875rem;
-      }
-
-      @media (max-width: 640px) {
-        .data-grid-toolbar--operativa {
-          flex-direction: column;
-          align-items: stretch;
-        }
-
-        .data-grid-toolbar--operativa__actions {
-          margin-left: 0;
-          justify-content: space-between;
-        }
-      }

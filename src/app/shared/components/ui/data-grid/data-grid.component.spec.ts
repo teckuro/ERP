@@ -1,6 +1,6 @@
 import { Component, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import { DataGridComponent } from './data-grid.component';
 import { DataGridRowDetailDirective } from './data-grid.directives';
@@ -68,7 +68,7 @@ describe('DataGridComponent columna Acciones fija', () => {
 });
 
 describe('DataGridComponent toolbar operativa', () => {
-  it('renderiza barra operativa y oculta footer', () => {
+  it('pagina solo en el pie: total, página y registros por página', () => {
     const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
     fixture.componentInstance.columns = columns;
     fixture.componentInstance.rows = rows;
@@ -77,10 +77,11 @@ describe('DataGridComponent toolbar operativa', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.data-grid-toolbar--operativa')).not.toBeNull();
-    expect(el.textContent).toContain('Página');
-    expect(el.textContent).toContain('Registros por página');
-    expect(el.querySelector('.data-grid-footer')).toBeNull();
+    const pie = el.querySelector('.data-grid-footer')!;
+    expect(el.querySelectorAll('.data-grid-footer')).toHaveLength(1);
+    expect(pie.textContent).toContain('de 30');
+    expect(pie.querySelector('.data-grid-footer__page-input')).not.toBeNull();
+    expect(pie.querySelector('.data-grid-footer__page-size-select')).not.toBeNull();
   });
 
   it('modo default conserva footer de paginacion', () => {
@@ -274,10 +275,10 @@ describe('DataGridComponent · filas expandibles', () => {
     expect(grid.isRowExpanded(fila)).toBe(false);
   });
 
-  it('colspan del detalle considera numeración + chevron + columnas', () => {
+  it('colspan del detalle considera chevron + columnas', () => {
     const fixture = TestBed.createComponent(HostExpandableComponent);
     fixture.detectChanges();
-    expect(fixture.componentInstance.grid.rowDetailColspan).toBe(3);
+    expect(fixture.componentInstance.grid.rowDetailColspan).toBe(2);
   });
 });
 
@@ -319,7 +320,7 @@ describe('DataGridComponent · expand anclado e hint', () => {
     const grid = fixture.componentInstance.grid;
     expect(grid.expandColumnMerged).toBe(true);
     expect(grid.expandColumnDedicated).toBe(false);
-    expect(grid.rowDetailColspan).toBe(2);
+    expect(grid.rowDetailColspan).toBe(1);
   });
 
   it('expandHintDismiss emite al cerrar el callout', () => {
@@ -613,12 +614,11 @@ describe('DataGridComponent valor mostrado en los select', () => {
     expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Todas las nóminas');
   });
 
-  it.each([
-    ['operativa', 'select.data-grid-toolbar--operativa__page-size-select'],
-    ['default', '.data-grid-toolbar-control--show select'],
-  ])('registros por página muestra el tamaño inicial y el elegido (barra %s)', (toolbarLayout, selector) => {
+  const selectorPorPagina = 'select.data-grid-footer__page-size-select';
+
+  it.each(['operativa', 'default'])('registros por página muestra el tamaño inicial y el elegido (barra %s)', (toolbarLayout) => {
     const fixture = crearGrilla({ toolbarLayout, maxItems: 25, filters: [] });
-    const select = buscarSelect(fixture, selector);
+    const select = buscarSelect(fixture, selectorPorPagina);
     expect(select.value).toBe('25');
 
     select.value = '50';
@@ -632,6 +632,93 @@ describe('DataGridComponent valor mostrado en los select', () => {
     localStorage.setItem(claveVista, JSON.stringify({ pageSize: 50 }));
     const fixture = crearGrilla({ toolbarLayout: 'operativa', persistenceKey: claveVista, filters: [] });
     expect(fixture.componentInstance.pageSize).toBe(50);
-    expect(buscarSelect(fixture, 'select.data-grid-toolbar--operativa__page-size-select').value).toBe('50');
+    expect(buscarSelect(fixture, selectorPorPagina).value).toBe('50');
+  });
+});
+
+describe('DataGridComponent filtros', () => {
+  const filtro = (id: string, extra: Partial<DataGridFilter<TestRow>> = {}): DataGridFilter<TestRow> => ({
+    id,
+    field: 'name',
+    label: id,
+    type: 'text',
+    ...extra,
+  });
+
+  function crear(inputs: Record<string, unknown>): { fixture: ComponentFixture<DataGridComponent<TestRow>>; el: HTMLElement } {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    Object.entries({ columns, rows, filtersEnabled: true, maxItems: 100, ...inputs }).forEach(([nombre, valor]) =>
+      fixture.componentRef.setInput(nombre, valor),
+    );
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function refrescar(fixture: ComponentFixture<DataGridComponent<TestRow>>): void {
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  }
+
+  const filas = (el: HTMLElement) => el.querySelectorAll('tbody tr').length;
+
+  afterEach(() => vi.useRealTimers());
+
+  it('filtra al dejar de escribir, sin botón Buscar', () => {
+    vi.useFakeTimers();
+    const { fixture, el } = crear({ filters: [filtro('Nombre')] });
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Buscar')).toBe(false);
+
+    const campo = el.querySelector<HTMLInputElement>('input.data-grid-filter-control')!;
+    campo.value = 'Item 30';
+    campo.dispatchEvent(new Event('input'));
+    refrescar(fixture);
+    expect(filas(el)).toBe(30);
+
+    vi.advanceTimersByTime(300);
+    refrescar(fixture);
+    expect(filas(el)).toBe(1);
+  });
+
+  it('las vistas van como pestañas con su conteo y marcan la elegida', () => {
+    const vista = filtro('vista', {
+      type: 'select',
+      presentacion: 'pestanas',
+      initialValue: '',
+      options: [
+        { label: 'Todas', value: '', count: 30 },
+        { label: 'Solo el 7', value: 'Item 7', count: 1 },
+      ],
+    });
+    const { fixture, el } = crear({ filters: [vista] });
+    const pestanas = () => [...el.querySelectorAll<HTMLButtonElement>('.data-grid-tab')];
+    expect(pestanas().map((p) => p.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Todas 30', 'Solo el 7 1']);
+    expect(el.querySelector('select.data-grid-filter-control')).toBeNull();
+
+    pestanas()[1].click();
+    refrescar(fixture);
+    expect(pestanas().map((p) => p.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(filas(el)).toBe(1);
+  });
+
+  it('con más de cuatro filtros deja el resto tras «Más filtros»', () => {
+    const { fixture, el } = crear({
+      columns: [{ ...columns[0], filterable: false }],
+      filters: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => filtro(id)),
+    });
+    const campos = () => el.querySelectorAll('.data-grid-filter-field').length;
+    expect(campos()).toBe(4);
+
+    const enlace = el.querySelector<HTMLButtonElement>('.data-grid-filter-link')!;
+    expect(enlace.textContent).toContain('Más filtros');
+    enlace.click();
+    refrescar(fixture);
+    expect(campos()).toBe(6);
+    expect(enlace.textContent).toContain('Menos filtros');
+  });
+
+  it('destaca la columna indicada en el encabezado y en cada fila', () => {
+    const { el } = crear({ columns: [{ ...columns[0], destacada: true }], rows: rows.slice(0, 2), filters: [] });
+    expect(el.querySelectorAll('th.data-grid-destacada')).toHaveLength(1);
+    expect(el.querySelectorAll('td.data-grid-destacada')).toHaveLength(2);
   });
 });

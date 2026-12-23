@@ -2,6 +2,7 @@ import { Component, HostListener, inject } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
 import { ShellContextPanelComponent } from './shell-context-panel.component';
@@ -19,7 +20,7 @@ import {
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellContextPanelComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent, ShellContextPanelComponent],
   template: `
     <div
       class="erp-shell-layout"
@@ -68,6 +69,7 @@ import {
             <span>Perfil de solo lectura: puede consultar los módulos de su menú, pero no guardar cambios.</span>
           </p>
         }
+        <app-shell-aviso-franja></app-shell-aviso-franja>
         <div class="app-outlet-scroll erp-shell-scroll">
           <router-outlet></router-outlet>
         </div>
@@ -106,7 +108,7 @@ import {
         align-items: center;
         gap: 0.25rem 0.6rem;
         margin: 0;
-        padding: 0.35rem 1.25rem;
+        padding: 0.2rem 28px;
         font-size: 0.8125rem;
         line-height: 1.4;
       }
@@ -135,7 +137,7 @@ import {
         align-items: center;
         gap: 0.25rem 0.6rem;
         margin: 0;
-        padding: 0.45rem 1.25rem;
+        padding: 0.45rem 28px;
         background: #fff8e1;
         border-bottom: 1px solid #e6d8b8;
         color: #5b4708;
@@ -214,6 +216,18 @@ import {
           padding: 0;
           background: rgba(15, 23, 42, 0.35);
           cursor: pointer;
+        }
+      }
+
+      /* Móvil: el menú no reserva espacio; se abre desde la cabecera. */
+      @media (max-width: 767px) {
+        .erp-shell-layout {
+          --erp-shell-nav-width: 0px;
+        }
+
+        .erp-ambiente,
+        .erp-modo-consulta {
+          padding-inline: 16px;
         }
       }
     `,

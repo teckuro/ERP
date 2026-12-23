@@ -9,7 +9,22 @@ export type ShellBreadcrumbItem = {
   path?: string;
 };
 
+/** Lo más urgente de la pantalla: campana en la cabecera y, en móvil, franja bajo ella. */
+export type ShellAviso = {
+  /** Sobre qué es el aviso. Ej.: «Diciembre 2026, en revisión». */
+  contexto: string;
+  titulo: string;
+  detalle?: string;
+  /** Número junto a la campana. */
+  cantidad?: number;
+  accion?: { label: string; ejecutar: () => void };
+  /** Avance del mes (solo se dibuja en la franja móvil). */
+  pasos?: { label: string; estado: 'listo' | 'actual' | 'pendiente' }[];
+};
+
 export type ShellPageContext = {
+  /** `null`: la pantalla revisa avisos y no hay. Sin definir: la pantalla no publica avisos. */
+  aviso?: ShellAviso | null;
   breadcrumbs: ShellBreadcrumbItem[];
   pageTitle?: string;
   pageSubtitle?: string;
@@ -71,6 +86,7 @@ export class ShellPageContextService {
   readonly pageTitle = computed(() => this.contextState().pageTitle);
   readonly pageSubtitle = computed(() => this.contextState().pageSubtitle);
   readonly statusChip = computed(() => this.contextState().statusChip);
+  readonly aviso = computed(() => this.contextState().aviso);
   readonly primaryAction = computed(() => this.contextState().primaryAction);
 
   // ---------------------------------------------------------------------------

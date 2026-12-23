@@ -63,18 +63,12 @@
           }
           @if (fila.estado === 'cerrada'; as _) {
             @if (etiquetaCadenaEnOriginal(conteoRectificaciones(fila)); as cadena) {
-              <span class="adm-nom__cell-cadena">
-                <span class="adm-nom__cell-meta">{{ cadena }}</span>
-                <button
-                  type="button"
-                  class="adm-nom__row-action"
-                  title="Ver rectificaciones"
-                  [attr.aria-label]="'Ver rectificaciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-                  (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
-                >
-                  <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
-                </button>
-              </span>
+              <button
+                type="button"
+                class="adm-nom__enlace"
+                [title]="cadena"
+                (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
+              >Ver {{ cadena }}</button>
             }
           }
         </div>
@@ -106,11 +100,6 @@
               ? siguiente.label + ' (requiere atención)'
               : null"
           >
-            <lucide-icon
-              [name]="siguiente.icono"
-              class="adm-nom__next-step-icon"
-              aria-hidden="true"
-            ></lucide-icon>
             <span class="adm-nom__next-step-label">{{ siguiente.label }}</span>
           </span>
           @if (mostrarEnCurso(fila)) {
@@ -119,17 +108,29 @@
             </span>
           }
           @if (fila.totalIncidenciasCriticas > 0) {
-            <span
-              class="adm-nom__chip adm-nom__chip--danger adm-nom__chip--inline"
+            <button
+              type="button"
+              class="adm-nom__enlace"
               [title]="desgloseIncidencias(fila)"
-            >{{ fila.totalIncidenciasCriticas }} crítica@if (fila.totalIncidenciasCriticas !== 1) {s}</span>
+              (click)="abrirResumen(fila); $event.stopPropagation()"
+            >Ver {{ fila.totalIncidenciasCriticas }} crítica@if (fila.totalIncidenciasCriticas !== 1) {s}</button>
           } @else if (fila.totalAdvertencias > 0) {
-            <span
-              class="adm-nom__chip adm-nom__chip--warning adm-nom__chip--inline"
+            <button
+              type="button"
+              class="adm-nom__enlace"
               [title]="desgloseIncidencias(fila)"
-            >{{ fila.totalAdvertencias }} aviso@if (fila.totalAdvertencias !== 1) {s}</span>
+              (click)="abrirResumen(fila); $event.stopPropagation()"
+            >Ver {{ fila.totalAdvertencias }} aviso@if (fila.totalAdvertencias !== 1) {s}</button>
           }
         </div>
+      </ng-template>
+
+      <ng-template appDataGridCell="liquido" let-fila>
+        @if (tieneTotalCalculado(fila)) {
+          <span class="adm-nom__cell-num">{{ formatearClp(fila.totalLiquido) }}</span>
+        } @else {
+          <span class="adm-nom__cell-sin-calculo" title="La nómina aún no tiene un cálculo vigente">Sin calcular</span>
+        }
       </ng-template>
 
       <ng-template appDataGridCell="actualizada" let-fila>
@@ -193,7 +194,7 @@
               [attr.aria-label]="'Reabrir nómina ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('reabrir', fila)"
             >
-              <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="lock-open" aria-hidden="true"></lucide-icon>
             </button>
           } @else {
             <span class="adm-nom__row-hueco" aria-hidden="true"></span>

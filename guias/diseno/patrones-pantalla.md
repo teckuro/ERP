@@ -109,6 +109,12 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
 - Cada bloque carga y falla por separado: un error no vacía la pantalla.
 
+## Avisos de la pantalla
+
+- Lo que impide avanzar se publica como `aviso` en el contexto de la cabecera (`bindShellPageContext`): en escritorio es la campana y en móvil, una franja bajo la cabecera. No se dibuja una franja propia en la pantalla.
+- `null` significa «se revisó y no hay avisos»; sin definir, la pantalla no usa avisos y la campana no aparece.
+- Un aviso por pantalla, con una sola acción que lleva a resolverlo.
+
 ## Diálogo o drawer
 
 | Usar | Cuando |

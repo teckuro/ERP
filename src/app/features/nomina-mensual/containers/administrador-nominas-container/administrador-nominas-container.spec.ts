@@ -134,13 +134,13 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     const cmp = fixture.componentInstance;
     await cmp.cargarResumenes();
     const filtroVista = cmp.filtros().find((filtro) => filtro.id === 'vistaOperativa');
-    expect(filtroVista?.initialValue).toBe('requiere-accion');
+    expect(filtroVista?.initialValue).toBe('todas');
     expect(cmp.resumenesOrdenados()).toHaveLength(cmp.resumenes().length);
 
     fixture.detectChanges();
     const grid = fixture.debugElement.query(By.directive(DataGridComponent))
       .componentInstance as DataGridComponent<NominaPeriodoResumen>;
-    expect(grid.draftFilterValues['vistaOperativa']).toBe('requiere-accion');
+    expect(grid.draftFilterValues['vistaOperativa']).toBe('todas');
   });
 
   it.each([

@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
+  ChangeDetectorRef,
   Component,
   ContentChildren,
   ContentChild,
@@ -14,29 +15,31 @@ import {
   QueryList,
   SimpleChanges,
   TemplateRef,
+  inject,
 } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
 import {
   ArrowDown,
-  ArrowLeft,
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  ChevronLeft,
   ChevronsLeft,
   ChevronsRight,
   ChevronRight,
   CheckCircle,
+  Columns3,
   Download,
   Filter,
   Plus,
   RefreshCw,
   Search,
-  Settings,
   X,
 } from 'lucide-angular/src/icons';
 
 import { CardComponent } from '../primitives/card.component';
 import { CalendarInputComponent } from '../forms/calendar-input/calendar-input.component';
+import { TooltipComponent } from '../tooltip/tooltip.component';
 import { MessageBoxComponent } from '../feedback/message-box/message-box.component';
 import type { MessageBoxAction, MessageBoxSection, MessageBoxVariant } from '../feedback/message-box/message-box.types';
 import type {
@@ -80,6 +83,10 @@ interface DataGridNotice {
   message: string;
 }
 
+function esPantallaAngosta(): boolean {
+  return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
+}
+
 @Component({
   selector: 'app-data-grid',
   standalone: true,
@@ -90,6 +97,7 @@ interface DataGridNotice {
     CardComponent,
     CalendarInputComponent,
     MessageBoxComponent,
+    TooltipComponent,
   ],
   templateUrl: './data-grid.component.html',
   styleUrl: './data-grid.component.css',
@@ -131,7 +139,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
    * Controla la fila de chips de filtros activos.
    * Por defecto conserva el comportamiento previo (chips visibles cuando los filtros están visibles).
    */
-  @Input() filterChipsDisplay: DataGridFilterChipsDisplay = 'whenFiltersVisible';
+  @Input() filterChipsDisplay: DataGridFilterChipsDisplay = 'whenFiltersHidden';
   /** Cómo renderizar el conteo de resultados en el header. */
   @Input() headerCountDisplay: DataGridHeaderCountDisplay = 'badge';
   /** Texto del conteo (ej. "resultados"). */
@@ -228,19 +236,23 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   @Output() readonly expandHintDismiss = new EventEmitter<void>();
   @Output() readonly serverQueryChange = new EventEmitter<DataGridServerQuery>();
 
-  readonly previousIcon = ArrowLeft;
-  readonly nextIcon = ChevronRight;
-  readonly firstPageIcon = ChevronsLeft;
-  readonly lastPageIcon = ChevronsRight;
+  /** Botones del pie para moverse entre páginas. */
+  readonly pasosPagina = [
+    { id: 'primera', etiqueta: 'Primera página', icono: ChevronsLeft, atras: true },
+    { id: 'anterior', etiqueta: 'Página anterior', icono: ChevronLeft, atras: true },
+    { id: 'siguiente', etiqueta: 'Página siguiente', icono: ChevronRight, atras: false },
+    { id: 'ultima', etiqueta: 'Última página', icono: ChevronsRight, atras: false },
+  ] as const;
+  /** Filtros a la vista antes de «Más filtros». */
+  readonly filtrosPrincipales = 4;
   readonly expandIcon = ChevronRight;
   readonly expandedIcon = ChevronDown;
   readonly downloadIcon = Download;
   readonly filterIcon = Filter;
   readonly plusIcon = Plus;
   readonly refreshIcon = RefreshCw;
-  readonly searchIcon = Search;
   readonly selectionIcon = CheckCircle;
-  readonly settingsIcon = Settings;
+  readonly columnsIcon = Columns3;
   readonly sortNeutralIcon = ArrowUpDown;
   readonly sortAscIcon = ArrowUp;
   readonly sortDescIcon = ArrowDown;
@@ -249,12 +261,12 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   readonly mobileSkeletonRows = Array.from({ length: 3 }, (_item, index) => index);
   currentPage = 1;
   pageInput = '1';
-  pageInputError = '';
   showColumnPanel = false;
   showExportPanel = false;
   exportAllColumns = false;
-  showFilters = true;
-  showPagePopover = false;
+  /** En pantallas angostas parte cerrado: los filtros taparían los registros. */
+  showFilters = !esPantallaAngosta();
+  masFiltros = false;
   effectivePageSize = 10;
   sortColumnId = '';
   sortDirection: DataGridSortDirection = 'asc';
@@ -270,6 +282,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   private selectedRowKeys = new Set<unknown>();
   private expandedRowKeys = new Set<unknown>();
   private noticeTimeoutId = 0;
+  private filtroTimeoutId = 0;
+  private readonly cdr = inject(ChangeDetectorRef);
   private preferencesLoaded = false;
 
   @ContentChildren(DataGridCellDirective)
@@ -283,7 +297,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   @HostListener('document:click', ['$event'])
   closePanelsOnOutsideClick(event: MouseEvent): void {
-    if (!this.showColumnPanel && !this.showPagePopover && !this.showExportPanel) {
+    if (!this.showColumnPanel && !this.showExportPanel) {
       return;
     }
 
@@ -308,7 +322,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['filtersCollapsible'] || changes['filtersEnabled']) {
-      if (this.filtersEnabled && !this.filtersCollapsible) {
+      if (this.filtersEnabled && !this.filtersCollapsible && !esPantallaAngosta()) {
         this.showFilters = true;
       }
     }
@@ -368,6 +382,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   ngOnDestroy(): void {
     window.clearTimeout(this.noticeTimeoutId);
+    window.clearTimeout(this.filtroTimeoutId);
   }
 
   @HostBinding('class')
@@ -394,9 +409,51 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     return this.effectivePageSize;
   }
 
+  /** Registros que cumplen los filtros, en todas las páginas. */
+  get totalRegistros(): number {
+    return this.serverSide ? this.totalRowCount : this.filteredRows.length;
+  }
+
+  get muestraBarra(): boolean {
+    if (!this.showHeader) return false;
+    if (this.toolbarLayout !== 'operativa') return this.rows.length > 0 || !!this.title;
+    return this.showRefreshAction || !!this.primaryActionLabel || this.totalRegistros > 0;
+  }
+
+  get muestraPie(): boolean {
+    return this.totalRegistros > 0 && !this.mensajeError;
+  }
+
+  /** Con menos registros que la página más chica no hay nada que paginar. */
+  get minimoRegistrosPorPagina(): number {
+    return Math.min(this.pageSize, ...this.pageSizeOptions);
+  }
+
+  /** Filtro que se muestra como pestañas en la barra, si la pantalla lo pide. */
+  get filtroPestanas(): DataGridFilter<T> | null {
+    return this.filtersEnabled ? (this.filters.find((filter) => filter.presentacion === 'pestanas') ?? null) : null;
+  }
+
+  get filtrosDelPanel(): DataGridFilter<T>[] {
+    return this.visibleFilters.filter((filter) => filter.presentacion !== 'pestanas');
+  }
+
+  /** Se abre solo si un filtro de los ocultos tiene valor: no debe filtrar algo que no se ve. */
+  get verTodosLosFiltros(): boolean {
+    return (
+      this.masFiltros ||
+      this.filtrosDelPanel
+        .slice(this.filtrosPrincipales)
+        .some((filter) => this.hasFilterValue(this.draftFilterValues[filter.id]))
+    );
+  }
+
+  get filtrosMostrados(): DataGridFilter<T>[] {
+    return this.verTodosLosFiltros ? this.filtrosDelPanel : this.filtrosDelPanel.slice(0, this.filtrosPrincipales);
+  }
+
   get totalPages(): number {
-    const total = this.serverSide ? this.totalRowCount : this.filteredRows.length;
-    return Math.max(1, Math.ceil(total / this.pageSize));
+    return Math.max(1, Math.ceil(this.totalRegistros / this.pageSize));
   }
 
   get visibleColumns(): DataGridColumn<T>[] {
@@ -418,13 +475,12 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   get shouldFitColumns(): boolean {
-    return this.visibleColumns.length + 1 <= 6 && !this.visibleColumns.some((column) => this.hasExplicitColumnWidth(column));
+    return this.visibleColumns.length <= 5 && !this.visibleColumns.some((column) => this.hasExplicitColumnWidth(column));
   }
 
   get tableMinWidth(): string {
-    const rowNumberWidth = 3;
     const selectionWidth = this.selectable ? 2.75 : 0;
-    const columnWidth = this.visibleColumns.reduce((total, column) => total + this.estimatedColumnWidth(column), rowNumberWidth + selectionWidth);
+    const columnWidth = this.visibleColumns.reduce((total, column) => total + this.estimatedColumnWidth(column), selectionWidth);
     return `${Math.max(42, Math.min(columnWidth, 96))}rem`;
   }
 
@@ -467,14 +523,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     return [...standalone, ...filtersFromColumns];
   }
 
-  get filterGridStyle(): Record<string, string> {
-    return {
-      'grid-template-columns': 'repeat(auto-fit, minmax(min(100%, 11.5rem), 1fr))',
-    };
-  }
-
   get visibleColumnSpan(): number {
-    return Math.max(1, this.visibleColumns.length + 1 + (this.selectable ? 1 : 0));
+    return Math.max(1, this.visibleColumns.length + (this.selectable ? 1 : 0));
   }
 
   get exportableVisibleColumns(): DataGridColumn<T>[] {
@@ -530,7 +580,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   get activeFilterChips(): Array<{ id: string; label: string; value: string }> {
     const chips: Array<{ id: string; label: string; value: string }> = [];
 
-    this.visibleFilters.forEach((filter) => {
+    this.filtrosDelPanel.forEach((filter) => {
       const value = this.filterValues[filter.id];
 
       if (!this.hasFilterValue(value)) {
@@ -840,9 +890,9 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     return this.expandColumnMerged && this.expandAnchorColumnResolved === columnId;
   }
 
-  /** Colspan total para la fila de detalle (numeración + chevron + selección + columnas). */
+  /** Colspan total para la fila de detalle (chevron + selección + columnas). */
   get rowDetailColspan(): number {
-    let span = 1;
+    let span = 0;
     if (this.expandColumnDedicated) span += 1;
     if (this.selectable) span += 1;
     span += this.visibleColumns.length;
@@ -1164,6 +1214,13 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     };
   }
 
+  irAPaso(paso: 'primera' | 'anterior' | 'siguiente' | 'ultima'): void {
+    if (paso === 'primera') this.firstPage();
+    else if (paso === 'anterior') this.previousPage();
+    else if (paso === 'siguiente') this.nextPage();
+    else this.lastPage();
+  }
+
   previousPage(): void {
     this.goToPage(this.currentPage - 1);
   }
@@ -1199,6 +1256,16 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     if (this.serverSide) {
       this.emitServerQueryChange();
     }
+  }
+
+  filterOptionCount(option: string | { label: string; value: string; count?: number }): number | null {
+    return typeof option === 'string' ? null : (option.count ?? null);
+  }
+
+  /** Cambiar de pestaña conserva los demás filtros. */
+  elegirPestana(filter: DataGridFilter<T>, value: string): void {
+    this.draftFilterValues = { ...this.draftFilterValues, [filter.id]: value };
+    this.applyFilters();
   }
 
   filterOptionValue(option: string | { label: string; value: string }): string {
@@ -1279,6 +1346,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
       ...this.draftFilterValues,
       [filter.id]: (event.target as HTMLInputElement | HTMLSelectElement).value,
     };
+    this.programarFiltros(event.type === 'input' ? 300 : 0);
   }
 
   updateFilterModelValue(filter: DataGridFilter<T>, value: string): void {
@@ -1286,6 +1354,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
       ...this.draftFilterValues,
       [filter.id]: value,
     };
+    this.programarFiltros(0);
   }
 
   updateDateRangeFilterValue(filter: DataGridFilter<T>, bound: keyof DataGridDateRangeValue, valueOrEvent: string | Event): void {
@@ -1303,9 +1372,24 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
         [bound]: value,
       },
     };
+    this.programarFiltros(0);
+  }
+
+  /** Filtra solo, sin botón: al elegir una opción o al dejar de escribir. */
+  private programarFiltros(espera: number): void {
+    window.clearTimeout(this.filtroTimeoutId);
+    const aplicar = () => {
+      // Un rango a medio escribir se avisa bajo el campo; se filtra cuando queda bien.
+      if (!this.hasPendingFilterChanges || this.visibleFilters.some((f) => this.isInvalidDateRangeFilter(f))) return;
+      this.applyFilters();
+      this.cdr.markForCheck();
+    };
+    if (espera === 0) aplicar();
+    else this.filtroTimeoutId = window.setTimeout(aplicar, espera);
   }
 
   applyFilters(): void {
+    window.clearTimeout(this.filtroTimeoutId);
     if (this.visibleFilters.some((filter) => this.isInvalidDateRangeFilter(filter))) {
       this.showNotice(
         'Rango inválido',
@@ -1395,7 +1479,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     };
   }
 
-  filterOptions(filter: DataGridFilter<T>): Array<string | { label: string; value: string }> {
+  filterOptions(filter: DataGridFilter<T>): Array<string | { label: string; value: string; count?: number }> {
     if (filter.options) {
       return filter.options;
     }
@@ -1437,10 +1521,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     return filter.type === 'date-range';
   }
 
-  isMobilePrimaryColumn(column: DataGridColumn<T>): boolean {
-    return this.mobileColumnPriority(column) === 1;
-  }
-
   goToPage(page: number): void {
     const prev = this.currentPage;
     this.currentPage = this.normalizePage(page);
@@ -1461,19 +1541,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     });
   }
 
-  togglePagePopover(): void {
-    if (this.showPagePopover) {
-      this.closePagePopover();
-      return;
-    }
-
-    this.showColumnPanel = false;
-    this.showExportPanel = false;
-    this.pageInput = String(this.currentPage);
-    this.pageInputError = '';
-    this.showPagePopover = true;
-  }
-
   toggleExportPanel(): void {
     if (this.showExportPanel) {
       this.showExportPanel = false;
@@ -1481,7 +1548,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     }
 
     this.showColumnPanel = false;
-    this.showPagePopover = false;
     this.showExportPanel = true;
   }
 
@@ -1515,36 +1581,16 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     this.showExportPanel = false;
   }
 
-  closePagePopover(): void {
-    this.showPagePopover = false;
-    this.pageInputError = '';
-  }
-
   closePanels(): void {
     this.showColumnPanel = false;
     this.showExportPanel = false;
-    this.closePagePopover();
   }
 
   updatePageInput(event: Event): void {
     this.pageInput = (event.target as HTMLInputElement).value;
-    this.pageInputError = '';
-  }
-
-  confirmPagePopover(): void {
-    const page = Number(this.pageInput);
-
-    if (!Number.isInteger(page) || page < 1 || page > this.totalPages) {
-      this.pageInputError = `La página debe estar entre 1 y ${this.totalPages}.`;
-      return;
-    }
-
-    this.goToPage(page);
-    this.closePagePopover();
   }
 
   toggleColumnPanel(): void {
-    this.showPagePopover = false;
     this.showExportPanel = false;
     this.showColumnPanel = !this.showColumnPanel;
   }

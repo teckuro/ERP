@@ -1,15 +1,16 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
-  HomeIcon,
   InfoIcon,
   LucideAngularModule,
+  MenuIcon,
   PlayIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
 } from 'lucide-angular';
 
-import { SHELL_HEADER_HEIGHT_PX, SHELL_STRIP_PADDING_X_PX } from './shell-navigation.config';
+import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
+import { ShellAvisoBotonComponent } from './shell-aviso-boton.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
 import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.component';
@@ -28,16 +29,24 @@ import { ShellPageContextService } from './shell-page-context.service';
 @Component({
   selector: 'app-header',
   standalone: true,
-  imports: [RouterLink, LucideAngularModule, TooltipComponent],
+  imports: [RouterLink, LucideAngularModule, ShellAvisoBotonComponent, TooltipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="erp-shell-header" [style.height.px]="headerHeight">
       <div class="erp-shell-header__inner">
         <div class="erp-shell-header__lead">
+          <button
+            type="button"
+            class="erp-shell-header__menu"
+            aria-controls="erp-shell-nav"
+            [attr.aria-expanded]="navUi.mobileNavOpen()"
+            aria-label="Abrir menú"
+            title="Abrir menú"
+            (click)="navUi.openNav()"
+          >
+            <lucide-icon [img]="menuIcon" aria-hidden="true"></lucide-icon>
+          </button>
           <nav class="erp-shell-header__breadcrumb" aria-label="Ruta actual">
-            <a routerLink="/" class="erp-shell-header__crumb-home" aria-label="Inicio">
-              <lucide-icon [img]="homeIcon"></lucide-icon>
-            </a>
             @for (crumb of ruta().anteriores; track $index) {
               <span
                 class="erp-shell-header__crumb-item"
@@ -75,6 +84,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         </div>
 
         <div class="erp-shell-header__actions">
+          <app-shell-aviso-boton></app-shell-aviso-boton>
           @if (primaryAction(); as action) {
             <app-tooltip
               class="erp-shell-header__cta-tip"
@@ -135,13 +145,18 @@ import { ShellPageContextService } from './shell-page-context.service';
         transition: left 160ms ease;
       }
 
+      /* Con el aviso abierto, su panel queda sobre la barra fija de las grillas. */
+      .erp-shell-header:has(app-shell-aviso-boton.is-abierto) {
+        z-index: 30;
+      }
+
       .erp-shell-header__inner {
         display: flex;
         height: 100%;
         align-items: center;
         justify-content: space-between;
         gap: 12px;
-        padding: 0 ${SHELL_STRIP_PADDING_X_PX}px 0 ${SHELL_STRIP_PADDING_X_PX + 8}px;
+        padding: 0 28px;
       }
 
       .erp-shell-header__lead {
@@ -155,27 +170,63 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header__panel-btn {
         display: inline-flex;
         flex: 0 0 auto;
-        width: 32px;
-        height: 32px;
+        width: 36px;
+        height: 36px;
         align-items: center;
         justify-content: center;
-        border: 1px solid #e2e8f0;
-        border-radius: 8px;
-        background: #ffffff;
-        color: #334155;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #5b6678;
         padding: 0;
         cursor: pointer;
       }
 
-      .erp-shell-header__panel-btn:hover {
-        border-color: #cbd5e1;
-        background: #f8fafc;
-        color: #0f172a;
+      .erp-shell-header__panel-btn:hover,
+      .erp-shell-header__panel-btn[aria-expanded='true'] {
+        background: #eef2f7;
+        color: #172033;
       }
 
       .erp-shell-header__panel-btn lucide-icon {
-        width: 16px;
-        height: 16px;
+        width: 17px;
+        height: 17px;
+      }
+
+      /* Solo en móvil: ahí el menú no ocupa espacio y se abre con este botón. */
+      .erp-shell-header__menu {
+        display: none;
+        flex: 0 0 auto;
+        width: 44px;
+        height: 44px;
+        margin-left: -12px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #5b6678;
+        cursor: pointer;
+      }
+
+      .erp-shell-header__menu:focus-visible {
+        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline-offset: -2px;
+      }
+
+      .erp-shell-header__menu lucide-icon {
+        width: 20px;
+        height: 20px;
+      }
+
+      @media (max-width: 767px) {
+        .erp-shell-header__menu {
+          display: grid;
+        }
+
+        .erp-shell-header .erp-shell-header__inner {
+          padding: 0 16px;
+        }
       }
 
       .erp-shell-header__breadcrumb {
@@ -221,7 +272,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         min-width: 0;
         margin: 0;
         overflow: hidden;
-        color: #0f172a;
+        color: #172033;
         font-size: 14px;
         font-weight: 600;
         line-height: 1.2;
@@ -229,16 +280,9 @@ import { ShellPageContextService } from './shell-page-context.service';
         white-space: nowrap;
       }
 
-      .erp-shell-header__crumb-home {
-        display: inline-flex;
-        flex: 0 0 auto;
-        color: #94a3b8;
-        text-decoration: none;
-      }
-
-      .erp-shell-header__crumb-home lucide-icon {
-        width: 14px;
-        height: 14px;
+      /* El primer nivel no lleva separador delante. */
+      .erp-shell-header__crumb-item:first-child .erp-shell-header__crumb-sep {
+        display: none;
       }
 
       /* Los niveles superiores se recortan antes que la ubicación actual. */
@@ -261,8 +305,8 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__crumb {
         overflow: hidden;
-        color: #64748b;
-        font-size: 13px;
+        color: #4d596b;
+        font-size: 14px;
         line-height: 1.2;
         text-decoration: none;
         text-overflow: ellipsis;
@@ -275,7 +319,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         text-underline-offset: 3px;
       }
 
-      .erp-shell-header__crumb-home:focus-visible,
       .erp-shell-header__crumb:focus-visible {
         border-radius: 4px;
         outline: 2px solid var(--erp-primary, #1f4e8c);
@@ -300,19 +343,19 @@ import { ShellPageContextService } from './shell-page-context.service';
         display: inline-flex;
         min-width: 0;
         max-width: 220px;
-        height: 32px;
+        height: 36px;
         box-sizing: border-box;
         position: relative;
         align-items: center;
         justify-content: center;
         gap: 6px;
-        border: 1px solid #0c447c;
-        border-radius: 8px;
-        background: #0c447c;
-        padding: 0 12px;
+        border: 0;
+        border-radius: 6px;
+        background: #1f4e8c;
+        padding: 0 16px;
         color: #ffffff;
-        font-size: 13px;
-        font-weight: 600;
+        font-size: 14px;
+        font-weight: 500;
         white-space: nowrap;
         cursor: pointer;
         transition:
@@ -321,8 +364,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__cta:hover:not(:disabled) {
-        border-color: #0a3a69;
-        background: #0a3a69;
+        background: #193f72;
       }
 
       /* Sin eventos propios: así el tooltip con el motivo aparece también deshabilitado. */
@@ -363,7 +405,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__cta:focus-visible,
       .erp-shell-header__panel-btn:focus-visible {
-        outline: 2px solid #0c447c;
+        outline: 2px solid var(--erp-primary, #1f4e8c);
         outline-offset: 2px;
       }
 
@@ -373,7 +415,6 @@ import { ShellPageContextService } from './shell-page-context.service';
           display: none;
         }
 
-        .erp-shell-header__crumb-home,
         .erp-shell-header__crumb-item--parent .erp-shell-header__crumb-sep {
           display: none;
         }
@@ -394,7 +435,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         }
 
         .erp-shell-header__inner .erp-shell-header__cta {
-          width: 32px;
+          width: 36px;
           padding: 0;
         }
 
@@ -419,7 +460,7 @@ import { ShellPageContextService } from './shell-page-context.service';
   ],
 })
 export class HeaderComponent {
-  readonly homeIcon = HomeIcon;
+  readonly menuIcon = MenuIcon;
   readonly infoIcon = InfoIcon;
   readonly playIcon = PlayIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;

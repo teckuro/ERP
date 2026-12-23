@@ -34,7 +34,11 @@ export interface DataGridFilter<T = unknown> {
   matchMode?: DataGridFilterMatchMode;
   emptyLabel?: string;
   placeholder?: string;
-  options?: Array<string | { label: string; value: string }>;
+  options?: Array<string | { label: string; value: string; count?: number }>;
+  /** Explicación breve del filtro, en un «?» junto a la etiqueta. */
+  ayuda?: string;
+  /** `pestanas`: se muestra como pestañas en la barra de la grilla, no en el panel de filtros. */
+  presentacion?: 'pestanas';
   /** Para filtros fecha (date / date-range): límite inferior inclusivo (ISO yyyy-mm-dd). */
   min?: string;
   /** Para filtros fecha (date / date-range): límite superior inclusivo (ISO yyyy-mm-dd). */
@@ -91,6 +95,10 @@ export interface DataGridColumn<T = unknown> {
   headerClass?: string;
   cellClass?: string;
   widthClass?: string;
+  /** Explicación breve del dato, en un «?» junto al título. */
+  ayuda?: string;
+  /** Columna del monto principal: fondo celeste, como una columna contable. */
+  destacada?: boolean;
   priorityResponsive?: 'primary' | 'secondary' | 'tertiary' | number;
   format?: (value: unknown, row: T, index: number) => string | number;
   /**

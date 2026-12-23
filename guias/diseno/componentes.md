@@ -71,6 +71,10 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - `field` es una propiedad del modelo, no una columna de la base.
 - `format` para texto simple; `appDataGridCell` solo si la celda necesita HTML.
 - El error de carga va en `[mensajeError]` con `(retry)`, no en un MessageBox sobre la grilla.
+- Los filtros se aplican solos al elegir o al dejar de escribir: no hay botón «Buscar». Se ven los cuatro primeros y el resto queda tras «Más filtros», así que se ordenan por uso.
+- Las vistas del listado (Todas, Requieren acción…) son un filtro con `presentacion: 'pestanas'` y `count` en cada opción. Una sola por grilla.
+- `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
+- `ayuda` en una columna o filtro agrega un «?» con la explicación, para términos que no se entienden solos.
 - El menú de acciones de una fila abre con Enter o Espacio, se recorre con flechas, cierra con Escape y devuelve el foco al botón.
 - Una acción masiva informa con `[bulkActionResult]` cuántos se procesaron (I-13).
 - Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.

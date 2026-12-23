@@ -244,7 +244,6 @@ export function siguienteAccionFila(
     case 'liquidada':
       return { label: 'Cerrar nómina', icono: 'lock' };
     case 'cerrada':
-      return { label: 'Cerrada', icono: 'circle-check' };
     case 'anulada':
       return { label: 'Sin acción', icono: 'minus' };
     default:

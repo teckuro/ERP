@@ -1,0 +1,155 @@
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+
+import { ShellPageContextService } from './shell-page-context.service';
+
+/** Aviso de la pantalla en móvil: franja bajo la cabecera, con el avance del mes si lo hay. */
+@Component({
+  selector: 'app-shell-aviso-franja',
+  standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  template: `
+    @if (aviso(); as a) {
+      <section class="franja" aria-label="Aviso">
+        <p class="franja__contexto">{{ a.contexto }}</p>
+        <p class="franja__titulo">{{ a.titulo }}</p>
+        @if (a.accion; as boton) {
+          <button type="button" class="franja__accion" (click)="boton.ejecutar()">
+            {{ boton.label }}
+          </button>
+        }
+        @if (a.pasos?.length) {
+          <div class="franja__pasos" aria-hidden="true">
+            @for (paso of a.pasos; track paso.label) {
+              <span class="franja__paso" [attr.data-estado]="paso.estado"></span>
+            }
+          </div>
+          @if (pasoActual(); as actual) {
+            <p class="franja__contexto">Paso actual: {{ actual }}</p>
+          }
+        }
+      </section>
+    }
+  `,
+  styles: [
+    `
+      :host {
+        display: none;
+      }
+
+      @media (max-width: 767px) {
+        :host {
+          display: block;
+          flex: none;
+        }
+      }
+
+      .franja {
+        padding: 14px 16px 16px;
+        background: #14304f;
+        color: #ffffff;
+      }
+
+      .franja p {
+        margin: 0;
+      }
+
+      .franja__contexto {
+        color: #c9d6e5;
+        font-size: 13px;
+        line-height: 18px;
+      }
+
+      .franja__titulo {
+        padding-top: 2px;
+        font-size: 19px;
+        font-weight: 600;
+        line-height: 25px;
+        text-wrap: balance;
+      }
+
+      .franja__accion {
+        min-height: 44px;
+        margin-top: 12px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 6px;
+        background: #ffffff;
+        color: #14304f;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .franja__accion:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: 2px;
+      }
+
+      .franja__pasos {
+        display: flex;
+        align-items: center;
+        margin: 18px 0 8px;
+      }
+
+      .franja__paso {
+        position: relative;
+        flex: 1 1 0;
+        height: 14px;
+      }
+
+      .franja__paso:last-child {
+        flex: 0 0 14px;
+      }
+
+      .franja__paso::before {
+        content: '';
+        position: absolute;
+        top: 2px;
+        left: 0;
+        z-index: 1;
+        box-sizing: border-box;
+        width: 10px;
+        height: 10px;
+        border: 1px solid #8fb0d2;
+        border-radius: 50%;
+        background: #14304f;
+      }
+
+      .franja__paso:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 6px;
+        right: 0;
+        left: 10px;
+        border-top: 1px dashed #6d8dae;
+      }
+
+      .franja__paso[data-estado='listo']::before {
+        border-color: #ffffff;
+        background: #ffffff;
+      }
+
+      .franja__paso[data-estado='listo']:not(:last-child)::after {
+        border-top: 2px solid #ffffff;
+      }
+
+      .franja__paso[data-estado='actual']::before {
+        top: 0;
+        width: 14px;
+        height: 14px;
+        border: 4px solid #f3cf7a;
+      }
+
+      .franja__paso[data-estado='actual']:not(:last-child)::after {
+        left: 14px;
+      }
+    `,
+  ],
+})
+export class ShellAvisoFranjaComponent {
+  readonly aviso = inject(ShellPageContextService).aviso;
+  readonly pasoActual = computed(
+    () => this.aviso()?.pasos?.find((paso) => paso.estado === 'actual')?.label ?? null,
+  );
+}
