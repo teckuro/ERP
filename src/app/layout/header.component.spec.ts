@@ -83,6 +83,24 @@ describe('HeaderComponent', () => {
     expect(invocar).toHaveBeenCalledOnce();
   });
 
+  it('muestra el avance como nota y la X con su nombre', () => {
+    const ejecutar = vi.fn();
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Empleados' }],
+      nota: 'Paso 6 de 10',
+      cerrar: { label: 'Cerrar el alta', ejecutar },
+    });
+    fixture.detectChanges();
+    const host = fixture.nativeElement as HTMLElement;
+    const equis = host.querySelector<HTMLButtonElement>('[data-testid="cabecera-cerrar"]');
+
+    expect(host.querySelector('.erp-shell-header__nota')?.textContent).toBe('Paso 6 de 10');
+    expect(equis?.getAttribute('aria-label')).toBe('Cerrar el alta');
+    expect(equis?.textContent?.trim()).toBe('');
+    equis?.click();
+    expect(ejecutar).toHaveBeenCalledOnce();
+  });
+
   it('acción bloqueada: deshabilitada, conserva su nombre y explica el motivo en el tooltip', () => {
     shellContext.setContext({
       breadcrumbs: [],

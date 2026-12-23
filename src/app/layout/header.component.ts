@@ -5,8 +5,10 @@ import {
   LucideAngularModule,
   MenuIcon,
   PlayIcon,
+  SaveIcon,
   PanelRightCloseIcon,
   PanelRightOpenIcon,
+  XIcon,
 } from 'lucide-angular';
 
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
@@ -69,6 +71,9 @@ import { ShellPageContextService } from './shell-page-context.service';
               </span>
             }
           </nav>
+          @if (nota(); as textoNota) {
+            <span class="erp-shell-header__nota" role="status">{{ textoNota }}</span>
+          }
           <!-- La descripción de la pantalla va en un ícono con tooltip, no como texto bajo el título. -->
           @if (pageSubtitle(); as textoAyuda) {
             <app-tooltip preferredPlacement="bottom" [text]="textoAyuda">
@@ -94,6 +99,7 @@ import { ShellPageContextService } from './shell-page-context.service';
               <button
                 type="button"
                 class="erp-shell-header__cta"
+                [class.erp-shell-header__cta--secundario]="action.tono === 'secundario'"
                 [attr.data-testid]="action.actionId"
                 [attr.title]="action.tooltip ? null : action.label"
                 [attr.aria-busy]="action.loading ?? false"
@@ -102,6 +108,8 @@ import { ShellPageContextService } from './shell-page-context.service';
               >
                 @if (action.loading) {
                   <span class="erp-shell-header__spinner" aria-hidden="true"></span>
+                } @else if (action.tono === 'secundario') {
+                  <lucide-icon class="erp-shell-header__cta-guardar" [img]="guardarIcon" aria-hidden="true"></lucide-icon>
                 } @else {
                   <lucide-icon [img]="playIcon" aria-hidden="true"></lucide-icon>
                 }
@@ -125,6 +133,18 @@ import { ShellPageContextService } from './shell-page-context.service';
                 ></lucide-icon>
               </button>
             </app-tooltip>
+          }
+          @if (cerrar(); as cierre) {
+            <button
+              type="button"
+              class="erp-shell-header__panel-btn"
+              data-testid="cabecera-cerrar"
+              [attr.aria-label]="cierre.label"
+              [title]="cierre.label"
+              (click)="cierre.ejecutar()"
+            >
+              <lucide-icon [img]="cerrarIcon" aria-hidden="true"></lucide-icon>
+            </button>
           }
         </div>
       </div>
@@ -280,6 +300,15 @@ import { ShellPageContextService } from './shell-page-context.service';
         white-space: nowrap;
       }
 
+      .erp-shell-header__nota {
+        flex: 0 0 auto;
+        margin-left: 2px;
+        color: #4d596b;
+        font-size: 13px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
       /* El primer nivel no lleva separador delante. */
       .erp-shell-header__crumb-item:first-child .erp-shell-header__crumb-sep {
         display: none;
@@ -367,6 +396,26 @@ import { ShellPageContextService } from './shell-page-context.service';
         background: #193f72;
       }
 
+      .erp-shell-header__cta--secundario {
+        border: 1px solid #7c8798;
+        background: #ffffff;
+        color: #172033;
+      }
+
+      .erp-shell-header__cta--secundario:hover:not(:disabled) {
+        background: #f3f5f8;
+      }
+
+      .erp-shell-header__cta--secundario .erp-shell-header__spinner {
+        border-color: #c3ccd8;
+        border-top-color: #1f4e8c;
+      }
+
+      /* Con espacio basta el texto; el ícono lo reemplaza en móvil. */
+      .erp-shell-header__cta .erp-shell-header__cta-guardar {
+        display: none;
+      }
+
       /* Sin eventos propios: así el tooltip con el motivo aparece también deshabilitado. */
       .erp-shell-header__cta:disabled {
         opacity: 0.55;
@@ -439,6 +488,21 @@ import { ShellPageContextService } from './shell-page-context.service';
           padding: 0;
         }
 
+        .erp-shell-header__cta .erp-shell-header__cta-guardar {
+          display: inline-flex;
+          width: 16px;
+          height: 16px;
+        }
+
+        /* En móvil el avance va en la pantalla. */
+        .erp-shell-header__nota {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
         /* Oculto a la vista, pero sigue siendo el nombre accesible del botón. */
         .erp-shell-header__cta-label {
           position: absolute;
@@ -463,6 +527,8 @@ export class HeaderComponent {
   readonly menuIcon = MenuIcon;
   readonly infoIcon = InfoIcon;
   readonly playIcon = PlayIcon;
+  readonly guardarIcon = SaveIcon;
+  readonly cerrarIcon = XIcon;
   readonly panelOpenIcon = PanelRightOpenIcon;
   readonly panelCloseIcon = PanelRightCloseIcon;
   readonly headerHeight = SHELL_HEADER_HEIGHT_PX;
@@ -486,6 +552,8 @@ export class HeaderComponent {
     construirRutaCabecera(this.shellContext.breadcrumbs(), this.shellContext.pageTitle()),
   );
   readonly nivelParaVolver = computed(() => indiceNivelParaVolver(this.ruta().anteriores));
+  readonly nota = this.shellContext.nota;
+  readonly cerrar = this.shellContext.cerrar;
   readonly pageSubtitle = this.shellContext.pageSubtitle;
   readonly primaryAction = this.shellContext.primaryAction;
 

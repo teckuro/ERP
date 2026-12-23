@@ -747,3 +747,51 @@ describe('DataGridComponent filtros', () => {
     expect(el.querySelectorAll('td.data-grid-destacada')).toHaveLength(2);
   });
 });
+
+describe('DataGridComponent total de columna', () => {
+  const conTotal: DataGridColumn<TestRow>[] = [
+    { id: 'name', header: 'Nombre', field: 'name' },
+    { id: 'id', header: 'Monto', field: 'id', total: (filas) => `$${filas.reduce((s, f) => s + f.id, 0)}` },
+  ];
+  function pie(entradas: Record<string, unknown> = {}): HTMLElement | null {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', conTotal);
+    fixture.componentRef.setInput('rows', rows);
+    Object.entries(entradas).forEach(([k, v]) => fixture.componentRef.setInput(k, v));
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('tfoot');
+  }
+
+  it('suma todas las filas del filtro, no solo la página', () => {
+    const celdas = [...(pie()?.querySelectorAll('td') ?? [])].map((td) => td.textContent?.trim());
+    expect(celdas).toEqual(['Total de 30', '$465']);
+  });
+
+  it('no aparece sin columnas con total ni en modo servidor, donde solo hay una página', () => {
+    expect(pie({ columns })).toBeNull();
+    expect(pie({ serverSide: true, totalRowCount: 300 })).toBeNull();
+  });
+});
+
+describe('DataGridComponent acciones masivas en lista', () => {
+  it('con más de dos acciones usa una lista y exige elegir antes de aplicar', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', columns);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('selectable', true);
+    fixture.componentRef.setInput(
+      'bulkActions',
+      ['Activo', 'Inactivo', 'Suspendido'].map((label) => ({ id: label, label, value: label })),
+    );
+    const grilla = fixture.componentInstance;
+    const pedir = vi.spyOn(grilla, 'requestBulkAction').mockImplementation(() => undefined);
+
+    expect(grilla.accionesMasivasEnLista).toBe(true);
+    grilla.aplicarAccionMasivaElegida();
+    expect(pedir).not.toHaveBeenCalled();
+
+    grilla.accionMasivaElegida = 'Inactivo';
+    grilla.aplicarAccionMasivaElegida();
+    expect(pedir).toHaveBeenCalledWith(expect.objectContaining({ id: 'Inactivo' }));
+  });
+});

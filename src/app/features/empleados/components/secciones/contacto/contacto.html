@@ -3,15 +3,16 @@
     <app-card className="employee-block">
       <div class="employee-block-head">
         <h4>Contacto</h4>
-        <p class="employee-block-lead">Correo y teléfono para notificaciones o coordinación interna.</p>
       </div>
 
-      <div class="employee-grid employee-grid--two">
+      <div class="employee-grid">
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-email">Correo</label>
             @if (isRequired('email')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input
@@ -20,7 +21,7 @@
             inputmode="email"
             data-field-path="contacto.email"
             formControlName="email"
-            placeholder="Ej: nombre@empresa.cl"
+            placeholder="nombre@empresa.cl"
             [class]="controlClass('email')"
           />
           @if (hasError('email', 'required')) {
@@ -39,6 +40,8 @@
             <label for="empleado-telefono">Teléfono</label>
             @if (isRequired('telefono')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input
@@ -48,7 +51,7 @@
             maxlength="30"
             data-field-path="contacto.telefono"
             formControlName="telefono"
-            placeholder="Ej: +56 9 1234 5678"
+            placeholder="+56 9 1234 5678"
             [class]="controlClass('telefono')"
           />
           @if (hasError('telefono', 'required')) {
@@ -66,32 +69,26 @@
   }
 
   @if (esBloqueVisible('ubicacion')) {
-    <app-card className="employee-block" [class.employee-block--domicilio-avanzado]="domicilioAvanzado">
+    <app-card className="employee-block">
       <div class="employee-block-head">
         <h4>Domicilio particular</h4>
-        @if (domicilioAvanzado) {
-          <p class="employee-block-lead">
-            La comuna es obligatoria para asociar correctamente la ubicación del colaborador.
-          </p>
-        }
       </div>
 
-      <div
-        class="employee-grid employee-grid--four"
-        [class.employee-grid-adv-domicilio]="grillaAvanzada"
-      >
+      <div class="employee-grid">
         <div class="form-field form-field--wide">
           <div class="field-label-row">
             <label for="empleado-direccion">Calle o avenida</label>
             @if (isRequired('direccion')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input
             id="empleado-direccion"
             type="text"
             formControlName="direccion"
-            placeholder="Ej: Av. Libertad 123"
+            placeholder="Av. Libertad"
             [class]="controlClass('direccion')"
           />
           @if (hasError('direccion', 'required')) {
@@ -104,6 +101,7 @@
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-numero-direccion">Número</label>
+            <span class="campo-opcional">(opcional)</span>
           </div>
           <input
             id="empleado-numero-direccion"
@@ -111,7 +109,7 @@
             inputmode="numeric"
             maxlength="20"
             formControlName="numeroDireccion"
-            placeholder="Ej: 123"
+            placeholder="123"
             [class]="controlClass('numeroDireccion')"
           />
           @if (hasError('numeroDireccion', 'digitsOnly')) {
@@ -126,12 +124,13 @@
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-departamento-direccion">Depto. u oficina</label>
+            <span class="campo-opcional">(opcional)</span>
           </div>
           <input
             id="empleado-departamento-direccion"
             type="text"
             formControlName="departamentoDireccion"
-            placeholder="Ej: Depto 402"
+            placeholder="Depto. 402"
             [class]="controlClass('departamentoDireccion')"
           />
           @if (hasError('departamentoDireccion', 'maxlength')) {
@@ -141,11 +140,13 @@
           }
         </div>
 
-        <div class="form-field">
+        <div class="form-field form-field--wide">
           <div class="field-label-row">
             <label for="empleado-comuna">Comuna</label>
             @if (isRequired('idComuna')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <app-search-select
@@ -167,15 +168,16 @@
           }
         </div>
 
-        <div class="form-field">
+        <div class="form-field form-field--wide">
           <div class="field-label-row">
             <label for="empleado-observaciones-direccion">Observaciones</label>
+            <span class="campo-opcional">(opcional)</span>
           </div>
           <textarea
             id="empleado-observaciones-direccion"
-            rows="3"
+            rows="2"
             formControlName="observacionesDireccion"
-            placeholder="Ej: referencia de domicilio, torre, block, sector u otra indicación."
+            placeholder="Torre, block o sector"
             [class]="controlClass('observacionesDireccion') + ' employee-control--textarea'"
           ></textarea>
           @if (hasError('observacionesDireccion', 'maxlength')) {

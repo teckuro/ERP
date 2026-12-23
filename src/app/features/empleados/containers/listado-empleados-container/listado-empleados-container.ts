@@ -1,8 +1,9 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
+import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
 import type { EmpleadoListado, EstadoMasivoEmpleado } from '../../models/empleado-listado.model';
 import { EmpleadosService } from '../../services/empleados.service';
 import {
@@ -33,6 +34,7 @@ import {
   VISTAS_LISTADO_EMPLEADOS,
   empleadoEnVista,
   etiquetaEstadoEmpleado,
+  vistasConCantidad,
   type VistaListadoEmpleados,
 } from '../../utils/tabla-empleados-listado.presenter';
 
@@ -45,7 +47,13 @@ const SIN_OMITIDOS: OmitidosCambioEstado = {
 
 @Component({
   selector: 'app-listado-empleados',
-  imports: [CommonModule, TablaEmpleadosComponent, MessageBoxComponent, WorkspaceLoadingComponent],
+  imports: [
+    CommonModule,
+    TablaEmpleadosComponent,
+    MessageBoxComponent,
+    RouterOutlet,
+    WorkspaceLoadingComponent,
+  ],
   templateUrl: './listado-empleados-container.html',
   styleUrl: './listado-empleados-container.css',
 })
@@ -59,9 +67,12 @@ export class ListadoEmpleadosContainer implements OnInit {
   readonly puedeEditarEmpleados = computed(() => this.permisos.permisosModulos().empleados.editar);
 
   readonly empleados = signal<EmpleadoListado[]>([]);
-  readonly vistas = VISTAS_LISTADO_EMPLEADOS;
   /** Pestaña activa (E5). Con un filtro de situación desde el Resumen se muestran todos. */
   readonly vista = signal<VistaListadoEmpleados>('activos');
+  /** Sin carga terminada las cantidades serían cero, y no es lo mismo que no haber nadie. */
+  readonly vistas = computed(() =>
+    this.cargando() ? VISTAS_LISTADO_EMPLEADOS : vistasConCantidad(this.empleados()),
+  );
   readonly empleadosVisibles = computed(() =>
     this.empleados().filter((empleado) => empleadoEnVista(empleado, this.vista())),
   );
@@ -86,6 +97,7 @@ export class ListadoEmpleadosContainer implements OnInit {
     mensajeOmitidos(this.omitidos(), this.etiquetaEstadoOmitidos()),
   );
   readonly seccionesOmitidos = computed(() => seccionesOmitidos(this.omitidos()));
+  private ficha: FichaEmpleadoContainer | null = null;
   /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
   readonly revisandoDesactivar = signal(false);
 
@@ -109,6 +121,21 @@ export class ListadoEmpleadosContainer implements OnInit {
       this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'cargar el listado de empleados'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /** La ficha se abre como panel; el cambio de estado pasa por las mismas revisiones que la fila. */
+  alAbrirFicha(ficha: FichaEmpleadoContainer): void {
+    this.ficha = ficha;
+    ficha.desactivar.subscribe((empleado) => void this.solicitarDesactivar(empleado));
+    ficha.reactivar.subscribe((empleado) => this.empleadoPorReactivar.set(empleado));
+  }
+
+  alCerrarFicha(): void {
+    const recargar = this.ficha?.huboCambios();
+    this.ficha = null;
+    if (recargar) {
+      void this.cargarEmpleados();
     }
   }
 
@@ -222,6 +249,11 @@ export class ListadoEmpleadosContainer implements OnInit {
       });
     } finally {
       this.cargandoAccionMasiva.set(false);
+    }
+
+    const resultado = this.resultadoAccionMasiva();
+    if (this.ficha && resultado) {
+      await this.ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
     }
   }
 

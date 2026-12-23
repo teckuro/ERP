@@ -27,6 +27,10 @@ export type ShellPageContext = {
   aviso?: ShellAviso | null;
   breadcrumbs: ShellBreadcrumbItem[];
   pageTitle?: string;
+  /** Texto breve junto al título. Ej.: «Paso 6 de 10». */
+  nota?: string;
+  /** Pantallas que se abren sobre otra (el alta): X a la derecha de la cabecera. */
+  cerrar?: { label: string; ejecutar: () => void };
   pageSubtitle?: string;
   statusChip?: { label: string; tone: ShellStatusChipTone };
   primaryAction?: {
@@ -34,6 +38,8 @@ export type ShellPageContext = {
     disabled?: boolean;
     loading?: boolean;
     actionId: string;
+    /** `secundario`: botón blanco, para cuando la acción principal está en la pantalla. */
+    tono?: 'principal' | 'secundario';
     /**
      * Tooltip opcional para el CTA del header. Lo usan los containers que
      * deshabilitan la acción con razón visible (p. ej. Generador de nómina
@@ -84,6 +90,8 @@ export class ShellPageContextService {
 
   readonly breadcrumbs = computed(() => this.contextState().breadcrumbs);
   readonly pageTitle = computed(() => this.contextState().pageTitle);
+  readonly nota = computed(() => this.contextState().nota);
+  readonly cerrar = computed(() => this.contextState().cerrar);
   readonly pageSubtitle = computed(() => this.contextState().pageSubtitle);
   readonly statusChip = computed(() => this.contextState().statusChip);
   readonly aviso = computed(() => this.contextState().aviso);

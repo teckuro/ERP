@@ -1,0 +1,75 @@
+@switch (pestana()) {
+  @case ('trabajo') {
+    <app-empleado-contrato
+      [formGroup]="form().controls.contrato"
+      [centrosCosto]="catalogos().centrosCosto"
+      [sucursales]="catalogos().sucursales"
+      [departamentos]="catalogos().departamentos"
+      [tiposTrabajador]="catalogos().tiposTrabajador"
+      [tiposContrato]="catalogos().tiposContrato"
+      [bloquesVisibles]="bloquesContrato"
+      [enFicha]="true"
+    />
+    <app-empleado-contrato
+      [formGroup]="form().controls.contrato"
+      [tiposJornada]="catalogos().tiposJornada"
+      [tiposGratificacion]="catalogos().tiposGratificacion"
+      [monedas]="catalogos().monedas"
+      [bloquesVisibles]="esHonorarios() ? bloquesMonto : bloquesRemuneracion"
+      [enFicha]="true"
+    />
+    @if (!esHonorarios()) {
+      <app-empleado-perfil-laboral
+        [formGroup]="form().controls.perfilLaboral"
+        [fechaNacimiento]="form().controls.datosPersonales.controls.fechaNacimiento.value"
+        [fechaIngreso]="form().controls.contrato.controls.fechaIngreso.value"
+        [autoDetectedConditions]="detecciones()"
+        [edadDetectadaLabel]="edadLabel()"
+        [edadDetectadaDescripcion]="edadDescripcion()"
+        [enFicha]="true"
+      />
+    }
+  }
+  @case ('prevision') {
+    <app-empleado-prevision-salud
+      [formGroup]="form().controls.previsionSalud"
+      [tiposRegimenPrevisional]="catalogos().tiposRegimenPrevisional"
+      [regimenesPrevisionales]="catalogos().regimenesPrevisionales"
+      [entidadesPrevisionalesIps]="catalogos().entidadesPrevisionalesIps"
+      [exCajasPrevisionales]="catalogos().exCajasPrevisionales"
+      [regimenesExCaja]="catalogos().regimenesExCaja"
+      [afps]="catalogos().afps"
+      [entidadesSalud]="catalogos().entidadesSalud"
+      [monedas]="catalogos().monedas"
+      [institucionesApv]="catalogos().institucionesApv"
+      [formasPagoApv]="catalogos().formasPagoApv"
+    />
+    <app-empleado-contrato
+      [formGroup]="form().controls.contrato"
+      [tramosCarga]="catalogos().tramosCarga"
+      [bloquesVisibles]="bloquesCargas"
+      [enFicha]="true"
+    />
+  }
+  @case ('pago-contacto') {
+    <app-empleado-bancario
+      [formGroup]="form().controls.bancario"
+      [bancos]="catalogos().bancos"
+      [tiposCuentaBancaria]="catalogos().tiposCuentaBancaria"
+    />
+    <app-empleado-datos-personales
+      [formGroup]="form().controls.datosPersonales"
+      [contactoFormGroup]="form().controls.contacto"
+      [sexos]="catalogos().sexos"
+      [estadosCivil]="catalogos().estadosCivil"
+      [paises]="catalogos().paises"
+      [bloquesVisibles]="bloquesPersonales"
+    />
+    <app-empleado-contacto
+      [formGroup]="form().controls.contacto"
+      [comunas]="catalogos().comunas"
+      [bloquesVisibles]="bloquesDomicilio"
+      [domicilioAvanzado]="true"
+    />
+  }
+}

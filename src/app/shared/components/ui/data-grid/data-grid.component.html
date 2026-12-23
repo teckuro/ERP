@@ -43,7 +43,7 @@
 
       @if (muestraBarra) {
         <div class="data-grid-bar">
-          <div class="data-grid-bar__lead">
+          <div class="data-grid-bar__lead" [class.data-grid-bar__lead--pestanas]="filtroPestanas || pestanasProyectadas">
             @if (filtroPestanas; as vistas) {
               <div class="data-grid-tabs" role="group" [attr.aria-label]="vistas.label">
                 @for (option of filterOptions(vistas); track filterOptionValue(option)) {
@@ -61,7 +61,7 @@
                   </button>
                 }
               </div>
-            } @else if (title) {
+            } @else if (title && !pestanasProyectadas) {
               <p class="data-grid-bar__title">
                 {{ title }}
                 @if (headerCountDisplay === 'text') {
@@ -368,12 +368,7 @@
           aria-live="polite"
         >
           <div class="data-grid-bulk-bar__summary">
-            <span class="data-grid-bulk-bar__count">
-              <span class="data-grid-bulk-bar__count-badge" aria-hidden="true">
-                {{ bulkScopeAllFiltered ? bulkSelectionCount : selectedRows.length }}
-              </span>
-              <span>{{ bulkSelectionSummary }}</span>
-            </span>
+            <span class="data-grid-bulk-bar__count">{{ bulkSelectionSummary }}</span>
             @if (bulkScopeAllFiltered) {
               <button
                 type="button"
@@ -394,22 +389,44 @@
           </div>
 
           <div class="data-grid-bulk-bar__actions">
-            @if (bulkActions.length > 1) {
-              <span class="data-grid-bulk-bar__actions-label">Cambiar estado a</span>
-            }
-            @for (action of bulkActions; track action.id) {
+            @if (accionesMasivasEnLista) {
+              <select
+                #accionMasiva
+                class="data-grid-filter-control data-grid-bulk-bar__lista"
+                aria-label="Cambiar estado a"
+                [disabled]="bulkActionLoading"
+                (change)="accionMasivaElegida = accionMasiva.value"
+              >
+                <option value="" [selected]="accionMasivaElegida === ''">Cambiar estado a</option>
+                @for (action of bulkActions; track action.id) {
+                  <option [value]="action.id" [selected]="accionMasivaElegida === action.id">{{ action.label }}</option>
+                }
+              </select>
               <button
                 type="button"
                 class="data-grid-bulk-bar__action"
-                [ngClass]="bulkActionButtonClass(action)"
-                [disabled]="bulkActionLoading"
-                (click)="requestBulkAction(action)"
+                [disabled]="bulkActionLoading || accionMasivaElegida === ''"
+                (click)="aplicarAccionMasivaElegida()"
               >
-                @if (bulkActionLoading && activeBulkAction === action.id) {
+                @if (bulkActionLoading) {
                   <span class="data-grid-button-spinner"></span>
                 }
-                {{ action.label }}
+                Aplicar
               </button>
+            } @else {
+              @for (action of bulkActions; track action.id) {
+                <button
+                  type="button"
+                  class="data-grid-bulk-bar__action"
+                  [disabled]="bulkActionLoading"
+                  (click)="requestBulkAction(action)"
+                >
+                  @if (bulkActionLoading && activeBulkAction === action.id) {
+                    <span class="data-grid-button-spinner"></span>
+                  }
+                  {{ action.label }}
+                </button>
+              }
             }
             <button
               type="button"
@@ -429,7 +446,6 @@
           [variant]="bulkConfirmationVariant"
           [title]="bulkConfirmationTitle"
           [message]="bulkConfirmationMessage"
-          [sections]="bulkConfirmationSections"
           [actions]="bulkConfirmationActions"
           (action)="confirmBulkAction()"
           (secondary)="cancelBulkAction()"
@@ -532,7 +548,7 @@
                           <lucide-icon class="h-3.5 w-3.5" [img]="sortIcon(column)"></lucide-icon>
                         </button>
                       } @else {
-                        <span class="block">{{ column.header }}</span>
+                        <span>{{ column.header }}</span>
                       }
                       @if (column.ayuda) {
                         <app-tooltip [text]="column.ayuda">
@@ -725,6 +741,32 @@
                   }
                 }
               </tbody>
+              @if (muestraTotales) {
+                <tfoot class="data-grid-total">
+                  <tr>
+                    @if (expandColumnDedicated) {
+                      <td></td>
+                    }
+                    @if (selectable) {
+                      <td></td>
+                    }
+                    @for (column of visibleColumns; track column.id) {
+                      <td
+                        class="data-grid-body-cell"
+                        [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
+                        [class.data-grid-destacada]="column.destacada"
+                        [ngClass]="alignmentCellClass(column)"
+                      >
+                        @if (column.total) {
+                          <span class="data-grid-total__monto">{{ totalColumna(column) }}</span>
+                        } @else if ($first) {
+                          Total de {{ totalRegistros }}
+                        }
+                      </td>
+                    }
+                  </tr>
+                </tfoot>
+              }
             </table>
 
             <div class="data-grid-card-list" [attr.aria-label]="title || 'Registros'">
@@ -790,7 +832,7 @@
 
                     <dl class="data-grid-mobile-fields">
                       @for (column of mobileColumns; track column.id) {
-                        <div class="data-grid-mobile-field" [class.data-grid-mobile-field--primary]="$first" [class.data-grid-mobile-field--destacada]="column.destacada">
+                        <div class="data-grid-mobile-field" [class.data-grid-mobile-field--primary]="$first" [class.data-grid-mobile-field--destacada]="column.destacada" [class.data-grid-mobile-field--estado]="column.id === 'estado'">
                           <dt>{{ column.header }}</dt>
                           <dd [ngClass]="alignmentCellClass(column)">
                             @if (cellTemplate(column.id); as customTemplate) {
@@ -841,12 +883,6 @@
             [class.data-grid-state--filtered]="hasActiveFilters"
           >
             <div class="data-grid-state-panel">
-              <div class="data-grid-state-mark" aria-hidden="true">
-                <lucide-icon [img]="emptyIcon"></lucide-icon>
-              </div>
-              <p class="data-grid-state-kicker">
-                {{ hasActiveFilters ? 'Filtro sin resultados' : 'Registro pendiente' }}
-              </p>
               <h3>{{ resolvedEmptyTitle }}</h3>
               <p>{{ resolvedEmptyDescription }}</p>
 

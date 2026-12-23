@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -10,30 +10,24 @@ import {
 } from '../../../models/empleado-catalogos.model';
 import { PrevisionSaludFormGroup } from '../../../models/empleado-form.model';
 import { TipoRegimenPrevisional } from '../../../models/empleado.model';
-import {
-  CardComponent,
-  CardContentComponent,
-  CardHeaderComponent,
-} from '../../../../../shared/components/ui/primitives/card.component';
+import { CardComponent } from '../../../../../shared/components/ui/primitives/card.component';
 import {
   SearchSelectComponent,
   type SearchSelectOption,
 } from '../../../../../shared/components/ui/forms/search-select.component';
 import { withEmptyNumberCatalog, withEmptyStringCatalog } from '../../../utils/empleado-select-options';
-import { LucideAngularModule } from 'lucide-angular';
 import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/empleado-field-required.component';
+import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 
 type PrevisionSaludControlName = keyof PrevisionSaludFormGroup['controls'];
 @Component({
   selector: 'app-empleado-prevision-salud',
   imports: [
     ReactiveFormsModule,
-    LucideAngularModule,
     CardComponent,
-    CardContentComponent,
-    CardHeaderComponent,
     SearchSelectComponent,
     EmpleadoFieldRequiredComponent,
+    EmpleadoFieldTipComponent,
   ],
   templateUrl: './prevision-salud.html',
   styleUrl: './prevision-salud.css',
@@ -51,20 +45,6 @@ export class PrevisionSaludComponent {
   @Input() institucionesApv: EmpleadoCatalogOption[] = [];
   @Input() formasPagoApv: EmpleadoCatalogOption[] = [];
   @Input() bloquesVisibles: string[] | null = null;
-  /** Grilla 8 columnas y spans (solo alta avanzada). */
-  @Input() grillaAvanzada = false;
-  /** Edicion inline desde ficha: la card exterior ya aporta el titulo del bloque. */
-  @Input() disposicionInlineFicha = false;
-
-  @HostBinding('class.employee-layout-advanced')
-  protected get employeeLayoutAdvanced(): boolean {
-    return this.grillaAvanzada;
-  }
-
-  @HostBinding('class.employee-layout-inline-record')
-  protected get employeeLayoutInlineRecord(): boolean {
-    return this.disposicionInlineFicha;
-  }
 
   controlClass(controlName: PrevisionSaludControlName): string {
     return ['employee-control', this.hasError(controlName) ? 'is-invalid' : '']
@@ -84,42 +64,8 @@ export class PrevisionSaludComponent {
     return this.tipoPrevision === 'NINGUNA';
   }
 
-  get mostrarSalud(): boolean {
-    return this.tipoPrevision !== null;
-  }
-
   get mostrarApvi(): boolean {
     return this.esAfp && this.formGroup.controls.tieneApv.value;
-  }
-
-  get regimenStatusLabel(): string {
-    if (this.esAfp) {
-      return 'Cotiza en AFP';
-    }
-    if (this.esIps) {
-      return 'Régimen IPS';
-    }
-    if (this.sinPrevision) {
-      return 'Sin régimen previsional';
-    }
-    return 'Pendiente';
-  }
-
-  get apviImpactLabel(): string {
-    if (this.esAfp && this.formGroup.controls.tieneApv.value) {
-      return 'APVI habilitado';
-    }
-    if (this.esAfp) {
-      return 'APVI opcional';
-    }
-    return 'APVI no aplica';
-  }
-
-  get apviDestinationLabel(): string {
-    if (this.esAfp && this.formGroup.controls.tieneApv.value) {
-      return 'APVI';
-    }
-    return 'Bancario';
   }
 
   get regimenesExCajaFiltrados(): RegimenExCajaCatalogOption[] {
@@ -129,10 +75,6 @@ export class PrevisionSaludComponent {
 
   get tipoPrevision(): TipoRegimenPrevisional | null {
     return this.formGroup.controls.tipoRegimenPrevisional.value;
-  }
-
-  get tiposRegimenSelectOptions(): SearchSelectOption[] {
-    return withEmptyStringCatalog(this.tiposRegimenPrevisional, 'Seleccione régimen previsional');
   }
 
   get afpSelectOptions(): SearchSelectOption[] {
@@ -156,28 +98,61 @@ export class PrevisionSaludComponent {
   }
 
   get saludSelectOptions(): SearchSelectOption[] {
-    return withEmptyNumberCatalog(this.entidadesSalud, 'Seleccione institución de salud');
+    const opciones =
+      this.tipoSalud === 'ISAPRE'
+        ? this.entidadesSalud.filter((item) => this.tipoDeSalud(item) !== 'FONASA')
+        : this.entidadesSalud;
+    return withEmptyNumberCatalog(opciones, 'Seleccione institución de salud');
   }
 
   get monedaPlanSelectOptions(): SearchSelectOption[] {
     return withEmptyNumberCatalog(this.monedasFiltradasPlanSalud, 'Seleccione moneda plan salud');
   }
 
+  readonly opcionesTipoSalud: readonly { value: 'FONASA' | 'ISAPRE'; label: string }[] = [
+    { value: 'FONASA', label: 'Fonasa' },
+    { value: 'ISAPRE', label: 'Isapre' },
+  ];
+
+  /** «Isapre» elegida antes de escoger cuál; con una institución guardada manda esa. */
+  private isapreElegida = false;
+
   get saludSeleccionadaTipo(): 'FONASA' | 'ISAPRE' | null {
     const option = this.entidadesSalud.find(
       (item) => item.value === this.formGroup.controls.idSalud.value,
     );
-    const normalized = this.normalizeCatalogText(`${option?.tipo ?? ''} ${option?.label ?? ''}`);
+    return option ? this.tipoDeSalud(option) : null;
+  }
 
-    if (normalized.includes('FONASA')) {
-      return 'FONASA';
+  get tipoSalud(): 'FONASA' | 'ISAPRE' | null {
+    if (this.formGroup.controls.idSalud.value !== null) {
+      return this.saludSeleccionadaTipo;
     }
+    return this.isapreElegida ? 'ISAPRE' : null;
+  }
 
-    if (normalized.includes('ISAPRE')) {
-      return 'ISAPRE';
+  /** Sin Fonasa en el catálogo, o con una institución que no es ninguna de las dos, se usa la lista completa. */
+  get puedeElegirTipoSalud(): boolean {
+    const hayFonasa = this.entidadesSalud.some((item) => this.tipoDeSalud(item) === 'FONASA');
+    const otraInstitucion =
+      this.formGroup.controls.idSalud.value !== null && this.saludSeleccionadaTipo === null;
+    return hayFonasa && !otraInstitucion;
+  }
+
+  get pideDatosPlan(): boolean {
+    return this.puedeElegirTipoSalud ? this.tipoSalud === 'ISAPRE' : !this.esFonasaSalud;
+  }
+
+  elegirTipoSalud(tipo: 'FONASA' | 'ISAPRE'): void {
+    const control = this.formGroup.controls.idSalud;
+    this.isapreElegida = tipo === 'ISAPRE';
+    if (tipo === 'FONASA') {
+      const fonasa = this.entidadesSalud.find((item) => this.tipoDeSalud(item) === 'FONASA');
+      control.setValue(fonasa?.value ?? null);
+    } else if (this.esFonasaSalud) {
+      control.setValue(null);
     }
-
-    return null;
+    control.markAsDirty();
   }
 
   get esFonasaSalud(): boolean {
@@ -238,6 +213,14 @@ export class PrevisionSaludComponent {
   private isUfMoneda(moneda: EmpleadoMonedaCatalogOption): boolean {
     const normalized = this.normalizeCatalogText(`${moneda.codigo ?? ''} ${moneda.label}`);
     return normalized === 'UF' || normalized.includes('UNIDAD DE FOMENTO');
+  }
+
+  private tipoDeSalud(option: { label: string; tipo?: string | null }): 'FONASA' | 'ISAPRE' | null {
+    const normalized = this.normalizeCatalogText(`${option.tipo ?? ''} ${option.label}`);
+    if (normalized.includes('FONASA')) {
+      return 'FONASA';
+    }
+    return normalized.includes('ISAPRE') ? 'ISAPRE' : null;
   }
 
   private normalizeCatalogText(value: string): string {

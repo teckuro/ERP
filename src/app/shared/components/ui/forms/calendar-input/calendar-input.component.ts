@@ -199,7 +199,7 @@ interface CalendarDay {
         width: 100%;
         height: var(--erp-control-height, 21px);
         min-height: var(--erp-control-height, 21px);
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-control-border, #e5e7eb);
         border-radius: 6px;
         background: #ffffff;
         transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -258,7 +258,7 @@ interface CalendarDay {
         color: #111827;
         font: inherit;
         font-size: var(--erp-text-sm, 0.72rem);
-        font-weight: 500;
+        font-weight: 400;
         outline: none;
       }
 
@@ -272,7 +272,7 @@ interface CalendarDay {
       }
 
       input::placeholder {
-        color: #9ca3af;
+        color: #5b6678;
       }
 
       .calendar-clear {

@@ -216,7 +216,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         width: 100%;
         height: var(--erp-control-height, 21px);
         min-height: var(--erp-control-height, 21px);
-        border: 1px solid #daddd6;
+        border: 1px solid var(--erp-control-border, #daddd6);
         border-radius: 6px;
         background: #ffffff;
         padding: 0 4px 0 8px;

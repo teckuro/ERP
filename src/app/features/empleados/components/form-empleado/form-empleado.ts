@@ -5,7 +5,9 @@ import {
   ElementRef,
   Injector,
   OnInit,
+  computed,
   inject,
+  signal,
 } from "@angular/core";
 import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
 import {
@@ -23,7 +25,7 @@ import { DatosPersonalesComponent } from "../secciones/datos-personales/datos-pe
 import { ContactoComponent } from "../secciones/contacto/contacto";
 import { PrevisionSaludComponent } from "../secciones/prevision-salud/prevision-salud";
 import { PerfilLaboralComponent } from "../secciones/perfil-laboral/perfil-laboral";
-import { AltaBitacoraConsoleComponent } from "../creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component";
+import { AltaPendientesComponent } from "../creacion-avanzada/alta-pendientes/alta-pendientes.component";
 import {
   mapEmpleadoFormToPayload,
   mapEmpleadoFormToPayloadBasico,
@@ -34,9 +36,8 @@ import {
 } from "../../utils/empleado-borrador-form.validation";
 import {
   buildFieldItemsFromRules,
-  mensajesNegocioDesdeReglas,
-  pendientesCierreDesdeReglas,
   pesoOrdenValidacion,
+  groupFieldItemsByStep,
   sortReglasValidacion,
 } from "../../utils/empleado-alta-modal.presenter";
 import { normalizarBorradorAvanzadoParaFormulario } from "../../utils/empleado-borrador-hidratacion";
@@ -67,8 +68,6 @@ import type {
   ModalAccionAvanzada,
   ItemCampoModalAccionAvanzada,
   ReglaValidacionEvaluada,
-  FormEmpleadoModo,
-  ResumenValidacionGlobal,
   DeteccionAutomaticaPerfilLaboral,
   EstadoValidacionPaso,
   ResumenValidacionPaso,
@@ -76,9 +75,8 @@ import type {
   ReglaValidacion,
   SeveridadValidacion,
   IdPasoValidacion,
-  VmConsolaBitacoraAlta,
+  VmPendientesAlta,
   RevisionNormativaBitacoraAlta,
-  PendienteCierreBitacoraAlta,
   GrupoMapaAsistente,
   TipoUiPasoAsistente,
 } from "../../models/empleado-alta-avanzada.vm";
@@ -89,16 +87,12 @@ import {
   tipoTrabajadorBaseParaRelacion,
 } from "../../rules/empleado-tipo-trabajador-flow.rules";
 import {
-  calcularPorcentajeProgresoAsistenteAlta,
   esPrimerPasoAsistenteAlta,
-  esUltimoPasoAsistenteAlta,
   estaPasoAsistenteAltaEnRango,
   resolverPasoSiguienteAsistenteAlta,
   resolverPasoAnteriorAsistenteAlta,
 } from "../../rules/empleado-alta-wizard.rules";
 import {
-  AltaAplicabilidadCampo,
-  AltaAplicabilidadItem,
   EstadoAplicabilidadAlta,
   altaAplicabilidadStep,
   evaluarAltaAplicabilidad,
@@ -110,11 +104,8 @@ import {
   evaluarAltaCoherencia,
 } from "../../rules/empleado-alta-coherencia.rules";
 import {
-  buildAltaResumenEstadoPanel,
   evaluarDiagnosticoFichaEmpleado,
-  diagnosticoItemDesdeFaltanteAlta,
   mapDiagnosticoItemsToEvaluatedRules,
-  wizardStepDesdeFaltanteAlta,
   type EmpleadoFichaValidacionSnapshot,
 } from '../../rules/empleado-alta-diagnostico.rules';
 import {
@@ -122,7 +113,7 @@ import {
   evaluarAltaValidacionesDesdeDiagnostico,
 } from '../../rules/empleado-alta-validacion-input';
 import type { AltaValidacionVisible } from '../../rules/empleado-alta-validaciones.rules';
-import type { FaltanteFichaEmpleado, FichaEstadoPanelVm } from '../../models/ficha-empleado.vm';
+import { resumirPasosAlta } from "../../utils/empleado-alta-resumen.presenter";
 import { EmpleadosFormOrchestratorService } from "../../services/empleados-form-orchestrator.service";
 import { EmpleadosCatalogosService } from "../../services/empleados-catalogos.service";
 import {
@@ -130,10 +121,6 @@ import {
   EmpleadoRutDuplicadoError,
   EmpleadosService,
 } from "../../services/empleados.service";
-import {
-  CardComponent,
-  CardContentComponent,
-} from "../../../../shared/components/ui/primitives/card.component";
 import { MessageBoxComponent } from "../../../../shared/components/ui/feedback/message-box/message-box.component";
 import type { MessageBoxSection } from "../../../../shared/components/ui/feedback/message-box/message-box.component";
 import {
@@ -158,8 +145,6 @@ const REGLAS_VALIDACION_EXCLUIDAS_AL_FINALIZAR_ALTA_AVANZADA = new Set([
     CommonModule,
     ReactiveFormsModule,
     LucideAngularModule,
-    CardComponent,
-    CardContentComponent,
     MessageBoxComponent,
     WorkspaceLoadingComponent,
     DatosPersonalesComponent,
@@ -168,15 +153,10 @@ const REGLAS_VALIDACION_EXCLUIDAS_AL_FINALIZAR_ALTA_AVANZADA = new Set([
     PerfilLaboralComponent,
     PrevisionSaludComponent,
     BancarioComponent,
-    AltaBitacoraConsoleComponent,
+    AltaPendientesComponent,
   ],
   templateUrl: "./form-empleado.html",
-  styleUrls: [
-    "../../styles/empleado-expediente-tokens.css",
-    "./form-empleado.css",
-    "./form-empleado.wizard.css",
-    "./form-empleado.feedback.css",
-  ],
+  styleUrl: "./form-empleado.css",
   providers: [EmpleadoAltaAvanzadaPresentacionFacade, EmpleadoAltaModalOrquestador],
 })
 export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado {
@@ -244,66 +224,103 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   ] as const;
 
   readonly descripcionesPasosAsistenteAvanzado: readonly string[] = [
-    "Información legal mínima para abrir la ficha laboral y reconocer al colaborador.",
-    "Dirección particular y datos territoriales usados para mantener la ficha actualizada.",
-    "Vínculo contractual, fechas y organización donde quedará asociado el trabajador.",
-    "Jornada pactada y base de remuneración que alimentará los cálculos posteriores.",
-    "Beneficios o condiciones laborales que solo se registran cuando correspondan.",
-    "Régimen previsional e institución de salud que respaldan los descuentos del trabajador.",
-    "Registro APVI solo cuando el régimen previsional y la declaración del trabajador lo requieren.",
-    "Cuenta de abono que se usará para preparar pagos futuros.",
-    "Control administrativo de situaciones especiales antes de cerrar el alta.",
-    "Acta de revisión con datos principales, decisiones registradas y pendientes de cierre.",
+    "Como aparecen en su cédula o pasaporte.",
+    "Dónde vive el trabajador.",
+    "Vínculo, fechas y dónde queda asociado.",
+    "Alimentan el cálculo del sueldo.",
+    "Registre solo las que correspondan.",
+    "Definen los descuentos del trabajador.",
+    "Ahorro previsional voluntario.",
+    "Cuenta donde se deposita el sueldo.",
+    "Para un trabajador estándar, continúe sin marcar nada.",
+    "Revise antes de finalizar.",
   ] as const;
 
   readonly iconoPasoListo = Check;
 
   readonly gruposMapaAsistente: readonly GrupoMapaAsistente[] = [
-    {
-      title: "Identidad",
-      stepIndexes: [0, 1],
-    },
-    {
-      title: "Relación laboral",
-      stepIndexes: [2, 3, 4],
-    },
-    {
-      title: "Pago y previsión",
-      stepIndexes: [5, 6, 7],
-    },
-    {
-      title: "Revisión",
-      stepIndexes: [8, 9],
-    },
+    { title: "Persona", stepIndexes: [0, 1] },
+    { title: "Contrato", stepIndexes: [2, 3, 4] },
+    { title: "Previsión", stepIndexes: [5, 6] },
+    { title: "Pago y cierre", stepIndexes: [7, 8, 9] },
   ] as const;
+
+  readonly pendientesAbiertos = signal(false);
+
+  /** Cambia con cada edición: el formulario no es una señal y la cabecera depende de él. */
+  private readonly edicion = signal(0);
+  /** Nombre escrito, o vacío mientras no lo haya. */
+  readonly nombreFicha = computed(() => {
+    this.edicion();
+    const nombre = this.nombreCompletoVisible();
+    return nombre === "Sin información" ? "" : nombre;
+  });
+  private readonly hayAlgoEscrito = computed(() => {
+    this.edicion();
+    return this.form.dirty || this.nombreFicha() !== "";
+  });
 
   /** Inventario de bloques por paso (manifest); referencia unica frente a templates de seccion. */
   readonly idsBloquesPaso = idsBloquesPasoFormularioEmpleado;
 
   constructor() {
+    this.form.events
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.edicion.update((n) => n + 1));
+
     bindShellPageContext(
       this.destroyRef,
       () => ({
         breadcrumbs: [
+          { label: "Personas" },
           { label: "Empleados", path: "/empleados" },
-          { label: this.tituloPagina() },
+          { label: this.nombreFicha() || "Ficha nueva" },
         ],
-        statusChip: this.esModoBasico()
-          ? { label: "Ficha en proceso", tone: "neutral" }
-          : undefined,
-        primaryAction: {
-          label: this.etiquetaAccionPrimariaShell(),
-          disabled: this.accionPrimariaShellDeshabilitada(),
-          loading: this.cargandoAccionPrimariaShell(),
-          actionId: this.esModoBasico()
-            ? "empleado-alta-basica-guardar-borrador"
-            : "empleado-alta-avanzada-guardar",
-        },
+        nota: this.notaCabecera(),
+        primaryAction:
+          this.borradorPersonaId() !== null || this.hayAlgoEscrito()
+            ? {
+                label: "Guardar borrador",
+                tono: "secundario",
+                disabled: this.accionPrimariaShellDeshabilitada(),
+                loading: this.guardandoBorrador(),
+                actionId: "empleado-alta-avanzada-guardar",
+              }
+            : undefined,
+        cerrar: { label: "Cerrar el alta", ejecutar: () => this.cerrarAlta() },
       }),
-      {
-        onPrimaryAction: () => this.ejecutarShellPrimaryAction(),
-      },
+      { onPrimaryAction: () => void this.onGuardarBorrador() },
     );
+  }
+
+  /** «Paso 6 de 10», y si lo escrito ya está guardado. */
+  private notaCabecera(): string {
+    const paso = `Paso ${this.pasoWizardActivo() + 1} de ${this.totalPasos}`;
+    this.edicion();
+    return this.retroalimentacionBorrador() && !this.form.dirty
+      ? `${paso}, borrador guardado`
+      : paso;
+  }
+
+  /** X de la cabecera: con cambios sin guardar pregunta antes. */
+  cerrarAlta(): void {
+    if (this.guardando() || this.guardandoBorrador()) {
+      return;
+    }
+    if (!this.form.dirty) {
+      this.irAListadoEmpleados();
+      return;
+    }
+    const faltantes = this.cargandoCatalogos()
+      ? []
+      : collectBorradorAvanzadoIssues(this.form);
+    this.modalOrquestador.abrirModalCerrarAlta(this.nombreFicha(), faltantes);
+  }
+
+  async guardarYCerrar(): Promise<void> {
+    if (await this.onGuardarBorrador()) {
+      this.irAListadoEmpleados();
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -354,9 +371,10 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     }
   }
 
-  async onGuardarBorrador(): Promise<void> {
+  /** Devuelve si quedó guardado. */
+  async onGuardarBorrador(): Promise<boolean> {
     if (!this.esModoAvanzado() || this.guardandoBorrador() || this.guardando()) {
-      return;
+      return false;
     }
 
     this.modalAccionAvanzada.set(null);
@@ -364,14 +382,14 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     if (this.cargandoCatalogos()) {
       this.retroalimentacionBorrador.set(null);
       this.modalOrquestador.abrirModalEsperaCatalogosBorrador();
-      return;
+      return false;
     }
 
     const borradorIssues = collectBorradorAvanzadoIssues(this.form);
     if (borradorIssues.length > 0) {
       this.retroalimentacionBorrador.set(null);
       this.modalOrquestador.abrirModalBorradorInvalido(borradorIssues);
-      return;
+      return false;
     }
 
     this.mensajeError.set(null);
@@ -394,9 +412,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       );
       this.borradorPersonaId.set(resumen.id);
       this.retroalimentacionBorrador.set(
-        prevId === null
-          ? "Borrador guardado correctamente."
-          : "Borrador actualizado.",
+        prevId === null ? "Borrador guardado" : "Borrador actualizado",
       );
       this.form.markAsPristine();
       void this.router.navigate([], {
@@ -405,7 +421,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         queryParamsHandling: "merge",
         replaceUrl: true,
       });
-      this.modalOrquestador.abrirModalBorradorExito(prevId === null);
+      return true;
     } catch (error) {
       if (error instanceof EmpleadoRutDuplicadoError) {
         this.rutModalRutDuplicado.set(error.rut);
@@ -416,6 +432,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
             : "No fue posible guardar el borrador.",
         );
       }
+      return false;
     } finally {
       this.guardandoBorrador.set(false);
     }
@@ -478,10 +495,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     }
 
     return this.descripcionesPasosAsistenteAvanzado[stepIndex] ?? "";
-  }
-
-  porcentajeProgresoAsistente(): number {
-    return calcularPorcentajeProgresoAsistenteAlta(this.pasoWizardActivo(), this.totalPasos);
   }
 
   async loadCatalogos(): Promise<void> {
@@ -822,11 +835,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     });
   }
 
-  cerrarModalAccionAvanzada(): void {
-    this.decisionCoherenciaPendiente.set(null);
-    this.modalAccionAvanzada.set(null);
-  }
-
   esModoBasico(): boolean {
     return this.modo() === "basico";
   }
@@ -842,61 +850,30 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     );
   }
 
-  tituloPagina(): string {
-    return "Crear empleado";
-  }
-
-  etiquetaAccionGuardar(): string {
-    return this.esModoBasico()
-      ? "Guardar ficha básica"
-      : "Crear empleado activo";
-  }
-
-  etiquetaAccionPrimariaShellBasico(): string {
-    return "Guardar borrador";
-  }
-
   etiquetaAccionFinalAsistente(): string {
-    if (this.guardando()) {
-      return this.esModoHonorarios()
-        ? "Finalizando honorarios..."
-        : "Guardando ficha...";
+    if (this.pendientesAlta().pasos.length > 0) {
+      return "Completar lo que falta";
     }
 
     return this.esModoHonorarios() ? "Finalizar honorarios" : "Finalizar alta";
-  }
-
-  etiquetaAccionPrimariaShell(): string {
-    if (this.esModoBasico()) {
-      return this.etiquetaAccionPrimariaShellBasico();
-    }
-    if (this.pasoWizardActivo() === this.indicePasoResumenAsistente()) {
-      return this.etiquetaAccionFinalAsistente();
-    }
-    return this.guardandoBorrador() ? "Guardando borrador..." : "Guardar borrador";
-  }
-
-  cargandoAccionPrimariaShell(): boolean {
-    return this.guardando() || this.guardandoBorrador();
   }
 
   accionPrimariaShellDeshabilitada(): boolean {
     return this.cargandoCatalogos() || this.guardando() || this.guardandoBorrador();
   }
 
-  ejecutarShellPrimaryAction(): void {
-    if (this.accionPrimariaShellDeshabilitada()) {
+  esPasoResumen(): boolean {
+    return this.pasoWizardActivo() === this.indicePasoResumenAsistente();
+  }
+
+  /** Botón del último paso: con datos pendientes lleva al primero; si no, finaliza. */
+  finalizarOCompletar(): void {
+    const primero = this.pendientesAlta().pasos[0];
+    if (primero) {
+      this.mostrarPasoAsistenteInvalido(primero.stepIndex);
       return;
     }
-    if (this.esModoBasico()) {
-      void this.enviarFormulario();
-      return;
-    }
-    if (this.pasoWizardActivo() === this.indicePasoResumenAsistente()) {
-      void this.enviarFormulario();
-      return;
-    }
-    void this.onGuardarBorrador();
+    void this.enviarFormulario();
   }
 
   /** Modal de exito: titulo (solo copia distinta en creacion basica). */
@@ -971,117 +948,56 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return esPrimerPasoAsistenteAlta(this.secuenciaLinealAsistente(), this.pasoWizardActivo());
   }
 
-  esUltimaPestana(): boolean {
-    return esUltimoPasoAsistenteAlta(this.secuenciaLinealAsistente(), this.pasoWizardActivo());
-  }
-
   siguienteDeshabilitado(): boolean {
     return false;
-  }
-
-  numeroPasoActivo(): number {
-    return this.pasoWizardActivo() + 1;
   }
 
   indicePasoResumenAsistente(): number {
     return this.totalPasos - 1;
   }
 
-  altaResumenEstadoPanel(): FichaEstadoPanelVm {
-    const snapshot = this.buildFichaValidacionSnapshot();
-    const diagnostico = evaluarDiagnosticoFichaEmpleado(snapshot);
-    const estado = this.form.controls.contrato.controls.estado.value ?? 'en_proceso';
-    return buildAltaResumenEstadoPanel({
-      diagnostico,
-      pasoAltaAvanzada: this.esModoAvanzado() ? this.pasoWizardActivo() : null,
-      estadoFicha: 'INCOMPLETO',
-      estadoLaboral: estado,
-      aptoParaRemuneracionesRegistro: false,
-    });
-  }
-
-  altaResumenFaltantes(): FaltanteFichaEmpleado[] {
-    return this.altaResumenEstadoPanel().faltantes;
-  }
-
-  irAlFaltanteResumenAlta(issue: FaltanteFichaEmpleado): void {
-    const diagnostico = evaluarDiagnosticoFichaEmpleado(this.buildFichaValidacionSnapshot());
-    const diagItem = diagnosticoItemDesdeFaltanteAlta(issue, diagnostico.items);
-
-    if (diagItem?.controlPath) {
-      this.enfocarPrimerItemModalAvanzada(
-        {
-          id: diagItem.id,
-          sectionTitle: diagItem.category ?? diagItem.seccion,
-          fieldLabel: diagItem.label,
-          detail: diagItem.detalle,
-          actionLabel: diagItem.accion ?? 'Ir al campo',
-          wizardStep: diagItem.wizardStep,
-          controlPath: diagItem.controlPath,
-          severity: diagItem.severity,
-        },
-        () => {
-          const step = wizardStepDesdeFaltanteAlta(issue, diagnostico.items);
-          this.mostrarPasoAsistenteInvalido(step);
-        },
-      );
-      return;
-    }
-
-    const step = wizardStepDesdeFaltanteAlta(issue, diagnostico.items);
-    this.mostrarPasoAsistenteInvalido(step);
-  }
-
-  altaBitacoraConsoleVm(): VmConsolaBitacoraAlta {
-    const panel = this.altaResumenEstadoPanel();
-    const faltantes = panel.faltantes;
-    const revisionesNormativas = buildRevisionesNormativasConsola(
-      this.altaValidacionesVisiblesMotor(),
-      this.inconsistenciasCoherencia(),
-      this.idsInconsistenciasCoherenciaReconocidas(),
+  /** Datos que faltan por paso y revisiones legales, para el panel y el pie del alta. */
+  pendientesAlta(): VmPendientesAlta {
+    const datos = buildFieldItemsFromRules(
+      this.evaluateValidationRules().filter(
+        (item) =>
+          item.visible &&
+          !item.complete &&
+          item.blocking &&
+          this.reglaValidacionCuentaEnFlujoAltaAvanzada(item),
+      ),
     );
-    const registrosPendientes = this.filasRevisionAvanzada()
-      .filter((row) => row.kind === 'pendiente' || row.kind === 'errores')
-      .map((row) => ({
-        stepIndex: row.stepIndex,
-        label: row.label,
-        kind: row.kind,
-        stateLabel: this.etiquetaUiPasoAsistente(row.kind),
-      }));
-    const pendientesCierre = this.resumenPendientesCierre();
-    const totalVisible =
-      faltantes.length +
-      revisionesNormativas.length +
-      registrosPendientes.length +
-      pendientesCierre.length;
-    const onSummary = this.pasoWizardActivo() === this.indicePasoResumenAsistente();
-
     return {
-      visible: this.esModoAvanzado() && totalVisible > 0,
-      expandedByDefault: onSummary && totalVisible > 0,
-      collapsedLabel:
-        totalVisible === 1 ? '1 pendiente' : `${totalVisible} pendientes`,
-      motivoPrincipal: panel.motivoPrincipal,
-      faltantes,
-      revisionesNormativas,
-      registrosPendientes,
-      pendientesCierre,
-      totalVisible,
+      pasos: groupFieldItemsByStep(datos, (paso) => this.etiquetaCompletaPasoAsistente(paso)).map(
+        (grupo) => ({ stepIndex: grupo.wizardStep, label: grupo.stepLabel, datos: grupo.items }),
+      ),
+      revisiones: buildRevisionesNormativasConsola(
+        this.altaValidacionesVisiblesMotor(),
+        this.inconsistenciasCoherencia(),
+        this.idsInconsistenciasCoherenciaReconocidas(),
+      ),
     };
   }
 
-  abrirGuiaNormativa(): void {
-    const paso = this.pasoWizardActivo();
-    const revisiones = buildRevisionesNormativasConsola(
-      this.altaValidacionesVisiblesMotor(),
-      this.inconsistenciasCoherencia(),
-      this.idsInconsistenciasCoherenciaReconocidas(),
-    ).filter((r) => r.stepIndex === paso && !r.bajoRevision);
-    this.consolaExpandRequest.update((n) => n + 1);
-    if (revisiones[0]) {
-      // Prioriza la revisión del paso activo para que el aviso no sea solo informativo.
-      this.seleccionarPasoAsistente(revisiones[0].stepIndex);
+  etiquetaVerPendientes(): string {
+    const { pasos, revisiones } = this.pendientesAlta();
+    const porDecidir = revisiones.filter((revision) => !revision.bajoRevision).length;
+    if (porDecidir > 0) {
+      return porDecidir === 1 ? "Ver 1 revisión legal" : `Ver ${porDecidir} revisiones legales`;
     }
+    return pasos.length > 0 || revisiones.length > 0 ? "Ver pendientes" : "";
+  }
+
+  irADatoPendiente(item: ItemCampoModalAccionAvanzada): void {
+    this.pendientesAbiertos.set(false);
+    this.enfocarPrimerItemModalAvanzada(item, () =>
+      this.mostrarPasoAsistenteInvalido(item.wizardStep),
+    );
+  }
+
+  irAPasoPendiente(stepIndex: number): void {
+    this.pendientesAbiertos.set(false);
+    this.mostrarPasoAsistenteInvalido(stepIndex);
   }
 
   franjaGuiaNormativaPasoActivo(): { mensaje: string } | null {
@@ -1111,6 +1027,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   }
 
   onAplicarRevisionNormativa(rev: RevisionNormativaBitacoraAlta): void {
+    this.pendientesAbiertos.set(false);
     if (rev.origen === 'aplicabilidad') {
       if (rev.controlPath) {
         this.enfocarPrimerItemModalAvanzada(
@@ -1160,26 +1077,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       );
       this.sincronizarPestanasCompletadasDesdeValidez();
     }
-  }
-
-  irAlPendienteCierreBitacora(item: PendienteCierreBitacoraAlta): void {
-    if (item.controlPath) {
-      this.enfocarPrimerItemModalAvanzada(
-        {
-          id: item.id,
-          sectionTitle: item.fieldLabel || 'Dato pendiente',
-          fieldLabel: item.fieldLabel || item.mensaje,
-          detail: item.mensaje,
-          actionLabel: 'Ir al campo',
-          wizardStep: item.wizardStep,
-          controlPath: item.controlPath,
-          severity: 'error',
-        },
-        () => this.mostrarPasoAsistenteInvalido(item.wizardStep),
-      );
-      return;
-    }
-    this.mostrarPasoAsistenteInvalido(item.wizardStep);
   }
 
   private altaValidacionesVisiblesMotor(): readonly AltaValidacionVisible[] {
@@ -1366,235 +1263,70 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return "pendiente";
   }
 
-  etiquetaUiPasoAsistente(kind: TipoUiPasoAsistente): string {
-    switch (kind) {
-      case "actual":
-        return "En edición";
-      case "completo":
-        return "Listo";
-      case "pendiente":
-        return "Requiere datos";
-      case "errores":
-        return "Revisar";
-      case "opcional":
-        return "Solo si aplica";
-      case "no-aplica":
-        return "No requerido";
+  /** Un paso opcional queda listo al pasar por él: no hay nada obligatorio que revisar. */
+  pasoAsistenteListo(stepIndex: number): boolean {
+    const estado = this.tipoUiPasoAsistente(stepIndex);
+    return (
+      estado === "completo" ||
+      (estado === "opcional" &&
+        !this.esPasoAsistenteActivo(stepIndex) &&
+        this.pasosAsistenteVisitados().has(stepIndex))
+    );
+  }
+
+  /** Texto bajo el nombre del paso: solo cuando hay algo que saber. */
+  notaPasoAsistente(stepIndex: number): "Faltan datos" | "No aplica" | "" {
+    const estado = this.tipoUiPasoAsistente(stepIndex);
+    if (estado === "no-aplica") {
+      // Sin régimen elegido todavía no se sabe si el APVI corresponde.
+      const sinRegimen =
+        this.form.controls.previsionSalud.controls.tipoRegimenPrevisional.value === null;
+      return stepIndex === 6 && sinRegimen && !this.esModoHonorarios() ? "" : "No aplica";
     }
+    const visitado = this.pasosAsistenteVisitados().has(stepIndex);
+    const incompleto =
+      estado === "errores" ||
+      (estado === "pendiente" && visitado && !this.esPasoAsistenteActivo(stepIndex));
+    return incompleto && stepIndex !== this.indicePasoResumenAsistente() ? "Faltan datos" : "";
   }
 
-  etiquetaNumeroPasoAsistente(stepIndex: number): string {
-    return String(stepIndex + 1);
+  estadoPasoAsistente(stepIndex: number): string {
+    if (this.esPasoAsistenteActivo(stepIndex)) {
+      return this.notaPasoAsistente(stepIndex) || "Paso actual";
+    }
+    return (
+      this.notaPasoAsistente(stepIndex) ||
+      (this.pasoAsistenteListo(stepIndex) ? "Listo" : "Pendiente")
+    );
   }
 
-  etiquetaEtapaPasoAsistente(stepIndex: number): string {
+  /** Por qué el paso activo no pide nada, o `null` si tiene campos. */
+  motivoPasoSinDatos(): string | null {
+    const paso = this.pasoWizardActivo();
     if (this.esModoHonorarios()) {
-      return etiquetaPasoHonorarios(stepIndex, "etapa", this.opcionesEtiquetaPasoHonorarios());
+      return [4, 5, 6, this.perfilLaboralWizardStepIndex()].includes(paso)
+        ? "No se pide a quienes emiten boleta de honorarios. Puede continuar."
+        : null;
     }
-
-    if (stepIndex <= 1) {
-      return "Registro de identidad";
-    }
-    if (stepIndex <= 4) {
-      return "Registro laboral";
-    }
-    if (stepIndex <= 7) {
-      return "Registro de pago y previsión";
-    }
-    if (stepIndex === this.indicePasoResumenAsistente()) {
-      return "Acta de revisión";
-    }
-    return "Registro de revisión";
+    const prevision = this.form.controls.previsionSalud.controls;
+    const conApvi =
+      prevision.tipoRegimenPrevisional.value === "AFP" && prevision.tieneApv.value;
+    return paso === 6 && !conApvi
+      ? "No tiene APVI. Si tiene uno vigente, márquelo en Previsión y salud. Si no, continúe."
+      : null;
   }
 
-  filasRevisionAvanzada(): {
-    stepIndex: number;
-    label: string;
-    kind: TipoUiPasoAsistente;
-  }[] {
-    return this.etiquetasAsistenteAvanzado.map((_, stepIndex) => ({
-      stepIndex,
-      label: this.etiquetaCompletaPasoAsistente(stepIndex),
-      kind: this.tipoUiPasoRevision(stepIndex),
+  resumenAlta(): readonly { paso: number; texto: string; faltanDatos: boolean }[] {
+    const incompletos = new Set(this.pendientesAlta().pasos.map((paso) => paso.stepIndex));
+    return resumirPasosAlta(this.form, this.catalogos()).map((texto, paso) => ({
+      paso,
+      texto:
+        altaAplicabilidadStep(this.altaAplicabilidadState(), paso).estado === "not_applicable" &&
+        this.esModoHonorarios()
+          ? "No aplica a honorarios"
+          : texto || "Sin datos",
+      faltanDatos: incompletos.has(paso),
     }));
-  }
-
-  /**
-   * Paso 9: pendientes accionables tras intentar finalizar (reglas bloqueantes).
-   */
-  resumenPendientesCierre(): PendienteCierreBitacoraAlta[] {
-    if (
-      !this.esModoAvanzado() ||
-      this.pasoWizardActivo() !== this.indicePasoResumenAsistente() ||
-      !this.intentoGuardado()
-    ) {
-      return [];
-    }
-
-    const rules = this.evaluateValidationRules().filter(
-      (item) =>
-        item.visible &&
-        this.reglaValidacionCuentaEnFlujoAltaAvanzada(item),
-    );
-    return [...pendientesCierreDesdeReglas(rules)];
-  }
-
-  /** @deprecated Preferir resumenPendientesCierre (accionable). */
-  resumenPendientesNegocio(): string[] {
-    return this.resumenPendientesCierre().map((item) => item.mensaje);
-  }
-
-  descripcionFilaRevision(row: {
-    stepIndex: number;
-    kind: TipoUiPasoAsistente;
-  }): string {
-    switch (row.kind) {
-      case "errores":
-        return "Corrija este registro antes de cerrar la ficha.";
-      case "pendiente":
-        return "Faltan datos o revisión administrativa en este registro.";
-      case "opcional":
-        return "Se completa solo si corresponde al caso laboral.";
-      case "no-aplica":
-        return "Registro no requerido para la configuración actual.";
-      default:
-        return "";
-    }
-  }
-
-  tieneEstadosBloqueantesRevision(): boolean {
-    return this.filasRevisionAvanzada().some((row) =>
-      ["pendiente", "errores"].includes(row.kind),
-    );
-  }
-
-  identificacionResumen(): string {
-    const rut = this.form.controls.datosPersonales.controls.rut.value.trim();
-    const pas =
-      this.form.controls.datosPersonales.controls.pasaporte.value.trim();
-    if (rut) {
-      return rut;
-    }
-    if (pas) {
-      return `Pasaporte ${pas}`;
-    }
-    return "Sin información";
-  }
-
-  obtenerResumenValidacionGlobal(): ResumenValidacionGlobal {
-    const summaries = ordenPestanas.map((stepId) =>
-      this.obtenerResumenValidacionPaso(stepId),
-    );
-
-    return {
-      blockingPending: summaries.reduce(
-        (total, summary) => total + summary.blockingPending,
-        0,
-      ),
-      warningsPending: summaries.reduce(
-        (total, summary) => total + summary.warningsPending,
-        0,
-      ),
-      completeSteps: summaries.filter(
-        (summary) => summary.status === "complete",
-      ).length,
-      invalidSteps: summaries.filter((summary) => summary.status === "invalid")
-        .length,
-      pendingTotal: summaries.reduce(
-        (total, summary) => total + summary.pending,
-        0,
-      ),
-    };
-  }
-
-  cantidadPendientesMapaAsistente(): number {
-    return this.etiquetasAsistenteAvanzado.filter(
-      (_, index) => this.tipoUiPasoAsistente(index) === "pendiente",
-    ).length;
-  }
-
-  cantidadOpcionalesMapaAsistente(): number {
-    return this.etiquetasAsistenteAvanzado.filter(
-      (_, index) => this.tipoUiPasoAsistente(index) === "opcional",
-    ).length;
-  }
-
-  cantidadErroresMapaAsistente(): number {
-    return this.etiquetasAsistenteAvanzado.filter(
-      (_, index) => this.tipoUiPasoAsistente(index) === "errores",
-    ).length;
-  }
-
-  cantidadNoAplicanMapaAsistente(): number {
-    return this.etiquetasAsistenteAvanzado.filter(
-      (_, index) => this.tipoUiPasoAsistente(index) === "no-aplica",
-    ).length;
-  }
-
-  etiquetaResumenMapaAsistente(): string {
-    const errors = this.cantidadErroresMapaAsistente();
-    const pending = this.cantidadPendientesMapaAsistente();
-    const optional = this.cantidadOpcionalesMapaAsistente();
-    const notApplicable = this.cantidadNoAplicanMapaAsistente();
-    const parts: string[] = [];
-
-    if (errors > 0) {
-      parts.push(`Revisión: ${errors}`);
-    }
-
-    if (pending > 0) {
-      parts.push(`Pendientes: ${pending}`);
-    }
-
-    if (optional > 0) {
-      parts.push(`Condicionales: ${optional}`);
-    }
-
-    if (errors === 0 && notApplicable > 0) {
-      parts.push(`No requeridos: ${notApplicable}`);
-    }
-
-    return parts.length
-      ? parts.join(" · ")
-      : "Sin pendientes";
-  }
-
-  private resolverPasoAsistente(rule: ReglaValidacion): number {
-    if (rule.sourcePath === "contacto.idComuna") {
-      return 1;
-    }
-
-    if (rule.stepId === "datosPersonales") {
-      return 0;
-    }
-
-    if (rule.stepId === "bancario") {
-      return 7;
-    }
-
-    if (rule.stepId === "previsionSalud") {
-      return rule.category === "APVI" ? 6 : 5;
-    }
-
-    if (rule.stepId === "contrato") {
-      const cat = rule.category ?? "";
-      if (cat === "Perfil laboral" || cat === "Condiciones especiales") {
-        return this.perfilLaboralWizardStepIndex();
-      }
-      if (
-        cat === "Zona extrema" ||
-        cat === "Cargas" ||
-        cat === "Semana corrida"
-      ) {
-        return 4;
-      }
-      if (cat === "Jornada" || cat === "Remuneracion") {
-        return 3;
-      }
-      return 2;
-    }
-
-    return 0;
   }
 
   private pasosAsistenteParaPestana(tabId: IdPestana): number[] {
@@ -1663,7 +1395,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     const iStep = seq.indexOf(stepIndex);
 
     if (iAct === -1) {
-      return stepIndex === active;
+      return stepIndex <= active;
     }
     if (iStep === -1) {
       return false;
@@ -1774,14 +1506,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       default:
         this.form.markAllAsTouched();
     }
-  }
-
-  /**
-   * Producto vigente: solo creación avanzada.
-   * `origenCreacion: 'basico'` sigue existiendo en dominio para fichas históricas.
-   */
-  private resolverModo(): FormEmpleadoModo {
-    return "avanzado";
   }
 
   private async cargarContinuacionBorradorSiAplica(): Promise<void> {
@@ -2001,133 +1725,8 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     });
   }
 
-  aplicabilidadItem(campo: AltaAplicabilidadCampo): AltaAplicabilidadItem {
-    return this.altaAplicabilidadState().campos[campo];
-  }
-
-  aplicabilidadStepMotivo(stepIndex: number): string {
-    return altaAplicabilidadStep(this.altaAplicabilidadState(), stepIndex)
-      .motivo;
-  }
-
-  diagnosticoContractualRows(): readonly {
-    label: string;
-    estado: string;
-    motivo: string;
-    tone: string;
-  }[] {
-    const estado = this.altaAplicabilidadState();
-    const campos: readonly AltaAplicabilidadCampo[] = this.esModoHonorarios()
-      ? ["tipoTrabajador", "montoHonorarios", "banco", "resumenFinal"]
-      : [
-          "tipoTrabajador",
-          "jornadaLaboral",
-          "seguroCesantia",
-          "regimenPrevisional",
-          "condicionesEspeciales",
-        ];
-
-    return campos.map((campo) => {
-      const item = estado.campos[campo];
-      return {
-        label: item.label,
-        estado: this.diagnosticoEstadoLabel(item.estado),
-        motivo: item.motivo,
-        tone: item.estado,
-      };
-    });
-  }
-
-  diagnosticoContractualBadge(): string {
-    const bloqueos = this.altaAplicabilidadState().resumen.blocked;
-    const revisiones = this.inconsistenciasCoherencia().length;
-
-    if (bloqueos > 0) {
-      return `${bloqueos} bloqueo(s) de fase`;
-    }
-
-    if (revisiones > 0) {
-      return `${revisiones} punto(s) a revisar`;
-    }
-
-    if (this.esModoHonorarios()) {
-      return "Finalizable";
-    }
-
-    return "Alta coherente";
-  }
-
-  diagnosticoContractualDescripcion(): string {
-    const bloqueos = this.altaAplicabilidadState().resumen.blocked;
-    const revisiones = this.inconsistenciasCoherencia().length;
-
-    if (this.esModoHonorarios()) {
-      return "Modalidad honorarios: completa servicio, monto y pago.";
-    }
-
-    if (bloqueos > 0) {
-      return "Hay una restricción de fase que impide finalizar con el flujo actual.";
-    }
-
-    if (revisiones > 0) {
-      return "Hay revisiones administrativas que deben decidirse antes de finalizar o quedar mantenidas bajo revisión.";
-    }
-
-    return "El sistema revisó contrato, jornada, previsión y condiciones especiales según la relación seleccionada.";
-  }
-
-  diagnosticoContractualCasoLabel(): string {
-    const edad = this.perfilLaboralEdadResumen().label;
-
-    if (this.esModoHonorarios()) {
-      return `${edad} · Prestador a honorarios / independiente`;
-    }
-
-    return `${edad} · Trabajador dependiente / ${this.tipoContratoResumenLabel()}`;
-  }
-
-  private diagnosticoEstadoLabel(
-    estado: AltaAplicabilidadItem["estado"],
-  ): string {
-    switch (estado) {
-      case "required":
-        return "Aplica";
-      case "optional":
-        return "Solo si aplica";
-      case "derived":
-        return "Definido por sistema";
-      case "not_applicable":
-        return "No requerido";
-      case "review":
-        return "Revisión RRHH";
-      case "warning":
-        return "Revisión RRHH";
-      case "blocked":
-        return "Bloqueado";
-    }
-  }
-
-  private tipoContratoResumenLabel(): string {
-    switch (this.form.controls.contrato.controls.tipoContrato.value) {
-      case "INDEFINIDO":
-        return "contrato indefinido";
-      case "PLAZO_FIJO":
-        return "contrato a plazo fijo";
-      case "OBRA_SERVICIO":
-        return "contrato por obra o servicio";
-      case "CASA_PARTICULAR":
-        return "contrato de casa particular";
-      default:
-        return "contrato pendiente";
-    }
-  }
-
   inconsistenciasCoherencia(): readonly InconsistenciaCoherenciaAlta[] {
     return this.altaCoherenciaState().inconsistencias;
-  }
-
-  inconsistenciasCoherenciaPasoActivo(): readonly InconsistenciaCoherenciaAlta[] {
-    return this.inconsistenciasCoherenciaPorPaso(this.pasoWizardActivo());
   }
 
   inconsistenciasCoherenciaPorPaso(stepIndex: number): readonly InconsistenciaCoherenciaAlta[] {
@@ -2140,50 +1739,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return this.inconsistenciasCoherencia()
       .map((issue) => issue.summary)
       .slice(0, 6);
-  }
-
-  coherenciaResumenBadge(): string {
-    const inconsistencias = this.inconsistenciasCoherencia();
-
-    if (inconsistencias.length === 0) {
-      return "Sin revisiones";
-    }
-
-    const porDecidir = inconsistencias.filter(
-      (issue) =>
-        issue.action && !this.idsInconsistenciasCoherenciaReconocidas().has(issue.id),
-    ).length;
-
-    if (porDecidir > 0) {
-      return `${porDecidir} por decidir`;
-    }
-
-    return `${inconsistencias.length} mantenida(s) bajo revisión`;
-  }
-
-  coherenciaStatusRows(): readonly {
-    label: string;
-    detail: string;
-    tone: string;
-  }[] {
-    const estado = this.altaCoherenciaState();
-    return [
-      {
-        label: `Seguro de Cesantía: ${estado.seguroCesantia.label}`,
-        detail: estado.seguroCesantia.detail,
-        tone: estado.seguroCesantia.tone,
-      },
-      {
-        label: `Jornada: ${estado.jornada.label}`,
-        detail: estado.jornada.detail,
-        tone: estado.jornada.tone,
-      },
-      {
-        label: `Previsión: ${estado.prevision.label}`,
-        detail: estado.prevision.detail,
-        tone: estado.prevision.tone,
-      },
-    ];
   }
 
   private primeraDecisionCoherenciaPorPaso(
@@ -2253,7 +1808,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       }));
   }
 
-
   private configurarFlujoTipoTrabajador(): void {
     const relacion = this.form.controls.contrato.controls.relacionLaboral;
 
@@ -2281,16 +1835,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     }
     contrato.idTipoTrabajador.markAsPristine();
     contrato.idTipoTrabajador.updateValueAndValidity({ emitEvent: false });
-  }
-
-  etiquetaTipoTrabajadorSeleccionado(): string {
-    const selectedId =
-      this.form.controls.contrato.controls.idTipoTrabajador.value;
-    const option = this.catalogos().tiposTrabajador.find(
-      (item) => item.value === selectedId,
-    );
-
-    return option?.label ?? "Tipo trabajador pendiente";
   }
 
   etiquetaTipoJornadaSeleccionada(): string {
@@ -2392,14 +1936,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         },
       );
     }
-  }
-
-  private normalizarEtiquetaCatalogo(value: string): string {
-    return value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .trim();
   }
 
   private configurarUxRelacionLaboral(): void {
@@ -2637,46 +2173,9 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return "Sin información";
   }
 
-  rutVisible(): string {
-    return (
-      this.form.controls.datosPersonales.controls.rut.value.trim() || "Sin RUT"
-    );
-  }
-
   cargoVisible(): string {
     const cargo = this.form.controls.contrato.controls.cargo.value.trim();
     return cargo && !this.esCargoTecnico(cargo) ? cargo : "Sin información";
-  }
-
-  sucursalVisible(): string {
-    const selectedId = this.form.controls.contrato.controls.idSucursal.value;
-    const sucursal = this.catalogos().sucursales.find(
-      (option) => option.value === selectedId,
-    );
-
-    return sucursal?.label || "Sin información";
-  }
-
-  perfilLaboralResumenLabel(): string {
-    const resumen = this.perfilLaboralEdadResumen();
-    return `${resumen.label} · ${this.esModoHonorarios() ? "Independiente / honorarios" : "Dependiente / contrato"}`;
-  }
-
-  condicionesPerfilResumenLabel(): string {
-    const selected = CONDICIONES_TRABAJADOR_UI.filter(
-      (condition) =>
-        this.form.controls.perfilLaboral.controls[condition.controlName].value,
-    ).map((condition) => condition.label);
-
-    if (selected.length === 0) {
-      return "Sin condiciones especiales declaradas";
-    }
-
-    if (selected.length <= 3) {
-      return selected.join(", ");
-    }
-
-    return `${selected.slice(0, 3).join(", ")} y ${selected.length - 3} más`;
   }
 
   private hasPerfilLaboralCondicionesSeleccionadas(): boolean {
@@ -2730,37 +2229,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     const parsed = new Date(year, month - 1, day);
 
     return Number.isNaN(parsed.getTime()) ? null : parsed;
-  }
-
-  claseEstadoListaChequeo(kind: TipoUiPasoAsistente): string {
-    switch (kind) {
-      case "completo":
-        return "is-complete";
-      case "errores":
-        return "is-error";
-      case "opcional":
-        return "is-optional";
-      case "no-aplica":
-        return "is-na";
-      default:
-        return "is-pending";
-    }
-  }
-
-  private tipoUiPasoRevision(stepIndex: number): TipoUiPasoAsistente {
-    const kind = this.tipoUiPasoAsistente(stepIndex);
-    if (kind !== "actual") {
-      return kind;
-    }
-
-    const summary = this.obtenerResumenValidacionPasoAsistente(stepIndex);
-    if (summary.blockingPending > 0 && this.intentoGuardado()) {
-      return "errores";
-    }
-    if (summary.blockingPending === 0 && summary.status === "complete") {
-      return "completo";
-    }
-    return "pendiente";
   }
 
   private enfocarPrimerControlEnPaso(
@@ -2817,17 +2285,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return partes.length ? partes.join(', ') : null;
   }
 
-  private desplazarAInicioPagina(): void {
-    window.setTimeout(() => {
-      const formStart =
-        this.hostElement.nativeElement.querySelector<HTMLElement>(
-          ".form-page-head",
-        ) ?? this.hostElement.nativeElement;
-
-      formStart.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
-  }
-
   private desplazarAInicioPasoActual(options: {
     focusFirstField: boolean;
   }): void {
@@ -2836,9 +2293,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       const stepHeader = host.querySelector<HTMLElement>(
         ".advanced-step-header",
       );
-      const stepPanel = host.querySelector<HTMLElement>(
-        ".advanced-wizard-step .step-panel",
-      );
+      const stepPanel = host.querySelector<HTMLElement>(".step-panel");
       const target =
         stepHeader ??
         stepPanel ??
@@ -2850,11 +2305,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
       // Mantener el cambio de paso estable: sube al inicio útil del paso.
       target.scrollIntoView({ behavior: "auto", block: "start" });
-
-      // En carril móvil/tablet, centra el chip activo en el scroll horizontal.
-      host
-        .querySelector<HTMLElement>(".advanced-stepper-scroll .paso-alta.is-active")
-        ?.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 
       // En desktop, opcionalmente enfocar el primer campo habilitado para dejar el cursor listo.
       // En mobile/tablet evitamos enfocar para no abrir el teclado automáticamente.
@@ -2914,18 +2364,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     );
   }
 
-  private marcarPestanaComoCompletada(tabId: IdPestana): void {
-    this.pestanasCompletadas.update((tabs) => new Set([...tabs, tabId]));
-  }
-
-  private quitarPestanaCompletada(tabId: IdPestana): void {
-    this.pestanasCompletadas.update((tabs) => {
-      const next = new Set(tabs);
-      next.delete(tabId);
-      return next;
-    });
-  }
-
   private resolverMensajeErrorGuardado(error: unknown): string {
     if (
       error instanceof EmpleadoRutDuplicadoError ||
@@ -2956,12 +2394,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       case "bancario":
         return this.form.controls.bancario;
     }
-  }
-
-  private esSeccionFormularioInvalida(tabId: IdPestana): boolean {
-    return tabId === "datosPersonales"
-      ? this.obtenerEstadoSeccionPersonal().invalid
-      : this.obtenerSeccion(tabId).invalid;
   }
 
   private tieneInteraccionPaso(tabId: IdPestana): boolean {

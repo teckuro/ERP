@@ -94,7 +94,7 @@
           </div>
 
           @if (incidenciasFiltradas().length === 0) {
-            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin incidencias" kicker="">
+            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin incidencias">
               No hay incidencias para los criterios seleccionados.
             </app-estado-vacio>
           } @else {
@@ -270,7 +270,7 @@
               </tbody>
             </table>
           } @else {
-            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin liquidaciones" kicker="">
+            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin liquidaciones">
               {{ textoSinLiquidaciones() }}
             </app-estado-vacio>
           }

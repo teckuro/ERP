@@ -1,24 +1,14 @@
 <section class="employee-section-shell" [formGroup]="formGroup">
-  <div class="employee-section-head is-hidden">
-    <p class="employee-section-kicker">Pago</p>
-    <h3 class="employee-section-title">Bloque bancario</h3>
-  </div>
-
   @if (esBloqueVisible('cuenta')) {
   <app-card className="employee-block">
-    <div class="employee-block-head">
-      <h4>Cuenta de abono</h4>
-    </div>
-
-    <div
-      class="employee-grid employee-grid--four"
-      [class.employee-grid-adv-bancario]="grillaAvanzada"
-    >
+    <div class="employee-grid">
     <div class="form-field">
       <div class="field-label-row">
         <label for="empleado-banco">Banco</label>
         @if (isRequired('idBanco')) {
           <app-empleado-field-required />
+        } @else {
+          <span class="campo-opcional">(opcional)</span>
         }
       </div>
       <app-search-select
@@ -42,6 +32,8 @@
         <label for="empleado-tipo-cuenta">Tipo de cuenta</label>
         @if (isRequired('idTipoCuentaBancaria')) {
           <app-empleado-field-required />
+        } @else {
+          <span class="campo-opcional">(opcional)</span>
         }
       </div>
       <app-search-select
@@ -64,6 +56,8 @@
         <label for="empleado-numero-cuenta">Número de cuenta</label>
         @if (isRequired('numeroCuenta')) {
           <app-empleado-field-required />
+        } @else {
+          <span class="campo-opcional">(opcional)</span>
         }
       </div>
       <input
@@ -72,7 +66,7 @@
         inputmode="numeric"
         maxlength="50"
         formControlName="numeroCuenta"
-        placeholder="Ej: 1234567890"
+        placeholder="1234567890"
         [class]="controlClass('numeroCuenta')"
       />
       @if (hasError('numeroCuenta', 'required')) {

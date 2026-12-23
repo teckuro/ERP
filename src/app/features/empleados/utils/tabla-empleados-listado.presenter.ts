@@ -2,6 +2,7 @@ import type {
   DataGridBulkActionOption,
   DataGridColumn,
   DataGridFilter,
+  EstadoTono,
 } from '../../../shared/components/ui/data-grid';
 import type { EmpleadoEstado, EmpleadoListado } from '../models/empleado-listado.model';
 import {
@@ -11,6 +12,7 @@ import {
 } from '../rules/empleado-completitud-ficha.rules';
 import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
+import { formatearClp } from '../../../shared/dominio/moneda';
 import { altaPendiente } from '../rules/empleado-cambio-estado-masivo.rules';
 
 /** Pestañas del listado (E5). «En alta» reúne borradores y fichas en proceso. */
@@ -21,6 +23,16 @@ export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; lab
   { id: 'alta', label: 'En alta' },
   { id: 'todos', label: 'Todos' },
 ];
+
+/** Pestañas con la cantidad de personas de cada una. */
+export function vistasConCantidad(
+  empleados: readonly EmpleadoListado[],
+): { id: VistaListadoEmpleados; label: string; count: number }[] {
+  return VISTAS_LISTADO_EMPLEADOS.map((vista) => ({
+    ...vista,
+    count: empleados.filter((empleado) => empleadoEnVista(empleado, vista.id)).length,
+  }));
+}
 
 export function empleadoEnVista(empleado: EmpleadoListado, vista: VistaListadoEmpleados): boolean {
   const enAlta = altaPendiente(empleado) || empleado.estado === 'en_proceso';
@@ -139,23 +151,113 @@ export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[]
   ];
 }
 
+const PASOS_ALTA = 10;
+
+const ESTADOS_FUERA_DE_NOMINA: readonly EmpleadoEstado[] = [
+  'suspendido',
+  'inactivo',
+  'desvinculado',
+  'bloqueado',
+];
+
+/** Estado que se muestra en la grilla. Si la ficha está lista o no va en su propia columna. */
+export function etiquetaEstadoListado(empleado: EmpleadoListado): string {
+  return etiquetaEstadoEmpleado(estadoVisible(empleado));
+}
+
+export function tonoEstadoListado(empleado: EmpleadoListado): EstadoTono {
+  switch (estadoVisible(empleado)) {
+    case 'activo':
+      return 'listo';
+    case 'borrador':
+    case 'en_proceso':
+      return 'pendiente';
+    case 'bloqueado':
+      return 'critico';
+    default:
+      return 'neutro';
+  }
+}
+
+function estadoVisible(empleado: EmpleadoListado): EmpleadoEstado {
+  if (empleado.pasoAltaAvanzada !== null) {
+    return 'borrador';
+  }
+  if (empleado.estado === 'activo' || ESTADOS_FUERA_DE_NOMINA.includes(empleado.estado)) {
+    return empleado.estado;
+  }
+  return empleado.estadoFicha === 'INCOMPLETO' ? 'en_proceso' : empleado.estado;
+}
+
+/** Cargo y departamento en una línea, sin los textos de relleno. */
+export function trabajoEnTexto(empleado: EmpleadoListado): string {
+  return [datoODash(capitalizarTextoEmpleado(empleado.cargo)), datoODash(empleado.departamento)]
+    .filter((texto) => texto !== '—')
+    .join(', ');
+}
+
+/** Los textos de relleno del listado («Sin cargo») se muestran como un guion. */
+function datoODash(valor: string): string {
+  return /^sin (cargo|centro de costo|fecha|rut)$/i.test(valor.trim()) || !valor.trim()
+    ? '—'
+    : valor;
+}
+
+/** Sueldo del contrato en su moneda: pesos o, si está pactado en UF u otra, con su código. */
+export function formatearSueldoListado(empleado: EmpleadoListado): string {
+  if (!empleado.sueldoBase) {
+    return '—';
+  }
+  const moneda = empleado.monedaContrato ?? 'CLP';
+  return moneda === 'CLP'
+    ? formatearClp(empleado.sueldoBase)
+    : `${moneda} ${empleado.sueldoBase.toLocaleString('es-CL', { maximumFractionDigits: 4 })}`;
+}
+
+/** Suma por moneda: los sueldos en UF no se mezclan con los pesos. */
+export function totalSueldosListado(empleados: readonly EmpleadoListado[]): string {
+  const totales = new Map<string, number>();
+  for (const { sueldoBase, monedaContrato } of empleados) {
+    if (sueldoBase) {
+      const moneda = monedaContrato ?? 'CLP';
+      totales.set(moneda, (totales.get(moneda) ?? 0) + sueldoBase);
+    }
+  }
+  if (totales.size === 0) {
+    return formatearClp(0);
+  }
+  return [...totales]
+    .sort(([a], [b]) => Number(b === 'CLP') - Number(a === 'CLP') || a.localeCompare(b))
+    .map(([monedaContrato, sueldoBase]) =>
+      formatearSueldoListado({ sueldoBase, monedaContrato } as EmpleadoListado),
+    )
+    .join(' + ');
+}
+
 export function etiquetaAptitudListado(empleado: EmpleadoListado): string {
   if (empleado.pasoAltaAvanzada !== null) {
-    return 'Alta pendiente';
+    return `Paso ${Math.min(PASOS_ALTA, Math.max(0, empleado.pasoAltaAvanzada) + 1)} de ${PASOS_ALTA}`;
+  }
+
+  if (ESTADOS_FUERA_DE_NOMINA.includes(empleado.estado)) {
+    return 'Fuera de nómina';
   }
 
   switch (aptitudEmpleado(empleado)) {
     case 'apta':
-      return 'Apto';
+      return 'Completa';
     case 'por_validar':
       return 'Por validar';
     case 'no_aplica':
       return 'Honorarios';
     case 'no_apta':
-      return empleado.estado === 'en_proceso' || empleado.estado === 'borrador'
-        ? 'Ficha pendiente'
-        : 'No apto';
+      return 'Faltan datos';
   }
+}
+
+/** La ficha pide algo a la persona: se resalta en la grilla. */
+export function fichaPideDatos(empleado: EmpleadoListado): boolean {
+  return empleado.pasoAltaAvanzada === null && etiquetaAptitudListado(empleado) === 'Faltan datos';
 }
 
 /** Etiqueta con los bloques que faltan, con los mismos nombres que usa la ficha. */
@@ -171,39 +273,36 @@ export function detalleAptitudListado(empleado: EmpleadoListado): string {
 export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListado>[] {
   return [
     {
+      id: 'nombre',
+      header: 'Trabajador',
+      field: 'nombre',
+      type: 'text',
+      width: '17%',
+      minWidth: '190px',
+      hideable: false,
+      priorityResponsive: 'primary',
+      filterable: false,
+    },
+    {
       id: 'rut',
       header: 'RUT',
       field: 'rut',
       type: 'text',
-      width: '5.75rem',
-      minWidth: '5.25rem',
-      cellClass: 'whitespace-nowrap text-neutral-700',
-      priorityResponsive: 'secondary',
-      filterable: true,
-      showFilterWhenHidden: true,
-    },
-    {
-      id: 'nombre',
-      header: 'Empleado',
-      field: 'nombre',
-      type: 'text',
-      width: '14%',
-      minWidth: '8.5rem',
-      hideable: false,
-      priorityResponsive: 'primary',
-      filterable: true,
-      showFilterWhenHidden: true,
+      width: '122px',
+      visible: false,
+      cellClass: 'whitespace-nowrap',
+      priorityResponsive: 'tertiary',
+      filterable: false,
     },
     {
       id: 'cargo',
       header: 'Cargo',
       field: 'cargo',
       type: 'text',
-      width: '9%',
-      minWidth: '6.5rem',
-      cellClass: 'text-neutral-700',
+      width: '13%',
+      minWidth: '140px',
       priorityResponsive: 'tertiary',
-      format: (value) => capitalizarTextoEmpleado(String(value ?? '')),
+      format: (value) => datoODash(capitalizarTextoEmpleado(String(value ?? ''))),
       filterable: true,
       showFilterWhenHidden: true,
     },
@@ -212,70 +311,71 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       header: 'Departamento',
       field: 'departamento',
       type: 'text',
-      width: '9%',
-      minWidth: '6.5rem',
-      cellClass: 'text-neutral-700',
+      width: '14%',
+      minWidth: '170px',
+      ayuda: 'Centro de costo donde trabaja. Agrupa el costo de la nómina.',
       priorityResponsive: 'tertiary',
+      format: (value) => datoODash(String(value ?? '')),
       filterable: true,
       showFilterWhenHidden: true,
     },
     {
       id: 'fechaIngreso',
-      header: 'Fecha ingreso',
+      header: 'Ingreso',
       field: 'fechaIngreso',
       type: 'date',
-      width: '5.75rem',
-      minWidth: '5.4rem',
-      cellClass: 'whitespace-nowrap text-neutral-700',
-      format: (value) => formatearFechaIngresoListado(String(value ?? '')),
+      width: '112px',
+      cellClass: 'whitespace-nowrap',
+      priorityResponsive: 'tertiary',
+      format: (value) => datoODash(formatearFechaIngresoListado(String(value ?? ''))),
       filterable: true,
       showFilterWhenHidden: true,
-    },
-    {
-      id: 'sueldoBase',
-      header: 'Sueldo',
-      field: 'sueldoBase',
-      type: 'number',
-      width: '5.8rem',
-      minWidth: '5.35rem',
-      align: 'right',
-      cellClass: 'whitespace-nowrap font-semibold text-neutral-900',
-      format: (value) => `$ ${Number(value).toLocaleString('es-CL')}`,
-      filterable: false,
     },
     {
       id: 'estado',
       header: 'Estado',
       field: 'estado',
       type: 'text',
-      width: '6.25rem',
-      minWidth: '5.75rem',
+      width: '136px',
       hideable: false,
       priorityResponsive: 'secondary',
-      format: (value) => etiquetaEstadoEmpleado(value as EmpleadoEstado),
+      format: (_value, empleado) => etiquetaEstadoListado(empleado),
       filterable: true,
       showFilterWhenHidden: true,
     },
     {
       id: 'avance',
-      header: 'Completitud',
-      align: 'left',
-      width: '6rem',
-      minWidth: '5.5rem',
+      header: 'Ficha',
+      width: '150px',
+      ayuda:
+        'Si están todos los datos que exige la nómina. Una ficha incompleta no se puede pagar.',
       sortable: false,
-      hideable: true,
+      priorityResponsive: 'tertiary',
+      filterable: false,
+    },
+    {
+      id: 'sueldoBase',
+      header: 'Sueldo base',
+      field: 'sueldoBase',
+      type: 'number',
+      width: '150px',
+      align: 'right',
+      destacada: true,
+      ayuda: 'Sueldo fijo del contrato, antes de bonos y descuentos.',
+      cellClass: 'whitespace-nowrap',
+      priorityResponsive: 'tertiary',
+      format: (_value, empleado) => formatearSueldoListado(empleado),
+      total: totalSueldosListado,
       filterable: false,
     },
     {
       id: 'acciones',
-      header: 'Acción',
+      header: 'Acciones',
       align: 'center',
-      width: '4.25rem',
-      minWidth: '3.25rem',
+      width: '104px',
       sortable: false,
       hideable: false,
       filterable: false,
-      cellClass: 'text-neutral-900',
     },
   ];
 }
@@ -287,35 +387,55 @@ export function crearFiltrosGridTablaEmpleados(
 
   return [
     {
-      id: 'rut',
-      label: 'RUT',
-      field: 'rut',
-      type: 'text',
-      operator: 'contains',
-      normalize: 'rut',
-      placeholder: 'Buscar RUT',
-    },
-    {
-      id: 'nombre',
-      label: 'Empleado',
+      id: 'busqueda',
+      label: 'Buscar trabajador',
       field: 'nombre',
       type: 'text',
       operator: 'contains',
-      normalize: 'text',
-      matchMode: 'tokens',
-      placeholder: 'Buscar empleado',
+      placeholder: 'Nombre o RUT',
+      predicate: (row, value) => coincideNombreORut(row, String(value)),
+    },
+    {
+      id: 'departamento',
+      label: 'Departamento',
+      field: 'departamento',
+      type: 'select',
+      operator: 'equals',
+      emptyLabel: 'Todos',
+      ayuda: 'Centro de costo donde trabaja. Agrupa el costo de la nómina.',
+    },
+    {
+      id: 'estado',
+      label: 'Estado',
+      field: 'estado',
+      type: 'select',
+      operator: 'equals',
+      emptyLabel: 'Todos',
+      options: (
+        [
+          'borrador',
+          'en_proceso',
+          'activo',
+          'suspendido',
+          'inactivo',
+          'desvinculado',
+          'bloqueado',
+        ] as const
+      ).map((value) => ({ label: etiquetaEstadoEmpleado(value), value })),
+      predicate: (row, value) => estadoVisible(row) === value,
     },
     {
       id: 'situacionFicha',
-      label: 'Situación ficha',
+      label: 'Ficha',
       field: 'estadoFicha',
       type: 'select',
       operator: 'equals',
       emptyLabel: 'Todas',
+      ayuda: 'Si están todos los datos que exige la nómina.',
       initialValue: filtroInicial ?? undefined,
       options: [
-        { label: 'Incompletas / no aptas', value: 'incompletas' },
-        { label: 'Aptas para nómina', value: 'aptas' },
+        { label: 'Lista para la nómina', value: 'aptas' },
+        { label: 'Con datos pendientes', value: 'incompletas' },
       ],
       predicate: (row, value) => {
         if (value === 'incompletas') {
@@ -328,45 +448,47 @@ export function crearFiltrosGridTablaEmpleados(
       },
     },
     {
-      id: 'estado',
-      label: 'Estado',
-      field: 'estado',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todo',
-      options: [
-        { label: 'Borrador', value: 'borrador' },
-        { label: 'En proceso', value: 'en_proceso' },
-        { label: 'Activo', value: 'activo' },
-        { label: 'Suspendido', value: 'suspendido' },
-        { label: 'Inactivo', value: 'inactivo' },
-        { label: 'Desvinculado', value: 'desvinculado' },
-        { label: 'Bloqueado', value: 'bloqueado' },
-      ],
-    },
-    {
-      id: 'departamento',
-      label: 'Centro de costo',
-      field: 'departamento',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todos los centros',
-    },
-    {
       id: 'cargo',
       label: 'Cargo',
       field: 'cargo',
       type: 'select',
       operator: 'equals',
-      emptyLabel: 'Todos los cargos',
+      emptyLabel: 'Todos',
     },
     {
       id: 'fechaIngreso',
-      label: 'Fecha de ingreso',
+      label: 'Ingreso',
       field: 'fechaIngreso',
       type: 'date-range',
       operator: 'between',
-      disallowFuture: true,
     },
   ];
+}
+
+/** Busca por palabras del nombre, sin tildes, o por parte del RUT con o sin puntos. */
+function coincideNombreORut(empleado: EmpleadoListado, busqueda: string): boolean {
+  const rutBuscado = busqueda.replace(/[.\-\s]/g, '').toLowerCase();
+  if (!rutBuscado) {
+    return true;
+  }
+  if (
+    empleado.rut
+      .replace(/[.\-\s]/g, '')
+      .toLowerCase()
+      .includes(rutBuscado)
+  ) {
+    return true;
+  }
+  const nombre = sinTildes(empleado.nombre);
+  return sinTildes(busqueda)
+    .trim()
+    .split(/\s+/)
+    .every((palabra) => nombre.includes(palabra));
+}
+
+function sinTildes(texto: string): string {
+  return texto
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }

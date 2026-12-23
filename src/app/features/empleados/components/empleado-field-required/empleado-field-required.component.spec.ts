@@ -14,12 +14,10 @@ describe('EmpleadoFieldRequiredComponent', () => {
     fixture.detectChanges();
   });
 
-  it('expone trigger accesible con etiqueta de obligatorio', () => {
-    const trigger = fixture.nativeElement.querySelector(
-      '.erp-field-help-tip__trigger--required',
-    ) as HTMLButtonElement;
+  it('dice que es obligatorio sin dibujar una marca', () => {
+    const host = fixture.nativeElement as HTMLElement;
 
-    expect(trigger).toBeTruthy();
-    expect(trigger.getAttribute('aria-label')).toBe('Campo obligatorio');
+    expect(host.textContent?.trim()).toBe('(obligatorio)');
+    expect(host.querySelector('button')).toBeNull();
   });
 });

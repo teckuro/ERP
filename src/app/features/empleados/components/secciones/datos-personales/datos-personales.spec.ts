@@ -42,10 +42,7 @@ describe('DatosPersonalesComponent · bloque Contacto', () => {
   let fixture: ComponentFixture<DatosPersonalesComponent>;
 
   /** Mismos bloques que pasa el alta avanzada (`form-empleado.html`): Contacto vive dentro de `base`. */
-  async function renderizar(
-    correoObligatorio: boolean,
-    basicSectionLeads = false,
-  ): Promise<HTMLElement> {
+  async function renderizar(correoObligatorio: boolean): Promise<HTMLElement> {
     await TestBed.configureTestingModule({
       imports: [DatosPersonalesComponent],
     }).compileComponents();
@@ -54,45 +51,29 @@ describe('DatosPersonalesComponent · bloque Contacto', () => {
     fixture.componentInstance.formGroup = crearDatosPersonales();
     fixture.componentInstance.contactoFormGroup = crearContacto(correoObligatorio);
     fixture.componentInstance.bloquesVisibles = ['base', 'contacto'];
-    fixture.componentInstance.basicSectionLeads = basicSectionLeads;
     fixture.detectChanges();
     return fixture.nativeElement as HTMLElement;
   }
 
-  function textoGuia(raiz: HTMLElement): string {
-    const titulo = [...raiz.querySelectorAll('h4')].find(
-      (h) => h.textContent?.trim() === 'Contacto',
-    );
-    expect(titulo, 'la tarjeta Contacto debe renderizarse').toBeTruthy();
-    return titulo?.parentElement?.querySelector('.employee-block-lead')?.textContent?.trim() ?? '';
-  }
-
   function tieneMarcaObligatorio(raiz: HTMLElement, idCampo: string): boolean {
     const fila = raiz.querySelector(`label[for="${idCampo}"]`)?.closest('.field-label-row');
-    return !!fila?.querySelector('app-empleado-field-required');
+    const obligatorio = !!fila?.querySelector('app-empleado-field-required');
+    // O una marca o la otra: ningún campo queda sin decir si es opcional.
+    expect(!!fila?.querySelector('.campo-opcional')).toBe(!obligatorio);
+    return obligatorio;
   }
 
-  it('en contrato dependiente marca solo el correo y el texto no declara obligatorio el teléfono', async () => {
+  it('en contrato dependiente el correo es obligatorio y el teléfono opcional', async () => {
     const raiz = await renderizar(true);
 
     expect(tieneMarcaObligatorio(raiz, 'empleado-email')).toBe(true);
     expect(tieneMarcaObligatorio(raiz, 'empleado-telefono')).toBe(false);
-    expect(textoGuia(raiz)).not.toMatch(/obligatori/i);
   });
 
-  it('en honorarios no marca ninguno y el texto no declara obligatorios correo ni teléfono', async () => {
+  it('en honorarios correo y teléfono son opcionales', async () => {
     const raiz = await renderizar(false);
 
     expect(tieneMarcaObligatorio(raiz, 'empleado-email')).toBe(false);
     expect(tieneMarcaObligatorio(raiz, 'empleado-telefono')).toBe(false);
-    expect(textoGuia(raiz)).not.toMatch(/obligatori/i);
-  });
-
-  it('con textos guía básicos tampoco declara obligatorio el teléfono', async () => {
-    const raiz = await renderizar(true, true);
-
-    expect(tieneMarcaObligatorio(raiz, 'empleado-email')).toBe(true);
-    expect(tieneMarcaObligatorio(raiz, 'empleado-telefono')).toBe(false);
-    expect(textoGuia(raiz)).not.toMatch(/obligatori/i);
   });
 });

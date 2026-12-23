@@ -67,7 +67,7 @@ No tienen token global. Se usan estos valores, los mismos de `app-badge` y de `n
 
 ## Tipografía
 
-Familia única: `--erp-font-sans` (fuentes del sistema). Sin fuentes remotas.
+Familia única: `--erp-font-sans`, que es **Archivo** servida por la propia app (`public/fuentes/archivo-latin.woff2`, licencia OFL) con respaldo del sistema. Sin fuentes remotas ni CDN. Tiene ancho variable: los datos de grilla usan `font-stretch: 98%` y los textos chicos `96%`.
 
 **`1rem` = 15 px**, no 16: `html` usa `--font-size: 93.75%`. Es un porcentaje para respetar el tamaño de letra configurado en el navegador.
 

@@ -17,6 +17,7 @@ test.describe('empleados — alta solo avanzada (producto)', () => {
     await waitAdvancedFormReady(page);
 
     await expect(pasosDelMapa(page)).toHaveCount(10);
+    await page.locator('#empleado-nombres').fill('Test');
     await expect(accionPrincipal(page)).toContainText('Guardar borrador');
   });
 

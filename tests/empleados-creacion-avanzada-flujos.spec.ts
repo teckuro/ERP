@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { createSupabaseScriptClient } from '../scripts/lib/empleados-cleanup.mjs';
 import { isE2eEmpleadosBorradorEnabled } from './helpers/e2e-env';
 import {
-  accionPrincipal,
+  accionFinal,
   expectFinalizarAltaExito,
   fillPaso0BorradorMinimo,
   fillWizardDependienteCompleto,
@@ -11,7 +11,7 @@ import {
   gotoAltaAvanzada,
   leerPersonasE2e,
   limpiarPersonasE2e,
-  pickSearchSelectOption,
+  elegirOpcion,
   selectWizardResumenStep,
   selectWizardStepByIndex,
   uniqueFormattedRut,
@@ -32,13 +32,12 @@ test.describe('empleados — creación avanzada flujos (persistencia)', () => {
     await fillPaso0BorradorMinimo(page, uniqueFormattedRut(), 'Test Flujo', 'Sinprevision');
     await fillWizardDependienteCompleto(page);
     await selectWizardStepByIndex(page, 5);
-    await pickSearchSelectOption(page, 'empleado-tipo-regimen-previsional', /Sin previs/i);
+    await elegirOpcion(page, /Sin previs/i);
     await selectWizardResumenStep(page);
-    await accionPrincipal(page).click();
+    await expect(accionFinal(page)).toHaveText('Completar lo que falta');
+    await accionFinal(page).click();
 
-    await expect(
-      page.getByRole('dialog', { name: 'La ficha no está lista para finalizar' }),
-    ).toBeVisible();
+    await expect(page.getByRole('radio', { name: /Sin previs/i })).toBeVisible();
     expect(await leerPersonasE2e()).toHaveLength(0);
   });
 

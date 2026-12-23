@@ -56,7 +56,7 @@ async function loginIfNeeded(page: Page) {
 async function waitForAdvancedCreate(page: Page) {
   await page.waitForLoadState('networkidle');
   await expect(page.getByText('Preparando campos')).toBeHidden({ timeout: 60_000 });
-  await expect(page.locator('.advanced-create-shell')).toBeVisible();
+  await expect(page.locator('.advanced-wizard-map')).toBeVisible();
   await expect(page.locator('.advanced-wizard-content')).toBeVisible();
 }
 
@@ -76,7 +76,7 @@ test.describe('empleados - capturas Creacion avanzada', () => {
 
     for (let index = 0; index < steps.length; index += 1) {
       await page.locator('.advanced-wizard-map__item').nth(index).click();
-      await expect(page.locator('.advanced-step-kicker')).toContainText(`Registro ${String(index + 1).padStart(2, '0')} de`, {
+      await expect(page.locator('.erp-shell-header__nota')).toContainText(`Paso ${index + 1} de`, {
         timeout: 10_000,
       });
       await page.locator('.advanced-step-header').scrollIntoViewIfNeeded();

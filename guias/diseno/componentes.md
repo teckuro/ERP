@@ -10,6 +10,8 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 |----------|------|------|
 | Listar registros con filtros, orden o paginación | `app-data-grid` | 29 |
 | Confirmar, avisar o informar un error | `app-message-box` | 39 |
+| Ver un registro sin salir del listado | `app-panel-lateral` | 2 |
+| Decir que no hay datos, fuera de una grilla | `app-estado-vacio` | 9 |
 | Mostrar una carga | `app-workspace-loading` | 23 |
 | Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 16 |
 | Elegir entre 5 opciones o menos | `<select>` nativo | — |
@@ -19,7 +21,8 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 | Explicar un control | `app-tooltip` | 3 |
 | Botón fuera de una grilla | `app-button` | 4 |
 | Agrupar una entidad con identidad propia | `app-card` | 9 |
-| Estado breve | `app-badge`, o el chip del módulo en celdas de grilla | 1 |
+| Estado en una celda de grilla | `app-estado-fila` | 2 |
+| Estado breve fuera de una grilla | `app-badge` | 1 |
 
 Sin uso hoy fuera de `shared/` (no adoptar sin acordarlo): `app-page-frame`, `app-page-title`, `app-record-breadcrumb`, `app-record-editor-header`, `app-tabbar`, `app-tabbar-folder`, `app-tabs`, `app-stepper`.
 
@@ -31,7 +34,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 |------------|----------|
 | `ui/primitives/` | button, badge, card |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
-| `ui/feedback/` | message-box, workspace-loading |
+| `ui/feedback/` | message-box, panel-lateral, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
 | `ui/data-grid` | data-grid, directivas y tipos (por `index.ts`) |
 | `ui/tooltip/` | tooltip |
@@ -73,12 +76,17 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - El error de carga va en `[mensajeError]` con `(retry)`, no en un MessageBox sobre la grilla.
 - Los filtros se aplican solos al elegir o al dejar de escribir: no hay botón «Buscar». Se ven los cuatro primeros y el resto queda tras «Más filtros», así que se ordenan por uso.
 - Las vistas del listado (Todas, Requieren acción…) son un filtro con `presentacion: 'pestanas'` y `count` en cada opción. Una sola por grilla.
+- Si la pantalla filtra las filas por su cuenta, las vistas van con `<app-grid-pestanas erpGridPestanas>`.
 - `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
+- `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece: la grilla tiene una sola página.
+- Estado de una fila: `<app-estado-fila [tono]="…">`. Punto y texto si solo informa; fondo de color (`pendiente`, `critico`) si pide algo a la persona.
+- Acciones de una fila: íconos dentro de `<app-acciones-fila>`, con `<span class="hueco"></span>` donde una acción no aplica, para que las demás no se corran.
 - `ayuda` en una columna o filtro agrega un «?» con la explicación, para términos que no se entienden solos.
 - El menú de acciones de una fila abre con Enter o Espacio, se recorre con flechas, cierra con Escape y devuelve el foco al botón.
 - Una acción masiva informa con `[bulkActionResult]` cuántos se procesaron (I-13).
 - Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.
 - Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual/generador`.
+- Con más de dos acciones masivas la barra usa una lista «Cambiar estado a» y «Aplicar».
 - Acciones masivas: `bulkActions` confirma por defecto. `skipConfirm` solo si el container muestra su propia confirmación.
 
 ## `app-message-box`
@@ -138,6 +146,24 @@ ngOnDestroy(): void {
   this.soltarFoco?.();
 }
 ```
+
+## `app-panel-lateral`
+
+```html
+<app-panel-lateral titulo="Ana Rojas" subtitulo="12.345.678-5" (cerrar)="cerrar()">
+  <app-grid-pestanas pestanas … />
+  <!-- contenido -->
+  <div pie><!-- botones --></div>
+</app-panel-lateral>
+```
+
+- Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
+- Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
+- Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
+
+## `app-estado-vacio`
+
+Texto centrado en un recuadro: `titulo` dice qué no hay y el contenido, qué hacer. `class="estado-vacio--compacto"` dentro de paneles. Sin ícono ni antetítulo.
 
 ## Cargando
 

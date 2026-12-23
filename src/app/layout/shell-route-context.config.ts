@@ -87,7 +87,8 @@ export function resolveShellRouteBreadcrumbs(url: string): ShellBreadcrumbItem[]
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 
   if (normalized.startsWith('/empleados/') && normalized !== '/empleados/nuevo') {
-    return [{ label: 'Empleados', path: '/empleados' }, { label: 'Ficha empleado' }];
+    // La ficha es un panel sobre el listado.
+    return [{ label: 'Empleados' }];
   }
 
   if (normalized.startsWith('/empresas/')) {

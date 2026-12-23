@@ -1,2 +1,205 @@
-﻿<app-ficha-empleado-workspace />
-<app-ficha-empleado-overlays />
+<app-panel-lateral
+  [titulo]="empleado()?.nombre || 'Ficha del trabajador'"
+  [subtitulo]="subtitulo()"
+  (cerrar)="cerrar()"
+>
+  @if (empleado()) {
+    <app-grid-pestanas
+      pestanas
+      aria-label="Secciones de la ficha"
+      [opciones]="pestanas()"
+      [activa]="pestana()"
+      [deshabilitado]="guardando()"
+      (elegir)="elegirPestana($any($event))"
+    />
+  }
+
+  @if (contextoNomina; as contexto) {
+    <p class="ficha__nota ficha-desde-nomina">
+      Complete lo que falta para seguir con la nómina.
+      <a [routerLink]="contexto.volver.ruta" [queryParams]="contexto.volver.queryParams">
+        Volver a la nómina
+      </a>
+    </p>
+  }
+
+  @if (aviso(); as mensaje) {
+    <p
+      class="ficha__nota"
+      [class.ficha__nota--error]="mensaje.error"
+      [attr.role]="mensaje.error ? 'alert' : 'status'"
+    >
+      {{ mensaje.texto }}
+    </p>
+  }
+
+  @if (cargando() && !empleado()) {
+    <p class="ficha__estado" role="status">Cargando la ficha…</p>
+  } @else if (mensajeError()) {
+    <div class="ficha__estado" role="alert">
+      <p>{{ mensajeError() }}</p>
+      @if (empleadoId > 0) {
+        <button type="button" class="ficha__boton" (click)="cargar()">Reintentar</button>
+      }
+    </div>
+  } @else if (empleado(); as persona) {
+    @if (editando()) {
+      <form
+        id="ficha-empleado-form"
+        class="step-panel"
+        [formGroup]="form"
+        (ngSubmit)="guardar()"
+        novalidate
+      >
+        <app-ficha-empleado-edicion
+          [pestana]="pestana()"
+          [form]="form"
+          [catalogos]="catalogos()"
+          [perfil]="perfil()"
+        />
+      </form>
+    } @else {
+      @if (pestana() !== 'historial') {
+        @if (faltantesPestana().length > 0 && persona.pasoAltaAvanzada === null) {
+          <section class="ficha__faltan" data-testid="ficha-pendientes">
+            <h3>Falta para la nómina</h3>
+            <ul>
+              @for (faltante of faltantesPestana(); track faltante.mensaje) {
+                <li>
+                  @if (puedeEditar()) {
+                    <button type="button" (click)="completar(faltante)">
+                      {{ faltante.mensaje }}
+                      <lucide-icon [img]="irIcon" [size]="16" aria-hidden="true" />
+                    </button>
+                  } @else {
+                    <span>{{ faltante.mensaje }}</span>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+        } @else if (puedeValidar()) {
+          <p class="ficha__nota" data-testid="ficha-por-validar">
+            La ficha está completa. Valídela para que entre a la nómina.
+          </p>
+        }
+      }
+
+      @for (bloque of bloques(); track bloque.titulo) {
+        <section class="ficha__bloque">
+          @if (bloque.titulo) {
+            <h3>{{ bloque.titulo }}</h3>
+          }
+          <dl>
+            @for (dato of bloque.datos; track $index) {
+              <div>
+                <dt>
+                  {{ dato.etiqueta }}
+                  @if (dato.detalle) {
+                    <small>{{ dato.detalle }}</small>
+                  }
+                </dt>
+                <dd [class.ficha__vacio]="dato.vacio">{{ dato.valor }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      } @empty {
+        <app-estado-vacio class="estado-vacio--compacto" titulo="Sin cambios registrados">
+          Aquí aparece cada cambio de la ficha, con su fecha y quién lo hizo.
+        </app-estado-vacio>
+      }
+
+      @if (pestana() === 'trabajo' && persona.aptoParaRemuneraciones) {
+        <section class="ficha__bloque">
+          <h3>Más de {{ persona.nombre.split(' ')[0] }}</h3>
+          <a
+            class="ficha__enlace"
+            routerLink="/remuneraciones/haberes-descuentos"
+            [queryParams]="{ persona: persona.id }"
+          >
+            <span>
+              Movimientos fijos
+              <small>Haberes y descuentos que se repiten cada mes</small>
+            </span>
+            <lucide-icon [img]="irIcon" [size]="16" aria-hidden="true" />
+          </a>
+        </section>
+      }
+    }
+  }
+
+  @if (empleado(); as persona) {
+    <div pie class="ficha__pie">
+      @if (editando()) {
+        <button
+          type="submit"
+          form="ficha-empleado-form"
+          class="ficha__boton ficha__boton--principal"
+          [disabled]="guardando()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="ficha__boton" [disabled]="guardando()" (click)="cancelar()">
+          Cancelar
+        </button>
+      } @else if (puedeEditar()) {
+        @if (persona.pasoAltaAvanzada !== null) {
+          <a
+            class="ficha__boton ficha__boton--principal"
+            routerLink="/empleados/nuevo"
+            [queryParams]="{ idPersona: persona.id }"
+          >
+            Continuar alta
+          </a>
+        } @else if (puedeValidar()) {
+          <button
+            type="button"
+            class="ficha__boton ficha__boton--principal"
+            data-testid="ficha-validar"
+            [disabled]="validando()"
+            (click)="pedirValidacion()"
+          >
+            {{ validando() ? 'Validando…' : 'Validar ficha' }}
+          </button>
+        }
+        @if (pestana() !== 'historial') {
+          <button
+            type="button"
+            class="ficha__boton"
+            data-testid="ficha-editar"
+            [class.ficha__boton--principal]="persona.pasoAltaAvanzada === null && !puedeValidar()"
+            (click)="editar()"
+          >
+            Editar
+          </button>
+        }
+        @if (persona.pasoAltaAvanzada === null) {
+          @if (persona.estado === 'inactivo') {
+            <button type="button" class="ficha__boton" (click)="reactivar.emit(persona)">
+              Reactivar
+            </button>
+          } @else {
+            <button type="button" class="ficha__boton" (click)="desactivar.emit(persona)">
+              Desactivar
+            </button>
+          }
+        }
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+@if (confirmacion(); as pregunta) {
+  <app-message-box
+    mode="modal"
+    [variant]="pregunta.peligro ? 'warning' : 'decision'"
+    [title]="pregunta.titulo"
+    [message]="pregunta.mensaje"
+    [primaryLabel]="pregunta.confirmar"
+    [secondaryLabel]="pregunta.cancelar"
+    (action)="confirmar()"
+    (secondary)="confirmacion.set(null)"
+    (dismiss)="confirmacion.set(null)"
+  />
+}

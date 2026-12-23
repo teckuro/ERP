@@ -6,7 +6,7 @@ import {
   buildFieldItemsFromRules,
   buildModalSectionsBitacora,
   buildNextStepBlockingModalContent,
-  buildPendientePrincipalDesdeFieldItems,
+  etiquetasCampoPendienteDesdeFieldItems,
   ETIQUETA_ACCION_REVISAR_PRIMER_PENDIENTE,
 } from '../utils/empleado-alta-modal.presenter';
 import type {
@@ -32,6 +32,7 @@ export interface DelegadoModalAltaEmpleado {
   ): void;
   avanzarPasoSiguienteAsistente(): void;
   enviarModoAvanzado(): Promise<void>;
+  guardarYCerrar(): Promise<void>;
   seleccionarPasoAsistente(indicePaso: number): void;
   sincronizarPestanasCompletadasDesdeValidez(): void;
   marcarTodasPestanasValidasComoCompletadas(): void;
@@ -63,18 +64,8 @@ export class EmpleadoAltaModalOrquestador {
     this.abrirModalAccionAvanzada({
       kind: 'draft-catalog-wait',
       variant: 'warning',
-      eyebrow: 'Revisión administrativa',
-      title: 'Espere a que cargue el formulario',
-      message:
-        'La información base aún se está preparando. Intente guardar el borrador en unos segundos.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal:
-          'Esperar a que terminen de cargar catálogos y datos base del formulario.',
-        porQueImporta:
-          'Sin catálogos no se puede registrar un borrador trazable en la bitácora.',
-        accionRecomendada: 'Reintentar guardar el borrador cuando el formulario esté listo.',
-        pendienteTone: 'info',
-      }),
+      title: 'El formulario todavía se está cargando',
+      message: 'Intente guardar el borrador en unos segundos.',
       primaryLabel: 'Aceptar',
       blockingItems: [],
       warningItems: [],
@@ -195,25 +186,12 @@ export class EmpleadoAltaModalOrquestador {
     this.abrirModalAccionAvanzada({
       kind: 'coherence-decision',
       variant: 'warning',
-      eyebrow: 'Revisión administrativa',
       title: inconsistencia.title,
-      message:
-        contexto === 'finish'
-          ? 'Antes de finalizar conviene decidir esta combinación en la bitácora.'
-          : 'Antes de seguir conviene decidir esta combinación en la bitácora.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal: inconsistencia.detail,
-        porQueImporta:
-          'La decisión queda visible en la bitácora y en el resumen hasta que la cierres o apliques la corrección.',
-        accionRecomendada:
-          contexto === 'finish'
-            ? 'Aplicar la corrección sugerida o mantener bajo revisión y revisar el resumen antes de finalizar.'
-            : 'Aplicar la corrección sugerida o mantener bajo revisión y continuar el recorrido.',
-      }),
+      message: inconsistencia.detail,
       primaryLabel:
         inconsistencia.recommendedActionLabel ?? 'Aplicar corrección sugerida',
       secondaryLabel:
-        contexto === 'finish' ? 'Mantener y finalizar' : 'Mantener y continuar',
+        contexto === 'finish' ? 'Dejar en revisión y finalizar' : 'Dejar en revisión y continuar',
       blockingItems: [],
       warningItems: [],
       infoItems: [],
@@ -264,26 +242,14 @@ export class EmpleadoAltaModalOrquestador {
       return;
     }
 
-    const principal = soloNormativa
-      ? `Revisar la revisión normativa del registro «${etiqueta}».`
-      : `Revisar las advertencias administrativas del registro «${etiqueta}».`;
-
     this.abrirModalAccionAvanzada({
       kind: 'next-step-review',
       variant: 'info',
-      eyebrow: 'Revisión administrativa',
-      title: soloNormativa
-        ? 'Revisión normativa en este registro'
-        : 'Advertencias de revisión',
-      message: `El registro «${etiqueta}» tiene revisiones que no bloquean el avance, pero conviene dejarlas claras.`,
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal: principal,
-        porQueImporta:
-          'Cada pendiente queda trazado en la bitácora laboral hasta que lo cierres o decidas continuar con revisión pendiente.',
-        accionRecomendada:
-          'Aclarar las revisiones ahora o continuar. El resumen final mantendrá lo pendiente.',
-        pendienteTone: 'info',
-      }),
+      title: soloNormativa ? 'Hay una revisión legal en este paso' : 'Hay datos por revisar en este paso',
+      message: `Puede continuar: «${etiqueta}» queda en los pendientes del alta.`,
+      sections: [
+        { items: [...etiquetasCampoPendienteDesdeFieldItems(fieldItems)], tone: 'neutral' },
+      ],
       primaryLabel: 'Continuar',
       secondaryLabel: 'Corregir ahora',
       blockingItems: [],
@@ -299,22 +265,13 @@ export class EmpleadoAltaModalOrquestador {
   abrirModalBorradorInvalido(issues: readonly BorradorValidacionIssue[]): void {
     const fieldItems = buildFieldItemsFromBorradorIssues(issues);
     const primero = fieldItems[0];
-    const principal =
-      primero?.detail ?? 'Completar los datos mínimos antes de guardar el borrador.';
 
     this.abrirModalAccionAvanzada({
       kind: 'draft-invalid',
       variant: 'warning',
-      eyebrow: 'Revisión administrativa',
       title: 'No se puede guardar el borrador',
-      message: principal,
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal: principal,
-        porQueImporta:
-          'El borrador necesita identificación y contacto mínimos para quedar trazable en la bitácora laboral.',
-        accionRecomendada:
-          'Ir al primer campo pendiente, completar la información mínima y volver a guardar.',
-      }),
+      message: 'Para guardarlo faltan estos datos:',
+      sections: [{ items: fieldItems.map((item) => item.detail), tone: 'neutral' }],
       primaryLabel: ETIQUETA_ACCION_REVISAR_PRIMER_PENDIENTE,
       secondaryLabel: 'Cerrar',
       blockingItems: [],
@@ -327,29 +284,42 @@ export class EmpleadoAltaModalOrquestador {
     });
   }
 
-  abrirModalBorradorExito(esBorradorNuevo: boolean): void {
+  /** Con lo mínimo escrito se guarda en «En alta»; si no alcanza, se dice qué falta y se puede salir igual. */
+  abrirModalCerrarAlta(nombre: string, issues: readonly BorradorValidacionIssue[]): void {
+    const title = nombre ? `¿Cerrar el alta de ${nombre}?` : '¿Cerrar el alta?';
+    if (issues.length === 0) {
+      this.abrirModalAccionAvanzada({
+        kind: 'close-confirm',
+        variant: 'info',
+        title,
+        message: 'Lo que lleva escrito queda guardado en «En alta» y puede continuarlo después.',
+        primaryLabel: 'Guardar y cerrar',
+        secondaryLabel: 'Seguir editando',
+        blockingItems: [],
+        warningItems: [],
+        infoItems: [],
+        primaryAction: 'save-and-close',
+        secondaryAction: 'dismiss',
+      });
+      return;
+    }
+
+    const fieldItems = buildFieldItemsFromBorradorIssues(issues);
     this.abrirModalAccionAvanzada({
-      kind: 'draft-success',
-      variant: 'success',
-      eyebrow: 'Registro actualizado',
-      title: esBorradorNuevo ? 'Borrador guardado' : 'Borrador actualizado',
-      message:
-        'La ficha quedó guardada. Puede seguir completando la bitácora ahora o retomarla más tarde.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal: esBorradorNuevo
-          ? 'El borrador quedó registrado con los datos mínimos ingresados hasta ahora.'
-          : 'Los cambios del borrador quedaron actualizados en la bitácora laboral.',
-        porQueImporta:
-          'El avance parcial queda trazable para retomar la creación avanzada sin perder lo ya registrado.',
-        accionRecomendada:
-          'Continuar completando los registros de la bitácora o volver al listado de empleados.',
-        pendienteTone: 'success',
-      }),
-      primaryLabel: 'Aceptar',
+      kind: 'close-confirm',
+      variant: 'warning',
+      title,
+      message: 'Lo que lleva escrito se perderá. Para guardarlo en «En alta» faltan estos datos:',
+      sections: [{ items: fieldItems.map((item) => item.detail), tone: 'neutral' }],
+      primaryLabel: 'Seguir editando',
+      secondaryLabel: 'Cerrar sin guardar',
       blockingItems: [],
       warningItems: [],
       infoItems: [],
+      fieldItems,
       primaryAction: 'dismiss',
+      secondaryAction: 'go-to-list',
+      disableClose: true,
     });
   }
 
@@ -370,17 +340,21 @@ export class EmpleadoAltaModalOrquestador {
     this.abrirModalAccionAvanzada({
       kind: 'finish-invalid',
       variant: 'error',
-      eyebrow: 'Revisión administrativa',
       title: 'La ficha no está lista para finalizar',
       message:
-        'Aún hay registros de la bitácora con datos obligatorios pendientes. Ciérrelos antes de finalizar el alta.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal: buildPendientePrincipalDesdeFieldItems(fieldItems),
-        porQueImporta:
-          'Sin esos datos la ficha no puede quedar lista para remuneraciones ni cerrarse en la bitácora.',
-        accionRecomendada:
-          'Ir al primer registro con bloqueo, completar lo pendiente o guardar borrador y retomar después.',
-      }),
+        fieldItems.length === 1
+          ? 'Falta un dato obligatorio en este paso:'
+          : `Faltan ${fieldItems.length} datos obligatorios en estos pasos:`,
+      sections: [
+        {
+          items: [
+            ...new Set(
+              fieldItems.map((item) => delegado.etiquetaCortaPasoAsistente(item.wizardStep)),
+            ),
+          ],
+          tone: 'neutral',
+        },
+      ],
       primaryLabel: ETIQUETA_ACCION_REVISAR_PRIMER_PENDIENTE,
       secondaryLabel: 'Cerrar',
       blockingItems: [],
@@ -394,51 +368,15 @@ export class EmpleadoAltaModalOrquestador {
   }
 
   abrirModalConfirmarFinalizar(delegado: DelegadoModalAltaEmpleado): void {
-    if (delegado.esModoHonorarios()) {
-      this.abrirModalAccionAvanzada({
-        kind: 'finish-confirm',
-        variant: 'success',
-        eyebrow: 'Decisión requerida',
-        title: 'Finalizar boleta de honorarios',
-        message:
-          'La bitácora del prestador está lista para cerrar. Revise servicio, monto y datos de pago antes de confirmar.',
-        sections: buildModalSectionsBitacora({
-          pendientePrincipal:
-            'Confirmar el cierre del registro a honorarios con la bitácora en estado listo.',
-          porQueImporta:
-            'Al finalizar, la ficha queda activa para administración del prestador. No ingresa a nómina dependiente.',
-          accionRecomendada:
-            'Finalizar honorarios si los datos son correctos, o cancelar para revisar algún registro de la bitácora.',
-          pendienteTone: 'success',
-        }),
-        primaryLabel: 'Finalizar honorarios',
-        secondaryLabel: 'Cancelar',
-        blockingItems: [],
-        warningItems: [],
-        infoItems: [],
-        primaryAction: 'execute-finish',
-        secondaryAction: 'dismiss',
-      });
-      return;
-    }
-
+    const honorarios = delegado.esModoHonorarios();
     this.abrirModalAccionAvanzada({
       kind: 'finish-confirm',
-      variant: 'success',
-      eyebrow: 'Decisión requerida',
-      title: 'Finalizar alta del trabajador',
-      message:
-        'La bitácora laboral está lista para cerrar el alta. Revise que la información sea correcta antes de confirmar.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal:
-          'Confirmar el cierre del alta con los registros de la bitácora en estado listo.',
-        porQueImporta:
-          'Al finalizar, la ficha queda habilitada para procesos administrativos y de remuneraciones.',
-        accionRecomendada:
-          'Finalizar el alta si los datos son correctos, o cancelar para revisar algún registro de la bitácora.',
-        pendienteTone: 'success',
-      }),
-      primaryLabel: 'Finalizar alta',
+      variant: 'info',
+      title: honorarios ? 'Finalizar boleta de honorarios' : 'Finalizar alta del trabajador',
+      message: honorarios
+        ? 'La ficha queda activa. No entra a las nóminas de trabajadores con contrato.'
+        : 'La ficha queda activa y el trabajador entra en las próximas nóminas.',
+      primaryLabel: honorarios ? 'Finalizar honorarios' : 'Finalizar alta',
       secondaryLabel: 'Cancelar',
       blockingItems: [],
       warningItems: [],
@@ -452,22 +390,9 @@ export class EmpleadoAltaModalOrquestador {
     this.abrirModalAccionAvanzada({
       kind: 'honorarios-confirm',
       variant: 'warning',
-      eyebrow: 'Decisión requerida',
       title: 'Cambiar a boleta de honorarios',
       message:
-        'El registro pasará a prestador de servicios. Los pasos laborales dependientes quedarán como no aplicables en la bitácora.',
-      sections: buildModalSectionsBitacora({
-        pendientePrincipal:
-          'Confirmar el cambio a boleta de honorarios y ocultar datos de relación laboral dependiente.',
-        detailItems: [
-          'Jornada, gratificación, previsión, salud, APVI y asignaciones laborales: no aplicables.',
-          'Este registro no participa en nómina dependiente.',
-        ],
-        porQueImporta:
-          'La bitácora debe reflejar la modalidad correcta para no solicitar datos que no corresponden al prestador.',
-        accionRecomendada:
-          'Confirmar el cambio si la modalidad es correcta, o cancelar y mantener relación laboral dependiente.',
-      }),
+        'Se borran los datos de jornada, gratificación, previsión, salud y APVI: no corresponden a una boleta de honorarios.',
       primaryLabel: 'Confirmar cambio',
       secondaryLabel: 'Cancelar',
       blockingItems: [],
@@ -509,6 +434,10 @@ export class EmpleadoAltaModalOrquestador {
             delegado.buscarPrimerPasoAsistenteConBloqueos() ??
             0,
         );
+        break;
+      case 'save-and-close':
+        this.presentacion.modalAccionAvanzada.set(null);
+        void delegado.guardarYCerrar();
         break;
       case 'execute-finish':
         this.presentacion.modalAccionAvanzada.set(null);

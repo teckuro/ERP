@@ -1,385 +1,10 @@
-:host {
+/* La grilla ocupa todo el alto de la página. */
+:host,
+:host ::ng-deep app-data-grid.empleados-grid-shell,
+:host ::ng-deep app-data-grid.empleados-grid-shell > app-card.empleados-grid-card {
   display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
-.empleados-grid-wrap {
-  position: relative;
-  display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.empleados-create-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 60;
-  width: 18.5rem;
-  max-width: calc(100vw - 2rem);
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-  transform-origin: top right;
-  animation: employee-menu-enter 140ms ease-out both;
-}
-
-.empleados-create-menu__header {
-  display: grid;
-  gap: 0.2rem;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fbfdff;
-  padding: 0.75rem 0.9rem;
-}
-
-.empleados-create-menu__header p {
-  margin: 0;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.empleados-create-menu__header span {
-  color: #64748b;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.empleados-create-menu__option {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border: 0;
-  background: #ffffff;
-  padding: 0.75rem 0.9rem;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.empleados-create-menu__option:hover {
-  background: #f8fafc;
-}
-
-.empleados-create-menu__option:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px #e8edf2;
-}
-
-.empleados-create-menu__option:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.empleados-create-menu__option-copy {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.empleados-create-menu__option-copy strong {
-  color: #0f172a;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.empleados-create-menu__option-copy small {
-  color: #64748b;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.empleados-create-menu-icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.95rem;
-  height: 1.95rem;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #334155;
-  flex: 0 0 auto;
-}
-
-.empleados-create-menu__option:hover .empleados-create-menu-icon-wrap {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-}
-
-.empleados-create-menu-icon-wrap lucide-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 0;
-}
-
-.empleados-create-menu-icon-wrap lucide-icon ::ng-deep svg {
-  display: block;
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-}
-
-.empleados-create-menu-icon {
-  width: 1rem;
-  height: 1rem;
-  color: currentColor;
-}
-
-.empleados-create-menu-icon--spin {
-  animation: employee-menu-spin 950ms linear infinite;
-}
-
-.employee-name-cell {
-  display: grid;
-  min-width: 0;
-  gap: 0.28rem;
-}
-
-.employee-name-cell__title {
-  overflow: hidden;
-  margin: 0;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.employee-name-cell__link {
-  display: block;
-  text-decoration: none;
-}
-
-.employee-name-cell__link:hover,
-.employee-name-cell__link:focus-visible {
-  color: #1f4e8c;
-  text-decoration: underline;
-}
-
-.department-pill,
-.cargo-cell {
-  display: block;
-  overflow: hidden;
-  color: #334155;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.department-pill {
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  background: #f8fafc;
-  padding: 0.38rem 0.72rem;
-}
-
-.department-pill--muted {
-  color: #64748b;
-}
-
-.cargo-cell {
-  color: #475569;
-}
-
-.status-badge {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  max-width: 7rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: 1px solid;
-  border-radius: 999px;
-  padding: 0.34rem 0.7rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  transition: background-color 150ms ease;
-}
-
-.status-badge__dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.row-more-action {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: color 150ms ease;
-}
-
-.row-more-action:hover {
-  color: #0f172a;
-}
-
-.row-more-action:focus-visible {
-  outline: none;
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px #e8edf2;
-}
-
-.row-more-action__icon {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-.completion-cell {
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  gap: 0.42rem;
-}
-
-.completion-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.65rem;
-}
-
-.completion-head span {
-  color: #0f172a;
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.completion-head small {
-  overflow: hidden;
-  color: #64748b;
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.completion-track {
-  height: 0.48rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e9eef5;
-}
-
-.completion-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #1f4e8c;
-}
-
-.employee-actions {
-  position: relative;
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-}
-
-.employee-action-menu {
-  width: 14rem;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  text-align: left;
-  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
-  transform-origin: top right;
-  animation: employee-menu-enter 140ms ease-out both;
-}
-
-.employee-action-menu--fixed {
-  position: fixed;
-  z-index: 120;
-}
-
-.employee-action-menu__body {
-  padding: 0.35rem;
-}
-
-.employee-action-menu__item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.5rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 0.45rem 0.55rem;
-  color: #334155;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.employee-action-menu__item:hover {
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-.employee-action-menu__item:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px #e8edf2;
-}
-
-.employee-action-menu__item--danger {
-  margin-top: 0.2rem;
-  border-top: 1px solid #f1f5f9;
-  color: #963a34;
-}
-
-.employee-action-menu__item--danger:hover {
-  background: #faf1f0;
-  color: #991b1b;
-}
-
-.employee-action-menu__item-icon {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: 0 0 auto;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
   height: 100%;
@@ -388,26 +13,10 @@
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card.empleados-grid-card {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
-  overflow: hidden;
   border: 0;
   border-radius: 0;
   background: #ffffff;
   box-shadow: none;
-  box-sizing: border-box;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
 }
 
 /* La barra de la grilla ya se separa sola; anula la línea global bajo el primer bloque. */
@@ -415,45 +24,52 @@
   border-bottom: 0;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll {
-  width: max-content;
-  min-width: max(100%, var(--data-grid-table-min-width, 64rem));
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-body-cell,
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-head-cell {
+.empleado-nombre {
+  display: block;
   overflow: hidden;
-  min-width: 0;
+  color: #172033;
+  font-weight: 600;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@keyframes employee-menu-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+.empleado-nombre:hover,
+.empleado-nombre:focus-visible {
+  color: #1f4e8c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-@keyframes employee-menu-spin {
-  to {
-    transform: rotate(360deg);
-  }
+.empleado-rut,
+.empleado-trabajo {
+  display: block;
+  overflow: hidden;
+  color: #4d596b;
+  font-size: 0.867rem;
+  font-stretch: 96%;
+  font-weight: 400;
+  line-height: 1.38;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .employee-action-menu {
-    animation: none;
+/* En móvil no hay columnas de cargo y departamento: van bajo el nombre. */
+.empleado-trabajo {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .empleado-nombre {
+    white-space: normal;
   }
 
-  .empleados-create-menu {
-    animation: none;
+  .empleado-rut {
+    display: none;
   }
 
-  .empleados-create-menu-icon--spin {
-    animation: none;
+  .empleado-trabajo {
+    display: block;
+    white-space: normal;
   }
 }

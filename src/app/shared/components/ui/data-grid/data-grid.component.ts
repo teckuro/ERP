@@ -41,7 +41,8 @@ import { CardComponent } from '../primitives/card.component';
 import { CalendarInputComponent } from '../forms/calendar-input/calendar-input.component';
 import { TooltipComponent } from '../tooltip/tooltip.component';
 import { MessageBoxComponent } from '../feedback/message-box/message-box.component';
-import type { MessageBoxAction, MessageBoxSection, MessageBoxVariant } from '../feedback/message-box/message-box.types';
+import type { MessageBoxAction, MessageBoxVariant } from '../feedback/message-box/message-box.types';
+import { GridPestanasComponent } from './data-grid-piezas';
 import type {
   DataGridBulkAction,
   DataGridBulkActionEvent,
@@ -204,7 +205,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   @Input() className = '';
   @Input() emptyTitle = 'No se encontraron resultados';
   @Input() emptyDescription = 'Prueba ajustando la busqueda o los filtros.';
-  @Input() emptyIcon = Search;
   @Input() loading = false;
   @Input() loadingLabel = 'Cargando resultados...';
   /** Paginación/filtros resueltos en servidor; `rows` ya viene recortado por página. */
@@ -244,7 +244,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     { id: 'ultima', etiqueta: 'Última página', icono: ChevronsRight, atras: false },
   ] as const;
   /** Filtros a la vista antes de «Más filtros». */
-  readonly filtrosPrincipales = 4;
+  /** Cuántos filtros se ven antes de «Más filtros». */
+  @Input() filtrosPrincipales = 4;
+  @ContentChild(GridPestanasComponent) pestanasProyectadas?: GridPestanasComponent;
+  /** Acción elegida en la lista «Cambiar estado a», antes de aplicarla. */
+  accionMasivaElegida = '';
   readonly expandIcon = ChevronRight;
   readonly expandedIcon = ChevronDown;
   readonly downloadIcon = Download;
@@ -420,6 +424,27 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     return this.showRefreshAction || !!this.primaryActionLabel || this.totalRegistros > 0;
   }
 
+  /** Hay columnas con total y se tienen todas las filas para sumarlas. */
+  get muestraTotales(): boolean {
+    return !this.serverSide && !this.loading && this.visibleColumns.some((column) => !!column.total);
+  }
+
+  totalColumna(column: DataGridColumn<T>): string {
+    return column.total ? column.total(this.filteredRows) : '';
+  }
+
+  /** Con más de dos acciones, una lista ocupa menos que una fila de botones. */
+  get accionesMasivasEnLista(): boolean {
+    return this.bulkActions.length > 2;
+  }
+
+  aplicarAccionMasivaElegida(): void {
+    const accion = this.bulkActions.find((item) => item.id === this.accionMasivaElegida);
+    if (accion) {
+      this.requestBulkAction(accion);
+    }
+  }
+
   get muestraPie(): boolean {
     return this.totalRegistros > 0 && !this.mensajeError;
   }
@@ -520,7 +545,12 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     // Filtros standalone: los que no calzan con una columna id (orden estable según filters[]).
     const standalone = this.filters.filter((f) => !consumedIds.has(f.id) && !this.columns.some((c) => c.id === f.id));
 
-    return [...standalone, ...filtersFromColumns];
+    // Se muestran en el orden que declara la pantalla; los derivados de columnas van al final.
+    const posicion = new Map(this.filters.map((filter, index) => [filter.id, index] as const));
+    return [...standalone, ...filtersFromColumns].sort(
+      (left, right) =>
+        (posicion.get(left.id) ?? this.filters.length) - (posicion.get(right.id) ?? this.filters.length),
+    );
   }
 
   get visibleColumnSpan(): number {
@@ -779,6 +809,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   clearSelection(): void {
     this.selectedRowKeys.clear();
     this.bulkScopeAllFiltered = false;
+    this.accionMasivaElegida = '';
   }
 
   // -------------------------------------------------------------------------
@@ -1021,38 +1052,21 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   get bulkConfirmationMessage(): string {
-    return `Confirme "${this.pendingBulkAction?.label ?? 'la acción'}" sobre la selección actual.`;
+    const accion = this.pendingBulkAction;
+    if (!accion) {
+      return '';
+    }
+    const cantidad = `${this.bulkSelectionCount} ${this.selectionLabel}`;
+    const alcance = this.bulkScopeAllFiltered
+      ? `Se aplicará a ${cantidad}: todos los resultados del filtro, no solo la página visible.`
+      : this.selectionOutsideCurrentPage
+        ? `Se aplicará a ${cantidad}, seleccionados en varias páginas.`
+        : `Se aplicará a ${cantidad}.`;
+    return accion.confirmMessage ? `${alcance} ${accion.confirmMessage}` : alcance;
   }
 
   get bulkConfirmationPrimaryLabel(): string {
     return this.pendingBulkAction?.confirmLabel ?? `Aplicar ${this.pendingBulkAction?.label ?? 'estado'}`;
-  }
-
-  get bulkConfirmationSections(): MessageBoxSection[] {
-    if (!this.pendingBulkAction) {
-      return [];
-    }
-    const count = this.bulkSelectionCount;
-    const label = `${count} ${this.selectionLabel}`;
-    const sections: MessageBoxSection[] = [
-      {
-        title: 'Principal',
-        text: this.bulkScopeAllFiltered
-          ? `Se procesarán ${label}: todos los resultados del filtro actual, no solo la página visible.`
-          : this.selectionOutsideCurrentPage
-            ? `Se procesarán ${label} seleccionados en varias páginas (no todo el filtro).`
-            : `Se procesarán ${label} seleccionados en esta página (no todo el filtro).`,
-        tone: this.pendingBulkAction.tone === 'danger' || this.pendingBulkAction.tone === 'blocked' ? 'attention' : 'neutral',
-      },
-      {
-        title: 'Acción',
-        text:
-          this.pendingBulkAction.confirmMessage ??
-          `Aplicar "${this.pendingBulkAction.label}" solo a los registros marcados.`,
-        tone: 'info',
-      },
-    ];
-    return sections;
   }
 
   get bulkConfirmationActions(): MessageBoxAction[] {
@@ -1069,23 +1083,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
         align: 'right',
       },
     ];
-  }
-
-  bulkActionButtonClass(action: DataGridBulkActionOption): string {
-    switch (action.tone) {
-      case 'success':
-        return 'data-grid-bulk-bar__action--success';
-      case 'warning':
-        return 'data-grid-bulk-bar__action--warning';
-      case 'danger':
-        return 'data-grid-bulk-bar__action--danger';
-      case 'blocked':
-        return 'data-grid-bulk-bar__action--blocked';
-      case 'info':
-        return 'data-grid-bulk-bar__action--info';
-      default:
-        return 'data-grid-bulk-bar__action--neutral';
-    }
   }
 
   private clearSelectionByContext(message: string): void {
