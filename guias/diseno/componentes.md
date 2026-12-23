@@ -11,6 +11,7 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 | Listar registros con filtros, orden o paginación | `app-data-grid` | 29 |
 | Confirmar, avisar o informar un error | `app-message-box` | 39 |
 | Ver un registro sin salir del listado | `app-panel-lateral` | 2 |
+| Confirmar en una línea algo que salió bien | `app-aviso-breve` | 1 |
 | Decir que no hay datos, fuera de una grilla | `app-estado-vacio` | 9 |
 | Mostrar una carga | `app-workspace-loading` | 23 |
 | Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 16 |
@@ -34,7 +35,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 |------------|----------|
 | `ui/primitives/` | button, badge, card |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
-| `ui/feedback/` | message-box, panel-lateral, estado-vacio, workspace-loading |
+| `ui/feedback/` | message-box, panel-lateral, aviso-breve, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
 | `ui/data-grid` | data-grid, directivas y tipos (por `index.ts`) |
 | `ui/tooltip/` | tooltip |
@@ -77,6 +78,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - Los filtros se aplican solos al elegir o al dejar de escribir: no hay botón «Buscar». Se ven los cuatro primeros y el resto queda tras «Más filtros», así que se ordenan por uso.
 - Las vistas del listado (Todas, Requieren acción…) son un filtro con `presentacion: 'pestanas'` y `count` en cada opción. Una sola por grilla.
 - Si la pantalla filtra las filas por su cuenta, las vistas van con `<app-grid-pestanas erpGridPestanas>`.
+- Un ícono propio de la pantalla en la barra (importar) va en `<button erpGridHerramientas title="…">`, justo antes del botón principal.
 - `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
 - `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece: la grilla tiene una sola página.
 - Estado de una fila: `<app-estado-fila [tono]="…">`. Punto y texto si solo informa; fondo de color (`pendiente`, `critico`) si pide algo a la persona.
@@ -159,8 +161,13 @@ ngOnDestroy(): void {
 
 - Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
 - `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
+- `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
+
+## `app-aviso-breve`
+
+`<app-aviso-breve [texto]="aviso()" (cerrar)="aviso.set('')" />` confirma en una línea lo que salió bien («Movimiento registrado para 3 personas») y se va a los 5 segundos. Los errores no van aquí: se quedan a la vista en el panel o en un MessageBox.
 
 ## `app-estado-vacio`
 

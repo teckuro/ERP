@@ -1137,7 +1137,8 @@
         display: flex;
       }
 
-      .data-grid-toolbar-icon-btn {
+      .data-grid-toolbar-icon-btn,
+      :host ::ng-deep [erpGridHerramientas] {
         display: grid;
         flex: none;
         place-items: center;
@@ -1154,17 +1155,20 @@
           color 120ms ease;
       }
 
-      .data-grid-toolbar-icon-btn:hover:not(:disabled) {
+      .data-grid-toolbar-icon-btn:hover:not(:disabled),
+      :host ::ng-deep [erpGridHerramientas]:hover:not(:disabled) {
         background: #eef2f7;
         color: #172033;
       }
 
-      .data-grid-toolbar-icon-btn:disabled {
+      .data-grid-toolbar-icon-btn:disabled,
+      :host ::ng-deep [erpGridHerramientas]:disabled {
         opacity: 0.4;
         cursor: not-allowed;
       }
 
-      .data-grid-toolbar-icon-btn:focus-visible {
+      .data-grid-toolbar-icon-btn:focus-visible,
+      :host ::ng-deep [erpGridHerramientas]:focus-visible {
         outline: 2px solid #1f4e8c;
         outline-offset: -2px;
       }
@@ -1174,7 +1178,8 @@
         color: #1f4e8c;
       }
 
-      .data-grid-toolbar-icon-btn lucide-icon {
+      .data-grid-toolbar-icon-btn lucide-icon,
+      :host ::ng-deep [erpGridHerramientas] lucide-icon {
         width: 17px;
         height: 17px;
       }
@@ -1533,12 +1538,14 @@
         }
 
         .data-grid-toolbar-icon-btn,
+        :host ::ng-deep [erpGridHerramientas],
         .data-grid-primary-action,
         .data-grid-tab {
           min-height: 44px;
         }
 
-        .data-grid-toolbar-icon-btn {
+        .data-grid-toolbar-icon-btn,
+        :host ::ng-deep [erpGridHerramientas] {
           width: 44px;
         }
 

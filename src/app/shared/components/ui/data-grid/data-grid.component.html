@@ -209,6 +209,7 @@
                 <lucide-icon [img]="refreshIcon"></lucide-icon>
               </button>
             }
+            <ng-content select="[erpGridHerramientas]" />
             @if (primaryActionLabel) {
               <div class="relative" data-grid-primary-action-root>
                 <button

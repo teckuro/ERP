@@ -116,7 +116,7 @@ export function lanzarSiErrorSupabase(error: unknown, contexto: string): void {
 }
 
 export function esMensajeTecnico(texto: string): boolean {
-  return /PGRST\d+|42P01|42703|could not find|relation |column |violates |duplicate key|syntax error|permission denied|42501|jwt|session|not authenticated|failed to fetch|network|timeout/i.test(
+  return /PGRST\d+|42P01|42703|could not find|relation |column |violates |duplicate key|syntax error|permission denied|42501|jwt|session|not authenticated|failed to fetch|network|timeout|cannot read propert|is not (a function|iterable|defined)|unexpected token/i.test(
     texto,
   );
 }

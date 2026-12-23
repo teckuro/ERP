@@ -46,7 +46,7 @@ Los tokens del módulo llevan **prefijo propio**. No redefinir `--erp-*` ni `--b
 
 ### Estados
 
-No tienen token global. Se usan estos valores, los mismos de `app-badge` y de `novedades-mensuales-container.css`, declarados en el `:host`:
+No tienen token global. Se usan estos valores, los mismos de `app-badge`, declarados en el `:host`:
 
 | Estado | Texto | Fondo | Borde | Contraste |
 |--------|-------|-------|-------|-----------|

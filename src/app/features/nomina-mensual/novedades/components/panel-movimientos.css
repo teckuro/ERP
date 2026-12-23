@@ -1,0 +1,228 @@
+/* Piezas comunes de los paneles de Movimientos: bloques, pares, listas y botones del pie. */
+:host {
+  display: contents;
+}
+
+.bloque + .bloque {
+  margin-top: 20px;
+}
+
+h3 {
+  margin: 0 0 4px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.texto,
+.nota {
+  margin: 0;
+  color: #4d596b;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.nota {
+  margin-bottom: 16px;
+  border-radius: 6px;
+  background: #eef2f7;
+  padding: 10px 12px;
+  color: #172033;
+}
+
+.nota--alerta {
+  background: #fbf0d9;
+  color: #6b4409;
+}
+
+.nota--error {
+  background: #f9e9e7;
+  color: #8c2626;
+}
+
+.nota a {
+  color: inherit;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+
+dl,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.par {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 8px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.par--total {
+  border-bottom: 3px double #1f4e8c;
+  font-weight: 600;
+}
+
+.par > :first-child {
+  min-width: 0;
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+
+.sin-cortar {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+small {
+  display: block;
+  color: #4d596b;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.suma {
+  color: #1f4e8c;
+}
+
+.descuenta {
+  color: #9c5223;
+}
+
+.problema {
+  color: #9b2c2c;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid #e2e8f0;
+  background: transparent;
+  padding: 10px 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fila:hover {
+  background: #f7f9fc;
+}
+
+.fila__texto {
+  flex: 1;
+  min-width: 0;
+}
+
+.fila__texto > strong {
+  display: block;
+  font-weight: 600;
+}
+
+.fila__marca {
+  display: inline-block;
+  margin-top: 4px;
+  border-radius: 3px;
+  background: #fbf0d9;
+  padding: 1px 8px;
+  color: #6b4409;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.fila__monto {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fila lucide-icon {
+  flex: none;
+  color: #5b6678;
+}
+
+details {
+  margin-top: 20px;
+}
+
+summary {
+  color: #1f4e8c;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 24px;
+  cursor: pointer;
+}
+
+.pie {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.boton {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  box-sizing: border-box;
+  border: 1px solid #7c8798;
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 0 14px;
+  color: #172033;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.boton:hover:not(:disabled) {
+  background: #f3f5f8;
+}
+
+.boton--principal {
+  border-color: #1f4e8c;
+  background: #1f4e8c;
+  color: #ffffff;
+}
+
+.boton--principal:hover:not(:disabled) {
+  background: #193f72;
+}
+
+.boton:disabled {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+:is(.boton, .fila, .nota a, summary):focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: 1px;
+}
+
+@media (max-width: 767px) {
+  .boton,
+  .fila {
+    min-height: 44px;
+  }
+}

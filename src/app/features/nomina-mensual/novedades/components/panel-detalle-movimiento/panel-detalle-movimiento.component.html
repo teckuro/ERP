@@ -1,0 +1,78 @@
+<app-panel-lateral
+  [titulo]="movimiento().persona"
+  [subtitulo]="movimiento().nombre"
+  [conVolver]="conVolver()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (movimiento().motivo) {
+    <span class="marca">{{ movimiento().motivo }}</span>
+  }
+  <dl>
+    @for (dato of datos(); track dato.nombre) {
+      <div class="par" [class.par--total]="dato.total">
+        <dt>{{ dato.nombre }}</dt>
+        <dd
+          [class.suma]="dato.total && !movimiento().descuenta"
+          [class.descuenta]="dato.total && movimiento().descuenta"
+        >
+          {{ dato.valor }}
+        </dd>
+      </div>
+    }
+  </dl>
+  @if (movimiento().novedad?.idLicencia) {
+    <a class="enlace" routerLink="/licencias-medicas">Ver en Licencias médicas</a>
+  }
+
+  @if (acciones().length > 0) {
+    <div pie class="pie">
+      @for (accion of acciones(); track accion.id) {
+        <button
+          type="button"
+          class="boton"
+          [class.boton--principal]="accion.principal"
+          [disabled]="guardando()"
+          [attr.data-testid]="'movimiento-' + accion.id"
+          (click)="elegir(accion.id)"
+        >
+          {{ accion.etiqueta }}
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+@if (textos(); as texto) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="texto.titulo"
+    [message]="texto.mensaje"
+    [primaryLabel]="texto.boton"
+    secondaryLabel="Cancelar"
+    (action)="confirmar()"
+    (secondary)="confirmando.set(null)"
+    (dismiss)="confirmando.set(null)"
+  >
+    @if (texto.campo) {
+      <div class="motivo">
+        <label for="movimiento-motivo">{{ texto.campo }}</label>
+        <textarea
+          id="movimiento-motivo"
+          rows="2"
+          maxlength="500"
+          aria-describedby="movimiento-motivo-error"
+          [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+          [ngModel]="motivo()"
+          (ngModelChange)="motivo.set($event); errorMotivo.set('')"
+        ></textarea>
+        <p id="movimiento-motivo-error" role="alert">{{ errorMotivo() }}</p>
+      </div>
+    }
+  </app-message-box>
+}

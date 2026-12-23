@@ -79,6 +79,10 @@
   cursor: pointer;
 }
 
+.panel-lateral__volver {
+  margin: -6px -6px 0 -10px;
+}
+
 .panel-lateral__x:hover {
   background: #eef2f7;
   color: #172033;

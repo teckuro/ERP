@@ -10,7 +10,7 @@ import {
   output,
   viewChild,
 } from '@angular/core';
-import { LucideAngularModule, XIcon } from 'lucide-angular';
+import { ArrowLeftIcon, LucideAngularModule, XIcon } from 'lucide-angular';
 
 import { retenerFoco } from '../trampa-foco.util';
 
@@ -39,6 +39,17 @@ let siguienteId = 0;
       [attr.aria-labelledby]="idTitulo"
     >
       <header class="panel-lateral__cabecera">
+        @if (conVolver()) {
+          <button
+            type="button"
+            class="panel-lateral__x panel-lateral__volver"
+            aria-label="Volver"
+            title="Volver"
+            (click)="volver.emit()"
+          >
+            <lucide-icon [img]="flecha" [size]="18" aria-hidden="true" />
+          </button>
+        }
         <div>
           <h2 [id]="idTitulo">{{ titulo() }}</h2>
           @if (subtitulo()) {
@@ -67,9 +78,13 @@ export class PanelLateralComponent implements AfterViewInit, OnDestroy {
   readonly subtitulo = input('');
   /** Más ancho, para formularios con muchos campos. */
   readonly amplio = input(false);
+  /** Flecha a la izquierda del título, cuando el panel se abrió desde otro panel. */
+  readonly conVolver = input(false);
   readonly cerrar = output<void>();
+  readonly volver = output<void>();
 
   readonly equis = XIcon;
+  readonly flecha = ArrowLeftIcon;
   readonly idTitulo = `erp-panel-lateral-${siguienteId++}`;
 
   private readonly documento = inject(DOCUMENT);

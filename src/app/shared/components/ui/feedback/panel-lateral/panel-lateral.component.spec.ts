@@ -8,7 +8,14 @@ import { PanelLateralComponent } from './panel-lateral.component';
   template: `
     <button type="button" id="origen">Abrir</button>
     @if (abierto()) {
-      <app-panel-lateral titulo="Pendientes" subtitulo="2 pasos" [amplio]="amplio()" (cerrar)="abierto.set(false)">
+      <app-panel-lateral
+        titulo="Pendientes"
+        subtitulo="2 pasos"
+        [amplio]="amplio()"
+        [conVolver]="conVolver()"
+        (volver)="volvio.set(true)"
+        (cerrar)="abierto.set(false)"
+      >
         <p>Contenido</p>
         <button pie type="button">Ir</button>
       </app-panel-lateral>
@@ -18,6 +25,8 @@ import { PanelLateralComponent } from './panel-lateral.component';
 class AnfitrionComponent {
   readonly abierto = signal(false);
   readonly amplio = signal(false);
+  readonly conVolver = signal(false);
+  readonly volvio = signal(false);
 }
 
 describe('PanelLateralComponent', () => {
@@ -54,6 +63,17 @@ describe('PanelLateralComponent', () => {
 
     expect(panel()).toBeNull();
     expect((document.activeElement as HTMLElement).id).toBe('origen');
+  });
+
+  it('la flecha aparece solo si hay a dónde volver y no cierra el panel', () => {
+    const flecha = () => host().querySelector<HTMLElement>('[aria-label="Volver"]');
+    expect(flecha()).toBeNull();
+    fixture.componentInstance.conVolver.set(true);
+    fixture.detectChanges();
+    flecha()?.click();
+
+    expect(fixture.componentInstance.volvio()).toBe(true);
+    expect(panel()).not.toBeNull();
   });
 
   it('con una ventana de confirmación encima, Escape no cierra el panel', () => {

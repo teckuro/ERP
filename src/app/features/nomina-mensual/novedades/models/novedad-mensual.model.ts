@@ -84,6 +84,11 @@ export interface CrearNovedadMensualInput {
   creadoPor?: string | null;
 }
 
+/** Cómo nace una novedad que no es borrador: ya autorizada o esperando a quien la autorice. */
+export type EstadoInicialNovedad =
+  | { estado: 'aprobada'; aprobadoPor: string }
+  | { estado: 'pendiente_revision' };
+
 export interface ActualizarNovedadMensualInput {
   periodo?: string;
   idPersona?: number;

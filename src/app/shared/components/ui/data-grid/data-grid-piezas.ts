@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import {
+  afterRenderEffect,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  inject,
+  input,
+  output,
+} from '@angular/core';
 
 /** Vista de la grilla, con la cantidad de registros que trae. */
 export interface GridPestana<Id extends string = string> {
@@ -34,6 +42,7 @@ export interface GridPestana<Id extends string = string> {
   `,
   styles: `
     :host {
+      position: relative;
       display: flex;
       min-width: 0;
       margin-left: -12px;
@@ -86,6 +95,18 @@ export class GridPestanasComponent {
   readonly activa = input.required<string>();
   readonly deshabilitado = input(false);
   readonly elegir = output<string>();
+  private readonly franja = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  constructor() {
+    // En móvil no caben todas: la elegida queda a la vista sin mover la página.
+    afterRenderEffect(() => {
+      this.activa();
+      const elegida = this.franja.querySelector<HTMLElement>("[aria-pressed='true']");
+      if (!elegida) return;
+      const sobra = elegida.offsetLeft + elegida.offsetWidth - this.franja.clientWidth;
+      this.franja.scrollLeft = Math.max(0, sobra);
+    });
+  }
 }
 
 /**
