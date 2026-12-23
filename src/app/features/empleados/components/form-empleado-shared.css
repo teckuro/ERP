@@ -54,7 +54,7 @@
 
 .employee-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--columnas-campos, 2), minmax(0, 1fr));
   gap: 14px 12px;
   align-items: start;
 }
@@ -67,6 +67,15 @@
 
 .form-field--wide {
   grid-column: 1 / -1;
+}
+
+/* Ancho completo en dos columnas; con tres dejan lugar a los campos vecinos. */
+.form-field--una-de-tres {
+  grid-column: var(--una-de-tres, 1 / -1);
+}
+
+.form-field--dos-de-tres {
+  grid-column: var(--dos-de-tres, 1 / -1);
 }
 
 .form-field:has(app-search-select .select-field.is-open),

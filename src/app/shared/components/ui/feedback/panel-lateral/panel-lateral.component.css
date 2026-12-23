@@ -23,6 +23,11 @@
   box-shadow: -12px 0 32px rgba(20, 48, 79, 0.16);
   outline: 0;
   animation: panel-lateral-entra 220ms ease;
+  transition: width 180ms ease;
+}
+
+.panel-lateral--amplio {
+  width: min(760px, 100%);
 }
 
 @keyframes panel-lateral-entra {
@@ -139,5 +144,6 @@
 @media (prefers-reduced-motion: reduce) {
   .panel-lateral {
     animation: none;
+    transition: none;
   }
 }

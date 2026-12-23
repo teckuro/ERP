@@ -34,6 +34,14 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
       display: block;
       margin-top: 24px;
     }
+
+    @media (min-width: 768px) {
+      :host {
+        --columnas-campos: 3;
+        --una-de-tres: auto;
+        --dos-de-tres: span 2;
+      }
+    }
   `,
 })
 export class FichaEmpleadoEdicionComponent {

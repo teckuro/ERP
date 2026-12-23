@@ -286,6 +286,18 @@ describe('FichaEmpleadoContainer', () => {
       expect(ficha.aviso()).toEqual({ texto: 'Ficha actualizada.', error: false });
     });
 
+    it('el panel es más ancho solo mientras se edita', async () => {
+      await abrir(fichaDePrueba());
+      const amplio = () => host().querySelector('.panel-lateral--amplio') !== null;
+      expect(amplio()).toBe(false);
+      ficha.editar();
+      await ver();
+      expect(amplio()).toBe(true);
+      ficha.cancelar();
+      await ver();
+      expect(amplio()).toBe(false);
+    });
+
     it('sin cambios no llama al servicio', async () => {
       await abrir(fichaDePrueba());
       ficha.editar();

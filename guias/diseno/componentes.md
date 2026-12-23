@@ -158,6 +158,7 @@ ngOnDestroy(): void {
 ```
 
 - Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
+- `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
 

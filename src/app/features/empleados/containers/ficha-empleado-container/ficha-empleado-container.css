@@ -154,6 +154,13 @@ small {
   gap: 8px;
 }
 
+/* Al editar el panel es más ancho: los botones no se estiran con él. */
+@media (min-width: 768px) {
+  .ficha__pie--edicion .ficha__boton {
+    flex: 0 0 180px;
+  }
+}
+
 .ficha__boton {
   display: inline-flex;
   flex: 1;

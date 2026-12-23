@@ -1,6 +1,7 @@
 <app-panel-lateral
   [titulo]="empleado()?.nombre || 'Ficha del trabajador'"
   [subtitulo]="subtitulo()"
+  [amplio]="editando()"
   (cerrar)="cerrar()"
 >
   @if (empleado()) {
@@ -130,7 +131,7 @@
   }
 
   @if (empleado(); as persona) {
-    <div pie class="ficha__pie">
+    <div pie class="ficha__pie" [class.ficha__pie--edicion]="editando()">
       @if (editando()) {
         <button
           type="submit"

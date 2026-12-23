@@ -8,7 +8,7 @@ import { PanelLateralComponent } from './panel-lateral.component';
   template: `
     <button type="button" id="origen">Abrir</button>
     @if (abierto()) {
-      <app-panel-lateral titulo="Pendientes" subtitulo="2 pasos" (cerrar)="abierto.set(false)">
+      <app-panel-lateral titulo="Pendientes" subtitulo="2 pasos" [amplio]="amplio()" (cerrar)="abierto.set(false)">
         <p>Contenido</p>
         <button pie type="button">Ir</button>
       </app-panel-lateral>
@@ -17,6 +17,7 @@ import { PanelLateralComponent } from './panel-lateral.component';
 })
 class AnfitrionComponent {
   readonly abierto = signal(false);
+  readonly amplio = signal(false);
 }
 
 describe('PanelLateralComponent', () => {
@@ -69,5 +70,14 @@ describe('PanelLateralComponent', () => {
     ventana.remove();
 
     expect(panel()).not.toBeNull();
+  });
+
+  it('se ensancha a pedido sin volver a abrirse', () => {
+    const antes = panel();
+    expect(antes?.classList).not.toContain('panel-lateral--amplio');
+    fixture.componentInstance.amplio.set(true);
+    fixture.detectChanges();
+    expect(panel()).toBe(antes);
+    expect(antes?.classList).toContain('panel-lateral--amplio');
   });
 });

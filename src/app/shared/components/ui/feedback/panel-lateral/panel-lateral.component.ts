@@ -32,6 +32,7 @@ let siguienteId = 0;
     <section
       #panel
       class="panel-lateral"
+      [class.panel-lateral--amplio]="amplio()"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -64,6 +65,8 @@ let siguienteId = 0;
 export class PanelLateralComponent implements AfterViewInit, OnDestroy {
   readonly titulo = input.required<string>();
   readonly subtitulo = input('');
+  /** Más ancho, para formularios con muchos campos. */
+  readonly amplio = input(false);
   readonly cerrar = output<void>();
 
   readonly equis = XIcon;
