@@ -1515,7 +1515,8 @@
           pointer-events: none;
         }
 
-        .data-grid-mobile-actions > * {
+        /* `::ng-deep`: los íconos los pone cada pantalla y sin esto no reciben el toque. */
+        :host ::ng-deep .data-grid-mobile-actions > * {
           pointer-events: auto;
         }
 
