@@ -564,7 +564,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   get hasActiveFilters(): boolean {
-    return Object.values(this.filterValues).some((value) => this.hasFilterValue(value));
+    return this.algunFiltroActivo(this.filterValues);
   }
 
   /** Filtros aplicados que afectan los resultados. */
@@ -574,7 +574,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   /** Filtros escritos/seleccionados en pantalla (draft), aún no aplicados. */
   get hasActiveDraftFilters(): boolean {
-    return Object.values(this.draftFilterValues).some((value) => this.hasFilterValue(value));
+    return this.algunFiltroActivo(this.draftFilterValues);
   }
 
   get activeFilterChips(): Array<{ id: string; label: string; value: string }> {
@@ -1330,8 +1330,10 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   clearAllFilters(): void {
-    this.filterValues = {};
-    this.draftFilterValues = {};
+    // Siempre hay una pestaña elegida: al limpiar se vuelve a la inicial.
+    const pestanas = this.filtroPestanas;
+    this.filterValues = pestanas?.initialValue !== undefined ? { [pestanas.id]: pestanas.initialValue } : {};
+    this.draftFilterValues = { ...this.filterValues };
     this.currentPage = 1;
     this.pageInput = '1';
     this.clearSelectionByContext('La selección se limpió porque se quitaron los filtros.');
@@ -1837,6 +1839,14 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     }
 
     return value.trim();
+  }
+
+  /** La pestaña inicial es la vista normal del listado, no un filtro puesto por el usuario. */
+  private algunFiltroActivo(valores: Record<string, DataGridFilterValue>): boolean {
+    const pestanas = this.filtroPestanas;
+    return Object.entries(valores).some(
+      ([id, valor]) => this.hasFilterValue(valor) && !(id === pestanas?.id && valor === pestanas.initialValue),
+    );
   }
 
   private hasFilterValue(value: DataGridFilterValue | undefined): boolean {

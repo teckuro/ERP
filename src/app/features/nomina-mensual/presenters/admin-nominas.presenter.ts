@@ -268,9 +268,10 @@ export function crearFiltrosAdminNominas(
     filtroBusqueda,
   ];
 
+  // Id distinto al de la columna: la grilla descarta el filtro de una columna no filtrable.
   if (periodos.length > 1) {
     filtros.push({
-      id: 'periodo',
+      id: 'filtroPeriodo',
       label: 'Período',
       field: 'periodo',
       type: 'select',
@@ -282,7 +283,7 @@ export function crearFiltrosAdminNominas(
 
   if (estadosPresentes.length > 1) {
     filtros.push({
-      id: 'estado',
+      id: 'filtroEstado',
       label: 'Estado',
       field: 'estado',
       type: 'select',
@@ -294,6 +295,33 @@ export function crearFiltrosAdminNominas(
       })),
     });
   }
+
+  filtros.push({
+    id: 'conIncidencias',
+    label: 'Incidencias',
+    ayuda: 'Las críticas impiden cerrar la nómina; las advertencias solo piden revisar.',
+    field: 'totalIncidenciasCriticas',
+    type: 'select',
+    operator: 'equals',
+    emptyLabel: 'Todas',
+    options: [
+      { label: 'Solo con críticas', value: 'criticas' },
+      { label: 'Solo con advertencias', value: 'advertencias' },
+      { label: 'Sin observaciones', value: 'limpias' },
+    ],
+    predicate: (fila, value) => {
+      const valor = String(value ?? '').trim();
+      if (!valor) return true;
+      if (valor === 'criticas') return fila.totalIncidenciasCriticas > 0;
+      if (valor === 'advertencias') {
+        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias > 0;
+      }
+      if (valor === 'limpias') {
+        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias === 0;
+      }
+      return true;
+    },
+  });
 
   // Filtro "Tipo" solo si la BD muestra más de un tipo. En el piloto mensual
   // no aparece para no inflar la barra de filtros con una opción única.
@@ -326,33 +354,6 @@ export function crearFiltrosAdminNominas(
       })),
     });
   }
-
-  filtros.push({
-    id: 'conIncidencias',
-    label: 'Incidencias',
-    ayuda: 'Las críticas impiden cerrar la nómina; las advertencias solo piden revisar.',
-    field: 'totalIncidenciasCriticas',
-    type: 'select',
-    operator: 'equals',
-    emptyLabel: 'Todas',
-    options: [
-      { label: 'Solo con críticas', value: 'criticas' },
-      { label: 'Solo con advertencias', value: 'advertencias' },
-      { label: 'Sin observaciones', value: 'limpias' },
-    ],
-    predicate: (fila, value) => {
-      const valor = String(value ?? '').trim();
-      if (!valor) return true;
-      if (valor === 'criticas') return fila.totalIncidenciasCriticas > 0;
-      if (valor === 'advertencias') {
-        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias > 0;
-      }
-      if (valor === 'limpias') {
-        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias === 0;
-      }
-      return true;
-    },
-  });
 
   return filtros;
 }

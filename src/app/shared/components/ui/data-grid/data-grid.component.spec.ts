@@ -700,6 +700,31 @@ describe('DataGridComponent filtros', () => {
     expect(filas(el)).toBe(1);
   });
 
+  it('la pestaña inicial no cuenta como filtro y «Limpiar» vuelve a ella', () => {
+    const vista = filtro('vista', {
+      type: 'select',
+      presentacion: 'pestanas',
+      initialValue: 'Item',
+      operator: 'contains',
+      options: [
+        { label: 'Todas', value: 'Item' },
+        { label: 'Solo el 7', value: 'Item 7' },
+      ],
+    });
+    const { fixture, el } = crear({ filters: [vista] });
+    const limpiar = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('.data-grid-filter-link')].find((b) => b.textContent?.trim() === 'Limpiar');
+    const elegida = () => el.querySelector('.data-grid-tab[aria-pressed="true"]')?.textContent?.trim();
+    expect(elegida()).toBe('Todas');
+    expect(limpiar()).toBeUndefined();
+
+    el.querySelectorAll<HTMLButtonElement>('.data-grid-tab')[1].click();
+    refrescar(fixture);
+    limpiar()!.click();
+    refrescar(fixture);
+    expect(elegida()).toBe('Todas');
+  });
+
   it('con más de cuatro filtros deja el resto tras «Más filtros»', () => {
     const { fixture, el } = crear({
       columns: [{ ...columns[0], filterable: false }],

@@ -86,9 +86,9 @@ describe('admin-nominas.presenter — columnas y filtros declarativos', () => {
     expect(new Set(ids).size).toBe(filtros.length);
     expect(ids).toContain('busqueda');
     expect(ids[0]).toBe('vistaOperativa');
-    expect(ids).toContain('conIncidencias');
-    expect(ids).toContain('periodo');
-    expect(ids).toContain('estado');
+    expect(ids.slice(1, 5)).toEqual(['busqueda', 'filtroPeriodo', 'filtroEstado', 'conIncidencias']);
+    // Si coincidiera con una columna no filtrable, la grilla no lo mostraría.
+    expect(ids.filter((id) => COLUMNAS_ADMIN_NOMINAS.some((c) => c.id === id))).toEqual([]);
     expect(ids).toContain('tipo');
     expect(filtros[0]?.initialValue).toBe('todas');
     expect(filtros[0]?.presentacion).toBe('pestanas');
