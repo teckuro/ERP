@@ -12,7 +12,8 @@ import { sumarDias } from '../../../shared/dominio/feriados';
 const entrada = (cambios: Partial<EntradaSaldo> = {}): EntradaSaldo => ({
   inicioContrato: '2020-03-01',
   diasAnuales: 15,
-  mesesAnteriores: 0,
+  mesesOtrosEmpleadores: 0,
+  mesesMismaEmpresa: 0,
   acreditadoEl: null,
   saldoInicial: null,
   terminoContrato: null,
@@ -88,7 +89,7 @@ describe('calcularSaldo', () => {
 });
 
 describe('feriado progresivo (art. 68)', () => {
-  const conAnios = entrada({ mesesAnteriores: 120, acreditadoEl: '2020-04-01' });
+  const conAnios = entrada({ mesesOtrosEmpleadores: 120, acreditadoEl: '2020-04-01' });
 
   it('da el primer día al cumplir 13 años en total', () => {
     const saldo = calcularSaldo(conAnios, '2023-03-01');
@@ -101,7 +102,7 @@ describe('feriado progresivo (art. 68)', () => {
   });
 
   it('cuenta como máximo 10 años de otros empleadores', () => {
-    const saldo = calcularSaldo({ ...conAnios, mesesAnteriores: 300 }, '2023-03-01');
+    const saldo = calcularSaldo({ ...conAnios, mesesOtrosEmpleadores: 300 }, '2023-03-01');
     expect(saldo.progresivos).toBe(1);
   });
 
@@ -123,6 +124,44 @@ describe('feriado progresivo (art. 68)', () => {
     ]);
     const aTiempo = { ...tarde, acreditadoEl: '2022-03-31' };
     expect(calcularSaldo(aTiempo, '2023-03-01').progresivos).toBe(1);
+  });
+});
+
+describe('feriado progresivo: otros empleadores y misma empresa', () => {
+  const progresivosDe = (cambios: Partial<EntradaSaldo>, anualidad: number) =>
+    calcularSaldo(entrada(cambios), sumarMeses('2020-03-01', 12 * anualidad)).anualidades.at(-1)
+      ?.progresivos;
+  const acreditados = { mesesOtrosEmpleadores: 120, acreditadoEl: '2020-04-01' };
+
+  it('ORD. 931 de 2016: 10 años con otros y 6 en la actual dan 2 días', () => {
+    expect(progresivosDe(acreditados, 6)).toBe(2);
+  });
+
+  it('ORD. 842 de 2024: 10 años con otros y 7 en la actual dan 2 días', () => {
+    expect(progresivosDe(acreditados, 7)).toBe(2);
+  });
+
+  it('4 años en la actual y 40 con otros dan 1 día', () => {
+    expect(progresivosDe({ ...acreditados, mesesOtrosEmpleadores: 480 }, 4)).toBe(1);
+  });
+
+  it('ORD. 2786 de 2016: los contratos anteriores con la empresa cuentan sin tope ni acreditación', () => {
+    expect(progresivosDe({ mesesMismaEmpresa: 252 }, 1)).toBe(4);
+  });
+
+  it('la acreditación solo condiciona los meses con otros empleadores', () => {
+    const mezcla = { mesesOtrosEmpleadores: 60, mesesMismaEmpresa: 120 };
+    expect(progresivosDe(mezcla, 3)).toBe(1);
+    expect(progresivosDe({ ...mezcla, acreditadoEl: '2020-04-01' }, 3)).toBe(2);
+  });
+
+  it('ORD. 2786 de 2016: cuentan también en los períodos anteriores al saldo inicial', () => {
+    const datos = entrada({
+      mesesMismaEmpresa: 252,
+      saldoInicial: { fecha: '2021-03-01', dias: 34 },
+    });
+    // 19 días del primer período y 15 del anterior: sin progresivos serían tres.
+    expect(calcularSaldo(datos, '2021-03-01').periodosPendientes).toBe(2);
   });
 });
 
@@ -175,7 +214,7 @@ describe('saldo inicial', () => {
 
   it('suma entero el progresivo de las anualidades que se completan después', () => {
     const saldo = calcularSaldo(
-      { ...conSaldo, mesesAnteriores: 120, acreditadoEl: '2020-02-01' },
+      { ...conSaldo, mesesOtrosEmpleadores: 120, acreditadoEl: '2020-02-01' },
       '2025-01-15',
     );
     expect(saldo.anualidades[0]).toMatchObject({ ganados: 16, progresivos: 1 });
@@ -183,7 +222,7 @@ describe('saldo inicial', () => {
 
   it('ORD. 2237 de 2019: usar la anualidad en curso antes de acreditar pierde su progresivo', () => {
     const usos = [{ desde: '2024-08-01', dias: 5 }];
-    const tarde = { ...conDias(7.5), mesesAnteriores: 120, acreditadoEl: '2024-09-01', usos };
+    const tarde = { ...conDias(7.5), mesesOtrosEmpleadores: 120, acreditadoEl: '2024-09-01', usos };
     expect(calcularSaldo(tarde, '2025-01-15').anualidades[0].progresivos).toBe(0);
   });
 
@@ -245,7 +284,7 @@ describe('saldo inicial escrito con dos decimales', () => {
   it('redondeado hacia abajo no cuenta como un uso ni quita el progresivo', () => {
     // Exacto: 8,3333.
     const saldo = calcularSaldo(
-      datos('2024-08-04', 8.33, { mesesAnteriores: 120, acreditadoEl: '2024-10-01' }),
+      datos('2024-08-04', 8.33, { mesesOtrosEmpleadores: 120, acreditadoEl: '2024-10-01' }),
       '2025-01-15',
     );
     expect(saldo.progresivos).toBe(1);
@@ -298,14 +337,14 @@ describe('bordes', () => {
   });
 
   it('no cuenta una acreditación posterior a la fecha de consulta', () => {
-    const futura = entrada({ mesesAnteriores: 120, acreditadoEl: '2023-04-01' });
+    const futura = entrada({ mesesOtrosEmpleadores: 120, acreditadoEl: '2023-04-01' });
     expect(calcularSaldo(futura, '2023-03-01').progresivos).toBe(0);
     expect(calcularSaldo(futura, '2023-04-01').progresivos).toBe(1);
   });
 
   it('acreditar el mismo día del primer uso no vale para esa anualidad', () => {
     const usos = [{ desde: '2022-04-01', dias: 35 }];
-    const mismo = entrada({ mesesAnteriores: 120, acreditadoEl: '2022-04-01', usos });
+    const mismo = entrada({ mesesOtrosEmpleadores: 120, acreditadoEl: '2022-04-01', usos });
     expect(calcularSaldo(mismo, '2023-03-01').anualidades[2].progresivos).toBe(0);
   });
 
@@ -314,7 +353,7 @@ describe('bordes', () => {
       { desde: '2022-09-01', dias: 5 },
       { desde: '2022-04-01', dias: 31 },
     ];
-    const datos = entrada({ mesesAnteriores: 120, acreditadoEl: '2022-06-01', usos });
+    const datos = entrada({ mesesOtrosEmpleadores: 120, acreditadoEl: '2022-06-01', usos });
     // El uso de abril ya tocó la tercera anualidad, antes de acreditar.
     expect(calcularSaldo(datos, '2023-03-01').anualidades[2].progresivos).toBe(0);
   });

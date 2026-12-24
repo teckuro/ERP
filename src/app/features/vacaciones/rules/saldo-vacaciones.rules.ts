@@ -13,7 +13,9 @@ export interface EntradaSaldo {
   /** Art. 67: 20 en Magallanes, Aysén y Palena. */
   diasAnuales: 15 | 20;
   /** Meses trabajados con otros empleadores (art. 68). */
-  mesesAnteriores: number;
+  mesesOtrosEmpleadores: number;
+  /** Meses de contratos anteriores con esta empresa; cuentan sin tope (ORD. 2786 de 2016). */
+  mesesMismaEmpresa: number;
   acreditadoEl: string | null;
   /** Lo que la persona tenía a esa fecha, incluido lo proporcional. */
   saldoInicial: { fecha: string; dias: number } | null;
@@ -100,8 +102,13 @@ function ganadoEnCurso(inicio: string, al: string, diasAnuales: number): number 
 }
 
 /** Art. 68: un día más por cada tres años sobre diez; de otros empleadores valen hasta diez. */
-function diasProgresivos(mesesAnteriores: number, anualidad: number): number {
-  return Math.max(0, Math.floor((Math.min(120, mesesAnteriores) + 12 * anualidad - 120) / 36));
+function diasProgresivos(
+  otrosEmpleadores: number,
+  mismaEmpresa: number,
+  anualidad: number,
+): number {
+  const meses = Math.min(120, otrosEmpleadores) + mismaEmpresa + 12 * anualidad;
+  return Math.max(0, Math.floor((meses - 120) / 36));
 }
 
 export function calcularSaldo(entrada: EntradaSaldo, al: string): SaldoVacaciones {
@@ -124,7 +131,11 @@ export function calcularSaldo(entrada: EntradaSaldo, al: string): SaldoVacacione
         acreditadoEl !== null &&
         acreditadoEl <= al &&
         (primerUso === null || acreditadoEl < primerUso);
-      const progresivos = diasProgresivos(acreditado ? entrada.mesesAnteriores : 0, numero);
+      const progresivos = diasProgresivos(
+        acreditado ? entrada.mesesOtrosEmpleadores : 0,
+        entrada.mesesMismaEmpresa,
+        numero,
+      );
       cuenta = { progresivos, ganados: diasAnuales + progresivos, usados: 0 };
       cuentas.set(numero, cuenta);
     }
@@ -192,7 +203,8 @@ export function calcularSaldo(entrada: EntradaSaldo, al: string): SaldoVacacione
   for (let quedan = anteriores, numero = primera - 1; quedan > REDONDEO; numero--) {
     const acreditado =
       base !== null && entrada.acreditadoEl !== null && entrada.acreditadoEl < base.fecha;
-    quedan -= diasAnuales + diasProgresivos(acreditado ? entrada.mesesAnteriores : 0, numero);
+    const otros = acreditado ? entrada.mesesOtrosEmpleadores : 0;
+    quedan -= diasAnuales + diasProgresivos(otros, entrada.mesesMismaEmpresa, numero);
     periodosAnteriores++;
   }
 

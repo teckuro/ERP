@@ -10,7 +10,8 @@ import {
 const contrato = (cambios: Partial<ContratoVacaciones> = {}): ContratoVacaciones => ({
   inicioContrato: '2024-03-04',
   diasAnuales: 15,
-  mesesAnteriores: 0,
+  mesesOtrosEmpleadores: 0,
+  mesesMismaEmpresa: 0,
   acreditadoEl: null,
   saldoInicial: null,
   terminoContrato: null,
