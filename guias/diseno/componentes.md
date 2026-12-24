@@ -82,6 +82,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - Si la misma grilla muestra otra lista, cambie también `persistenceKey`: así aparecen las columnas de esa lista.
 - Un ícono propio de la pantalla en la barra (importar) va en `<button erpGridHerramientas title="…">`, justo antes del botón principal.
 - `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
+- `sinTituloEnMovil: true` quita el título de la columna en la tarjeta de móvil, cuando el dato se entiende solo.
 - `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece: la grilla tiene una sola página.
 - Estado de una fila: `<app-estado-fila [tono]="…">`. Punto y texto si solo informa; fondo de color (`pendiente`, `critico`) si pide algo a la persona.
 - Acciones de una fila: íconos dentro de `<app-acciones-fila>`, con `<span class="hueco"></span>` donde una acción no aplica, para que las demás no se corran.
@@ -234,7 +235,7 @@ Campo nativo:
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
 - Formularios reactivos (`FormBuilder`). Los selectores compartidos implementan `ControlValueAccessor`: funcionan con `formControlName`.
-- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px. Parámetros usa 8 por ser un mantenedor denso.
+- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px.
 - No estirar los campos al 100 % del ancho: respetar los anchos de [Tokens](tokens.md#medidas).
 - No cambiar un `formControlName` en un cambio visual: el guardado depende de él.
 

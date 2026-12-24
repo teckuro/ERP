@@ -42,7 +42,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `components/` | Componentes de presentación: reciben `input()` y emiten `output()`. |
 | `data-access/` | Repositorios (`*.repository.ts`): única capa que consulta Supabase. Mappers fila ↔ modelo. |
 | `services/` | API del módulo para los containers; delegan o combinan repositorios. |
-| `facade/` | Orquestadores y facades de presentación: coordinan services y guardan el estado compartido del módulo (p. ej. `licencias-medicas-novedades.orquestador.ts`, `parametros-workspace.orquestador.ts`). |
+| `facade/` | Orquestadores y facades de presentación: coordinan services y guardan el estado compartido del módulo (p. ej. `licencias-medicas-novedades.orquestador.ts`). |
 | `store/` | Reservada: en `empleados` y `parametros-generales` solo contiene `.gitkeep`. |
 | `rules/` | Funciones puras con la lógica de negocio (`*.rules.ts`). Sin Angular ni red. |
 | `models/` | Tipos del dominio. |

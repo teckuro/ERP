@@ -99,6 +99,8 @@ export interface DataGridColumn<T = unknown> {
   ayuda?: string;
   /** Columna del monto principal: fondo celeste, como una columna contable. */
   destacada?: boolean;
+  /** En la tarjeta móvil se muestra solo el valor: para textos que se entienden sin su título. */
+  sinTituloEnMovil?: boolean;
   /**
    * Total de la columna, en una fila fija al pie de la tabla. Recibe todas las filas del
    * filtro, no solo la página. En modo servidor no se muestra: la grilla tiene solo una página.

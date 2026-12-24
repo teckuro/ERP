@@ -827,7 +827,7 @@
 
                     <dl class="data-grid-mobile-fields">
                       @for (column of mobileColumns; track column.id) {
-                        <div class="data-grid-mobile-field" [class.data-grid-mobile-field--primary]="$first" [class.data-grid-mobile-field--destacada]="column.destacada" [class.data-grid-mobile-field--estado]="column.id === 'estado'">
+                        <div class="data-grid-mobile-field" [class.data-grid-mobile-field--primary]="$first" [class.data-grid-mobile-field--destacada]="column.destacada" [class.data-grid-mobile-field--estado]="column.id === 'estado'" [class.data-grid-mobile-field--sin-titulo]="column.sinTituloEnMovil">
                           <dt>{{ column.header }}</dt>
                           <dd [ngClass]="alignmentCellClass(column)">
                             @if (cellTemplate(column.id); as customTemplate) {

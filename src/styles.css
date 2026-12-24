@@ -195,24 +195,6 @@ app-parametros-page {
   background: #ffffff;
 }
 
-app-parametros-page .parametros-page {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  width: 100%;
-  min-width: 0;
-  min-height: 100%;
-  overflow: hidden;
-}
-
-app-parametros-page app-card.parametros-shell.erp-fullscreen-frame {
-  max-width: none;
-  border: 0;
-  border-radius: 0;
-  background: #ffffff;
-  box-shadow: none;
-}
-
 :is(
   app-listado-empleados,
   app-liquidaciones-oficiales-container,
@@ -249,7 +231,7 @@ app-crear-empleado-container > .page-shell {
 
 app-listado-empleados .erp-fullscreen-grid-card,
 app-listado-empleados app-data-grid > app-card.empleados-grid-card,
-:is(app-movimientos-variables-container, app-haberes-descuentos-container, app-conceptos-remuneracion-container, app-novedades-mensuales-container, app-liquidaciones-oficiales-container, app-declaraciones-container) .erp-fullscreen-grid-card {
+:is(app-movimientos-variables-container, app-haberes-descuentos-container, app-conceptos-remuneracion-container, app-novedades-mensuales-container, app-liquidaciones-oficiales-container, app-declaraciones-container, app-parametros-container) .erp-fullscreen-grid-card {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;
@@ -304,173 +286,6 @@ app-listado-empleados app-data-grid > app-card.empleados-grid-card > div:first-c
 /* .app-outlet-scroll {
   scrollbar-gutter: stable;
 } */
-
-/* Parametros: banda de periodo (dos zonas: contexto izquierda, estado mensual derecha) */
-.parametros-page .period-row,
-.parametros-page .parametros-period-band {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: flex-start;
-  gap: 10px 16px;
-  box-sizing: border-box;
-  width: 100%;
-  min-width: 0;
-  border: 1px solid #e5e7eb;
-  border-radius: 8px;
-  background: #ffffff;
-  padding: 6px 12px;
-  color: #111827;
-  font-size: 0.82rem;
-}
-
-.parametros-page .period-row__left,
-.parametros-page .parametros-period-left {
-  flex: 1 1 240px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.parametros-page .period-row__left-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 10px;
-  min-width: 0;
-}
-
-.parametros-page .period-row__right,
-.parametros-page .parametros-period-status {
-  flex: 0 1 22rem;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-width: 0;
-  max-width: min(22rem, calc(100% - 0.5rem));
-  margin-left: auto;
-  padding-right: 2px;
-  box-sizing: border-box;
-  text-align: left;
-}
-
-.parametros-page .period-label {
-  flex: 0 1 auto;
-  color: #111827;
-  font-weight: 600;
-  line-height: 1.25;
-  min-width: 0;
-}
-
-.parametros-page .period-controls,
-.parametros-page .parametros-period-controls {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-  min-width: 0;
-}
-
-.parametros-page .period-arrow {
-  display: inline-flex;
-  width: var(--erp-control-height, 21px);
-  height: var(--erp-control-height, 21px);
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  background: #ffffff;
-  color: #1f4e8c;
-  cursor: pointer;
-}
-
-.parametros-page .period-arrow:hover:not(:disabled) {
-  border-color: #bfdbfe;
-  background: #eff6ff;
-}
-
-.parametros-page .period-arrow:disabled {
-  color: #9ca3af;
-  cursor: not-allowed;
-}
-
-.parametros-page .period-year {
-  width: 72px;
-}
-
-.parametros-page .period-month {
-  width: 132px;
-}
-
-.parametros-page .period-mensual__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px 10px;
-  width: 100%;
-  min-width: 0;
-}
-
-.parametros-page .period-mensual__title,
-.parametros-page .parametros-period-status-title {
-  color: #374151;
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.25;
-  min-width: 0;
-  text-align: inherit;
-}
-
-.parametros-page .period-mensual__chip {
-  flex: 0 0 auto;
-}
-
-.parametros-page .period-mensual__detail,
-.parametros-page .parametros-period-status-detail {
-  margin: 0;
-  width: 100%;
-  max-width: 100%;
-  font-size: 0.72rem;
-  color: #64748b;
-  font-weight: 500;
-  line-height: 1.35;
-  text-align: left;
-  text-wrap: balance;
-}
-
-.parametros-page .period-sync-hint,
-.parametros-page .parametros-period-sync {
-  margin: 0;
-  font-size: 0.72rem;
-  color: #64748b;
-  font-weight: 500;
-  line-height: 1.35;
-}
-
-@media (max-width: 900px) {
-  .parametros-page .period-row__right,
-  .parametros-page .parametros-period-status {
-    flex: 1 1 100%;
-    max-width: 100%;
-    margin-left: 0;
-    padding-right: 0;
-    align-items: flex-start;
-    text-align: left;
-  }
-
-  .parametros-page .period-mensual__head {
-    justify-content: flex-start;
-  }
-
-  .parametros-page .period-mensual__detail,
-  .parametros-page .parametros-period-status-detail {
-    max-width: 100%;
-    text-align: left;
-  }
-}
 
 /* Utilidades ERP (evitar anclar diseño a pantallas) */
 .erp-choice-inline {

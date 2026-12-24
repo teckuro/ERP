@@ -2,7 +2,7 @@ import { Injectable, inject } from '@angular/core';
 
 import { parseRut } from '../../empleados/utils/empleado-rut';
 import { EmpresasRepository } from '../data-access/empresas.repository';
-import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo } from '../models/empresa.model';
+import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo, ReglasCalculoEmpresa } from '../models/empresa.model';
 import { leerRutValido, mapDetalleToFormPayload, validarEmpresaForm } from '../rules/empresa-form.rules';
 import { comunaOficial, regionDeComuna } from '../rules/empresa-ubicacion.rules';
 
@@ -51,6 +51,11 @@ export class EmpresasService {
       `${rut}-${dv}`,
       representanteLegalRut ? `${representanteLegalRut}-${representanteLegalDv ?? ''}` : '',
     );
+  }
+
+  /** Lo que el cálculo de la nómina lee de la empresa: mutual, su tasa y las ausencias. */
+  cambiarReglasCalculo(idEmpresa: number, reglas: ReglasCalculoEmpresa): Promise<void> {
+    return this.repository.actualizarReglasCalculo(idEmpresa, reglas);
   }
 
   private normalizarPayload(payload: EmpresaFormPayload, rutCompleto: string, rutRepresentante: string): EmpresaFormPayload {

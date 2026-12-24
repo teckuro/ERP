@@ -26,9 +26,7 @@ describe('ParametrosGeneralesService (caché de lectura, G3)', () => {
       obtenerPeriodoRemuneracion: vi.fn().mockResolvedValue(null),
       obtenerUltimoHastaPeriodo: vi.fn().mockResolvedValue({ periodo: '2026-07' }),
       obtenerClienteConfig: vi.fn().mockResolvedValue({ periodo: '2026-07' }),
-      guardar: vi.fn().mockResolvedValue({ periodo: '2026-07' }),
       guardarClienteConfig: vi.fn().mockResolvedValue({ periodo: '2026-07' }),
-      registrarReconciliacionOficialCliente: vi.fn().mockResolvedValue({ periodo: '2026-07' }),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -90,31 +88,14 @@ describe('ParametrosGeneralesService (caché de lectura, G3)', () => {
     expect(repo['listarCatalogos']).toHaveBeenCalledTimes(2);
   });
 
-  it.each([
-    ['guardar', () => service.guardar({ periodo: '2026-07' } as never)],
-    ['guardarClienteConfig', () => service.guardarClienteConfig({ periodo: '2026-07' } as never)],
-    [
-      'registrarReconciliacionOficialCliente',
-      () =>
-        service.registrarReconciliacionOficialCliente({
-          periodo: '2026-07',
-          estado: 'CONCILIADO' as never,
-          origen: 'MANUAL' as never,
-        }),
-    ],
-  ])('descarta la caché tras %s', async (_nombre, escribir) => {
+  it('descarta la caché tras guardar, aunque la escritura falle', async () => {
     await service.obtenerClienteConfig('2026-07');
-    await escribir();
+    await service.guardarClienteConfig({ periodo: '2026-07' } as never);
     await service.obtenerClienteConfig('2026-07');
-    expect(repo['obtenerClienteConfig']).toHaveBeenCalledTimes(2);
-  });
-
-  it('descarta la caché aunque la escritura falle', async () => {
-    repo['guardar'].mockRejectedValueOnce(new Error('42501'));
-    await service.listarCatalogos('2026-07');
-    await expect(service.guardar({ periodo: '2026-07' } as never)).rejects.toThrow();
-    await service.listarCatalogos('2026-07');
-    expect(repo['listarCatalogos']).toHaveBeenCalledTimes(2);
+    repo['guardarClienteConfig'].mockRejectedValueOnce(new Error('42501'));
+    await expect(service.guardarClienteConfig({ periodo: '2026-07' } as never)).rejects.toThrow();
+    await service.obtenerClienteConfig('2026-07');
+    expect(repo['obtenerClienteConfig']).toHaveBeenCalledTimes(3);
   });
 
   it('descarta la caché al cambiar de usuario', async () => {

@@ -48,6 +48,14 @@ export interface EmpresaDetalle {
 
 export type MetodoDescuentoAusenciasEmpresa = 'BASE_30' | 'DIAS_MES';
 
+/** Datos de la empresa que se confirman mes a mes en Parámetros. */
+export interface ReglasCalculoEmpresa {
+  idMutual: number;
+  /** Porcentaje que se suma a la cotización básica de la Ley 16.744. */
+  tasaAdicional: number;
+  ausencias: MetodoDescuentoAusenciasEmpresa;
+}
+
 export type EmpresaFormPayload = Omit<EmpresaDetalle, 'idEmpresa'>;
 
 export interface OrganismoMutualCatalogo {

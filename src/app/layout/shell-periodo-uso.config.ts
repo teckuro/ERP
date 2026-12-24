@@ -27,7 +27,7 @@ const REGLAS_USO_PERIODO: readonly ReglaUsoPeriodo[] = [
   { patron: /^\/remuneraciones\/(nominas\/.+|nomina-mensual-v2)(\/|$)/, uso: 'no-aplica' },
   { patron: /^(\/remuneraciones)?\/liquidaciones(-oficiales)?$/, uso: 'inicial' },
   { patron: /^\/remuneraciones\/(lre|previred|declaraciones)$/, uso: 'inicial' },
-  { patron: /^\/parametros(\/|$)/, uso: 'inicial' },
+  { patron: /^\/parametros(\/|$)/, uso: 'aplica' },
 ];
 
 export function resolverUsoPeriodo(url: string): UsoPeriodo {
@@ -53,6 +53,6 @@ export const TEXTO_USO_PERIODO: Record<UsoPeriodo, { etiqueta: string; detalle: 
 
 /** Texto del tooltip de ayuda del bloque de período. */
 export const AYUDA_PERIODO_TRABAJO =
-  'Mes con el que trabaja el ERP; se recuerda al volver a entrar. Lo usan Resumen, Movimientos, ' +
-  'Recurrentes y la ficha del empleado. Nóminas, Liquidaciones, Libro de remuneraciones, Previred ' +
-  'y Parámetros tienen su propio selector y lo toman solo como valor inicial. Abrir una nómina no lo cambia.';
+  'Mes con el que trabaja el ERP; se recuerda al volver a entrar. Lo usan Resumen, Parámetros, ' +
+  'Movimientos, Recurrentes y la ficha del empleado. Nóminas, Liquidaciones, Libro de remuneraciones ' +
+  'y Previred tienen su propio selector y lo toman solo como valor inicial. Abrir una nómina no lo cambia.';

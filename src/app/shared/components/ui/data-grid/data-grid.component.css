@@ -1497,7 +1497,7 @@
           clip-path: inset(50%);
         }
 
-        .data-grid-mobile-field--estado dt {
+        :is(.data-grid-mobile-field--estado, .data-grid-mobile-field--sin-titulo) dt {
           display: none;
         }
 

@@ -10,7 +10,7 @@ import {
   mapEmpresaRowToListadoFila,
   mapOrganismoRowToCatalogo,
 } from '../mappers/empresa.mapper';
-import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo } from '../models/empresa.model';
+import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo, ReglasCalculoEmpresa } from '../models/empresa.model';
 
 type EmpresaRow = Database['public']['Tables']['empresa']['Row'];
 
@@ -123,6 +123,26 @@ export class EmpresasRepository {
     }
 
     return mapEmpresaRowToDetalle(data as EmpresaRow);
+  }
+
+  /** `.single()`: sin permiso, RLS no actualiza ninguna fila y se informa como error. */
+  async actualizarReglasCalculo(idEmpresa: number, reglas: ReglasCalculoEmpresa): Promise<void> {
+    const { error } = await this.supabase
+      .from('empresa')
+      .update({
+        aplica_ley_16744: true,
+        id_organismo_administrador_ley_16744: reglas.idMutual,
+        tasa_adicional_diferenciada: reglas.tasaAdicional,
+        metodo_descuento_ausencias: reglas.ausencias,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id_empresa', idEmpresa)
+      .select('id_empresa')
+      .single();
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'guardar los datos de la empresa');
+    }
   }
 
   async listarOrganismosMutual(): Promise<OrganismoMutualCatalogo[]> {

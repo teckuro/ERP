@@ -13,7 +13,7 @@ describe('shell-periodo-uso.config', () => {
     ['/remuneraciones/liquidaciones', 'inicial'],
     ['/remuneraciones/lre', 'inicial'],
     ['/remuneraciones/previred?nominaPeriodoId=1', 'inicial'],
-    ['/parametros', 'inicial'],
+    ['/parametros', 'aplica'],
     ['/empleados', 'no-aplica'],
     ['/empleados/nuevo', 'no-aplica'],
     ['/remuneraciones/liquidaciones/15', 'no-aplica'],

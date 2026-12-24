@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T06:18:58.634Z",
+  "generatedAt": "2026-12-24T06:45:14.551Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
@@ -388,20 +388,6 @@
       "excerpt": "titulo: t.bloqueanteParaNomina === false ? 'Ficha por corregir' : 'Trabajador bloqueado para nomina',"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts|parametros|this.scrollActive('nav.parametros-area-tabs button.parametros-area-tab--active');",
-      "file": "src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts",
-      "token": "parametros",
-      "suggestion": "parámetros",
-      "excerpt": "this.scrollActive('nav.parametros-area-tabs button.parametros-area-tab--active');"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts|parametros|this.scrollActive('nav.parametros-subtabs button.parametros-subtab--active');",
-      "file": "src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts",
-      "token": "parametros",
-      "suggestion": "parámetros",
-      "excerpt": "this.scrollActive('nav.parametros-subtabs button.parametros-subtab--active');"
-    },
-    {
       "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|codigo|.select('codigo, estado, fecha_inicio, fecha_fin')",
       "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
       "token": "codigo",
@@ -423,13 +409,6 @@
       "excerpt": ".select('id_institucion_apv,codigo,nombre,vigente,periodo')"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|codigo|.upsert(rows, { onConflict: 'codigo,periodo' });",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "codigo",
-      "suggestion": "código",
-      "excerpt": ".upsert(rows, { onConflict: 'codigo,periodo' });"
-    },
-    {
       "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|.select('id_forma_pago_apv,codigo,nombre,vigente,periodo')",
       "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
       "token": "periodo",
@@ -444,25 +423,11 @@
       "excerpt": ".select('id_institucion_apv,codigo,nombre,vigente,periodo')"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|.upsert(rows, { onConflict: 'codigo,periodo' });",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": ".upsert(rows, { onConflict: 'codigo,periodo' });"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|const scoped = query.or(`periodo.eq.${periodo},periodo.is.null`);",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "const scoped = query.or(`periodo.eq.${periodo},periodo.is.null`);"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|return query.or(`periodo.is.null,periodo.eq.${periodo}`);",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "return query.or(`periodo.is.null,periodo.eq.${periodo}`);"
+      "key": "accent|src/app/features/parametros-generales/presenters/parametros-vista.presenter.ts|accion|): Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionParametros; label: string } } {",
+      "file": "src/app/features/parametros-generales/presenters/parametros-vista.presenter.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "): Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionParametros; label: string } } {"
     },
     {
       "key": "accent|src/app/features/previred/presenters/previred-exportacion-modal.presenter.spec.ts|revision|revisiones: [{ nivel: 'revision', mensaje: 'Observación' }],",
