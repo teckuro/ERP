@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Printer } from 'lucide-angular';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ShellAvisoBotonComponent } from './shell-aviso-boton.component';
@@ -103,5 +104,26 @@ describe('avisos de la cabecera', () => {
     publicar(null);
     fixture.detectChanges();
     expect(el.querySelector('.franja')).toBeNull();
+  });
+
+  it('la franja móvil cambia de mes y muestra los íconos aunque no haya aviso', () => {
+    const anterior = vi.fn();
+    const ejecutar = vi.fn();
+    contexto.setContext({
+      breadcrumbs: [],
+      mes: { etiqueta: 'Noviembre 2026', anterior, siguiente: null },
+      iconos: [{ id: 'imprimir', label: 'Imprimir todas', icono: Printer, ejecutar }],
+    });
+    const fixture = TestBed.createComponent(ShellAvisoFranjaComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const boton = (titulo: string) => el.querySelector<HTMLButtonElement>(`[title="${titulo}"]`)!;
+
+    expect(el.textContent).toContain('Noviembre 2026');
+    expect(boton('Mes siguiente').disabled).toBe(true);
+    boton('Mes anterior').click();
+    boton('Imprimir todas').click();
+    expect(anterior).toHaveBeenCalledOnce();
+    expect(ejecutar).toHaveBeenCalledOnce();
   });
 });

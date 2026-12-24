@@ -4,6 +4,9 @@ import {
   EmpleadoEstadoFicha,
   EmpleadoListado,
 } from '../models/empleado-listado.model';
+import { formatRut } from '../../../shared/dominio/rut';
+
+export { formatRut };
 
 type PersonaEstadoDb = Enums<'tipo_estado_persona_enum'>;
 type EstadoFichaDb = Enums<'tipo_estado_ficha_enum'>;
@@ -169,26 +172,6 @@ export function mapEstadoFichaDbToEmpleadoEstadoFicha(
   value: EstadoFichaDb | null,
 ): EmpleadoEstadoFicha {
   return value ?? 'INCOMPLETO';
-}
-
-export function formatRut(rut: string, dv: string): string {
-  if (!rut || !dv) {
-    return rut || 'Sin RUT';
-  }
-
-  const reversedDigits = rut.split('').reverse();
-  const parts: string[] = [];
-
-  for (let index = 0; index < reversedDigits.length; index += 3) {
-    parts.push(
-      reversedDigits
-        .slice(index, index + 3)
-        .reverse()
-        .join(''),
-    );
-  }
-
-  return `${parts.reverse().join('.')}-${dv}`;
 }
 
 export function formatDate(value: string): string {

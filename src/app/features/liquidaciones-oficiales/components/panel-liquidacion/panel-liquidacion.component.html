@@ -1,0 +1,194 @@
+<app-panel-lateral
+  [titulo]="fila().nombre"
+  [subtitulo]="fila().departamento"
+  (cerrar)="cerrar.emit()"
+>
+  <app-grid-pestanas
+    pestanas
+    aria-label="Secciones de la liquidación"
+    [opciones]="pestanas"
+    [activa]="pestana()"
+    (elegir)="pestana.set($any($event))"
+  />
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (errorDetalle()) {
+    <div class="nota nota--error" role="alert">
+      <p>{{ errorDetalle() }}</p>
+      <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+  } @else if (detalle(); as d) {
+    @switch (pestana()) {
+      @case ('documento') {
+        @if (fila().estado === 'rectificar') {
+          <p class="nota nota--alerta">
+            Se pidió rectificar esta liquidación. No cambia hasta que se rectifique la nómina.
+          </p>
+        }
+        @if (esDiferencia()) {
+          <p class="nota">Los montos son la diferencia con la nómina que se rectificó.</p>
+        }
+        <article class="hoja" aria-label="Liquidación de sueldo">
+          <header>
+            <p>
+              <strong>{{ empresa().razonSocial }}</strong>
+              @if (empresa().rut) {
+                <span>RUT {{ empresa().rut }}</span>
+              }
+            </p>
+            <p>
+              <strong>Liquidación de sueldo</strong>
+              <span>{{ periodo() }}</span>
+            </p>
+          </header>
+          <dl class="datos">
+            <div>
+              <dt>Nombre</dt>
+              <dd>{{ fila().nombre }}</dd>
+            </div>
+            <div>
+              <dt>RUT</dt>
+              <dd>{{ fila().rut }}</dd>
+            </div>
+            <div>
+              <dt>Departamento</dt>
+              <dd>{{ fila().departamento }}</dd>
+            </div>
+            @if (dias() !== null) {
+              <div>
+                <dt>Días trabajados</dt>
+                <dd>{{ dias() }}</dd>
+              </div>
+            } @else {
+              <div>
+                <dt>Cargo</dt>
+                <dd>{{ fila().cargo }}</dd>
+              </div>
+            }
+          </dl>
+          @if (d.documento.porcentajeLiquido; as porcentaje) {
+            <div class="barra" aria-hidden="true">
+              <span [style.width.%]="porcentaje"></span>
+              @if (porcentaje < 100) {
+                <span class="barra__descuento"></span>
+              }
+            </div>
+            <p class="leyenda">
+              <span class="suma">{{ porcentaje }} % llega a la persona</span>
+              <span class="descuenta">{{ 100 - porcentaje }} % se descuenta</span>
+            </p>
+          }
+          @for (grupo of grupos(); track grupo.titulo) {
+            <h3>{{ grupo.titulo }}</h3>
+            <dl>
+              @for (linea of grupo.lineas; track $index) {
+                <div class="par">
+                  <dt>
+                    {{ linea.nombre }}
+                    @if (linea.nota) {
+                      <small>{{ linea.nota }}</small>
+                    }
+                  </dt>
+                  <dd class="sin-cortar">{{ pesos(linea.monto) }}</dd>
+                </div>
+              }
+              <div class="par">
+                <dt>
+                  <strong>{{ 'Total ' + grupo.titulo.toLowerCase() }}</strong>
+                </dt>
+                <dd class="sin-cortar">
+                  <strong>{{ pesos(grupo.total) }}</strong>
+                </dd>
+              </div>
+            </dl>
+          }
+          <p class="liquido">
+            <span>Líquido a pagar</span>
+            <span>{{ pesos(fila().liquido) }}</span>
+          </p>
+        </article>
+      }
+      @case ('aportes') {
+        <p class="texto">Los paga la empresa. No se descuentan a la persona.</p>
+        @if (d.documento.aportes.length) {
+          <dl>
+            @for (linea of d.documento.aportes; track $index) {
+              <div class="par">
+                <dt>
+                  {{ linea.nombre }}
+                  @if (linea.nota) {
+                    <small>{{ linea.nota }}</small>
+                  }
+                </dt>
+                <dd class="sin-cortar">{{ pesos(linea.monto) }}</dd>
+              </div>
+            }
+            <div class="par par--total">
+              <dt>Total aportes</dt>
+              <dd class="sin-cortar">{{ pesos(d.documento.totalAportes) }}</dd>
+            </div>
+          </dl>
+        } @else {
+          <p class="vacio">Esta liquidación no tiene aportes de la empresa.</p>
+        }
+      }
+      @case ('movimientos') {
+        @if (d.movimientos.length) {
+          <ul>
+            @for (movimiento of d.movimientos; track movimiento.id) {
+              <li class="par">
+                <span>
+                  {{ movimiento.accion }}
+                  <small>{{ movimiento.detalle || movimiento.usuario }}</small>
+                  @if (movimiento.detalle) {
+                    <small>{{ movimiento.usuario }}</small>
+                  }
+                </span>
+                <span class="sin-cortar">{{ movimiento.fecha }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="vacio">Todavía no se ha hecho nada con esta liquidación.</p>
+        }
+      }
+    }
+  } @else {
+    <p class="vacio" role="status">Cargando la liquidación…</p>
+  }
+
+  <div pie class="pie">
+    @for (accion of acciones(); track accion.id) {
+      <button
+        type="button"
+        class="boton boton--principal"
+        [disabled]="ocupado()"
+        [attr.data-testid]="'liquidacion-' + accion.id"
+        (click)="pedir.emit(accion.id)"
+      >
+        {{ accion.etiqueta }}
+      </button>
+    }
+    <button
+      type="button"
+      class="boton"
+      data-testid="liquidacion-imprimir"
+      [disabled]="ocupado()"
+      (click)="pedir.emit('imprimir')"
+    >
+      Imprimir o PDF
+    </button>
+    @if (puedePedirRectificacion()) {
+      <button
+        type="button"
+        class="boton boton--ancho"
+        data-testid="liquidacion-solicitar_rectificacion"
+        [disabled]="ocupado()"
+        (click)="pedir.emit('solicitar_rectificacion')"
+      >
+        Solicitar rectificación
+      </button>
+    }
+  </div>
+</app-panel-lateral>

@@ -14,7 +14,7 @@ import {
   selector: 'app-panel-trabajador-movimientos',
   imports: [LucideAngularModule, PanelLateralComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: '../panel-movimientos.css',
+  styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   templateUrl: './panel-trabajador-movimientos.component.html',
 })
 export class PanelTrabajadorMovimientosComponent {

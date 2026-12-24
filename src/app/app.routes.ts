@@ -173,10 +173,12 @@ export const routes: Routes = [
             redirectTo: 'liquidaciones',
           },
           {
+            // La liquidación de una persona se abre como panel sobre el listado.
             path: 'liquidaciones/:id',
-            canActivate: [crearModuloPermisoGuard('liquidaciones')],
-            loadComponent: () =>
-              import('./pages/detalle-liquidacion.page').then((m) => m.DetalleLiquidacionPage),
+            redirectTo: ({ params }) =>
+              inject(Router).createUrlTree(['/remuneraciones/liquidaciones'], {
+                queryParams: { liquidacion: params['id'] },
+              }),
           },
         ],
       },

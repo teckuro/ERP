@@ -312,4 +312,71 @@ describe('LiquidacionesOficialesRepository', () => {
       });
     });
   });
+  describe('varias liquidaciones', () => {
+    function conRespuestas(tablas: Record<string, (filtro: unknown) => unknown>) {
+      const consultas: string[] = [];
+      const from = vi.fn((tabla: string) => {
+        consultas.push(tabla);
+        let filtro: unknown;
+        const cadena = {
+          select: () => cadena,
+          in: (_: string, valor: unknown) => ((filtro = valor), cadena),
+          eq: (_: string, valor: unknown) => ((filtro = valor), cadena),
+          order: () => Promise.resolve(tablas[tabla](filtro)),
+          maybeSingle: () => Promise.resolve(tablas[tabla](filtro)),
+        };
+        return cadena;
+      });
+      TestBed.configureTestingModule({
+        providers: [LiquidacionesOficialesRepository, { provide: SUPABASE_CLIENT, useValue: { from } }],
+      });
+      return { repository: TestBed.inject(LiquidacionesOficialesRepository), consultas };
+    }
+
+    it('pide los conceptos por tandas de 25 y los agrupa por liquidación', async () => {
+      const { repository, consultas } = conRespuestas({
+        nomina_liquidacion_concepto: (ids) => ({
+          data: (ids as number[]).map((id) => ({
+            id_liquidacion_concepto: id,
+            id_liquidacion_trabajador: id,
+            nombre: 'Sueldo base',
+            tipo: 'haber',
+            monto: 1,
+          })),
+          error: null,
+        }),
+      });
+      const ids = Array.from({ length: 30 }, (_, i) => i + 1);
+
+      const conceptos = await repository.obtenerConceptosTrabajadores(ids);
+
+      expect(consultas).toHaveLength(2);
+      expect([...conceptos.keys()]).toEqual(ids);
+    });
+
+    it('si una tanda falla no devuelve un detalle a medias', async () => {
+      const { repository } = conRespuestas({
+        nomina_liquidacion_concepto: () => ({ data: null, error: { code: '42501', message: 'x' } }),
+      });
+      await expect(repository.obtenerConceptosTrabajadores([1])).rejects.toThrow();
+    });
+
+    it('ubica la nómina y la versión de una liquidación', async () => {
+      const { repository } = conRespuestas({
+        nomina_liquidacion_trabajador: (id) => ({
+          data: id === 7 ? { id_liquidacion_periodo: 3 } : null,
+          error: null,
+        }),
+        nomina_liquidacion_periodo: () => ({
+          data: { id_liquidacion_periodo: 3, id_nomina_periodo: 'n1' },
+          error: null,
+        }),
+      });
+      expect(await repository.ubicarLiquidacion(7)).toEqual({
+        idNomina: 'n1',
+        idLiquidacionPeriodo: 3,
+      });
+      expect(await repository.ubicarLiquidacion(8)).toBeNull();
+    });
+  });
 });

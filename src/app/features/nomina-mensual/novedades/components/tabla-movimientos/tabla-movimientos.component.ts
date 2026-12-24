@@ -20,7 +20,7 @@ import type {
   VistaMovimientos,
 } from '../../models/movimiento-vista.model';
 import { movimientosDeVista } from '../../presenters/movimientos-vista.presenter';
-import { descargarCsv } from '../../utils/descargar-csv.util';
+import { descargarCsv } from '../../../../../shared/dominio/csv';
 import {
   COLUMNAS_TRABAJADOR,
   columnasMovimiento,

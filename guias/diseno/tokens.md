@@ -61,7 +61,7 @@ No tienen token global. Se usan estos valores, los mismos de `app-badge`, declar
 | Token | Por qué |
 |-------|---------|
 | `--primary`, `--accent`, `--secondary`, `--chart-*`, `--sidebar-*` | Restos de la plantilla inicial; no son la paleta del ERP. |
-| `--erp-border`, `--erp-ink`, `--erp-muted`, `--erp-surface-soft`, `--erp-text-muted` | No son globales: existen solo dentro de liquidaciones oficiales, o en ninguna parte. Sus valores de respaldo cambian según el archivo. |
+| `--erp-border`, `--erp-ink`, `--erp-muted`, `--erp-surface-soft`, `--erp-text-muted` | No son globales y no están definidos en ninguna parte. Sus valores de respaldo cambian según el archivo. |
 | `--emp-*`, `--form-*`, `--employee-exp-*` | Propios del módulo empleados. |
 | `--erp-color-primary` | No existe; es `--erp-primary`. |
 

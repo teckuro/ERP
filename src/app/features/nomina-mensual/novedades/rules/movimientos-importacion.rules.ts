@@ -1,6 +1,6 @@
 import type { ConceptoListado } from '../../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import type { MovimientoVista, PersonaMovimientos } from '../models/movimiento-vista.model';
-import { normalizarTexto } from '../presenters/movimientos-vista.presenter';
+import { normalizarTexto } from '../../../../shared/dominio/busqueda';
 
 export const MAXIMO_FILAS_IMPORTACION = 1000;
 

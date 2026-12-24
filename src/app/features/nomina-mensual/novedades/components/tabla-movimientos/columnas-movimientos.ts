@@ -1,4 +1,5 @@
 import type { DataGridColumn, DataGridFilter } from '../../../../../shared/components/ui/data-grid';
+import { contieneBusqueda } from '../../../../../shared/dominio/busqueda';
 import { formatearClp } from '../../../../../shared/dominio/moneda';
 import type {
   MovimientoVista,
@@ -8,7 +9,6 @@ import type {
 import {
   cantidadEnTexto,
   ETIQUETAS_ESTADO_TRABAJADOR,
-  normalizarTexto,
   totalConSigno,
 } from '../../presenters/movimientos-vista.presenter';
 
@@ -27,17 +27,6 @@ const presentarColumna = <T>(columna: DataGridColumn<T>): DataGridColumn<T> => (
 const montoODash = (valor: unknown) => (Number(valor) > 0 ? formatearClp(Number(valor)) : '—');
 const sumar = (filas: TrabajadorMovimientosFila[], campo: 'suma' | 'descuenta') =>
   formatearClp(filas.reduce((total, fila) => total + fila[campo], 0));
-
-const contieneBusqueda = (fila: { busqueda: string }, valor: unknown) =>
-  typeof valor !== 'string' ||
-  normalizarTexto(valor)
-    .split(' ')
-    // «11.111.111-1» se busca también sin puntos ni guion.
-    .every((palabra) =>
-      fila.busqueda.includes(
-        /^[\d.-]+[\dk]$/.test(palabra) ? palabra.replace(/[.-]/g, '') : palabra,
-      ),
-    );
 
 const COLUMNAS: DataGridColumn<TrabajadorMovimientosFila>[] = [
   {

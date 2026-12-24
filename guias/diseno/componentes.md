@@ -89,6 +89,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.
 - Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual/generador`.
 - Con más de dos acciones masivas la barra usa una lista «Cambiar estado a» y «Aplicar».
+- `[accionesSeleccion]` arma las acciones según las filas elegidas («Autorizar 3», «Registrar 2 pagos») y `[resumenSeleccion]`, el texto de la barra (cuántas y cuánto suman). Ejemplo: `tabla-liquidaciones`.
 - Acciones masivas: `bulkActions` confirma por defecto. `skipConfirm` solo si el container muestra su propia confirmación.
 
 ## `app-message-box`
@@ -162,12 +163,22 @@ ngOnDestroy(): void {
 - Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
 - `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
 - `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
+- El contenido usa las piezas de `panel-piezas.css` (pares, bloques, notas, listas y botones del pie), agregado a `styleUrls`.
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
 
 ## `app-aviso-breve`
 
-`<app-aviso-breve [texto]="aviso()" (cerrar)="aviso.set('')" />` confirma en una línea lo que salió bien («Movimiento registrado para 3 personas») y se va a los 5 segundos. Los errores no van aquí: se quedan a la vista en el panel o en un MessageBox.
+`<app-aviso-breve [texto]="aviso()" (cerrar)="aviso.set('')" />` confirma en una línea lo que salió bien («Movimiento registrado para 3 personas») y se va a los 5 segundos. Los errores no van aquí: se quedan a la vista en el panel o en un MessageBox. `[elevado]="true"` lo sube cuando hay un panel con dos filas de botones.
+
+## Cabecera: mes e íconos
+
+La pantalla los publica en su contexto (`bindShellPageContext`):
+
+- `mes`: `{ etiqueta, anterior, siguiente }` pone flechas junto al mes, que es el último nivel de la ruta. `null` deja la flecha apagada. No cambia el período de trabajo.
+- `iconos`: acciones de toda la pantalla (imprimir todas, versiones), antes de la campana.
+
+En móvil ambos van en la franja y el título es el nombre de la pantalla. Ejemplo: `liquidaciones-oficiales-container`.
 
 ## `app-estado-vacio`
 

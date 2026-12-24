@@ -30,7 +30,10 @@ export interface DecisionMovimiento {
   selector: 'app-panel-detalle-movimiento',
   imports: [FormsModule, MessageBoxComponent, PanelLateralComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['../panel-movimientos.css', './panel-detalle-movimiento.component.css'],
+  styleUrls: [
+    '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+    './panel-detalle-movimiento.component.css',
+  ],
   templateUrl: './panel-detalle-movimiento.component.html',
 })
 export class PanelDetalleMovimientoComponent {

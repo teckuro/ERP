@@ -1,0 +1,66 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  input,
+  linkedSignal,
+  output,
+  signal,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+
+import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
+import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { formatearClp } from '../../../../shared/dominio/moneda';
+import type { LiquidacionFila } from '../../models/liquidacion-vista.model';
+import { totalLiquido } from '../../presenters/liquidaciones-vista.presenter';
+import {
+  datosPagoSonValidos,
+  FORMAS_PAGO_LIQUIDACION,
+  validarDatosPago,
+  type DatosPagoLiquidacion,
+  type LiquidacionFormaPago,
+} from '../../rules/liquidaciones-pago.rules';
+
+/** Deja constancia de un pago ya hecho, para una o varias personas. */
+@Component({
+  selector: 'app-panel-pago',
+  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrls: [
+    '../../../empleados/components/form-empleado-shared.css',
+    '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+    './panel-pago.component.css',
+  ],
+  templateUrl: './panel-pago.component.html',
+})
+export class PanelPagoComponent {
+  readonly filas = input.required<readonly LiquidacionFila[]>();
+  /** Fecha de hoy `aaaa-mm-dd`: un pago no puede registrarse a futuro. */
+  readonly hoy = input.required<string>();
+  readonly conVolver = input(false);
+  readonly guardando = input(false);
+  readonly mensajeError = input('');
+  readonly registrar = output<DatosPagoLiquidacion>();
+  readonly volver = output<void>();
+  readonly cerrar = output<void>();
+
+  readonly formas = FORMAS_PAGO_LIQUIDACION;
+  readonly forma = signal<LiquidacionFormaPago>('transferencia');
+  readonly fecha = linkedSignal(() => this.hoy());
+  readonly intentado = signal(false);
+  readonly pesos = formatearClp;
+  readonly total = computed(() => formatearClp(totalLiquido(this.filas())));
+  readonly subtitulo = computed(() =>
+    this.filas().length === 1 ? this.filas()[0].nombre : `${this.filas().length} personas`,
+  );
+  readonly errores = computed(() =>
+    validarDatosPago({ formaPago: this.forma(), fechaPago: this.fecha() }, this.hoy()),
+  );
+
+  guardar(): void {
+    this.intentado.set(true);
+    if (this.guardando() || !datosPagoSonValidos(this.errores())) return;
+    this.registrar.emit({ formaPago: this.forma(), fechaPago: this.fecha() });
+  }
+}

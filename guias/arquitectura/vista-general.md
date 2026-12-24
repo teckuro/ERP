@@ -59,7 +59,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `nomina-mensual/generador` | `/remuneraciones/nominas/:nominaPeriodoId` | `nominas` | Generador de una nómina: pasos dotación → movimientos → parámetros → cálculo → cierre |
 | `haberes-descuentos` | `/remuneraciones/haberes-descuentos`, `/remuneraciones/conceptos` | `movimientos`, `conceptos` | Catálogo de conceptos y asignaciones |
 | `movimientos-variables` | (redirige a novedades-mensuales) | — | Diálogos de alta/anulación de movimientos usados por otros módulos |
-| `liquidaciones-oficiales` | `/remuneraciones/liquidaciones`, `/remuneraciones/liquidaciones/:id` | `liquidaciones` | Liquidaciones emitidas, historial y detalle |
+| `liquidaciones-oficiales` | `/remuneraciones/liquidaciones` (`/:id` abre esa liquidación) | `liquidaciones` | Autorizar, registrar pagos, imprimir, versiones e historial |
 | `previred` | `/remuneraciones/previred` | `liquidaciones` | Exportación Previred |
 | `lre` | `/remuneraciones/lre` | `liquidaciones` | Exportación del Libro de Remuneraciones Electrónico |
 | `remuneraciones-salidas` | — | — | Selector de nómina exportable compartido por Previred y LRE |

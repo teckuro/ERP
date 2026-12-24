@@ -19,7 +19,10 @@ const windows = [
   { name: 'empleados-ficha-id-1', path: '/empleados/1' },
   { name: 'remuneraciones-preparar-nomina', path: '/remuneraciones/proceso-mensual' },
   { name: 'remuneraciones-liquidaciones', path: '/remuneraciones/liquidaciones' },
-  { name: 'remuneraciones-liquidaciones-detalle-id-1', path: '/remuneraciones/liquidaciones/1' },
+  {
+    name: 'remuneraciones-liquidaciones-detalle-id-1',
+    path: '/remuneraciones/liquidaciones?liquidacion=1',
+  },
   { name: 'remuneraciones-movimientos-del-mes', path: '/remuneraciones/novedades-mensuales' },
   { name: 'remuneraciones-asignaciones-recurrentes', path: '/remuneraciones/haberes-descuentos' },
   { name: 'remuneraciones-conceptos', path: '/remuneraciones/conceptos' },

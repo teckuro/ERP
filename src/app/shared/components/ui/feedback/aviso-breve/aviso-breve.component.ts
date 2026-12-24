@@ -10,6 +10,7 @@ const DURACION_MS = 5000;
   selector: 'app-aviso-breve',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[class.elevado]': 'elevado()' },
   template: `<div role="status">
     @if (texto()) {
       <p>{{ texto() }}</p>
@@ -28,6 +29,10 @@ const DURACION_MS = 5000;
       pointer-events: none;
     }
 
+    :host(.elevado) {
+      bottom: 136px;
+    }
+
     p {
       margin: 0;
       border-radius: 6px;
@@ -42,6 +47,8 @@ const DURACION_MS = 5000;
 })
 export class AvisoBreveComponent {
   readonly texto = input('');
+  /** Con un panel cuyos botones ocupan dos filas. */
+  readonly elevado = input(false);
   readonly cerrar = output<void>();
 
   constructor() {

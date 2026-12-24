@@ -9,7 +9,7 @@ import {
   type FilaImportable,
   type FuentesImportacion,
 } from '../../rules/movimientos-importacion.rules';
-import { descargarCsv } from '../../utils/descargar-csv.util';
+import { descargarCsv } from '../../../../../shared/dominio/csv';
 import { ErrorPlanilla, leerPlanilla } from '../../utils/leer-planilla.util';
 
 const MAXIMO_A_LA_VISTA = 50;
@@ -19,7 +19,7 @@ const MAXIMO_A_LA_VISTA = 50;
   selector: 'app-panel-importar-movimientos',
   imports: [PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: '../panel-movimientos.css',
+  styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   templateUrl: './panel-importar-movimientos.component.html',
 })
 export class PanelImportarMovimientosComponent {

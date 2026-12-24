@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
+  ChevronLeftIcon,
+  ChevronRightIcon,
   InfoIcon,
   LucideAngularModule,
   MenuIcon,
@@ -67,7 +69,40 @@ import { ShellPageContextService } from './shell-page-context.service';
             @if (ruta().actual; as actual) {
               <span class="erp-shell-header__crumb-item erp-shell-header__crumb-item--current">
                 <span class="erp-shell-header__crumb-sep" aria-hidden="true">/</span>
-                <h1 class="erp-shell-header__title" aria-current="page" [attr.title]="actual">{{ actual }}</h1>
+                @if (mes(); as m) {
+                  <button
+                    type="button"
+                    class="erp-shell-header__mes"
+                    title="Mes anterior"
+                    aria-label="Mes anterior"
+                    data-testid="mes-anterior"
+                    [disabled]="!m.anterior"
+                    (click)="m.anterior?.()"
+                  >
+                    <lucide-icon [img]="anteriorIcon" aria-hidden="true"></lucide-icon>
+                  </button>
+                }
+                <h1 class="erp-shell-header__title" aria-current="page" [attr.title]="actual">
+                  @if (mes()) {
+                    <span class="erp-shell-header__solo-movil">{{ pantallaDelMes() }}</span>
+                    <span class="erp-shell-header__solo-escritorio">{{ actual }}</span>
+                  } @else {
+                    {{ actual }}
+                  }
+                </h1>
+                @if (mes(); as m) {
+                  <button
+                    type="button"
+                    class="erp-shell-header__mes"
+                    title="Mes siguiente"
+                    aria-label="Mes siguiente"
+                    data-testid="mes-siguiente"
+                    [disabled]="!m.siguiente"
+                    (click)="m.siguiente?.()"
+                  >
+                    <lucide-icon [img]="siguienteIcon" aria-hidden="true"></lucide-icon>
+                  </button>
+                }
               </span>
             }
           </nav>
@@ -89,6 +124,18 @@ import { ShellPageContextService } from './shell-page-context.service';
         </div>
 
         <div class="erp-shell-header__actions">
+          @for (icono of iconos(); track icono.id) {
+            <button
+              type="button"
+              class="erp-shell-header__panel-btn erp-shell-header__icono"
+              [title]="icono.label"
+              [attr.aria-label]="icono.label"
+              [attr.data-testid]="'cabecera-' + icono.id"
+              (click)="icono.ejecutar()"
+            >
+              <lucide-icon [img]="icono.icono" aria-hidden="true"></lucide-icon>
+            </button>
+          }
           <app-shell-aviso-boton></app-shell-aviso-boton>
           @if (primaryAction(); as action) {
             <app-tooltip
@@ -185,6 +232,57 @@ import { ShellPageContextService } from './shell-page-context.service';
         flex: 1 1 auto;
         align-items: center;
         gap: 6px;
+      }
+
+      .erp-shell-header__mes {
+        display: grid;
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #4d596b;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      .erp-shell-header__mes lucide-icon {
+        width: 16px;
+        height: 16px;
+      }
+
+      .erp-shell-header__mes:hover:not(:disabled) {
+        background: #eef2f7;
+        color: #172033;
+      }
+
+      .erp-shell-header__mes:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .erp-shell-header__mes:focus-visible {
+        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline-offset: -2px;
+      }
+
+      .erp-shell-header__solo-movil {
+        display: none;
+      }
+
+      /* En móvil el mes y los íconos van en la franja; el título es la pantalla. */
+      @media (max-width: 767px) {
+        .erp-shell-header__solo-movil {
+          display: inline;
+        }
+
+        .erp-shell-header__mes,
+        .erp-shell-header__solo-escritorio,
+        .erp-shell-header__icono.erp-shell-header__panel-btn {
+          display: none;
+        }
       }
 
       .erp-shell-header__panel-btn {
@@ -525,6 +623,8 @@ import { ShellPageContextService } from './shell-page-context.service';
 })
 export class HeaderComponent {
   readonly menuIcon = MenuIcon;
+  readonly anteriorIcon = ChevronLeftIcon;
+  readonly siguienteIcon = ChevronRightIcon;
   readonly infoIcon = InfoIcon;
   readonly playIcon = PlayIcon;
   readonly guardarIcon = SaveIcon;
@@ -552,10 +652,14 @@ export class HeaderComponent {
     construirRutaCabecera(this.shellContext.breadcrumbs(), this.shellContext.pageTitle()),
   );
   readonly nivelParaVolver = computed(() => indiceNivelParaVolver(this.ruta().anteriores));
+  /** Con el mes en la franja, en móvil el título es la pantalla («Liquidaciones»). */
+  readonly pantallaDelMes = computed(() => this.ruta().anteriores.at(-1)?.label ?? '');
   readonly nota = this.shellContext.nota;
   readonly cerrar = this.shellContext.cerrar;
   readonly pageSubtitle = this.shellContext.pageSubtitle;
   readonly primaryAction = this.shellContext.primaryAction;
+  readonly mes = this.shellContext.mes;
+  readonly iconos = this.shellContext.iconos;
 
   onPrimaryAction(): void {
     this.shellContext.invokePrimaryAction();

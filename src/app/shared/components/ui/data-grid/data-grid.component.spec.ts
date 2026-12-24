@@ -423,6 +423,25 @@ describe('DataGridComponent barra masiva', () => {
     expect(component.bulkSelectionSummary).toBe('2 trabajadores seleccionados en esta página');
   });
 
+  it('adapta las acciones y el resumen a las filas seleccionadas', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<Row>);
+    const component = fixture.componentInstance;
+    component.columns = columns;
+    component.rows = rows;
+    component.selectable = true;
+    component.accionesSeleccion = (filas) => [
+      { id: 'autorizar', label: `Autorizar ${filas.length}`, skipConfirm: true },
+    ];
+    component.resumenSeleccion = (filas) => `${filas.length} elegidas`;
+    fixture.detectChanges();
+
+    component.toggleRowSelection(rows[0]!, { target: { checked: true } } as unknown as Event);
+    component.toggleRowSelection(rows[1]!, { target: { checked: true } } as unknown as Event);
+
+    expect(component.accionesMasivas.map((accion) => accion.label)).toEqual(['Autorizar 2']);
+    expect(component.bulkSelectionSummary).toBe('2 elegidas');
+  });
+
   it('emite bulkAction sin confirmación cuando skipConfirm es true', () => {
     const fixture = TestBed.createComponent(DataGridComponent<Row>);
     const component = fixture.componentInstance;

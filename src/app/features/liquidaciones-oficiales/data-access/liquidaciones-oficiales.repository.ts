@@ -31,6 +31,9 @@ type LiquidacionConceptoRow = Tables['nomina_liquidacion_concepto']['Row'];
 type LiquidacionEmisionRow = Tables['nomina_liquidacion_emision']['Row'];
 type LiquidacionRevisionEventoRow = Tables['nomina_liquidacion_revision_evento']['Row'];
 
+/** Con unos 25 conceptos por persona, 25 liquidaciones quedan lejos del tope de 1.000 filas. */
+const LIQUIDACIONES_POR_CONSULTA = 25;
+
 @Injectable({ providedIn: 'root' })
 export class LiquidacionesOficialesRepository {
   private readonly supabase = injectSupabase();
@@ -172,26 +175,57 @@ export class LiquidacionesOficialesRepository {
     return (data ?? []).map(mapConceptoRow);
   }
 
-  async obtenerTrabajadorLiquidacion(idLiquidacionTrabajador: number): Promise<LiquidacionTrabajador | null> {
-    const { data, error } = await this.supabase
+  /** Conceptos de varias liquidaciones, por tandas: cada consulta devuelve hasta 1.000 filas. */
+  async obtenerConceptosTrabajadores(
+    ids: readonly number[],
+  ): Promise<Map<number, LiquidacionConcepto[]>> {
+    const tandas: number[][] = [];
+    for (let i = 0; i < ids.length; i += LIQUIDACIONES_POR_CONSULTA) {
+      tandas.push(ids.slice(i, i + LIQUIDACIONES_POR_CONSULTA));
+    }
+    const respuestas = await Promise.all(
+      tandas.map((tanda) =>
+        this.supabase
+          .from('nomina_liquidacion_concepto')
+          .select('*')
+          .in('id_liquidacion_trabajador', tanda)
+          .order('orden', { ascending: true }),
+      ),
+    );
+    const porTrabajador = new Map<number, LiquidacionConcepto[]>();
+    for (const { data, error } of respuestas) {
+      if (error) lanzarErrorSupabaseRepositorio(error, 'consultar el detalle de las liquidaciones');
+      for (const concepto of (data ?? []).map(mapConceptoRow)) {
+        const lista = porTrabajador.get(concepto.idLiquidacionTrabajador) ?? [];
+        lista.push(concepto);
+        porTrabajador.set(concepto.idLiquidacionTrabajador, lista);
+      }
+    }
+    return porTrabajador;
+  }
+
+  /** Nómina y versión a las que pertenece la liquidación de una persona. */
+  async ubicarLiquidacion(
+    idLiquidacionTrabajador: number,
+  ): Promise<{ idNomina: string; idLiquidacionPeriodo: number } | null> {
+    const { data: fila, error } = await this.supabase
       .from('nomina_liquidacion_trabajador')
-      .select('*')
+      .select('id_liquidacion_periodo')
       .eq('id_liquidacion_trabajador', idLiquidacionTrabajador)
       .maybeSingle();
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la liquidación del trabajador');
-    return data ? mapTrabajadorRow(data) : null;
-  }
-
-  async obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision | null> {
-    const { data, error } = await this.supabase
-      .from('nomina_liquidacion_emision')
-      .select('*')
-      .eq('id_liquidacion_trabajador', idLiquidacionTrabajador)
-      .order('emitido_en', { ascending: false })
-      .limit(1)
+    if (!fila) return null;
+    const { data: periodo, error: errorPeriodo } = await this.supabase
+      .from('nomina_liquidacion_periodo')
+      .select('id_liquidacion_periodo, id_nomina_periodo')
+      .eq('id_liquidacion_periodo', fila.id_liquidacion_periodo)
       .maybeSingle();
-    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la última emisión de la liquidación');
-    return data ? mapEmisionRow(data as LiquidacionEmisionRow) : null;
+    if (errorPeriodo) {
+      lanzarErrorSupabaseRepositorio(errorPeriodo, 'consultar la nómina de la liquidación');
+    }
+    return periodo?.id_nomina_periodo
+      ? { idNomina: periodo.id_nomina_periodo, idLiquidacionPeriodo: periodo.id_liquidacion_periodo }
+      : null;
   }
 
   async listarEmisionesTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision[]> {

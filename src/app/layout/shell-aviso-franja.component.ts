@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChevronLeftIcon, ChevronRightIcon, LucideAngularModule } from 'lucide-angular';
 
 import { ShellPageContextService } from './shell-page-context.service';
 
@@ -6,10 +7,49 @@ import { ShellPageContextService } from './shell-page-context.service';
 @Component({
   selector: 'app-shell-aviso-franja',
   standalone: true,
+  imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
+    @if (mes(); as m) {
+      <div class="franja franja--mes">
+        <button
+          type="button"
+          class="franja__icono"
+          title="Mes anterior"
+          aria-label="Mes anterior"
+          [disabled]="!m.anterior"
+          (click)="m.anterior?.()"
+        >
+          <lucide-icon [img]="anteriorIcon" aria-hidden="true"></lucide-icon>
+        </button>
+        <span class="franja__mes">{{ m.etiqueta }}</span>
+        <button
+          type="button"
+          class="franja__icono"
+          title="Mes siguiente"
+          aria-label="Mes siguiente"
+          [disabled]="!m.siguiente"
+          (click)="m.siguiente?.()"
+        >
+          <lucide-icon [img]="siguienteIcon" aria-hidden="true"></lucide-icon>
+        </button>
+        <span class="franja__iconos">
+          @for (icono of iconos(); track icono.id) {
+            <button
+              type="button"
+              class="franja__icono"
+              [title]="icono.label"
+              [attr.aria-label]="icono.label"
+              (click)="icono.ejecutar()"
+            >
+              <lucide-icon [img]="icono.icono" aria-hidden="true"></lucide-icon>
+            </button>
+          }
+        </span>
+      </div>
+    }
     @if (aviso(); as a) {
-      <section class="franja" aria-label="Aviso">
+      <section class="franja" [class.franja--bajo-mes]="mes()" aria-label="Aviso">
         <p class="franja__contexto">{{ a.contexto }}</p>
         <p class="franja__titulo">{{ a.titulo }}</p>
         @if (a.accion; as boton) {
@@ -47,6 +87,55 @@ import { ShellPageContextService } from './shell-page-context.service';
         padding: 14px 16px 16px;
         background: #14304f;
         color: #ffffff;
+      }
+
+      .franja--mes {
+        display: flex;
+        align-items: center;
+        padding: 4px 4px 4px 2px;
+      }
+
+      .franja--bajo-mes {
+        padding-top: 0;
+      }
+
+      .franja__mes {
+        font-size: 14px;
+        font-weight: 600;
+        line-height: 20px;
+        white-space: nowrap;
+      }
+
+      .franja__iconos {
+        display: flex;
+        margin-left: auto;
+      }
+
+      .franja__icono {
+        display: grid;
+        width: 44px;
+        height: 44px;
+        place-items: center;
+        border: 0;
+        border-radius: 6px;
+        background: transparent;
+        color: #ffffff;
+        padding: 0;
+        cursor: pointer;
+      }
+
+      .franja__icono:disabled {
+        opacity: 0.4;
+      }
+
+      .franja__icono lucide-icon {
+        width: 18px;
+        height: 18px;
+      }
+
+      .franja__icono:focus-visible {
+        outline: 2px solid #ffffff;
+        outline-offset: -4px;
       }
 
       .franja p {
@@ -148,7 +237,12 @@ import { ShellPageContextService } from './shell-page-context.service';
   ],
 })
 export class ShellAvisoFranjaComponent {
-  readonly aviso = inject(ShellPageContextService).aviso;
+  private readonly contexto = inject(ShellPageContextService);
+  readonly anteriorIcon = ChevronLeftIcon;
+  readonly siguienteIcon = ChevronRightIcon;
+  readonly aviso = this.contexto.aviso;
+  readonly mes = this.contexto.mes;
+  readonly iconos = this.contexto.iconos;
   readonly pasoActual = computed(
     () => this.aviso()?.pasos?.find((paso) => paso.estado === 'actual')?.label ?? null,
   );

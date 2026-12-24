@@ -226,6 +226,10 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     { id: 'deactivate', label: 'Desactivar', value: 'inactivo', tone: 'danger', confirmLabel: 'Desactivar selección' },
     { id: 'change-status', label: 'Suspender', value: 'suspendido', tone: 'warning', confirmLabel: 'Suspender selección' },
   ];
+  /** Acciones masivas que dependen de lo seleccionado. Ej.: «Autorizar 3». Reemplaza a `bulkActions`. */
+  @Input() accionesSeleccion: ((filas: T[]) => DataGridBulkActionOption[]) | null = null;
+  /** Texto propio de la selección. Ej.: «2 seleccionadas, $1.877.406». */
+  @Input() resumenSeleccion: ((filas: T[]) => string) | null = null;
   @Input() trackBy: (index: number, row: T) => unknown = (index) => index;
   @Output() readonly refresh = new EventEmitter<void>();
   @Output() readonly primaryAction = new EventEmitter<void>();
@@ -435,7 +439,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   /** Con más de dos acciones, una lista ocupa menos que una fila de botones. */
   get accionesMasivasEnLista(): boolean {
-    return this.bulkActions.length > 2;
+    return !this.accionesSeleccion && this.bulkActions.length > 2;
+  }
+
+  get accionesMasivas(): DataGridBulkActionOption[] {
+    return this.accionesSeleccion?.(this.selectedRows) ?? this.bulkActions;
   }
 
   aplicarAccionMasivaElegida(): void {
@@ -837,6 +845,9 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   get bulkSelectionSummary(): string {
+    if (this.resumenSeleccion && !this.bulkScopeAllFiltered) {
+      return this.resumenSeleccion(this.selectedRows);
+    }
     const count = this.bulkScopeAllFiltered ? this.bulkSelectionCount : this.selectedRows.length;
     const label = this.selectionLabel.trim() || 'registros';
     const singularLabel = this.singularSelectionLabel(label);

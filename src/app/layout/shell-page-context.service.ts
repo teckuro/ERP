@@ -1,4 +1,5 @@
 import { Injectable, computed, signal } from '@angular/core';
+import type { LucideIconData } from 'lucide-angular';
 
 import { resolveShellRouteBreadcrumbs } from './shell-route-context.config';
 
@@ -22,7 +23,25 @@ export type ShellAviso = {
   pasos?: { label: string; estado: 'listo' | 'actual' | 'pendiente' }[];
 };
 
+/** Mes que muestra la pantalla, como último nivel de la ruta, con flechas para cambiarlo. */
+export type ShellMes = {
+  etiqueta: string;
+  /** `null`: no hay un mes al que ir en ese sentido. */
+  anterior: (() => void) | null;
+  siguiente: (() => void) | null;
+};
+
+/** Acción de la pantalla completa: ícono en la cabecera y, en móvil, en la franja. */
+export type ShellIcono = {
+  id: string;
+  label: string;
+  icono: LucideIconData;
+  ejecutar: () => void;
+};
+
 export type ShellPageContext = {
+  mes?: ShellMes;
+  iconos?: ShellIcono[];
   /** `null`: la pantalla revisa avisos y no hay. Sin definir: la pantalla no publica avisos. */
   aviso?: ShellAviso | null;
   breadcrumbs: ShellBreadcrumbItem[];
@@ -95,6 +114,8 @@ export class ShellPageContextService {
   readonly pageSubtitle = computed(() => this.contextState().pageSubtitle);
   readonly statusChip = computed(() => this.contextState().statusChip);
   readonly aviso = computed(() => this.contextState().aviso);
+  readonly mes = computed(() => this.contextState().mes);
+  readonly iconos = computed(() => this.contextState().iconos ?? []);
   readonly primaryAction = computed(() => this.contextState().primaryAction);
 
   // ---------------------------------------------------------------------------

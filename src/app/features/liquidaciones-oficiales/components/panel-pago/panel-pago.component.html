@@ -1,0 +1,70 @@
+<app-panel-lateral
+  titulo="Registrar pago"
+  [subtitulo]="subtitulo()"
+  [conVolver]="conVolver()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  <form id="form-pago" class="campos" novalidate (ngSubmit)="guardar()">
+    <div class="form-field">
+      <div class="field-label-row"><label for="pago-forma">Forma de pago</label></div>
+      <select
+        id="pago-forma"
+        name="forma"
+        class="employee-control"
+        [ngModel]="forma()"
+        (ngModelChange)="forma.set($event)"
+      >
+        @for (opcion of formas; track opcion.valor) {
+          <option [value]="opcion.valor">{{ opcion.etiqueta }}</option>
+        }
+      </select>
+      <p class="field-message"></p>
+    </div>
+    <div class="form-field">
+      <div class="field-label-row"><label for="pago-fecha">Fecha de pago</label></div>
+      <app-calendar-input
+        id="pago-fecha"
+        name="fecha"
+        [max]="hoy()"
+        [invalid]="intentado() && !!errores().fechaPago"
+        [ngModel]="fecha()"
+        (ngModelChange)="fecha.set($event ?? '')"
+      />
+      <p class="field-message">{{ intentado() ? errores().fechaPago : '' }}</p>
+    </div>
+  </form>
+  <dl class="resumen">
+    @if (filas().length > 1) {
+      @for (fila of filas(); track fila.id) {
+        <div class="par">
+          <dt>{{ fila.nombre }}</dt>
+          <dd class="sin-cortar">{{ pesos(fila.liquido) }}</dd>
+        </div>
+      }
+    }
+    <div class="par par--total">
+      <dt>Líquido {{ filas().length > 1 ? 'total' : 'a pagar' }}</dt>
+      <dd class="sin-cortar">{{ total() }}</dd>
+    </div>
+  </dl>
+  <p class="texto">Registra un pago ya hecho. No mueve dinero.</p>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-pago"
+      class="boton boton--principal"
+      data-testid="pago-registrar"
+      [disabled]="guardando()"
+    >
+      {{ filas().length > 1 ? 'Registrar ' + filas().length + ' pagos' : 'Registrar pago' }}
+    </button>
+    <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+      Cancelar
+    </button>
+  </div>
+</app-panel-lateral>

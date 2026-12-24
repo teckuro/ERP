@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { LucideAngularModule, Printer } from 'lucide-angular';
 import { Home, Menu } from 'lucide-angular/src/icons';
 
 import { vi } from 'vitest';
@@ -99,6 +99,32 @@ describe('HeaderComponent', () => {
     expect(equis?.textContent?.trim()).toBe('');
     equis?.click();
     expect(ejecutar).toHaveBeenCalledOnce();
+  });
+
+  it('cambia de mes con las flechas y muestra los íconos de la pantalla', () => {
+    const siguiente = vi.fn();
+    const ejecutar = vi.fn();
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Liquidaciones' }, { label: 'Octubre 2026' }],
+      mes: { etiqueta: 'Octubre 2026', anterior: null, siguiente },
+      iconos: [{ id: 'imprimir', label: 'Imprimir todas', icono: Printer, ejecutar }],
+    });
+    fixture.detectChanges();
+    const boton = (id: string) =>
+      (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+        `[data-testid="${id}"]`,
+      )!;
+
+    expect(boton('mes-anterior').disabled).toBe(true);
+    boton('mes-siguiente').click();
+    boton('cabecera-imprimir').click();
+    expect(siguiente).toHaveBeenCalledOnce();
+    expect(ejecutar).toHaveBeenCalledOnce();
+    // En móvil el mes va en la franja y el título es la pantalla.
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector('.erp-shell-header__solo-movil')
+        ?.textContent,
+    ).toBe('Liquidaciones');
   });
 
   it('acción bloqueada: deshabilitada, conserva su nombre y explica el motivo en el tooltip', () => {

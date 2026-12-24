@@ -19,6 +19,7 @@ import {
   ultimoDiaSqlDesdeYm,
 } from '../../../../../core/services/periodo-activo.service';
 import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { normalizarTexto } from '../../../../../shared/dominio/busqueda';
 import { PanelLateralComponent } from '../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -46,7 +47,7 @@ import type {
   PersonaMovimientos,
   TipoMovimientoVista,
 } from '../../models/movimiento-vista.model';
-import { cantidadEnTexto, normalizarTexto } from '../../presenters/movimientos-vista.presenter';
+import { cantidadEnTexto } from '../../presenters/movimientos-vista.presenter';
 import {
   cambiarTipoFormulario,
   conceptoDescuenta,
@@ -81,7 +82,7 @@ interface FilaPersona extends PersonaMovimientos {
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../empleados/components/form-empleado-shared.css',
-    '../panel-movimientos.css',
+    '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
     './panel-registro-movimiento.component.css',
   ],
   templateUrl: './panel-registro-movimiento.component.html',

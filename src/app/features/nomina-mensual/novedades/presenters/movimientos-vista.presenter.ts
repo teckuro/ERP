@@ -3,6 +3,7 @@ import {
   primerDiaSqlDesdeYm,
   ultimoDiaSqlDesdeYm,
 } from '../../../../core/services/periodo-activo.service';
+import { textoBusqueda } from '../../../../shared/dominio/busqueda';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
@@ -53,16 +54,6 @@ const UNIDADES: Readonly<Record<string, readonly [string, string]>> = {
   porcentaje: ['%', '%'],
   pesos: ['peso', 'pesos'],
 };
-
-/** Sin tildes, en minúscula y con los espacios en orden: para buscar y comparar nombres. */
-export function normalizarTexto(valor: string): string {
-  return valor
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase()
-    .replace(/\s+/g, ' ')
-    .trim();
-}
 
 export function cantidadEnTexto(cantidad: number, unidad: string | null): string {
   const numero = cantidad.toLocaleString('es-CL', { maximumFractionDigits: 2 });
@@ -198,14 +189,8 @@ function completar(
 ): MovimientoVista {
   return {
     ...movimiento,
-    busqueda: normalizarTexto(
-      `${movimiento.nombre} ${movimiento.persona} ${empleado?.rut ?? ''} ${soloDigitosRut(empleado?.rut)}`,
-    ),
+    busqueda: textoBusqueda([movimiento.nombre, movimiento.persona], empleado?.rut),
   };
-}
-
-function soloDigitosRut(rut: string | undefined): string {
-  return (rut ?? '').replace(/[^0-9kK]/g, '');
 }
 
 function nombrePersona(empleado: EmpleadoListado | undefined): string {
@@ -353,7 +338,7 @@ function presentarTrabajador(
     estado,
     estadoTexto: ETIQUETAS_ESTADO_TRABAJADOR[estado],
     ordenEstado: ORDEN_ESTADO[estado],
-    busqueda: normalizarTexto(`${persona.nombre} ${persona.rut} ${soloDigitosRut(persona.rut)}`),
+    busqueda: textoBusqueda([persona.nombre], persona.rut),
   };
 }
 
