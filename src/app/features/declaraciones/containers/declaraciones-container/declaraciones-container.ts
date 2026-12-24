@@ -242,7 +242,8 @@ export class DeclaracionesContainer {
   readonly puedeRegistrar = computed(() => this.permisos.permisosModulos().liquidaciones.editar);
   readonly textoRevision = computed(() => {
     const cuantas = this.filas().filter((fila) => fila.estado === 'revisar').length;
-    return `${plural(cuantas, 'persona tiene', 'personas tienen')} avisos que no impiden enviar, pero pueden pedir un ajuste en Previred. Están en la columna Estado.`;
+    const portal = this.tipo() === 'previred' ? 'Previred' : 'Mi DT';
+    return `${plural(cuantas, 'persona tiene', 'personas tienen')} avisos que no impiden enviar, pero pueden pedir un ajuste en ${portal}. Están en la columna Estado.`;
   });
 
   constructor() {

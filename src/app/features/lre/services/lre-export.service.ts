@@ -9,10 +9,17 @@ import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
+import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/renta-imponible-mes-anterior.service';
+import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { LreExportRepository, type LreFichaTrabajadorRow } from '../data-access/lre-export.repository';
 import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
-import { NOVEDADES_APROBADAS, resolverMovimientoPersonalPrevired } from '../../previred/rules/previred-movimiento-personal.rules';
+import {
+  NOVEDADES_APROBADAS,
+  parametrosLicenciaPrevired,
+  resolverMovimientoPersonalPrevired,
+} from '../../previred/rules/previred-movimiento-personal.rules';
+import { claveTrabajadorPrevired } from '../../previred/rules/previred-trabajador-datos.rules';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import type {
   LiquidacionConcepto,
@@ -34,6 +41,7 @@ import {
   type ExportacionesLiquidacion,
 } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import { conCodigoLreVigente } from '../rules/concepto-lre-resolucion.rules';
+import { informaReformaLre } from '../rules/lre-columnas-oficiales';
 import { construirBorradorLre } from '../rules/lre-export.rules';
 import { LRE_FORMATO_DT_V1 } from '../rules/lre-formato-dt.rules';
 import { LRE_FORMATO_OFICIAL_DT } from '../rules/lre-formato-oficial.rules';
@@ -47,6 +55,8 @@ export class LreExportService {
   private readonly previredRepo = inject(PreviredExportRepository);
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly empresaActiva = inject(EmpresaActivaService);
+  private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
+  private readonly parametrosGenerales = inject(ParametrosGeneralesService);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -68,7 +78,7 @@ export class LreExportService {
     );
     const detalles = await this.conConceptos(trabajadores);
 
-    const identificaciones = await this.construirIdentificaciones(nomina.periodo, detalles);
+    const identificaciones = await this.construirIdentificaciones(nomina, detalles);
 
     return construirBorradorLre({
       periodo: nomina.periodo,
@@ -103,10 +113,11 @@ export class LreExportService {
   /**
    * Columnas 11xx: ficha del trabajador (vw_persona_factores), causal de término y ex caja IPS
    * del contrato, comuna de la empresa, CCAF y mutual del período, y días de licencia y
-   * ausencia aprobados en Movimientos.
+   * ausencia aprobados en Movimientos. Desde la reforma, además las condiciones del contrato y,
+   * con licencia, la renta del mes anterior.
    */
   private async construirIdentificaciones(
-    periodo: string,
+    { periodo, naturaleza }: Pick<NominaPeriodoResumen, 'periodo' | 'naturaleza'>,
     detalles: readonly { trabajador: LiquidacionTrabajador; conceptos: readonly LiquidacionConcepto[] }[],
   ): Promise<(LreIdentificacionTrabajador | null)[]> {
     const idsPersona = detalles
@@ -123,10 +134,26 @@ export class LreExportService {
       this.previredRepo.obtenerParametrosEmpresaPrevired(periodo),
       this.novedadesRepo.listarPorPeriodo(periodo),
     ]);
+    const diasLicenciaDe = (idPersona: number | null) =>
+      resolverMovimientoPersonalPrevired(novedades.filter((n) => n.idPersona === idPersona))
+        .diasLicencia;
+    const conReforma = informaReformaLre(periodo);
+    const soloDiferencias = naturaleza !== 'liquidacion_legal';
+    const conLicencia = conReforma && !soloDiferencias ? idsPersona.filter((id) => diasLicenciaDe(id) > 0) : [];
+    const [condiciones, rentas, parametrosPeriodo] = await Promise.all([
+      conReforma
+        ? this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, new Map())
+        : null,
+      this.rentasAnteriores.obtener(periodo, conLicencia),
+      conLicencia.length > 0
+        ? this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo, { enriquecer: false })
+        : null,
+    ]);
     const empresa: LreDatosEmpresa = {
       comuna,
       codigoCcafPrevired: parametros.codigoCcaf,
       codigoMutualPrevired: parametros.codigoMutual ?? '00',
+      topeImponible: parametrosLicenciaPrevired(parametrosPeriodo, naturaleza).topeImponible,
     };
 
     return detalles.map((detalle) => {
@@ -138,6 +165,12 @@ export class LreExportService {
       const diasAusencia = novedadesPersona
         .filter((n) => n.categoria === 'ausencia_descuento_tiempo' && NOVEDADES_APROBADAS.has(n.estado))
         .reduce((acc, n) => acc + Math.max(0, Number(n.cantidad ?? 0)), 0);
+      const idPersona = trabajador.idPersona;
+      const condicion =
+        idPersona == null
+          ? undefined
+          : (condiciones?.porClave.get(claveTrabajadorPrevired(idPersona, trabajador.idContrato)) ??
+            condiciones?.porPersona.get(idPersona));
       const codigosConMonto = new Set(
         conceptos
           .filter((c) => c.monto !== 0 && c.codigoLre?.trim())
@@ -147,6 +180,7 @@ export class LreExportService {
         periodo,
         empresa,
         codigosConMonto,
+        soloDiferencias,
         trabajador: {
           rut: trabajador.rut,
           fechaIngreso: ficha?.fingreso ?? trabajador.fechaIngreso,
@@ -161,11 +195,17 @@ export class LreExportService {
           tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
           diasTrabajados: trabajador.diasTrabajados,
-          diasLicencia: resolverMovimientoPersonalPrevired(novedadesPersona).diasLicencia,
+          diasLicencia: diasLicenciaDe(idPersona),
           diasAusencia,
           causalTerminoLre: contrato?.causalTerminoLre ?? null,
           exCajaNombre: contrato?.exCajaNombre ?? null,
           regimenExCajaNombre: contrato?.regimenExCajaNombre ?? null,
+          fechaNacimiento: condicion?.fechaNacimiento ?? null,
+          pensionado: condicion?.pensionado,
+          pensionadoInvalidezParcial: condicion?.pensionadoInvalidezParcial,
+          pensionadoInvalidezTotal: condicion?.pensionadoInvalidezTotal,
+          rentaImponibleMesAnterior: idPersona == null ? null : (rentas.get(idPersona) ?? null),
+          baseImponible: Math.round(Number(trabajador.baseImponible ?? 0)),
         },
       });
     });

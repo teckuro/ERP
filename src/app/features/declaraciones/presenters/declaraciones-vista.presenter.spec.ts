@@ -113,6 +113,19 @@ describe('presentarLibro', () => {
     expect(datos.pares).toEqual([{ nombre: 'Comuna', nota: 'Código 1106', valor: '13101' }]);
   });
 
+  it('con avisos queda por revisar, sin impedir el envío', () => {
+    const avisos = ['Primera frase del aviso. Qué hacer.'];
+    const [ana] = presentarLibro(crearLibro({ avisos }), empleados);
+    expect(ana.estado).toBe('revisar');
+    expect(ana.correcciones).toEqual([
+      { tipo: 'aviso', titulo: 'Primera frase del aviso', detalle: 'Qué hacer.' },
+    ]);
+
+    const [conFalta] = presentarLibro(crearLibro({ avisos, pendientes: [CAUSAL] }), empleados);
+    expect(conFalta.estado).toBe('corregir');
+    expect(conFalta.correcciones.map((c) => c.tipo)).toEqual(['ficha', 'aviso']);
+  });
+
   it('sin libro cargado no hay filas', () => {
     expect(presentarLibro({ conceptosSinCodigo: [] }, empleados)).toEqual([]);
   });

@@ -27,6 +27,8 @@ export interface PreviredTrabajadorEnriquecido {
   /** Pensionado de vejez o por invalidez total. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Solo lo usa el Libro (1108); para Previred cuenta como `pensionado`. */
+  pensionadoInvalidezTotal?: boolean;
   /** Nombres de la ficha, para mostrar en pantalla. */
   afpNombre?: string | null;
   saludNombre?: string | null;
@@ -276,6 +278,7 @@ export function mapearFilaPersonaFactores(
     fechaNacimiento: row.fecha_nacimiento ?? null,
     pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     pensionadoInvalidezParcial: condiciones.has('PENSIONADO_INVALIDEZ_PARCIAL'),
+    pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
   };

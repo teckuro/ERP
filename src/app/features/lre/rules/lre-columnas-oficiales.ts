@@ -24,23 +24,24 @@ export const LRE_COLUMNAS_OFICIALES: readonly string[] = [
 export const LRE_CODIGOS_REFORMA: readonly string[] = ['4158', '4159', '4160'];
 
 /**
- * Primer período (`aaaa-mm`) en que la DT acepta los códigos de la reforma. `null`: no se sabe
- * todavía y quedan fuera del archivo.
+ * Columnas 11xx de la reforma. La guía exige todos los encabezados pero no documenta el orden:
+ * van después del 1118 y antes del 1154.
  */
-export const LRE_REFORMA_DESDE: string | null = null;
+const LRE_COLUMNAS_IDENTIFICACION_REFORMA: readonly string[] = ['1122', '1123', '1124'];
 
-export function informaReformaLre(periodo: string, desde = LRE_REFORMA_DESDE): boolean {
-  return desde != null && periodo >= desde;
+/** Primer período (`aaaa-mm`) con los códigos de la reforma (Suplemento LRE, A.6). */
+export const LRE_REFORMA_DESDE = '2025-08';
+
+export function informaReformaLre(periodo: string): boolean {
+  return periodo >= LRE_REFORMA_DESDE;
 }
 
-export function columnasLre(periodo: string, desde = LRE_REFORMA_DESDE): readonly string[] {
-  if (!informaReformaLre(periodo, desde)) return LRE_COLUMNAS_OFICIALES;
-  const corte = LRE_COLUMNAS_OFICIALES.indexOf('4157') + 1;
-  return [
-    ...LRE_COLUMNAS_OFICIALES.slice(0, corte),
-    ...LRE_CODIGOS_REFORMA,
-    ...LRE_COLUMNAS_OFICIALES.slice(corte),
-  ];
+export function columnasLre(periodo: string): readonly string[] {
+  if (!informaReformaLre(periodo)) return LRE_COLUMNAS_OFICIALES;
+  const columnas = [...LRE_COLUMNAS_OFICIALES];
+  columnas.splice(columnas.indexOf('4157') + 1, 0, ...LRE_CODIGOS_REFORMA);
+  columnas.splice(columnas.indexOf('1118') + 1, 0, ...LRE_COLUMNAS_IDENTIFICACION_REFORMA);
+  return columnas;
 }
 
 /** Códigos de monto (haberes / descuentos / aportes) vs identificación / totales. */

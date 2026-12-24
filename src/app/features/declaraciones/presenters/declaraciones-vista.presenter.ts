@@ -177,6 +177,12 @@ function correccionDato({ codigo, motivo }: LreDatoPendienteExport): CorreccionD
   return seccion ? { tipo: 'ficha', titulo, detalle, seccion } : { tipo: 'aviso', titulo, detalle };
 }
 
+/** La primera frase del aviso es el título; el resto dice qué hacer. */
+function correccionAviso(texto: string): CorreccionDeclaracion {
+  const [titulo, ...resto] = texto.split('. ');
+  return { tipo: 'aviso', titulo: titulo.replace(/\.$/, ''), detalle: resto.join('. ') };
+}
+
 function correccionConcepto(concepto: LreConceptoSinCodigo): CorreccionDeclaracion {
   const titulo = `«${concepto.nombreConcepto}» no tiene código del libro`;
   const fuera = `Sin código, ${formatearClp(concepto.monto)} quedan fuera del archivo.`;
@@ -218,8 +224,8 @@ export function presentarLibro(
           .map(correccionConcepto),
       ];
       return crearFila(t, empleados, {
-        estado: correcciones.length > 0 ? 'corregir' : 'listo',
-        correcciones,
+        estado: correcciones.length > 0 ? 'corregir' : t.avisos.length > 0 ? 'revisar' : 'listo',
+        correcciones: [...correcciones, ...t.avisos.map(correccionAviso)],
         dias: t.diasTrabajados,
         haberes: t.totalHaberes,
         descuentos: t.totalDescuentos,

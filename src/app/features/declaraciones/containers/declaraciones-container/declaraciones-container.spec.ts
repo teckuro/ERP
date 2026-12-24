@@ -220,6 +220,17 @@ describe('DeclaracionesContainer', () => {
     expect(previred.obtenerExportaciones).toHaveBeenLastCalledWith(ID_LIQUIDACION);
   });
 
+  it('con avisos en el Libro pregunta antes de descargar y habla de Mi DT', async () => {
+    libro.construirBorradorDesdeNomina.mockResolvedValue(crearLibro({ avisos: ['Revise.'] }));
+    const pantalla = await crear();
+    await seguir('Descargar archivo');
+    expect(descargas).toEqual([]);
+    expect(pantalla.confirmarRevision()).toBe(true);
+    expect(pantalla.textoRevision()).toContain('Mi DT');
+    await pantalla.descargarArchivo(true);
+    expect(descargas).toHaveLength(1);
+  });
+
   it('lleva a la ficha con la vuelta a esta declaración', async () => {
     const pantalla = await crear();
     pantalla.completarFicha(pantalla.filas()[0], 'laboral');

@@ -30,6 +30,8 @@ export interface LreTrabajadorLibro {
   /** Columnas 11xx (código → valor). Vacío si aún no se cargaron los datos de la ficha. */
   identificacion: Record<string, string>;
   pendientes: LreDatoPendienteExport[];
+  /** Datos por revisar antes de enviar: no impiden el envío. */
+  avisos: string[];
 }
 
 export interface LreDatoPendienteExport {

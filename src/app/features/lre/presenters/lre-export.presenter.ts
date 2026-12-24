@@ -16,4 +16,7 @@ export const ETIQUETAS_IDENTIFICACION_LRE: readonly (readonly [codigo: string, e
   ['1114', 'Tramo asignación familiar'],
   ['1115', 'Días trabajados'],
   ['1116', 'Días de licencia'],
+  ['1122', 'Base imponible con licencia'],
+  ['1123', 'Seguro Social Previsional'],
+  ['1124', 'Incorporación al Seguro Social'],
 ];

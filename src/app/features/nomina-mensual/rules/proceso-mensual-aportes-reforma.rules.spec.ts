@@ -301,8 +301,15 @@ describe('licencia médica: SIS y expectativa de vida sobre RI + RIMA (desde 202
   });
 
   it('RI + RIMA no supera el tope', () => {
+    // 600.000 del mes + 320.000 de licencia pasan el tope de 800.000.
+    const l = calcular({ diasLicencia: 12, rentaAnterior: 800_000, topeAfp: 800_000 });
+    expect(aportes(l)).toEqual({ sis: 14_240, cev: 5_760, crp: 5_400, cuenta: 600 });
+  });
+
+  it('la renta anterior tampoco supera el tope', () => {
+    // 1.200.000 ÷ 30 × 12 = 480.000, más 600.000 del mes.
     const l = calcular({ diasLicencia: 12, rentaAnterior: 3_000_000, topeAfp: 1_200_000 });
-    expect(aportes(l)).toEqual({ sis: 21_360, cev: 8_640, crp: 5_400, cuenta: 600 });
+    expect(aportes(l)).toEqual({ sis: 19_224, cev: 7_776, crp: 5_400, cuenta: 600 });
   });
 
   it('sin renta anterior: calcula sobre RI y advierte', () => {

@@ -58,10 +58,9 @@ describe('lre-export.rules', () => {
     expect(conceptosSinCodigo.map((c) => c.nombreConcepto)).toEqual(['Aporte sin código']);
   });
 
-  const conReforma = (periodo: string, reformaDesde: string | null) =>
+  const conReforma = (periodo: string) =>
     construirBorradorLre({
       periodo,
-      reformaDesde,
       empresaNombre: 'Demo',
       idLiquidacionPeriodo: 1,
       versionLiquidacion: 1,
@@ -86,12 +85,9 @@ describe('lre-export.rules', () => {
       ],
     });
 
-  it.each([
-    ['apagados', '2026-09', null],
-    ['anteriores al mes de inicio', '2026-09', '2026-10'],
-  ])('códigos de la reforma %s: ni columnas, ni líneas, ni total', (_, periodo, desde) => {
-    const borrador = conReforma(periodo, desde);
-    const [cabecera, fila] = generarFormatoOficialLre(borrador, desde)
+  it('antes de 2025-08 no van los códigos de la reforma: ni columnas, ni líneas, ni total', () => {
+    const borrador = conReforma('2025-07');
+    const [cabecera, fila] = generarFormatoOficialLre(borrador)
       .split('\r\n')
       .map((linea) => linea.split(';'));
 
@@ -102,9 +98,9 @@ describe('lre-export.rules', () => {
     expect(fila[cabecera.indexOf('5501')]).toBe('500000');
   });
 
-  it('códigos de la reforma encendidos: van después del 4157 y suman en el 5410', () => {
-    const borrador = conReforma('2026-10', '2026-10');
-    const [cabecera, fila] = generarFormatoOficialLre(borrador, '2026-10')
+  it('desde 2025-08 los códigos de la reforma van después del 4157 y suman en el 5410', () => {
+    const borrador = conReforma('2025-08');
+    const [cabecera, fila] = generarFormatoOficialLre(borrador)
       .split('\r\n')
       .map((linea) => linea.split(';'));
     const desde4157 = cabecera.indexOf('4157');

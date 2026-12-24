@@ -23,11 +23,8 @@ const IMPUESTOS_INDEMNIZACIONES = new Set(['3162']);
  * trabajador (ficha y empresa) cuando el borrador la trae; si no, solo el RUT (1101).
  * Totales 5xxx se calculan desde las columnas de monto.
  */
-export function generarFormatoOficialLre(
-  borrador: LreBorradorExport,
-  reformaDesde?: string | null,
-): string {
-  const columnas = columnasLre(borrador.periodo, reformaDesde);
+export function generarFormatoOficialLre(borrador: LreBorradorExport): string {
+  const columnas = columnasLre(borrador.periodo);
   // Un código de la reforma que no tiene columna tampoco suma en los totales.
   const porTrabajador = agruparLineasPorTrabajador(
     borrador.lineas.filter(

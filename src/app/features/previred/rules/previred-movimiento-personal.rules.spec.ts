@@ -173,5 +173,7 @@ describe('calcularRimaPrevired', () => {
     expect(rima({ diasLicencia: 31, baseImponible: 0 })).toBe(1_000_000);
     expect(rima({ topeImponible: 900_000 })).toBe(300_000);
     expect(rima({ topeImponible: null })).toBe(400_000);
+    // La renta de un mes parcial llevada a 30 días puede pasar el tope.
+    expect(rima({ rentaImponibleMesAnterior: 6_000_000, baseImponible: 0 })).toBe(1_200_000);
   });
 });

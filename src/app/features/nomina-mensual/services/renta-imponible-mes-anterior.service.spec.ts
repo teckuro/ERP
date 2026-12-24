@@ -118,6 +118,38 @@ describe('RentaImponibleMesAnteriorService', () => {
     expect(await servicio.obtener('2026-09', [1])).toEqual(new Map([[1, 830_000]]));
   });
 
+  it.each([
+    ['ingreso con 10 días trabajados', 10, 1_200_000],
+    ['sin días guardados', null, 400_000],
+    ['0 días', 0, 400_000],
+    ['mes completo', 30, 400_000],
+  ])('lleva la renta a mes completo: %s', async (_, diasTrabajados, esperado) => {
+    liquidaciones.obtenerLiquidacionesTrabajadores.mockResolvedValue([
+      { idPersona: 1, baseImponible: 400_000, diasTrabajados },
+    ]);
+    expect(await servicio.obtener('2026-09', [1])).toEqual(new Map([[1, esperado]]));
+  });
+
+  it.each([
+    ['se quita una ausencia mal cargada', [600_000, 20], [300_000, 30], 900_000],
+    ['se agrega una ausencia', [900_000, 30], [-300_000, 20], 900_000],
+    ['la rectificación no guardó los días', [600_000, 20], [40_000, null], 960_000],
+  ])('con rectificación usa los días ya corregidos: %s', async (_, original, cambio, esperado) => {
+    nominas.listarResumenes.mockResolvedValue([
+      { ...nomina('2026-08', 8), id: 'original' },
+      {
+        ...nomina('2026-08', 2, 'rectificacion'),
+        nominaOrigenId: 'original',
+        createdAt: '2026-09',
+      },
+    ]);
+    liquidaciones.obtenerLiquidacionesTrabajadores.mockImplementation((id: number) => {
+      const [baseImponible, diasTrabajados] = id === 8 ? original : cambio;
+      return Promise.resolve([{ idPersona: 1, baseImponible, diasTrabajados }]);
+    });
+    expect(await servicio.obtener('2026-09', [1])).toEqual(new Map([[1, esperado]]));
+  });
+
   it('deja de buscar a los 6 meses', async () => {
     novedades.listarPorPeriodo.mockResolvedValue([licencia(1)]);
     expect(await servicio.obtener('2026-09', [1])).toEqual(new Map());

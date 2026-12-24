@@ -14,11 +14,19 @@ import type { NovedadMensual } from '../novedades/models/novedad-mensual.model';
 import { nominasConLiquidacionesDisponibles } from '../rules/nomina-liquidaciones-internas-ui.rules';
 
 const MESES_MAXIMOS = 6;
+const DIAS_MES = 30;
+
+interface RentaMes {
+  renta: number;
+  /** Días trabajados; `null` si la liquidación no los guardó. */
+  dias: number | null;
+}
 
 /**
  * Renta imponible del mes anterior a la licencia: la base de la RIMA del motor y del campo 92
  * de Previred. Si la licencia viene de antes, ese mes está rebajado: se retrocede al último
- * mes sin licencia (hasta 6). Sin liquidación en ese mes, la persona queda sin dato.
+ * mes sin licencia (hasta 6). Sin liquidación en ese mes, la persona queda sin dato. Si trabajó
+ * solo algunos días, la renta se lleva a mes completo (Suplemento LRE, A.1.1, regla 2).
  */
 @Injectable({ providedIn: 'root' })
 export class RentaImponibleMesAnteriorService {
@@ -55,7 +63,8 @@ export class RentaImponibleMesAnteriorService {
 
   /**
    * Suma las liquidaciones legales del mes. Una rectificación trae solo diferencias contra la
-   * nómina original, así que por persona vale la más reciente de cada original.
+   * nómina original, así que por persona vale la más reciente de cada original. Sus días
+   * trabajados, en cambio, son los del mes ya corregido y reemplazan a los de la original.
    */
   private async rentasDelMes(
     mes: string,
@@ -64,9 +73,11 @@ export class RentaImponibleMesAnteriorService {
     const delMes = nominas.filter((n) => n.periodo === mes);
     const originales = delMes.filter((n) => n.naturaleza === 'liquidacion_legal');
     const rentas = new Map<number, number>();
+    const dias = new Map<number, number>();
     for (const nomina of originales) {
-      for (const [id, renta] of await this.rentasDeNomina(mes, nomina)) {
-        rentas.set(id, (rentas.get(id) ?? 0) + renta);
+      for (const [id, fila] of await this.rentasDeNomina(mes, nomina)) {
+        rentas.set(id, (rentas.get(id) ?? 0) + fila.renta);
+        dias.set(id, Math.min(DIAS_MES, (dias.get(id) ?? 0) + (fila.dias ?? DIAS_MES)));
       }
     }
 
@@ -76,12 +87,19 @@ export class RentaImponibleMesAnteriorService {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const aplicadas = new Set<string>();
     for (const nomina of rectificaciones) {
-      for (const [id, diferencia] of await this.rentasDeNomina(mes, nomina)) {
+      for (const [id, { renta: diferencia, dias: corregidos }] of await this.rentasDeNomina(mes, nomina)) {
         const clave = `${nomina.nominaOrigenId}:${id}`;
         const actual = rentas.get(id);
         if (actual == null || aplicadas.has(clave)) continue;
         aplicadas.add(clave);
         rentas.set(id, actual + diferencia);
+        if (corregidos != null) dias.set(id, corregidos);
+      }
+    }
+    for (const [id, renta] of rentas) {
+      const trabajados = dias.get(id) ?? DIAS_MES;
+      if (trabajados >= 1 && trabajados < DIAS_MES) {
+        rentas.set(id, Math.round((renta / trabajados) * DIAS_MES));
       }
     }
     return rentas;
@@ -90,8 +108,8 @@ export class RentaImponibleMesAnteriorService {
   private async rentasDeNomina(
     periodo: string,
     nomina: NominaPeriodoResumen,
-  ): Promise<Map<number, number>> {
-    const rentas = new Map<number, number>();
+  ): Promise<Map<number, RentaMes>> {
+    const rentas = new Map<number, RentaMes>();
     const liquidacion = await this.liquidaciones.obtenerLiquidacionPeriodo(
       periodo,
       nomina.evidenciaCalculo!.idCalculoPeriodo!,
@@ -102,10 +120,14 @@ export class RentaImponibleMesAnteriorService {
     );
     for (const trabajador of trabajadores) {
       if (trabajador.idPersona != null) {
-        rentas.set(
-          trabajador.idPersona,
-          (rentas.get(trabajador.idPersona) ?? 0) + Math.round(trabajador.baseImponible),
-        );
+        const previa = rentas.get(trabajador.idPersona);
+        rentas.set(trabajador.idPersona, {
+          renta: (previa?.renta ?? 0) + Math.round(trabajador.baseImponible),
+          dias:
+            previa?.dias == null
+              ? trabajador.diasTrabajados
+              : previa.dias + (trabajador.diasTrabajados ?? 0),
+        });
       }
     }
     return rentas;

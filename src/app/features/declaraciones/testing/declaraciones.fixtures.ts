@@ -85,7 +85,7 @@ export function crearCargaPrevired(
 
 /** Libro con dos personas; `sinCodigo` deja un bono de la primera sin código. */
 export function crearLibro(
-  opciones: { pendientes?: LreDatoPendiente[]; sinCodigo?: boolean } = {},
+  opciones: { pendientes?: LreDatoPendiente[]; avisos?: string[]; sinCodigo?: boolean } = {},
 ): LreBorradorExport {
   return construirBorradorLre({
     periodo: '2026-11',
@@ -117,6 +117,7 @@ export function crearLibro(
       identificacion: {
         valores: new Map([['1106', '13101']]),
         pendientes: opciones.pendientes ?? [],
+        avisos: opciones.avisos ?? [],
       },
     })),
   });
