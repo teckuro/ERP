@@ -1,0 +1,57 @@
+<app-data-grid
+  title="Historial de cambios"
+  [columns]="columnas"
+  [rows]="cambios()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="25"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando el historial…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="administracion.historial"
+  className="administracion-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no hay cambios"
+  emptyDescription="Aquí quedará cada cambio en los usuarios y perfiles."
+  emptyTitleWhenFiltered="Ningún cambio coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Secciones del administrador"
+    [opciones]="pestanas()"
+    activa="historial"
+    (elegir)="elegirVista.emit($any($event))"
+  />
+  <ng-template appDataGridCell="titulo" let-fila>
+    <button type="button" class="nombre" title="Ver detalle" (click)="abrir.emit(fila.id)">
+      {{ fila.titulo }}
+    </button>
+    <span class="en-movil">{{ fila.sobre }}, {{ fila.fechaTexto }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver detalle"
+        [attr.aria-label]="'Ver detalle: ' + fila.titulo + ', ' + fila.sobre"
+        data-testid="ver-cambio"
+        (click)="abrir.emit(fila.id)"
+      >
+        <lucide-icon [img]="ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

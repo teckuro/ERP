@@ -5,6 +5,7 @@ import { authChildGuard } from './core/auth/auth.guard';
 import {
   crearModuloPermisoGuard,
 } from './core/auth/remuneraciones-permisos.guard';
+import type { AdministracionContainer } from './features/administracion/containers/administracion-container/administracion-container';
 import { LayoutShellComponent } from './layout/layout-shell.component';
 
 export const routes: Routes = [
@@ -205,7 +206,11 @@ export const routes: Routes = [
       {
         path: 'administracion',
         canActivate: [adminSistemaGuard],
-        loadComponent: () => import('./pages/administracion.page').then((m) => m.AdministracionPage),
+        loadComponent: () =>
+          import(
+            './features/administracion/containers/administracion-container/administracion-container'
+          ).then((m) => m.AdministracionContainer),
+        canDeactivate: [(componente: AdministracionContainer) => componente.puedeSalir()],
       },
       {
         path: 'empresas',

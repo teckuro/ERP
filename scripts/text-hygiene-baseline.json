@@ -1,7 +1,21 @@
 {
-  "generatedAt": "2026-12-24T07:17:07.804Z",
+  "generatedAt": "2026-12-24T07:42:09.734Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
+    {
+      "key": "accent|src/app/features/administracion/components/panel-cambio/panel-cambio.component.ts|titulo|[titulo]=\"cambio().titulo\"",
+      "file": "src/app/features/administracion/components/panel-cambio/panel-cambio.component.ts",
+      "token": "titulo",
+      "suggestion": "título",
+      "excerpt": "[titulo]=\"cambio().titulo\""
+    },
+    {
+      "key": "accent|src/app/features/administracion/data-access/administracion.repository.ts|accion|'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',",
+      "file": "src/app/features/administracion/data-access/administracion.repository.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',"
+    },
     {
       "key": "accent|src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts|revision|advertencias: [{ nivel: 'revision', mensaje: 'Revise el movimiento.' }],",
       "file": "src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts",

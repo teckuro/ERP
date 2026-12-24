@@ -9,6 +9,7 @@ import {
 import { AdminUsuariosClient } from '../data-access/admin-usuarios.client';
 import { AdministracionRepository } from '../data-access/administracion.repository';
 import type {
+  CambioAdministracion,
   ConfigDocumentoLiquidacion,
   CrearUsuarioInput,
   EditarUsuarioInput,
@@ -17,6 +18,9 @@ import type {
   UsuarioErp,
 } from '../models/administracion.model';
 import { validarFormularioCrearUsuario, validarNombreUsuario } from '../rules/administracion.rules';
+
+/** Tope de una consulta a la base. */
+export const MAXIMO_CAMBIOS = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AdministracionService {
@@ -86,6 +90,10 @@ export class AdministracionService {
 
   reactivarUsuario(userId: string): Promise<UsuarioErp> {
     return this.usuariosClient.reactivar(userId);
+  }
+
+  listarCambios(): Promise<CambioAdministracion[]> {
+    return this.repository.listarCambios(MAXIMO_CAMBIOS);
   }
 
   obtenerConfigDocumento(): Promise<ConfigDocumentoLiquidacion | null> {

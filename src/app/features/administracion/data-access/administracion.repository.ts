@@ -7,6 +7,7 @@ import {
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type { ParametrosLiquidacionEjemplo } from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import type {
+  CambioAdministracion,
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
@@ -14,8 +15,10 @@ import type {
 import {
   mapGuardarPerfilToRpc,
   mapParametrosEjemplo,
+  mapRowToCambio,
   mapRowToConfigDocumento,
   mapRowToPerfilAcceso,
+  type CambioAdministracionRow,
   type ConfigDocumentoRow,
   type PerfilAccesoRow,
 } from './administracion.mapper';
@@ -46,6 +49,22 @@ export class AdministracionRepository {
       throw new Error(mensajeErrorAccion(error, 'guardar el perfil'));
     }
     return mapRowToPerfilAcceso(data as PerfilAccesoRow);
+  }
+
+  /** Del más nuevo al más antiguo. RLS solo lo entrega a un administrador del sistema. */
+  async listarCambios(limite: number): Promise<CambioAdministracion[]> {
+    const { data, error } = await this.supabase
+      .from('auditoria_administracion')
+      .select(
+        'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',
+      )
+      .order('fecha', { ascending: false })
+      .limit(limite);
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'cargar el historial de cambios');
+    }
+    return ((data ?? []) as CambioAdministracionRow[]).map(mapRowToCambio);
   }
 
   async obtenerConfigDocumento(): Promise<ConfigDocumentoLiquidacion | null> {

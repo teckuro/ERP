@@ -1,6 +1,7 @@
 import { normalizarPermisosFinos } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { Tables } from '../../../core/models/database.types';
 import type {
+  CambioAdministracion,
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
@@ -54,6 +55,21 @@ export function mapRowToConfigDocumento(row: ConfigDocumentoRow): ConfigDocument
     mostrarRepresentante: row.mostrar_representante,
     textoPie: row.texto_pie ?? null,
     nombreFirmaEmpleador: row.nombre_firma_empleador ?? null,
+  };
+}
+
+export type CambioAdministracionRow = Omit<Tables<'auditoria_administracion'>, 'id_empresa'>;
+
+export function mapRowToCambio(row: CambioAdministracionRow): CambioAdministracion {
+  return {
+    id: row.id_auditoria,
+    fecha: row.fecha,
+    accion: row.accion,
+    idActor: row.id_actor,
+    idUsuario: row.id_usuario_objetivo,
+    idPerfil: row.id_perfil,
+    detalle: registroJson(row.detalle) ?? {},
+    resultado: row.resultado,
   };
 }
 

@@ -52,6 +52,18 @@ export interface EditarUsuarioInput {
   idPerfil?: number;
 }
 
+/** Registro de un cambio sobre usuarios o perfiles (SEC-13). Solo trae ids internos. */
+export interface CambioAdministracion {
+  id: number;
+  fecha: string;
+  accion: string;
+  idActor: string | null;
+  idUsuario: string | null;
+  idPerfil: number | null;
+  detalle: Record<string, unknown>;
+  resultado: string;
+}
+
 export interface ConfigDocumentoLiquidacion {
   logoUrl: string | null;
   mostrarRut: boolean;
