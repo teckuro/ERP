@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T07:02:05.722Z",
+  "generatedAt": "2026-12-24T07:17:07.804Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
@@ -106,6 +106,13 @@
       "token": "codigo",
       "suggestion": "código",
       "excerpt": ".select('id_organismo_administrador_ley_16744, codigo, nombre, tipo, vigente')"
+    },
+    {
+      "key": "accent|src/app/features/haberes-descuentos/containers/conceptos-remuneracion-container/conceptos-remuneracion-container.spec.ts|codigo|el().querySelector<HTMLButtonElement>('#concepto-codigo')!.click();",
+      "file": "src/app/features/haberes-descuentos/containers/conceptos-remuneracion-container/conceptos-remuneracion-container.spec.ts",
+      "token": "codigo",
+      "suggestion": "código",
+      "excerpt": "el().querySelector<HTMLButtonElement>('#concepto-codigo')!.click();"
     },
     {
       "key": "accent|src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts|codigo|.select('codigo, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')",

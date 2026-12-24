@@ -8,7 +8,6 @@ import {
   ConceptoMantenimientoFila,
   ConceptoMantenimientoPayload,
   ContratoResumenPersona,
-  ReglaConceptoCalculoFila,
   HaberDescuentoAsignacionCierrePayload,
   HaberDescuentoAsignacionListado,
   HaberDescuentoAsignacionPayload,
@@ -345,7 +344,11 @@ export class HaberesDescuentosRepository {
     return data.id_concepto as number;
   }
 
-  async actualizarConcepto(idConcepto: number, payload: ConceptoMantenimientoPayload): Promise<void> {
+  /** Sin fila de vuelta, el perfil no puede editar conceptos. */
+  async actualizarConcepto(
+    idConcepto: number,
+    payload: ConceptoMantenimientoPayload,
+  ): Promise<boolean> {
     const patch: TablesUpdate<'concepto'> = {
       codigo_motor: payload.codigoMotor?.trim() || null,
       nombre: payload.nombre.trim(),
@@ -369,11 +372,13 @@ export class HaberesDescuentosRepository {
       id_catalogo_lre: payload.idCatalogoLre,
     };
 
-    const { error } = await this.supabase.from('concepto').update(patch).eq('id_concepto', idConcepto);
-
-    if (error) {
-      falloHaberesDescuentos(error);
-    }
+    const { data, error } = await this.supabase
+      .from('concepto')
+      .update(patch)
+      .eq('id_concepto', idConcepto)
+      .select('id_concepto');
+    if (error) falloHaberesDescuentos(error);
+    return (data ?? []).length > 0;
   }
 
   /** Solo el código del Libro. Sin fila de vuelta, el perfil no puede editar conceptos. */
@@ -673,23 +678,5 @@ export class HaberesDescuentosRepository {
 
   async desactivarAsignacion(idAsignacion: number): Promise<void> {
     await this.cerrarAsignacion(idAsignacion, { estado: false, vigenciaFin: null });
-  }
-
-  async listarReglasCalculoConcepto(idConcepto: number): Promise<ReglaConceptoCalculoFila[]> {
-    const { data, error } = await this.supabase
-      .from('regla_concepto_calculo')
-      .select('id_regla_concepto_calculo, codigo_regla, base_calculo, calculo_automatico, activo')
-      .eq('id_concepto', idConcepto)
-      .order('codigo_regla', { ascending: true });
-    if (error) {
-      falloHaberesDescuentos(error);
-    }
-    return (data ?? []).map((row) => ({
-      idReglaConceptoCalculo: Number(row.id_regla_concepto_calculo),
-      codigoRegla: row.codigo_regla,
-      baseCalculo: row.base_calculo ?? null,
-      calculoAutomatico: Boolean(row.calculo_automatico),
-      activo: Boolean(row.activo),
-    }));
   }
 }
