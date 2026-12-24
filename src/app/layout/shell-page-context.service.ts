@@ -42,6 +42,8 @@ export type ShellIcono = {
 export type ShellPageContext = {
   mes?: ShellMes;
   iconos?: ShellIcono[];
+  /** En móvil la acción principal y los íconos van en la franja (pantallas con franja propia). */
+  accionesEnFranja?: boolean;
   /** `null`: la pantalla revisa avisos y no hay. Sin definir: la pantalla no publica avisos. */
   aviso?: ShellAviso | null;
   breadcrumbs: ShellBreadcrumbItem[];
@@ -116,6 +118,7 @@ export class ShellPageContextService {
   readonly aviso = computed(() => this.contextState().aviso);
   readonly mes = computed(() => this.contextState().mes);
   readonly iconos = computed(() => this.contextState().iconos ?? []);
+  readonly accionesEnFranja = computed(() => this.contextState().accionesEnFranja === true);
   readonly primaryAction = computed(() => this.contextState().primaryAction);
 
   // ---------------------------------------------------------------------------

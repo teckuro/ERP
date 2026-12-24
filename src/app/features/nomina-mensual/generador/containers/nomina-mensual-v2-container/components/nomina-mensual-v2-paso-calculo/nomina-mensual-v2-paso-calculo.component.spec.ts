@@ -20,6 +20,7 @@ import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 import { DocumentoLiquidacionService } from '../../../../../../../core/services/documento-liquidacion.service';
 import { ParametrosGeneralesService } from '../../../../../../parametros-generales/services/parametros-generales.service';
+import { NominaComparacionMensualService } from '../../../../../services/nomina-comparacion-mensual.service';
 import { NominaBloqueosCalculoService } from '../../../../../services/nomina-bloqueos-calculo.service';
 import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import {
@@ -37,6 +38,14 @@ const stubsPreviewDocumento = [
   {
     provide: NominaBloqueosCalculoService,
     useValue: { listarBloqueos: vi.fn().mockResolvedValue({ trabajadores: [], parametros: [] }) },
+  },
+  // Sin mes anterior con qué comparar salvo que el test lo defina.
+  {
+    provide: NominaComparacionMensualService,
+    useValue: {
+      cargarMesAnterior: vi.fn().mockResolvedValue(null),
+      cargarLiquidacion: vi.fn().mockResolvedValue(null),
+    },
   },
   {
     provide: DocumentoLiquidacionService,
@@ -170,7 +179,7 @@ function resultadoMock(
 
 function configurarTestBed(
   overrides: {
-    listarFilasCalculoPaginado?: ReturnType<typeof vi.fn>;
+    listarFilasCalculo?: ReturnType<typeof vi.fn>;
     obtenerResumenCalculo?: ReturnType<typeof vi.fn>;
   } = {},
 ): void {
@@ -189,9 +198,8 @@ function configurarTestBed(
         provide: NominaPeriodoCalculoAdapterService,
         useValue: {
           calcular: vi.fn().mockResolvedValue({ resultado: null }),
-          listarFilasCalculoPaginado:
-            overrides.listarFilasCalculoPaginado
-            ?? vi.fn().mockResolvedValue({ filas: [], total: 0 }),
+          listarFilasCalculo: overrides.listarFilasCalculo ?? vi.fn().mockResolvedValue([]),
+          listarVersionesCalculo: vi.fn().mockResolvedValue([]),
           obtenerResumenCalculo:
             overrides.obtenerResumenCalculo ?? vi.fn().mockResolvedValue(null),
           obtenerDetalleTrabajadorCalculo: vi.fn().mockResolvedValue(null),
@@ -299,10 +307,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
           provide: NominaPeriodoCalculoAdapterService,
           useValue: {
             calcular: vi.fn(),
-            listarFilasCalculoPaginado: vi.fn().mockResolvedValue({
-              filas: [filaListado],
-              total: 1,
-            }),
+            listarFilasCalculo: vi.fn().mockResolvedValue([filaListado]),
             obtenerResumenCalculo: vi.fn().mockResolvedValue({
               idCalculoPeriodo: 55,
               trabajadoresCalculados: persistido.resumen.totalTrabajadoresCalculados,
@@ -348,7 +353,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
     await vi.waitFor(() => expect(cmp.calculoDisponible()).toBe(true));
 
     expect(cmp.puedeAvanzar()).toBe(true);
-    expect(cmp.textoCtaCalculo()).toBe('Recalcular');
+    expect(cmp.accionPropia()).toBeNull();
     expect(cmp.filasGrilla()).toHaveLength(1);
     expect(cmp.filasGrilla()[0].afp).toBe('Cuprum');
     expect(cmp.filasGrilla()[0].salud).toBe('Fonasa');
@@ -362,6 +367,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       nominaMock({ evidenciaCalculo: { versionCalculo: 3, calculoVigente: false } }),
     );
     expect(cmp.calculoNoVigente()).toBe(true);
+    expect(cmp.estadoVacio().titulo).toBe('Hay que recalcular la nómina');
     expect(cmp.versionCalculo()).toBe(3);
   });
 
@@ -426,21 +432,6 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
   });
 
   describe('rediseño NOIA-CALC-DESGLOSE-01', () => {
-    it('renderiza el marco con título accesible y las cifras del cálculo', () => {
-      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
-      const cmp = fixture.componentInstance;
-      seedCalculoEnComponente(cmp);
-      fixture.detectChanges();
-
-      const el = fixture.nativeElement as HTMLElement;
-      const metricas = el.querySelector('.paso-marco__metricas');
-      expect(el.querySelector('h2')?.textContent).toContain('Cálculo de la nómina');
-      expect(metricas?.textContent ?? '').toContain('calculados');
-      expect(metricas?.textContent ?? '').toContain('líquido total');
-      // 4 cifras fijas; advertencias y bloqueos aparecen solo si los hay.
-      expect(metricas?.querySelectorAll('.paso-marco__metrica').length).toBe(4);
-    });
-
     it('explica por qué «Recalcular» está deshabilitado aunque haya cálculo vigente', () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;
@@ -464,7 +455,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       ]);
     });
 
-    it('expone filas presentadas en el orden entregado por la página server-side', () => {
+    it('expone filas presentadas en el orden en que se guardaron', () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;
       seedCalculoEnComponente(cmp, [
@@ -487,38 +478,17 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(fila.salud).toBe('Fonasa');
     });
 
-    it('agrega stats de cabecera coherentes con las liquidaciones', () => {
-      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
-      const cmp = fixture.componentInstance;
-      seedCalculoEnComponente(cmp, [
-        liquidacionMock({ idPersona: 1, totalHaberes: 1000000, totalDescuentos: 200000, liquidoAPago: 800000 }),
-        liquidacionMock({ idPersona: 2, totalHaberes: 2000000, totalDescuentos: 400000, liquidoAPago: 1600000 }),
-      ]);
-
-      const stats = cmp.statsCabecera();
-      expect(stats.trabajadoresCalculados).toBe(2);
-      expect(stats.totalHaberes).toBe(3000000);
-      expect(stats.totalDescuentos).toBe(600000);
-      expect(stats.totalLiquido).toBe(2400000);
-    });
-
-    it('abre y cierra la previsualización al invocar abrirPreview/cerrarPreview', async () => {
+    it('abre el desglose de un trabajador y lo cierra', async () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;
       seedCalculoEnComponente(cmp);
+      const [fila] = cmp.filas();
 
-      expect(cmp.filaPreviewAbierta()).toBeNull();
-      expect(cmp.liquidacionPreview()).toBeNull();
+      await cmp.abrirDetalle(fila);
+      expect(cmp.filaDetalle()?.trabajadorId).toBe(fila.trabajadorId);
 
-      const fila = cmp.filasGrilla()[0];
-      await cmp.abrirPreview(fila);
-      expect(cmp.filaPreviewAbierta()).toBe(fila.trabajadorId);
-      expect(cmp.liquidacionPreview()?.idPersona).toBe(fila.idPersona);
-      expect(cmp.filaPreview()?.trabajadorId).toBe(fila.trabajadorId);
-
-      cmp.cerrarPreview();
-      expect(cmp.filaPreviewAbierta()).toBeNull();
-      expect(cmp.liquidacionPreview()).toBeNull();
+      cmp.cerrarDetalle();
+      expect(cmp.filaDetalle()).toBeNull();
     });
 
     it('muestra el estado vacío cuando no hay resultado y no está cargando', () => {
@@ -529,7 +499,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       fixture.detectChanges();
 
       const html = (fixture.nativeElement as HTMLElement).textContent ?? '';
-      expect(html).toContain('Aún no ha procesado el cálculo');
+      expect(html).toContain('Aún no se ha calculado');
     });
 
     it('renderiza la grilla del paso cuando hay resultado', () => {
@@ -542,34 +512,86 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(grid).not.toBeNull();
     });
 
-    it('el ícono de versiones abre el modal con el contexto del cálculo', () => {
+    it('«Versiones» muestra cada cálculo guardado y cuánto cambió el líquido', async () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
       const cmp = fixture.componentInstance;
       seedCalculoEnComponente(cmp);
+      const adaptador = TestBed.inject(NominaPeriodoCalculoAdapterService);
+      const guardado = { totalTrabajadores: 1, fechaGeneracion: '2026-06-02T12:00:00Z' };
+      vi.mocked(adaptador.listarVersionesCalculo).mockResolvedValue([
+        { ...guardado, idCalculoPeriodo: 55, totalLiquido: 888316 },
+        { ...guardado, idCalculoPeriodo: 54, totalLiquido: 800000 },
+      ] as never);
       fixture.detectChanges();
 
-      const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[aria-label="Ver versiones del cálculo"]');
-      expect(boton).not.toBeNull();
-      expect(boton!.title).toBe(`Versiones del cálculo (vigente: versión ${cmp.versionCalculo()})`);
-      expect(boton!.textContent?.trim()).toBe(`v${cmp.versionCalculo()}`);
-      boton!.click();
+      (fixture.nativeElement as HTMLElement)
+        .querySelector<HTMLButtonElement>('[data-testid="ver-versiones"]')!
+        .click();
+      await vi.waitFor(() => expect(cmp.versiones()).toHaveLength(2));
       fixture.detectChanges();
 
-      expect(cmp.versionesAbierto()).toBe(true);
-      expect(document.body.textContent ?? '').toContain('Versiones del cálculo');
+      expect(cmp.versiones()![0]).toMatchObject({
+        titulo: 'Versión 2, vigente',
+        cambio: '+$88.316 que el anterior',
+      });
+      expect(fixture.nativeElement.textContent).toContain('Cálculo anterior');
     });
 
-    it('cambia el texto del CTA según el estado (Calcular nómina / Recalcular / Calculando…)', () => {
-      const fixture = TestBed.createComponent(NominaMensualV2PasoCalculoComponent);
-      const cmp = fixture.componentInstance;
+    it('si no se pueden leer las versiones, lo dice en el panel', async () => {
+      const cmp = TestBed.createComponent(NominaMensualV2PasoCalculoComponent).componentInstance;
+      seedCalculoEnComponente(cmp);
+      vi.mocked(
+        TestBed.inject(NominaPeriodoCalculoAdapterService).listarVersionesCalculo,
+      ).mockRejectedValue(new Error('sin red'));
 
-      expect(cmp.textoCtaCalculo()).toBe('Calcular nómina');
+      await cmp.abrirVersiones();
+
+      expect(cmp.versiones()).toBeNull();
+      expect(cmp.errorVersiones()).toContain('las versiones del cálculo');
+    });
+
+    it('ofrece «Calcular nómina» solo mientras no hay un cálculo vigente', () => {
+      const cmp = TestBed.createComponent(NominaMensualV2PasoCalculoComponent).componentInstance;
+      cmp.nomina.set(nominaMock({ estado: 'en_revision' }));
+      expect(cmp.accionPropia()).toMatchObject({ id: 'calcular' });
 
       seedCalculoEnComponente(cmp);
-      expect(cmp.textoCtaCalculo()).toBe('Recalcular');
+      expect(cmp.accionPropia()).toBeNull();
+    });
 
-      cmp.calculando.set(true);
-      expect(cmp.textoCtaCalculo()).toBe('Calculando…');
+    it('un perfil de solo consulta no puede calcular', () => {
+      TestBed.overrideProvider(ErpPermisosRemuneracionesService, {
+        useValue: (provideErpPermisosStub({ soloConsulta: true }) as { useValue: unknown })
+          .useValue,
+      });
+      const cmp = TestBed.createComponent(NominaMensualV2PasoCalculoComponent).componentInstance;
+      cmp.nomina.set(nominaMock({ estado: 'en_revision' }));
+      expect(cmp.accionPropia()).toBeNull();
+    });
+
+    it('con mes anterior calcula el cambio de cada persona', () => {
+      const cmp = TestBed.createComponent(NominaMensualV2PasoCalculoComponent).componentInstance;
+      seedCalculoEnComponente(cmp, [
+        liquidacionMock({ idPersona: 1, liquidoAPago: 900000 }),
+        liquidacionMock({ idPersona: 2, liquidoAPago: 500000 }),
+      ]);
+      expect(cmp.filas().every((f) => f.cambio == null)).toBe(true);
+
+      cmp.mesAnterior.set({
+        periodo: '2026-05',
+        filas: new Map([
+          [
+            1,
+            { idPersona: 1, liquidoAPago: 600000, totalHaberes: 700000, totalDescuentos: 100000 },
+          ],
+        ]) as never,
+      });
+
+      const [conPrevia, nueva] = cmp.filas();
+      expect(conPrevia).toMatchObject({ cambio: 300000, cambioRelativo: 0.5 });
+      expect(nueva.cambio).toBeNull();
+      cmp.pestana.set('cambios');
+      expect(cmp.filasVisibles().map((f) => f.idPersona)).toEqual([1]);
     });
   });
   describe('verificación del servidor (CALC-SRV-01)', () => {
@@ -629,7 +651,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(cmp.avisos().some((a) => a.id === 'verificacion-servidor')).toBe(false);
     });
 
-    it('el ícono del aviso abre el modal con las diferencias de cada trabajador', async () => {
+    it('el aviso abre el panel con las diferencias de cada trabajador', async () => {
       const cmp = crearConSombra(
         verificacion({
           coincide: false,
@@ -640,7 +662,7 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       );
       seedCalculoEnComponente(cmp);
       const aviso = cmp.avisos().find((a) => a.id === 'verificacion-servidor')!;
-      expect(aviso.accionIcono).toBeTruthy();
+      expect(aviso.accion).toBeTruthy();
 
       cmp.resolverAviso(aviso);
       await vi.waitFor(() => expect(cmp.diferenciasModal()).not.toBeNull());
@@ -707,7 +729,7 @@ describe('NominaMensualV2PasoCalculoComponent · cálculo rechazado', () => {
     TestBed.overrideProvider(NominaPeriodoCalculoAdapterService, {
       useValue: {
         calcular: vi.fn().mockRejectedValue(new Error('El cálculo preliminar tiene bloqueos.')),
-        listarFilasCalculoPaginado: vi.fn().mockResolvedValue({ filas: [], total: 0 }),
+        listarFilasCalculo: vi.fn().mockResolvedValue([]),
         obtenerResumenCalculo: vi.fn().mockResolvedValue(null),
       },
     });

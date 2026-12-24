@@ -5,7 +5,9 @@ import type {
   ItemMovimientoTrabajador,
 } from '../../models/movimiento-nomina.models';
 import {
-  COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR,
+  cargaDeFila,
+  columnasMovimientosPorTrabajador,
+  filtroDePestanaMovimientos,
   FILTROS_MOVIMIENTOS_POR_TRABAJADOR,
   PERSISTENCIA_GRILLA_MOVIMIENTOS_POR_TRABAJADOR,
   calcularStatsMovimientosPorTrabajador,
@@ -50,23 +52,35 @@ function fila(parcial: Partial<FilaTrabajadorMovimientos> = {}): FilaTrabajadorM
 }
 
 describe('nomina-movimientos-por-trabajador.presenter', () => {
-  it('columnas: 6 columnas en orden esperado, acciones al final no hideable', () => {
-    expect(COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR.map((c) => c.id)).toEqual([
-      'trabajador',
-      'haberes',
-      'descuentos',
-      'ausencias',
-      'informativos',
-      'acciones',
-    ]);
-    const acciones = COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR.find((c) => c.id === 'acciones');
-    expect(acciones?.hideable).toBe(false);
-    expect(acciones?.sortable).toBe(false);
+  it('los totales de las columnas son los de toda la nómina, no los de la página', () => {
+    const columnas = columnasMovimientosPorTrabajador({ totalHaberes: 5000, totalDescuentos: 300 });
+    const total = (id: string) => columnas.find((c) => c.id === id)?.total?.([]);
+
+    expect(total('haberes')).toBe('$5.000');
+    expect(total('descuentos')).toBe('$300');
+    expect(columnas.at(-1)).toMatchObject({ id: 'acciones', hideable: false, sortable: false });
+  });
+
+  it.each([
+    [{ cuentaPendientes: 2, cuentaAplicados: 1 }, '2 por cargar', 'pendiente'],
+    [{ cuentaAplicados: 1 }, 'Cargado', 'listo'],
+    [{ cuentaOmitidos: 1 }, 'Omitido este mes', 'neutro'],
+    [{}, 'Sin movimientos', 'neutro'],
+  ] as const)('carga de la fila %o: «%s»', (cuentas, texto, tono) => {
+    expect(cargaDeFila(fila(cuentas))).toEqual({ texto, tono });
+  });
+
+  it('la pestaña «Por cargar» se suma a los demás filtros', () => {
+    expect(filtroDePestanaMovimientos('pendientes', { busqueda: 'ana' })).toEqual({
+      busqueda: 'ana',
+      estado: 'con-pendientes',
+    });
+    expect(filtroDePestanaMovimientos('todos', { busqueda: 'ana' })).toEqual({ busqueda: 'ana' });
   });
 
   it('persistencia tiene clave estable versionada', () => {
     expect(PERSISTENCIA_GRILLA_MOVIMIENTOS_POR_TRABAJADOR).toBe(
-      'nomina-v2-movimientos-por-trabajador-grid-v1',
+      'nomina-v2-movimientos-por-trabajador-grid-v2',
     );
   });
 
@@ -232,7 +246,7 @@ describe('nomina-movimientos-por-trabajador.presenter', () => {
 
   it('describe el item en una línea y omite lo que no aplica', () => {
     expect(describirItem(item({ vigenciaDesde: '2026-05-01' }))).toBe(
-      'Haber · Configurado en ficha · desde 01-05-2026',
+      'Haber, configurado en ficha, desde 01-05-2026',
     );
   });
 });

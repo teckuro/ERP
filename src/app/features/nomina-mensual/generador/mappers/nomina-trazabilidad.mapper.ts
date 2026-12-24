@@ -9,23 +9,12 @@ import {
 } from './nomina-parametros-base.mapper';
 import type { PayrollStepId } from '../../models/nomina-generador.models';
 import type {
-  ContextoTrazabilidadPasoNomina,
-  DetalleTrazabilidadPasoNomina,
   EventoTrazabilidadNomina,
   IntegridadPublicaNomina,
   ResumenAuditoriaPasoNomina,
   TipoEventoTrazabilidadNomina,
 } from '../models/nomina-trazabilidad.models';
 import { toFingerprintPublico } from '../utils/nomina-trazabilidad-fingerprint.util';
-import { etiquetaEstadoAuditoriaPaso } from '../utils/nomina-trazabilidad-presentacion.util';
-
-const TITULOS_PASO: Record<PayrollStepId, string> = {
-  parameters: 'Parámetros',
-  dotacion: 'Dotación',
-  movements: 'Movimientos',
-  calculation: 'Cálculo',
-  closure: 'Cierre',
-};
 
 /** Integridad desde snapshot servidor: registrado, no verificado (V10 no valida server-side). */
 export function resolverIntegridadDesdeSnapshot(
@@ -243,64 +232,6 @@ export function buildAuditoriaPorPaso(
   }
 
   return resultado;
-}
-
-export function buildDetalleModal(
-  paso: PayrollStepId,
-  auditoria: ResumenAuditoriaPasoNomina | undefined,
-  eventos: readonly EventoTrazabilidadNomina[],
-  contexto?: ContextoTrazabilidadPasoNomina,
-): DetalleTrazabilidadPasoNomina {
-  const resumenFuncional: string[] = [];
-  const ctx = contexto;
-
-  if (paso === 'parameters' && ctx?.parametrosResumen) {
-    const p = ctx.parametrosResumen;
-    resumenFuncional.push(`${p.seccionesListas} de ${p.seccionesTotal} secciones listas`);
-    resumenFuncional.push(`${p.controlesVerificados} controles verificados`);
-    resumenFuncional.push(`${p.bloqueos} bloqueos`);
-    resumenFuncional.push(`${p.advertencias} advertencias`);
-  } else if (paso === 'parameters' && ctx?.parametrosBase) {
-    const base = ctx.parametrosBase;
-    if (base.fechaBaseGuardada) {
-      resumenFuncional.push(`Base guardada el ${base.fechaBaseGuardada}`);
-    } else {
-      resumenFuncional.push('Base de parámetros preparada para el período');
-    }
-  } else if (paso === 'dotacion' && ctx?.alcance) {
-    const a = ctx.alcance;
-    resumenFuncional.push(`${a.trabajadoresIncluidos} trabajadores incluidos`);
-    resumenFuncional.push(`${a.bloqueados} bloqueados`);
-    resumenFuncional.push(`${a.advertencias} advertencias`);
-    resumenFuncional.push(`Tipo: ${a.tipoAlcance}`);
-  } else if (paso === 'dotacion' && ctx?.empleados) {
-    const e = ctx.empleados;
-    resumenFuncional.push(`${e.revisados} trabajadores revisados`);
-    resumenFuncional.push(`${e.bloqueos} bloqueos`);
-    resumenFuncional.push(`${e.advertencias} advertencias`);
-  }
-
-  const eventosRecientes = eventos.filter((e) => e.paso === paso).slice(0, 5);
-  const pasosInvalidados = eventos
-    .filter((e) => e.tipoEvento === 'SNAPSHOT_INVALIDADO')
-    .flatMap(() => [] as PayrollStepId[]);
-
-  return {
-    paso,
-    titulo: `Trazabilidad de ${TITULOS_PASO[paso]}`,
-    estadoActual: auditoria ? etiquetaEstadoAuditoriaPaso(auditoria.estado) : 'Pendiente',
-    accionPrincipal: auditoria?.accionPrincipal ?? 'Sin registro',
-    usuarioNombre: auditoria?.usuarioNombre ?? '—',
-    fechaAccion: auditoria?.fechaAccion ?? null,
-    resumenFuncional,
-    integridad: auditoria?.integridad ?? { estadoIntegridad: 'noDisponible' },
-    eventosRecientes,
-    pasosInvalidados,
-  };
-}
-
-export function tituloPasoTrazabilidad(paso: PayrollStepId): string {
-  return TITULOS_PASO[paso];
 }
 
 function mapEventoTrazabilidadParametrosBase(

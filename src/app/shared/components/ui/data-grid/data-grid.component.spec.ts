@@ -418,7 +418,7 @@ describe('DataGridComponent barra masiva', () => {
     fixture.detectChanges();
 
     component.toggleRowSelection(rows[0]!, { target: { checked: true } } as unknown as Event);
-    expect(component.bulkSelectionSummary).toBe('trabajador seleccionado en esta página');
+    expect(component.bulkSelectionSummary).toBe('1 trabajador seleccionado en esta página');
 
     component.toggleRowSelection(rows[1]!, { target: { checked: true } } as unknown as Event);
     expect(component.bulkSelectionSummary).toBe('2 trabajadores seleccionados en esta página');
@@ -790,6 +790,8 @@ describe('DataGridComponent total de columna', () => {
   it('no aparece sin columnas con total ni en modo servidor, donde solo hay una página', () => {
     expect(pie({ columns })).toBeNull();
     expect(pie({ serverSide: true, totalRowCount: 300 })).toBeNull();
+    // Si quien la usa entrega el total de todas las páginas, sí se muestra.
+    expect(pie({ serverSide: true, totalRowCount: 300, totalesCompletos: true })).not.toBeNull();
   });
 });
 

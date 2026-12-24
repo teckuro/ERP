@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T07:42:09.734Z",
+  "generatedAt": "2026-12-24T11:10:09.431Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
@@ -185,25 +185,32 @@
       "excerpt": "return [{ codigo: String(rec['codigo'] ?? ''), mensaje: String(rec['mensaje'] ?? '') }];"
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-cierre/nomina-mensual-v2-paso-cierre.component.html|version|<td>Versión {{ fila.version }}</td>",
-      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-cierre/nomina-mensual-v2-paso-cierre.component.html",
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|periodo|[subtitulo]=\"periodo()\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
+      "token": "periodo",
+      "suggestion": "período",
+      "excerpt": "[subtitulo]=\"periodo()\""
+    },
+    {
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|version|[class.descuenta]=\"version.tono === 'descuenta'\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
       "token": "version",
       "suggestion": "versión",
-      "excerpt": "<td>Versión {{ fila.version }}</td>"
+      "excerpt": "[class.descuenta]=\"version.tono === 'descuenta'\""
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component.ts|revision|case 'requiere revision':",
-      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component.ts",
-      "token": "revision",
-      "suggestion": "revisión",
-      "excerpt": "case 'requiere revision':"
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|version|[class.suma]=\"version.tono === 'suma'\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
+      "token": "version",
+      "suggestion": "versión",
+      "excerpt": "[class.suma]=\"version.tono === 'suma'\""
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts|nomina|actionId: `nomina-mensual-v2-${paso}`,",
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts|nomina|actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,",
       "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts",
       "token": "nomina",
       "suggestion": "nómina",
-      "excerpt": "actionId: `nomina-mensual-v2-${paso}`,"
+      "excerpt": "actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,"
     },
     {
       "key": "accent|src/app/features/nomina-mensual/generador/rules/nomina-parametros-resumen.mapper.ts|prevision|{ id: 'afpSalud', label: 'AFP / Salud', icono: 'heart-pulse', mantenedor: { area: 'catalogosVigencias', tab: 'prevision' } },",
@@ -477,6 +484,13 @@
       "token": "periodo",
       "suggestion": "período",
       "excerpt": "query<HTMLButtonElement>('.erp-periodo-modal__btn.is-secundario')!.click();"
+    },
+    {
+      "key": "accent|src/app/layout/shell-aviso.component.spec.ts|accion|el.querySelector<HTMLButtonElement>('[data-testid=\"franja-accion\"]')!.click();",
+      "file": "src/app/layout/shell-aviso.component.spec.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "el.querySelector<HTMLButtonElement>('[data-testid=\"franja-accion\"]')!.click();"
     },
     {
       "key": "accent|src/app/layout/shell-context-panel.component.spec.ts|periodo|query<HTMLButtonElement>('.erp-periodo-modal__btn.is-secundario')!.click();",

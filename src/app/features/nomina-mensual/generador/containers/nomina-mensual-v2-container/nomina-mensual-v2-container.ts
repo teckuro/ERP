@@ -4,7 +4,6 @@ import {
   DestroyRef,
   OnDestroy,
   OnInit,
-  ViewEncapsulation,
   computed,
   effect,
   inject,
@@ -12,17 +11,25 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import {
+  ArrowLeft,
+  FileOutput,
+  FilePenLine,
+  History,
+  LockOpen,
+  UserCheck,
+} from 'lucide-angular';
 
 import { bindShellPageContext } from '../../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../../layout/shell-page-context.service';
+import type { ShellIcono, ShellPageContext } from '../../../../../layout/shell-page-context.service';
+import { AvisoBreveComponent } from '../../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { WorkspaceLoadingComponent } from '../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { PeriodoActivoService } from '../../../../../core/services/periodo-activo.service';
 import { mensajeErrorParaUsuario } from '../../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../../services/nomina-periodo.service';
 import { NominaMensualCapabilitiesService } from '../../../services/nomina-mensual-capabilities.service';
-import type { NominaPeriodo } from '../../../models/nomina-periodo.models';
-import { payrollSteps } from '../../data/nomina-mensual-v2.steps';
+import type { EventoAuditoriaNomina, NominaPeriodo } from '../../../models/nomina-periodo.models';
 import type { PayrollStepId } from '../../../models/nomina-generador.models';
 
 import { NominaMensualV2OverlaysComponent } from './components/nomina-mensual-v2-overlays/nomina-mensual-v2-overlays.component';
@@ -35,7 +42,6 @@ import { NominaMensualV2StepperComponent } from './components/nomina-mensual-v2-
 import {
   ORDEN_PASOS_NOMINA,
   RAZON_CIERRE_MODAL_PENDIENTE,
-  RAZON_VALIDACION_MODAL_PENDIENTE,
   ejecutarAvancePaso,
   esAvanceHaciaAdelante,
   esPasoCongelado,
@@ -44,10 +50,10 @@ import {
   indiceUltimoPasoCompletadoCabecera,
   obtenerEtiquetaAccionPrincipal,
   obtenerEtiquetaBrevePaso,
-  obtenerSubtituloPaso,
   obtenerTituloPaso,
   pasoExcluidoAutoPersistenciaCompletado,
   puedeContinuarPaso,
+  type AccionPaso,
   type PasoNominaPort,
   type ResultadoAvancePaso,
 } from './facade/nomina-mensual-v2-navegacion';
@@ -55,10 +61,16 @@ import { NominaMensualV2TrazabilidadService } from '../../services/nomina-mensua
 import { NominaMensualV2SesionService } from '../../services/nomina-mensual-v2-sesion.service';
 import { NominaParametrosBaseAccesoService } from '../../services/nomina-parametros-base-acceso.service';
 import { NominaMensualV2OrquestadorPort } from './facade/nomina-mensual-v2-orquestador.port';
-import { NominaMensualV2TrazabilidadDrawerComponent } from './components/nomina-mensual-v2-trazabilidad-drawer/nomina-mensual-v2-trazabilidad-drawer.component';
-import { NominaMensualV2TrazabilidadModalComponent } from './components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component';
+import {
+  NominaPanelRegistroComponent,
+  type VistaPanelRegistro,
+} from './components/nomina-panel-registro/nomina-panel-registro.component';
+import { construirAvisoGenerador } from '../../presenters/nomina-aviso-generador.presenter';
+import { contar, contarPendientes } from '../../presenters/nomina-pasos-vista.presenter';
 import type { NominaCabeceraCambiadaEvent } from '../../models/nomina-cabecera-cambiada.models';
-import { construirContextoGeneradorNomina } from '../../presenters/nomina-generador-context.presenter';
+import { formatearPeriodo } from '../../../../../shared/dominio/periodo';
+import { estadoNominaToLabel } from '../../../presenters/admin-nominas.presenter';
+import { etiquetaMetaNomina } from '../../../containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-permisos-remuneraciones.service';
 
 @Component({
@@ -74,14 +86,13 @@ import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-p
     NominaMensualV2PasoCalculoComponent,
     NominaMensualV2PasoCierreComponent,
     NominaMensualV2OverlaysComponent,
-    NominaMensualV2TrazabilidadModalComponent,
-    NominaMensualV2TrazabilidadDrawerComponent,
+    NominaPanelRegistroComponent,
+    AvisoBreveComponent,
   ],
   providers: [NominaMensualV2OrquestadorPort],
   templateUrl: './nomina-mensual-v2-container.html',
   styleUrl: './nomina-mensual-v2-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
 export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly router = inject(Router);
@@ -108,7 +119,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private ultimoPeriodoInicializado: string | null = null;
   private ultimoNominaIdCargado: string | null = null;
 
-  readonly steps = payrollSteps;
   readonly currentStep = signal<PayrollStepId>('parameters');
   readonly nominaPeriodoId = signal<string | null>(null);
   readonly nominaCargada = signal<NominaPeriodo | null>(null);
@@ -176,10 +186,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
    * Administrador. Se completa con `?from=create&paso=...&dotacion=...` en la
    * URL y se descarta al primer cambio de paso para no ensuciar la sesión.
    */
-  readonly bannerHandoff = signal<{
-    mensaje: string;
-    tono: 'info' | 'success';
-  } | null>(null);
+  readonly bannerHandoff = signal<string | null>(null);
   private pasoForzadoCreacion: PayrollStepId | null = null;
   private handoffCreacionConsumido = false;
 
@@ -192,11 +199,45 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly pasoVisitadoRehidratado = signal(false);
   readonly rehidratacionError = signal<string | null>(null);
 
-  readonly contextoNomina = computed(() => construirContextoGeneradorNomina(this.nominaCargada()));
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
-  readonly pageSubtitle = computed(() => obtenerSubtituloPaso(this.currentStep()));
-  readonly primaryActionLabel = computed(() => obtenerEtiquetaAccionPrincipal(this.currentStep()));
+
+  /** Movimientos recurrentes que faltan por cargar; `null` hasta saberlo. */
+  readonly movimientosPendientes = signal<number | null>(null);
+
+  readonly panel = signal<VistaPanelRegistro | null>(null);
+  readonly auditoria = signal<readonly EventoAuditoriaNomina[] | null>(null);
+  readonly errorAuditoria = signal<string | null>(null);
+  /** Cálculo donde quedaron guardados los parámetros confirmados de esta nómina. */
+  readonly idParametrosGuardados = computed(() => {
+    const evento = this.orquestador
+      .eventosTrazabilidad()
+      .find((e) => e.tipoEvento === 'PARAMETROS_CONGELADOS' && e.idSnapshotRelacionado);
+    return (
+      (evento ? Number(evento.idSnapshotRelacionado) : null)
+      ?? this.orquestador.idCalculoPeriodoBase()
+      ?? this.orquestador.estadoParametrosBase()?.idCalculoPeriodoBase
+      ?? null
+    );
+  });
+
+  /** Se pidió reabrir desde la cabecera: se confirma al llegar a Cierre. */
+  private readonly reaperturaPedida = signal(false);
+
+  /** Lo que hay que hacer en el paso antes de confirmarlo y seguir. */
+  readonly accionPropia = computed<AccionPaso | null>(
+    () => this.obtenerPasoActivoConComando()?.accionPropia?.() ?? null,
+  );
+
+  /** El botón principal, cuando el paso ya no tiene nada propio que hacer. */
+  readonly primaryActionLabel = computed(() => {
+    const paso = this.currentStep();
+    if (paso !== 'calculation') return obtenerEtiquetaAccionPrincipal(paso);
+    const nomina = this.nominaCargada();
+    const pendientes = contarPendientes(nomina);
+    if (pendientes > 0) return `Resolver ${contar(pendientes, 'observación', 'observaciones')}`;
+    return nomina?.estado === 'calculada' ? obtenerEtiquetaAccionPrincipal(paso) : 'Ir al cierre';
+  });
 
   readonly parametrosPasoOcupado = computed(() => {
     if (this.currentStep() !== 'parameters') return false;
@@ -341,6 +382,18 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       void this.nominaPeriodoService.registrarPasoCompletado(id, paso);
     });
 
+    effect(() => {
+      const paso = this.pasoMovimientos();
+      if (paso && !paso.loading()) this.movimientosPendientes.set(paso.resumen().totalPendientes);
+    });
+
+    effect(() => {
+      const cierre = this.pasoCierre();
+      if (!this.reaperturaPedida() || !cierre || cierre.cargando()) return;
+      this.reaperturaPedida.set(false);
+      cierre.abrirReaperturaModal();
+    });
+
     bindShellPageContext(this.destroyRef, () => this.computeShellContext(), {
       onPrimaryAction: () => {
         void this.ejecutarAccionPrincipalPasoActual();
@@ -478,23 +531,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private componerBannerHandoff(
     dotacion: number,
     reutilizada: boolean,
-  ): { mensaje: string; tono: 'info' | 'success' } {
-    if (reutilizada) {
-      const cuerpo = dotacion === 1
-        ? '1 trabajador en dotación'
-        : `${dotacion} trabajadores en dotación`;
-      return {
-        mensaje: `Continuamos con la nómina existente · ${cuerpo}.`,
-        tono: 'info',
-      };
-    }
-    const cuerpo = dotacion === 1
-      ? '1 trabajador en dotación inicial'
-      : `${dotacion} trabajadores en dotación inicial`;
-    return {
-      mensaje: `Nómina creada · ${cuerpo}.`,
-      tono: 'success',
-    };
+  ): string {
+    const personas = contar(dotacion, 'persona', 'personas');
+    return reutilizada
+      ? `Sigue con la nómina que ya existía, con ${personas}`
+      : `Nómina creada con ${personas}`;
   }
 
   /**
@@ -516,6 +557,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       }
       this.nominaCargada.set(nomina);
       this.nominaCargaEstado.set('ready');
+      void this.cargarMovimientosPendientes(nominaPeriodoId);
       const contextoPrevio = this.orquestador.contextoTrazabilidad();
       this.orquestador.actualizarContextoTrazabilidad({
         ...(contextoPrevio ?? { periodo: nomina.periodo }),
@@ -527,6 +569,41 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       this.nominaCargada.set(null);
       this.nominaCargaEstado.set('error');
     }
+  }
+
+  /** Dato de apoyo de la barra de pasos: si falla, el paso queda sin el número. */
+  private async cargarMovimientosPendientes(nominaPeriodoId: string): Promise<void> {
+    this.movimientosPendientes.set(null);
+    try {
+      const resumen = await this.nominaPeriodoService.obtenerResumenMovimientos(nominaPeriodoId);
+      if (this.nominaPeriodoId() === nominaPeriodoId) {
+        this.movimientosPendientes.set(resumen.totalPendientes);
+      }
+    } catch {
+      console.warn('[Nómina V2] No fue posible contar los movimientos por cargar');
+    }
+  }
+
+  abrirPanel(vista: VistaPanelRegistro): void {
+    this.panel.set(vista);
+    void this.cargarAuditoria();
+  }
+
+  async cargarAuditoria(): Promise<void> {
+    const id = this.nominaPeriodoId();
+    if (!id) return;
+    this.auditoria.set(null);
+    this.errorAuditoria.set(null);
+    try {
+      this.auditoria.set(await this.nominaPeriodoService.listarEventosAuditoria(id));
+    } catch (error) {
+      this.errorAuditoria.set(mensajeErrorParaUsuario(error, 'cargar el historial de la nómina'));
+    }
+  }
+
+  private pedirReapertura(): void {
+    this.reaperturaPedida.set(true);
+    this.intentarIrAPaso('closure');
   }
 
   async manejarNominaCabeceraCambiada(event: NominaCabeceraCambiadaEvent = {}): Promise<void> {
@@ -753,56 +830,107 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
           hayDiferencias,
         })
       : null;
-    const currentIndex = ORDEN_PASOS_NOMINA.indexOf(paso);
-    const ctxNomina = this.contextoNomina();
+    const nomina = this.nominaCargada();
 
-    // Para los pasos 2..5 (`PasoNominaPort`) el CTA queda deshabilitado con
+    // Para los pasos 2..5 (`PasoNominaPort`) el botón queda deshabilitado con
     // tooltip cuando el paso no está poblado correctamente. Parámetros
     // mantiene su rama propia (modales de acceso/diferencias) y la matriz
     // `accesoBaseService.resolverAccionShellParametros` ya define su
     // `disabled`.
+    const propia = this.accionPropia();
     const completitud = this.pasoActualCompleto();
     const nominaCargando = this.generadorPreparando();
-    const sinPermisoCierre = paso === 'closure' && !this.nominaCapabilities.puedeAccionesAdminNomina();
-    const disabledPorContenido = paso !== 'parameters' && !completitud.ok;
-    const tooltipPorContenido = sinPermisoCierre
-      ? 'El cierre requiere rol de administración de remuneraciones.'
-      : paso !== 'parameters' && !completitud.ok
-        ? (completitud.razon ?? null)
-        : null;
-    const operacionEnCurso = this.pasoOperacionEnCurso();
-    const periodoNomina = ctxNomina.items.find((item) => item.id === 'periodo')?.value ?? '';
+    const motivoBloqueo =
+      paso === 'parameters' ? null
+      : propia ? (propia.bloqueada ?? null)
+      : completitud.ok ? null
+      : completitud.razon;
 
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Nóminas', path: '/remuneraciones/nominas' },
-        ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
-        { label: this.pageTitle() },
       ],
-      pageTitle: this.pageTitle(),
-      pageSubtitle: this.pageSubtitle(),
-      statusChip: ctxNomina.estadoLabel
-        ? {
-            label: `${ctxNomina.estadoLabel} · Paso ${currentIndex + 1}/${ORDEN_PASOS_NOMINA.length}`,
-            tone: ctxNomina.estadoTone,
-          }
-        : {
-            label: `Paso ${currentIndex + 1} de ${ORDEN_PASOS_NOMINA.length}`,
-            tone: 'neutral',
-          },
-      primaryAction: !this.puedeEscribirNomina() ? undefined : {
-        label: accionParametros?.label ?? this.primaryActionLabel(),
-        disabled: (accionParametros?.disabled ?? false)
-          || disabledPorContenido
-          || nominaCargando
-          || sinPermisoCierre,
+      pageTitle: nomina ? formatearPeriodo(nomina.periodo) : this.pageTitle(),
+      nota: nomina
+        ? [etiquetaMetaNomina(nomina), estadoNominaToLabel(nomina.estado)].filter(Boolean).join(', ')
+        : undefined,
+      accionesEnFranja: true,
+      aviso: construirAvisoGenerador(nomina, this.movimientosPendientes()),
+      iconos: nomina ? this.iconosCabecera(nomina) : undefined,
+      primaryAction: !this.puedeEscribirNomina() || nomina?.estado === 'cerrada' ? undefined : {
+        label: propia?.etiqueta ?? accionParametros?.label ?? this.primaryActionLabel(),
+        disabled: (accionParametros?.disabled ?? false) || motivoBloqueo != null || nominaCargando,
         loading: nominaCargando
-          || (paso === 'parameters' ? parametrosValidando : operacionEnCurso),
-        actionId: `nomina-mensual-v2-${paso}`,
-        tooltip: tooltipPorContenido,
+          || (paso === 'parameters' ? parametrosValidando : this.pasoOperacionEnCurso()),
+        actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,
+        tooltip: motivoBloqueo,
       },
     };
+  }
+
+  private iconosCabecera(nomina: NominaPeriodo): ShellIcono[] {
+    const iconos: ShellIcono[] = [
+      {
+        id: 'volver',
+        label: 'Volver a todas las nóminas',
+        icono: ArrowLeft,
+        ejecutar: () => this.volverAdministrador(),
+      },
+      {
+        id: 'detalle',
+        label: 'Ver detalle e historial',
+        icono: History,
+        ejecutar: () => this.abrirPanel('detalle'),
+      },
+      {
+        id: 'registro',
+        label: 'Ver quién hizo cada paso',
+        icono: UserCheck,
+        ejecutar: () => this.abrirPanel('pasos'),
+      },
+    ];
+    if (nomina.estado === 'liquidada' || nomina.estado === 'cerrada') {
+      iconos.push({
+        id: 'liquidaciones',
+        label: 'Ver las liquidaciones',
+        icono: FileOutput,
+        ejecutar: () => this.verLiquidaciones(nomina),
+      });
+    }
+    if (nomina.estado === 'cerrada') {
+      if (this.nominaCapabilities.puedeRectificarNomina()) {
+        iconos.push({
+          id: 'rectificar',
+          label: 'Rectificar la nómina',
+          icono: FilePenLine,
+          ejecutar: () =>
+            void this.router.navigate(['/remuneraciones/nominas'], {
+              queryParams: { rectificar: nomina.id },
+            }),
+        });
+      }
+      if (this.nominaCapabilities.puedeAccionesAdminNomina()) {
+        iconos.push({
+          id: 'reabrir',
+          label: 'Reabrir la nómina',
+          icono: LockOpen,
+          ejecutar: () => this.pedirReapertura(),
+        });
+      }
+    }
+    return iconos;
+  }
+
+  private verLiquidaciones(nomina: NominaPeriodo): void {
+    const idCalculoPeriodo = nomina.evidenciaCalculo?.idCalculoPeriodo;
+    void this.router.navigate(['/remuneraciones/liquidaciones'], {
+      queryParams: {
+        nominaPeriodoId: nomina.id,
+        periodo: nomina.periodo,
+        ...(idCalculoPeriodo != null ? { idCalculoPeriodo } : {}),
+      },
+    });
   }
 
   private pasoActivoEnCargaInicial(): boolean {
@@ -867,6 +995,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   async ejecutarAccionPrincipalPasoActual(): Promise<void> {
     const pasoActivo = this.currentStep();
     if (esPasoCongelado(pasoActivo)) return;
+    const propia = this.accionPropia();
+    if (propia) {
+      if (!propia.bloqueada) await propia.ejecutar();
+      return;
+    }
     if (pasoActivo === 'parameters') {
       if (this.parametrosPasoOcupado()) return;
       this.orquestador.ejecutarAccionPrincipal();
@@ -876,11 +1009,9 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       const paso = this.obtenerPasoActivoConComando();
       const { resultado } = await ejecutarAvancePaso(pasoActivo, paso);
       if (!resultado.ok) {
-        const tono = resultado.razon === RAZON_CIERRE_MODAL_PENDIENTE
-          || resultado.razon === RAZON_VALIDACION_MODAL_PENDIENTE
-          ? 'revision'
-          : 'bloqueo';
-        this.orquestador.establecerAyudaAvance(resultado.razon, tono);
+        // Con la confirmación abierta no hace falta otro aviso detrás.
+        const confirmando = resultado.razon === RAZON_CIERRE_MODAL_PENDIENTE;
+        this.orquestador.establecerAyudaAvance(confirmando ? null : resultado.razon, 'bloqueo');
         return;
       }
       this.orquestador.establecerAyudaAvance(null);

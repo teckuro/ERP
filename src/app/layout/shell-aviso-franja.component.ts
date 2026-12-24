@@ -48,7 +48,42 @@ import { ShellPageContextService } from './shell-page-context.service';
         </span>
       </div>
     }
-    @if (aviso(); as a) {
+    @if (accionesEnFranja()) {
+      <section class="franja" aria-label="Aviso y acciones">
+        <p class="franja__contexto">
+          <strong>{{ titulo() }}</strong> {{ nota() }}
+        </p>
+        @if (aviso(); as a) {
+          <p class="franja__titulo">{{ a.titulo }}</p>
+        }
+        <div class="franja__acciones">
+          @if (accion(); as principal) {
+            <button
+              type="button"
+              class="franja__accion"
+              data-testid="franja-accion"
+              [title]="principal.tooltip ?? principal.label"
+              [attr.aria-busy]="principal.loading ?? false"
+              [disabled]="principal.disabled || principal.loading"
+              (click)="ejecutarAccion()"
+            >
+              {{ principal.label }}
+            </button>
+          }
+          @for (icono of iconos(); track icono.id) {
+            <button
+              type="button"
+              class="franja__icono"
+              [title]="icono.label"
+              [attr.aria-label]="icono.label"
+              (click)="icono.ejecutar()"
+            >
+              <lucide-icon [img]="icono.icono" aria-hidden="true"></lucide-icon>
+            </button>
+          }
+        </div>
+      </section>
+    } @else if (aviso(); as a) {
       <section class="franja" [class.franja--bajo-mes]="mes()" aria-label="Aviso">
         <p class="franja__contexto">{{ a.contexto }}</p>
         <p class="franja__titulo">{{ a.titulo }}</p>
@@ -170,6 +205,33 @@ import { ShellPageContextService } from './shell-page-context.service';
         cursor: pointer;
       }
 
+      .franja__contexto strong {
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .franja__acciones {
+        display: flex;
+        align-items: center;
+        padding-top: 10px;
+      }
+
+      .franja__acciones .franja__accion {
+        min-width: 0;
+        margin: 0 6px 0 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .franja__acciones .franja__icono {
+        flex: none;
+      }
+
+      .franja__accion:disabled {
+        opacity: 0.55;
+      }
+
       .franja__accion:focus-visible {
         outline: 2px solid #ffffff;
         outline-offset: 2px;
@@ -243,7 +305,15 @@ export class ShellAvisoFranjaComponent {
   readonly aviso = this.contexto.aviso;
   readonly mes = this.contexto.mes;
   readonly iconos = this.contexto.iconos;
+  readonly accionesEnFranja = this.contexto.accionesEnFranja;
+  readonly accion = this.contexto.primaryAction;
+  readonly titulo = this.contexto.pageTitle;
+  readonly nota = this.contexto.nota;
   readonly pasoActual = computed(
     () => this.aviso()?.pasos?.find((paso) => paso.estado === 'actual')?.label ?? null,
   );
+
+  ejecutarAccion(): void {
+    this.contexto.invokePrimaryAction();
+  }
 }

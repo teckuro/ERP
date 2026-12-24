@@ -36,7 +36,11 @@ import { ShellPageContextService } from './shell-page-context.service';
   imports: [RouterLink, LucideAngularModule, ShellAvisoBotonComponent, TooltipComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <header class="erp-shell-header" [style.height.px]="headerHeight">
+    <header
+      class="erp-shell-header"
+      [class.erp-shell-header--franja]="accionesEnFranja()"
+      [style.height.px]="headerHeight"
+    >
       <div class="erp-shell-header__inner">
         <div class="erp-shell-header__lead">
           <button
@@ -158,7 +162,7 @@ import { ShellPageContextService } from './shell-page-context.service';
                 } @else if (action.tono === 'secundario') {
                   <lucide-icon class="erp-shell-header__cta-guardar" [img]="guardarIcon" aria-hidden="true"></lucide-icon>
                 } @else {
-                  <lucide-icon [img]="playIcon" aria-hidden="true"></lucide-icon>
+                  <lucide-icon class="erp-shell-header__cta-guardar" [img]="playIcon" aria-hidden="true"></lucide-icon>
                 }
                 <span class="erp-shell-header__cta-label">{{ action.label }}</span>
               </button>
@@ -280,8 +284,18 @@ import { ShellPageContextService } from './shell-page-context.service';
 
         .erp-shell-header__mes,
         .erp-shell-header__solo-escritorio,
-        .erp-shell-header__icono.erp-shell-header__panel-btn {
+        .erp-shell-header__icono.erp-shell-header__panel-btn,
+        .erp-shell-header--franja .erp-shell-header__cta-tip {
           display: none;
+        }
+
+        /* El nombre de la nómina ya está en la franja: queda solo para lectores de pantalla. */
+        .erp-shell-header--franja .erp-shell-header__crumb-item--current {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
         }
       }
 
@@ -660,6 +674,7 @@ export class HeaderComponent {
   readonly primaryAction = this.shellContext.primaryAction;
   readonly mes = this.shellContext.mes;
   readonly iconos = this.shellContext.iconos;
+  readonly accionesEnFranja = this.shellContext.accionesEnFranja;
 
   onPrimaryAction(): void {
     this.shellContext.invokePrimaryAction();

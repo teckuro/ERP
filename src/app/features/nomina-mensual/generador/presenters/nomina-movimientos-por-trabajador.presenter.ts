@@ -22,6 +22,11 @@ import type {
   DataGridFilterValue,
 } from '../../../../shared/components/ui/data-grid/data-grid.types';
 import type {
+  EstadoTono,
+  GridPestana,
+} from '../../../../shared/components/ui/data-grid/data-grid-piezas';
+import { formatearClp } from '../../../../shared/dominio/moneda';
+import type {
   EstadoItemMovimiento,
   FilaTrabajadorMovimientos,
   FiltroMovimientosPorTrabajador,
@@ -32,7 +37,7 @@ import type {
 
 /** Clave de persistencia local de la grilla por trabajador. */
 export const PERSISTENCIA_GRILLA_MOVIMIENTOS_POR_TRABAJADOR =
-  'nomina-v2-movimientos-por-trabajador-grid-v1';
+  'nomina-v2-movimientos-por-trabajador-grid-v2';
 
 /**
  * Stats agregadas globales del paso. La franja del header las muestra con
@@ -147,11 +152,21 @@ export function etiquetaOrigenItem(origen: OrigenMovimientoTrabajador): string {
 /**
  * Columnas declarativas para la grilla unificada por trabajador.
  *
- * 5 columnas + 1 de acciones (responsabilidad del componente vía template).
- * El badge ambar "N pendientes" al lado del nombre lo pinta el componente con
- * `appDataGridCell="trabajador"` para no inflar el presenter con HTML.
+ * Los totales del pie son los de toda la nómina, no los de la página.
  */
-export const COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR: DataGridColumn<FilaTrabajadorMovimientos>[] = [
+export function columnasMovimientosPorTrabajador(
+  resumen: Pick<ResumenMovimientosNomina, 'totalHaberes' | 'totalDescuentos'>,
+): DataGridColumn<FilaTrabajadorMovimientos>[] {
+  return COLUMNAS.map((columna) =>
+    columna.id === 'haberes'
+      ? { ...columna, total: () => formatearClp(resumen.totalHaberes) }
+      : columna.id === 'descuentos'
+        ? { ...columna, total: () => formatearClp(resumen.totalDescuentos) }
+        : columna,
+  );
+}
+
+const COLUMNAS: DataGridColumn<FilaTrabajadorMovimientos>[] = [
   {
     id: 'trabajador',
     header: 'Trabajador',
@@ -198,9 +213,9 @@ export const COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR: DataGridColumn<FilaTrabajadorM
     type: 'number',
     width: '7rem',
     minWidth: '6rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
+    align: 'right',
+    headerClass: 'text-right',
+    cellClass: 'text-right',
     priorityResponsive: 'tertiary',
     sortable: true,
     filterable: false,
@@ -212,22 +227,33 @@ export const COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR: DataGridColumn<FilaTrabajadorM
     type: 'number',
     width: '7rem',
     minWidth: '6rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
+    align: 'right',
+    headerClass: 'text-right',
+    cellClass: 'text-right',
     priorityResponsive: 'tertiary',
     sortable: true,
+    filterable: false,
+  },
+  {
+    id: 'carga',
+    header: 'Carga',
+    type: 'text',
+    width: '11rem',
+    minWidth: '9rem',
+    format: (_valor, fila) => cargaDeFila(fila).texto,
+    priorityResponsive: 'secondary',
+    sortable: false,
     filterable: false,
   },
   {
     id: 'acciones',
     header: 'Acciones',
     type: 'text',
-    width: '7rem',
-    minWidth: '7rem',
-    align: 'right',
-    headerClass: 'text-right',
-    cellClass: 'text-right',
+    width: '9rem',
+    minWidth: '8rem',
+    align: 'center',
+    headerClass: 'text-center',
+    cellClass: 'text-center',
     priorityResponsive: 'secondary',
     sortable: false,
     filterable: false,
@@ -414,7 +440,7 @@ export function accionesDeItem(item: ItemMovimientoTrabajador): AccionItemVista[
   return eliminable ? [principal, { id: 'eliminar', etiqueta: 'Eliminar' }] : [principal];
 }
 
-/** Una línea: «Haber · Configurado en ficha · mensual · desde 01-05-2026». */
+/** Una línea: «Haber, configurado en ficha, mensual, desde 01-05-2026». */
 export function describirItem(item: ItemMovimientoTrabajador): string {
   const categoria = item.categoria.charAt(0).toUpperCase() + item.categoria.slice(1);
   const cantidad = item.cantidad == null ? '' : `${item.cantidad} ${item.unidad ?? ''}`.trim();
@@ -422,15 +448,43 @@ export function describirItem(item: ItemMovimientoTrabajador): string {
   const hasta = item.vigenciaHasta ? `hasta ${fechaParaPantalla(item.vigenciaHasta)}` : '';
   return [
     categoria,
-    etiquetaOrigenItem(item.origen),
+    etiquetaOrigenItem(item.origen).toLowerCase(),
     cantidad,
     item.frecuencia,
     desde,
     hasta,
     item.glosa,
-  ].filter(Boolean).join(' · ');
+  ].filter(Boolean).join(', ');
 }
 
 function fechaParaPantalla(iso: string): string {
   return iso.slice(0, 10).split('-').reverse().join('-');
+}
+
+export type PestanaMovimientosNomina = 'todos' | 'pendientes';
+
+export function pestanasMovimientos(resumen: ResumenMovimientosNomina): GridPestana[] {
+  return [
+    { id: 'todos', label: 'Todos' },
+    { id: 'pendientes', label: 'Por cargar', count: resumen.trabajadoresConPendientes },
+  ];
+}
+
+export function filtroDePestanaMovimientos(
+  pestana: PestanaMovimientosNomina,
+  filtro: FiltroMovimientosPorTrabajador,
+): FiltroMovimientosPorTrabajador {
+  return pestana === 'pendientes' ? { ...filtro, estado: 'con-pendientes' } : filtro;
+}
+
+/** Si lo configurado de la persona ya entró a la nómina. */
+export function cargaDeFila(
+  fila: Pick<FilaTrabajadorMovimientos, 'cuentaPendientes' | 'cuentaAplicados' | 'cuentaOmitidos'>,
+): { texto: string; tono: EstadoTono } {
+  if (fila.cuentaPendientes > 0) {
+    return { texto: `${fila.cuentaPendientes} por cargar`, tono: 'pendiente' };
+  }
+  if (fila.cuentaAplicados > 0) return { texto: 'Cargado', tono: 'listo' };
+  if (fila.cuentaOmitidos > 0) return { texto: 'Omitido este mes', tono: 'neutro' };
+  return { texto: 'Sin movimientos', tono: 'neutro' };
 }

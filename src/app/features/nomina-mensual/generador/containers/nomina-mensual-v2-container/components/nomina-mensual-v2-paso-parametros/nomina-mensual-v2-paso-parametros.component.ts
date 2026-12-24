@@ -1,5 +1,4 @@
 import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -8,18 +7,19 @@ import {
   OnInit,
   Output,
   computed,
-  ViewEncapsulation,
   effect,
   inject,
   input,
   signal,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { Check, ChevronRight, LucideAngularModule } from 'lucide-angular';
 
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { MessageBoxSection } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { formatearFechaHora } from '../../../../../../../shared/dominio/fecha';
+import { formatearPeriodo } from '../../../../../../../shared/dominio/periodo';
 import { PeriodoActivoService } from '../../../../../../../core/services/periodo-activo.service';
 import type { PayrollStepId } from '../../../../../models/nomina-generador.models';
 import type {
@@ -27,14 +27,11 @@ import type {
 } from '../../../../models/nomina-parametros-base.models';
 import type {
   NominaParametrosResumen,
-  ParametroBloqueoSeveridad,
   ParametroResumenBloqueo,
   ParametroResumenAreaId,
-  ParametroResumenItem,
-  ParametroResumenEstado,
-  ParametroResumenItemEstado,
-  ParametrosMantenedorDestino,
 } from '../../../../models/nomina-parametros-resumen.models';
+import type { PestanaParametros } from '../../../../../../parametros-generales/models/parametros-vista.model';
+import { construirFilasParametros } from '../../../../presenters/nomina-parametros-lista.presenter';
 import { NominaParametrosBaseService } from '../../../../services/nomina-parametros-base.service';
 import { NominaParametrosBaseAccesoService } from '../../../../services/nomina-parametros-base-acceso.service';
 import { ayudaAvanceParametrosConBase } from '../../../../rules/nomina-parametros-base-acceso.rules';
@@ -46,7 +43,6 @@ import {
   esContextoParametrosCompleto,
 } from '../../../../rules/nomina-parametros-rango.rules';
 import type { TipoNomina } from '../../../../../models/nomina-periodo.models';
-type DonutTonoPresentacion = 'exito' | 'revision' | 'bloqueo' | 'neutral';
 
 type ParametrosCargaOverlayPresentacion = {
   titulo: string;
@@ -71,21 +67,13 @@ interface EstadoPendientesPasoParametros {
   resultado: ResultadoValidacionPaso;
 }
 
-const coloresDonutPorTono: Record<DonutTonoPresentacion, string> = {
-  exito: '#3d6b4f',
-  revision: '#a77b2c',
-  bloqueo: '#9a5555',
-  neutral: '#64748b',
-};
-
 @Component({
   selector: 'app-nomina-mensual-v2-paso-parametros',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
+  imports: [LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
   templateUrl: './nomina-mensual-v2-paso-parametros.component.html',
   styleUrls: ['./nomina-mensual-v2-paso-parametros.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
 export class NominaMensualV2PasoParametrosComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
@@ -96,6 +84,8 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly accesoBaseService = inject(NominaParametrosBaseAccesoService);
   private tokenCargaPeriodo = 0;
+  readonly iconoListo = Check;
+  readonly iconoAbrir = ChevronRight;
   private accionPendienteTrasConfirmacionAdmin: (() => void) | null = null;
 
   readonly nominaPeriodoId = input<string | null>(null);
@@ -131,23 +121,16 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   readonly parametrosValidando = signal(false);
   readonly parametrosRedirigiendo = signal(false);
   readonly parametrosError = signal<string | null>(null);
-  readonly parametrosAreas = computed(() => this.parametrosResumen()?.areas ?? []);
-  readonly parametrosBloqueosActuales = computed(() => this.parametrosResumen()?.bloqueosActuales ?? []);
-  readonly parametrosPendientesPreparacion = computed(() => this.parametrosResumen()?.pendientesPreparacion ?? []);
-  readonly parametrosAdvertenciasNoBloqueantes = computed(() => this.parametrosResumen()?.advertenciasNoBloqueantes ?? []);
-  readonly parametrosPendientesPreparacionPreview = computed(() => this.parametrosPendientesPreparacion().slice(0, 2));
-  readonly parametrosPendientesPreparacionOcultos = computed(() =>
-    Math.max(this.parametrosPendientesPreparacion().length - this.parametrosPendientesPreparacionPreview().length, 0),
+  readonly filas = computed(() => construirFilasParametros(this.parametrosResumen()));
+  readonly titulo = computed(
+    () => `Parámetros de ${formatearPeriodo(this.periodoNomina() ?? this.periodoActivo.periodoYm()).toLowerCase()}`,
   );
-  readonly parametrosPendientesSidebar = this.parametrosPendientesPreparacion;
-  readonly parametrosAccesos = computed(() => this.parametrosResumen()?.accesos ?? []);
-
   readonly estadoBase = computed(() => this.orquestador.estadoParametrosBase());
   readonly hayDiferenciasBase = computed(() => this.estadoBase()?.comparacion?.hayDiferencias ?? false);
-  readonly fechaBaseGuardadaTexto = computed(() =>
-    this.formatoHoraActualizacion(this.estadoBase()?.fechaBaseGuardada),
-  );
-  readonly muestraLineaBaseGuardada = computed(() => !!this.estadoBase()?.idCalculoPeriodoBase);
+  readonly fechaGuardado = computed(() => {
+    const fecha = this.estadoBase()?.fechaBaseGuardada;
+    return fecha ? formatearFechaHora(fecha) : null;
+  });
   readonly hayBaseParametrosGuardada = computed(() => !!this.estadoBase()?.idCalculoPeriodoBase);
   readonly permisosRecargaBase = computed(() => this.accesoBaseService.resolverPermisos());
 
@@ -204,11 +187,11 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   readonly alertaRevisionDescripcion = computed(() => {
     const resumen = this.parametrosResumen();
     if ((resumen?.bloqueos ?? 0) > 0) {
-      return 'Puede usar «Preparar nómina» para guardar la configuración actual o corregirlos en Parámetros.';
+      return 'Puede confirmar los parámetros como están o corregirlos primero.';
     }
     const cantidad = resumen?.requiereRevision ?? 0;
     if (cantidad === 0) return '';
-    return 'Puede usar «Preparar nómina» de todos modos. El cálculo validará más adelante.';
+    return 'Puede confirmar los parámetros de todos modos. El cálculo los revisa otra vez.';
   });
 
   readonly alertaBloqueoTitulo = computed(() => {
@@ -236,55 +219,6 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   readonly alertaOficialesDescripcion = computed(() =>
     'Puede preparar la nómina. Estos valores oficiales mensuales se actualizarán cuando estén disponibles.',
   );
-
-  readonly parametrosEstadoPreparacionCompleto = computed(() => {
-    if (this.parametrosLoading() || this.parametrosValidando()) return false;
-    const resumen = this.parametrosResumen();
-    if (!resumen) return false;
-    return resumen.bloqueosPreparacion === 0;
-  });
-
-  readonly tituloEstadoParametros = computed(() => {
-    const resumen = this.parametrosResumen();
-    if ((resumen?.bloqueosPreparacion ?? 0) > 0) {
-      return 'Pendientes para preparar';
-    }
-    return 'Pendientes para preparar';
-  });
-
-  readonly parametrosEstadoCompleto = computed(() => {
-    if (this.parametrosLoading() || this.parametrosValidando()) return false;
-    const resumen = this.parametrosResumen();
-    if (!resumen) return false;
-    return resumen.bloqueos === 0 && resumen.requiereRevision === 0;
-  });
-
-  readonly donutTono = computed((): DonutTonoPresentacion => {
-    if (this.parametrosLoading()) return 'neutral';
-    const resumen = this.parametrosResumen();
-    if (!resumen) return 'neutral';
-    if (resumen.bloqueosPreparacion > 0) return 'bloqueo';
-    if (resumen.requiereRevision > 0 || resumen.advertenciasOficiales > 0) return 'revision';
-    return 'exito';
-  });
-
-  readonly completitudSeccionesPct = computed(() => {
-    const resumen = this.parametrosResumen();
-    if (!resumen) return 0;
-    return resumen.completitudSecciones;
-  });
-
-  readonly completitudSeccionesCaption = computed(() => {
-    const resumen = this.parametrosResumen();
-    if (!resumen) return '0 de 0 secciones listas';
-    return `${resumen.seccionesListas} de ${resumen.seccionesTotales} secciones listas`;
-  });
-
-  readonly estiloArcoDonut = computed(() => {
-    const porcentaje = this.completitudSeccionesPct();
-    const color = coloresDonutPorTono[this.donutTono()];
-    return `conic-gradient(${color} 0 ${porcentaje}%, #e2e8f0 ${porcentaje}% 100%)`;
-  });
 
   constructor() {
     effect(() => {
@@ -330,7 +264,7 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
         return;
       }
       if (resumen.requiereRevision > 0) {
-        this.orquestador.establecerAyudaAvance('Hay observaciones pendientes. Revísalas antes de continuar.', 'revision');
+        this.orquestador.establecerAyudaAvance('Hay observaciones pendientes. Revíselas antes de continuar.', 'revision');
         return;
       }
       this.orquestador.establecerAyudaAvance(null);
@@ -405,8 +339,8 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
 
   itemsModalPendientesParametros(tipo: ModalPendientesParametrosTipo): ParametroResumenBloqueo[] {
     return tipo === 'preparacion'
-      ? this.parametrosPendientesPreparacion()
-      : this.parametrosAdvertenciasNoBloqueantes();
+      ? (this.parametrosResumen()?.pendientesPreparacion ?? [])
+      : (this.parametrosResumen()?.advertenciasNoBloqueantes ?? []);
   }
 
   gruposModalPendientesParametros(tipo: ModalPendientesParametrosTipo): GrupoModalPendientesParametros[] {
@@ -416,14 +350,6 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
       cantidad: bloqueos.length,
       bloqueos,
     }));
-  }
-
-  modalPendientesResumen(tipo: ModalPendientesParametrosTipo): string {
-    const total = this.itemsModalPendientesParametros(tipo).length;
-    const areas = this.gruposModalPendientesParametros(tipo).length;
-    const etiquetaTotal = total === 1 ? 'pendiente' : 'pendientes';
-    const etiquetaArea = areas === 1 ? 'área' : 'áreas';
-    return `${total} ${etiquetaTotal} en ${areas} ${etiquetaArea}`;
   }
 
   async confirmarGuardarBaseYContinuar(): Promise<void> {
@@ -579,62 +505,13 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
     }
   }
 
-  goToParametros(destino: ParametrosMantenedorDestino): void {
+  /** Abre Parámetros en el mes de la nómina, que puede no ser el que se está trabajando. */
+  irAParametros(pestana: PestanaParametros): void {
     this.parametrosRedirigiendo.set(true);
-    void this.router.navigate(['/parametros'], {
-      queryParams: {
-        periodo: this.parametrosResumen()?.periodo,
-        area: destino.area,
-        tab: destino.tab,
-      },
-    }).catch(() => this.parametrosRedirigiendo.set(false));
-  }
-
-  goToMantenedorParametros(): void {
-    this.parametrosRedirigiendo.set(true);
-    void this.router.navigate(['/parametros'], {
-      queryParams: {
-        periodo: this.parametrosResumen()?.periodo,
-        area: 'datosOficiales',
-        tab: 'valores',
-      },
-    }).catch(() => this.parametrosRedirigiendo.set(false));
-  }
-
-  parametroEstadoEtiqueta(estado: ParametroResumenEstado): string {
-    switch (estado) {
-      case 'completo': return 'Completo';
-      case 'requiereRevision': return 'Requiere revisión';
-      case 'bloqueo': return 'Bloqueo';
-      case 'pendiente': return 'Pendiente';
-    }
-  }
-
-  parametroEstadoIcono(estado: ParametroResumenEstado): string {
-    switch (estado) {
-      case 'completo': return 'check-circle-2';
-      case 'requiereRevision': return 'triangle-alert';
-      case 'bloqueo': return 'circle-alert';
-      case 'pendiente': return 'clock-3';
-    }
-  }
-
-  parametroEstadoClase(estado: ParametroResumenEstado): string {
-    switch (estado) {
-      case 'completo': return 'status-green';
-      case 'requiereRevision': return 'status-amber';
-      case 'bloqueo': return 'status-red';
-      case 'pendiente': return 'status-gray';
-    }
-  }
-
-  parametroEstadoTono(estado: ParametroResumenEstado): 'ok' | 'warn' | 'block' | 'neutral' {
-    switch (estado) {
-      case 'completo': return 'ok';
-      case 'requiereRevision': return 'warn';
-      case 'bloqueo': return 'block';
-      case 'pendiente': return 'neutral';
-    }
+    const periodo = this.parametrosResumen()?.periodo;
+    void this.router
+      .navigate(['/parametros'], { queryParams: { pestana, periodo } })
+      .catch(() => this.parametrosRedirigiendo.set(false));
   }
 
   /** Mapea los bloqueos al contrato de `MessageBoxSection` agrupando por área. */
@@ -647,35 +524,8 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
     }));
   }
 
-  bloqueoSeveridadClase(severidad: ParametroBloqueoSeveridad): string {
-    return severidad === 'bloqueo' ? 'status-red' : 'status-amber';
-  }
-
-  bloqueoSeveridadIcono(severidad: ParametroBloqueoSeveridad): string {
-    return severidad === 'bloqueo' ? 'circle-alert' : 'triangle-alert';
-  }
-
-  bloqueoSeveridadEtiqueta(severidad: ParametroBloqueoSeveridad): string {
-    return severidad === 'bloqueo' ? 'Bloqueo crítico' : 'Revisión requerida';
-  }
-
-  formatoHoraActualizacion(value: string | null | undefined): string {
-    if (!value) return 'Sin registro';
-    const date = new Date(value);
-    if (Number.isNaN(date.getTime())) return value;
-    return `hoy, ${date.toLocaleTimeString('es-CL', { hour: '2-digit', minute: '2-digit' })}`;
-  }
-
   parametroAreaTitulo(areaId: ParametroResumenAreaId): string {
-    return this.parametrosAreas().find((area) => area.id === areaId)?.titulo ?? areaId;
-  }
-
-  chipsVisiblesParametro(items: ParametroResumenItem[]): ParametroResumenItem[] {
-    return items.slice(0, 5);
-  }
-
-  cantidadChipsOcultosParametro(items: ParametroResumenItem[]): number {
-    return Math.max(items.length - 5, 0);
+    return this.parametrosResumen()?.areas.find((area) => area.id === areaId)?.titulo ?? areaId;
   }
 
   private abrirModalActualizarBaseDesdeDiferencias(): void {

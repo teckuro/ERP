@@ -56,31 +56,3 @@ export function presentarDiffRecalculo(diff: DiffCalculoVersionResultado): DiffR
     })),
   };
 }
-
-export function presentarDiffsRecalculo(
-  diffs: readonly DiffCalculoVersionResultado[],
-): DiffRecalculoView[] {
-  return diffs
-    .map(presentarDiffRecalculo)
-    .filter((v): v is DiffRecalculoView => v != null);
-}
-
-export const TITULO_RECALCULO_SIN_CAMBIOS = 'El último recálculo obtuvo los mismos totales que el cálculo anterior.';
-
-/**
- * Qué cambió en el último recálculo (el cálculo vigente contra el anterior). Si no cambió
- * nada lo dice, en vez de mostrar un cambio más antiguo como si fuera el último.
- */
-export function resumenUltimoRecalculo(
-  diffs: readonly DiffCalculoVersionResultado[],
-): DiffRecalculoView | null {
-  const ultimo = diffs[diffs.length - 1];
-  if (!ultimo) return null;
-  return (
-    presentarDiffRecalculo(ultimo) ?? {
-      id: `${ultimo.versionAnterior}-${ultimo.versionActual}`,
-      titulo: TITULO_RECALCULO_SIN_CAMBIOS,
-      campos: [],
-    }
-  );
-}

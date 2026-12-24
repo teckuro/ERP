@@ -106,6 +106,30 @@ describe('avisos de la cabecera', () => {
     expect(el.querySelector('.franja')).toBeNull();
   });
 
+  it('con las acciones en la franja, muestra la acción principal y los íconos aunque no haya aviso', () => {
+    const ver = vi.fn();
+    const principal = vi.fn();
+    contexto.setContext({
+      breadcrumbs: [],
+      pageTitle: 'Diciembre 2026',
+      nota: 'Calculada',
+      aviso: null,
+      accionesEnFranja: true,
+      iconos: [{ id: 'detalle', label: 'Ver detalle', icono: Printer, ejecutar: ver }],
+      primaryAction: { label: 'Validar nómina', actionId: 'validar' },
+    });
+    contexto.registerPrimaryActionHandler(principal);
+    const fixture = TestBed.createComponent(ShellAvisoFranjaComponent);
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('Diciembre 2026');
+    expect(el.textContent).toContain('Calculada');
+    el.querySelector<HTMLButtonElement>('[data-testid="franja-accion"]')!.click();
+    el.querySelector<HTMLButtonElement>('[title="Ver detalle"]')!.click();
+    expect(principal).toHaveBeenCalledOnce();
+    expect(ver).toHaveBeenCalledOnce();
+  });
+
   it('la franja móvil cambia de mes y muestra los íconos aunque no haya aviso', () => {
     const anterior = vi.fn();
     const ejecutar = vi.fn();

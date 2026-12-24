@@ -170,11 +170,11 @@ export class NominaPeriodoRepository {
 
     const [cab, seg, mov, inc] = await Promise.all([cabPromise, segPromise, movPromise, incPromise]);
 
-    lanzarSiErrorSupabase(cab.error, 'obtenerNominaCompleta.cabecera');
+    lanzarSiErrorSupabase(cab.error, 'consultar la nómina');
     if (!cab.data) return null;
-    lanzarSiErrorSupabase(seg.error, 'obtenerNominaCompleta.segmentos');
-    lanzarSiErrorSupabase(mov.error, 'obtenerNominaCompleta.movimientos');
-    lanzarSiErrorSupabase(inc.error, 'obtenerNominaCompleta.incidencias');
+    lanzarSiErrorSupabase(seg.error, 'consultar la dotación de la nómina');
+    lanzarSiErrorSupabase(mov.error, 'consultar los movimientos de la nómina');
+    lanzarSiErrorSupabase(inc.error, 'consultar las incidencias de la nómina');
 
     return ensamblarNominaPeriodo({
       cabecera: cab.data,
@@ -797,7 +797,7 @@ export class NominaPeriodoRepository {
       .from('incidencia_nomina')
       .delete()
       .eq('id_nomina_periodo', nominaPeriodoId);
-    lanzarSiErrorSupabase(errDel, 'reemplazarIncidencias.delete');
+    lanzarSiErrorSupabase(errDel, 'actualizar las incidencias de la nómina');
 
     if (incidencias.length === 0) return;
 
@@ -805,7 +805,7 @@ export class NominaPeriodoRepository {
       incidenciaNominaToInsert({ ...inc, nominaPeriodoId }),
     );
     const { error: errIns } = await this.supabase.from('incidencia_nomina').insert(inserts);
-    lanzarSiErrorSupabase(errIns, 'reemplazarIncidencias.insert');
+    lanzarSiErrorSupabase(errIns, 'actualizar las incidencias de la nómina');
   }
 
   // -------------------------------------------------------------------------

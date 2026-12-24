@@ -1,242 +1,186 @@
-<section class="paso-calc" aria-labelledby="paso-calc-title">
-  @if (cargando() && !calculoDisponible() && !preparacionExterna()) {
-    <app-workspace-loading
-      [fill]="true"
-      title="Cargando cálculo"
-      message="Estamos consultando el estado del cálculo del período."
-    />
-  } @else {
-    <app-nomina-paso-marco
-      titulo="Cálculo de la nómina"
-      tituloId="paso-calc-title"
-      resumenEtiqueta="Resumen del cálculo"
-      [metricas]="metricas()"
-      [avisos]="avisos()"
-      (avisoAccion)="resolverAviso($event)"
-    >
-      @if (calculoDisponible()) {
-        <button
-          pasoAcciones
-          type="button"
-          class="paso-calc__versiones"
-          [title]="tituloVersiones()"
-          aria-label="Ver versiones del cálculo"
-          aria-haspopup="dialog"
-          (click)="versionesAbierto.set(true)"
-        >
-          <lucide-icon [img]="iconoVersiones" aria-hidden="true"></lucide-icon>
-          @if (versionCalculo() > 0) {
-            <span class="paso-calc__versiones-numero" aria-hidden="true">v{{ versionCalculo() }}</span>
-          }
-        </button>
-      }
-      <app-button
-        *erpPuedeEscribir="'nominas'"
-        pasoAcciones
-        size="sm"
-        [disabled]="!puedeCalcular()"
-        (click)="puedeCalcular() && calcular()"
-      >
-        {{ textoCtaCalculo() }}
-      </app-button>
-
-      @if (!calculoDisponible() && !cargando() && !calculando()) {
-        <app-estado-vacio titulo="Aún no ha procesado el cálculo">
-          Cuando esté listo, presione <strong>Calcular nómina</strong> en la barra del paso para procesar
-          el período y ver el desglose por trabajador.
-        </app-estado-vacio>
-      } @else if (calculoDisponible()) {
-        <div class="paso-calc__grid-wrapper">
-          <app-data-grid
-            [columns]="columnas"
-            [rows]="filasGrilla()"
-            [filters]="filtrosGrilla()"
-            [filtersEnabled]="true"
-            [filtersCollapsible]="false"
-            [filterChipsDisplay]="'always'"
-            [serverSide]="true"
-            [totalRowCount]="totalFiltrado()"
-            [maxItems]="pageSize()"
-            (serverQueryChange)="manejarConsultaServidor($event)"
-            [persistenceKey]="persistenceKey"
-            [loading]="(cargando() || calculando()) && calculoDisponible() && !preparacionExterna()"
-            loadingLabel="Procesando cálculo…"
-            [gridHeight]="'100%'"
-            className="paso-calc__data-grid"
-            cardClassName="paso-calc__data-grid-card"
-            toolbarLayout="operativa"
-            emptyTitle="Sin trabajadores con cálculo"
-            emptyDescription="Ajuste los filtros o vuelva a calcular el período."
-            emptyTitleWhenFiltered="Sin trabajadores que coincidan con el filtro"
-            emptyDescriptionWhenFiltered="Ajuste los filtros para ver más trabajadores calculados."
-          >
-            <ng-template appDataGridCell="trabajador" let-fila="row">
-              <div class="paso-calc__cell-trabajador">
-                <strong class="paso-calc__cell-trabajador-nombre">{{ fila.nombre }}</strong>
-                <span class="paso-calc__cell-trabajador-meta">
-                  <span class="paso-calc__cell-rut">{{ fila.rut }}</span>
-                  @if (fila.tipoContrato) {
-                    <span aria-hidden="true">·</span>
-                    <span>{{ fila.tipoContrato }}</span>
-                  }
-                </span>
-              </div>
-            </ng-template>
-
-            <ng-template appDataGridCell="afp" let-fila="row">
-              @if (fila.afp) {
-                <span class="paso-calc__cell-meta">{{ fila.afp }}</span>
-              } @else {
-                <span class="paso-calc__cell-meta is-empty" aria-label="Sin AFP informada">—</span>
-              }
-            </ng-template>
-
-            <ng-template appDataGridCell="salud" let-fila="row">
-              @if (fila.salud) {
-                <span class="paso-calc__cell-meta">{{ fila.salud }}</span>
-              } @else {
-                <span class="paso-calc__cell-meta is-empty" aria-label="Sin salud informada">—</span>
-              }
-            </ng-template>
-
-            <ng-template appDataGridCell="haberes" let-fila="row">
-              <span class="paso-calc__cell-monto is-positive"
-                >${{ fila.totalHaberes | number: '1.0-0' }}</span
-              >
-            </ng-template>
-
-            <ng-template appDataGridCell="descuentos" let-fila="row">
-              <span class="paso-calc__cell-monto is-negative"
-                >${{ fila.totalDescuentos | number: '1.0-0' }}</span
-              >
-            </ng-template>
-
-            <ng-template appDataGridCell="liquido" let-fila="row">
-              <span class="paso-calc__cell-monto is-strong"
-                >${{ fila.liquidoAPago | number: '1.0-0' }}</span
-              >
-            </ng-template>
-
-            <ng-template appDataGridCell="estado" let-fila="row">
-              <span class="paso-calc__estado-pill" [attr.data-variant]="fila.estado.variant">
-                {{ fila.estado.label }}
-              </span>
-            </ng-template>
-
-            <ng-template appDataGridCell="acciones" let-fila="row">
-              <div class="paso-calc__acciones-fila">
-                <button
-                  type="button"
-                  class="paso-calc__icono"
-                  title="Ver desglose"
-                  [attr.aria-label]="'Ver desglose de ' + fila.nombre"
-                  (click)="abrirDetalle(fila)"
-                >
-                  <lucide-icon [img]="iconoVer" aria-hidden="true"></lucide-icon>
-                </button>
-                <button
-                  type="button"
-                  class="paso-calc__icono"
-                  title="Ver liquidación"
-                  [attr.aria-label]="'Ver liquidación de ' + fila.nombre"
-                  (click)="abrirPreview(fila)"
-                >
-                  <lucide-icon [img]="iconoLiquidacion" aria-hidden="true"></lucide-icon>
-                </button>
-              </div>
-            </ng-template>
-          </app-data-grid>
-        </div>
-      }
-    </app-nomina-paso-marco>
-  }
-
-  @if (filaDetalle(); as fila) {
-    <app-nomina-paso-detalle
-      [titulo]="fila.nombre"
-      [subtitulo]="subtituloDetalle()"
-      (cerrar)="cerrarDetalle()"
-    >
-      @if (cargandoDetalle()) {
-        <app-workspace-loading
-          [fill]="true"
-          title="Cargando desglose"
-          message="Estamos consultando el detalle de cálculo del trabajador."
-        />
-      } @else {
-        <app-nomina-detalle-calculo [fila]="fila" />
-      }
-      <span detallePie class="paso-calc__liquido">
-        Líquido a pago <strong>{{ liquidoDetalle() }}</strong>
-      </span>
-      <app-button detallePie size="sm" variant="secondary" (click)="abrirPreview(fila)">
-        Ver liquidación
-      </app-button>
-    </app-nomina-paso-detalle>
-  }
-</section>
-
-<!-- Modales -->
-@if (versionesAbierto()) {
-  <app-message-box
-    mode="modal"
-    variant="info"
-    width="md"
-    title="Versiones del cálculo"
-    [message]="versionCalculo() > 0 ? 'Versión vigente: ' + versionCalculo() + '.' : 'Aún no hay una versión de cálculo guardada.'"
-    primaryLabel="Cerrar"
-    (action)="versionesAbierto.set(false)"
-    (dismiss)="versionesAbierto.set(false)"
-  >
-    <dl class="paso-calc__versiones-datos">
-      @for (item of contextoVersiones(); track item.id) {
-        <div>
-          <dt>{{ item.label }}</dt>
-          <dd>{{ item.value }}</dd>
-        </div>
-      }
-      @if (nomina()?.evidenciaCalculo?.calculadoAt; as fecha) {
-        <div>
-          <dt>Calculado el</dt>
-          <dd>{{ fecha | fecha: 'hora' }}</dd>
-        </div>
-      }
-      <div>
-        <dt>Verificación</dt>
-        <dd>{{ vistaVerificacion().verificado ? 'Verificado por el servidor: obtuvo los mismos montos.' : vistaVerificacion().verificando ? 'Verificando en el servidor…' : 'Sin verificación del servidor.' }}</dd>
-      </div>
-    </dl>
-    @if (mostrarDiffRecalculo() && diffRecalculo(); as diff) {
-      <section class="paso-calc__versiones-cambios" aria-label="Cambios del último recálculo">
-        <h4>{{ diff.titulo }}</h4>
-        @if (diff.campos.length > 0) {
-          <ul>
-            @for (campo of diff.campos; track campo.id) {
-              <li>{{ campo.label }}: {{ campo.anterior }} → {{ campo.actual }} ({{ campo.delta }})</li>
-            }
-          </ul>
-        }
-      </section>
+@for (aviso of avisos(); track aviso.id) {
+  <p class="aviso-paso" [class.aviso-paso--error]="aviso.tono === 'bloqueo'" role="status">
+    {{ aviso.texto }}
+    @if (aviso.accion) {
+      <button type="button" data-testid="resolver-aviso" (click)="resolverAviso(aviso)">
+        {{ aviso.accion }}
+      </button>
     }
-    @if (esRectificacion()) {
-      <p class="paso-calc__versiones-nota">
-        Compare el resultado original cerrado con la diferencia calculada. Solo se guardan los ajustes distintos de cero.
-      </p>
-    }
-  </app-message-box>
+  </p>
+}
+@if (resumenRectificacion(); as resumen) {
+  <p class="aviso-paso aviso-paso--info">{{ resumen }}</p>
 }
 
-@if (mostrarModalCalculoNoVigente()) {
-  <app-message-box
-    mode="modal"
-    variant="warning"
-    width="md"
-    [title]="'Cálculo no vigente'"
-    [message]="mensajeCalculoNoVigente"
-    primaryLabel="Entendido"
-    (action)="cerrarModalCalculoNoVigente()"
-    (dismiss)="cerrarModalCalculoNoVigente()"
-  ></app-message-box>
+<app-data-grid
+  title="Cálculo"
+  [columns]="columnas()"
+  [rows]="filasVisibles()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="2"
+  [maxItems]="25"
+  [persistenceKey]="persistenceKey"
+  [trackBy]="trackByTrabajador"
+  [loading]="(cargando() || calculando()) && !preparacionExterna()"
+  [loadingLabel]="calculando() ? 'Calculando la nómina…' : 'Cargando el cálculo…'"
+  [mensajeError]="errorCarga() ?? ''"
+  gridHeight="100%"
+  className="paso-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  (refresh)="recargar()"
+  (retry)="recargar()"
+  [emptyTitle]="estadoVacio().titulo"
+  [emptyDescription]="estadoVacio().detalle"
+  emptyTitleWhenFiltered="Ninguna persona coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Vistas del cálculo"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="cargando() || calculando()"
+    (elegir)="pestana.set($any($event))"
+  />
+  @if (calculoDisponible()) {
+    <button
+      erpGridHerramientas
+      type="button"
+      title="Versiones del cálculo"
+      aria-label="Versiones del cálculo"
+      aria-haspopup="dialog"
+      data-testid="ver-versiones"
+      (click)="abrirVersiones()"
+    >
+      <lucide-icon [img]="iconoVersiones" />
+    </button>
+  }
+  @if (nombreMesAnterior(); as mes) {
+    <button
+      erpGridHerramientas
+      type="button"
+      [title]="'Comparar con ' + mes"
+      [attr.aria-label]="'Comparar con ' + mes"
+      aria-haspopup="dialog"
+      data-testid="comparar-mes"
+      (click)="comparacionTotalAbierta.set(true)"
+    >
+      <lucide-icon [img]="iconoComparar" />
+    </button>
+  }
+  @if (calculoDisponible() && puedeEditar()) {
+    <button
+      erpGridHerramientas
+      type="button"
+      [title]="motivoNoRecalcular() ?? 'Recalcular'"
+      aria-label="Recalcular"
+      data-testid="recalcular"
+      [disabled]="!puedeCalcular()"
+      (click)="calcular()"
+    >
+      <lucide-icon [img]="iconoRecalcular" />
+    </button>
+  }
+  <ng-template appDataGridCell="trabajador" let-fila>
+    <button type="button" class="nombre" title="Ver desglose" (click)="abrirDetalle(fila)">
+      {{ fila.nombre }}
+    </button>
+    <span class="sub">{{ fila.rut }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="afp" let-fila>{{ fila.afp || '—' }}</ng-template>
+  <ng-template appDataGridCell="salud" let-fila>{{ fila.salud || '—' }}</ng-template>
+  <ng-template appDataGridCell="haberes" let-fila>{{
+    formatearClp(fila.totalHaberes)
+  }}</ng-template>
+  <ng-template appDataGridCell="descuentos" let-fila>{{
+    formatearClp(fila.totalDescuentos)
+  }}</ng-template>
+  <ng-template appDataGridCell="liquido" let-fila>{{
+    formatearClp(fila.liquidoAPago)
+  }}</ng-template>
+  <ng-template appDataGridCell="cambio" let-fila>
+    @let cambio = cambioDeFila(fila);
+    <button
+      type="button"
+      class="cambio"
+      title="¿Por qué cambió?"
+      [attr.aria-label]="'¿Por qué cambió el líquido de ' + fila.nombre + '? ' + cambio.monto"
+      [attr.data-tono]="cambio.tono"
+      (click)="abrirDetalle(fila, 'cambio')"
+    >
+      {{ cambio.monto }}
+      @if (cambio.porcentaje) {
+        <small>{{ cambio.porcentaje }}</small>
+      }
+    </button>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tonoEstado(fila.estado)">{{ fila.estado.label }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver desglose"
+        [attr.aria-label]="'Ver el desglose de ' + fila.nombre"
+        data-testid="ver-desglose"
+        (click)="abrirDetalle(fila)"
+      >
+        <lucide-icon [img]="iconoVer" />
+      </button>
+      @if (mesAnterior()) {
+        <button
+          type="button"
+          title="¿Por qué cambió este monto?"
+          [attr.aria-label]="'¿Por qué cambió el monto de ' + fila.nombre + '?'"
+          data-testid="ver-cambio"
+          (click)="abrirDetalle(fila, 'cambio')"
+        >
+          <lucide-icon [img]="iconoCambio" />
+        </button>
+      }
+      <button
+        type="button"
+        title="Ver liquidación"
+        [attr.aria-label]="'Ver la liquidación de ' + fila.nombre"
+        data-testid="ver-liquidacion"
+        (click)="abrirDetalle(fila, 'liquidacion')"
+      >
+        <lucide-icon [img]="iconoLiquidacion" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>
+
+@if (filaDetalle(); as fila) {
+  <app-nomina-panel-calculo
+    [fila]="fila"
+    [nominaId]="nominaPeriodoId() ?? ''"
+    [mesAnterior]="nombreMesAnterior()"
+    [comparacion]="comparacionDetalle()"
+    [documento]="hojaDocumento()"
+    [cargando]="cargandoDetalle()"
+    [(pestana)]="pestanaPanel"
+    (cerrar)="cerrarDetalle()"
+    (verParaImprimir)="vistaImpresionAbierta.set(true)"
+  />
+} @else if (versionesAbierto()) {
+  <app-nomina-panel-versiones
+    [periodo]="periodo()"
+    [verificacion]="textoVerificacion()"
+    [versiones]="versiones()"
+    [error]="errorVersiones()"
+    (cerrar)="versionesAbierto.set(false)"
+  />
+} @else if (comparacionTotal(); as vista) {
+  <app-panel-lateral
+    titulo="¿Por qué cambió el total?"
+    subtitulo="Líquido de toda la nómina"
+    (cerrar)="comparacionTotalAbierta.set(false)"
+  >
+    <app-nomina-comparacion-mes [vista]="vista" />
+  </app-panel-lateral>
 }
 
 @if (diferenciasModal(); as trabajadores) {
@@ -306,7 +250,7 @@
         <li class="paso-calc__bloqueo">
           <div>
             <strong>{{ bloqueo.nombre }}</strong>
-            <span class="paso-calc__cell-rut">{{ bloqueo.rut }}</span>
+            <span class="sub">{{ bloqueo.rut }}</span>
             @for (problema of bloqueo.problemas; track problema.mensaje) {
               <p>{{ problema.mensaje }}</p>
             }
@@ -352,33 +296,19 @@
   ></app-message-box>
 }
 
-@if (filaPreview(); as fila) {
-  @if (liquidacionPreview(); as liq) {
+@if (vistaImpresionAbierta()) {
+  @if (documento(); as doc) {
     <app-liquidacion-preview-modal
-      [liquidacion]="liq"
-      [empresa]="
-        empresaDocumento() ?? {
-          razonSocial: nomina()?.empresaNombre || 'Empleador',
-          rut: null,
-          direccion: null,
-        }
-      "
-      [nomina]="{
-        periodo: nomina()?.periodo || liq.periodo,
-        fechaPago: nomina()?.fechaPago || null,
-      }"
-      [trabajadorMeta]="previewExtras()?.trabajadorMeta ?? {
-        afp: fila.afp,
-        salud: fila.salud,
-        tipoContrato: fila.tipoContrato,
-        sueldoBase: fila.sueldoBase,
-      }"
-      [detalle]="previewExtras()?.detalle ?? null"
-      [cierre]="previewExtras()?.cierre ?? null"
-      [numeroDocumento]="previewExtras()?.numeroDocumento ?? null"
-      [fechaEmision]="previewExtras()?.fechaEmision ?? null"
-      (cerrar)="cerrarPreview()"
-      (imprimirSolicitado)="imprimirPreview()"
-    ></app-liquidacion-preview-modal>
+      [liquidacion]="doc.liquidacion"
+      [empresa]="doc.empresa"
+      [nomina]="doc.nomina"
+      [trabajadorMeta]="doc.trabajadorMeta"
+      [detalle]="doc.detalle"
+      [cierre]="doc.cierre"
+      [numeroDocumento]="doc.numeroDocumento"
+      [fechaEmision]="doc.fechaEmision"
+      (cerrar)="vistaImpresionAbierta.set(false)"
+      (imprimirSolicitado)="imprimir()"
+    />
   }
 }

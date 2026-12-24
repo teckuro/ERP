@@ -211,6 +211,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   @Input() serverSide = false;
   /** Total de filas en servidor (requerido si `serverSide`). */
   @Input() totalRowCount = 0;
+  /** En modo servidor: los `total` de las columnas ya cuentan todas las filas, no solo la página. */
+  @Input() totalesCompletos = false;
   @Input() mensajeError = '';
   @Input() hoverRows = true;
   @Input() bulkActionLoading = false;
@@ -431,7 +433,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
   /** Hay columnas con total y se tienen todas las filas para sumarlas. */
   get muestraTotales(): boolean {
-    return !this.serverSide && !this.loading && this.visibleColumns.some((column) => !!column.total);
+    return (!this.serverSide || this.totalesCompletos) && !this.loading && this.visibleColumns.some((column) => !!column.total);
   }
 
   totalColumna(column: DataGridColumn<T>): string {
@@ -855,14 +857,14 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
 
     if (this.bulkScopeAllFiltered) {
       if (count === 1) {
-        return `${singularLabel} del filtro actual seleccionado`;
+        return `1 ${singularLabel} del filtro actual seleccionado`;
       }
       return `${count} ${label} del filtro actual seleccionados`;
     }
 
     const ambito = this.selectionOutsideCurrentPage ? 'en varias páginas' : 'en esta página';
     if (count === 1) {
-      return `${singularLabel} seleccionado ${ambito}`;
+      return `1 ${singularLabel} seleccionado ${ambito}`;
     }
 
     return `${count} ${label} seleccionados ${ambito}`;
@@ -875,6 +877,9 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   }
 
   private singularSelectionLabel(label: string): string {
+    if (label.endsWith('iones')) {
+      return `${label.slice(0, -5)}ión`;
+    }
     if (label.endsWith('es')) {
       return label.slice(0, -2);
     }
@@ -1068,7 +1073,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
     if (!accion) {
       return '';
     }
-    const cantidad = `${this.bulkSelectionCount} ${this.selectionLabel}`;
+    const uno = this.bulkSelectionCount === 1;
+    const cantidad = `${this.bulkSelectionCount} ${uno ? this.singularSelectionLabel(this.selectionLabel) : this.selectionLabel}`;
     const alcance = this.bulkScopeAllFiltered
       ? `Se aplicará a ${cantidad}: todos los resultados del filtro, no solo la página visible.`
       : this.selectionOutsideCurrentPage

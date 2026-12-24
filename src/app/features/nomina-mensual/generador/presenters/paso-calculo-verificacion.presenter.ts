@@ -1,12 +1,10 @@
-import { FileSearch, RefreshCw } from 'lucide-angular/src/icons';
-
 import type {
   TrabajadorCalculoIdentidad,
   VerificacionCalculoServidor,
 } from '../../models/calculo-servidor-verificacion.models';
 import type { DiferenciaCalculoTrabajador } from '../../rules/calculo-servidor-comparacion.rules';
 import { formatearClp } from '../../../../shared/dominio/moneda';
-import type { PasoAviso } from '../containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
+import type { PasoAviso } from '../models/nomina-paso-aviso.models';
 
 /**
  * CALC-SRV-01/02: qué muestra el paso Cálculo según la última verificación del
@@ -69,14 +67,13 @@ export function presentarVerificacionServidor(
         tono: 'revisar',
         texto: `La verificación del servidor obtuvo montos distintos en ${trabajadores}. Recalcule la nómina. ${cierre}`,
         accion: 'Ver diferencias por trabajador',
-        accionIcono: FileSearch,
       },
     };
   }
 
   const puedeVerificar = contexto.puedeVerificar === true;
   const accion = puedeVerificar
-    ? { accion: 'Verificar de nuevo en el servidor', accionIcono: RefreshCw }
+    ? { accion: 'Verificar de nuevo en el servidor' }
     : {};
 
   if (contexto.fase === 'error') {

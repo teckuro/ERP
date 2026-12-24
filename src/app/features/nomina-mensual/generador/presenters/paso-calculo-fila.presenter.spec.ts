@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import type { LiquidacionCalculada } from '../../models/proceso-mensual.model';
 import {
-  calcularStatsCalculo,
+  columnasCalculo,
   construirFiltrosCalculo,
-  COLUMNAS_GRILLA_CALCULO,
+  filasDePestana,
+  pestanasCalculo,
+  type FilaCalculoTrabajador,
   bloquesDesgloseCalculo,
   presentarFilaCalculo,
   presentarEstadoChip,
@@ -137,8 +139,8 @@ describe('presentarFilaCalculo', () => {
     const sueldo = fila.haberes.find((h) => h.codigo === 'SUELDO_BASE');
     const colacion = fila.haberes.find((h) => h.codigo === 'COLACION');
 
-    expect(sueldo?.etiqueta).toBe('imponible');
-    expect(colacion?.etiqueta).toBe('no_tributable');
+    expect(sueldo?.etiqueta).toBe('Imponible');
+    expect(colacion?.etiqueta).toBe('No imponible');
   });
 
   it('propaga bases legales y cargos del empleador', () => {
@@ -156,8 +158,8 @@ describe('presentarFilaCalculo', () => {
     const bloqueo = presentarFilaCalculo(liquidacionMock({ estado: 'con_bloqueos' }));
 
     expect(ok.estado).toEqual({ variant: 'ok', label: 'Calculado' });
-    expect(aviso.estado).toEqual({ variant: 'aviso', label: 'Con advertencias' });
-    expect(bloqueo.estado).toEqual({ variant: 'bloqueo', label: 'Con bloqueos' });
+    expect(aviso.estado).toEqual({ variant: 'aviso', label: 'Con observaciones' });
+    expect(bloqueo.estado).toEqual({ variant: 'bloqueo', label: 'Por corregir' });
     expect(ok.tieneAdvertencias).toBe(false);
     expect(aviso.tieneAdvertencias).toBe(true);
     expect(bloqueo.tieneBloqueos).toBe(true);
@@ -196,59 +198,59 @@ describe('presentarFilaCalculo', () => {
   });
 });
 
-describe('calcularStatsCalculo', () => {
-  it('agrega trabajadores, haberes, descuentos y líquido', () => {
-    const liqs = [
-      liquidacionMock({ totalHaberes: 1000, totalDescuentos: 200, liquidoAPago: 800 }),
-      liquidacionMock({ totalHaberes: 2000, totalDescuentos: 400, liquidoAPago: 1600 }),
-    ];
-    const stats = calcularStatsCalculo(liqs);
-    expect(stats.trabajadoresCalculados).toBe(2);
-    expect(stats.totalHaberes).toBe(3000);
-    expect(stats.totalDescuentos).toBe(600);
-    expect(stats.totalLiquido).toBe(2400);
-    expect(stats.conAdvertencias).toBe(0);
-    expect(stats.conBloqueos).toBe(0);
-  });
-
-  it('cuenta advertencias y bloqueos y NO incluye bloqueados en `trabajadoresCalculados`', () => {
-    const stats = calcularStatsCalculo([
-      liquidacionMock({ estado: 'calculado_preliminar' }),
-      liquidacionMock({ estado: 'con_advertencias' }),
-      liquidacionMock({ estado: 'con_bloqueos' }),
-    ]);
-    expect(stats.trabajadoresCalculados).toBe(2);
-    expect(stats.conAdvertencias).toBe(1);
-    expect(stats.conBloqueos).toBe(1);
-  });
-});
-
 describe('presentarEstadoChip', () => {
   it('retorna la etiqueta humana correcta', () => {
     expect(presentarEstadoChip('calculado_preliminar').label).toBe('Calculado');
-    expect(presentarEstadoChip('con_advertencias').label).toBe('Con advertencias');
-    expect(presentarEstadoChip('con_bloqueos').label).toBe('Con bloqueos');
+    expect(presentarEstadoChip('con_advertencias').label).toBe('Con observaciones');
+    expect(presentarEstadoChip('con_bloqueos').label).toBe('Por corregir');
   });
 });
 
-describe('COLUMNAS_GRILLA_CALCULO', () => {
-  it('declara las 8 columnas previstas en el rediseño', () => {
-    expect(COLUMNAS_GRILLA_CALCULO.map((c) => c.id)).toEqual([
-      'trabajador',
-      'afp',
-      'salud',
-      'haberes',
-      'descuentos',
-      'liquido',
-      'estado',
-      'acciones',
-    ]);
+describe('columnasCalculo', () => {
+  const ids = (mes: string | null) => columnasCalculo(mes).map((c) => c.id);
+
+  it('«Cambio» aparece solo si hay un mes con qué comparar', () => {
+    expect(ids(null)).not.toContain('cambio');
+    expect(ids('2026-05')).toContain('cambio');
+    // La grilla recuerda qué columnas se ven: si pudiera ocultarse, nunca aparecería.
+    expect(columnasCalculo('2026-05').find((c) => c.id === 'cambio')?.hideable).toBe(false);
   });
 
-  it('marca acciones como no ocultable ni filtrable', () => {
-    const acciones = COLUMNAS_GRILLA_CALCULO.find((c) => c.id === 'acciones');
-    expect(acciones?.hideable).toBe(false);
-    expect(acciones?.filterable).toBe(false);
+  it('suma los montos de las filas que se están viendo', () => {
+    const filas = [
+      presentarFilaCalculo(liquidacionMock({ liquidoAPago: 800 })),
+      presentarFilaCalculo(liquidacionMock({ idPersona: 3, liquidoAPago: 1600 })),
+    ];
+    expect(
+      columnasCalculo(null)
+        .find((c) => c.id === 'liquido')
+        ?.total?.(filas),
+    ).toBe('$2.400');
+  });
+});
+
+describe('pestañas del cálculo', () => {
+  const fila = (id: number, cambios: Partial<FilaCalculoTrabajador>) => ({
+    ...presentarFilaCalculo(liquidacionMock({ idPersona: id })),
+    ...cambios,
+  });
+  const filas = [
+    fila(1, { cambioRelativo: 0.1 }),
+    fila(2, { cambioRelativo: -0.11 }),
+    fila(3, { tieneAdvertencias: true, cambioRelativo: null }),
+  ];
+
+  it('cuenta observaciones y cambios de más de 10 %, hacia arriba o hacia abajo', () => {
+    expect(pestanasCalculo(filas, true).map((p) => [p.label, p.count])).toEqual([
+      ['Todos', 3],
+      ['Con observaciones', 1],
+      ['Cambiaron más de 10 %', 1],
+    ]);
+    expect(filasDePestana(filas, 'cambios').map((f) => f.idPersona)).toEqual([2]);
+  });
+
+  it('sin mes anterior no ofrece la pestaña de cambios', () => {
+    expect(pestanasCalculo(filas, false).map((p) => p.id)).toEqual(['todos', 'observaciones']);
   });
 });
 
@@ -265,7 +267,7 @@ describe('construirFiltrosCalculo', () => {
         { afp: 'Cuprum' },
       ),
     ];
-    const filtros = construirFiltrosCalculo(filas);
+    const filtros = construirFiltrosCalculo();
     expect(filtros.map((f) => f.id)).toEqual(['busqueda', 'estado']);
 
     const busqueda = filtros[0];
@@ -289,14 +291,15 @@ describe('construirFiltrosCalculo', () => {
 describe('bloquesDesgloseCalculo', () => {
   const fila = presentarFilaCalculo(liquidacionMock(), { afp: null, salud: null });
 
-  it('arma los bloques en orden y omite los descuentos voluntarios vacíos', () => {
+  it('arma los bloques en orden: haberes, descuentos, líquido, bases y aportes', () => {
     const titulos = bloquesDesgloseCalculo({ ...fila, descuentosVoluntarios: [] }).map((b) => b.titulo);
 
     expect(titulos).toEqual([
       'Haberes',
-      'Descuentos legales',
-      'Bases legales',
-      'Aportes del empleador (no afectan el líquido)',
+      'Descuentos',
+      '',
+      'Bases del cálculo',
+      'Aportes del empleador, no afectan el líquido',
     ]);
   });
 

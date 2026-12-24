@@ -1,24 +1,28 @@
 @for (fila of filas(); track fila.item.itemId) {
-  <article class="det-mov" [attr.data-estado]="fila.item.estado">
-    <h4 class="det-mov__concepto">{{ fila.item.concepto }}</h4>
-    <span class="det-mov__monto" [attr.data-categoria]="fila.item.categoria">{{ fila.monto }}</span>
-    <p class="det-mov__descripcion">{{ fila.descripcion }}</p>
-    <span class="det-mov__estado">{{ fila.estado }}</span>
-    <div class="det-mov__acciones">
-      @for (accion of fila.acciones; track accion.id) {
-        <button
-          *erpPuedeEscribir="'nominas'"
-          type="button"
-          class="det-mov__accion"
-          [class.is-peligro]="accion.id === 'eliminar'"
-          [disabled]="fila.ocupado"
-          (click)="solicitud.emit({ accion: accion.id, item: fila.item })"
-        >{{ accion.etiqueta }}</button>
-      }
+  <article class="movimiento">
+    <h4>{{ fila.item.concepto }}</h4>
+    <span class="monto" [attr.data-categoria]="fila.item.categoria">{{ fila.monto }}</span>
+    <p class="descripcion">{{ fila.descripcion }}</p>
+    <div class="pie-movimiento">
+      <app-estado-fila [tono]="fila.tono">{{ fila.estado }}</app-estado-fila>
+      <div class="acciones">
+        @for (accion of fila.acciones; track accion.id) {
+          <button
+            *erpPuedeEscribir="'nominas'"
+            type="button"
+            class="accion"
+            [class.is-peligro]="accion.id === 'eliminar'"
+            [disabled]="fila.ocupado"
+            (click)="solicitud.emit({ accion: accion.id, item: fila.item })"
+          >
+            {{ accion.etiqueta }}
+          </button>
+        }
+      </div>
     </div>
   </article>
 } @empty {
   <app-estado-vacio class="estado-vacio--compacto" titulo="Sin movimientos">
-    Este trabajador aún no tiene movimientos configurados ni manuales en el período.
+    Esta persona no tiene movimientos en esta nómina.
   </app-estado-vacio>
 }

@@ -5,10 +5,12 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 import type {
   EstadoNomina,
   NominaPeriodo,
+  ResumenValidacionNomina,
 } from '../../../../../models/nomina-periodo.models';
 import { crearNomina } from '../../../../../models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { NominaMensualCapabilitiesService } from '../../../../../services/nomina-mensual-capabilities.service';
+import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 import { NominaMensualV2PasoCierreComponent } from './nomina-mensual-v2-paso-cierre.component';
 import type { NominaLiquidacionResumen } from '../../../../../models/nomina-consolidacion.models';
 
@@ -51,13 +53,31 @@ function nominaMock(parcial: Partial<NominaPeriodo> = {}): NominaPeriodo {
   });
 }
 
+function resumenMock(parcial: Partial<ResumenValidacionNomina> = {}): ResumenValidacionNomina {
+  return {
+    totalTrabajadores: 2,
+    listosParaCalculo: 2,
+    conIncidenciasCriticas: 0,
+    conAdvertencias: 0,
+    conMovimientosEspeciales: 0,
+    puedeCalcular: true,
+    puedeValidar: true,
+    puedeCerrar: true,
+    calculoVigente: true,
+    incidenciasCriticas: [],
+    advertencias: [],
+    ...parcial,
+  };
+}
+
 function configurarTestBed(
   servicio?: Partial<Record<string, ReturnType<typeof vi.fn>>>,
-  capabilities?: Partial<{ puedeAccionesAdminNomina: () => boolean; puedeCerrarNomina: () => boolean }>,
+  capabilities?: Partial<Record<string, () => boolean>>,
 ): void {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
+      provideErpPermisosStub(),
       { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
       {
         provide: NominaPeriodoService,
@@ -74,6 +94,8 @@ function configurarTestBed(
         useValue: {
           puedeAccionesAdminNomina: () => true,
           puedeCerrarNomina: () => true,
+          puedeValidarNomina: () => true,
+          puedeConsolidarNomina: () => true,
           puedeAprobarNomina: () => true,
           puedeGenerarLiquidaciones: () => true,
           ...capabilities,
@@ -86,36 +108,6 @@ function configurarTestBed(
 describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
   beforeEach(() => {
     configurarTestBed();
-  });
-
-  it('traduce el enum interno a etiqueta RRHH legible', () => {
-    const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
-    const cmp = fixture.componentInstance;
-
-    const casos: Array<[EstadoNomina, string]> = [
-      ['borrador', 'Borrador'],
-      ['dotacion_generada', 'Dotación lista'],
-      ['en_revision', 'En revisión'],
-      ['calculada', 'Calculada'],
-      ['validada', 'Validada'],
-      ['aprobada', 'Aprobada'],
-      ['liquidada', 'Liquidada'],
-      ['cerrada', 'Cerrada'],
-      ['reabierta', 'Reabierta'],
-      ['anulada', 'Anulada'],
-    ];
-
-    for (const [estado, esperado] of casos) {
-      expect(cmp.estadoLabel(estado)).toBe(esperado);
-    }
-  });
-
-  it('estadoLabel devuelve string vacío para null/undefined', () => {
-    const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
-    const cmp = fixture.componentInstance;
-
-    expect(cmp.estadoLabel(null)).toBe('');
-    expect(cmp.estadoLabel(undefined)).toBe('');
   });
 
   it('verLiquidacionesCompletas navega con nominaPeriodoId aunque falte idCalculoPeriodo', () => {
@@ -168,65 +160,108 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
     });
   });
 
-  it('accionRecomendada prioriza aprobación en estado validada', () => {
-    const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
-    const cmp = fixture.componentInstance;
+  describe('acción de la cabecera', () => {
+    async function crear(
+      estado: EstadoNomina,
+      resumen: Partial<ResumenValidacionNomina> = {},
+      opciones: {
+        servicio?: Record<string, ReturnType<typeof vi.fn>>;
+        capabilities?: Parameters<typeof configurarTestBed>[1];
+        liquidaciones?: NominaLiquidacionResumen[];
+      } = {},
+    ) {
+      const servicio: Record<string, ReturnType<typeof vi.fn>> = {
+        obtenerNomina: vi.fn().mockResolvedValue(
+          nominaMock({
+            estado,
+            trabajadorIds: ['t1', 't2'],
+            evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 10 },
+          }),
+        ),
+        obtenerResumenValidacionNomina: vi.fn().mockResolvedValue(resumenMock(resumen)),
+        listarConsolidacionesPendientes: vi.fn().mockResolvedValue([]),
+        listarLiquidacionesNomina: vi.fn().mockResolvedValue(opciones.liquidaciones ?? []),
+        ...opciones.servicio,
+      };
+      configurarTestBed(servicio, opciones.capabilities);
+      const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+      fixture.detectChanges();
+      const cmp = fixture.componentInstance;
+      await vi.waitFor(() => {
+        expect(cmp.resumen()).not.toBeNull();
+        expect(cmp.cargando()).toBe(false);
+      });
+      fixture.detectChanges();
+      return { fixture, cmp, servicio };
+    }
 
-    cmp.nomina.set(
-      nominaMock({
-        estado: 'validada',
-        trabajadorIds: ['t1', 't2'],
-        evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 10 },
-      }),
-    );
-    cmp.resumen.set({
-      totalTrabajadores: 2,
-      listosParaCalculo: 2,
-      conIncidenciasCriticas: 0,
-      conAdvertencias: 0,
-      conMovimientosEspeciales: 0,
-      puedeCalcular: true,
-      puedeValidar: true,
-      puedeCerrar: false,
-      calculoVigente: true,
-      incidenciasCriticas: [],
-      advertencias: [],
+    it.each<[EstadoNomina, string]>([
+      ['calculada', 'Validar nómina'],
+      ['validada', 'Aprobar nómina'],
+      ['aprobada', 'Generar liquidaciones'],
+    ])('en estado %s ofrece «%s»', async (estado, etiqueta) => {
+      const { cmp } = await crear(estado);
+      expect(cmp.accionPropia()?.etiqueta).toBe(etiqueta);
+      expect(cmp.accionPropia()?.bloqueada ?? null).toBeNull();
     });
 
-    const accion = cmp.accionRecomendada();
-    expect(accion?.tipo).toBe('aprobar');
-    expect(accion?.ejecutable).toBe(true);
-  });
-
-  it('checklistVista resume en una fila cuando todo está cumplido', () => {
-    const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
-    const cmp = fixture.componentInstance;
-
-    cmp.nomina.set(
-      nominaMock({
-        estado: 'liquidada',
-        trabajadorIds: ['t1', 't2', 't3'],
-        evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 10 },
-      }),
-    );
-    cmp.resumen.set({
-      totalTrabajadores: 3,
-      listosParaCalculo: 3,
-      conIncidenciasCriticas: 0,
-      conAdvertencias: 0,
-      conMovimientosEspeciales: 0,
-      puedeCalcular: true,
-      puedeValidar: true,
-      puedeCerrar: true,
-      calculoVigente: true,
-      incidenciasCriticas: [],
-      advertencias: [],
+    it('con todo cumplido no agrega nada: la cabecera ofrece cerrar', async () => {
+      const { cmp } = await crear('liquidada', {}, { liquidaciones: [liquidacionMock()] });
+      expect(cmp.todoCumplido()).toBe(true);
+      expect(cmp.accionPropia()).toBeNull();
     });
-    cmp.liquidaciones.set([liquidacionMock()]);
 
-    expect(cmp.checklistVista()).toEqual([
-      expect.objectContaining({ id: 'resumen', cumplido: true }),
-    ]);
+    it('primero pide resolver las incidencias pendientes', async () => {
+      const { cmp } = await crear('calculada', {
+        conIncidenciasCriticas: 1,
+        advertenciasPendientes: 1,
+        puedeValidar: false,
+      });
+      expect(cmp.accionPropia()?.etiqueta).toBe('Resolver 2 observaciones');
+    });
+
+    it('sin permiso muestra la acción bloqueada con su motivo', async () => {
+      const { cmp } = await crear(
+        'calculada',
+        {},
+        { capabilities: { puedeValidarNomina: () => false } },
+      );
+      expect(cmp.accionPropia()?.bloqueada).toBe('Su perfil no puede validar nóminas.');
+    });
+
+    it('valida, vuelve a leer la nómina y avisa a la cabecera', async () => {
+      const { cmp, servicio } = await crear(
+        'calculada',
+        {},
+        { servicio: { validarNomina: vi.fn().mockResolvedValue(undefined) } },
+      );
+      const cambios = vi.fn();
+      cmp.nominaCabeceraCambiada.subscribe(cambios);
+
+      await cmp.validarNomina();
+
+      expect(servicio['validarNomina']).toHaveBeenCalledWith('np-1');
+      expect(servicio['obtenerNomina']).toHaveBeenCalledTimes(2);
+      expect(cambios).toHaveBeenCalledTimes(1);
+      expect(cmp.mensaje()).toBe('Nómina validada. Ya puede aprobarla.');
+    });
+
+    it('si validar falla, lo explica y no avisa a la cabecera', async () => {
+      const { cmp } = await crear(
+        'calculada',
+        {},
+        { servicio: { validarNomina: vi.fn().mockRejectedValue({ code: '42501' }) } },
+      );
+      const cambios = vi.fn();
+      cmp.nominaCabeceraCambiada.subscribe(cambios);
+
+      await cmp.validarNomina();
+
+      expect(cmp.error()).toBeTruthy();
+      expect(cmp.error()).not.toContain('42501');
+      expect(cambios).not.toHaveBeenCalled();
+    });
   });
 
   it('calculoNoVigente sólo se activa con versionCalculo>0 y calculoVigente=false', () => {
@@ -303,7 +338,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       expect(cmp.confirmarCierreVisible()).toBe(false);
     });
 
-    it('retorna ok:false si la checklist está incompleta', async () => {
+    it('retorna ok:false si falta un requisito', async () => {
       configurarTestBed();
       const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
       const cmp = fixture.componentInstance;
@@ -326,7 +361,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
 
       expect(resultado.ok).toBe(false);
       if (!resultado.ok) {
-        expect(resultado.razon).toMatch(/checklist/i);
+        expect(resultado.razon).toMatch(/^Falta un requisito: /);
       }
       expect(cmp.confirmarCierreVisible()).toBe(false);
     });
@@ -382,7 +417,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       expect(r.ok).toBe(false);
     });
 
-    it('retorna ok:false si la checklist está incompleta (no abre modal)', () => {
+    it('retorna ok:false si falta un requisito (no abre modal)', () => {
       configurarTestBed();
       const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
       const cmp = fixture.componentInstance;
@@ -405,7 +440,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       expect(cmp.confirmarCierreVisible()).toBe(false);
     });
 
-    it('retorna ok:false sin permiso admin aunque la checklist esté lista', () => {
+    it('retorna ok:false sin permiso admin aunque todo esté cumplido', () => {
       configurarTestBed(undefined, { puedeCerrarNomina: () => false });
       const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
       const cmp = fixture.componentInstance;
@@ -436,25 +471,5 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
         expect(r.razon).toMatch(/administraci/i);
       }
     });
-  });
-
-  it('la franja no repite lo que ya dicen los requisitos', () => {
-    configurarTestBed();
-    const cmp = TestBed.createComponent(NominaMensualV2PasoCierreComponent).componentInstance;
-    cmp.nomina.set(nominaMock({ estado: 'calculada', trabajadorIds: ['tr-1'] }));
-    cmp.resumen.set({
-      totalTrabajadores: 1,
-      listosParaCalculo: 1,
-      conIncidenciasCriticas: 0,
-      conAdvertencias: 0,
-      conMovimientosEspeciales: 0,
-      puedeCalcular: true,
-      puedeCerrar: false,
-      incidenciasCriticas: [],
-      advertencias: [],
-    });
-
-    expect(cmp.accionRecomendada()?.tipo).toBe('espera');
-    expect(cmp.accionFranja()).toBeNull();
   });
 });

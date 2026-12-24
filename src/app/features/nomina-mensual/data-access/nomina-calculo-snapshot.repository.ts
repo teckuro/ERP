@@ -33,11 +33,6 @@ import {
   esSnapshotParametrosBase,
 } from '../rules/nomina-parametros-base-snapshot.rules';
 import type { NominaCalculoParametroSnapshot } from '../models/proceso-mensual.model';
-import {
-  diffEntreVersionesConsecutivas,
-  snapshotsAResumenesComparables,
-  type DiffCalculoVersionResultado,
-} from '../rules/nomina-calculo-version-diff.rules';
 
 type Tables = Database['public']['Tables'];
 type NominaCalculoPeriodoRow = Tables['nomina_calculo_periodo']['Row'];
@@ -284,15 +279,6 @@ export class NominaCalculoSnapshotRepository {
       lanzarErrorSupabaseRepositorio(error, 'listar snapshots de la nómina');
     }
     return (data ?? []).map(mapPeriodoRow);
-  }
-
-  /** F09: diffs entre recálculos consecutivos de una nómina (excluye snapshots de parámetros). */
-  async obtenerDiffsVersionesCalculoNomina(
-    nominaPeriodoId: string,
-  ): Promise<DiffCalculoVersionResultado[]> {
-    const snapshots = await this.listarSnapshotsNomina(nominaPeriodoId);
-    const resumenes = snapshotsAResumenesComparables(snapshots);
-    return diffEntreVersionesConsecutivas(resumenes);
   }
 
   /**

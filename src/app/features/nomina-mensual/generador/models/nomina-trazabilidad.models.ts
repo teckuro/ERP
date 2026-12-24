@@ -72,20 +72,6 @@ export interface EventoTrazabilidadNomina {
   origen: OrigenEventoTrazabilidadNomina;
 }
 
-export interface DetalleTrazabilidadPasoNomina {
-  paso: PayrollStepId;
-  titulo: string;
-  estadoActual: string;
-  accionPrincipal: string;
-  usuarioNombre: string;
-  fechaAccion: string | null;
-  resumenFuncional: string[];
-  integridad: IntegridadPublicaNomina;
-  eventosRecientes: EventoTrazabilidadNomina[];
-  pasosInvalidados?: PayrollStepId[];
-  requisitos?: Array<{ label: string; cumplido: boolean }>;
-}
-
 export interface ContextoTrazabilidadPasoNomina {
   periodo: string;
   nominaPeriodoId?: string | null;
