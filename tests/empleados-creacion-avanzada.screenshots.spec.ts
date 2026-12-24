@@ -29,7 +29,7 @@ async function loginIfNeeded(page: Page) {
   await page.goto('/empleados/nuevo');
   await page.waitForLoadState('networkidle');
 
-  const loginVisible = await page.locator('#login-title').isVisible().catch(() => false);
+  const loginVisible = await page.locator('#acceso-titulo').isVisible().catch(() => false);
   if (!page.url().includes('/login') && !loginVisible) return;
 
   test.skip(
@@ -37,16 +37,16 @@ async function loginIfNeeded(page: Page) {
     'Faltan E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD para capturar Creacion avanzada.',
   );
 
-  await expect(page.locator('#login-title')).toContainText('Iniciar sesión');
+  await expect(page.locator('#acceso-titulo')).toContainText('Ingresar');
   await page.locator('#login-email').fill(credentials.email);
   await page.locator('#login-password').fill(credentials.password);
-  await page.getByRole('button', { name: /iniciar sesión/i }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await expect(page).not.toHaveURL(/\/login/);
 
   await page.goto('/empleados/nuevo');
   await page.waitForLoadState('networkidle');
 
-  if (page.url().includes('/login') || (await page.locator('#login-title').isVisible().catch(() => false))) {
+  if (page.url().includes('/login') || (await page.locator('#acceso-titulo').isVisible().catch(() => false))) {
     throw new Error(
       'No se pudo abrir Creacion avanzada: la sesion no quedo autenticada. Revise E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD.',
     );

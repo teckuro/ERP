@@ -83,7 +83,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - Un ícono propio de la pantalla en la barra (importar) va en `<button erpGridHerramientas title="…">`, justo antes del botón principal.
 - `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
 - `sinTituloEnMovil: true` quita el título de la columna en la tarjeta de móvil, cuando el dato se entiende solo.
-- `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece: la grilla tiene una sola página.
+- `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece, porque la grilla tiene una sola página, salvo que la pantalla entregue el total de todas y ponga `[totalesCompletos]="true"`.
 - Estado de una fila: `<app-estado-fila [tono]="…">`. Punto y texto si solo informa; fondo de color (`pendiente`, `critico`) si pide algo a la persona.
 - Acciones de una fila: íconos dentro de `<app-acciones-fila>`, con `<span class="hueco"></span>` donde una acción no aplica, para que las demás no se corran.
 - `ayuda` en una columna o filtro agrega un «?» con la explicación, para términos que no se entienden solos.
@@ -181,7 +181,13 @@ La pantalla los publica en su contexto (`bindShellPageContext`):
 - `mes`: `{ etiqueta, anterior, siguiente }` pone flechas junto al mes, que es el último nivel de la ruta. `null` deja la flecha apagada. No cambia el período de trabajo.
 - `iconos`: acciones de toda la pantalla (imprimir todas, versiones), antes de la campana.
 
+- `accionesEnFranja: true`: en móvil la acción principal y los íconos van en la franja, para pantallas con franja propia.
+
 En móvil ambos van en la franja y el título es el nombre de la pantalla. Ejemplo: `liquidaciones-oficiales-container`.
+
+## Acceso
+
+Ingresar, recuperar y crear contraseña comparten `app-acceso-marco` (`src/app/pages/`): `titulo`, `bajada` y `error`, con el formulario adentro. Las piezas están en `acceso.css`.
 
 ## `app-estado-vacio`
 

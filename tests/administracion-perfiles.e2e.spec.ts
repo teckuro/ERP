@@ -9,7 +9,7 @@ test.describe('Administrador: perfiles y vista previa del documento', () => {
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
     await ensureLoggedIn(page);
     await page.goto('/administracion');
   });

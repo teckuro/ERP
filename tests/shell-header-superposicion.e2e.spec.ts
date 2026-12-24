@@ -23,7 +23,7 @@ async function abrirGenerador(page: Page): Promise<void> {
   await page.goto(`/login?returnUrl=${encodeURIComponent('/remuneraciones/nominas')}`);
   await page.locator('#login-email').fill(EMAIL);
   await page.locator('#login-password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
 
   await page

@@ -1,127 +1,100 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, OnInit, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
 
 import { AuthService } from '../core/auth/auth.service';
-import { AuthAccessShellComponent } from './auth-access-shell.component';
+import { AccesoMarcoComponent } from './acceso-marco.component';
+import {
+  cumpleRequisitosContrasena,
+  enlaceTraeError,
+  requisitosContrasena,
+} from './acceso.rules';
+
+type EstadoEnlace = 'comprobando' | 'vigente' | 'vencido';
 
 @Component({
   selector: 'app-actualizar-contrasena-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideAngularModule,
-    AuthAccessShellComponent,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, AccesoMarcoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './auth-access.shared.css',
+  styleUrl: './acceso.css',
   template: `
-    <app-auth-access-shell
-      brandEyebrow="Defina su"
-      brandTitle="Nueva contraseña"
-      brandLead="Cree una clave que solo usted conozca. Al guardar, deberá iniciar sesión con ella."
-      featurePrimaryIcon="lock"
-      featurePrimaryTitle="Clave nueva"
-      featurePrimaryLead="Mínimo 8 caracteres, con letras y números, distinta a la anterior"
-      featureSecondaryIcon="check"
-      featureSecondaryTitle="Acceso controlado"
-      featureSecondaryLead="Solo usted puede definirla"
-      supportTitle="¿El enlace no funciona?"
-    >
-      <div class="login-card">
-        <!-- Con la sesión abierta, /login devolvería a esta misma pantalla. -->
-        <button class="login-card__back" type="button" (click)="volver()">
-          <lucide-icon name="arrow-left" aria-hidden="true"></lucide-icon>
-          Volver al inicio de sesión
-        </button>
-
-        <div class="login-card__header">
-          <h2 id="update-password-title" class="login-card__title">Crear nueva contraseña</h2>
-          <p class="login-card__lead">
-            @if (passwordTemporal()) {
-              Ingresó con una contraseña temporal. Cámbiela para entrar al sistema.
-            } @else {
-              Defina una clave nueva para su cuenta. Al guardar, cerraremos la sesión temporal del
-              enlace.
-            }
-          </p>
-        </div>
-
-        <div class="login-card__divider" aria-hidden="true"></div>
-
-        @if (mensajeExito()) {
-          <div class="login-success" role="status">
-            <strong>Contraseña actualizada</strong>
-            <span>{{ mensajeExito() }}</span>
-            <a routerLink="/login">Iniciar sesión</a>
-          </div>
-        } @else {
-          @if (mensajeError()) {
-            <p class="login-error" role="alert">{{ mensajeError() }}</p>
-          }
-
-          <form class="login-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <label class="login-field" for="new-password">
-              <span>Nueva contraseña</span>
-              <span class="login-password">
-                <input
-                  id="new-password"
-                  [type]="showPassword() ? 'text' : 'password'"
-                  autocomplete="new-password"
-                  formControlName="password"
-                  placeholder="Mínimo 8 caracteres, con letras y números"
-                  [class.login-input--invalid]="showPasswordError()"
-                  [attr.aria-invalid]="showPasswordError()"
-                />
-                <button
-                  class="login-password__toggle"
-                  type="button"
-                  (click)="togglePasswordVisibility()"
-                  [attr.aria-label]="showPassword() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
-                >
-                  <lucide-icon [name]="showPassword() ? 'unlock' : 'eye'"></lucide-icon>
-                </button>
-              </span>
+    <app-acceso-marco [titulo]="titulo()" [bajada]="bajada()" [error]="mensajeError()">
+      @switch (enlace()) {
+        @case ('vencido') {
+          <a class="boton" routerLink="/recuperar-contrasena">Pedir otro enlace</a>
+          <a class="enlace" routerLink="/login">Volver a ingresar</a>
+        }
+        @case ('vigente') {
+          <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+            <div class="campo">
+              <label for="new-password">Nueva contraseña</label>
+              <input
+                id="new-password"
+                [type]="showPassword() ? 'text' : 'password'"
+                autocomplete="new-password"
+                formControlName="password"
+                aria-describedby="new-password-requisitos"
+                [attr.aria-invalid]="showPasswordError() || null"
+              />
               @if (showPasswordError()) {
-                <small>Use al menos 8 caracteres, con letras y números.</small>
+                <p class="campo__error" role="alert">Complete los requisitos.</p>
               }
-            </label>
+            </div>
 
-            <label class="login-field" for="confirm-password">
-              <span>Confirmar contraseña</span>
+            <div class="campo">
+              <label for="confirm-password">Repítala</label>
               <input
                 id="confirm-password"
-                type="password"
+                [type]="showPassword() ? 'text' : 'password'"
                 autocomplete="new-password"
                 formControlName="confirmPassword"
-                placeholder="Repita la nueva contraseña"
-                [class.login-input--invalid]="showConfirmPasswordError()"
-                [attr.aria-invalid]="showConfirmPasswordError()"
+                [attr.aria-invalid]="showConfirmPasswordError() || null"
+                [attr.aria-describedby]="
+                  showConfirmPasswordError() ? 'confirm-password-error' : null
+                "
               />
               @if (showConfirmPasswordError()) {
-                <small>Las contraseñas deben coincidir.</small>
+                <p id="confirm-password-error" class="campo__error" role="alert">
+                  Las contraseñas no son iguales.
+                </p>
               }
+            </div>
+
+            <ul id="new-password-requisitos" class="requisitos">
+              @for (requisito of requisitos(); track requisito.texto) {
+                <li [class.cumple]="requisito.cumple">
+                  {{ requisito.cumple ? 'Listo' : 'Falta' }}: {{ requisito.texto }}
+                </li>
+              }
+            </ul>
+
+            <label class="mostrar">
+              <input
+                type="checkbox"
+                [checked]="showPassword()"
+                (change)="togglePasswordVisibility()"
+              />
+              <span>Mostrar contraseña</span>
             </label>
 
             <button
-              class="login-submit"
+              class="boton"
               type="submit"
-              [disabled]="isSubmitting() || !recoverySessionReady()"
+              [disabled]="isSubmitting()"
               [attr.aria-busy]="isSubmitting()"
             >
-              @if (isSubmitting()) {
-                <span class="login-submit__spinner" aria-hidden="true"></span>
-              }
-              Guardar nueva contraseña
+              {{ isSubmitting() ? 'Guardando…' : 'Guardar contraseña' }}
             </button>
           </form>
+          <!-- Con la sesión abierta, /login devolvería a esta misma pantalla. -->
+          <button class="enlace" type="button" [disabled]="isSubmitting()" (click)="volver()">
+            Cancelar
+          </button>
         }
-      </div>
-    </app-auth-access-shell>
+      }
+    </app-acceso-marco>
   `,
 })
 export class ActualizarContrasenaPage implements OnInit {
@@ -130,35 +103,45 @@ export class ActualizarContrasenaPage implements OnInit {
 
   readonly isSubmitting = signal(false);
   readonly submitted = signal(false);
-  readonly recoverySessionReady = signal(false);
+  readonly enlace = signal<EstadoEnlace>('comprobando');
   readonly showPassword = signal(false);
   /** Se fija al entrar: al guardar, la marca desaparece junto con la sesión. */
   readonly passwordTemporal = signal(false);
   readonly mensajeError = signal<string | null>(null);
-  readonly mensajeExito = signal<string | null>(null);
 
   readonly form = new FormGroup({
-    password: new FormControl('', {
-      nonNullable: true,
-      validators: [
-        Validators.required,
-        Validators.minLength(8),
-        Validators.pattern(/^(?=.*[A-Za-z])(?=.*[0-9])/),
-      ],
-    }),
-    confirmPassword: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required],
-    }),
+    password: new FormControl('', { nonNullable: true }),
+    confirmPassword: new FormControl('', { nonNullable: true }),
+  });
+
+  private readonly valores = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  protected readonly requisitos = computed(() =>
+    requisitosContrasena(this.valores().password ?? ''),
+  );
+
+  protected readonly titulo = computed(() =>
+    this.enlace() === 'vencido' ? 'El enlace ya no sirve' : 'Crear nueva contraseña',
+  );
+
+  protected readonly bajada = computed(() => {
+    switch (this.enlace()) {
+      case 'comprobando':
+        return 'Comprobando el enlace…';
+      case 'vencido':
+        return 'Venció o ya se usó. Pida otro y ábralo apenas le llegue.';
+      case 'vigente':
+        return this.passwordTemporal()
+          ? 'Ingresó con una contraseña temporal. Cámbiela para entrar al sistema.'
+          : 'Al guardarla se cierran sus otras sesiones.';
+    }
   });
 
   async ngOnInit(): Promise<void> {
-    const recoveryReady = await this.auth.esperarSesionRecuperacion();
-    this.recoverySessionReady.set(recoveryReady);
+    const { hash, search } = globalThis.location;
+    const vigente =
+      !enlaceTraeError(hash, search) && (await this.auth.esperarSesionRecuperacion());
     this.passwordTemporal.set(this.auth.debeCambiarPassword());
-    if (!recoveryReady) {
-      this.mensajeError.set('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
-    }
+    this.enlace.set(vigente ? 'vigente' : 'vencido');
   }
 
   async volver(): Promise<void> {
@@ -174,48 +157,39 @@ export class ActualizarContrasenaPage implements OnInit {
   }
 
   showPasswordError(): boolean {
-    const control = this.form.controls.password;
-    return control.invalid && (this.submitted() || control.touched);
+    return this.submitted() && !cumpleRequisitosContrasena(this.form.controls.password.value);
   }
 
   showConfirmPasswordError(): boolean {
-    const control = this.form.controls.confirmPassword;
+    const { password, confirmPassword } = this.form.getRawValue();
     return (
-      (control.invalid || this.passwordsDoNotMatch()) &&
-      (this.submitted() || control.touched || this.form.controls.password.touched)
+      this.submitted() && cumpleRequisitosContrasena(password) && password !== confirmPassword
     );
   }
 
   async submit(): Promise<void> {
+    if (this.enlace() !== 'vigente' || this.isSubmitting()) return;
     this.submitted.set(true);
     this.mensajeError.set(null);
-
-    if (!this.recoverySessionReady()) {
-      this.mensajeError.set('Solicite un nuevo enlace de recuperación antes de cambiar la contraseña.');
-      return;
-    }
-
-    if (this.form.invalid || this.passwordsDoNotMatch()) {
-      this.form.markAllAsTouched();
-      this.mensajeError.set('Revise la nueva contraseña antes de guardar.');
-      return;
-    }
+    if (this.showPasswordError() || this.showConfirmPasswordError()) return;
 
     this.isSubmitting.set(true);
     try {
       await this.auth.actualizarContrasena(this.form.controls.password.value);
-      await this.auth.logout();
-      this.form.reset();
-      this.mensajeExito.set('Ya puede iniciar sesión con su nueva contraseña.');
-    } catch (error) {
-      this.mensajeError.set(error instanceof Error ? error.message : 'No fue posible actualizar la contraseña.');
-    } finally {
+    } catch (error: unknown) {
+      this.mensajeError.set(
+        error instanceof Error ? error.message : 'No fue posible actualizar la contraseña.',
+      );
       this.isSubmitting.set(false);
+      return;
     }
-  }
 
-  private passwordsDoNotMatch(): boolean {
-    const { password, confirmPassword } = this.form.getRawValue();
-    return Boolean(password || confirmPassword) && password !== confirmPassword;
+    // La contraseña ya quedó guardada: un problema al cerrar la sesión no es un error de guardado.
+    try {
+      await this.auth.logout();
+    } catch {
+      // Sigue a la pantalla de ingreso.
+    }
+    await this.router.navigateByUrl('/login', { state: { contrasenaGuardada: true } });
   }
 }

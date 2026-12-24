@@ -15,7 +15,7 @@ test.describe('Conceptos de sistema', () => {
   }) => {
     test.setTimeout(90_000);
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
     await ensureLoggedIn(page);
     await page.goto('/remuneraciones/conceptos');
 

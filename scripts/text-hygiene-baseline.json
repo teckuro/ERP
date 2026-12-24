@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T11:10:09.431Z",
+  "generatedAt": "2026-12-24T11:19:03.523Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
@@ -512,6 +512,13 @@
       "token": "parametros",
       "suggestion": "parámetros",
       "excerpt": "{ path: '/parametros', label: 'Parámetros', icon: 'settings', modulo: 'parametros' },"
+    },
+    {
+      "key": "accent|src/app/pages/actualizar-contrasena.page.ts|titulo|<app-acceso-marco [titulo]=\"titulo()\" [bajada]=\"bajada()\" [error]=\"mensajeError()\">",
+      "file": "src/app/pages/actualizar-contrasena.page.ts",
+      "token": "titulo",
+      "suggestion": "título",
+      "excerpt": "<app-acceso-marco [titulo]=\"titulo()\" [bajada]=\"bajada()\" [error]=\"mensajeError()\">"
     },
     {
       "key": "accent|src/app/shared/components/ui/forms/periodo-mensual-input/periodo-mensual-input.component.ts|periodo|const host = this.pickerRef?.nativeElement?.closest('.periodo-mensual');",

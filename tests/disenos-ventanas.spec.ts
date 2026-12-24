@@ -47,12 +47,12 @@ test.describe('catalogo visual de ventanas', () => {
     });
 
     await page.goto('/login');
-    await expect(page.locator('#login-title')).toContainText('Iniciar sesión');
+    await expect(page.locator('#acceso-titulo')).toContainText('Ingresar');
     await page.screenshot({ path: resolve(outputDir, 'login.png'), fullPage: true });
 
     await page.locator('#login-email').fill(credentials.email);
     await page.locator('#login-password').fill(credentials.password);
-    await page.getByRole('button', { name: /iniciar sesión/i }).click();
+    await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
     await expect(page).not.toHaveURL(/\/login/);
     await expect(page.getByRole('heading', { name: /dashboard operativo/i })).toBeVisible();
     await expect(page.locator('app-sidebar')).toContainText('Preparar nomina');

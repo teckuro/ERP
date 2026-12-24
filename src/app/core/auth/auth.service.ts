@@ -1,11 +1,20 @@
 import { computed, inject, Injectable, OnDestroy, signal } from '@angular/core';
-import { AuthChangeEvent, Session, Subscription, User } from '@supabase/supabase-js';
+import {
+  AuthChangeEvent,
+  isAuthRetryableFetchError,
+  Session,
+  Subscription,
+  User,
+} from '@supabase/supabase-js';
 
 import { injectSupabase } from '../services/supabase.service';
 
 export function tienePasswordTemporal(user: Pick<User, 'app_metadata'> | null | undefined): boolean {
   return user?.app_metadata?.['debe_cambiar_password'] === true;
 }
+
+/** Motivo del rechazo ya redactado para quien ingresa. */
+export class ErrorIngreso extends Error {}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService implements OnDestroy {
@@ -49,12 +58,12 @@ export class AuthService implements OnDestroy {
   async login(email: string, password: string): Promise<void> {
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password) {
-      throw new Error('Ingrese correo y contraseña para iniciar sesión.');
+      throw new ErrorIngreso('Escriba su correo y su contraseña.');
     }
 
     const cooldownSec = this.loginCooldownRemainingSec();
     if (cooldownSec > 0) {
-      throw new Error(
+      throw new ErrorIngreso(
         `Demasiados intentos fallidos. Espere ${cooldownSec} segundos e intente nuevamente.`,
       );
     }
@@ -64,9 +73,18 @@ export class AuthService implements OnDestroy {
       password,
     });
 
+    if (isAuthRetryableFetchError(error)) {
+      // Sin red o servicio caído: no es un intento fallido.
+      throw new ErrorIngreso(
+        'No pudimos conectarnos. Revise su conexión a internet e intente nuevamente.',
+      );
+    }
+
     if (error || !data.session) {
       this.recordLoginFailure();
-      throw new Error('No se pudo iniciar sesión. Revise el correo y la contraseña.');
+      throw new ErrorIngreso(
+        'El correo o la contraseña no coinciden. Revise ambos o recupere su contraseña.',
+      );
     }
 
     this.clearLoginFailures();
@@ -94,18 +112,21 @@ export class AuthService implements OnDestroy {
     });
 
     if (error) {
-      throw new Error('No fue posible enviar el correo de recuperación. Intente nuevamente.');
+      throw new Error(
+        error.status === 429
+          ? 'Ya se pidieron varios enlaces. Espere unos minutos e intente nuevamente.'
+          : 'No fue posible enviar el correo de recuperación. Intente nuevamente.',
+      );
     }
   }
 
   async actualizarContrasena(password: string): Promise<void> {
-    const normalizedPassword = password.trim();
-    if (normalizedPassword.length < 8) {
+    if (password.length < 8) {
       throw new Error('La nueva contraseña debe tener al menos 8 caracteres.');
     }
 
     if (this.debeCambiarPassword()) {
-      await this.reemplazarPasswordTemporal(normalizedPassword);
+      await this.reemplazarPasswordTemporal(password);
       return;
     }
 
@@ -113,10 +134,11 @@ export class AuthService implements OnDestroy {
       throw new Error('El enlace de recuperación no está activo o ya expiró. Solicite uno nuevo.');
     }
 
-    const { data, error } = await this.supabase.auth.updateUser({
-      password: normalizedPassword,
-    });
+    const { data, error } = await this.supabase.auth.updateUser({ password });
 
+    if (error?.code === 'same_password') {
+      throw new Error('La nueva contraseña debe ser distinta de la anterior.');
+    }
     if (error || !data.user) {
       throw new Error('No fue posible actualizar la contraseña. Solicite un nuevo enlace.');
     }
