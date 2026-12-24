@@ -1,438 +1,310 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  OnInit,
-  ViewChild,
   computed,
+  DestroyRef,
   inject,
   signal,
+  type OnInit,
 } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
 
-import {
-  DataGridCellDirective,
-  DataGridColumn,
-  DataGridComponent,
-  DataGridFilter,
-} from '../../../../shared/components/ui/data-grid';
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
-import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { fechaLocalIso } from '../../../../shared/dominio/fecha';
+import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
-import { LicenciaMedicaRevisionDrawerComponent } from '../../components/licencia-medica-revision-drawer/licencia-medica-revision-drawer.component';
+import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
+import { PanelLicenciaComponent } from '../../components/panel-licencia/panel-licencia.component';
+import { TablaLicenciasComponent } from '../../components/tabla-licencias/tabla-licencias.component';
+import { TiraReposoComponent } from '../../components/tira-reposo/tira-reposo.component';
 import { LicenciasMedicasNovedadesOrquestador } from '../../facade/licencias-medicas-novedades.orquestador';
-import { LicenciasMedicasRepository } from '../../data-access/licencias-medicas.repository';
 import type {
-  GuardarLicenciaMedicaInput,
   LicenciaMedica,
   LicenciaMedicaIngresoCorreo,
 } from '../../models/licencia-medica.model';
+import type {
+  FormularioLicencia,
+  NominaDelMes,
+  VistaLicencias,
+} from '../../models/licencia-vista.model';
 import {
-  etiquetaEstadoLicenciaMedica,
-  etiquetaOrigenLicenciaMedica,
-  etiquetaTipoLicenciaMedica,
-  licenciaMedicaPermiteEdicion,
-  licenciaMedicaRequiereAtencion,
-} from '../../rules/licencia-medica-novedades.rules';
+  avisoLicencias,
+  barrasDelMes,
+  nominasPorMes,
+  presentarLicencias,
+} from '../../presenters/licencias-vista.presenter';
+import { datosDesdeFormulario } from '../../rules/licencia-formulario.rules';
 import { LicenciasMedicasService } from '../../services/licencias-medicas.service';
-import { formatearFecha, formatearFechaHora } from '../../../../shared/dominio/fecha';
 
-const LM_ALERTA_SESSION_KEY = 'lm-alerta-pendientes-dismissed';
+type PanelAbierto = { tipo: 'nueva' } | { tipo: 'licencia'; id: number };
 
-type LicenciaGridRow = LicenciaMedica & {
-  busqueda: string;
-  filtroEstado: string;
-};
-
-function crearBorradorLocalManual(): LicenciaMedica {
-  return {
-    idLicencia: 0,
-    idEmpresa: null,
-    idPersona: null,
-    idContrato: null,
-    folio: null,
-    tipo: 'comun',
-    fechaInicio: null,
-    fechaTermino: null,
-    dias: null,
-    estado: 'pendiente_revision',
-    montoSubsidio: null,
-    observacion: null,
-    origen: 'manual',
-    idIngreso: null,
-    fechaCreacion: new Date().toISOString(),
-    nombreTrabajador: null,
-    rutTrabajador: null,
-  };
-}
-
+/** Licencias médicas: revisar las que llegan, registrar a mano y llevarlas a la nómina. */
 @Component({
   selector: 'app-licencias-medicas-container',
-  standalone: true,
   imports: [
-    CommonModule,
-    DataGridComponent,
-    DataGridCellDirective,
-    MessageBoxComponent,
-    LicenciaMedicaRevisionDrawerComponent,
+    AvisoBreveComponent,
+    PanelLicenciaComponent,
+    TablaLicenciasComponent,
+    TiraReposoComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './licencias-medicas-container.html',
   styleUrl: './licencias-medicas-container.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class LicenciasMedicasContainer implements OnInit {
   private readonly licenciasService = inject(LicenciasMedicasService);
-  private readonly licenciasRepository = inject(LicenciasMedicasRepository);
   private readonly orquestador = inject(LicenciasMedicasNovedadesOrquestador);
   private readonly empleadosService = inject(EmpleadosService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly nominaService = inject(NominaPeriodoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly auth = inject(AuthService);
+  private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
-  /** false = perfil de solo consulta (ver sin registrar ni confirmar). */
-  readonly puedeEditarLicencias = computed(() => this.permisos.permisosModulos().licencias.editar);
-
-  @ViewChild(DataGridComponent)
-  private grid?: DataGridComponent<LicenciaGridRow>;
-
-  @ViewChild(LicenciaMedicaRevisionDrawerComponent)
-  private drawer?: LicenciaMedicaRevisionDrawerComponent;
-
-  readonly loading = signal(false);
+  readonly periodo = this.periodoActivo.periodoYm;
+  readonly hoy = fechaLocalIso(new Date());
+  readonly licencias = signal<readonly LicenciaMedica[]>([]);
+  readonly empleados = signal<readonly EmpleadoListado[]>([]);
+  readonly nominas = signal<ReadonlyMap<string, NominaDelMes>>(new Map());
+  readonly vista = signal<VistaLicencias>('todas');
+  readonly cargando = signal(true);
   readonly guardando = signal(false);
-  readonly filas = signal<LicenciaGridRow[]>([]);
-  readonly empleados = signal<Awaited<ReturnType<EmpleadosService['listar']>>>([]);
-  readonly licenciaSeleccionada = signal<LicenciaMedica | null>(null);
-  readonly ingresoSeleccionado = signal<LicenciaMedicaIngresoCorreo | null>(null);
-  readonly mensajeExito = signal<string | null>(null);
-  readonly mensajeError = signal<string | null>(null);
-  readonly alertaPendientesVisible = signal(false);
-  readonly esBorradorLocal = signal(false);
+  readonly errorCarga = signal('');
+  readonly errorPanel = signal('');
+  readonly avisoBreve = signal('');
+  readonly panel = signal<PanelAbierto | null>(null);
+  readonly correo = signal<LicenciaMedicaIngresoCorreo | null>(null);
 
-  readonly pendientesCount = computed(
-    () => this.filas().filter((f) => licenciaMedicaRequiereAtencion(f)).length,
+  readonly puedeEditar = computed(() => this.permisos.permisosModulos().licencias.editar);
+  readonly puedeVincular = computed(
+    () => this.puedeEditar() && this.permisos.permisosModulos().movimientos.editar,
+  );
+  private readonly empleadosPorId = computed(
+    () => new Map(this.empleados().map((empleado) => [empleado.id, empleado])),
+  );
+  readonly filas = computed(() => presentarLicencias(this.licencias(), this.empleadosPorId()));
+  readonly barras = computed(() => barrasDelMes(this.filas(), this.periodo()));
+  readonly licenciaAbierta = computed(() => {
+    const panel = this.panel();
+    return panel?.tipo === 'licencia'
+      ? (this.licencias().find((licencia) => licencia.idLicencia === panel.id) ?? null)
+      : null;
+  });
+  readonly panelVisible = computed(
+    () => this.panel()?.tipo === 'nueva' || !!this.licenciaAbierta(),
   );
 
-  readonly mensajeAlertaPendientes = computed(() => {
-    const total = this.pendientesCount();
-    return `${total} licencia${total === 1 ? '' : 's'} pendiente${total === 1 ? '' : 's'} de revisión (correo o con datos cargados). Complete folio, trabajador y vigencia antes de vincular nómina.`;
-  });
-
-  readonly columns: DataGridColumn<LicenciaGridRow>[] = [
-    {
-      id: 'trabajador',
-      header: 'Trabajador',
-      sortable: true,
-      format: (_v, row) => row.nombreTrabajador?.trim() || 'Sin asignar',
-    },
-    { id: 'folio', header: 'Folio', field: 'folio', sortable: true, format: (v) => String(v ?? '—') },
-    {
-      id: 'tipo',
-      header: 'Tipo',
-      field: 'tipo',
-      sortable: true,
-      format: (v) => etiquetaTipoLicenciaMedica(String(v ?? '')),
-    },
-    {
-      id: 'vigencia',
-      header: 'Vigencia',
-      sortable: false,
-      format: (_v, row) =>
-        row.fechaInicio && row.fechaTermino
-          ? `${formatearFecha(row.fechaInicio)} – ${formatearFecha(row.fechaTermino)}`
-          : '—',
-    },
-    {
-      id: 'dias',
-      header: 'Días',
-      field: 'dias',
-      sortable: true,
-      align: 'right',
-      format: (v) => (v == null ? '—' : String(v)),
-    },
-    {
-      id: 'estado',
-      header: 'Estado',
-      field: 'estado',
-      sortable: true,
-      format: (v) => etiquetaEstadoLicenciaMedica(String(v ?? '')),
-    },
-    {
-      id: 'origen',
-      header: 'Origen',
-      field: 'origen',
-      sortable: true,
-      format: (v) => etiquetaOrigenLicenciaMedica(String(v ?? '')),
-    },
-    {
-      id: 'fechaCreacion',
-      header: 'Recibida',
-      field: 'fechaCreacion',
-      sortable: true,
-      format: (v) => formatearFechaHora(v ? String(v) : null),
-    },
-  ];
-
-  readonly filters: DataGridFilter<LicenciaGridRow>[] = [
-    {
-      id: 'estado',
-      label: 'Estado',
-      field: 'filtroEstado',
-      type: 'select',
-      emptyLabel: 'Todos',
-      options: [
-        { label: 'Pendiente de revisión', value: 'pendiente_revision' },
-        { label: 'Registrada', value: 'registrada' },
-        { label: 'Vinculada a nómina', value: 'vinculada_nomina' },
-        { label: 'Rechazada', value: 'rechazada' },
-      ],
-    },
-    {
-      id: 'busqueda',
-      label: 'Búsqueda',
-      field: 'busqueda',
-      type: 'text',
-      operator: 'contains',
-      placeholder: 'Folio, trabajador o RUT',
-      emptyLabel: 'Cualquier texto',
-    },
-  ];
-
   constructor() {
-    bindShellPageContext(this.destroyRef, () => this.computeShellContext(), {
-      onPrimaryAction: () => {
-        if (this.pendientesCount() > 0) {
-          this.revisarPendientesDesdeAlerta();
-        }
-      },
+    bindShellPageContext(inject(DestroyRef), () => this.contextoShell());
+  }
+
+  async ngOnInit(): Promise<void> {
+    await this.cargar();
+    this.abrirDesdeEnlace();
+  }
+
+  async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.errorCarga.set('');
+    try {
+      const [licencias, empleados, nominas] = await Promise.all([
+        this.licenciasService.listar(),
+        this.empleadosService.listar(),
+        this.cargarNominas(),
+      ]);
+      this.licencias.set(licencias);
+      this.empleados.set(empleados);
+      this.nominas.set(nominas);
+    } catch (error: unknown) {
+      this.errorCarga.set(mensajeErrorParaUsuario(error, 'cargar las licencias'));
+    } finally {
+      this.cargando.set(false);
+    }
+  }
+
+  /** Solo sirve para avisar si un mes ya se calculó: sin acceso a Nóminas, se omite. */
+  private async cargarNominas(): Promise<ReadonlyMap<string, NominaDelMes>> {
+    if (!this.permisos.permisosModulos().nominas.ver) return new Map();
+    try {
+      return nominasPorMes(await this.nominaService.listarResumenes());
+    } catch {
+      return new Map();
+    }
+  }
+
+  registrar(): void {
+    this.mostrar({ tipo: 'nueva' });
+  }
+
+  abrir(id: number): void {
+    this.mostrar({ tipo: 'licencia', id });
+    const idIngreso = this.licenciaAbierta()?.idIngreso;
+    if (idIngreso) void this.cargarCorreo(id, idIngreso);
+  }
+
+  cerrarPanel(): void {
+    if (!this.guardando()) this.panel.set(null);
+  }
+
+  async vincular(formulario: FormularioLicencia): Promise<void> {
+    const usuario = this.auth.currentUser()?.id;
+    if (!usuario) {
+      this.errorPanel.set('Su sesión expiró. Vuelva a iniciar sesión.');
+      return;
+    }
+    await this.ejecutar('vincular la licencia', 'Licencia en la nómina', async () => {
+      const guardada = await this.guardarFormulario(formulario);
+      // Si lo que sigue falla, el panel queda sobre la guardada y se puede reintentar.
+      this.panel.set({ tipo: 'licencia', id: guardada.idLicencia });
+      return this.orquestador.vincular(guardada.idLicencia, usuario);
     });
   }
 
-  private computeShellContext(): ShellPageContext {
-    const pendientes = this.pendientesCount();
+  async guardar(formulario: FormularioLicencia): Promise<void> {
+    await this.ejecutar('guardar la licencia', 'Licencia guardada, por revisar', () =>
+      this.guardarFormulario(formulario),
+    );
+  }
+
+  async rechazar(motivo: string): Promise<void> {
+    await this.conAbierta('rechazar la licencia', 'Licencia rechazada', ({ idLicencia }) =>
+      this.orquestador.rechazar(idLicencia, motivo),
+    );
+  }
+
+  async desvincular(): Promise<void> {
+    await this.conAbierta('desvincular la licencia', 'Licencia desvinculada', ({ idLicencia }) =>
+      this.orquestador.desvincular(idLicencia),
+    );
+  }
+
+  async reabrir(): Promise<void> {
+    await this.conAbierta('reabrir la licencia', 'Vuelve a revisión', ({ idLicencia }) =>
+      this.orquestador.reabrir(idLicencia),
+    );
+  }
+
+  async informarSubsidio(monto: number): Promise<void> {
+    await this.conAbierta('guardar el subsidio', 'Subsidio guardado', (licencia) =>
+      this.orquestador.informarSubsidio(licencia, monto),
+    );
+  }
+
+  private async guardarFormulario(formulario: FormularioLicencia): Promise<LicenciaMedica> {
+    const abierta = this.licenciaAbierta();
+    const { idPersona } = formulario;
+    const idContrato =
+      idPersona === null ? null : (this.empleadosPorId().get(idPersona)?.idContrato ?? null);
+    const guardada = await this.orquestador.guardarPorRevisar(
+      datosDesdeFormulario(formulario, abierta, idContrato),
+    );
+    this.reemplazar(guardada);
+    return guardada;
+  }
+
+  private async conAbierta(
+    accion: string,
+    exito: string,
+    tarea: (licencia: LicenciaMedica) => Promise<LicenciaMedica>,
+  ): Promise<void> {
+    const licencia = this.licenciaAbierta();
+    if (licencia) await this.ejecutar(accion, exito, () => tarea(licencia));
+  }
+
+  /** Bloquea el panel mientras guarda; si falla, queda abierto con el mensaje. */
+  private async ejecutar(
+    accion: string,
+    exito: string,
+    tarea: () => Promise<LicenciaMedica>,
+  ): Promise<void> {
+    if (this.guardando()) return;
+    this.guardando.set(true);
+    this.errorPanel.set('');
+    this.avisoBreve.set('');
+    try {
+      this.reemplazar(await tarea());
+      this.panel.set(null);
+      this.avisoBreve.set(exito);
+    } catch (error: unknown) {
+      this.errorPanel.set(mensajeErrorParaUsuario(error, accion));
+    } finally {
+      this.guardando.set(false);
+    }
+  }
+
+  private reemplazar(licencia: LicenciaMedica): void {
+    this.licencias.update((actuales) =>
+      actuales.some((otra) => otra.idLicencia === licencia.idLicencia)
+        ? actuales.map((otra) => (otra.idLicencia === licencia.idLicencia ? licencia : otra))
+        : [licencia, ...actuales],
+    );
+  }
+
+  private mostrar(panel: PanelAbierto): void {
+    this.errorPanel.set('');
+    this.avisoBreve.set('');
+    this.correo.set(null);
+    this.panel.set(panel);
+  }
+
+  /** El correo es una ayuda para comparar: si no carga, la licencia se revisa igual. */
+  private async cargarCorreo(id: number, idIngreso: number): Promise<void> {
+    const correo = await this.licenciasService.obtenerIngreso(idIngreso).catch(() => null);
+    const panel = this.panel();
+    if (panel?.tipo === 'licencia' && panel.id === id) this.correo.set(correo);
+  }
+
+  /** `?licencia=<id>`: enlace desde Movimientos. Se quita de la URL para no reabrirla al volver. */
+  private abrirDesdeEnlace(): void {
+    const id = Number(this.ruta.snapshot.queryParamMap.get('licencia'));
+    if (!id) return;
+    if (this.licencias().some((licencia) => licencia.idLicencia === id)) this.abrir(id);
+    void this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { licencia: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
+  private contextoShell(): ShellPageContext {
+    const etiqueta = this.periodoActivo.etiqueta();
+    const ir = (meses: number) => {
+      const destino = desplazarPeriodo(this.periodo(), meses);
+      return esPeriodoRemuneracionValido(destino) && !this.guardando()
+        ? () => this.periodoActivo.setPeriodoYm(destino)
+        : null;
+    };
     return {
-      breadcrumbs: [{ label: 'Licencias médicas' }],
-      pageTitle: 'Licencias médicas',
-      pageSubtitle: 'Licencias médicas recibidas por correo o registradas a mano.',
-      primaryAction:
-        pendientes > 0
-          ? {
-              label: 'Revisar pendientes',
-              actionId: 'revisar-pendientes',
-              disabled: this.loading() || this.guardando(),
-            }
-          : undefined,
+      breadcrumbs: [
+        { label: 'Personas', path: '/empleados' },
+        { label: 'Licencias médicas' },
+        { label: etiqueta },
+      ],
+      mes: { etiqueta, anterior: ir(-1), siguiente: ir(1) },
+      aviso: this.avisoShell(),
     };
   }
 
-  ngOnInit(): void {
-    void this.cargar();
-  }
-
-  trackRow = (_index: number, row: LicenciaGridRow): number => row.idLicencia;
-
-  async cargar(opciones?: { silenciarAlertaPendientes?: boolean }): Promise<void> {
-    this.loading.set(true);
-    this.mensajeError.set(null);
-    try {
-      const [licencias, empleados] = await Promise.all([
-        this.licenciasService.listar(),
-        this.empleadosService.listar(),
-      ]);
-      this.empleados.set(empleados);
-      this.filas.set(licencias.map((licencia) => this.toGridRow(licencia)));
-      this.evaluarAlertaPendientes(opciones?.silenciarAlertaPendientes === true);
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'cargar licencias médicas'));
-    } finally {
-      this.loading.set(false);
-    }
-  }
-
-  revisarPendientesDesdeAlerta(): void {
-    this.cerrarAlertaPendientes();
-    this.filtrarPendientes();
-  }
-
-  cerrarAlertaPendientes(): void {
-    this.alertaPendientesVisible.set(false);
-    try {
-      sessionStorage.setItem(LM_ALERTA_SESSION_KEY, '1');
-    } catch {
-      /* ignore */
-    }
-  }
-
-  private evaluarAlertaPendientes(silenciar: boolean): void {
-    if (silenciar || this.pendientesCount() === 0) {
-      return;
-    }
-    try {
-      if (sessionStorage.getItem(LM_ALERTA_SESSION_KEY) === '1') {
-        return;
-      }
-    } catch {
-      /* ignore */
-    }
-    this.alertaPendientesVisible.set(true);
-  }
-
-  filtrarPendientes(): void {
-    const grid = this.grid;
-    if (grid) {
-      const values = {
-        ...grid.filterValues,
-        estado: 'pendiente_revision',
-      };
-      grid.filterValues = values;
-      grid.draftFilterValues = { ...values };
-      grid.showFilters = true;
-      grid.currentPage = 1;
-      grid.pageInput = '1';
-    }
-
-    const primera = this.filas().find((f) => licenciaMedicaRequiereAtencion(f));
-    if (primera) {
-      void this.abrirRevision(primera);
-    }
-  }
-
-  abrirRegistroManual(): void {
-    this.mensajeError.set(null);
-    this.esBorradorLocal.set(true);
-    this.ingresoSeleccionado.set(null);
-    this.licenciaSeleccionada.set(crearBorradorLocalManual());
-  }
-
-  async abrirRevision(row: LicenciaGridRow | LicenciaMedica): Promise<void> {
-    if (!row.idLicencia) {
-      this.mensajeError.set('No se encontró la licencia seleccionada.');
-      return;
-    }
-    const licencia = await this.licenciasService.obtener(row.idLicencia);
-    if (!licencia) {
-      this.mensajeError.set('No se encontró la licencia seleccionada.');
-      return;
-    }
-    this.esBorradorLocal.set(false);
-    this.licenciaSeleccionada.set(licencia);
-    if (licencia.idIngreso) {
-      this.ingresoSeleccionado.set(await this.licenciasRepository.obtenerIngreso(licencia.idIngreso));
-    } else {
-      this.ingresoSeleccionado.set(null);
-    }
-  }
-
-  cerrarRevision(): void {
-    this.licenciaSeleccionada.set(null);
-    this.ingresoSeleccionado.set(null);
-    this.esBorradorLocal.set(false);
-  }
-
-  private payloadDesdeDrawer(): GuardarLicenciaMedicaInput | null {
-    const raw = this.drawer?.payload();
-    if (!raw) {
-      return null;
-    }
+  private avisoShell(): ShellAviso | undefined {
+    if (this.cargando() || this.errorCarga()) return undefined;
+    const primera = this.filas().find((fila) => fila.estado === 'revisar');
     return {
-      ...raw,
-      idLicencia: raw.idLicencia > 0 ? raw.idLicencia : null,
-    };
-  }
-
-  async guardarBorradorDrawer(): Promise<void> {
-    const licencia = this.licenciaSeleccionada();
-    if (licencia && !this.esBorradorLocal() && !licenciaMedicaPermiteEdicion(licencia.estado)) {
-      this.mensajeError.set('Esta licencia está cerrada y no admite cambios.');
-      return;
-    }
-    const payload = this.payloadDesdeDrawer();
-    if (!payload) {
-      return;
-    }
-    this.guardando.set(true);
-    this.mensajeError.set(null);
-    try {
-      await this.orquestador.guardarBorrador(payload);
-      this.mensajeExito.set('Borrador guardado.');
-      this.cerrarRevision();
-      await this.cargar({ silenciarAlertaPendientes: true });
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'guardar el borrador'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  async confirmarDrawer(): Promise<void> {
-    const licencia = this.licenciaSeleccionada();
-    if (licencia && !this.esBorradorLocal() && !licenciaMedicaPermiteEdicion(licencia.estado)) {
-      this.mensajeError.set('Esta licencia ya está cerrada y no puede vincularse nuevamente.');
-      return;
-    }
-    const payload = this.payloadDesdeDrawer();
-    if (!payload) {
-      return;
-    }
-    this.guardando.set(true);
-    this.mensajeError.set(null);
-    try {
-      const resultado = await this.orquestador.confirmarYVincularNomina(payload);
-      this.mensajeExito.set(
-        `Licencia vinculada. Se crearon ${resultado.novedadesCreadas} movimiento(s) del mes.`,
-      );
-      this.cerrarRevision();
-      await this.cargar({ silenciarAlertaPendientes: true });
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'confirmar la licencia'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  async rechazarDrawer(): Promise<void> {
-    if (this.esBorradorLocal()) {
-      this.cerrarRevision();
-      return;
-    }
-    const licencia = this.licenciaSeleccionada();
-    if (licencia && !licenciaMedicaPermiteEdicion(licencia.estado)) {
-      this.mensajeError.set('Esta licencia está cerrada y no puede rechazarse nuevamente.');
-      return;
-    }
-    const payload = this.payloadDesdeDrawer();
-    if (!payload?.idLicencia) {
-      return;
-    }
-    this.guardando.set(true);
-    this.mensajeError.set(null);
-    try {
-      await this.licenciasService.rechazar(payload.idLicencia, payload.observacion);
-      this.mensajeExito.set('Licencia rechazada.');
-      this.cerrarRevision();
-      await this.cargar({ silenciarAlertaPendientes: true });
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'rechazar la licencia'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  onRowOpen(row: LicenciaGridRow): void {
-    void this.abrirRevision(row);
-  }
-
-  private toGridRow(licencia: LicenciaMedica): LicenciaGridRow {
-    const busqueda = [licencia.folio, licencia.nombreTrabajador, licencia.rutTrabajador]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
-    return {
-      ...licencia,
-      busqueda,
-      filtroEstado: licencia.estado,
+      ...avisoLicencias(this.filas(), this.periodo()),
+      accion: primera
+        ? {
+            label: this.puedeEditar() ? 'Revisar ahora' : 'Ver la primera',
+            ejecutar: () => this.abrir(primera.id),
+          }
+        : undefined,
     };
   }
 }

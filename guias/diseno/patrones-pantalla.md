@@ -10,7 +10,7 @@ Antes de diseñar una pantalla, identificar su tipo y **copiar la estructura de 
 | [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-container/` |
 | [Exportación](#exportación) | Revisar y generar un archivo legal | `features/declaraciones/containers/declaraciones-container/` |
 | [Resumen](#resumen) | Ver el estado general y entrar al detalle | `features/resumen/containers/resumen-container/` |
-| [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/licencia-medica-revision-drawer/` |
+| [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/panel-licencia/` |
 
 Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta antes de codificar:
 

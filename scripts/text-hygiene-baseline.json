@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-24T06:45:14.551Z",
+  "generatedAt": "2026-12-24T07:02:05.722Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
@@ -122,11 +122,11 @@
       "excerpt": "if (haySolapamiento && !motivos.includes('Ya existe una asignacion vigente para este concepto en el trabajador.')) {"
     },
     {
-      "key": "accent|src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts|periodo|.select('id_novedad_remuneracion_periodo, periodo')",
+      "key": "accent|src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts|periodo|'id_novedad_remuneracion_periodo, periodo, id_persona, cantidad, fecha_evento, codigo_motivo_ausencia, estado',",
       "file": "src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts",
       "token": "periodo",
       "suggestion": "período",
-      "excerpt": ".select('id_novedad_remuneracion_periodo, periodo')"
+      "excerpt": "'id_novedad_remuneracion_periodo, periodo, id_persona, cantidad, fecha_evento, codigo_motivo_ausencia, estado',"
     },
     {
       "key": "accent|src/app/features/movimientos-variables/data-access/movimientos-variables.repository.ts|observacion|'id_movimiento_variable, id_persona, id_concepto, periodo, monto, estado, origen, observacion, fecha_registro, fecha_actualizacion, fecha_anulacion, motivo_anulacion';",

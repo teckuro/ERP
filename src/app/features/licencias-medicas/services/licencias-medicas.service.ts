@@ -1,7 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 
 import { LicenciasMedicasRepository } from '../data-access/licencias-medicas.repository';
-import type { GuardarLicenciaMedicaInput, LicenciaMedica } from '../models/licencia-medica.model';
+import type {
+  GuardarLicenciaMedicaInput,
+  LicenciaMedica,
+  LicenciaMedicaIngresoCorreo,
+  NovedadDeLicencia,
+} from '../models/licencia-medica.model';
 
 @Injectable({ providedIn: 'root' })
 export class LicenciasMedicasService {
@@ -27,11 +32,15 @@ export class LicenciasMedicasService {
     return this.repository.confirmar(idLicencia);
   }
 
-  rechazar(idLicencia: number, observacion?: string | null): Promise<LicenciaMedica> {
-    return this.repository.rechazar(idLicencia, observacion);
-  }
-
   marcarVinculadaNomina(idLicencia: number): Promise<LicenciaMedica> {
     return this.repository.marcarVinculadaNomina(idLicencia);
+  }
+
+  obtenerIngreso(idIngreso: number): Promise<LicenciaMedicaIngresoCorreo | null> {
+    return this.repository.obtenerIngreso(idIngreso);
+  }
+
+  listarNovedadesVigentes(idLicencia: number): Promise<NovedadDeLicencia[]> {
+    return this.repository.listarNovedadesVigentes(idLicencia);
   }
 }

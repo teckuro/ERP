@@ -25,7 +25,12 @@
     }
   </dl>
   @if (movimiento().novedad?.idLicencia) {
-    <a class="enlace" routerLink="/licencias-medicas">Ver en Licencias médicas</a>
+    <a
+      class="enlace"
+      routerLink="/licencias-medicas"
+      [queryParams]="{ licencia: movimiento().novedad?.idLicencia }"
+      >Ver en Licencias médicas</a
+    >
   }
 
   @if (acciones().length > 0) {

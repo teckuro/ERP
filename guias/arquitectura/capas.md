@@ -74,10 +74,10 @@ flowchart TB
 |------|---------|
 | Page | `pages/licencias-medicas.page.ts` |
 | Container | `features/licencias-medicas/containers/licencias-medicas-container/licencias-medicas-container.ts` |
-| Component | `features/licencias-medicas/components/licencia-medica-revision-drawer/licencia-medica-revision-drawer.component.ts` |
+| Component | `features/licencias-medicas/components/panel-licencia/panel-licencia.component.ts` |
 | Facade | `features/licencias-medicas/facade/licencias-medicas-novedades.orquestador.ts` (usa `NovedadesMensualesService` de `nomina-mensual`) |
 | Service | `features/licencias-medicas/services/licencias-medicas.service.ts` |
-| Rules | `features/licencias-medicas/rules/licencia-medica-novedades.rules.ts` |
+| Rules | `features/licencias-medicas/rules/licencia-medica-novedades.rules.ts`, `licencia-formulario.rules.ts` |
 | Repository | `features/licencias-medicas/data-access/licencias-medicas.repository.ts` (RPC `listar_licencias_medicas`, `confirmar_licencia_medica`, …) |
 
 ## Shell

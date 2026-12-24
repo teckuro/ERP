@@ -19,7 +19,7 @@ describe('shell-periodo-uso.config', () => {
     ['/remuneraciones/liquidaciones/15', 'no-aplica'],
     ['/remuneraciones/conceptos', 'no-aplica'],
     ['/reportes', 'no-aplica'],
-    ['/licencias-medicas', 'no-aplica'],
+    ['/licencias-medicas', 'aplica'],
   ])('%s → %s', (url, esperado) => {
     expect(resolverUsoPeriodo(url)).toBe(esperado);
   });

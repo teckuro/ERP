@@ -31,14 +31,6 @@ export type LicenciaMedicaEstado = (typeof LICENCIA_MEDICA_ESTADOS)[number];
 export const LICENCIA_MEDICA_ORIGENES = ['correo', 'manual'] as const;
 export type LicenciaMedicaOrigen = (typeof LICENCIA_MEDICA_ORIGENES)[number];
 
-export const LICENCIA_INGRESO_ESTADOS = [
-  'recibido',
-  'pendiente_revision',
-  'descartado',
-  'procesado',
-] as const;
-export type LicenciaIngresoEstado = (typeof LICENCIA_INGRESO_ESTADOS)[number];
-
 export interface LicenciaMedica {
   idLicencia: number;
   idEmpresa: number | null;
@@ -59,19 +51,24 @@ export interface LicenciaMedica {
   rutTrabajador: string | null;
 }
 
+/** Correo que originó la licencia, para compararlo con lo que se registra. */
 export interface LicenciaMedicaIngresoCorreo {
   idIngreso: number;
-  idEmpresa: number;
   remitente: string;
   asunto: string | null;
   cuerpoTexto: string | null;
-  cuerpoHtml: string | null;
-  adjuntos: unknown[];
-  messageId: string | null;
   recibidoEn: string;
-  idLicencia: number | null;
-  estado: LicenciaIngresoEstado | string;
-  fechaCreacion: string;
+}
+
+/** Movimiento de la nómina que creó una licencia. */
+export interface NovedadDeLicencia {
+  idNovedad: number;
+  periodo: string;
+  idPersona: number;
+  cantidad: number | null;
+  fechaEvento: string | null;
+  codigoMotivoAusencia: string | null;
+  estado: string;
 }
 
 export interface GuardarLicenciaMedicaInput {

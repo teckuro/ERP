@@ -119,7 +119,12 @@ interface CalendarDay {
                 (change)="selectVisibleMonth($event)"
               >
                 @for (month of monthOptions; track month.value) {
-                  <option [value]="month.value">{{ month.label }}</option>
+                  <option
+                    [value]="month.value"
+                    [selected]="month.value === visibleDate.getMonth()"
+                  >
+                    {{ month.label }}
+                  </option>
                 }
               </select>
 
@@ -587,6 +592,15 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
 
   ngOnDestroy(): void {
     this.disposeFloatingPositioning();
+  }
+
+  /** Al pasar a otro campo con el teclado se cierra; sin destino conocido, decide el clic. */
+  @HostListener('focusout', ['$event'])
+  handleFocusOut(event: FocusEvent): void {
+    const destino = event.relatedTarget;
+    if (this.open && destino instanceof Node && !this.host.nativeElement.contains(destino)) {
+      this.closeCalendar();
+    }
   }
 
   @HostListener('document:click', ['$event'])
