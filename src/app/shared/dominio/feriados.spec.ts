@@ -10,7 +10,7 @@ describe('feriados de Chile', () => {
       '2025-04-19',
       '2025-05-01',
       '2025-05-21',
-      '2025-06-21',
+      '2025-06-20',
       '2025-06-29',
       '2025-07-16',
       '2025-08-15',
@@ -34,6 +34,23 @@ describe('feriados de Chile', () => {
     ['2018-09-17', 'lunes antes de Fiestas Patrias, Ley 20.215'],
   ])('%s es feriado: %s', (fecha) => {
     expect(esDiaHabil(fecha)).toBe(false);
+  });
+
+  it.each([
+    [2024, 20],
+    [2025, 20],
+    [2026, 21],
+    [2027, 21],
+    [2028, 20],
+    [2029, 20],
+  ])('Ley 21.357: en %i los Pueblos Indígenas son el %i de junio', (anio, dia) => {
+    const solsticio = [`${anio}-06-20`, `${anio}-06-21`].filter((f) => feriadosDe(anio).has(f));
+    expect(solsticio).toEqual([`${anio}-06-${dia}`]);
+  });
+
+  it('antes de la Ley 21.357 (2021) no hay feriado de los Pueblos Indígenas', () => {
+    expect(feriadosDe(2019).has('2019-06-20')).toBe(false);
+    expect(feriadosDe(2019).has('2019-06-21')).toBe(false);
   });
 
   it('cuenta de lunes a viernes sin feriados', () => {

@@ -64,12 +64,15 @@ export function feriadosDe(anio: number): ReadonlySet<string> {
     ...FIJOS.map((dia) => `${anio}-${dia}`),
     sumarDias(domingo, -2),
     sumarDias(domingo, -1),
-    // Ley 21.357: día del solsticio de invierno, que en los años bisiestos cae el 20.
-    `${anio}-06-${dos(anio % 4 === 0 ? 20 : 21)}`,
     alLunes(utc(anio, 6, 29)),
     alLunes(utc(anio, 10, 12)),
     iglesiasEvangelicas(anio),
   ]);
+  // Ley 21.357 (desde 2021): Pueblos Indígenas, el día del solsticio de invierno.
+  if (anio >= 2021) {
+    const el20 = anio % 4 === 0 || (anio % 4 === 1 && anio >= 2025);
+    feriados.add(`${anio}-06-${el20 ? 20 : 21}`);
+  }
   // Leyes 20.215 y 20.983: días que unen el fin de semana con Fiestas Patrias y Año Nuevo.
   const dieciocho = utc(anio, 9, 18).getUTCDay();
   if (dieciocho === 2 || dieciocho === 6) feriados.add(`${anio}-09-17`);
