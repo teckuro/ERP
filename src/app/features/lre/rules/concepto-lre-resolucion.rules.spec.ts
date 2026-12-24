@@ -1,4 +1,5 @@
-import { resolverCodigoLreLinea } from './concepto-lre-resolucion.rules';
+import { crearConcepto } from '../../liquidaciones-oficiales/testing/liquidaciones.fixtures';
+import { conCodigoLreVigente, resolverCodigoLreLinea } from './concepto-lre-resolucion.rules';
 
 describe('concepto-lre-resolucion.rules', () => {
   it('prioriza codigoLre del catálogo BD', () => {
@@ -19,5 +20,20 @@ describe('concepto-lre-resolucion.rules', () => {
 
   it('devuelve null para conceptos sin mapeo', () => {
     expect(resolverCodigoLreLinea({ codigo: 'ZONA_EXTREMA' })).toBeNull();
+  });
+
+  it('usa el código que hoy tiene el catálogo solo si la liquidación no lo guardó', () => {
+    const conceptos = conCodigoLreVigente(
+      [
+        crearConcepto({ idConcepto: 1, codigoLre: '2101' }),
+        crearConcepto({ idConcepto: 2, codigoLre: null }),
+        crearConcepto({ idConcepto: null, codigoLre: null }),
+      ],
+      new Map([
+        [1, '2113'],
+        [2, '2104'],
+      ]),
+    );
+    expect(conceptos.map((c) => c.codigoLre)).toEqual(['2101', '2104', null]);
   });
 });

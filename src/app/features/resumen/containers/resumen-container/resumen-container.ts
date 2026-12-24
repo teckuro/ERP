@@ -346,8 +346,8 @@ export class ResumenContainer implements OnInit {
         return { lre: false, previred: false };
       }
       const [lre, previred] = await Promise.all([
-        this.lreService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
-        this.previredService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
+        this.lreService.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
+        this.previredService.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
       ]);
       // Sin la tabla de historial no se puede saber si se descargó: sin datos.
       if (!lre.tablaDesplegada || !previred.tablaDesplegada) {

@@ -10,6 +10,12 @@ import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/dat
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
+import { LreExportService } from '../../lre/services/lre-export.service';
+import {
+  normalizarEnvio,
+  type EnvioDeclaracion,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import { PreviredExportRepository } from '../data-access/previred-export.repository';
 import type {
   PreviredArchivo105Resumen,
@@ -39,6 +45,7 @@ export class PreviredExportService {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly previredRepo = inject(PreviredExportRepository);
+  private readonly libro = inject(LreExportService);
   private readonly auth = inject(AuthService);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
@@ -73,14 +80,7 @@ export class PreviredExportService {
     const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
       liquidacion.idLiquidacionPeriodo,
     );
-    const detalles = await Promise.all(
-      trabajadores.map(async (trabajador) => ({
-        trabajador,
-        conceptos: await this.liquidaciones.obtenerDetalleTrabajador(
-          trabajador.idLiquidacionTrabajador,
-        ),
-      })),
-    );
+    const detalles = await this.libro.conConceptos(trabajadores);
 
     const nombresFallback = new Map<number, string>();
     const idsPersona: number[] = [];
@@ -148,11 +148,22 @@ export class PreviredExportService {
     };
   }
 
-  async obtenerUltimaExportacion(idLiquidacionPeriodo: number): Promise<{
-    registro: PreviredExportacionRegistro | null;
-    tablaDesplegada: boolean;
-  }> {
-    return this.previredRepo.obtenerUltimaExportacion(idLiquidacionPeriodo);
+  obtenerExportaciones(
+    idLiquidacionPeriodo: number,
+  ): Promise<ExportacionesLiquidacion<PreviredExportacionRegistro>> {
+    return this.previredRepo.obtenerExportaciones(idLiquidacionPeriodo);
+  }
+
+  /** Deja constancia de la planilla que la persona envió y pagó en Previred. */
+  registrarEnvio(
+    borrador: PreviredBorradorExport,
+    archivo105: PreviredArchivo105Resumen | null,
+    envio: EnvioDeclaracion,
+  ): Promise<PreviredExportacionRegistro> {
+    return this.registrarDescarga(borrador, 'archivo_oficial_105_posicion', {
+      archivo105,
+      envio: normalizarEnvio(envio),
+    });
   }
 
   async registrarDescarga(
@@ -160,6 +171,7 @@ export class PreviredExportService {
     canal: PreviredCanalExportacion,
     extras?: {
       archivo105?: PreviredArchivo105Resumen | null;
+      envio?: EnvioDeclaracion;
     },
   ): Promise<PreviredExportacionRegistro> {
     const metadata = await this.metadataUsuarioResponsable();
@@ -199,6 +211,7 @@ export class PreviredExportService {
             : canal === 'archivo_oficial_rem_v1'
               ? PREVIRED_FORMATO_ARCHIVO_OFICIAL
               : 'csv_borrador',
+        ...(extras?.envio ? { envio: extras.envio } : {}),
       },
     });
   }

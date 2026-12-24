@@ -249,7 +249,7 @@ app-crear-empleado-container > .page-shell {
 
 app-listado-empleados .erp-fullscreen-grid-card,
 app-listado-empleados app-data-grid > app-card.empleados-grid-card,
-:is(app-movimientos-variables-container, app-haberes-descuentos-container, app-conceptos-remuneracion-container, app-novedades-mensuales-container) .erp-fullscreen-grid-card {
+:is(app-movimientos-variables-container, app-haberes-descuentos-container, app-conceptos-remuneracion-container, app-novedades-mensuales-container, app-liquidaciones-oficiales-container, app-declaraciones-container) .erp-fullscreen-grid-card {
   border: 0 !important;
   border-radius: 0 !important;
   box-shadow: none !important;

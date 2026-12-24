@@ -1,62 +1,27 @@
 {
-  "generatedAt": "2026-12-06T16:03:40.422Z",
+  "generatedAt": "2026-12-24T06:18:58.634Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__apply',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__apply',"
+      "key": "accent|src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts|revision|advertencias: [{ nivel: 'revision', mensaje: 'Revise el movimiento.' }],",
+      "file": "src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts",
+      "token": "revision",
+      "suggestion": "revisión",
+      "excerpt": "advertencias: [{ nivel: 'revision', mensaje: 'Revise el movimiento.' }],"
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__issue',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__issue',"
+      "key": "accent|src/app/features/declaraciones/presenters/declaraciones-vista.presenter.spec.ts|revision|{ nivel: 'revision', mensaje: 'Beto Prueba: agregue el otro movimiento.' },",
+      "file": "src/app/features/declaraciones/presenters/declaraciones-vista.presenter.spec.ts",
+      "token": "revision",
+      "suggestion": "revisión",
+      "excerpt": "{ nivel: 'revision', mensaje: 'Beto Prueba: agregue el otro movimiento.' },"
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__review',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__review',"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|(fixture.nativeElement.querySelector('.alta-bitacora-console__toggle') as HTMLButtonElement).click();",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "(fixture.nativeElement.querySelector('.alta-bitacora-console__toggle') as HTMLButtonElement).click();"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|const root = fixture.nativeElement.querySelector('.alta-bitacora-console');",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "const root = fixture.nativeElement.querySelector('.alta-bitacora-console');"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|fixture.nativeElement.querySelectorAll('.alta-bitacora-console__issue'),",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "fixture.nativeElement.querySelectorAll('.alta-bitacora-console__issue'),"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/secciones/contrato/contrato.html|periodo|<span class=\"period-chip\">Tabla vigente: {{ periodo }}</span>",
-      "file": "src/app/features/empleados/components/secciones/contrato/contrato.html",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "<span class=\"period-chip\">Tabla vigente: {{ periodo }}</span>"
-    },
-    {
-      "key": "accent|src/app/features/empleados/containers/ficha-empleado-container/facade/ficha-empleado-presentacion.facade.ts|informacion|if (normalized === 'sin información' || normalized === 'sin informacion' || normalized === 'no informado') {",
-      "file": "src/app/features/empleados/containers/ficha-empleado-container/facade/ficha-empleado-presentacion.facade.ts",
-      "token": "informacion",
-      "suggestion": "información",
-      "excerpt": "if (normalized === 'sin información' || normalized === 'sin informacion' || normalized === 'no informado') {"
+      "key": "accent|src/app/features/declaraciones/presenters/declaraciones-vista.presenter.ts|accion|): (Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionDeclaracion; label: string } }) | null {",
+      "file": "src/app/features/declaraciones/presenters/declaraciones-vista.presenter.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "): (Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionDeclaracion; label: string } }) | null {"
     },
     {
       "key": "accent|src/app/features/empleados/data-access/empleados.repository.ts|codigo|.select('id_contrato, id_remuneracion, moneda(codigo)')",
@@ -227,20 +192,6 @@
       "excerpt": "{ id: 'afpSalud', label: 'AFP / Salud', icono: 'heart-pulse', mantenedor: { area: 'catalogosVigencias', tab: 'prevision' } },"
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.html|periodo|<p class=\"nm-modal-resumen-meta\">Período {{ resumen.periodo }}</p>",
-      "file": "src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.html",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "<p class=\"nm-modal-resumen-meta\">Período {{ resumen.periodo }}</p>"
-    },
-    {
-      "key": "accent|src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.ts|accion|header: 'Accion',",
-      "file": "src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.ts",
-      "token": "accion",
-      "suggestion": "acción",
-      "excerpt": "header: 'Accion',"
-    },
-    {
       "key": "accent|src/app/features/nomina-mensual/novedades/data-access/novedades-mensuales.repository.ts|observacion|'id_novedad_remuneracion_periodo, periodo, id_persona, id_contrato, id_concepto, categoria, tipo_movimiento, cantidad, unidad, monto, moneda, origen, fecha_evento, estado, observac",
       "file": "src/app/features/nomina-mensual/novedades/data-access/novedades-mensuales.repository.ts",
       "token": "observacion",
@@ -253,13 +204,6 @@
       "token": "periodo",
       "suggestion": "período",
       "excerpt": "'id_novedad_remuneracion_periodo, periodo, id_persona, id_contrato, id_concepto, categoria, tipo_movimiento, cantidad, unidad, monto, moneda, origen, fecha_evento, estado, observac"
-    },
-    {
-      "key": "accent|src/app/features/nomina-mensual/novedades/rules/novedades-mensuales.rules.ts|nomina|'No se puede anular una novedad calculada, incorporada a pre-nomina o ya anulada.',",
-      "file": "src/app/features/nomina-mensual/novedades/rules/novedades-mensuales.rules.ts",
-      "token": "nomina",
-      "suggestion": "nómina",
-      "excerpt": "'No se puede anular una novedad calculada, incorporada a pre-nomina o ya anulada.',"
     },
     {
       "key": "accent|src/app/features/nomina-mensual/rules/acta-operativa-periodo.rules.ts|parametros|{ label: 'Parametros', valor: input.parametrosLabel || 'Pendiente de validación', estado: estadoDato(input.parametrosLabel) },",

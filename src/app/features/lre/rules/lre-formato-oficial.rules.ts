@@ -12,7 +12,7 @@ export interface LreFormatoOficialOpciones {
   rutEmpleador?: string | null;
 }
 
-const COTIZACIONES_TRABAJADOR = new Set([
+export const COTIZACIONES_TRABAJADOR: ReadonlySet<string> = new Set([
   '3141', '3143', '3144', '3146', '3147', '3151', '3154', '3155', '3156', '3157', '3158',
 ]);
 const IMPUESTOS_REMUNERACIONES = new Set([

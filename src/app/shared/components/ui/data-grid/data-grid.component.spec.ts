@@ -2,6 +2,7 @@ import { Component, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { GridPestanasComponent } from './data-grid-piezas';
 import { DataGridComponent } from './data-grid.component';
 import { DataGridRowDetailDirective } from './data-grid.directives';
 import type { DataGridColumn, DataGridFilter } from './data-grid.types';
@@ -812,5 +813,43 @@ describe('DataGridComponent acciones masivas en lista', () => {
     grilla.accionMasivaElegida = 'Inactivo';
     grilla.aplicarAccionMasivaElegida();
     expect(pedir).toHaveBeenCalledWith(expect.objectContaining({ id: 'Inactivo' }));
+  });
+});
+
+describe('DataGridComponent con otra lista en la misma grilla', () => {
+  it('al cambiar de clave muestra las columnas de la lista nueva', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    const encabezados = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('thead th')]
+        .map((th) => th.textContent?.trim())
+        .join(' ');
+    fixture.componentRef.setInput('columns', [{ id: 'a', header: 'Haberes' }]);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('persistenceKey', 'data-grid.spec.lista-a');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('columns', [
+      { id: 'a', header: 'Haberes' },
+      { id: 'b', header: 'A pagar' },
+    ]);
+    fixture.componentRef.setInput('persistenceKey', 'data-grid.spec.lista-b');
+    fixture.detectChanges();
+    expect(encabezados()).toContain('A pagar');
+  });
+});
+
+describe('GridPestanasComponent', () => {
+  it('junto a la pestaña muestra la nota o la cantidad, también si es cero', () => {
+    const fixture = TestBed.createComponent(GridPestanasComponent);
+    fixture.componentRef.setInput('opciones', [
+      { id: 'a', label: 'Previred', nota: 'enviado' },
+      { id: 'b', label: 'Pagadas', count: 0 },
+      { id: 'c', label: 'Todas', nota: '' },
+    ]);
+    fixture.componentRef.setInput('activa', 'a');
+    fixture.detectChanges();
+    const notas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
+      (boton) => boton.querySelector('.pestana__n')?.textContent ?? null,
+    );
+    expect(notas).toEqual(['enviado', '0', null]);
   });
 });

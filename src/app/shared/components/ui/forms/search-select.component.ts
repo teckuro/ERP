@@ -186,7 +186,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         font-family: var(--erp-font-sans, inherit);
         /* Hereda --erp-control-height de :root / padre (21px). */
         --erp-field-min-width: 190px;
-        --erp-text-sm: 0.72rem;
+        --erp-text-sm: 14px;
         --erp-select-panel-z: 11060;
         --erp-select-host-z-open: 120;
       }
@@ -388,7 +388,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         border-bottom: 1px solid #eef1ec;
         padding: 0 2px;
         color: #647084;
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 500;
       }
 
@@ -457,7 +457,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         display: grid;
         min-width: 0;
         gap: 2px;
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 500;
       }
 
@@ -470,7 +470,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-option-text small {
         color: #647084;
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 600;
       }
 
@@ -502,14 +502,14 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-empty span {
         color: #172033;
-        font-size: 12px;
+        font-size: 14px;
         font-weight: 650;
         line-height: 1.2;
       }
 
       .select-empty small {
         color: #647084;
-        font-size: 11px;
+        font-size: 13px;
         font-weight: 500;
         line-height: 1.3;
       }

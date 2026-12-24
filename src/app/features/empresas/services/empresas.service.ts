@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { parseRut } from '../../empleados/utils/empleado-rut';
 import { EmpresasRepository } from '../data-access/empresas.repository';
 import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo } from '../models/empresa.model';
-import { leerRutValido, validarEmpresaForm } from '../rules/empresa-form.rules';
+import { leerRutValido, mapDetalleToFormPayload, validarEmpresaForm } from '../rules/empresa-form.rules';
 import { comunaOficial, regionDeComuna } from '../rules/empresa-ubicacion.rules';
 
 @Injectable({ providedIn: 'root' })
@@ -38,6 +38,19 @@ export class EmpresasService {
       return this.repository.crear(normalizado);
     }
     return this.repository.actualizar(idEmpresa, normalizado);
+  }
+
+  /** La comuna es lo único que el Libro de remuneraciones pide de la empresa. */
+  async cambiarComuna(idEmpresa: number, comuna: string): Promise<void> {
+    const empresa = await this.repository.obtenerPorId(idEmpresa);
+    if (!empresa) throw new Error('No se encontró la empresa.');
+    const { rut, dv, representanteLegalRut, representanteLegalDv } = empresa;
+    await this.guardar(
+      idEmpresa,
+      { ...mapDetalleToFormPayload(empresa), comuna },
+      `${rut}-${dv}`,
+      representanteLegalRut ? `${representanteLegalRut}-${representanteLegalDv ?? ''}` : '',
+    );
   }
 
   private normalizarPayload(payload: EmpresaFormPayload, rutCompleto: string, rutRepresentante: string): EmpresaFormPayload {

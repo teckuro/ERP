@@ -27,6 +27,7 @@ import type {
 } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import { formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
@@ -706,9 +707,4 @@ export class LiquidacionesOficialesContainer {
         : undefined,
     };
   }
-}
-
-function fechaLocalIso(fecha: Date): string {
-  const dos = (valor: number) => String(valor).padStart(2, '0');
-  return `${fecha.getFullYear()}-${dos(fecha.getMonth() + 1)}-${dos(fecha.getDate())}`;
 }

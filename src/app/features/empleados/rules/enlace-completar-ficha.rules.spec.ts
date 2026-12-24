@@ -14,6 +14,7 @@ describe('enlace «Completar ficha»', () => {
         ruta: ['/remuneraciones/nominas', NOMINA],
         queryParams: { paso: 'calculation' },
       },
+      etiquetaVolver: 'Volver a la nómina',
     });
   });
 
@@ -22,6 +23,20 @@ describe('enlace «Completar ficha»', () => {
     expect(leerContextoCompletarFicha(convertToParamMap(queryParams))).toEqual({
       seccion: null,
       volver: { ruta: ['/remuneraciones/nominas'], queryParams: { nueva: '1' } },
+      etiquetaVolver: 'Volver a la nómina',
+    });
+  });
+
+  it('desde una declaración vuelve a su pestaña y a su nómina', () => {
+    const origen = { tipo: 'declaracion', nominaId: NOMINA, pestana: 'previred' } as const;
+    const { queryParams } = enlaceCompletarFicha(12, origen, 'prevision');
+    expect(leerContextoCompletarFicha(convertToParamMap(queryParams))).toEqual({
+      seccion: 'prevision',
+      volver: {
+        ruta: ['/remuneraciones/declaraciones'],
+        queryParams: { pestana: 'previred', nominaPeriodoId: NOMINA },
+      },
+      etiquetaVolver: 'Volver a Declaraciones',
     });
   });
 

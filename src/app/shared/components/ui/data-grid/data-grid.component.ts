@@ -350,6 +350,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
         this.currentPage = 1;
         this.pageInput = '1';
         this.selectedRowKeys = new Set();
+        this.visibleColumnIds = new Set(this.defaultVisibleColumnIds());
         this.preferencesLoaded = false;
       }
     }

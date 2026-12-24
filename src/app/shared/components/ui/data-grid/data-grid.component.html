@@ -468,13 +468,7 @@
       <div class="data-grid-scroll w-full min-w-0 flex-1 overflow-auto bg-white" [ngStyle]="gridBodyStyle">
         @if (mensajeError && !loading) {
           <div class="data-grid-state data-grid-state--error">
-            <div
-              class="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full border border-red-100 bg-red-50"
-            >
-              <span class="text-lg font-semibold text-red-600">!</span>
-            </div>
             <h3 class="mb-1 text-lg font-medium text-neutral-900">{{ mensajeError }}</h3>
-            <p class="text-sm text-neutral-600">Intente nuevamente para actualizar la información.</p>
             <button
               type="button"
               class="mt-4 inline-flex h-9 items-center rounded-md border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"

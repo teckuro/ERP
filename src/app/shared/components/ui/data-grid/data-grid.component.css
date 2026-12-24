@@ -1507,7 +1507,7 @@
         }
 
         /* Los íconos comparten línea con el último dato, que les deja el espacio. */
-        .data-grid-mobile-fields:has(+ .data-grid-mobile-actions):has(> .data-grid-mobile-field:last-child:not(.data-grid-mobile-field--primary, .data-grid-mobile-field--destacada)) {
+        .data-grid-mobile-fields:has(+ .data-grid-mobile-actions):has(> .data-grid-mobile-field:not(.data-grid-mobile-field--primary, .data-grid-mobile-field--destacada)) {
           padding-bottom: 6px;
         }
 
@@ -1515,7 +1515,7 @@
           padding-right: 150px;
         }
 
-        .data-grid-mobile-fields:has(> .data-grid-mobile-field:last-child:not(.data-grid-mobile-field--primary, .data-grid-mobile-field--destacada)) + .data-grid-mobile-actions {
+        .data-grid-mobile-fields:has(> .data-grid-mobile-field:not(.data-grid-mobile-field--primary, .data-grid-mobile-field--destacada)) + .data-grid-mobile-actions {
           margin-top: -44px;
           pointer-events: none;
         }

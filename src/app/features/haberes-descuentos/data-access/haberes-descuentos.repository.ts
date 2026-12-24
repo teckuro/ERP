@@ -376,6 +376,17 @@ export class HaberesDescuentosRepository {
     }
   }
 
+  /** Solo el código del Libro. Sin fila de vuelta, el perfil no puede editar conceptos. */
+  async asignarCodigoLre(idConcepto: number, idCatalogoLre: number): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from('concepto')
+      .update({ id_catalogo_lre: idCatalogoLre })
+      .eq('id_concepto', idConcepto)
+      .select('id_concepto');
+    if (error) falloHaberesDescuentos(error);
+    return (data ?? []).length > 0;
+  }
+
   async eliminarConcepto(idConcepto: number): Promise<void> {
     const { error } = await this.supabase.from('concepto').delete().eq('id_concepto', idConcepto);
 

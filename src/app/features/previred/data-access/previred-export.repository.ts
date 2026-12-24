@@ -3,6 +3,11 @@ import { Injectable } from '@angular/core';
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import {
+  leerEnvio,
+  resumirExportaciones,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import type {
   PreviredCanalExportacion,
   PreviredExportacionRegistro,
@@ -35,6 +40,9 @@ export interface RegistrarExportacionPreviredParams {
   canal: PreviredCanalExportacion;
   metadata?: Record<string, unknown>;
 }
+
+/** Alcanza para ver la última descarga del archivo y el último envío. */
+const EXPORTACIONES_POR_CONSULTA = 50;
 
 @Injectable({ providedIn: 'root' })
 export class PreviredExportRepository {
@@ -184,28 +192,28 @@ export class PreviredExportRepository {
     };
   }
 
-  async obtenerUltimaExportacion(
+  /** Últimas descargas de una liquidación y el envío anotado, si lo hay. */
+  async obtenerExportaciones(
     idLiquidacionPeriodo: number,
-  ): Promise<{ registro: PreviredExportacionRegistro | null; tablaDesplegada: boolean }> {
+  ): Promise<ExportacionesLiquidacion<PreviredExportacionRegistro>> {
     const { data, error } = await this.supabase
       .from('nomina_previred_exportacion')
       .select('*')
       .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
       .order('exportado_en', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(EXPORTACIONES_POR_CONSULTA);
 
     if (error) {
       if (esTablaInexistente(error)) {
-        return { registro: null, tablaDesplegada: false };
+        return { registro: null, archivo: null, envio: null, tablaDesplegada: false };
       }
       lanzarErrorSupabaseRepositorio(error, 'consultar el historial de exportación Previred');
     }
 
-    return {
-      registro: data ? mapExportacionRow(data) : null,
-      tablaDesplegada: true,
-    };
+    return resumirExportaciones(
+      (data ?? []).map(mapExportacionRow),
+      'archivo_oficial_105_posicion',
+    );
   }
 
   async registrarExportacion(
@@ -260,6 +268,7 @@ function mapExportacionRow(row: PreviredExportacionRow): PreviredExportacionRegi
     conceptosSinMapeo: Number(row.conceptos_sin_mapeo ?? 0),
     conceptosSinCodigo: Number(row.conceptos_sin_codigo ?? 0),
     exportadoEn: row.exportado_en,
+    envio: leerEnvio(row.metadata),
   };
 }
 

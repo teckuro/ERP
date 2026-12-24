@@ -28,10 +28,15 @@ import type {
   LreCanalExportacion,
   LreExportacionRegistro,
 } from '../models/lre-export.model';
+import {
+  normalizarEnvio,
+  type EnvioDeclaracion,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
+import { conCodigoLreVigente } from '../rules/concepto-lre-resolucion.rules';
 import { construirBorradorLre } from '../rules/lre-export.rules';
 import { LRE_FORMATO_DT_V1 } from '../rules/lre-formato-dt.rules';
 import { LRE_FORMATO_OFICIAL_DT } from '../rules/lre-formato-oficial.rules';
-import { DocumentoLiquidacionService } from '../../../core/services/documento-liquidacion.service';
 
 @Injectable({ providedIn: 'root' })
 export class LreExportService {
@@ -39,7 +44,6 @@ export class LreExportService {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly lreRepo = inject(LreExportRepository);
   private readonly auth = inject(AuthService);
-  private readonly documentoEmpresa = inject(DocumentoLiquidacionService);
   private readonly previredRepo = inject(PreviredExportRepository);
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly empresaActiva = inject(EmpresaActivaService);
@@ -62,12 +66,7 @@ export class LreExportService {
     const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
       liquidacion.idLiquidacionPeriodo,
     );
-    const detalles = await Promise.all(
-      trabajadores.map(async (trabajador) => ({
-        trabajador,
-        conceptos: await this.liquidaciones.obtenerDetalleTrabajador(trabajador.idLiquidacionTrabajador),
-      })),
-    );
+    const detalles = await this.conConceptos(trabajadores);
 
     const identificaciones = await this.construirIdentificaciones(nomina.periodo, detalles);
 
@@ -79,6 +78,26 @@ export class LreExportService {
       versionLiquidacion: liquidacion.version,
       trabajadores: detalles.map((fila, i) => ({ ...fila, identificacion: identificaciones[i] })),
     });
+  }
+
+  /** Conceptos de cada liquidación, con el código del Libro que hoy tiene el catálogo. */
+  async conConceptos(
+    trabajadores: readonly LiquidacionTrabajador[],
+  ): Promise<{ trabajador: LiquidacionTrabajador; conceptos: LiquidacionConcepto[] }[]> {
+    const porTrabajador = await this.liquidaciones.obtenerConceptosTrabajadores(
+      trabajadores.map((trabajador) => trabajador.idLiquidacionTrabajador),
+    );
+    const sinCodigo = [...porTrabajador.values()]
+      .flat()
+      .flatMap((c) => (!c.codigoLre?.trim() && c.idConcepto != null ? [c.idConcepto] : []));
+    const codigos = await this.lreRepo.obtenerCodigosVigentes(sinCodigo);
+    return trabajadores.map((trabajador) => ({
+      trabajador,
+      conceptos: conCodigoLreVigente(
+        porTrabajador.get(trabajador.idLiquidacionTrabajador) ?? [],
+        codigos,
+      ),
+    }));
   }
 
   /**
@@ -152,16 +171,24 @@ export class LreExportService {
     });
   }
 
-  async obtenerUltimaExportacion(idLiquidacionPeriodo: number): Promise<{
-    registro: LreExportacionRegistro | null;
-    tablaDesplegada: boolean;
-  }> {
-    return this.lreRepo.obtenerUltimaExportacion(idLiquidacionPeriodo);
+  obtenerExportaciones(
+    idLiquidacionPeriodo: number,
+  ): Promise<ExportacionesLiquidacion<LreExportacionRegistro>> {
+    return this.lreRepo.obtenerExportaciones(idLiquidacionPeriodo);
+  }
+
+  /** Deja constancia del envío que la persona hizo en Mi DT. */
+  registrarEnvio(
+    borrador: LreBorradorExport,
+    envio: EnvioDeclaracion,
+  ): Promise<LreExportacionRegistro> {
+    return this.registrarDescarga(borrador, 'formato_oficial_dt', normalizarEnvio(envio));
   }
 
   async registrarDescarga(
     borrador: LreBorradorExport,
     canal: LreCanalExportacion,
+    envio?: EnvioDeclaracion,
   ): Promise<LreExportacionRegistro> {
     const metadata = await this.metadataUsuarioResponsable();
     const formatoArchivo =
@@ -182,13 +209,15 @@ export class LreExportService {
         listoParaEnvio: borrador.listoParaEnvio,
         versionLiquidacion: borrador.versionLiquidacion,
         formatoArchivo,
+        ...(envio ? { envio } : {}),
       },
     });
   }
 
-  async obtenerRutEmpleador(fallbackNombre?: string | null): Promise<string | null> {
-    const empresa = await this.documentoEmpresa.obtenerEmpresaDocumento(fallbackNombre);
-    return empresa.rut?.trim() || null;
+  /** RUT de la empresa para el nombre del archivo, aunque el documento de liquidación lo oculte. */
+  async obtenerRutEmpleador(): Promise<string | null> {
+    const empresa = await this.empresaActiva.asegurarCargada();
+    return empresa?.rut ? `${empresa.rut.replace(/\D/g, '')}-${empresa.dv}` : null;
   }
 
   private async metadataUsuarioResponsable(): Promise<Record<string, unknown>> {

@@ -17,9 +17,9 @@
 
   @if (contextoNomina; as contexto) {
     <p class="ficha__nota ficha-desde-nomina">
-      Complete lo que falta para seguir con la nómina.
+      Complete lo que falta y vuelva a donde estaba.
       <a [routerLink]="contexto.volver.ruta" [queryParams]="contexto.volver.queryParams">
-        Volver a la nómina
+        {{ contexto.etiquetaVolver }}
       </a>
     </p>
   }

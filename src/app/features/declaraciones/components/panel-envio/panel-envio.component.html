@@ -1,0 +1,58 @@
+<app-panel-lateral
+  [titulo]="envio() ? 'Corregir el envío' : 'Registrar envío'"
+  [subtitulo]="subtitulo()"
+  (cerrar)="cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  <form id="form-envio" class="campos" novalidate (ngSubmit)="guardar()">
+    <div class="form-field">
+      <div class="field-label-row">
+        <label for="envio-folio">{{ textos().folio }}</label>
+      </div>
+      <input
+        id="envio-folio"
+        name="folio"
+        class="employee-control"
+        autocomplete="off"
+        maxlength="40"
+        aria-describedby="envio-folio-ayuda"
+        [attr.aria-invalid]="intentado() && !!errores().folio"
+        [ngModel]="folio()"
+        (ngModelChange)="folio.set($event)"
+      />
+      <p class="field-message">{{ intentado() ? errores().folio : '' }}</p>
+    </div>
+    <div class="form-field">
+      <div class="field-label-row"><label for="envio-fecha">Fecha de envío</label></div>
+      <app-calendar-input
+        id="envio-fecha"
+        name="fecha"
+        [max]="hoy()"
+        [invalid]="intentado() && !!errores().fecha"
+        [ngModel]="fecha()"
+        (ngModelChange)="fecha.set($event ?? '')"
+      />
+      <p class="field-message">{{ intentado() ? errores().fecha : '' }}</p>
+    </div>
+  </form>
+  <p id="envio-folio-ayuda" class="texto">
+    {{ textos().ayuda }} Aquí solo queda la constancia: el envío se hace en el portal.
+  </p>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-envio"
+      class="boton boton--principal"
+      data-testid="guardar-envio"
+      [disabled]="guardando()"
+    >
+      {{ envio() ? 'Guardar' : 'Registrar envío' }}
+    </button>
+    <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+      Cancelar
+    </button>
+  </div>
+</app-panel-lateral>

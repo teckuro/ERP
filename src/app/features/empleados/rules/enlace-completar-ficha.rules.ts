@@ -8,8 +8,11 @@ export type SeccionCorregibleFicha = Extract<
   'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago'
 >;
 
-/** Desde dónde se abrió la ficha: una nómina en el paso Cálculo o el alta de una nómina. */
-export type OrigenCompletarFicha = { tipo: 'nomina'; nominaId: string } | { tipo: 'nueva-nomina' };
+/** Desde dónde se abrió la ficha: una nómina en el paso Cálculo, su alta o una declaración. */
+export type OrigenCompletarFicha =
+  | { tipo: 'nomina'; nominaId: string }
+  | { tipo: 'nueva-nomina' }
+  | { tipo: 'declaracion'; nominaId: string; pestana: 'lre' | 'previred' };
 
 export interface EnlaceFicha {
   ruta: string[];
@@ -20,6 +23,7 @@ export interface ContextoCompletarFicha {
   /** null: la ficha abre su primer dato pendiente. */
   seccion: SeccionCorregibleFicha | null;
   volver: EnlaceFicha;
+  etiquetaVolver: string;
 }
 
 const SECCIONES: readonly SeccionCorregibleFicha[] = [
@@ -31,6 +35,7 @@ const SECCIONES: readonly SeccionCorregibleFicha[] = [
 ];
 const NUEVA_NOMINA = 'nueva';
 const RUTA_NOMINAS = '/remuneraciones/nominas';
+const RUTA_DECLARACIONES = '/remuneraciones/declaraciones';
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 export function enlaceCompletarFicha(
@@ -41,7 +46,8 @@ export function enlaceCompletarFicha(
   return {
     ruta: ['/empleados', String(idPersona)],
     queryParams: {
-      desdeNomina: origen.tipo === 'nomina' ? origen.nominaId : NUEVA_NOMINA,
+      desdeNomina: origen.tipo === 'nueva-nomina' ? NUEVA_NOMINA : origen.nominaId,
+      ...(origen.tipo === 'declaracion' ? { declaracion: origen.pestana } : {}),
       ...(seccion ? { seccion } : {}),
     },
   };
@@ -52,17 +58,26 @@ export function enlaceCompletarFicha(
  * nunca se navega a una ruta que venga escrita en la URL.
  */
 export function leerContextoCompletarFicha(params: ParamMap): ContextoCompletarFicha | null {
-  const volver = enlaceVolver(params.get('desdeNomina'));
+  const declaracion = params.get('declaracion');
+  const volver = enlaceVolver(params.get('desdeNomina'), declaracion);
   if (!volver) return null;
   const seccion = SECCIONES.find((clave) => clave === params.get('seccion')) ?? null;
-  return { seccion, volver };
+  const etiquetaVolver =
+    volver.ruta[0] === RUTA_DECLARACIONES ? 'Volver a Declaraciones' : 'Volver a la nómina';
+  return { seccion, volver, etiquetaVolver };
 }
 
-function enlaceVolver(desdeNomina: string | null): EnlaceFicha | null {
+function enlaceVolver(desdeNomina: string | null, declaracion: string | null): EnlaceFicha | null {
   if (desdeNomina === NUEVA_NOMINA) {
     return { ruta: [RUTA_NOMINAS], queryParams: { nueva: '1' } };
   }
   if (desdeNomina && UUID.test(desdeNomina)) {
+    if (declaracion === 'lre' || declaracion === 'previred') {
+      return {
+        ruta: [RUTA_DECLARACIONES],
+        queryParams: { pestana: declaracion, nominaPeriodoId: desdeNomina },
+      };
+    }
     return { ruta: [RUTA_NOMINAS, desdeNomina], queryParams: { paso: 'calculation' } };
   }
   return null;

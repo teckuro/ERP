@@ -313,6 +313,12 @@ export class HaberesDescuentosService {
     await this.repository.actualizarConcepto(idConcepto, payload);
   }
 
+  async asignarCodigoLre(idConcepto: number, idCatalogoLre: number): Promise<void> {
+    if (!(await this.repository.asignarCodigoLre(idConcepto, idCatalogoLre))) {
+      throw new Error('No se pudo guardar el código. Su perfil no puede editar conceptos.');
+    }
+  }
+
   async eliminarConcepto(idConcepto: number): Promise<void> {
     const flags = await this.repository.obtenerConceptoFlags(idConcepto);
     if (flags?.esSistema) {

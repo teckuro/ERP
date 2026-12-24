@@ -1,3 +1,4 @@
+import type { EnvioDeclaracion } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import type { PreviredOrigenMapeo } from '../rules/previred-mapeo.rules';
 
 export type PreviredTipoMovimiento = 'haber' | 'descuento' | 'cotizacion';
@@ -14,9 +15,14 @@ export interface PreviredLineaExport {
 
 export type PreviredNivelAdvertencia = 'bloqueo' | 'revision';
 
+/** Parte de la ficha donde se corrige una advertencia. */
+export type PreviredSeccionFicha = 'general' | 'laboral' | 'prevision';
+
 export interface PreviredAdvertencia {
   nivel: PreviredNivelAdvertencia;
   mensaje: string;
+  /** Sin sección: no se arregla en la ficha del trabajador. */
+  seccion?: PreviredSeccionFicha;
 }
 
 export type PreviredConceptoObservacionTipo = 'sin_codigo_previred' | 'mapeo_provisional';
@@ -57,6 +63,7 @@ export type PreviredCanalExportacion =
 /** Fila por trabajador de la pantalla Previred (ficha, montos y si entra al archivo 105). */
 export interface PreviredTrabajadorFila {
   idLiquidacionTrabajador: number;
+  idPersona: number | null;
   rut: string;
   nombreTrabajador: string;
   afp: string | null;
@@ -67,6 +74,12 @@ export interface PreviredTrabajadorFila {
   cotizacionAfp: number;
   cotizacionSalud: number;
   cotizacionCesantia: number;
+  /** Lo que se paga en la planilla: cotizaciones del trabajador más aportes de la empresa. */
+  totalPlanilla: number;
+  /** Conceptos que forman el total, con su monto. */
+  cotizaciones: readonly { nombre: string; monto: number; aporteEmpresa: boolean }[];
+  /** Campos 15 a 17 del archivo. */
+  movimiento: { codigo: number; desde: string; hasta: string };
   /** Entra al archivo 105 (tiene ficha y RUT válidos). */
   exportable: boolean;
   advertencias: PreviredAdvertencia[];
@@ -98,4 +111,6 @@ export interface PreviredExportacionRegistro {
   conceptosSinMapeo: number;
   conceptosSinCodigo: number;
   exportadoEn: string;
+  /** Envío ya hecho que se anotó en este registro. */
+  envio: EnvioDeclaracion | null;
 }

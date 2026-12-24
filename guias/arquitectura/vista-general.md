@@ -60,9 +60,10 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `haberes-descuentos` | `/remuneraciones/haberes-descuentos`, `/remuneraciones/conceptos` | `movimientos`, `conceptos` | Catálogo de conceptos y asignaciones |
 | `movimientos-variables` | (redirige a novedades-mensuales) | — | Diálogos de alta/anulación de movimientos usados por otros módulos |
 | `liquidaciones-oficiales` | `/remuneraciones/liquidaciones` (`/:id` abre esa liquidación) | `liquidaciones` | Autorizar, registrar pagos, imprimir, versiones e historial |
-| `previred` | `/remuneraciones/previred` | `liquidaciones` | Exportación Previred |
-| `lre` | `/remuneraciones/lre` | `liquidaciones` | Exportación del Libro de Remuneraciones Electrónico |
-| `remuneraciones-salidas` | — | — | Selector de nómina exportable compartido por Previred y LRE |
+| `declaraciones` | `/remuneraciones/declaraciones?pestana=lre\|previred` | `liquidaciones` | Pantalla única de Previred y Libro de remuneraciones: corregir, descargar y registrar el envío |
+| `previred` | `/remuneraciones/previred` (redirige a declaraciones) | `liquidaciones` | Reglas y archivo de Previred |
+| `lre` | `/remuneraciones/lre` (redirige a declaraciones) | `liquidaciones` | Reglas y archivo del Libro de Remuneraciones Electrónico |
+| `remuneraciones-salidas` | — | — | Nóminas que se pueden declarar y registro de descargas y envíos |
 | `licencias-medicas` | `/licencias-medicas` | `licencias` | Revisión de licencias y vínculo con la nómina |
 | `parametros-generales` | `/parametros` | `parametros` | Parámetros legales por período (AFP, salud, tramos, topes…) |
 | `empresas` | `/empresas`, `/empresas/:id` | `empresas` | Ficha de empresa |

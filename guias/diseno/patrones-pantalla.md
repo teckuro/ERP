@@ -8,7 +8,7 @@ Antes de diseñar una pantalla, identificar su tipo y **copiar la estructura de 
 | [Ficha](#ficha) | Ver y editar una entidad | `features/empleados/containers/ficha-empleado-container/` |
 | [Proceso por pasos](#proceso-por-pasos) | Avanzar un flujo con cierre | `features/nomina-mensual/generador/containers/nomina-mensual-v2-container/` |
 | [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-workspace-container/` |
-| [Exportación](#exportación) | Revisar y generar un archivo legal | `features/lre/containers/lre-export-container/`, `features/previred/containers/previred-export-container/` |
+| [Exportación](#exportación) | Revisar y generar un archivo legal | `features/declaraciones/containers/declaraciones-container/` |
 | [Resumen](#resumen) | Ver el estado general y entrar al detalle | `features/resumen/containers/resumen-container/` |
 | [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/licencia-medica-revision-drawer/` |
 
@@ -98,7 +98,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 
 ## Exportación
 
-- Orden: período → observaciones → vista previa → generar.
+- Una fila por persona con su estado (corregir, revisar, listo). Lo que falta se corrige en el panel lateral, sin salir de la pantalla.
 - Las observaciones se separan en «bloquea» y «revisar».
 - Generar queda deshabilitado mientras haya bloqueos, con el motivo visible.
 - Generar deja registro: se confirma y se muestra quién y cuándo generó.

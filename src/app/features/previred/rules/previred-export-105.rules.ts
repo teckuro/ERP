@@ -1,5 +1,7 @@
 import type { LiquidacionConcepto, LiquidacionTrabajador } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import { COTIZACIONES_TRABAJADOR } from '../../lre/rules/lre-formato-oficial.rules';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
+import { formatearFecha } from '../../../shared/dominio/fecha';
 import type { PreviredAdvertencia, PreviredTrabajadorFila } from '../models/previred-export.model';
 import {
   type Previred105ArchivoGenerado,
@@ -17,7 +19,9 @@ import {
 } from './previred-campo-archivo.rules';
 import {
   calcularRimaPrevired,
+  ETIQUETAS_MOVIMIENTO_PREVIRED,
   resolverMovimientoPersonalPrevired,
+  type PreviredMovimientoPersonalResult,
 } from './previred-movimiento-personal.rules';
 import {
   claveTrabajadorPrevired,
@@ -67,6 +71,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
   registro: Previred105ValoresCampo | null;
   conceptosSinCampo: number;
   advertencias: PreviredAdvertencia[];
+  /** Expectativa de vida que calcula el archivo cuando la liquidación no trae el concepto. */
+  expectativaVidaCalculada: number;
 } {
   const advertencias: PreviredAdvertencia[] = [];
   const enriquecido = input.enriquecido;
@@ -77,7 +83,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
   if (!aptitud.apto) {
     advertencias.push(...aptitud.advertencias);
-    return { registro: null, conceptosSinCampo: 0, advertencias };
+    return { registro: null, conceptosSinCampo: 0, advertencias, expectativaVidaCalculada: 0 };
   }
 
   const rutRaw = enriquecido?.rut ?? input.trabajador.rut;
@@ -93,7 +99,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
       nivel: 'bloqueo',
       mensaje: `${input.trabajador.nombreTrabajador}: RUT no válido para archivo Previred.`,
     });
-    return { registro: null, conceptosSinCampo: 0, advertencias };
+    return { registro: null, conceptosSinCampo: 0, advertencias, expectativaVidaCalculada: 0 };
   }
 
   const saludTipo = enriquecido.saludTipo;
@@ -123,6 +129,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
 
   const movimiento = resolverMovimientoPersonalPrevired(input.novedades);
+  advertencias.push(...advertenciasMovimiento(input.trabajador.nombreTrabajador, movimiento));
   const rima = calcularRimaPrevired({
     movimientoPersonal: movimiento.codigoMovimientoPersonal,
     diasLicencia: movimiento.diasLicencia,
@@ -136,6 +143,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
     montoConcepto: montosPorCampo[94] ?? null,
     tasaParametro: input.parametrosEmpresa.tasaExpectativaVida,
   });
+  const expectativaVidaCalculada = montosPorCampo[94] ? 0 : Number(expectativaVida) || 0;
   montosPorCampo[94] = expectativaVida;
 
   if (enriquecido.codigoSalud !== '00') {
@@ -191,7 +199,25 @@ export function construirRegistro105DesdeLiquidacion(input: {
     registro,
     conceptosSinCampo: agregacion.conceptosSinCampo,
     advertencias,
+    expectativaVidaCalculada,
   };
+}
+
+/** Previred exige las fechas del movimiento y el archivo lleva uno solo por persona. */
+function advertenciasMovimiento(
+  nombre: string,
+  movimiento: PreviredMovimientoPersonalResult,
+): PreviredAdvertencia[] {
+  const mensajes = movimiento.otros.map(
+    (otro) =>
+      `${nombre}: el archivo no incluye ${ETIQUETAS_MOVIMIENTO_PREVIRED[otro.codigo].toLowerCase()} (código ${otro.codigo}, ${formatearFecha(otro.desde)} al ${formatearFecha(otro.hasta)}). Agregue ese movimiento en Previred.`,
+  );
+  if (movimiento.codigoMovimientoPersonal !== 0 && !movimiento.fechaDesde) {
+    mensajes.unshift(
+      `${nombre}: ${ETIQUETAS_MOVIMIENTO_PREVIRED[movimiento.codigoMovimientoPersonal].toLowerCase()} sin fecha. Indíquela en Movimientos.`,
+    );
+  }
+  return mensajes.map((mensaje) => ({ nivel: 'revision', mensaje }));
 }
 
 export function construirArchivo105Previred(
@@ -217,7 +243,7 @@ export function construirArchivo105Previred(
 
     advertencias.push(...resultado.advertencias);
     conceptosSinCampoArchivo += resultado.conceptosSinCampo;
-    filas.push(construirFilaTrabajadorPrevired(fila, !!resultado.registro, resultado.advertencias));
+    filas.push(construirFilaTrabajadorPrevired(fila, resultado));
 
     if (!resultado.registro) {
       trabajadoresSinDatos++;
@@ -274,12 +300,14 @@ function sumarPorCodigoLre(
 
 function construirFilaTrabajadorPrevired(
   fila: PreviredTrabajadorLiquidacionInput,
-  exportable: boolean,
-  advertencias: readonly PreviredAdvertencia[],
+  resultado: ReturnType<typeof construirRegistro105DesdeLiquidacion>,
 ): PreviredTrabajadorFila {
   const enriquecido = fila.enriquecido;
+  const movimiento = resolverMovimientoPersonalPrevired(fila.novedades);
+  const cotizaciones = cotizacionesPlanilla(fila.conceptos, resultado.expectativaVidaCalculada);
   return {
     idLiquidacionTrabajador: fila.trabajador.idLiquidacionTrabajador,
+    idPersona: fila.trabajador.idPersona,
     rut: fila.trabajador.rut?.trim() || '—',
     nombreTrabajador: fila.trabajador.nombreTrabajador,
     afp:
@@ -295,9 +323,37 @@ function construirFilaTrabajadorPrevired(
     cotizacionAfp: sumarPorCodigoLre(fila.conceptos, ['3141']),
     cotizacionSalud: sumarPorCodigoLre(fila.conceptos, ['3143', '3144']),
     cotizacionCesantia: sumarPorCodigoLre(fila.conceptos, ['3151']),
-    exportable,
-    advertencias: [...advertencias],
+    totalPlanilla: cotizaciones.reduce((total, cotizacion) => total + cotizacion.monto, 0),
+    cotizaciones,
+    movimiento: {
+      codigo: movimiento.codigoMovimientoPersonal,
+      desde: movimiento.fechaDesde,
+      hasta: movimiento.fechaHasta,
+    },
+    exportable: !!resultado.registro,
+    advertencias: resultado.advertencias,
   };
+}
+
+/** Lo que se paga en Previred por una persona: lo que se le descontó y lo que aporta la empresa. */
+function cotizacionesPlanilla(
+  conceptos: readonly LiquidacionConcepto[],
+  expectativaVidaCalculada: number,
+): PreviredTrabajadorFila['cotizaciones'] {
+  const cotizaciones = conceptos.flatMap((concepto) => {
+    const monto = Math.round(Number(concepto.monto ?? 0));
+    const aporteEmpresa =
+      concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
+    const esCotizacion =
+      aporteEmpresa || COTIZACIONES_TRABAJADOR.has(concepto.codigoLre?.trim() ?? '');
+    return esCotizacion && monto !== 0 ? [{ nombre: concepto.nombre, monto, aporteEmpresa }] : [];
+  });
+  return expectativaVidaCalculada
+    ? [
+        ...cotizaciones,
+        { nombre: 'Expectativa de vida', monto: expectativaVidaCalculada, aporteEmpresa: true },
+      ]
+    : cotizaciones;
 }
 
 export function puedeDescargarArchivo105Previred(

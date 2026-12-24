@@ -78,6 +78,8 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 - Los filtros se aplican solos al elegir o al dejar de escribir: no hay botón «Buscar». Se ven los cuatro primeros y el resto queda tras «Más filtros», así que se ordenan por uso.
 - Las vistas del listado (Todas, Requieren acción…) son un filtro con `presentacion: 'pestanas'` y `count` en cada opción. Una sola por grilla.
 - Si la pantalla filtra las filas por su cuenta, las vistas van con `<app-grid-pestanas erpGridPestanas>`.
+- Junto al nombre de la pestaña va `count` o, si dice más, una `nota` corta («vence el 13», «enviado»).
+- Si la misma grilla muestra otra lista, cambie también `persistenceKey`: así aparecen las columnas de esa lista.
 - Un ícono propio de la pantalla en la barra (importar) va en `<button erpGridHerramientas title="…">`, justo antes del botón principal.
 - `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
 - `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece: la grilla tiene una sola página.

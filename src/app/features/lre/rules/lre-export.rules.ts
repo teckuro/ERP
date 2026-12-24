@@ -27,6 +27,9 @@ export function mapearTrabajadorALre(input: {
     const codigo = concepto.codigoLre?.trim();
     if (!codigo) {
       conceptosSinCodigo.push({
+        idLiquidacionTrabajador: input.trabajador.idLiquidacionTrabajador,
+        idConcepto: concepto.idConcepto,
+        tipo: concepto.tipo,
         nombreConcepto: concepto.nombre,
         nombreTrabajador: input.trabajador.nombreTrabajador,
         rut,
@@ -64,6 +67,7 @@ function construirFilaLibro(
 ): LreTrabajadorLibro {
   return {
     idLiquidacionTrabajador: trabajador.idLiquidacionTrabajador,
+    idPersona: trabajador.idPersona,
     rut: trabajador.rut?.trim() || '—',
     nombreTrabajador: trabajador.nombreTrabajador,
     cargo: trabajador.cargo ?? null,

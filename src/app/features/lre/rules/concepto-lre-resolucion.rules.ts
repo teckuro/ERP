@@ -4,6 +4,20 @@
  */
 import { resolverCodigoLreConcepto } from './lre-codigo-concepto.rules';
 
+/**
+ * La liquidación guarda el código que tenía el concepto al generarla. Si no tenía, vale el que
+ * se le asignó después: completar el catálogo no obliga a generar la liquidación de nuevo.
+ */
+export function conCodigoLreVigente<
+  T extends { idConcepto: number | null; codigoLre: string | null },
+>(conceptos: readonly T[], codigosVigentes: ReadonlyMap<number, string>): T[] {
+  return conceptos.map((concepto) => {
+    if (concepto.codigoLre?.trim() || concepto.idConcepto == null) return concepto;
+    const codigoLre = codigosVigentes.get(concepto.idConcepto);
+    return codigoLre ? { ...concepto, codigoLre } : concepto;
+  });
+}
+
 export interface ResolverCodigoLreLineaInput {
   codigoLre?: string | null;
   codigo?: string | null;

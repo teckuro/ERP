@@ -13,6 +13,8 @@ export interface GridPestana<Id extends string = string> {
   id: Id;
   label: string;
   count?: number;
+  /** En vez de la cantidad, cómo va. Ej.: «enviado», «vence hoy». */
+  nota?: string;
 }
 
 /**
@@ -34,8 +36,8 @@ export interface GridPestana<Id extends string = string> {
         (click)="elegir.emit(vista.id)"
       >
         {{ vista.label }}
-        @if (vista.count !== undefined) {
-          <span class="pestana__n">{{ vista.count }}</span>
+        @if (vista.nota || vista.count !== undefined) {
+          <span class="pestana__n">{{ vista.nota || vista.count }}</span>
         }
       </button>
     }
