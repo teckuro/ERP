@@ -14,6 +14,17 @@ export class EmpresasService {
     return this.repository.listar();
   }
 
+  /** Cuántos trabajadores activos tiene cada empresa. Si no se puede contar, no aparece. */
+  async contarTrabajadores(idsEmpresa: readonly number[]): Promise<ReadonlyMap<number, number>> {
+    const conteos = await Promise.all(
+      idsEmpresa.map(async (id) => {
+        const cantidad = await this.repository.contarTrabajadores(id).catch(() => null);
+        return [id, cantidad] as const;
+      }),
+    );
+    return new Map(conteos.filter((par): par is [number, number] => par[1] !== null));
+  }
+
   obtenerPorId(idEmpresa: number): Promise<EmpresaDetalle | null> {
     return this.repository.obtenerPorId(idEmpresa);
   }

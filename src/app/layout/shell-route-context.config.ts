@@ -72,7 +72,10 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     ],
   },
   { match: '/parametros', breadcrumbs: [{ label: 'Parámetros' }] },
-  { match: '/empresas', breadcrumbs: [{ label: 'Empresas' }] },
+  {
+    match: '/empresas',
+    breadcrumbs: [{ label: 'Configuración' }, { label: 'Empresas' }],
+  },
   { match: '/licencias-medicas', breadcrumbs: [{ label: 'Licencias médicas' }] },
   { match: '/administracion', breadcrumbs: [{ label: 'Administrador' }] },
   { match: '/reportes', breadcrumbs: [{ label: 'Reportes' }] },

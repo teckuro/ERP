@@ -1,0 +1,72 @@
+<app-data-grid
+  title="Empresas"
+  [columns]="columnas"
+  [rows]="empresas()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="2"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="25"
+  [loading]="cargando()"
+  loadingLabel="Cargando las empresas…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="empresas"
+  className="empresas-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="No hay empresas para mostrar"
+  emptyDescription="Su perfil no tiene ninguna empresa asignada."
+  emptyTitleWhenFiltered="Ninguna empresa coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <button
+    erpGridHerramientas
+    type="button"
+    title="Cómo agregar una empresa"
+    aria-label="Cómo agregar una empresa"
+    data-testid="como-agregar-empresa"
+    (click)="comoAgregar.emit()"
+  >
+    <lucide-icon [img]="info" aria-hidden="true" />
+  </button>
+  <ng-template appDataGridCell="razonSocial" let-fila>
+    <button type="button" class="nombre" title="Ver empresa" (click)="ver.emit(fila)">
+      {{ fila.razonSocial }}
+    </button>
+    <span class="en-movil">{{ resumen(fila) }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="datos" let-fila>
+    <app-estado-fila [tono]="fila.completa === 'si' ? 'listo' : 'pendiente'">{{
+      fila.datosTexto
+    }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver empresa"
+        [attr.aria-label]="'Ver ' + fila.razonSocial"
+        data-testid="ver-empresa"
+        (click)="ver.emit(fila)"
+      >
+        <lucide-icon [img]="ojo" />
+      </button>
+      @if (puedeEditar()) {
+        <button
+          type="button"
+          title="Editar"
+          [attr.aria-label]="'Editar ' + fila.razonSocial"
+          data-testid="editar-empresa"
+          (click)="editar.emit(fila)"
+        >
+          <lucide-icon [img]="lapiz" />
+        </button>
+      }
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

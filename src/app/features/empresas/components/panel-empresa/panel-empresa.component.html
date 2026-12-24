@@ -1,0 +1,215 @@
+<app-panel-lateral
+  [titulo]="empresa()?.razonSocial || 'Empresa'"
+  [subtitulo]="rut()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (empresa()) {
+    <app-grid-pestanas
+      pestanas
+      aria-label="Secciones de la ficha"
+      [opciones]="pestanas"
+      [activa]="pestana()"
+      [deshabilitado]="guardando()"
+      (elegir)="pestanaCambia.emit($any($event))"
+    />
+  }
+
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (errorCarga()) {
+    <div class="estado" role="alert">
+      <p>{{ errorCarga() }}</p>
+      <button type="button" class="boton" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+  } @else if (!empresa()) {
+    <p class="estado" role="status">Cargando la empresa…</p>
+  } @else if (formulario(); as datos) {
+    <form id="form-empresa" novalidate (ngSubmit)="guardar.emit()">
+      <fieldset class="campos" [disabled]="guardando()">
+        @if (pestana() === 'mutual') {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="empresa-mutual">Mutual</label>
+              <app-field-help-tip
+                ariaLabel="Ayuda sobre la mutual"
+                text="Administra el seguro de accidentes del trabajo, que paga la empresa. Si no está afiliada a una mutual, es el ISL."
+              />
+            </div>
+            <select
+              id="empresa-mutual"
+              name="mutual"
+              class="employee-control"
+              [class.is-invalid]="errores().idOrganismoMutual"
+              aria-describedby="empresa-mutual-error"
+              [ngModel]="datos.idOrganismoMutual"
+              (ngModelChange)="cambiar.emit({ idOrganismoMutual: $event })"
+            >
+              @if (datos.idOrganismoMutual === null) {
+                <option [ngValue]="null">Seleccione</option>
+              }
+              @for (opcion of opcionesMutual(); track opcion.id) {
+                <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
+              }
+            </select>
+            <p id="empresa-mutual-error" class="field-message">{{ errores().idOrganismoMutual }}</p>
+          </div>
+        }
+        @for (campo of campos().principales; track campo.id) {
+          <ng-container [ngTemplateOutlet]="control" [ngTemplateOutletContext]="{ campo, datos }" />
+        }
+        @if (pestana() === 'mutual') {
+          <fieldset class="campo-opciones form-field--wide">
+            <legend>
+              Descuento de los días no trabajados
+              <app-field-help-tip
+                ariaLabel="Ayuda sobre el descuento de los días no trabajados"
+                text="Cómo se valora un día no trabajado en las nóminas que calcule desde ahora."
+              />
+            </legend>
+            <div class="opciones">
+              @for (opcion of ausencias; track opcion.id) {
+                <label class="opcion">
+                  <input
+                    type="radio"
+                    name="ausencias"
+                    [value]="opcion.id"
+                    [ngModel]="datos.metodoDescuentoAusencias"
+                    (ngModelChange)="cambiar.emit({ metodoDescuentoAusencias: $event })"
+                  />
+                  {{ opcion.nombre }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+      </fieldset>
+      <details class="mas" [open]="hayErrorEnOtros()">
+        <summary>Más datos</summary>
+        <fieldset class="campos" [disabled]="guardando()">
+          @for (campo of campos().otros; track campo.id) {
+            <ng-container
+              [ngTemplateOutlet]="control"
+              [ngTemplateOutletContext]="{ campo, datos }"
+            />
+          }
+        </fieldset>
+      </details>
+    </form>
+  } @else {
+    @if (faltan()) {
+      <span class="marca" data-testid="empresa-faltan">{{ faltan() }}</span>
+    }
+    <dl>
+      @for (par of pares(); track par.nombre) {
+        <div class="par">
+          <dt>{{ par.nombre }}</dt>
+          <dd>{{ par.valor }}</dd>
+        </div>
+      }
+    </dl>
+  }
+  @if (empresa() && pestana() === 'mutual') {
+    <p class="texto caja">
+      La caja de compensación se confirma cada mes en
+      <a routerLink="/parametros">Parámetros</a>.
+    </p>
+  }
+
+  @if (empresa() && puedeEditar()) {
+    <div pie class="pie">
+      @if (formulario()) {
+        <button
+          type="submit"
+          form="form-empresa"
+          class="boton boton--principal"
+          data-testid="guardar-empresa"
+          [disabled]="guardando()"
+        >
+          Guardar
+        </button>
+        <button
+          type="button"
+          class="boton"
+          data-testid="cancelar-empresa"
+          [disabled]="guardando()"
+          (click)="cancelar.emit()"
+        >
+          Cancelar
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="boton boton--principal"
+          data-testid="editar-ficha-empresa"
+          (click)="editar.emit()"
+        >
+          {{ faltan() ? 'Completar' : 'Editar' }}
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+<ng-template #control let-campo="campo" let-datos="datos">
+  @let error = errorDe(campo);
+  <div class="form-field" [class.form-field--wide]="campo.ancho">
+    <div class="field-label-row">
+      <label [for]="'empresa-' + campo.id">{{ campo.nombre }}</label>
+      @if (campo.opcional) {
+        <span class="campo-opcional">(opcional)</span>
+      }
+    </div>
+    @switch (campo.control) {
+      @case ('comuna') {
+        <app-search-select
+          [id]="'empresa-' + campo.id"
+          placeholder="Seleccione"
+          searchPlaceholder="Comuna o región"
+          ariaLabel="Comuna"
+          [ariaDescribedby]="'empresa-' + campo.id + '-nota'"
+          [options]="comunas"
+          [invalid]="!!error"
+          [disabled]="guardando()"
+          [ngModel]="datos.comuna"
+          (ngModelChange)="escribir(campo, $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      }
+      @case ('fecha') {
+        <app-calendar-input
+          [id]="'empresa-' + campo.id"
+          [ariaDescribedby]="'empresa-' + campo.id + '-nota'"
+          [invalid]="!!error"
+          [ngModel]="datos[campo.id]"
+          (ngModelChange)="escribir(campo, $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      }
+      @default {
+        <input
+          type="text"
+          autocomplete="off"
+          maxlength="150"
+          class="employee-control"
+          [id]="'empresa-' + campo.id"
+          [attr.inputmode]="campo.modo ?? null"
+          [class.is-invalid]="error"
+          [attr.aria-describedby]="'empresa-' + campo.id + '-nota'"
+          [disabled]="guardando()"
+          [ngModel]="datos[campo.id]"
+          (ngModelChange)="escribir(campo, $event)"
+          [ngModelOptions]="{ standalone: true }"
+        />
+      }
+    }
+    <p
+      class="field-message"
+      [id]="'empresa-' + campo.id + '-nota'"
+      [class.field-message--nota]="!error"
+    >
+      {{ error || nota(campo) }}
+    </p>
+  </div>
+</ng-template>

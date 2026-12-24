@@ -6,70 +6,55 @@ import type {
   EmpresaListadoFila,
   OrganismoMutualCatalogo,
 } from '../models/empresa.model';
-import { pendientesEmpresa } from '../rules/empresa-form.rules';
+import { faltantesEmpresa } from '../rules/empresa-form.rules';
 
 type EmpresaRow = Database['public']['Tables']['empresa']['Row'];
 type EmpresaInsert = Database['public']['Tables']['empresa']['Insert'];
 type EmpresaUpdate = Database['public']['Tables']['empresa']['Update'];
 
-type EmpresaListRow = EmpresaRow & {
-  organismo_administrador_ley_16744?: { nombre: string } | { nombre: string }[] | null;
+type OrganismoFila = Pick<OrganismoMutualCatalogo, 'codigo' | 'nombre'>;
+
+/** Solo las columnas que pide el listado. */
+export type EmpresaListRow = Pick<
+  EmpresaRow,
+  | 'id_empresa'
+  | 'rut'
+  | 'dv'
+  | 'razon_social'
+  | 'nombre_fantasia'
+  | 'comuna'
+  | 'aplica_ley_16744'
+  | 'id_organismo_administrador_ley_16744'
+  | 'tasa_adicional_diferenciada'
+  | 'representante_legal_nombre'
+  | 'representante_legal_rut'
+  | 'metodo_descuento_ausencias'
+> & {
+  organismo_administrador_ley_16744?: OrganismoFila | OrganismoFila[] | null;
 };
 
-function unwrapOrganismoNombre(
-  organismo: EmpresaListRow['organismo_administrador_ley_16744'],
-): string | null {
-  if (!organismo) {
-    return null;
-  }
-  const row = Array.isArray(organismo) ? organismo[0] : organismo;
-  return row?.nombre?.trim() || null;
-}
-
-function conEstadoDatos(fila: Omit<EmpresaListadoFila, 'estadoDatos'>): EmpresaListadoFila {
-  return { ...fila, estadoDatos: fila.pendientes.length ? 'Revisar' : 'Completa' };
-}
-
 export function mapEmpresaRowToListadoFila(row: EmpresaListRow): EmpresaListadoFila {
-  return conEstadoDatos({
+  const organismo = row.organismo_administrador_ley_16744;
+  return {
     idEmpresa: row.id_empresa,
-    rut: row.rut,
-    dv: row.dv,
     rutFormateado: formatRut(row.rut, row.dv),
     razonSocial: row.razon_social,
     nombreFantasia: row.nombre_fantasia,
     comuna: row.comuna,
-    aplicaMutual: row.aplica_ley_16744,
-    idOrganismoMutual: row.id_organismo_administrador_ley_16744,
-    organismoMutualNombre: unwrapOrganismoNombre(row.organismo_administrador_ley_16744),
-    metodoDescuentoAusencias: row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
-    pendientes: pendientesEmpresa({
+    mutual: row.aplica_ley_16744
+      ? ((Array.isArray(organismo) ? organismo[0] : organismo) ?? null)
+      : null,
+    metodoDescuentoAusencias:
+      row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
+    faltan: faltantesEmpresa({
       comuna: row.comuna,
       aplicaMutual: row.aplica_ley_16744,
       idOrganismoMutual: row.id_organismo_administrador_ley_16744,
+      tasaAdicionalDiferenciada: row.tasa_adicional_diferenciada,
+      representanteLegalNombre: row.representante_legal_nombre,
+      representanteLegalRut: row.representante_legal_rut,
     }),
-  });
-}
-
-/** Fila del listado a partir de la ficha recién guardada (sin volver a consultar). */
-export function mapDetalleToListadoFila(
-  detalle: EmpresaDetalle,
-  organismoMutualNombre: string | null,
-): EmpresaListadoFila {
-  return conEstadoDatos({
-    idEmpresa: detalle.idEmpresa,
-    rut: detalle.rut,
-    dv: detalle.dv,
-    rutFormateado: formatRut(detalle.rut, detalle.dv),
-    razonSocial: detalle.razonSocial,
-    nombreFantasia: detalle.nombreFantasia,
-    comuna: detalle.comuna,
-    aplicaMutual: detalle.aplicaMutual,
-    idOrganismoMutual: detalle.idOrganismoMutual,
-    organismoMutualNombre: detalle.aplicaMutual ? organismoMutualNombre : null,
-    metodoDescuentoAusencias: detalle.metodoDescuentoAusencias,
-    pendientes: pendientesEmpresa(detalle),
-  });
+  };
 }
 
 export function mapEmpresaRowToDetalle(row: EmpresaRow): EmpresaDetalle {

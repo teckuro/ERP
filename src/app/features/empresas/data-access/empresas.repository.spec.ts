@@ -38,3 +38,22 @@ describe('EmpresasRepository.actualizarReglasCalculo', () => {
     await expect(repository.actualizarReglasCalculo(7, REGLAS)).rejects.toThrow(/solo consulta/);
   });
 });
+
+describe('EmpresasRepository.contarTrabajadores', () => {
+  it('cuenta solo los activos de esa empresa, sin traer sus datos', async () => {
+    const cadena = {
+      select: vi.fn(() => cadena),
+      eq: vi.fn(() => cadena),
+      then: (listo: (respuesta: unknown) => void) => listo({ count: 12, error: null }),
+    };
+    TestBed.configureTestingModule({
+      providers: [{ provide: SUPABASE_CLIENT, useValue: { from: () => cadena } }],
+    });
+    await expect(TestBed.inject(EmpresasRepository).contarTrabajadores(7)).resolves.toBe(12);
+    expect(cadena.select).toHaveBeenCalledWith('id_persona', { count: 'exact', head: true });
+    expect(cadena.eq.mock.calls).toEqual([
+      ['id_empresa_registro', 7],
+      ['estado', 'ACTIVO'],
+    ]);
+  });
+});

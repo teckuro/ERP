@@ -70,7 +70,7 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 </app-data-grid>
 ```
 
-- Columnas y filtros como constantes en `utils/<entidad>-grid.config.ts`, no en el container. Ejemplo: `features/empresas/utils/empresa-grid.config.ts`.
+- Columnas y filtros como constantes en `columnas-<entidad>.ts`, junto a la tabla, no en el container. Ejemplo: `features/empresas/components/tabla-empresas/columnas-empresas.ts`.
 - `trackBy` y `persistenceKey` siempre. La clave es única por grilla y no se cambia después: cambiarla borra las preferencias guardadas. Para claves nuevas: `<modulo>.data-grid.preferences`.
 - `field` es una propiedad del modelo, no una columna de la base.
 - `format` para texto simple; `appDataGridCell` solo si la celda necesita HTML.

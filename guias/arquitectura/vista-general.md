@@ -66,7 +66,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `remuneraciones-salidas` | — | — | Nóminas que se pueden declarar y registro de descargas y envíos |
 | `licencias-medicas` | `/licencias-medicas` | `licencias` | Revisión de licencias y vínculo con la nómina |
 | `parametros-generales` | `/parametros` | `parametros` | Parámetros legales por período (AFP, salud, tramos, topes…) |
-| `empresas` | `/empresas`, `/empresas/:id` | `empresas` | Ficha de empresa |
+| `empresas` | `/empresas` (ficha en `?empresa=<id>`) | `empresas` | Ficha de empresa |
 | `administracion` | `/administracion` | `adminSistemaGuard` | Usuarios, perfiles de acceso, documento de liquidación |
 | `asistente-preguntor` | `/preguntor` | (solo sesión) | Asistente de preguntas vía Edge Function |
 
