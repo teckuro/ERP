@@ -125,6 +125,7 @@ function query(result: unknown) {
     update: vi.fn(() => chain),
     limit: vi.fn(() => chain),
     order: vi.fn(() => chain),
+    range: vi.fn(() => chain),
     maybeSingle: vi.fn(() => Promise.resolve({ data: result, error: null })),
     single: vi.fn(() => Promise.resolve({ data: result, error: null })),
     then: vi.fn((resolve: (value: { data: unknown; error: null }) => unknown) =>
@@ -769,6 +770,40 @@ describe('NominaCalculoSnapshotRepository', () => {
     expect(completo?.observaciones[0].mensaje).toBe('Información guardada.');
     expect(completo?.trazabilidad[0].codigo).toBe('LIQUIDO_PRELIMINAR');
     expect(completo?.resumen.totalConceptos).toBe(1);
+  });
+
+  it('pagina los conceptos del snapshot más allá de 1.000 filas, en orden estable', async () => {
+    const conceptos = Array.from({ length: 1_003 }, (_, i) => ({
+      ...conceptoRow,
+      id_calculo_concepto: i + 1,
+    }));
+    const cadena = query(null);
+    let desde = 0;
+    let hasta = 0;
+    cadena.range = vi.fn((a: number, b: number) => {
+      [desde, hasta] = [a, b];
+      return cadena;
+    }) as unknown as typeof cadena.range;
+    cadena.then = vi.fn((resolve: (value: { data: unknown; error: null }) => unknown) =>
+      Promise.resolve({ data: conceptos.slice(desde, hasta + 1), error: null }).then(resolve),
+    );
+    const from = vi.fn((tabla: string) => {
+      if (tabla === 'nomina_calculo_concepto') return cadena;
+      if (tabla === 'nomina_calculo_periodo') return query(baseRow);
+      return query(tabla === 'nomina_calculo_trabajador' ? [trabajadorRow] : []);
+    });
+    TestBed.configureTestingModule({
+      providers: [
+        NominaCalculoSnapshotRepository,
+        { provide: SUPABASE_CLIENT, useValue: { from, auth: { getUser: vi.fn() } } },
+      ],
+    });
+
+    const repo = TestBed.inject(NominaCalculoSnapshotRepository);
+    const completo = await repo.obtenerSnapshotCompletoPorId(1);
+
+    expect(completo?.trabajadores[0].conceptos).toHaveLength(1_003);
+    expect(cadena.order).toHaveBeenCalledWith('id_calculo_concepto', { ascending: true });
   });
 
   it('consulta snapshot completo por id_calculo_periodo', async () => {

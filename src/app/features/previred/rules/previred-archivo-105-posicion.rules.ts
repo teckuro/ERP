@@ -113,7 +113,7 @@ export const PREVIRED_105_DEFINICION_CAMPOS: readonly Previred105DefinicionCampo
   { numero: 92, inicio: 741, fin: 748, largo: 8, tipo: 'numerico' },
   { numero: 93, inicio: 749, fin: 756, largo: 8, tipo: 'numerico' },
   { numero: 94, inicio: 757, fin: 764, largo: 8, tipo: 'numerico' },
-  { numero: 95, inicio: 765, fin: 784, largo: 20, tipo: 'alfanumerico' },
+  { numero: 95, inicio: 765, fin: 784, largo: 20, tipo: 'numerico' },
   { numero: 96, inicio: 785, fin: 786, largo: 2, tipo: 'numerico' },
   { numero: 97, inicio: 787, fin: 794, largo: 8, tipo: 'numerico' },
   { numero: 98, inicio: 795, fin: 802, largo: 8, tipo: 'numerico' },
@@ -254,7 +254,6 @@ export function construirRegistro105Minimo(input: {
   rentaImponibleAfp?: number;
   cotizacionObligatoriaAfp?: number;
   cotizacionSis?: number;
-  cotizacionExpectativaVida?: number;
   montosPorCampo?: Previred105ValoresCampo;
 }): Previred105ValoresCampo {
   const periodoPrevired = periodoErpAPrevired105(input.periodo);
@@ -279,7 +278,6 @@ export function construirRegistro105Minimo(input: {
     28: input.cotizacionObligatoriaAfp ?? 0,
     29: input.cotizacionSis ?? 0,
     93: input.tipoJornada ?? 1,
-    94: input.cotizacionExpectativaVida ?? 0,
   };
 
   return { ...base, ...input.montosPorCampo };

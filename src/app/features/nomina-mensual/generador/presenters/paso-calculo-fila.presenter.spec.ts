@@ -309,3 +309,17 @@ describe('bloquesDesgloseCalculo', () => {
     expect(haberes.lineas.at(-1)).toMatchObject({ concepto: 'Total haberes', esTotal: true });
   });
 });
+
+describe('aportes de la reforma previsional en el desglose', () => {
+  const aportes = (parcial: Partial<LiquidacionCalculada>) =>
+    bloquesDesgloseCalculo(presentarFilaCalculo(liquidacionMock(parcial)))
+      .at(-1)!
+      .lineas.map((l) => l.concepto);
+
+  it('solo lista los mayores que cero', () => {
+    const conceptos = aportes({ cotizacionRentabilidadProtegida: 90, cotizacionExpectativaVida: 72, cotizacionCuentaIndividualEmpleador: 0 });
+    expect(conceptos).toContain('Rentabilidad protegida');
+    expect(conceptos).toContain('Expectativa de vida');
+    expect(conceptos).not.toContain('Cuenta individual empleador');
+  });
+});

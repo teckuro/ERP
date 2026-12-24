@@ -6,6 +6,7 @@ import {
 } from '../../../core/auth/auth-user-label';
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio, mensajeErrorAccion } from '../../../core/errors/erp-supabase-user-message';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type {
   AprobacionOperativaPersistida,
@@ -853,13 +854,17 @@ export class NominaCalculoSnapshotRepository {
 
   private async obtenerConceptosSnapshot(idCalculoTrabajadores: number[]): Promise<NominaCalculoConceptoSnapshot[]> {
     if (idCalculoTrabajadores.length === 0) return [];
-    const { data, error } = await this.supabase
-      .from('nomina_calculo_concepto')
-      .select('*')
-      .in('id_calculo_trabajador', idCalculoTrabajadores)
-      .order('id_calculo_trabajador', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_calculo_concepto')
+        .select('*')
+        .in('id_calculo_trabajador', idCalculoTrabajadores)
+        .order('id_calculo_trabajador', { ascending: true })
+        .order('id_calculo_concepto', { ascending: true })
+        .range(desde, hasta),
+    );
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar conceptos del resultado guardado');
-    return (data ?? []).map(mapConceptoCompletoRow);
+    return data.map(mapConceptoCompletoRow);
   }
 
   private async obtenerObservacionesSnapshot(idCalculoPeriodo: number): Promise<NominaCalculoIssueSnapshot[]> {
@@ -873,13 +878,16 @@ export class NominaCalculoSnapshotRepository {
   }
 
   private async obtenerTrazabilidadSnapshot(idCalculoPeriodo: number): Promise<NominaCalculoTrazabilidadSnapshot[]> {
-    const { data, error } = await this.supabase
-      .from('nomina_calculo_trazabilidad')
-      .select('*')
-      .eq('id_calculo_periodo', idCalculoPeriodo)
-      .order('id_trazabilidad', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_calculo_trazabilidad')
+        .select('*')
+        .eq('id_calculo_periodo', idCalculoPeriodo)
+        .order('id_trazabilidad', { ascending: true })
+        .range(desde, hasta),
+    );
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar trazabilidad del resultado guardado');
-    return (data ?? []).map(mapTrazabilidadCompletaRow);
+    return data.map(mapTrazabilidadCompletaRow);
   }
 }
 

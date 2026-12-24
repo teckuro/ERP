@@ -2,6 +2,7 @@ import { Injectable, isDevMode } from '@angular/core';
 
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import {
   parseEstadoRevisionMetadata,
@@ -185,17 +186,21 @@ export class LiquidacionesOficialesRepository {
     }
     const respuestas = await Promise.all(
       tandas.map((tanda) =>
-        this.supabase
-          .from('nomina_liquidacion_concepto')
-          .select('*')
-          .in('id_liquidacion_trabajador', tanda)
-          .order('orden', { ascending: true }),
+        leerTodasLasFilas((desde, hasta) =>
+          this.supabase
+            .from('nomina_liquidacion_concepto')
+            .select('*')
+            .in('id_liquidacion_trabajador', tanda)
+            .order('orden', { ascending: true })
+            .order('id_liquidacion_concepto', { ascending: true })
+            .range(desde, hasta),
+        ),
       ),
     );
     const porTrabajador = new Map<number, LiquidacionConcepto[]>();
     for (const { data, error } of respuestas) {
       if (error) lanzarErrorSupabaseRepositorio(error, 'consultar el detalle de las liquidaciones');
-      for (const concepto of (data ?? []).map(mapConceptoRow)) {
+      for (const concepto of data.map(mapConceptoRow)) {
         const lista = porTrabajador.get(concepto.idLiquidacionTrabajador) ?? [];
         lista.push(concepto);
         porTrabajador.set(concepto.idLiquidacionTrabajador, lista);

@@ -1,5 +1,12 @@
 import { sumarDias } from '../../../shared/dominio/feriados';
+import { calcularRima } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
+import {
+  normalizarTasaNomina,
+  resolverTopePesos,
+} from '../../nomina-mensual/rules/proceso-mensual-motor.rules';
+import type { NaturalezaNomina } from '../../nomina-mensual/models/nomina-periodo.models';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
+import type { ParametroGeneral } from '../../parametros-generales/models/parametro-general.model';
 
 export interface PreviredMovimientoPersonalResult {
   codigoMovimientoPersonal: number;
@@ -34,7 +41,9 @@ export interface PreviredRimaInput {
   movimientoPersonal: number;
   diasLicencia: number;
   rentaImponibleMesAnterior: number | null;
-  diasMesAnterior?: number;
+  /** Renta imponible del mes (campo 27): con la RIMA no puede superar el tope AFP. */
+  baseImponible: number;
+  topeImponible: number | null;
 }
 
 /** Estados de novedad que ya cuentan para la nómina del período. */
@@ -120,6 +129,21 @@ export function resolverMovimientoPersonalPrevired(
   };
 }
 
+/**
+ * Tope y tasa SIS de la misma tabla que usa el motor. Una rectificación o un anticipo no traen el
+ * mes completo: ahí el SIS no se puede contrastar con la renta y la licencia.
+ */
+export function parametrosLicenciaPrevired(
+  parametros: ParametroGeneral | null,
+  naturaleza: NaturalezaNomina,
+): { topeImponible: number | null; tasaSis: number | null } {
+  const sis = naturaleza === 'liquidacion_legal' ? parametros?.sis : null;
+  return {
+    topeImponible: resolverTopePesos(parametros, 'afp')?.valor ?? null,
+    tasaSis: sis == null ? null : normalizarTasaNomina(sis),
+  };
+}
+
 export function calcularRimaPrevired(input: PreviredRimaInput): number {
   if (input.movimientoPersonal !== 3 && input.movimientoPersonal !== 6) {
     return 0;
@@ -127,8 +151,12 @@ export function calcularRimaPrevired(input: PreviredRimaInput): number {
   if (!input.rentaImponibleMesAnterior || input.diasLicencia <= 0) {
     return 0;
   }
-  const diasBase = input.diasMesAnterior && input.diasMesAnterior > 0 ? input.diasMesAnterior : 30;
-  return Math.round((input.rentaImponibleMesAnterior / diasBase) * input.diasLicencia);
+  return calcularRima({
+    rentaMesAnterior: input.rentaImponibleMesAnterior,
+    diasLicencia: input.diasLicencia,
+    baseImponible: input.baseImponible,
+    tope: input.topeImponible,
+  });
 }
 
 export function periodoAnteriorErp(periodo: string): string | null {

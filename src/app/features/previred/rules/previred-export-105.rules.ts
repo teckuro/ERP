@@ -1,7 +1,9 @@
 import type { LiquidacionConcepto, LiquidacionTrabajador } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
 import { COTIZACIONES_TRABAJADOR } from '../../lre/rules/lre-formato-oficial.rules';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
+import { PERIODO_INICIO_SIS_CEV } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
+import { formatearClp } from '../../../shared/dominio/moneda';
 import type { PreviredAdvertencia, PreviredTrabajadorFila } from '../models/previred-export.model';
 import {
   type Previred105ArchivoGenerado,
@@ -14,7 +16,6 @@ import {
 import {
   agregarConceptosACamposPrevired,
   aplicarRentasImponiblesPrevired,
-  calcularExpectativaVidaPrevired,
   type CatalogoCampoArchivoEntrada,
 } from './previred-campo-archivo.rules';
 import {
@@ -25,10 +26,31 @@ import {
 } from './previred-movimiento-personal.rules';
 import {
   claveTrabajadorPrevired,
+  resolverTipoTrabajadorPrevired,
   type PreviredParametrosEmpresa,
   type PreviredTrabajadorEnriquecido,
 } from './previred-trabajador-datos.rules';
 import { evaluarAptitudPreviredTrabajador } from './previred-trabajador-validacion.rules';
+
+/** Primer período en que Previred exige cada aporte de la reforma. */
+const EXPECTATIVA_VIDA_DESDE = '2025-08';
+const RENTABILIDAD_PROTEGIDA_DESDE = '2026-08';
+/** Cotización básica de la Ley 16.744: con menos, solo está el SANNA. */
+const TASA_BASICA_ACCIDENTES = 0.009;
+const TOLERANCIA_ACCIDENTES = 2;
+const TOLERANCIA_SIS_LICENCIA = 10;
+const TASA_SALUD_LEGAL = 0.07;
+const MONEDA_PLAN_PESOS = 1;
+const CODIGOS_SALUD = ['3143', '3144'];
+const ACCIDENTES = 'seguro de accidentes del trabajo';
+/** Aporte que representa cada concepto de la empresa, por el nombre que escribe la liquidación. */
+const APORTE_POR_NOMBRE: Readonly<Record<string, string>> = {
+  'SIS empleador': 'SIS',
+  'SANNA empleador': ACCIDENTES,
+  'Mutual empleador': ACCIDENTES,
+  'Expectativa de vida': 'expectativa de vida',
+  'Rentabilidad protegida': 'rentabilidad protegida',
+};
 
 export interface PreviredTrabajadorLiquidacionInput {
   trabajador: LiquidacionTrabajador;
@@ -71,8 +93,6 @@ export function construirRegistro105DesdeLiquidacion(input: {
   registro: Previred105ValoresCampo | null;
   conceptosSinCampo: number;
   advertencias: PreviredAdvertencia[];
-  /** Expectativa de vida que calcula el archivo cuando la liquidación no trae el concepto. */
-  expectativaVidaCalculada: number;
 } {
   const advertencias: PreviredAdvertencia[] = [];
   const enriquecido = input.enriquecido;
@@ -83,7 +103,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
   if (!aptitud.apto) {
     advertencias.push(...aptitud.advertencias);
-    return { registro: null, conceptosSinCampo: 0, advertencias, expectativaVidaCalculada: 0 };
+    return { registro: null, conceptosSinCampo: 0, advertencias };
   }
 
   const rutRaw = enriquecido?.rut ?? input.trabajador.rut;
@@ -99,23 +119,38 @@ export function construirRegistro105DesdeLiquidacion(input: {
       nivel: 'bloqueo',
       mensaje: `${input.trabajador.nombreTrabajador}: RUT no válido para archivo Previred.`,
     });
-    return { registro: null, conceptosSinCampo: 0, advertencias, expectativaVidaCalculada: 0 };
+    return { registro: null, conceptosSinCampo: 0, advertencias };
   }
 
   const saludTipo = enriquecido.saludTipo;
   const regimen = enriquecido.regimenPrevisional;
-  const tipoTrabajador = enriquecido.tipoTrabajador;
+  const tipoTrabajador = resolverTipoTrabajadorPrevired(
+    enriquecido,
+    input.periodo,
+    sumarPorCodigoLre(input.conceptos, ['3141']) > 0,
+  );
+  const codigoMutual = input.parametrosEmpresa.codigoMutual ?? '00';
   const baseImponible = Math.max(0, Math.round(input.trabajador.baseImponible));
   const diasTrabajados = Math.min(
     30,
     Math.max(0, Math.round(Number(input.trabajador.diasTrabajados ?? 30))),
   );
 
+  // Con Isapre la salud se reparte entre varios campos, no la suma el catálogo.
+  const esSalud = (c: LiquidacionConcepto) =>
+    saludTipo === 'ISAPRE' &&
+    (CODIGOS_SALUD.includes(c.codigoLre?.trim() ?? '') ||
+      (!c.codigoLre?.trim() && c.codigo?.trim().toUpperCase() === 'SALUD'));
+  const saludIsapre = Math.round(
+    input.conceptos.filter(esSalud).reduce((total, c) => total + c.monto, 0),
+  );
+
   const agregacion = agregarConceptosACamposPrevired({
-    conceptos: input.conceptos,
+    conceptos: input.conceptos.filter((c) => !esSalud(c)),
     catalogo: input.catalogoCampoArchivo,
     saludTipo,
     incluirAportesEmpleador: true,
+    codigoMutual,
   });
 
   let montosPorCampo = aplicarRentasImponiblesPrevired({
@@ -125,7 +160,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
     saludTipo,
     seguroCesantia: enriquecido.seguroCesantia,
     ccafCodigoPrevired: input.parametrosEmpresa.codigoCcaf,
-    mutualCodigoPrevired: input.parametrosEmpresa.codigoMutual,
+    mutualCodigoPrevired: codigoMutual,
   });
 
   const movimiento = resolverMovimientoPersonalPrevired(input.novedades);
@@ -134,17 +169,9 @@ export function construirRegistro105DesdeLiquidacion(input: {
     movimientoPersonal: movimiento.codigoMovimientoPersonal,
     diasLicencia: movimiento.diasLicencia,
     rentaImponibleMesAnterior: input.rentaImponibleMesAnterior,
-  });
-
-  const expectativaVida = calcularExpectativaVidaPrevired({
     baseImponible,
-    regimenPrevisional: regimen,
-    tipoTrabajador,
-    montoConcepto: montosPorCampo[94] ?? null,
-    tasaParametro: input.parametrosEmpresa.tasaExpectativaVida,
+    topeImponible: input.parametrosEmpresa.topeImponible,
   });
-  const expectativaVidaCalculada = montosPorCampo[94] ? 0 : Number(expectativaVida) || 0;
-  montosPorCampo[94] = expectativaVida;
 
   if (enriquecido.codigoSalud !== '00') {
     montosPorCampo[75] = Number(enriquecido.codigoSalud);
@@ -154,8 +181,16 @@ export function construirRegistro105DesdeLiquidacion(input: {
     montosPorCampo[83] = Number(input.parametrosEmpresa.codigoCcaf);
   }
 
-  if (input.parametrosEmpresa.codigoMutual !== '00') {
-    montosPorCampo[96] = Number(input.parametrosEmpresa.codigoMutual);
+  if (saludIsapre > 0) {
+    const legal = Math.min(saludIsapre, Math.round(baseImponible * TASA_SALUD_LEGAL));
+    montosPorCampo[78] = MONEDA_PLAN_PESOS;
+    montosPorCampo[79] = saludIsapre;
+    montosPorCampo[80] = legal;
+    montosPorCampo[81] = saludIsapre - legal;
+  }
+
+  if (codigoMutual !== '00') {
+    montosPorCampo[96] = Number(codigoMutual);
     montosPorCampo[98] = montosPorCampo[98] ?? 0;
   }
 
@@ -180,7 +215,6 @@ export function construirRegistro105DesdeLiquidacion(input: {
     rentaImponibleAfp: montosPorCampo[27] ?? 0,
     cotizacionObligatoriaAfp: montosPorCampo[28] ?? 0,
     cotizacionSis: montosPorCampo[29] ?? 0,
-    cotizacionExpectativaVida: expectativaVida,
     montosPorCampo: {
       ...montosPorCampo,
       15: movimiento.codigoMovimientoPersonal,
@@ -195,12 +229,152 @@ export function construirRegistro105DesdeLiquidacion(input: {
     },
   });
 
+  const nombre = input.trabajador.nombreTrabajador;
+  const aportes = advertenciasAportes({
+    nombre,
+    periodo: input.periodo,
+    regimen,
+    tipoTrabajador,
+    baseImponible,
+    montos: montosPorCampo,
+    accidentes: sumarPorCodigoLre(input.conceptos, ['4152']),
+  });
+  advertencias.push(
+    // Lo que falta y se arregla recalculando no se pide además a mano.
+    ...advertenciasConceptosPerdidos(
+      nombre,
+      agregacion.conceptosPerdidos.filter(
+        (c) => !aportes.faltan.includes(APORTE_POR_NOMBRE[c.nombre] ?? ''),
+      ),
+    ),
+    ...aportes.advertencias,
+    ...advertenciasLicencia({
+      nombre,
+      periodo: input.periodo,
+      regimen,
+      tipoTrabajador,
+      movimiento: movimiento.codigoMovimientoPersonal,
+      rentaMesAnterior: input.rentaImponibleMesAnterior,
+      rima,
+      baseImponible,
+      sis: montosPorCampo[29] ?? 0,
+      tasaSis: input.parametrosEmpresa.tasaSis ?? null,
+    }),
+  );
+
+  return { registro, conceptosSinCampo: agregacion.conceptosSinCampo, advertencias };
+}
+
+function advertenciasConceptosPerdidos(
+  nombre: string,
+  conceptos: readonly LiquidacionConcepto[],
+): PreviredAdvertencia[] {
+  return conceptos.map((concepto) => ({
+    nivel: 'revision',
+    mensaje: `${nombre}: «${concepto.nombre}» (${formatearClp(concepto.monto)}) no va en el archivo. Agréguelo en Previred.`,
+  }));
+}
+
+/** Aportes que Previred exige según el tipo de trabajador, y los que rechaza. */
+function advertenciasAportes(input: {
+  nombre: string;
+  periodo: string;
+  regimen: PreviredTrabajadorEnriquecido['regimenPrevisional'];
+  tipoTrabajador: number;
+  baseImponible: number;
+  montos: Record<number, number>;
+  accidentes: number;
+}): { advertencias: PreviredAdvertencia[]; faltan: string[] } {
+  const { nombre, periodo, montos, tipoTrabajador } = input;
+  const trae = (campo: number) => (montos[campo] ?? 0) > 0;
+  const activo = tipoTrabajador === 0;
+  // Con invalidez parcial (9) no hay SIS, pero sí aportes de la reforma.
+  const conReforma = activo || tipoTrabajador === 9;
+
+  const sobran = [
+    ...(!activo && trae(29) ? ['SIS'] : []),
+    ...(!conReforma && trae(94) ? ['expectativa de vida'] : []),
+    ...(!conReforma && trae(95) ? ['rentabilidad protegida'] : []),
+  ];
+
+  // Con licencia de mes completo la base es 0 y no hay nada que exigir.
+  const exige = input.baseImponible > 0;
+  const enAfp = exige && input.regimen === 'AFP' && conReforma;
+  const minimoAccidentes =
+    Math.round(input.baseImponible * TASA_BASICA_ACCIDENTES) - TOLERANCIA_ACCIDENTES;
+  const faltan = [
+    ...(enAfp && activo && !trae(29) ? ['SIS'] : []),
+    ...(enAfp && periodo >= EXPECTATIVA_VIDA_DESDE && !trae(94) ? ['expectativa de vida'] : []),
+    ...(enAfp && periodo >= RENTABILIDAD_PROTEGIDA_DESDE && !trae(95)
+      ? ['rentabilidad protegida']
+      : []),
+    ...(exige && input.accidentes < minimoAccidentes ? [ACCIDENTES] : []),
+  ];
+
+  const mensajes = [
+    ...(faltan.length
+      ? [`${nombre}: la liquidación no trae ${enumerar(faltan)}. Vuelva a calcular la nómina.`]
+      : []),
+    ...(sobran.length
+      ? [
+          `${nombre}: la liquidación trae ${enumerar(sobran)} y no corresponde por su condición. Vuelva a calcular la nómina.`,
+        ]
+      : []),
+  ];
   return {
-    registro,
-    conceptosSinCampo: agregacion.conceptosSinCampo,
-    advertencias,
-    expectativaVidaCalculada,
+    advertencias: mensajes.map((mensaje) => ({ nivel: 'bloqueo', mensaje, recalcular: true })),
+    faltan,
   };
+}
+
+/** La renta del mes anterior a la licencia define la RIMA (campo 92) y el SIS. */
+function advertenciasLicencia(input: {
+  nombre: string;
+  periodo: string;
+  regimen: PreviredTrabajadorEnriquecido['regimenPrevisional'];
+  tipoTrabajador: number;
+  movimiento: number;
+  rentaMesAnterior: number | null;
+  rima: number;
+  baseImponible: number;
+  sis: number;
+  tasaSis: number | null;
+}): PreviredAdvertencia[] {
+  const conLicencia = input.movimiento === 3 || input.movimiento === 6;
+  if (!conLicencia || (input.tipoTrabajador !== 0 && input.tipoTrabajador !== 9)) return [];
+  if (!input.rentaMesAnterior) {
+    return [
+      {
+        nivel: 'revision',
+        mensaje: `${input.nombre}: no se conoce la renta imponible del mes anterior a la licencia. Complete ese campo en Previred.`,
+      },
+    ];
+  }
+
+  const controla =
+    input.tipoTrabajador === 0 &&
+    input.regimen === 'AFP' &&
+    input.periodo >= PERIODO_INICIO_SIS_CEV &&
+    input.rima > 0 &&
+    input.tasaSis != null;
+  // Sin SIS y con renta en el mes ya está el aviso de aporte faltante.
+  if (!controla || (input.sis === 0 && input.baseImponible > 0)) return [];
+  const esperado = Math.round((input.baseImponible + input.rima) * input.tasaSis!);
+  return Math.abs(input.sis - esperado) > TOLERANCIA_SIS_LICENCIA
+    ? [
+        {
+          nivel: 'bloqueo',
+          mensaje: `${input.nombre}: la licencia se calculó con otra renta del mes anterior. Vuelva a calcular la nómina.`,
+          recalcular: true,
+        },
+      ]
+    : [];
+}
+
+function enumerar(textos: readonly string[]): string {
+  return textos.length < 2
+    ? textos.join('')
+    : `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}`;
 }
 
 /** Previred exige las fechas del movimiento y el archivo lleva uno solo por persona. */
@@ -250,6 +424,14 @@ export function construirArchivo105Previred(
       continue;
     }
     registros.push(resultado.registro);
+  }
+
+  if (input.parametrosEmpresa.codigoMutual == null) {
+    advertencias.unshift({
+      nivel: 'bloqueo',
+      mensaje: 'Indique la mutual en Empresas.',
+      empresa: true,
+    });
   }
 
   if (registros.length === 0) {
@@ -304,7 +486,7 @@ function construirFilaTrabajadorPrevired(
 ): PreviredTrabajadorFila {
   const enriquecido = fila.enriquecido;
   const movimiento = resolverMovimientoPersonalPrevired(fila.novedades);
-  const cotizaciones = cotizacionesPlanilla(fila.conceptos, resultado.expectativaVidaCalculada);
+  const cotizaciones = cotizacionesPlanilla(fila.conceptos);
   return {
     idLiquidacionTrabajador: fila.trabajador.idLiquidacionTrabajador,
     idPersona: fila.trabajador.idPersona,
@@ -338,9 +520,8 @@ function construirFilaTrabajadorPrevired(
 /** Lo que se paga en Previred por una persona: lo que se le descontó y lo que aporta la empresa. */
 function cotizacionesPlanilla(
   conceptos: readonly LiquidacionConcepto[],
-  expectativaVidaCalculada: number,
 ): PreviredTrabajadorFila['cotizaciones'] {
-  const cotizaciones = conceptos.flatMap((concepto) => {
+  return conceptos.flatMap((concepto) => {
     const monto = Math.round(Number(concepto.monto ?? 0));
     const aporteEmpresa =
       concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
@@ -348,12 +529,6 @@ function cotizacionesPlanilla(
       aporteEmpresa || COTIZACIONES_TRABAJADOR.has(concepto.codigoLre?.trim() ?? '');
     return esCotizacion && monto !== 0 ? [{ nombre: concepto.nombre, monto, aporteEmpresa }] : [];
   });
-  return expectativaVidaCalculada
-    ? [
-        ...cotizaciones,
-        { nombre: 'Expectativa de vida', monto: expectativaVidaCalculada, aporteEmpresa: true },
-      ]
-    : cotizaciones;
 }
 
 export function puedeDescargarArchivo105Previred(

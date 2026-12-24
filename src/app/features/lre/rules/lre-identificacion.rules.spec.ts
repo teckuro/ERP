@@ -68,13 +68,14 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
-  it('sin días en la liquidación los calcula como el motor: base 30, ingreso y retiro, ausencias y licencias', () => {
+  it('sin días en la liquidación los calcula: ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
       trabajador: { ...trabajadorCompleto, diasTrabajados: null, diasLicencia: 4, diasAusencia: 2 },
       empresa,
     });
-    expect(r.valores.get('1115')).toBe('24');
+    // Con licencia manda el largo real del mes (31): 31 - 4 - 2.
+    expect(r.valores.get('1115')).toBe('25');
     expect(r.valores.get('1116')).toBe('4');
     expect(r.pendientes.some((p) => p.codigo === '1115')).toBe(false);
 
@@ -86,10 +87,29 @@ describe('lre-identificacion.rules', () => {
     expect(ingresoAMitad.valores.get('1115')).toBe('11');
   });
 
-  it('usa los días trabajados guardados en la liquidación cuando vienen', () => {
+  it.each([
+    ['31 días con 10 de licencia', '2026-05', 10, {}, '21', '10'],
+    ['febrero de 28 con 10 de licencia', '2026-02', 10, {}, '18', '10'],
+    ['licencia todo un mes de 31', '2026-05', 31, {}, '0', '31'],
+    ['licencia más larga que el mes', '2026-02', 30, {}, '0', '28'],
+    ['licencia y 2 ausencias', '2026-05', 10, { diasAusencia: 2 }, '19', '10'],
+    ['ingreso el 21 con 3 de licencia', '2026-05', 3, { fechaIngreso: '2026-05-21' }, '8', '3'],
+    ['retiro el 15 con 5 de licencia', '2026-05', 5, { fechaRetiro: '2026-05-15', causalTerminoLre: 4 }, '10', '5'],
+  ])('1115 y 1116 con licencia: %s', (_, periodo, diasLicencia, cambios, esperado1115, esperado1116) => {
+    const r = construirIdentificacionLre({
+      periodo,
+      // Con licencia no vale el valor guardado, que está en base 30.
+      trabajador: { ...trabajadorCompleto, diasTrabajados: 20, diasLicencia, ...cambios },
+      empresa,
+    });
+    expect(r.valores.get('1115')).toBe(esperado1115);
+    expect(r.valores.get('1116')).toBe(esperado1116);
+  });
+
+  it('sin licencia usa los días trabajados guardados en la liquidación', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
-      trabajador: { ...trabajadorCompleto, diasTrabajados: 18, diasLicencia: 4, diasAusencia: 2 },
+      trabajador: { ...trabajadorCompleto, diasTrabajados: 18, diasAusencia: 2 },
       empresa,
     });
     expect(r.valores.get('1115')).toBe('18');

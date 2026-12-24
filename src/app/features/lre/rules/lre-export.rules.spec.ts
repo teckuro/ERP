@@ -1,4 +1,5 @@
 import { construirBorradorLre, generarCsvLre, mapearTrabajadorALre, puedeDescargarLre } from './lre-export.rules';
+import { generarFormatoOficialLre } from './lre-formato-oficial.rules';
 
 describe('lre-export.rules', () => {
   const trabajadorBase = {
@@ -36,19 +37,83 @@ describe('lre-export.rules', () => {
     expect(generarCsvLre(borrador)).not.toContain('1101');
   });
 
-  it('omite cotizaciones de referencia empleador', () => {
-    const { lineas, sinCodigo } = mapearTrabajadorALre({
+  const sueldo = { codigoLre: '2101', nombre: 'Sueldo', monto: 500000, tipo: 'haber' } as never;
+  const aporte = (codigoLre: string | null, nombre: string, monto: number) =>
+    ({ codigoLre, nombre, monto, tipo: 'cotizacion', clasificacion: 'aporte_referencia' }) as never;
+
+  it('incluye los aportes del empleador y marca el que no tiene código', () => {
+    const { lineas, conceptosSinCodigo } = mapearTrabajadorALre({
+      periodo: '2026-09',
       trabajador: trabajadorBase,
       conceptos: [
-        { codigoLre: '2101', nombre: 'Sueldo', monto: 500000, tipo: 'haber' } as never,
-        { codigoLre: '4155', nombre: 'SIS empleador', monto: 12000, tipo: 'cotizacion', clasificacion: 'aporte_referencia' } as never,
-        { codigoLre: '4151', nombre: 'AFC empleador', monto: 9000, tipo: 'cotizacion' } as never,
+        sueldo,
+        aporte('4155', 'SIS empleador', 17800),
+        aporte('4151', 'AFC empleador', 24000),
+        aporte('4152', 'Mutual empleador', 9300),
+        aporte(null, 'Aporte sin código', 300),
       ],
     });
 
-    expect(lineas).toHaveLength(1);
-    expect(lineas[0].codigoLre).toBe('2101');
-    expect(sinCodigo).toBe(0);
+    expect(lineas.map((l) => l.codigoLre)).toEqual(['2101', '4155', '4151', '4152']);
+    expect(conceptosSinCodigo.map((c) => c.nombreConcepto)).toEqual(['Aporte sin código']);
+  });
+
+  const conReforma = (periodo: string, reformaDesde: string | null) =>
+    construirBorradorLre({
+      periodo,
+      reformaDesde,
+      empresaNombre: 'Demo',
+      idLiquidacionPeriodo: 1,
+      versionLiquidacion: 1,
+      trabajadores: [
+        {
+          trabajador: {
+            idLiquidacionTrabajador: 1,
+            rut: '11.111.111-1',
+            nombreTrabajador: 'Ana Pérez',
+            totalHaberes: 500000,
+            totalDescuentos: 0,
+            liquidoPagar: 500000,
+          } as never,
+          conceptos: [
+            sueldo,
+            aporte('4155', 'SIS empleador', 17800),
+            aporte('4158', 'Rentabilidad protegida', 9000),
+            aporte('4159', 'Expectativa de vida', 7200),
+            aporte('4160', 'Cuenta individual', 1000),
+          ],
+        },
+      ],
+    });
+
+  it.each([
+    ['apagados', '2026-09', null],
+    ['anteriores al mes de inicio', '2026-09', '2026-10'],
+  ])('códigos de la reforma %s: ni columnas, ni líneas, ni total', (_, periodo, desde) => {
+    const borrador = conReforma(periodo, desde);
+    const [cabecera, fila] = generarFormatoOficialLre(borrador, desde)
+      .split('\r\n')
+      .map((linea) => linea.split(';'));
+
+    expect(borrador.lineas.map((l) => l.codigoLre)).toEqual(['2101', '4155']);
+    expect(borrador.conceptosSinCodigoLre).toBe(0);
+    expect(cabecera).not.toContain('4158');
+    expect(fila[cabecera.indexOf('5410')]).toBe('17800');
+    expect(fila[cabecera.indexOf('5501')]).toBe('500000');
+  });
+
+  it('códigos de la reforma encendidos: van después del 4157 y suman en el 5410', () => {
+    const borrador = conReforma('2026-10', '2026-10');
+    const [cabecera, fila] = generarFormatoOficialLre(borrador, '2026-10')
+      .split('\r\n')
+      .map((linea) => linea.split(';'));
+    const desde4157 = cabecera.indexOf('4157');
+
+    expect(cabecera.slice(desde4157, desde4157 + 4)).toEqual(['4157', '4158', '4159', '4160']);
+    expect(fila[cabecera.indexOf('4159')]).toBe('7200');
+    expect(fila[cabecera.indexOf('5410')]).toBe('35000');
+    expect(fila[cabecera.indexOf('5301')]).toBe('');
+    expect(fila[cabecera.indexOf('5501')]).toBe('500000');
   });
 
   it('marca listo para envío cuando todos los conceptos exportables tienen código', () => {

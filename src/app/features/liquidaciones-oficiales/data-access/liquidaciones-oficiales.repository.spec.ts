@@ -322,7 +322,16 @@ describe('LiquidacionesOficialesRepository', () => {
           select: () => cadena,
           in: (_: string, valor: unknown) => ((filtro = valor), cadena),
           eq: (_: string, valor: unknown) => ((filtro = valor), cadena),
-          order: () => Promise.resolve(tablas[tabla](filtro)),
+          order: () => cadena,
+          range: (desde: number, hasta: number) => {
+            const respuesta = tablas[tabla](filtro) as { data: unknown[] | null; error: unknown };
+            return Promise.resolve({
+              ...respuesta,
+              data: respuesta.data?.slice(desde, hasta + 1) ?? null,
+            });
+          },
+          then: (resolver: (valor: unknown) => unknown) =>
+            Promise.resolve(tablas[tabla](filtro)).then(resolver),
           maybeSingle: () => Promise.resolve(tablas[tabla](filtro)),
         };
         return cadena;
@@ -352,6 +361,25 @@ describe('LiquidacionesOficialesRepository', () => {
 
       expect(consultas).toHaveLength(2);
       expect([...conceptos.keys()]).toEqual(ids);
+    });
+
+    it('lee todas las filas aunque una tanda pase de 1.000', async () => {
+      const { repository } = conRespuestas({
+        nomina_liquidacion_concepto: () => ({
+          data: Array.from({ length: 1_005 }, (_, i) => ({
+            id_liquidacion_concepto: i + 1,
+            id_liquidacion_trabajador: 1,
+            nombre: 'Sueldo base',
+            tipo: 'haber',
+            monto: 1,
+          })),
+          error: null,
+        }),
+      });
+
+      const conceptos = await repository.obtenerConceptosTrabajadores([1]);
+
+      expect(conceptos.get(1)).toHaveLength(1_005);
     });
 
     it('si una tanda falla no devuelve un detalle a medias', async () => {

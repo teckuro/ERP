@@ -140,6 +140,12 @@ const ETIQUETA_CAMPO: Record<DiferenciaCalculoTrabajador['campo'], string> = {
   cotizacionSalud: 'Salud',
   cotizacionAfc: 'Seguro de cesantía',
   impuestoUnico: 'Impuesto único',
+  cotizacionSis: 'SIS (empresa)',
+  cotizacionSanna: 'SANNA (empresa)',
+  cotizacionLey16744: 'Accidentes del trabajo (empresa)',
+  cotizacionRentabilidadProtegida: 'Rentabilidad protegida (empresa)',
+  cotizacionExpectativaVida: 'Expectativa de vida (empresa)',
+  cotizacionCuentaIndividualEmpleador: 'Cuenta individual (empresa)',
 };
 
 const ETIQUETA_ESTADO: Record<string, string> = {

@@ -66,6 +66,10 @@ export interface BloqueCargosEmpleador {
   sis: number;
   sanna: number;
   ley16744: number;
+  /** Aportes de la reforma previsional. La fila del listado no los trae: llegan con el detalle. */
+  rentabilidadProtegida?: number;
+  expectativaVida?: number;
+  cuentaIndividual?: number;
 }
 
 /** Estado-chip presentable al usuario (lenguaje RRHH). */
@@ -211,6 +215,9 @@ export function presentarFilaCalculo(
       sis: liq.cotizacionSis,
       sanna: liq.cotizacionSanna,
       ley16744: liq.cotizacionLey16744,
+      rentabilidadProtegida: liq.cotizacionRentabilidadProtegida,
+      expectativaVida: liq.cotizacionExpectativaVida,
+      cuentaIndividual: liq.cotizacionCuentaIndividualEmpleador,
     },
     estado: presentarEstadoChip(liq.estado),
     tieneAdvertencias,
@@ -587,9 +594,21 @@ export function bloquesDesgloseCalculo(fila: FilaCalculoTrabajador): BloqueDesgl
         lineaSimple('Seguro de invalidez y sobrevivencia (SIS)', fila.cargosEmpleador.sis),
         lineaSimple('Ley SANNA', fila.cargosEmpleador.sanna),
         lineaSimple('Mutual', fila.cargosEmpleador.ley16744),
+        ...lineasReforma(fila.cargosEmpleador),
       ],
     },
   ];
+}
+
+function lineasReforma(cargos: BloqueCargosEmpleador): LineaBloqueDesglose[] {
+  const aportes: [string, number | undefined][] = [
+    ['Rentabilidad protegida', cargos.rentabilidadProtegida],
+    ['Expectativa de vida', cargos.expectativaVida],
+    ['Cuenta individual empleador', cargos.cuentaIndividual],
+  ];
+  return aportes.flatMap(([concepto, monto]) =>
+    monto != null && monto > 0 ? [lineaSimple(concepto, monto)] : [],
+  );
 }
 
 function lineaDesglose(linea: LineaDesgloseCalculo, nota: string): LineaBloqueDesglose {

@@ -1,5 +1,10 @@
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
-import { resolverMovimientoPersonalPrevired } from './previred-movimiento-personal.rules';
+import type { ParametroGeneral } from '../../parametros-generales/models/parametro-general.model';
+import {
+  calcularRimaPrevired,
+  parametrosLicenciaPrevired,
+  resolverMovimientoPersonalPrevired,
+} from './previred-movimiento-personal.rules';
 
 const licencia = (cambios: Partial<NovedadMensual>): NovedadMensual =>
   ({
@@ -115,5 +120,58 @@ describe('resolverMovimientoPersonalPrevired', () => {
       ]);
       expect(r).toMatchObject({ fechaDesde: '01-11-2026', fechaHasta: '05-11-2026' });
     });
+  });
+});
+
+describe('parametrosLicenciaPrevired', () => {
+  const oficial = (datos: Partial<ParametroGeneral>) =>
+    ({ sis: 1.78, topeAfp: 3_500_000, ...datos }) as ParametroGeneral;
+
+  it('usa el tope y la tasa SIS oficiales, en porcentaje o en fracción', () => {
+    expect(parametrosLicenciaPrevired(oficial({}), 'liquidacion_legal').topeImponible).toBe(
+      3_500_000,
+    );
+    for (const sis of [1.78, 0.0178]) {
+      const { tasaSis } = parametrosLicenciaPrevired(oficial({ sis }), 'liquidacion_legal');
+      expect(tasaSis).toBeCloseTo(0.0178, 6);
+    }
+    expect(parametrosLicenciaPrevired(null, 'liquidacion_legal')).toEqual({
+      topeImponible: null,
+      tasaSis: null,
+    });
+  });
+
+  it.each(['rectificacion', 'anticipo'] as const)(
+    'en una nómina de %s no contrasta el SIS, porque no trae el mes completo',
+    (naturaleza) => {
+      expect(parametrosLicenciaPrevired(oficial({}), naturaleza)).toEqual({
+        topeImponible: 3_500_000,
+        tasaSis: null,
+      });
+    },
+  );
+});
+
+describe('calcularRimaPrevired', () => {
+  const rima = (cambios: Partial<Parameters<typeof calcularRimaPrevired>[0]> = {}) =>
+    calcularRimaPrevired({
+      movimientoPersonal: 3,
+      diasLicencia: 12,
+      rentaImponibleMesAnterior: 1_000_000,
+      baseImponible: 600_000,
+      topeImponible: 3_000_000,
+      ...cambios,
+    });
+
+  it('es la renta del mes anterior dividida por 30 por los días de licencia', () => {
+    expect(rima()).toBe(400_000);
+    expect(rima({ movimientoPersonal: 11 })).toBe(0);
+    expect(rima({ rentaImponibleMesAnterior: null })).toBe(0);
+  });
+
+  it('usa los mismos límites que la nómina: 30 días y, con la renta del mes, el tope AFP', () => {
+    expect(rima({ diasLicencia: 31, baseImponible: 0 })).toBe(1_000_000);
+    expect(rima({ topeImponible: 900_000 })).toBe(300_000);
+    expect(rima({ topeImponible: null })).toBe(400_000);
   });
 });

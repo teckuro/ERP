@@ -23,6 +23,10 @@ export interface PreviredAdvertencia {
   mensaje: string;
   /** Sin sección: no se arregla en la ficha del trabajador. */
   seccion?: PreviredSeccionFicha;
+  /** Se corrige calculando de nuevo la nómina. */
+  recalcular?: boolean;
+  /** Se corrige en los datos de la empresa. */
+  empresa?: boolean;
 }
 
 export type PreviredConceptoObservacionTipo = 'sin_codigo_previred' | 'mapeo_provisional';

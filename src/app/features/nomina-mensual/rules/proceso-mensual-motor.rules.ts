@@ -25,6 +25,14 @@ import {
   normalizarMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
+import {
+  PERIODO_INICIO_SIS_CEV,
+  calcularRima,
+  requiereReforma,
+  resolverExclusionAportes,
+  resolverReformaPeriodo,
+  tasaExpectativaVida,
+} from './proceso-mensual-aportes-reforma.rules';
 
 export function generarCalculoPreliminarPeriodo(
   input: MotorCalculoInput,
@@ -276,13 +284,75 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'AFP_TASA_APLICADA', 'parametros', 'afp_vigencia', 'tasa_obligatoria+comision', tasaAfp, 'baseImponiblePrevisional * tasa', cotizacionAfp, afp?.vigenciaInicio, afp?.vigenciaFin);
   }
 
+  // SIS y aportes de la reforma (Ley 21.735): cargo empleador, no afectan el líquido.
+  const exclusion = resolverExclusionAportes({
+    periodo: input.periodo,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    pensionado: trabajador.pensionado ?? null,
+    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
+  });
+  const reforma = exclusion.reforma
+    ? null
+    : resolverReformaPeriodo(input.catalogos.reformaPrevisional ?? [], input.periodo);
+  if (!exclusion.reforma && !reforma && requiereReforma(input.periodo)) {
+    pushIssue(issues, 'REFORMA_PREVISIONAL_NO_DISPONIBLE', 'ADVERTENCIA', 'Falta el parámetro de la reforma previsional del período. No se calculan los aportes del empleador.', 'reforma_previsional_parametro', input.periodo, 'vigencia');
+  }
+  if (exclusion.motivo) {
+    pushTraza(trazabilidad, 'APORTES_EMPLEADOR_EXCLUSION', 'motor', 'empleados', exclusion.motivo === 'EDAD_65' ? 'fecha_nacimiento' : 'condicion_trabajador', exclusion.motivo, exclusion.reforma ? 'sin SIS ni aportes de la reforma' : 'sin SIS, con aportes de la reforma', 0);
+  }
+
   const tasaSis = normalizarTasa(input.parametrosPeriodo?.sis ?? afp?.sis ?? null);
-  if (tasaSis == null) {
+  // Desde 2026-08 la expectativa de vida depende del SIS, aunque el trabajador no lo pague.
+  const necesitaSis = !exclusion.sis || (reforma != null && input.periodo >= PERIODO_INICIO_SIS_CEV);
+  if (tasaSis == null && necesitaSis) {
     pushIssue(issues, 'FALTA_SIS', 'BLOQUEO', 'Falta SIS confirmado en parametros_generales.sis o afp_vigencia.sis.', 'parametros_generales', input.periodo, 'sis');
   }
-  const cotizacionSis = tasaSis == null ? 0 : redondear(baseImponiblePrevisional * tasaSis);
-  if (tasaSis != null) {
-    pushTraza(trazabilidad, 'SIS_PARAMETRO_APLICADO', 'parametros', input.parametrosPeriodo?.sis != null ? 'parametros_generales' : 'afp_vigencia', 'sis', tasaSis, 'baseImponiblePrevisional * sis', cotizacionSis, input.parametrosPeriodo?.periodo ?? afp?.vigenciaInicio, afp?.vigenciaFin);
+
+  // Con licencia médica, SIS y expectativa de vida suman la RIMA; el resto va sobre la renta del mes.
+  let rima = 0;
+  if (input.periodo >= PERIODO_INICIO_SIS_CEV && diasLicenciaMedica > 0 && (!exclusion.sis || reforma)) {
+    const rentaAnterior = input.rentasImponiblesMesAnterior?.get(trabajador.idPersona) ?? 0;
+    if (rentaAnterior > 0) {
+      rima = calcularRima({
+        rentaMesAnterior: rentaAnterior,
+        diasLicencia: diasLicenciaMedica,
+        baseImponible: baseImponiblePrevisional,
+        tope: topePrevisional?.valor ?? null,
+      });
+      pushTraza(trazabilidad, 'RIMA_LICENCIA_APLICADA', 'motor', 'nomina_liquidacion_trabajador', 'base_imponible', `${rentaAnterior} / 30 * ${diasLicenciaMedica}`, 'min(renta mes anterior / 30 * min(dias licencia, 30), tope - baseImponiblePrevisional)', rima);
+    } else {
+      pushIssue(issues, 'RIMA_NO_DISPONIBLE', 'ADVERTENCIA', 'Sin renta imponible del mes anterior a la licencia: SIS y expectativa de vida quedan sin los dias de licencia.', 'nomina_liquidacion_trabajador', trabajador.idPersona, 'base_imponible');
+    }
+  }
+  const baseSisCev = redondear(baseImponiblePrevisional + rima);
+
+  const cotizacionSis = tasaSis == null || exclusion.sis ? 0 : redondear(baseSisCev * tasaSis);
+  if (tasaSis != null && !exclusion.sis) {
+    pushTraza(trazabilidad, 'SIS_PARAMETRO_APLICADO', 'parametros', input.parametrosPeriodo?.sis != null ? 'parametros_generales' : 'afp_vigencia', 'sis', tasaSis, rima > 0 ? '(baseImponiblePrevisional + RIMA) * sis' : 'baseImponiblePrevisional * sis', cotizacionSis, input.parametrosPeriodo?.periodo ?? afp?.vigenciaInicio, afp?.vigenciaFin);
+  }
+
+  let cotizacionRentabilidadProtegida = 0;
+  let cotizacionExpectativaVida = 0;
+  let cotizacionCuentaIndividualEmpleador = 0;
+  if (reforma) {
+    const aplicar = (codigo: string, campo: string, base: number, tasa: number, formula: string): number => {
+      const monto = redondear(base * tasa);
+      pushTraza(trazabilidad, codigo, 'parametros', 'reforma_previsional_parametro', campo, tasa, formula, monto, reforma.vigenciaInicio, reforma.vigenciaFin);
+      return monto;
+    };
+    const tasaCrp = porcentajeAFraccion(reforma.cotizacionRentabilidadProtegida) ?? 0;
+    const tasaCuenta = porcentajeAFraccion(reforma.cuentaCapitalizacionIndividual) ?? 0;
+    cotizacionRentabilidadProtegida = aplicar('RENTABILIDAD_PROTEGIDA_APLICADA', 'cotizacion_rentabilidad_protegida', baseImponiblePrevisional, tasaCrp, 'baseImponiblePrevisional * tasa');
+    cotizacionCuentaIndividualEmpleador = aplicar('CUENTA_INDIVIDUAL_EMPLEADOR_APLICADA', 'cuenta_capitalizacion_individual', baseImponiblePrevisional, tasaCuenta, 'baseImponiblePrevisional * tasa');
+    // Sin SIS no se puede separar la expectativa de vida: ya quedó el bloqueo FALTA_SIS.
+    if (tasaSis != null || input.periodo < PERIODO_INICIO_SIS_CEV) {
+      let tasaCev = tasaExpectativaVida(reforma.seguroSocialSisCev, tasaSis ?? 0, input.periodo);
+      if (tasaCev < 0) {
+        pushIssue(issues, 'SIS_SUPERA_SEGURO_SOCIAL', 'ADVERTENCIA', 'La tasa SIS supera el seguro social de la reforma. La expectativa de vida queda en cero.', 'reforma_previsional_parametro', input.periodo, 'seguro_social_sis_cev');
+        tasaCev = 0;
+      }
+      cotizacionExpectativaVida = aplicar('EXPECTATIVA_VIDA_APLICADA', 'seguro_social_sis_cev', baseSisCev, tasaCev, input.periodo >= PERIODO_INICIO_SIS_CEV ? '(baseImponiblePrevisional + RIMA) * (seguroSocialSisCev - sis)' : 'baseImponiblePrevisional * seguroSocialSisCev');
+    }
   }
 
   const salud = resolverSalud(input.catalogos.saludInstituciones, input.catalogos.isapres, trabajador.idSalud);
@@ -409,6 +479,9 @@ export function calcularTrabajador(args: {
     cotizacionSis,
     cotizacionSanna,
     cotizacionLey16744,
+    cotizacionRentabilidadProtegida,
+    cotizacionExpectativaVida,
+    cotizacionCuentaIndividualEmpleador,
     impuestoUnico: impuesto.monto,
     totalHaberes,
     totalDescuentos,
@@ -566,7 +639,7 @@ function calcularAsignacionFamiliar(
   return monto;
 }
 
-function resolverTopePesos(parametros: ParametroGeneral | null, tipo: 'afp' | 'cesantia'): { valor: number; campo: string } | null {
+export function resolverTopePesos(parametros: ParametroGeneral | null, tipo: 'afp' | 'cesantia'): { valor: number; campo: string } | null {
   if (!parametros) return null;
   if (tipo === 'afp') {
     if (parametros.topeAfp != null && parametros.topeAfp > 0) return { valor: parametros.topeAfp, campo: 'topeAfp' };

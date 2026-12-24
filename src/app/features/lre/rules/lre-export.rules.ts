@@ -8,23 +8,26 @@ import type {
   LreLineaExport,
   LreTrabajadorLibro,
 } from '../models/lre-export.model';
+import { LRE_CODIGOS_REFORMA, informaReformaLre } from './lre-columnas-oficiales';
 import type { LreIdentificacionTrabajador } from './lre-identificacion.rules';
-
-function esAporteReferencia(concepto: LiquidacionConcepto): boolean {
-  return concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
-}
 
 export function mapearTrabajadorALre(input: {
   trabajador: LiquidacionTrabajador;
   conceptos: readonly LiquidacionConcepto[];
+  periodo?: string;
+  reformaDesde?: string | null;
 }): { lineas: LreLineaExport[]; sinCodigo: number; conceptosSinCodigo: LreConceptoSinCodigo[] } {
   const lineas: LreLineaExport[] = [];
   const conceptosSinCodigo: LreConceptoSinCodigo[] = [];
   const rut = input.trabajador.rut?.trim() || '—';
 
+  const conReforma = informaReformaLre(input.periodo ?? '', input.reformaDesde);
+
+  // Los aportes del empleador también van al Libro: suman en el 5410, no en los descuentos.
   for (const concepto of input.conceptos) {
-    if (concepto.monto === 0 || esAporteReferencia(concepto)) continue;
+    if (concepto.monto === 0) continue;
     const codigo = concepto.codigoLre?.trim();
+    if (codigo && !conReforma && LRE_CODIGOS_REFORMA.includes(codigo)) continue;
     if (!codigo) {
       conceptosSinCodigo.push({
         idLiquidacionTrabajador: input.trabajador.idLiquidacionTrabajador,
@@ -94,6 +97,8 @@ export function construirBorradorLre(input: {
   idNominaPeriodo?: string | null;
   idLiquidacionPeriodo: number;
   versionLiquidacion: number;
+  /** Desde qué período se informan los códigos de la reforma (por defecto, el vigente). */
+  reformaDesde?: string | null;
   trabajadores: readonly {
     trabajador: LiquidacionTrabajador;
     conceptos: readonly LiquidacionConcepto[];
@@ -106,7 +111,11 @@ export function construirBorradorLre(input: {
   const trabajadores: LreTrabajadorLibro[] = [];
   let identificacionCargada = input.trabajadores.length > 0;
   for (const fila of input.trabajadores) {
-    const r = mapearTrabajadorALre(fila);
+    const r = mapearTrabajadorALre({
+      ...fila,
+      periodo: input.periodo,
+      reformaDesde: input.reformaDesde,
+    });
     lineas.push(...r.lineas);
     conceptosSinCodigo.push(...r.conceptosSinCodigo);
     if (!fila.identificacion) identificacionCargada = false;

@@ -82,6 +82,24 @@ describe('presentarLibro', () => {
     expect(fila.correcciones[0].detalle).toContain('Movimientos');
   });
 
+  it('un aporte de la empresa sin código pide volver a calcular, aunque tenga concepto', () => {
+    const libro = crearLibro({ sinCodigo: true });
+    libro.conceptosSinCodigo![0].tipo = 'cotizacion';
+    const [fila] = presentarLibro(libro, empleados);
+    expect(fila.correcciones[0]).toMatchObject({ tipo: 'aviso' });
+    expect(fila.correcciones[0].detalle).toContain('vuelva a calcular la nómina');
+    expect(fila.correcciones[0].detalle).not.toContain('Movimientos');
+  });
+
+  it('distingue en el libro lo que paga la empresa', () => {
+    const libro = crearLibro();
+    const [ana] = libro.trabajadores!;
+    ana.lineas = [
+      { ...ana.lineas[0], codigoLre: '4155', nombreConcepto: 'SIS empleador', tipo: 'cotizacion' },
+    ];
+    expect(bloquesLibro(ana)[0].pares[0].nota).toBe('Código 4155, lo paga la empresa');
+  });
+
   it('sin pendientes queda listo y muestra los códigos de la Dirección del Trabajo', () => {
     const libro = crearLibro();
     expect(presentarLibro(libro, empleados).every((fila) => fila.estado === 'listo')).toBe(true);
@@ -128,6 +146,15 @@ describe('avisoDeclaracion', () => {
     expect(avisoDeclaracion(avance({ filas }))).toMatchObject({
       titulo: 'Falta la comuna de la empresa para enviar el libro',
       cantidad: 1,
+    });
+  });
+
+  it('sin mutual reconocida lleva a Empresas y no dice que la planilla está lista', () => {
+    const filas = presentarPrevired([crearFilaPrevired()], empleados);
+    const aviso = avisoDeclaracion(avance({ tipo: 'previred', filas, faltaMutual: true }));
+    expect(aviso).toMatchObject({
+      titulo: 'Falta la mutual de la empresa para enviar la planilla',
+      accion: { tipo: 'empresa' },
     });
   });
 

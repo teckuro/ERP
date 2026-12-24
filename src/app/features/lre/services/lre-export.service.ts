@@ -126,7 +126,7 @@ export class LreExportService {
     const empresa: LreDatosEmpresa = {
       comuna,
       codigoCcafPrevired: parametros.codigoCcaf,
-      codigoMutualPrevired: parametros.codigoMutual,
+      codigoMutualPrevired: parametros.codigoMutual ?? '00',
     };
 
     return detalles.map((detalle) => {

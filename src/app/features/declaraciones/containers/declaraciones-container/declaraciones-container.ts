@@ -108,6 +108,7 @@ type PanelAbierto = { tipo: 'persona'; id: number } | { tipo: 'envio' };
 
 const RUTA = '/remuneraciones/declaraciones';
 const RUTA_NOMINAS = '/remuneraciones/nominas';
+const RUTA_EMPRESAS = '/empresas';
 const SIN_DATOS = { datos: null, exportaciones: null, error: '' } as const;
 
 /** Previred y Libro de remuneraciones de un mes: corregir, descargar el archivo y anotar el envío. */
@@ -188,6 +189,11 @@ export class DeclaracionesContainer {
     formatearPeriodo(this.nomina()?.periodo ?? this.periodoActivo.periodoYm()),
   );
 
+  private readonly faltaMutual = computed(
+    () =>
+      this.tipo() === 'previred' &&
+      !!this.previred().datos?.archivo105?.advertencias.some((a) => a.empresa),
+  );
   private readonly trabajadoresPrevired = computed(
     () => this.previred().datos?.archivo105?.trabajadores ?? [],
   );
@@ -444,6 +450,9 @@ export class DeclaracionesContainer {
         if (primera) this.ver(primera);
         return;
       }
+      case 'empresa':
+        void this.router.navigate([RUTA_EMPRESAS]);
+        return;
       case 'descargar':
         void this.descargarArchivo();
         return;
@@ -495,7 +504,9 @@ export class DeclaracionesContainer {
 
   private sinArchivo(): void {
     this.errorAccion.set(
-      'Faltan datos para armar el archivo. Actualice la lista y corrija a las personas marcadas.',
+      this.faltaMutual()
+        ? 'Falta la mutual de la empresa. Indíquela en Empresas y vuelva a descargar el archivo.'
+        : 'Faltan datos para armar el archivo. Actualice la lista y corrija a las personas marcadas.',
     );
   }
 
@@ -647,6 +658,7 @@ export class DeclaracionesContainer {
     const aviso = avisoDeclaracion({
       tipo: this.tipo(),
       filas: this.filas(),
+      faltaMutual: this.faltaMutual(),
       descargado: !!exportaciones.archivo,
       envio: exportaciones.envio,
       vence: vencimientoDeclaracion(this.tipo(), nomina.periodo),

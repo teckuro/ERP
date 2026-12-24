@@ -180,6 +180,13 @@ function correccionDato({ codigo, motivo }: LreDatoPendienteExport): CorreccionD
 function correccionConcepto(concepto: LreConceptoSinCodigo): CorreccionDeclaracion {
   const titulo = `«${concepto.nombreConcepto}» no tiene código del libro`;
   const fuera = `Sin código, ${formatearClp(concepto.monto)} quedan fuera del archivo.`;
+  if (concepto.tipo === 'cotizacion') {
+    return {
+      tipo: 'aviso',
+      titulo,
+      detalle: `${fuera} Es un aporte de la empresa calculado antes de que el libro lo incluyera: vuelva a calcular la nómina.`,
+    };
+  }
   if (concepto.idConcepto == null) {
     return {
       tipo: 'aviso',
@@ -223,16 +230,18 @@ export function presentarLibro(
 }
 
 export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
-  const linea = (nombre: string, codigo: string, monto: number): ParDeclaracion => ({
+  const linea = (nombre: string, codigo: string, monto: number, empresa = false): ParDeclaracion => ({
     nombre,
-    nota: `Código ${codigo}`,
+    nota: empresa ? `Código ${codigo}, lo paga la empresa` : `Código ${codigo}`,
     valor: formatearClp(monto),
   });
   return [
     {
       titulo: 'Lo que va en el libro',
       pares: [
-        ...t.lineas.map((l) => linea(l.nombreConcepto, l.codigoLre, l.monto)),
+        ...t.lineas.map((l) =>
+          linea(l.nombreConcepto, l.codigoLre, l.monto, l.tipo === 'cotizacion'),
+        ),
         linea('Total haberes', '5201', t.totalHaberes),
         linea('Total descuentos', '5301', t.totalDescuentos),
         { ...linea('Líquido', '5501', t.liquido), total: true },
@@ -250,11 +259,13 @@ export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
 
 // --- Avance -----------------------------------------------------------------
 
-export type AccionDeclaracion = 'corregir' | 'descargar' | 'registrar_envio';
+export type AccionDeclaracion = 'corregir' | 'empresa' | 'descargar' | 'registrar_envio';
 
 export interface AvanceDeclaracion {
   tipo: TipoDeclaracion;
   filas: readonly DeclaracionFila[];
+  /** La empresa no tiene mutual reconocida: impide el archivo de Previred y no es de una persona. */
+  faltaMutual?: boolean;
   /** El archivo que se sube al portal ya se descargó. */
   descargado: boolean;
   envio: EnvioDeclaracion | null;
@@ -295,6 +306,15 @@ export function avisoDeclaracion(
   const contexto = textoVencimiento(avance.vence, avance.hoy);
   const pendientes = porCorregir(filas);
   const faltan = pendientes.length;
+  if (avance.faltaMutual) {
+    return {
+      contexto,
+      titulo: 'Falta la mutual de la empresa para enviar la planilla',
+      cantidad: 1,
+      accion: { tipo: 'empresa', label: 'Indicar la mutual' },
+      pasos: pasos(0),
+    };
+  }
   // Falta en todas las personas, pero se corrige una sola vez.
   if (faltan > 0 && pendientes.every((fila) => fila.correcciones[0]?.tipo === 'comuna')) {
     return {

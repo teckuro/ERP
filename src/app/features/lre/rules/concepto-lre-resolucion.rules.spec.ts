@@ -36,4 +36,26 @@ describe('concepto-lre-resolucion.rules', () => {
     );
     expect(conceptos.map((c) => c.codigoLre)).toEqual(['2101', '2104', null]);
   });
+
+  it('resuelve por nombre los aportes antiguos sin código ni concepto', () => {
+    const aporte = (nombre: string, tipo: 'cotizacion' | 'descuento' = 'cotizacion') =>
+      crearConcepto({
+        nombre,
+        tipo,
+        clasificacion: null,
+        idConcepto: null,
+        codigoLre: null,
+      });
+    const conceptos = conCodigoLreVigente(
+      [
+        aporte('SIS empleador'),
+        aporte('SANNA empleador'),
+        aporte('Mutual empleador'),
+        aporte('AFC empleador'),
+        aporte('SIS empleador', 'descuento'),
+      ],
+      new Map(),
+    );
+    expect(conceptos.map((c) => c.codigoLre)).toEqual(['4155', '4152', '4152', null, null]);
+  });
 });

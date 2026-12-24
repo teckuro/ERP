@@ -1,4 +1,8 @@
-import { calcularDiasPagablesBase30 } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import {
+  calcularDiasCalendarioTrabajados,
+  calcularDiasPagablesBase30,
+  diasEnMes,
+} from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
 import { CAUSALES_TERMINO_LRE } from '../../empleados/catalogs/causal-termino-lre.options';
 import { COMUNAS_CUT_LRE } from './lre-comunas-cut';
 import { IPS_EX_CAJA_LRE } from './lre-ips-ex-caja';
@@ -187,6 +191,37 @@ function terminaEnPeriodo(fechaRetiro: string | null, periodoYm: string): boolea
 }
 
 /**
+ * 1115 según el manual de la DT. Sin licencia: base 30 (o lo guardado en la liquidación). Con
+ * licencia se restan los días del total real: el mes, o el tramo si ingresó o se retiró en él.
+ */
+export function diasTrabajadosLre(input: {
+  periodo: string;
+  fechaIngreso: string | null;
+  fechaRetiro: string | null;
+  diasTrabajados: number | null;
+  diasLicencia: number;
+  diasAusencia?: number;
+}): number {
+  const anioMes = input.periodo.slice(0, 7);
+  const diasAusencia = Number(input.diasAusencia ?? 0);
+  if (input.diasLicencia > 0) {
+    const tramo = calcularDiasCalendarioTrabajados(anioMes, input.fechaIngreso, input.fechaRetiro);
+    return Math.max(0, Math.round(tramo - input.diasLicencia - diasAusencia));
+  }
+  // Liquidaciones generadas antes de guardar los días: se calculan con la regla del motor.
+  const dias =
+    input.diasTrabajados ??
+    calcularDiasPagablesBase30({
+      anioMes,
+      fechaIngreso: input.fechaIngreso,
+      fechaRetiro: input.fechaRetiro,
+      diasAusencia,
+      diasLicencia: 0,
+    });
+  return Math.min(30, Math.max(0, Math.round(dias)));
+}
+
+/**
  * Construye las columnas 11xx de un trabajador. Lo que falta en la ficha (por ejemplo, la
  * causal de término o la ex caja IPS) se informa como pendiente en vez de inventarlo.
  */
@@ -287,19 +322,9 @@ export function construirIdentificacionLre(input: {
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 
-  // Liquidaciones generadas antes de guardar los días: se calculan con la misma regla del motor
-  // (base 30 según ingreso y retiro, menos ausencias y licencias).
-  const diasTrabajados =
-    t.diasTrabajados ??
-    calcularDiasPagablesBase30({
-      anioMes: input.periodo.slice(0, 7),
-      fechaIngreso: t.fechaIngreso,
-      fechaRetiro: t.fechaRetiro,
-      diasAusencia: Number(t.diasAusencia ?? 0),
-      diasLicencia: Number(t.diasLicencia ?? 0),
-    });
-  valores.set('1115', String(Math.min(30, Math.max(0, Math.round(diasTrabajados)))));
-  valores.set('1116', String(Math.min(30, Math.max(0, Math.round(t.diasLicencia)))));
+  valores.set('1115', String(diasTrabajadosLre({ ...t, periodo: input.periodo })));
+  const diasMes = diasEnMes(input.periodo.slice(0, 7));
+  valores.set('1116', String(Math.min(diasMes, Math.max(0, Math.round(t.diasLicencia)))));
   valores.set('1117', '0');
   valores.set('1118', '0');
   valores.set('1154', '');
