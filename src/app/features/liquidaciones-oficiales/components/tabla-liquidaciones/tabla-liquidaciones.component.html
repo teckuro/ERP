@@ -1,7 +1,8 @@
 <app-data-grid
   title="Liquidaciones"
-  [primaryActionLabel]="vacio() ? 'Ir a Nóminas' : ''"
-  (primaryAction)="irANominas.emit()"
+  [primaryActionLabel]="vacio()?.boton ?? ''"
+  [primaryActionCrea]="false"
+  (primaryAction)="seguir.emit()"
   [columns]="columnas"
   [rows]="visibles()"
   [filters]="filtros()"

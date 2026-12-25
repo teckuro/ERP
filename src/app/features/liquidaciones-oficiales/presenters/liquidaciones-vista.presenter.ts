@@ -261,44 +261,49 @@ export function nominasConLiquidacion(
     );
 }
 
-/** La nómina pedida, si no la del mes de trabajo y si no la más reciente. */
+/** La nómina pedida o, si no se pidió una, la principal del mes de trabajo. */
 export function elegirNomina(
   nominas: readonly NominaPeriodoResumen[],
   pedido: { idNomina: string | null; periodo: string },
 ): NominaPeriodoResumen | null {
-  if (pedido.idNomina) return nominas.find((nomina) => nomina.id === pedido.idNomina) ?? null;
-  return nominas.find((nomina) => nomina.periodo === pedido.periodo) ?? nominas[0] ?? null;
+  return (
+    nominas.find((nomina) =>
+      pedido.idNomina ? nomina.id === pedido.idNomina : nomina.periodo === pedido.periodo,
+    ) ?? null
+  );
 }
 
-/** Nómina principal del mes anterior y del siguiente que tienen liquidaciones. */
-export function nominasVecinas(
-  nominas: readonly NominaPeriodoResumen[],
-  periodo: string,
-): { anterior: NominaPeriodoResumen | null; siguiente: NominaPeriodoResumen | null } {
-  const posteriores = [...nominas].filter((nomina) => nomina.periodo > periodo);
-  const cercano = posteriores.at(-1)?.periodo;
-  return {
-    anterior: nominas.find((nomina) => nomina.periodo < periodo) ?? null,
-    siguiente: posteriores.find((nomina) => nomina.periodo === cercano) ?? null,
-  };
-}
-
-/** Por qué no hay nada que mostrar y qué hacer. */
-export function textoSinLiquidaciones(resumenes: readonly NominaPeriodoResumen[]): {
+export interface MesSinLiquidaciones {
   titulo: string;
   descripcion: string;
-} {
-  if (resumenes.length === 0) {
-    return {
-      titulo: 'Todavía no hay liquidaciones',
-      descripcion: 'Aparecen aquí cuando cree la nómina del mes y complete su último paso.',
-    };
-  }
-  const [reciente] = [...resumenes].sort((a, b) => b.periodo.localeCompare(a.periodo));
-  return {
-    titulo: 'Todavía no hay liquidaciones',
-    descripcion: `La nómina de ${formatearPeriodo(reciente.periodo).toLowerCase()} está en proceso. Complete su último paso para crearlas.`,
-  };
+  boton: string;
+  /** Mes al que lleva el botón; `null` si lleva a Nóminas. */
+  mes: string | null;
+}
+
+/** Por qué el mes no tiene nada que mostrar y a dónde seguir. */
+export function mesSinLiquidaciones(
+  resumenes: readonly NominaPeriodoResumen[],
+  conLiquidacion: readonly NominaPeriodoResumen[],
+  periodo: string,
+): MesSinLiquidaciones {
+  const mes = formatearPeriodo(periodo).toLowerCase();
+  const ultimo = conLiquidacion[0]?.periodo ?? null;
+  const salida = ultimo
+    ? { boton: `Ver ${formatearPeriodo(ultimo).toLowerCase()}`, mes: ultimo }
+    : { boton: 'Ir a Nóminas', mes: null };
+  return resumenes.some((nomina) => nomina.periodo === periodo && nomina.estado !== 'anulada')
+    ? {
+        titulo: `Todavía no hay liquidaciones de ${mes}`,
+        descripcion: 'La nómina está en proceso. Complete su último paso para crearlas.',
+        ...salida,
+      }
+    : {
+        titulo: `No hay nómina de ${mes}`,
+        descripcion:
+          'Las liquidaciones aparecen aquí cuando cree la nómina del mes y complete su último paso.',
+        ...salida,
+      };
 }
 
 /** Versión que se abre al entrar: la vigente o, si la nómina está cerrada, la última. */

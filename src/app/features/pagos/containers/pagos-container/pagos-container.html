@@ -1,3 +1,14 @@
+@if (pestana() === 'por-pagar' && !cargando() && !errorCarga() && otrosMeses().length) {
+  <p class="otros-meses" role="status" data-testid="otros-meses">
+    <span>También falta pagar</span>
+    @for (otro of otrosMeses(); track otro.periodo) {
+      <button type="button" title="Ver ese mes" (click)="irAlMes(otro.periodo)">
+        {{ otro.texto }}
+      </button>
+    }
+  </p>
+}
+
 <app-tabla-pagos
   [pagos]="pagos()"
   [archivos]="archivos()"

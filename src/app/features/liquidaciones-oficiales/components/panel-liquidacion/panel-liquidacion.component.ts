@@ -79,7 +79,8 @@ export class PanelLiquidacionComponent {
       case 'pendiente_autorizar':
         return [{ id: 'autorizar', etiqueta: 'Autorizar' }];
       case 'autorizada':
-        return [{ id: 'registrar_pago', etiqueta: 'Registrar pago' }];
+        // Si ya cobró todo con una versión anterior, registrarlo otra vez duplicaría el pago.
+        return this.fila().saldada ? [] : [{ id: 'registrar_pago', etiqueta: 'Registrar pago' }];
       case 'pago_registrado':
         return [{ id: 'enviar_documento', etiqueta: 'Marcar entregada' }];
       case 'rectificacion_solicitada':

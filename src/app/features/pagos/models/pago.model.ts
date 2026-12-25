@@ -12,6 +12,8 @@ export interface PagoPendiente {
   nombre: string;
   rut: string;
   concepto: string;
+  /** Mes del sueldo o del término del contrato (`YYYY-MM`). */
+  periodo: string;
   banco: string | null;
   tipoCuenta: string | null;
   cuentaFinal: string | null;

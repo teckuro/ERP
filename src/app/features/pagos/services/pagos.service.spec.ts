@@ -34,6 +34,7 @@ describe('PagosService', () => {
         nombre: 'Ana Prueba',
         rut: '11111111',
         dv: '1',
+        periodo: '2026-11',
         monto: '1000',
         estado: 'listo',
         anticipo: '500',
@@ -52,6 +53,7 @@ describe('PagosService', () => {
     expect(datos.pendientes[0]).toMatchObject({
       id: 'finiquito-4',
       rut: '11.111.111-1',
+      periodo: '2026-11',
       monto: 1000,
       anticipo: 500,
     });

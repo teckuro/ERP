@@ -159,19 +159,34 @@ describe('LiquidacionesOficialesContainer', () => {
     });
   });
 
-  it('la flecha lleva al mes anterior y no hay siguiente en el último', async () => {
+  it('la flecha cambia el mes de todo el ERP', async () => {
     await crear();
-    expect(cabecera().mes()?.siguiente).toBeNull();
     cabecera().mes()?.anterior?.();
     expect(navigate).toHaveBeenCalledWith(['/remuneraciones/liquidaciones'], {
-      queryParams: { periodo: '2026-10', nominaPeriodoId: 'oct' },
+      queryParams: { periodo: '2026-10' },
+      replaceUrl: true,
     });
-    parametros.next({ periodo: '2026-10', nominaPeriodoId: 'oct' });
+    parametros.next({ periodo: '2026-10' });
     await estable();
     expect(cabecera().mes()?.etiqueta).toBe('Octubre 2026');
-    // Cambiar de mes no vuelve a pedir la lista de nóminas ni las fichas.
+    expect(TestBed.inject(PeriodoActivoService).periodoYm()).toBe('2026-10');
+    expect(texto()).toContain('Ana Prueba');
+    // Cambiar de mes no vuelve a pedir la lista de nóminas ni las fichas, y carga una sola vez.
     expect(nominas.listarResumenes).toHaveBeenCalledOnce();
     expect(empleados.listar).toHaveBeenCalledOnce();
+    expect(nominas.listarLiquidacionesNomina).toHaveBeenCalledTimes(2);
+  });
+
+  it('un mes sin liquidaciones lo dice en vez de mostrar otro, y lleva al último que tiene', async () => {
+    const pantalla = await crear({ mes: '2026-12' });
+    expect(cabecera().mes()?.etiqueta).toBe('Diciembre 2026');
+    expect(texto()).toContain('No hay nómina de diciembre 2026');
+    expect(texto()).not.toContain('Ana Prueba');
+    pantalla.seguirDesdeVacio();
+    expect(navigate).toHaveBeenCalledWith(['/remuneraciones/liquidaciones'], {
+      queryParams: { periodo: '2026-11' },
+      replaceUrl: true,
+    });
   });
 
   it('autoriza desde el panel, previa confirmación, y sigue en la misma liquidación', async () => {
@@ -202,6 +217,24 @@ describe('LiquidacionesOficialesContainer', () => {
     await estable();
     expect(porId('aviso-pago-anterior')?.textContent).toContain('No lo pague otra vez.');
   });
+
+  it.each([
+    ['todo', 800, false],
+    ['una parte', 500, true],
+  ])(
+    'a quien ya cobró %s con otra versión, el panel ofrece pagar: %s, %s',
+    async (_c, monto, ofrece) => {
+      trabajadores = [crearLiquidacion({ ...ANA, estadoRevision: 'autorizada' }), trabajadores[1]];
+      service.listarPagosAnteriores.mockResolvedValue(
+        new Map([[1, { version: 1, fecha: '2026-11-30', monto }]]),
+      );
+      const pantalla = await crear();
+      pantalla.ver(pantalla.filas().find((fila) => fila.id === 1)!);
+      await estable();
+      expect(porId('aviso-pago-anterior')).toBeTruthy();
+      expect(!!porId('liquidacion-registrar_pago')).toBe(ofrece);
+    },
+  );
 
   it('avisa si el sueldo ya se pagó con una versión anterior', async () => {
     trabajadores = [crearLiquidacion({ ...ANA, estadoRevision: 'autorizada' }), trabajadores[1]];
@@ -346,6 +379,13 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(cabecera().mes()?.etiqueta).toBe('Octubre 2026');
     expect(pantalla.idVersion()).toBe(21);
     expect(pantalla.panelLiquidacion()?.nombre).toBe('Beto Prueba');
+    expect(TestBed.inject(PeriodoActivoService).periodoYm()).toBe('2026-10');
+
+    // Actualizar la lista sigue en la nómina del enlace, sin abrir otra vez el panel.
+    await pantalla.cargar(true);
+    await estable();
+    expect(pantalla.nomina()?.id).toBe('oct');
+    expect(pantalla.panel()).toBeNull();
   });
 
   it('un enlace que ya no existe lo dice en vez de mostrar otra nómina', async () => {
@@ -358,8 +398,8 @@ describe('LiquidacionesOficialesContainer', () => {
   it('sin nóminas liquidadas explica qué falta y lleva a Nóminas', async () => {
     nominas.listarResumenes.mockResolvedValue([nomina('dic', '2026-12', 'en_revision')]);
     const pantalla = await crear();
-    expect(texto()).toContain('Todavía no hay liquidaciones');
-    pantalla.irANominas();
+    expect(texto()).toContain('No hay nómina de noviembre 2026');
+    pantalla.seguirDesdeVacio();
     expect(navigate).toHaveBeenCalledWith(['/remuneraciones/nominas']);
   });
 

@@ -3,6 +3,7 @@ import type { EstadoTono } from '../../../shared/components/ui/data-grid';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { sumarDias } from '../../../shared/dominio/feriados';
 import { formatearClp } from '../../../shared/dominio/moneda';
+import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import type {
   ArchivoPago,
   DetallePago,
@@ -73,6 +74,31 @@ export function filasPago(pendientes: readonly PagoPendiente[]): FilaPago[] {
       ordenEstado: ESTADOS_PAGO[pago.estado].orden,
     }))
     .sort((a, b) => a.ordenEstado - b.ordenEstado || a.nombre.localeCompare(b.nombre, 'es'));
+}
+
+export interface PagosDeOtroMes {
+  periodo: string;
+  texto: string;
+  cantidad: number;
+}
+
+/** Lo que queda por pagar fuera del mes que se ve, del más antiguo al más nuevo. */
+export function pagosDeOtrosMeses(
+  pendientes: readonly PagoPendiente[],
+  periodo: string,
+): PagosDeOtroMes[] {
+  const meses = new Map<string, PagoPendiente[]>();
+  for (const pago of pendientes) {
+    if (pago.periodo === periodo) continue;
+    meses.set(pago.periodo, [...(meses.get(pago.periodo) ?? []), pago]);
+  }
+  return [...meses]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([mes, pagos]) => ({
+      periodo: mes,
+      texto: `${formatearPeriodo(mes)}: ${plural(pagos.length, 'pago', 'pagos')}, ${formatearClp(totalDe(pagos))}`,
+      cantidad: pagos.length,
+    }));
 }
 
 export function filasArchivoPago(archivos: readonly ArchivoPago[]): FilaArchivo[] {
@@ -159,17 +185,21 @@ export function avisoPagos(
   pendientes: readonly PagoPendiente[],
   archivos: readonly ArchivoPago[],
   puedeFiniquitos: boolean,
+  deOtrosMeses = 0,
 ): AvisoPagos {
   const archivo = archivos.find((a) => a.estado === 'generado') ?? null;
   const listos = pendientes.filter((p) => sePuedeEnviar(p, puedeFiniquitos));
   const trabados = pendientes.length - listos.length;
   const actual = archivo ? 1 : listos.length ? 0 : 3;
-  let titulo = 'No hay pagos pendientes';
+  let titulo = 'No hay pagos pendientes este mes';
   if (archivo) titulo = `Falta el resultado del banco para «${archivo.glosa}»`;
   else if (listos.length) titulo = `${formatearClp(totalDe(listos))} listos para enviar al banco`;
   else if (pendientes.length) titulo = 'Hay pagos por destrabar';
   let detalle = pendientes.length ? 'Todos listos para enviar' : 'Sin pagos bloqueados';
   if (trabados) detalle = plural(trabados, 'pago no se puede enviar', 'pagos no se pueden enviar');
+  else if (!pendientes.length && deOtrosMeses) {
+    detalle = plural(deOtrosMeses, 'pago pendiente', 'pagos pendientes') + ' de otros meses';
+  }
   return {
     archivo,
     listos,

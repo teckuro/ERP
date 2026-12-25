@@ -74,7 +74,7 @@ function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
     periodo: mes.periodo,
     ...(mes.idNomina ? { nominaPeriodoId: mes.idNomina } : {}),
   });
-  // Sin liquidaciones, Declaraciones abriría otro mes: primero hay que terminar la nómina.
+  // Sin liquidaciones no hay qué declarar: primero hay que terminar la nómina.
   const aLaNomina = mes.sinLiquidaciones && mes.idNomina !== null;
   const base = {
     tipo: 'Declaración' as const,

@@ -16,6 +16,7 @@ export interface PendienteRow {
   rut: string;
   dv: string;
   concepto: string;
+  periodo: string;
   banco: string | null;
   tipo_cuenta: string | null;
   cuenta_final: string | null;

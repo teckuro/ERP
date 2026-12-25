@@ -243,8 +243,15 @@ describe('DeclaracionesContainer', () => {
     await crear({ tipo: 'previred' });
     cabecera().mes()?.anterior?.();
     expect(navigate).toHaveBeenCalledWith(['/remuneraciones/declaraciones'], {
-      queryParams: { pestana: 'previred', periodo: '2026-10', nominaPeriodoId: 'oct' },
+      queryParams: { pestana: 'previred', periodo: '2026-10' },
+      replaceUrl: true,
     });
+    parametros.next({ pestana: 'previred', periodo: '2026-10' });
+    await estable();
+    expect(cabecera().mes()?.etiqueta).toBe('Octubre 2026');
+    expect(TestBed.inject(PeriodoActivoService).periodoYm()).toBe('2026-10');
+    expect(previred.construirBorradorDesdeNomina).toHaveBeenCalledTimes(2);
+    expect(previred.construirBorradorDesdeNomina).toHaveBeenLastCalledWith('oct');
   });
 
   it('con solo consulta se puede descargar, pero no corregir ni registrar el envío', async () => {
@@ -259,10 +266,18 @@ describe('DeclaracionesContainer', () => {
     ).toEqual(['archivo', 'detalle']);
   });
 
+  it('un mes sin nómina lo dice en vez de declarar otro mes', async () => {
+    parametros.next({ periodo: '2026-12' });
+    const pantalla = await crear();
+    expect(cabecera().mes()?.etiqueta).toBe('Diciembre 2026');
+    expect(pantalla.vacio()).toMatchObject({ boton: 'Ver noviembre 2026', mes: '2026-11' });
+    expect(libro.construirBorradorDesdeNomina).not.toHaveBeenCalled();
+  });
+
   it('sin liquidaciones explica qué falta; una nómina reabierta todavía no se declara', async () => {
     nominas.listarResumenes.mockResolvedValue([nomina('nov', '2026-11', 'reabierta')]);
     const pantalla = await crear();
-    expect(pantalla.vacio()?.titulo).toBe('Todavía no hay liquidaciones');
+    expect(pantalla.vacio()?.titulo).toBe('Todavía no hay liquidaciones de noviembre 2026');
     expect(libro.construirBorradorDesdeNomina).not.toHaveBeenCalled();
   });
 });

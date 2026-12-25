@@ -1,7 +1,8 @@
 <app-data-grid
   [title]="nombre()"
-  [primaryActionLabel]="vacio() ? 'Ir a Nóminas' : ''"
-  (primaryAction)="irANominas.emit()"
+  [primaryActionLabel]="vacio()?.boton ?? ''"
+  [primaryActionCrea]="false"
+  (primaryAction)="seguir.emit()"
   [columns]="columnas()"
   [rows]="filas()"
   [filters]="filtros()"

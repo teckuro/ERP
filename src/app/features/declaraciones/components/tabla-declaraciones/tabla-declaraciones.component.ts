@@ -15,6 +15,7 @@ import type {
   EstadoDeclaracionFila,
   TipoDeclaracion,
 } from '../../models/declaracion-vista.model';
+import type { MesSinLiquidaciones } from '../../../liquidaciones-oficiales/presenters/liquidaciones-vista.presenter';
 import { NOMBRES_DECLARACION } from '../../presenters/declaraciones-vista.presenter';
 import { COLUMNAS_DECLARACION, filtrosDeclaraciones } from './columnas-declaraciones';
 
@@ -51,8 +52,8 @@ export class TablaDeclaracionesComponent {
   readonly notas = input<Readonly<Record<TipoDeclaracion, string>>>({ previred: '', lre: '' });
   readonly cargando = input(false);
   readonly mensajeError = input('');
-  /** Texto cuando la empresa todavía no tiene liquidaciones que declarar. */
-  readonly vacio = input<{ titulo: string; descripcion: string } | null>(null);
+  /** Por qué el mes no tiene nada que mostrar y a dónde lleva el botón. */
+  readonly vacio = input<MesSinLiquidaciones | null>(null);
   /** Nóminas del mes que se ve; el selector aparece solo si hay más de una. */
   readonly nominas = input<readonly NominaDelMes[]>([]);
   readonly idNomina = input<string | null>(null);
@@ -60,7 +61,7 @@ export class TablaDeclaracionesComponent {
   readonly tipoCambia = output<TipoDeclaracion>();
   readonly nominaCambia = output<string>();
   readonly recargar = output<void>();
-  readonly irANominas = output<void>();
+  readonly seguir = output<void>();
   readonly ver = output<DeclaracionFila>();
 
   readonly ojo = Eye;

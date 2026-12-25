@@ -23,6 +23,7 @@ import { DataGridComponent } from '../../../../shared/components/ui/data-grid/da
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { formatearClp } from '../../../../shared/dominio/moneda';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
@@ -286,12 +287,15 @@ export class AdministradorNominasContainer {
   }
 
   private computeShellContext(): ShellPageContext {
+    const mes = mesDeTrabajo(this.periodoActivo);
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Nóminas' },
+        { label: mes.etiqueta },
       ],
-      pageTitle: 'Nóminas',
+      pageTitle: mes.etiqueta,
+      mes,
       aviso: this.aviso(),
       pageSubtitle: this.subtitulo(),
     };

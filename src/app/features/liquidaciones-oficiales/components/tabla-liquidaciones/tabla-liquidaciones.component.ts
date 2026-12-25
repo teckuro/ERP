@@ -26,6 +26,7 @@ import {
   liquidacionesDeVista,
   plural,
   totalLiquido,
+  type MesSinLiquidaciones,
 } from '../../presenters/liquidaciones-vista.presenter';
 import { COLUMNAS_LIQUIDACIONES, filtrosLiquidaciones } from './columnas-liquidaciones';
 
@@ -74,8 +75,8 @@ export class TablaLiquidacionesComponent {
   readonly cargando = input(false);
   readonly mensajeError = input('');
   readonly puedeEscribir = input(false);
-  /** Texto cuando todavía no hay ninguna liquidación en la empresa. */
-  readonly vacio = input<{ titulo: string; descripcion: string } | null>(null);
+  /** Por qué el mes no tiene nada que mostrar y a dónde lleva el botón. */
+  readonly vacio = input<MesSinLiquidaciones | null>(null);
   /** Nóminas del mes que se ve; el selector aparece solo si hay más de una. */
   readonly nominas = input<readonly NominaDelMes[]>([]);
   readonly idNomina = input<string | null>(null);
@@ -83,7 +84,7 @@ export class TablaLiquidacionesComponent {
   readonly vistaCambia = output<VistaLiquidaciones>();
   readonly nominaCambia = output<string>();
   readonly recargar = output<void>();
-  readonly irANominas = output<void>();
+  readonly seguir = output<void>();
   readonly ver = output<LiquidacionFila>();
   readonly pedir = output<PedidoLiquidaciones>();
 

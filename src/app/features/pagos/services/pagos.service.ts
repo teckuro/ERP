@@ -50,6 +50,7 @@ export class PagosService {
         nombre: p.nombre,
         rut: formatRut(p.rut, p.dv),
         concepto: p.concepto,
+        periodo: p.periodo,
         banco: p.banco,
         tipoCuenta: p.tipo_cuenta,
         cuentaFinal: p.cuenta_final,

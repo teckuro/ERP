@@ -10,6 +10,7 @@ export function pagoFicticio(datos: Partial<PagoPendiente> = {}): PagoPendiente 
     nombre: 'Ana Prueba Rojas',
     rut: '11.111.111-1',
     concepto: 'Sueldo de diciembre 2026',
+    periodo: '2026-12',
     banco: 'Banco de Prueba',
     tipoCuenta: 'Cuenta corriente',
     cuentaFinal: '4410',

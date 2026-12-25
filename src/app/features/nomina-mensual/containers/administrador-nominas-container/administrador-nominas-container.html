@@ -52,6 +52,9 @@
             [title]="tooltipAvanceFila(fila) || 'Ver detalle de la nómina'"
             (click)="abrirDetalle(fila); $event.stopPropagation()"
           >{{ fila.periodo | periodo }}</button>
+          @if (fila.periodo === periodoActivo.periodoYm()) {
+            <span class="adm-nom__mes-elegido" data-testid="mes-elegido">Mes elegido</span>
+          }
           @if (etiquetaMetaNomina(fila); as meta) {
             <span class="adm-nom__cell-meta">{{ meta }}</span>
             <span class="adm-nom__cell-meta adm-nom__cell-meta--rango">
