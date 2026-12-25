@@ -2,6 +2,7 @@ import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-declaracion.rules';
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
+import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
   ContratoConTermino,
   DeclaracionMes,
@@ -9,6 +10,8 @@ import type {
   EstadoVencimiento,
   FiniquitoDeContrato,
   LicenciaPorTramitar,
+  NuevoRecordatorio,
+  Recordatorio,
   SueldosMes,
   VacacionesPendientes,
   Vencimiento,
@@ -207,6 +210,37 @@ function licencia({ idLicencia, nombre, recibidaEl }: LicenciaPorTramitar): SinE
   };
 }
 
+/** La base acepta fechas desde hoy y hasta dos años más. */
+export const topeRecordatorio = (hoy: string): string => sumarMeses(hoy, 24);
+
+export function erroresRecordatorio(
+  { titulo, fecha }: NuevoRecordatorio,
+  hoy: string,
+): Partial<Record<'titulo' | 'fecha', string>> {
+  return {
+    ...(titulo.trim() ? {} : { titulo: 'Escriba qué hay que hacer.' }),
+    ...(!fecha || fecha < hoy
+      ? { fecha: 'Indique una fecha desde hoy.' }
+      : fecha > topeRecordatorio(hoy)
+        ? { fecha: 'Indique una fecha dentro de los próximos dos años.' }
+        : {}),
+  };
+}
+
+function recordatorio({ id, titulo, fecha, detalle, listo }: Recordatorio): SinEstado {
+  return {
+    id: `recordatorio-${id}`,
+    idRecordatorio: id,
+    fecha,
+    titulo,
+    detalle: detalle || 'Recordatorio propio',
+    tipo: 'Recordatorio',
+    listo,
+    ruta: '',
+    queryParams: {},
+  };
+}
+
 /** Todos los plazos, del más antiguo al más lejano. */
 export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento[] {
   const { hoy, finiquitos = [] } = entrada;
@@ -221,6 +255,7 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
     ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),
+    ...(entrada.recordatorios ?? []).map(recordatorio),
   ]
     .map((item) => ({ ...item, estado: estadoVencimiento(item.fecha, item.listo, hoy) }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.titulo.localeCompare(b.titulo, 'es'));

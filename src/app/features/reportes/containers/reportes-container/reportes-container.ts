@@ -20,7 +20,11 @@ import {
 } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { GridPestana } from '../../../../shared/components/ui/data-grid';
 import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import type { PestanaReportes } from '../../../certificados/components/tabla-certificados/tabla-certificados.component';
+import { CertificadosContainer } from '../../../certificados/containers/certificados-container/certificados-container';
+import { CertificadosService } from '../../../certificados/services/certificados.service';
 import { hoyEnSantiago } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
 import { TablaCatalogoComponent } from '../../components/tabla-catalogo/tabla-catalogo.component';
 import { TablaReporteComponent } from '../../components/tabla-reporte/tabla-reporte.component';
@@ -54,16 +58,20 @@ const SIN_DEPARTAMENTOS = 'No se pudieron leer los departamentos.';
 
 const personas = (n: number): string => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 
-/** Catálogo de reportes y el reporte abierto (`?reporte=&periodo=`). Solo lee. */
+/**
+ * Catálogo de reportes y el reporte abierto (`?reporte=&periodo=`), que solo leen, y la pestaña
+ * de certificados (`?pestana=certificados`).
+ */
 @Component({
   selector: 'app-reportes-container',
-  imports: [TablaCatalogoComponent, TablaReporteComponent],
+  imports: [CertificadosContainer, TablaCatalogoComponent, TablaReporteComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reportes-container.html',
   styleUrl: './reportes-container.css',
 })
 export class ReportesContainer implements OnInit {
   private readonly servicio = inject(ReportesService);
+  private readonly certificadosServicio = inject(CertificadosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly router = inject(Router);
@@ -82,6 +90,8 @@ export class ReportesContainer implements OnInit {
   private readonly meses = signal<readonly string[]>([]);
   /** Solo la respuesta de la última carga pedida sirve. */
   private turno = 0;
+  /** `null`: aún no se sabe o no se pudo leer. */
+  private readonly totalCertificados = signal<number | null>(null);
 
   readonly catalogo = computed(() =>
     this.permisosListos() ? reportesVisibles(this.permisos.permisosModulos()) : [],
@@ -89,6 +99,20 @@ export class ReportesContainer implements OnInit {
   readonly reporte = computed(
     () => this.catalogo().find((r) => r.id === this.parametros()?.['reporte']) ?? null,
   );
+  private readonly conCertificados = computed(
+    () => this.permisosListos() && this.permisos.permisosModulos().empleados.ver,
+  );
+  readonly enCertificados = computed(
+    () => this.conCertificados() && this.parametros()?.['pestana'] === 'certificados',
+  );
+  readonly pestanas = computed((): GridPestana<PestanaReportes>[] => {
+    if (!this.conCertificados()) return [];
+    const total = this.totalCertificados();
+    return [
+      { id: 'reportes', label: 'Reportes', count: this.catalogo().length },
+      { id: 'certificados', label: 'Certificados', ...(total === null ? {} : { count: total }) },
+    ];
+  });
   readonly departamento = computed(() =>
     this.conFicha() ? (this.parametros()?.['departamento'] ?? '') : '',
   );
@@ -116,6 +140,12 @@ export class ReportesContainer implements OnInit {
         if (pedido) void this.cargar();
         else this.turno++;
       });
+    });
+    const enCatalogo = computed(
+      () => this.conCertificados() && !this.enCertificados() && !this.reporte(),
+    );
+    effect(() => {
+      if (enCatalogo()) untracked(() => void this.contarCertificados());
     });
   }
 
@@ -159,11 +189,27 @@ export class ReportesContainer implements OnInit {
     void this.router.navigate([], { relativeTo: this.ruta, queryParams: { reporte: id } });
   }
 
+  verPestana(pestana: PestanaReportes): void {
+    void this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: pestana === 'certificados' ? { pestana } : {},
+    });
+  }
+
   verDepartamento(departamento: string): void {
     void this.router.navigate([], {
       relativeTo: this.ruta,
       queryParams: { reporte: 'remuneraciones', periodo: this.periodo(), departamento },
     });
+  }
+
+  private async contarCertificados(): Promise<void> {
+    try {
+      this.totalCertificados.set(await this.certificadosServicio.contar());
+    } catch {
+      // La pestaña se muestra sin cantidad; al abrirla se dice qué pasó.
+      this.totalCertificados.set(null);
+    }
   }
 
   private irAlMes(periodo: string): void {

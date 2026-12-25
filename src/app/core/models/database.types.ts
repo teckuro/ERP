@@ -573,6 +573,61 @@ export type Database = {
         }
         Relationships: []
       }
+      certificado_trabajador: {
+        Row: {
+          id_certificado: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          destino: string | null
+          nombre: string
+          rut: string
+          dv: string
+          contenido: Json
+          emitido_el: string
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_certificado?: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          destino?: string | null
+          nombre: string
+          rut: string
+          dv: string
+          contenido: Json
+          emitido_el?: string
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_certificado?: number
+          id_empresa?: number
+          numero?: number
+          id_contrato?: number
+          id_persona?: number
+          tipo?: string
+          destino?: string | null
+          nombre?: string
+          rut?: string
+          dv?: string
+          contenido?: Json
+          emitido_el?: string
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       ciudad: {
         Row: {
           id_ciudad: number
@@ -5995,6 +6050,46 @@ export type Database = {
           },
         ]
       }
+      recordatorio: {
+        Row: {
+          id_recordatorio: number
+          id_empresa: number
+          titulo: string
+          fecha: string
+          detalle: string | null
+          listo_en: string | null
+          listo_por_nombre: string | null
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_recordatorio?: number
+          id_empresa: number
+          titulo: string
+          fecha: string
+          detalle?: string | null
+          listo_en?: string | null
+          listo_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_recordatorio?: number
+          id_empresa?: number
+          titulo?: string
+          fecha?: string
+          detalle?: string | null
+          listo_en?: string | null
+          listo_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       reforma_previsional_parametro: {
         Row: {
           aporte_empleador_total: number
@@ -7844,6 +7939,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      certificado_emitir: {
+        Args: {
+          p_destino: string | null
+          p_dias_vacaciones: number | null
+          p_id_contrato: number
+          p_tipo: string
+        }
+        Returns: number
+      }
       confirmar_creacion_nomina: {
         Args: {
           p_codigo_ciclo?: string
@@ -9224,6 +9328,27 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      recordatorio_crear: {
+        Args: {
+          p_detalle: string | null
+          p_fecha: string
+          p_titulo: string
+        }
+        Returns: number
+      }
+      recordatorio_eliminar: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      recordatorio_marcar: {
+        Args: {
+          p_id: number
+          p_listo: boolean
+        }
+        Returns: undefined
       }
       registrar_consolidacion_calculo: {
         Args: { p_id_nomina_origen: string }

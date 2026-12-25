@@ -5,14 +5,23 @@ import {
   AccionesFilaComponent,
   DataGridCellDirective,
   DataGridComponent,
+  GridPestanasComponent,
+  type GridPestana,
 } from '../../../../shared/components/ui/data-grid';
+import type { PestanaReportes } from '../../../certificados/components/tabla-certificados/tabla-certificados.component';
 import type { IdReporte, ReporteCatalogo } from '../../models/reportes.model';
 import { COLUMNAS_CATALOGO } from '../../utils/reportes-grid.config';
 
 /** Lista de reportes disponibles para el perfil. */
 @Component({
   selector: 'app-tabla-catalogo',
-  imports: [AccionesFilaComponent, DataGridCellDirective, DataGridComponent, LucideAngularModule],
+  imports: [
+    AccionesFilaComponent,
+    DataGridCellDirective,
+    DataGridComponent,
+    GridPestanasComponent,
+    LucideAngularModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../tabla-reporte/tabla-reporte.component.css',
   template: `
@@ -32,6 +41,15 @@ import { COLUMNAS_CATALOGO } from '../../utils/reportes-grid.config';
       emptyTitle="No tiene reportes disponibles"
       emptyDescription="Pida acceso a quien administra los perfiles."
     >
+      @if (pestanas().length) {
+        <app-grid-pestanas
+          erpGridPestanas
+          aria-label="Vistas de reportes"
+          [opciones]="pestanas()"
+          activa="reportes"
+          (elegir)="pestanaCambia.emit($any($event))"
+        />
+      }
       <ng-template appDataGridCell="nombre" let-fila>
         <button type="button" class="nombre" title="Abrir reporte" (click)="abrir.emit(fila.id)">
           {{ fila.nombre }}
@@ -57,6 +75,8 @@ export class TablaCatalogoComponent {
   readonly reportes = input.required<readonly ReporteCatalogo[]>();
   readonly cargando = input(false);
   readonly mensajeError = input('');
+  readonly pestanas = input<GridPestana<PestanaReportes>[]>([]);
+  readonly pestanaCambia = output<PestanaReportes>();
   readonly abrir = output<IdReporte>();
   readonly recargar = output<void>();
 

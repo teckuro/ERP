@@ -1,0 +1,73 @@
+app-hoja-certificado {
+  display: none;
+}
+
+@media print {
+  html,
+  body.imprimiendo-certificado {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.imprimiendo-certificado > :not(app-hoja-certificado) {
+    display: none !important;
+  }
+
+  body.imprimiendo-certificado > app-hoja-certificado {
+    display: block;
+    color: #000000;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  app-hoja-certificado h1 {
+    margin: 0 0 16px;
+    font-size: 15pt;
+  }
+
+  app-hoja-certificado table {
+    width: 100%;
+    margin: 12px 0;
+    border-collapse: collapse;
+  }
+
+  app-hoja-certificado th,
+  app-hoja-certificado td {
+    border-bottom: 1px solid #999999;
+    padding: 4px 0;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  app-hoja-certificado td {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  app-hoja-certificado .hoja-certificado__total > * {
+    font-weight: 600;
+  }
+
+  app-hoja-certificado header {
+    margin-bottom: 32px;
+    border-bottom: 1px solid #000000;
+    padding-bottom: 8px;
+  }
+
+  app-hoja-certificado header p {
+    margin: 0;
+  }
+
+  app-hoja-certificado .hoja-certificado__firma {
+    width: 60%;
+    margin: 96px auto 0;
+    border-top: 1px solid #000000;
+    padding-top: 8px;
+    break-inside: avoid;
+    text-align: center;
+  }
+}

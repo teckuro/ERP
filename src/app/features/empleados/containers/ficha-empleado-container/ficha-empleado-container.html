@@ -140,6 +140,23 @@
         </section>
       }
 
+      @if (pestana() === 'trabajo' && certificado(); as acceso) {
+        <section class="ficha__bloque">
+          <a
+            class="ficha__enlace"
+            data-testid="ficha-certificado"
+            routerLink="/reportes"
+            [queryParams]="{ pestana: 'certificados', emitir: acceso.persona }"
+          >
+            <span>
+              Emitir certificado
+              <small>Antigüedad, renta o saldo de vacaciones</small>
+            </span>
+            <lucide-icon [img]="irIcon" [size]="16" aria-hidden="true" />
+          </a>
+        </section>
+      }
+
       @if (pestana() === 'trabajo' && persona.aptoParaRemuneraciones) {
         <section class="ficha__bloque">
           <h3>Más de {{ persona.nombre.split(' ')[0] }}</h3>

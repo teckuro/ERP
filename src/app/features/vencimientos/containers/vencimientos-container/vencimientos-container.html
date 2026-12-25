@@ -8,7 +8,37 @@
   [cargando]="cargando()"
   [mensajeError]="errorCarga()"
   [textoVacio]="textoVacio()"
+  [puedeCrear]="puedeEditar()"
+  (nuevo)="nuevo()"
   (pestanaCambia)="pestana.set($event)"
   (recargar)="cargar()"
   (resolver)="resolver($event)"
 />
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('nuevo') {
+    <app-panel-nuevo-recordatorio
+      [hoy]="hoy"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (crear)="crear($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('recordatorio') {
+    @if (recordatorio(); as actual) {
+      <app-panel-recordatorio
+        [recordatorio]="actual"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (marcar)="marcar($event)"
+        (eliminar)="eliminar()"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

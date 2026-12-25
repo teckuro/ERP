@@ -1,5 +1,10 @@
 @let abierto = reporte();
-@if (abierto) {
+@if (enCertificados()) {
+  <app-certificados-container
+    [totalReportes]="catalogo().length"
+    (pestanaCambia)="verPestana($event)"
+  />
+} @else if (abierto) {
   @if (nota()) {
     <p class="rep-nota" role="status">{{ nota() }}</p>
   }
@@ -25,6 +30,8 @@
     [cargando]="!permisosListos()"
     [mensajeError]="errorPermisos()"
     (abrir)="abrir($event)"
+    [pestanas]="pestanas()"
+    (pestanaCambia)="verPestana($event)"
     (recargar)="iniciar()"
   />
 }
