@@ -53,3 +53,31 @@ describe('AdministracionRepository.listarCambios', () => {
     await expect(intento).rejects.not.toThrow(/permission denied/);
   });
 });
+
+describe('AdministracionRepository.listarRegistro', () => {
+  const rpc = vi.fn();
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    TestBed.configureTestingModule({
+      providers: [{ provide: SUPABASE_CLIENT, useValue: { rpc } }],
+    });
+  });
+
+  it('pide el historial con tope y traduce la fila', async () => {
+    const fila = { id: 'cambio-1', id_actor: null, sobre: 'X', antes: null, despues: { uf: 1 } };
+    rpc.mockResolvedValue({ data: [fila], error: null });
+    const cambios = await TestBed.inject(AdministracionRepository).listarRegistro(50);
+    expect(rpc).toHaveBeenCalledWith('historial_cambios', { p_limite: 50 });
+    expect(cambios).toEqual([
+      expect.objectContaining({ id: 'cambio-1', idActor: null, antes: {}, despues: { uf: 1 } }),
+    ]);
+  });
+
+  it('traduce el rechazo de la base', async () => {
+    rpc.mockResolvedValue({ data: null, error: { code: '42501', message: 'permission denied' } });
+    const intento = TestBed.inject(AdministracionRepository).listarRegistro(50);
+    await expect(intento).rejects.toThrow();
+    await expect(intento).rejects.not.toThrow(/permission denied/);
+  });
+});

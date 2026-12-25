@@ -58,6 +58,7 @@ export class PanelArchivoPagoComponent {
   readonly clp = formatearClp;
   readonly fecha = formatearFecha;
   readonly nota = notaDetalle;
+  readonly paraSantander = computed(() => this.archivo().cuenta.startsWith('Santander'));
   readonly espera = computed(() => esperaResultado(this.archivo().fecha, this.hoy()));
 
   confirmar(): void {

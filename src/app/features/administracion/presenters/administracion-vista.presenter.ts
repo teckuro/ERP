@@ -101,7 +101,7 @@ export function presentarUsuarios(
     .sort((a, b) => a.ordenEstado - b.ordenEstado || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
-function nombreUsuario(usuario: UsuarioErp): string {
+export function nombreUsuario(usuario: UsuarioErp): string {
   return usuario.nombre?.trim() || usuario.email || 'Sin nombre';
 }
 
@@ -219,12 +219,13 @@ export function presentarCambios(
     const [estado, estadoTexto] = ESTADOS_CAMBIO[cambio.resultado] ?? ['incierto', 'Sin confirmar'];
     const datos = dePerfil ? diferenciasPerfil(detalle) : datosUsuario(accion, detalle, perfiles);
     return {
-      id: cambio.id,
+      id: `administracion-${cambio.id}`,
       dia: fechaLocalIso(new Date(cambio.fecha)),
       fecha: cambio.fecha,
       fechaTexto: formatearFechaHora(cambio.fecha),
       titulo,
       sobre,
+      pantalla: 'Administrador',
       quien,
       estado,
       estadoTexto,

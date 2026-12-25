@@ -83,6 +83,12 @@ export interface Rechazo {
   motivo: string;
 }
 
+/** Cuenta de la empresa desde donde se paga. */
+export interface CuentaOrigen {
+  bancoCodigo: string;
+  numeroCuenta: string;
+}
+
 /** Una fila del contenido del archivo, con los datos completos para el banco. */
 export interface PagoDeArchivo {
   rut: string;

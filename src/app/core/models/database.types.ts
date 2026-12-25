@@ -9168,6 +9168,31 @@ export type Database = {
         }
         Returns: undefined
       }
+      historial_cambios: {
+        Args: {
+          p_limite?: number
+        }
+        Returns: {
+          id: string
+          fecha: string
+          id_actor: string | null
+          pantalla: string
+          tabla: string
+          accion: string
+          sobre: string | null
+          antes: NonNullable<Json>
+          despues: NonNullable<Json>
+        }[]
+      }
+      pago_archivo_origen: {
+        Args: {
+          p_id: number
+        }
+        Returns: {
+          banco_codigo: string
+          numero_cuenta: string
+        }[]
+      }
       pago_archivo_contenido: {
         Args: {
           p_id: number

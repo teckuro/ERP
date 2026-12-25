@@ -83,20 +83,24 @@ describe('presenter de pagos', () => {
   });
 
   it('arma las filas del archivo del banco', () => {
-    const [titulos, fila] = filasArchivo('general', [
-      {
-        rut: '11111111',
-        dv: '1',
-        nombre: 'Ana Prueba',
-        bancoCodigo: '001',
-        banco: 'Banco de Prueba',
-        tipoCuenta: 'Cuenta corriente',
-        numeroCuenta: '000123',
-        monto: 850_000,
-        glosa: 'Sueldos',
-        correo: '',
-      },
-    ]);
+    const [titulos, fila] = filasArchivo(
+      'general',
+      [
+        {
+          rut: '11111111',
+          dv: '1',
+          nombre: 'Ana Prueba',
+          bancoCodigo: '001',
+          banco: 'Banco de Prueba',
+          tipoCuenta: 'Cuenta corriente',
+          numeroCuenta: '000123',
+          monto: 850_000,
+          glosa: 'Sueldos',
+          correo: '',
+        },
+      ],
+      { bancoCodigo: '001', numeroCuenta: '1' },
+    );
     expect(titulos).toHaveLength(9);
     expect(fila.slice(0, 7)).toEqual([
       '11111111-1',

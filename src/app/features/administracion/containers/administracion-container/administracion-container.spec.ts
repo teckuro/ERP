@@ -10,6 +10,7 @@ import { CONFIG_DOCUMENTO_DEFECTO } from '../../models/administracion.model';
 import { AdministracionService } from '../../services/administracion.service';
 import {
   cambioFicticio,
+  registroFicticio,
   perfilFicticio,
   usuarioFicticio,
 } from '../../testing/administracion.fixtures';
@@ -55,7 +56,10 @@ describe('AdministracionContainer', () => {
       usuarioFicticio({ id: 'u2', nombre: 'Persona Dos', debeCambiarPassword: true }),
     ]);
     servicio.listarPerfiles.mockResolvedValue([perfilFicticio()]);
-    servicio.listarCambios.mockResolvedValue([cambioFicticio()]);
+    servicio.listarCambios.mockResolvedValue({
+      administracion: [cambioFicticio()],
+      registro: [registroFicticio()],
+    });
     servicio.obtenerConfigDocumento.mockResolvedValue(CONFIG_DOCUMENTO_DEFECTO);
     servicio.obtenerDetalleEmpresaDocumento.mockRejectedValue(new Error('sin detalle'));
     servicio.obtenerParametrosEjemplo.mockResolvedValue(PARAMETROS_EJEMPLO_RESPALDO);
@@ -136,6 +140,7 @@ describe('AdministracionContainer', () => {
     pantalla.cambiarVista('historial');
     await esperar();
     expect(texto()).toContain('Usuario creado');
+    expect(texto()).toContain('Cuenta bancaria modificada');
     pantalla.cambiarVista('usuarios');
     pantalla.cambiarVista('historial');
     expect(servicio.listarCambios).toHaveBeenCalledTimes(2);

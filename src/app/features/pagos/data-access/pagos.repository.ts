@@ -199,6 +199,13 @@ export class PagosRepository {
     return data;
   }
 
+  /** Cuenta de la empresa con el número completo; solo para armar el archivo. */
+  async origen(id: number): Promise<{ banco_codigo: string; numero_cuenta: string }> {
+    const { data, error } = await this.supabase.rpc('pago_archivo_origen', { p_id: id }).single();
+    if (error) lanzarErrorDeAccion(error, 'descargar el archivo');
+    return data;
+  }
+
   async registrarResultado(id: number, rechazados: readonly Rechazo[]): Promise<void> {
     const { error } = await this.supabase.rpc('pago_archivo_resultado', {
       p_id: id,

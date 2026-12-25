@@ -54,14 +54,15 @@ export interface FormularioPerfil {
 export type EstadoCambio = 'listo' | 'fallido' | 'incierto';
 
 export interface CambioVista {
-  id: number;
+  id: string;
   /** Día local `aaaa-mm-dd`, para filtrar. */
   dia: string;
   fecha: string;
   fechaTexto: string;
   titulo: string;
-  /** Usuario o perfil que se cambió. */
+  /** Persona, usuario, perfil, concepto, período o empresa. */
   sobre: string;
+  pantalla: string;
   quien: string;
   estado: EstadoCambio;
   estadoTexto: string;

@@ -18,7 +18,14 @@ export const COLUMNAS_HISTORIAL: DataGridColumn<CambioVista>[] = [
     header: 'Sobre',
     field: 'sobre',
     minWidth: '200px',
-    ayuda: 'El usuario o el perfil que se cambió.',
+    ayuda: 'La persona, el mes, el concepto o la empresa que se cambió.',
+    priorityResponsive: 'tertiary',
+  },
+  {
+    id: 'pantalla',
+    header: 'Pantalla',
+    field: 'pantalla',
+    width: '132px',
     priorityResponsive: 'tertiary',
   },
   {
@@ -58,8 +65,16 @@ export function filtrosHistorial(cambios: readonly CambioVista[]): DataGridFilte
       label: 'Buscar',
       field: 'busqueda',
       type: 'text',
-      placeholder: 'Cambio, usuario o perfil',
+      placeholder: 'Cambio, persona o concepto',
       predicate: contieneBusqueda,
+    },
+    {
+      id: 'pantalla',
+      label: 'Pantalla',
+      field: 'pantalla',
+      type: 'select',
+      emptyLabel: 'Todas',
+      options: opciones(cambios.map(({ pantalla }) => pantalla)),
     },
     {
       id: 'quien',

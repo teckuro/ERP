@@ -1,7 +1,8 @@
 import { normalizarPermisosFinos } from '../../../core/auth/erp-permisos-modulos.rules';
-import type { Tables } from '../../../core/models/database.types';
+import type { Database, Tables } from '../../../core/models/database.types';
 import type {
   CambioAdministracion,
+  CambioRegistro,
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
@@ -70,6 +71,22 @@ export function mapRowToCambio(row: CambioAdministracionRow): CambioAdministraci
     idPerfil: row.id_perfil,
     detalle: registroJson(row.detalle) ?? {},
     resultado: row.resultado,
+  };
+}
+
+type RegistroRow = Database['public']['Functions']['historial_cambios']['Returns'][number];
+
+export function mapRowToRegistro(row: RegistroRow): CambioRegistro {
+  return {
+    id: row.id,
+    fecha: row.fecha,
+    idActor: row.id_actor,
+    pantalla: row.pantalla,
+    tabla: row.tabla,
+    accion: row.accion,
+    sobre: row.sobre,
+    antes: registroJson(row.antes) ?? {},
+    despues: registroJson(row.despues) ?? {},
   };
 }
 

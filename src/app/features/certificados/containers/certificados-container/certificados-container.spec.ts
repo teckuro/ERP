@@ -73,6 +73,12 @@ describe('CertificadosContainer', () => {
     expect(navegar.mock.calls[0][1]).toMatchObject({ queryParams: { emitir: null } });
   });
 
+  it('avisa si la persona del enlace no puede recibir certificados', async () => {
+    const { container } = await crear({ emitir: '999' });
+    expect(container.panel()).toEqual({ tipo: 'emitir', idContrato: null });
+    expect(texto()).toContain('no tiene un contrato de trabajo ya iniciado');
+  });
+
   it('si la base rechaza, el panel sigue abierto con el motivo', async () => {
     servicio.emitir.mockRejectedValue(new Error('Aún no tiene sueldos pagados.'));
     const { container } = await crear();

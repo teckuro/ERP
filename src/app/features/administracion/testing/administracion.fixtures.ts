@@ -1,5 +1,6 @@
 import type {
   CambioAdministracion,
+  CambioRegistro,
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
@@ -42,6 +43,21 @@ export function cambioFicticio(cambios: Partial<CambioAdministracion> = {}): Cam
     idPerfil: null,
     detalle: { id_perfil: 1 },
     resultado: 'ok',
+    ...cambios,
+  };
+}
+
+export function registroFicticio(cambios: Partial<CambioRegistro> = {}): CambioRegistro {
+  return {
+    id: 'cambio-1',
+    fecha: '2026-12-11T15:00:00Z',
+    idActor: 'u1',
+    pantalla: 'Empleados',
+    tabla: 'cuenta_bancaria',
+    accion: 'editar',
+    sobre: 'Persona Ficticia',
+    antes: { id_banco: 'BANCOESTADO', numero_cuenta: 'Terminada en 0785' },
+    despues: { id_banco: 'BANCO DE CHILE', numero_cuenta: 'Terminada en 3391' },
     ...cambios,
   };
 }

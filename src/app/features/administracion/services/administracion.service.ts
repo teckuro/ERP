@@ -9,11 +9,11 @@ import {
 import { AdminUsuariosClient } from '../data-access/admin-usuarios.client';
 import { AdministracionRepository } from '../data-access/administracion.repository';
 import type {
-  CambioAdministracion,
   ConfigDocumentoLiquidacion,
   CrearUsuarioInput,
   EditarUsuarioInput,
   GuardarPerfilAccesoInput,
+  HistorialCambios,
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
@@ -92,15 +92,21 @@ export class AdministracionService {
     return this.usuariosClient.reactivar(userId);
   }
 
-  listarCambios(): Promise<CambioAdministracion[]> {
-    return this.repository.listarCambios(MAXIMO_CAMBIOS);
+  async listarCambios(): Promise<HistorialCambios> {
+    const [administracion, registro] = await Promise.all([
+      this.repository.listarCambios(MAXIMO_CAMBIOS),
+      this.repository.listarRegistro(MAXIMO_CAMBIOS),
+    ]);
+    return { administracion, registro };
   }
 
   obtenerConfigDocumento(): Promise<ConfigDocumentoLiquidacion | null> {
     return this.repository.obtenerConfigDocumento();
   }
 
-  async guardarConfigDocumento(config: ConfigDocumentoLiquidacion): Promise<ConfigDocumentoLiquidacion> {
+  async guardarConfigDocumento(
+    config: ConfigDocumentoLiquidacion,
+  ): Promise<ConfigDocumentoLiquidacion> {
     const guardada = await this.repository.guardarConfigDocumento(config);
     this.documentoLiquidacion.limpiar();
     return guardada;

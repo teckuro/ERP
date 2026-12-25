@@ -4,7 +4,7 @@
   [rows]="cambios()"
   [filters]="filtros()"
   [filtersEnabled]="true"
-  [filtrosPrincipales]="3"
+  [filtrosPrincipales]="4"
   [deferFiltersWhenRowsEmpty]="true"
   gridHeight="100%"
   [maxItems]="25"
@@ -21,7 +21,7 @@
   (refresh)="recargar.emit()"
   (retry)="recargar.emit()"
   emptyTitle="Aún no hay cambios"
-  emptyDescription="Aquí quedará cada cambio en los usuarios y perfiles."
+  emptyDescription="Aquí quedará quién cambió qué y cuándo."
   emptyTitleWhenFiltered="Ningún cambio coincide con los filtros"
   emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
 >

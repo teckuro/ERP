@@ -74,6 +74,11 @@ describe('mensajeErrorSupabaseParaUsuario', () => {
     expect(
       mensajeErrorSupabaseParaUsuario({ message: 'Tiene pagos en un archivo.', hint: 'NOMINA_CON_PAGO_EN_ARCHIVO' }, 'reabrir'),
     ).toBe('Tiene pagos en un archivo.');
+    for (const hint of ['NOMINA_CON_RECTIFICACION', 'NOMINA_CON_FINIQUITO', 'LIQUIDACION_ANULADA']) {
+      expect(mensajeErrorSupabaseParaUsuario({ message: 'Motivo de la base.', hint }, 'reabrir')).toBe(
+        'Motivo de la base.',
+      );
+    }
     expect(mensajeErrorSupabaseParaUsuario({ message: 'Otro', hint: 'OTRO_HINT' }, 'aprobar')).toContain(
       'No se pudo aprobar',
     );

@@ -46,7 +46,7 @@ export class TablaHistorialComponent {
   readonly mensajeError = input('');
   readonly elegirVista = output<VistaAdministracion>();
   readonly recargar = output<void>();
-  readonly abrir = output<number>();
+  readonly abrir = output<string>();
 
   readonly ojo = Eye;
   readonly tamanos = [10, 25, 50, 100];
@@ -60,12 +60,13 @@ export class TablaHistorialComponent {
   }
 
   exportar({ rows }: DataGridExportEvent<CambioVista>): void {
-    descargarCsv('historial-administracion.csv', [
-      ['Cuándo', 'Qué se hizo', 'Sobre', 'Quién', 'Resultado', 'Detalle'],
+    descargarCsv('historial-de-cambios.csv', [
+      ['Cuándo', 'Qué se hizo', 'Sobre', 'Pantalla', 'Quién', 'Resultado', 'Detalle'],
       ...rows.map((fila) => [
         fila.fechaTexto,
         fila.titulo,
         fila.sobre,
+        fila.pantalla,
         fila.quien,
         fila.estadoTexto,
         fila.datos.map(({ nombre, valor }) => `${nombre}: ${valor}`).join('. '),

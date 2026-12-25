@@ -33,20 +33,20 @@ import { TablaUsuariosComponent } from '../../components/tabla-usuarios/tabla-us
 import type { VistaAdministracion } from '../../models/administracion-vista.model';
 import {
   CONFIG_DOCUMENTO_DEFECTO,
-  type CambioAdministracion,
   type ConfigDocumentoLiquidacion,
   type CrearUsuarioInput,
   type EditarUsuarioInput,
   type GuardarPerfilAccesoInput,
+  type HistorialCambios,
   type PerfilAcceso,
   type UsuarioErp,
 } from '../../models/administracion.model';
 import {
   avisoUsuarios,
-  presentarCambios,
   presentarPerfiles,
   presentarUsuarios,
 } from '../../presenters/administracion-vista.presenter';
+import { presentarHistorial } from '../../presenters/historial.presenter';
 import { armarVistaPreviaDocumento } from '../../rules/administracion.rules';
 import { AdministracionService, MAXIMO_CAMBIOS } from '../../services/administracion.service';
 
@@ -54,7 +54,7 @@ type PanelAbierto =
   | { tipo: 'usuario'; id: string | null }
   | { tipo: 'creado'; datos: CrearUsuarioInput }
   | { tipo: 'perfil'; id: number | null }
-  | { tipo: 'cambio'; id: number };
+  | { tipo: 'cambio'; id: string };
 
 /** Quién entra al sistema, qué puede hacer cada perfil y cómo se ve la liquidación. */
 @Component({
@@ -93,7 +93,7 @@ export class AdministracionContainer implements OnInit {
   private readonly usuariosErp = signal<readonly UsuarioErp[] | null>(null);
   readonly perfilesAcceso = signal<readonly PerfilAcceso[]>([]);
   /** `null`: aún no se piden; se cargan al abrir la pestaña. */
-  private readonly cambiosErp = signal<readonly CambioAdministracion[] | null>(null);
+  private readonly cambiosErp = signal<HistorialCambios | null>(null);
   readonly cargandoCambios = signal(false);
   readonly errorUsuarios = signal('');
   readonly errorPerfiles = signal('');
@@ -124,7 +124,12 @@ export class AdministracionContainer implements OnInit {
   );
   readonly perfiles = computed(() => presentarPerfiles(this.perfilesAcceso(), this.usuariosErp()));
   readonly cambios = computed(() =>
-    presentarCambios(this.cambiosErp() ?? [], this.usuariosErp() ?? [], this.perfilesAcceso()),
+    presentarHistorial(
+      this.cambiosErp(),
+      this.usuariosErp() ?? [],
+      this.perfilesAcceso(),
+      MAXIMO_CAMBIOS,
+    ),
   );
   readonly formatoModificado = computed(
     () => JSON.stringify(this.config()) !== JSON.stringify(this.configGuardada()),
@@ -423,8 +428,8 @@ export class AdministracionContainer implements OnInit {
   }
 
   private cantidadCambios(): string | undefined {
-    const cantidad = this.cambiosErp()?.length;
-    if (cantidad === undefined) return undefined;
+    if (!this.cambiosErp()) return undefined;
+    const cantidad = this.cambios().length;
     return cantidad >= MAXIMO_CAMBIOS ? `últimos ${MAXIMO_CAMBIOS}` : String(cantidad);
   }
 

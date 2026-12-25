@@ -11,6 +11,7 @@ describe('PagosService', () => {
     listarCuentas: vi.fn(),
     listarRechazados: vi.fn(),
     contenido: vi.fn(),
+    origen: vi.fn(),
   };
   let servicio: PagosService;
 
@@ -60,6 +61,10 @@ describe('PagosService', () => {
     });
     expect(datos.cuentas).toEqual([]);
   });
+
+  beforeEach(() =>
+    repository.origen.mockResolvedValue({ banco_codigo: '001', numero_cuenta: '0001' }),
+  );
 
   it('descarga con un nombre sin datos personales', async () => {
     repository.contenido.mockResolvedValue([

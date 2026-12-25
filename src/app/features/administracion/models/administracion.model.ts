@@ -1,6 +1,4 @@
-import type {
-  PermisosFinosPerfil,
-} from '../../../core/auth/erp-permisos-modulos.rules';
+import type { PermisosFinosPerfil } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { RolRemuneracionesLogico } from '../../../core/auth/erp-rol-remuneraciones.models';
 
 export type RolBasePerfil = Exclude<RolRemuneracionesLogico, 'sin_acceso' | 'sin_sesion'>;
@@ -62,6 +60,25 @@ export interface CambioAdministracion {
   idPerfil: number | null;
   detalle: Record<string, unknown>;
   resultado: string;
+}
+
+/** Cambio en una ficha, concepto, parámetro o empresa, o paso de una nómina (HIST-01). */
+export interface CambioRegistro {
+  id: string;
+  fecha: string;
+  idActor: string | null;
+  pantalla: string;
+  tabla: string;
+  accion: string;
+  /** Persona, concepto, período o empresa. */
+  sobre: string | null;
+  antes: Record<string, unknown>;
+  despues: Record<string, unknown>;
+}
+
+export interface HistorialCambios {
+  administracion: CambioAdministracion[];
+  registro: CambioRegistro[];
 }
 
 export interface ConfigDocumentoLiquidacion {
