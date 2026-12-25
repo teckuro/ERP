@@ -79,7 +79,8 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
   { match: '/vacaciones', breadcrumbs: [{ label: 'Personas' }, { label: 'Vacaciones' }] },
   { match: '/licencias-medicas', breadcrumbs: [{ label: 'Licencias médicas' }] },
   { match: '/administracion', breadcrumbs: [{ label: 'Configuración' }, { label: 'Administrador' }] },
-  { match: '/reportes', breadcrumbs: [{ label: 'Reportes' }] },
+  { match: '/reportes', breadcrumbs: [{ label: 'Inicio' }, { label: 'Reportes' }] },
+  { match: '/vencimientos', breadcrumbs: [{ label: 'Inicio' }, { label: 'Vencimientos' }] },
   { match: '/preguntor', breadcrumbs: [{ label: 'Preguntor' }] },
 ];
 

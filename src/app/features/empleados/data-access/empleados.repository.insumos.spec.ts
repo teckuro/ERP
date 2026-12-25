@@ -72,7 +72,7 @@ function crearSupabaseFalso(tablas: Record<string, unknown[]>, rpc = vi.fn().moc
   const from = (tabla: string) => {
     const filas = tablas[tabla] ?? [];
     const builder: Record<string, unknown> = {};
-    for (const metodo of ['select', 'eq', 'in', 'order', 'limit', 'not', 'is', 'or']) {
+    for (const metodo of ['select', 'eq', 'in', 'order', 'limit', 'not', 'is', 'or', 'range']) {
       builder[metodo] = () => builder;
     }
     builder['maybeSingle'] = async () => ({ data: filas[0] ?? null, error: null });

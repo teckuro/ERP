@@ -1,0 +1,146 @@
+import { type ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
+import { VencimientosService, type CargaVencimientos } from '../../services/vencimientos.service';
+import { VencimientosContainer } from './vencimientos-container';
+
+function carga(datos: Partial<CargaVencimientos> = {}, licencias = 1): CargaVencimientos {
+  return {
+    entrada: {
+      hoy: '2026-12-10',
+      declaraciones: [],
+      sueldos: [],
+      contratos: [],
+      vacaciones: [],
+      licencias: Array.from({ length: licencias }, () => ({
+        idLicencia: 1,
+        nombre: 'Ana Prueba',
+        recibidaEl: '2026-12-09',
+      })),
+    },
+    fallos: [],
+    todoFallo: false,
+    ...datos,
+  };
+}
+
+describe('VencimientosContainer', () => {
+  let fixture: ComponentFixture<VencimientosContainer>;
+  const servicio = { cargar: vi.fn() };
+  const navigate = vi.fn();
+  const el = () => fixture.nativeElement as HTMLElement;
+  const contexto = () => TestBed.inject(ShellPageContextService).context();
+  const esperar = async () => {
+    await new Promise((listo) => setTimeout(listo));
+    fixture.detectChanges();
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.resetAllMocks();
+    servicio.cargar.mockResolvedValue(carga());
+  });
+
+  async function crear(ajuste?: () => void) {
+    TestBed.configureTestingModule({
+      imports: [VencimientosContainer],
+      providers: [
+        provideErpPermisosStub({ soloConsulta: true }),
+        { provide: Router, useValue: { navigate } },
+        { provide: VencimientosService, useValue: servicio },
+      ],
+    });
+    ajuste?.();
+    fixture = TestBed.createComponent(VencimientosContainer);
+    fixture.detectChanges();
+    await esperar();
+    await esperar();
+    return fixture.componentInstance;
+  }
+
+  it('pide las fuentes según «ver» y resuelve desde la fila', async () => {
+    await crear();
+    expect(servicio.cargar).toHaveBeenCalledWith(expect.any(String), {
+      nomina: true,
+      empleados: true,
+      licencias: true,
+    });
+    el().querySelector<HTMLButtonElement>('[data-testid="resolver"]')!.click();
+    expect(navigate).toHaveBeenCalledWith(['/licencias-medicas'], {
+      queryParams: { licencia: '1' },
+    });
+    expect(contexto().aviso?.accion?.label).toBe('Resolver');
+  });
+
+  it('dice qué no se pudo leer y no muestra «al día»', async () => {
+    servicio.cargar.mockResolvedValue(carga({ fallos: ['contratos'] }, 0));
+    await crear();
+    expect(el().querySelector('[role="alert"]')?.textContent).toContain('contratos');
+    expect(el().textContent).not.toContain('Todo está al día');
+  });
+
+  it('muestra el vacío cuando todo respondió', async () => {
+    servicio.cargar.mockResolvedValue(carga({}, 0));
+    await crear();
+    expect(el().textContent).toContain('Todo está al día.');
+  });
+
+  it('si fallan todas ofrece Reintentar', async () => {
+    servicio.cargar.mockResolvedValue(carga({ fallos: ['licencias'], todoFallo: true }, 0));
+    await crear();
+    expect(contexto().aviso).toBeUndefined();
+    const reintentar = [...el().querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Reintentar',
+    )!;
+    servicio.cargar.mockResolvedValue(carga());
+    reintentar.click();
+    await esperar();
+    expect(el().textContent).toContain('Tramitar la licencia de Ana Prueba');
+  });
+
+  it('si no se leen los permisos muestra el error con Reintentar', async () => {
+    let errorPermisos!: { set: (v: boolean) => void };
+    await crear(() => {
+      errorPermisos = TestBed.inject(ErpPermisosRemuneracionesService)
+        .errorCarga as unknown as typeof errorPermisos;
+      errorPermisos.set(true);
+    });
+    expect(servicio.cargar).not.toHaveBeenCalled();
+    expect(el().textContent).toContain('No se pudieron leer sus permisos');
+    expect(el().textContent).toContain('Reintentar');
+    expect(el().textContent).not.toContain('Todo está al día');
+    expect(contexto().aviso).toBeUndefined();
+  });
+
+  it('sin módulos con vencimientos no dice que está al día', async () => {
+    servicio.cargar.mockResolvedValue(carga({}, 0));
+    await crear(() => {
+      const permisos = TestBed.inject(ErpPermisosRemuneracionesService)
+        .permisosModulos as unknown as { set: (v: Record<string, unknown>) => void };
+      permisos.set(
+        Object.fromEntries(
+          ['nominas', 'liquidaciones', 'empleados', 'licencias'].map((m) => [m, { ver: false }]),
+        ),
+      );
+    });
+    expect(el().textContent).toContain('No tiene plazos que mostrar');
+    expect(el().textContent).toContain('Su perfil no incluye los módulos con vencimientos.');
+    expect(el().textContent).not.toContain('Todo está al día');
+    expect(contexto().aviso).toBeUndefined();
+  });
+
+  it('descarta la respuesta vieja que llega tarde', async () => {
+    let soltar!: (valor: CargaVencimientos) => void;
+    servicio.cargar.mockReturnValueOnce(new Promise((listo) => (soltar = listo)));
+    const container = await crear();
+    await container.cargar();
+    soltar(carga({ fallos: ['contratos'] }, 0));
+    await esperar();
+    expect(container.filas()).toHaveLength(1);
+    expect(container.fallos()).toEqual([]);
+  });
+});

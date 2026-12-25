@@ -14,7 +14,7 @@ export type ShellNavSection = {
   label: string;
   /** Si es `true`, el grupo se pliega/despliega con su encabezado. */
   collapsible?: boolean;
-  /** Un grupo de una sola pantalla no necesita encabezado: queda solo para lectores de pantalla. */
+  /** El grupo de entrada no necesita encabezado: queda solo para lectores de pantalla. */
   sinEncabezado?: boolean;
   /** Estado inicial del grupo plegable (por defecto abierto). */
   defaultOpen?: boolean;
@@ -41,14 +41,17 @@ export const SHELL_STRIP_PADDING_X_PX = 16;
 
 /**
  * Menú por ciclo mensual (F1): Inicio · Proceso del mes, en el orden en que se
- * trabaja · Personas · Configuración. Reportes queda oculto (la ruta existe) y
- * Recurrentes vive como pestaña dentro de Movimientos.
+ * trabaja · Personas · Configuración. Recurrentes vive como pestaña dentro de Movimientos.
  */
 export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
   {
     label: 'Inicio',
     sinEncabezado: true,
-    items: [{ path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true }],
+    items: [
+      { path: '/', label: 'Resumen', icon: 'layout-dashboard', exact: true },
+      { path: '/vencimientos', label: 'Vencimientos', icon: 'calendar-clock' },
+      { path: '/reportes', label: 'Reportes', icon: 'bar-chart-3', modulo: 'reportes' },
+    ],
   },
   {
     label: 'Proceso del mes',

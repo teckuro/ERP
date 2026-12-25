@@ -24,9 +24,13 @@ describe('shell-navigation.config', () => {
     ]);
   });
 
-  it('oculta Reportes y deja Recurrentes como pestaña de Movimientos', () => {
+  it('Inicio abre con Resumen, Vencimientos y Reportes', () => {
+    const inicio = SHELL_NAV_SECTIONS.find((s) => s.label === 'Inicio');
+    expect(inicio?.items.map((i) => i.path)).toEqual(['/', '/vencimientos', '/reportes']);
+  });
+
+  it('deja Recurrentes como pestaña de Movimientos', () => {
     const paths = SHELL_NAV_SECTIONS.flatMap((s) => s.items.map((i) => i.path));
-    expect(paths).not.toContain('/reportes');
     expect(paths).not.toContain('/remuneraciones/haberes-descuentos');
     expect(paths).not.toContain('/remuneraciones/plantillas-ciclos');
   });
@@ -39,9 +43,10 @@ describe('shell-navigation.config', () => {
   it('los permisos del perfil siguen el orden y los nombres del menú', () => {
     const items = SHELL_NAV_SECTIONS.flatMap((s) => s.items).filter((i) => i.modulo);
     const modulosMenu = [...new Set(items.map((i) => i.modulo))];
-    // Reportes y el Preguntor tienen permiso, pero no están en el menú.
-    const fueraDelMenu = ['reportes', 'asistente'];
-    expect(MODULOS_PERMISO.filter((m) => !fueraDelMenu.includes(m))).toEqual(modulosMenu);
+    // El Preguntor tiene permiso, pero no está en el menú. Reportes va arriba, en Inicio.
+    expect(modulosMenu[0]).toBe('reportes');
+    const resto = MODULOS_PERMISO.filter((m) => m !== 'reportes' && m !== 'asistente');
+    expect(resto).toEqual(modulosMenu.slice(1));
     for (const item of items) {
       const etiqueta = ETIQUETAS_MODULO_PERMISO[item.modulo!].toLowerCase();
       expect(etiqueta).toContain(item.label.toLowerCase());

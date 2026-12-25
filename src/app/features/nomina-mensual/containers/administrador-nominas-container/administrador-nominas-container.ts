@@ -25,6 +25,7 @@ import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/m
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../services/nomina-periodo.service';
@@ -229,6 +230,9 @@ export class AdministradorNominasContainer {
     };
   });
 
+  /** Mes pedido en el enlace para la nómina nueva. */
+  readonly periodoEnlace = signal<string | null>(null);
+
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
     const gates = this.featureGates.cargar();
@@ -265,14 +269,17 @@ export class AdministradorNominasContainer {
 
   /**
    * `?nueva=1` (desde el checklist del Resumen, G1) abre directo el modal de
-   * nueva nómina. Se limpia el parámetro para que recargar no lo reabra.
+   * nueva nómina; `&periodo=aaaa-mm` propone ese mes. Se limpian los parámetros
+   * para que recargar no lo reabra.
    */
   private abrirNuevaDesdeEnlace(): void {
     if (this.route?.snapshot.queryParamMap.get('nueva') !== '1') return;
+    const periodo = this.route.snapshot.queryParamMap.get('periodo');
+    this.periodoEnlace.set(esPeriodoRemuneracionValido(periodo) ? periodo : null);
     this.abrirNuevaNomina();
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { nueva: null },
+      queryParams: periodo === null ? { nueva: null } : { nueva: null, periodo: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -371,6 +378,7 @@ export class AdministradorNominasContainer {
   }
 
   cerrarNuevaNomina(): void {
+    this.periodoEnlace.set(null);
     this.modalNuevaAbierto.set(false);
   }
 

@@ -5,6 +5,7 @@ import {
   BarChart3,
   Building2,
   CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarPlus,
   ClipboardList,
@@ -59,6 +60,7 @@ describe('SidebarComponent', () => {
           BarChart3,
           Building2,
           CalendarCheck,
+          CalendarClock,
           CalendarDays,
           CalendarPlus,
           ClipboardList,
@@ -141,7 +143,7 @@ describe('SidebarComponent', () => {
     expect(text).toContain('Personas');
     expect(text).toContain('Configuración');
     expect(text).toContain('Nóminas');
-    expect(text).not.toContain('Reportes');
+    expect(text).toContain('Reportes');
     expect(text).not.toContain('Trabajadores');
   });
 

@@ -407,4 +407,32 @@ describe('LiquidacionesOficialesRepository', () => {
       expect(await repository.ubicarLiquidacion(8)).toBeNull();
     });
   });
+
+
+  it('lee la segunda página de trabajadores con un orden estable', async () => {
+    const paginas = [
+      Array.from({ length: 1000 }, (_, i) => ({ id_liquidacion_trabajador: i })),
+      [{ id_liquidacion_trabajador: 1000 }],
+    ];
+    const consulta = {
+      select: vi.fn(() => consulta),
+      eq: vi.fn(() => consulta),
+      order: vi.fn(() => consulta),
+      range: vi.fn(() => Promise.resolve({ data: paginas.shift(), error: null })),
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        LiquidacionesOficialesRepository,
+        { provide: SUPABASE_CLIENT, useValue: { from: () => consulta } },
+      ],
+    });
+
+    const filas = await TestBed.inject(
+      LiquidacionesOficialesRepository,
+    ).obtenerLiquidacionesTrabajadores(7);
+
+    expect(filas).toHaveLength(1001);
+    expect(consulta.range).toHaveBeenLastCalledWith(1000, 1999);
+    expect(consulta.order).toHaveBeenCalledWith('id_liquidacion_trabajador', { ascending: true });
+  });
 });

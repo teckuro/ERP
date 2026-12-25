@@ -1,0 +1,14 @@
+@if (avisoFallos() && !errorCarga()) {
+  <p class="ven-fallos" role="alert">{{ avisoFallos() }}</p>
+}
+
+<app-tabla-vencimientos
+  [filas]="filas()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [textoVacio]="textoVacio()"
+  (pestanaCambia)="pestana.set($event)"
+  (recargar)="cargar()"
+  (resolver)="resolver($event)"
+/>

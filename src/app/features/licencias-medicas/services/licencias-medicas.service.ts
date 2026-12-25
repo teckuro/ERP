@@ -16,6 +16,7 @@ export class LicenciasMedicasService {
     estado?: string | null;
     desde?: string | null;
     hasta?: string | null;
+    terminaDesde?: string | null;
   }): Promise<LicenciaMedica[]> {
     return this.repository.listar(filtros);
   }

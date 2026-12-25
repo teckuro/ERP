@@ -242,7 +242,7 @@
 @if (modalNuevaAbierto()) {
   <app-admin-nominas-modal-nueva-nomina
     [empresasDisponibles]="resumenes()"
-    [periodoInicial]="periodoActivo.periodoYm()"
+    [periodoInicial]="periodoEnlace() ?? periodoActivo.periodoYm()"
     (creada)="onNominaCreada($event)"
     (cerrar)="cerrarNuevaNomina()"
   />

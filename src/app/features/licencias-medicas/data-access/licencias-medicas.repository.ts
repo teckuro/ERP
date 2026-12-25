@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
   GuardarLicenciaMedicaInput,
   LicenciaMedica,
@@ -47,7 +48,10 @@ export class LicenciasMedicasRepository {
     estado?: string | null;
     desde?: string | null;
     hasta?: string | null;
+    /** Solo las que terminan desde esa fecha, leídas por páginas. */
+    terminaDesde?: string | null;
   }): Promise<LicenciaMedica[]> {
+    if (filtros?.terminaDesde) return this.listarVigentesDesde(filtros.terminaDesde);
     const { data, error } = await this.supabase.rpc('listar_licencias_medicas', {
       p_estado: filtros?.estado ?? undefined,
       p_desde: filtros?.desde ?? undefined,
@@ -74,6 +78,20 @@ export class LicenciasMedicasRepository {
     }
 
     return (enriched ?? []).map((row) => mapRowToLicenciaMedica(row as LicenciaMedicaRow));
+  }
+
+  private async listarVigentesDesde(fecha: string): Promise<LicenciaMedica[]> {
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('licencia_medica')
+        .select(SELECT_LICENCIA)
+        .gte('fecha_termino', fecha)
+        .order('fecha_creacion', { ascending: false })
+        .order('id_licencia', { ascending: false })
+        .range(desde, hasta),
+    );
+    if (error) lanzarErrorSupabaseRepositorio(error, 'cargar licencias médicas');
+    return data.map((row) => mapRowToLicenciaMedica(row as LicenciaMedicaRow));
   }
 
   async obtener(idLicencia: number): Promise<LicenciaMedica | null> {

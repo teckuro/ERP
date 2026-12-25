@@ -59,13 +59,17 @@ export class LiquidacionesOficialesRepository {
   }
 
   async obtenerLiquidacionesTrabajadores(idLiquidacionPeriodo: number): Promise<LiquidacionTrabajador[]> {
-    const { data, error } = await this.supabase
-      .from('nomina_liquidacion_trabajador')
-      .select('*')
-      .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
-      .order('nombre_trabajador', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_liquidacion_trabajador')
+        .select('*')
+        .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
+        .order('nombre_trabajador', { ascending: true })
+        .order('id_liquidacion_trabajador', { ascending: true })
+        .range(desde, hasta),
+    );
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar el listado de trabajadores liquidados');
-    return (data ?? []).map(mapTrabajadorRow);
+    return data.map(mapTrabajadorRow);
   }
 
   async actualizarEstadoRevisionTrabajador(

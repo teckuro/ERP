@@ -194,6 +194,10 @@ export const routes: Routes = [
         loadComponent: () => import('./pages/licencias-medicas.page').then((m) => m.LicenciasMedicasPage),
       },
       {
+        path: 'vencimientos',
+        loadComponent: () => import('./pages/vencimientos.page').then((m) => m.VencimientosPage),
+      },
+      {
         path: 'reportes',
         canActivate: [crearModuloPermisoGuard('reportes')],
         loadComponent: () => import('./pages/reportes.page').then((m) => m.ReportesPage),

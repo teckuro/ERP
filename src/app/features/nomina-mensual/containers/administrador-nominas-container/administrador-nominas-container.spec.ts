@@ -252,6 +252,19 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     );
   });
 
+  it('?nueva=1&periodo=aaaa-mm propone ese período; uno inválido se ignora', () => {
+    configurar({ servicio, queryParams: { nueva: '1', periodo: '2026-12' } });
+    const valido = TestBed.createComponent(AdministradorNominasContainer).componentInstance;
+    expect(valido.periodoEnlace()).toBe('2026-12');
+    valido.cerrarNuevaNomina();
+    expect(valido.periodoEnlace()).toBeNull();
+
+    TestBed.resetTestingModule();
+    configurar({ servicio, queryParams: { nueva: '1', periodo: '2026-13' } });
+    const invalido = TestBed.createComponent(AdministradorNominasContainer).componentInstance;
+    expect(invalido.periodoEnlace()).toBeNull();
+  });
+
   it('H2 — ?rectificar=<id> abre la rectificación de esa nómina cerrada y limpia el parámetro', async () => {
     servicio.listarResumenes.mockResolvedValue([resumenMock({ id: 'nom-c', estado: 'cerrada' })]);
     const { navigate } = configurar({
