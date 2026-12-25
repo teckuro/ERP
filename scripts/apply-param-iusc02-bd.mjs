@@ -4,8 +4,8 @@
 //   bash:       ERP_CONFIRMO_PROD=si npm run apply:param-iusc02-bd
 //
 // Usa SUPABASE_DB_URL de .env. La migración va en una sola transacción: si algo falla, no queda
-// nada a medias. Si ya está registrada, no hace nada. Al terminar la registra en
-// supabase_migrations.schema_migrations.
+// nada a medias. Si ya está registrada, no hace nada. La registra en
+// supabase_migrations.schema_migrations solo si la verificación pasa.
 import { spawnSync } from 'node:child_process';
 import { config as loadEnv } from 'dotenv';
 import fs from 'node:fs';
@@ -71,11 +71,6 @@ function main() {
   console.log(`${PREFIJO} → PRODUCCIÓN. Aplicando ${MIGRATION} en una transacción…`);
   psql(['-1', '-f', sqlPath]);
 
-  psql([
-    '-c',
-    `INSERT INTO supabase_migrations.schema_migrations (version) VALUES ('${VERSION}') ON CONFLICT (version) DO NOTHING`,
-  ]);
-
   const verificacion = psql(
     [
       '-At',
@@ -88,6 +83,12 @@ function main() {
   if (tabla !== 8 || espejo !== 8)
     terminar(`enero de 2024 quedó con ${tabla} y ${espejo} tramos; se esperaban 8 y 8`);
   if (factoresMal !== 0) terminar(`quedan ${factoresMal} tramos con factor mayor que 1`);
+
+  // Se registra solo si quedó bien: así, si falla la verificación, se puede volver a correr.
+  psql([
+    '-c',
+    `INSERT INTO supabase_migrations.schema_migrations (version) VALUES ('${VERSION}') ON CONFLICT (version) DO NOTHING`,
+  ]);
 
   console.log(`${PREFIJO} OK: enero de 2024 con los 8 tramos del SII en ambas tablas.`);
 }
