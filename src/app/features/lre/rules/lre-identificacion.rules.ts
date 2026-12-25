@@ -36,6 +36,8 @@ export interface LreDatosTrabajador {
   diasLicencia: number;
   /** Días de ausencia sin goce del período: solo se usan si la liquidación no trae días trabajados. */
   diasAusencia?: number;
+  /** 1117: días hábiles de vacaciones tomados en el mes. `null`: no se pudieron leer. */
+  diasVacaciones?: number | null;
   /** 1104: código de la Tabla N°1 guardado en el contrato. */
   causalTerminoLre?: number | null;
   /** 1142: ex caja y régimen de la previsión IPS (catálogo o texto libre de la ficha). */
@@ -79,6 +81,8 @@ const INICIO_SEGURO_SOCIAL = '2025-08-01';
 const AVISO_INCORPORACION = `Se informa ${fechaLre(INICIO_SEGURO_SOCIAL)} como incorporación al Seguro Social. Si este es su primer trabajo con AFP, cambie la fecha en Mi DT por la de ingreso.`;
 const AVISO_SIN_RENTA_ANTERIOR =
   'No se conoce la renta imponible anterior a la licencia. La columna 1122 va vacía: complétela en Mi DT.';
+const AVISO_SIN_VACACIONES =
+  'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.';
 
 /** 1141: códigos AFP del LRE. 100 = no está en AFP. */
 const AFP_LRE: readonly (readonly [fragmento: string, codigo: string])[] = [
@@ -126,6 +130,20 @@ const MUTUAL_PREVIRED_A_LRE: Readonly<Record<string, string>> = {
 const COMUNA_POR_NOMBRE: ReadonlyMap<string, number> = new Map(
   COMUNAS_CUT_LRE.map(([codigo, nombre]) => [normalizar(nombre), codigo]),
 );
+
+/**
+ * 1117 por contrato a partir de `vacacion_dias_por_mes`, que entrega una fila por solicitud y mes.
+ * Se suman solo los días gozados: los suspendidos (p. ej. por licencia) no van.
+ */
+export function diasVacacionesPorContrato(
+  filas: readonly { id_contrato: number; dias: number }[],
+): Map<number, number> {
+  const dias = new Map<number, number>();
+  for (const fila of filas) {
+    dias.set(fila.id_contrato, (dias.get(fila.id_contrato) ?? 0) + Number(fila.dias));
+  }
+  return dias;
+}
 
 export function normalizar(valor: string): string {
   return valor
@@ -361,7 +379,9 @@ export function construirIdentificacionLre(input: {
   valores.set('1115', String(diasTrabajadosLre({ ...t, periodo: input.periodo })));
   const diasMes = diasEnMes(input.periodo.slice(0, 7));
   valores.set('1116', String(Math.min(diasMes, Math.max(0, Math.round(t.diasLicencia)))));
-  valores.set('1117', '0');
+  // Suplemento LRE, 1117: días hábiles de feriado (legal o progresivo) gozados dentro del mes.
+  valores.set('1117', String(t.diasVacaciones ?? 0));
+  if (t.diasVacaciones === null) avisos.push(AVISO_SIN_VACACIONES);
   valores.set('1118', '0');
   valores.set('1154', '');
 

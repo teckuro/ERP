@@ -19,12 +19,13 @@ import {
   unirTextos as unir,
 } from './empleado-texto.util';
 
-export type PestanaFicha = 'trabajo' | 'prevision' | 'pago-contacto' | 'historial';
+export type PestanaFicha = 'trabajo' | 'prevision' | 'pago-contacto' | 'vacaciones' | 'historial';
 
 export const PESTANAS_FICHA: readonly { id: PestanaFicha; label: string }[] = [
   { id: 'trabajo', label: 'Trabajo' },
   { id: 'prevision', label: 'Previsión' },
   { id: 'pago-contacto', label: 'Pago y contacto' },
+  { id: 'vacaciones', label: 'Vacaciones' },
   { id: 'historial', label: 'Historial' },
 ];
 
@@ -88,6 +89,8 @@ export function bloquesFicha(
     trabajo: () => bloquesTrabajo(raw, catalogos, ficha.departamento),
     prevision: () => bloquesPrevision(raw, catalogos),
     'pago-contacto': () => bloquesPagoContacto(raw, catalogos),
+    // Sus datos vienen de Vacaciones, no de la ficha.
+    vacaciones: () => [],
     historial: () => [bloque('', ficha.historial.map(filaHistorial))],
   };
   return bloques[pestana]().filter(({ datos }) => datos.length > 0);

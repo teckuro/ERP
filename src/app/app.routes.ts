@@ -184,6 +184,11 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'vacaciones',
+        canActivate: [crearModuloPermisoGuard('empleados')],
+        loadComponent: () => import('./pages/vacaciones.page').then((m) => m.VacacionesPage),
+      },
+      {
         path: 'licencias-medicas',
         canActivate: [crearModuloPermisoGuard('licencias')],
         loadComponent: () => import('./pages/licencias-medicas.page').then((m) => m.LicenciasMedicasPage),

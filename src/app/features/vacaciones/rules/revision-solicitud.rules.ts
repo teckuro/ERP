@@ -32,6 +32,8 @@ export interface DatosRevision {
   ausencias: readonly Tramo[];
   /** Compañeros de la misma área con vacaciones aprobadas. */
   companeros: readonly (Tramo & { nombre: string })[];
+  /** Feriados propios de la empresa que aplican a la persona. */
+  feriados?: readonly string[];
 }
 
 export interface Revision {
@@ -64,11 +66,16 @@ function errorDeFechas({ desde, hasta }: Tramo): string | null {
 }
 
 /** Une los tramos sin días hábiles entre medio: para el art. 70 son uno solo. */
-function unirContiguos<T extends Tramo & { dias: number; pedido: boolean }>(tramos: T[]): T[] {
+function unirContiguos<T extends Tramo & { dias: number; pedido: boolean }>(
+  tramos: T[],
+  feriados: readonly string[],
+): T[] {
   const unidos: T[] = [];
   for (const tramo of [...tramos].sort((a, b) => a.desde.localeCompare(b.desde))) {
     const previo = unidos.at(-1);
-    if (previo && diasHabilesEntre(sumarDias(previo.hasta, 1), sumarDias(tramo.desde, -1)) === 0) {
+    const entre =
+      previo && diasHabilesEntre(sumarDias(previo.hasta, 1), sumarDias(tramo.desde, -1), feriados);
+    if (previo && entre === 0) {
       previo.hasta = tramo.hasta > previo.hasta ? tramo.hasta : previo.hasta;
       previo.dias += tramo.dias;
       previo.pedido ||= tramo.pedido;
@@ -80,7 +87,7 @@ function unirContiguos<T extends Tramo & { dias: number; pedido: boolean }>(tram
 }
 
 export function revisarSolicitud(datos: DatosRevision): Revision {
-  const { solicitud, contrato, ausencias, companeros } = datos;
+  const { solicitud, contrato, ausencias, companeros, feriados = [] } = datos;
   const { desde, hasta } = solicitud;
   const otras = datos.otras.filter((otra) => otra.id !== solicitud.id);
   const aprobadas = otras.filter((otra) => otra.estado === 'aprobada');
@@ -90,7 +97,7 @@ export function revisarSolicitud(datos: DatosRevision): Revision {
     return { dias: 0, saldoDespues: null, anticipo: 0, bloqueos: [errorFechas], avisos: [] };
   }
 
-  const dias = diasHabilesEntre(desde, hasta);
+  const dias = diasHabilesEntre(desde, hasta, feriados);
   const usos = [...aprobadas, { desde, dias }];
   /** Saldo el día de un uso, sin restar los que vienen después. */
   const saldoAl = (fecha: string): number =>
@@ -98,7 +105,10 @@ export function revisarSolicitud(datos: DatosRevision): Revision {
   const saldoDespues = saldoAl(desde);
   // La solicitud también puede dejar en anticipo a una aprobada posterior.
   const posteriores = aprobadas.filter((otra) => otra.desde >= desde);
-  const anticipo = Math.max(0, -saldoDespues, ...posteriores.map((otra) => -saldoAl(otra.desde)));
+  // Redondeado: una diferencia ínfima no es anticipo ni se envía al servidor.
+  const anticipo = redondearDias(
+    Math.max(0, -saldoDespues, ...posteriores.map((otra) => -saldoAl(otra.desde))),
+  );
   const maximo = 2 * contrato.diasAnuales;
 
   const bloqueos: string[] = [];
@@ -127,17 +137,28 @@ export function revisarSolicitud(datos: DatosRevision): Revision {
   }
 
   const avisos: string[] = [];
-  if (anticipo > TOLERANCIA) {
-    avisos.push(`Anticipa ${enTexto(anticipo)}. Requiere acuerdo por escrito.`);
+  // Art. 67: el derecho a feriado nace al año de servicio.
+  const primerAnio =
+    dias > 0 &&
+    desde >= contrato.inicioContrato &&
+    antiguedad(contrato.inicioContrato, desde).meses < 12;
+  if (anticipo > 0) {
+    avisos.push(
+      primerAnio
+        ? `Aún no cumple un año: anticipa ${enTexto(anticipo)} y requiere acuerdo por escrito.`
+        : `Anticipa ${enTexto(anticipo)}. Requiere acuerdo por escrito.`,
+    );
+  } else if (primerAnio) {
+    avisos.push('Aún no cumple un año: es un anticipo y requiere acuerdo.');
   }
   if (dias > 0 && dias < TRAMO_MINIMO && desde >= contrato.inicioContrato) {
     const anios = Math.floor(antiguedad(contrato.inicioContrato, desde).meses / 12);
     const inicioAnio = sumarMeses(contrato.inicioContrato, 12 * anios);
     const finAnio = sumarMeses(contrato.inicioContrato, 12 * (anios + 1));
-    const tramos = unirContiguos([
-      { desde, hasta, dias, pedido: true },
-      ...aprobadas.map((otra) => ({ ...otra, pedido: false })),
-    ]);
+    const tramos = unirContiguos(
+      [{ desde, hasta, dias, pedido: true }, ...aprobadas.map((o) => ({ ...o, pedido: false }))],
+      feriados,
+    );
     const hayTramoLargo = tramos.some(
       (t) => t.dias >= TRAMO_MINIMO && (t.pedido || (t.desde >= inicioAnio && t.desde < finAnio)),
     );
@@ -159,10 +180,11 @@ export function revisarSolicitud(datos: DatosRevision): Revision {
 export function revisarCierreColectivo(
   desde: string,
   hasta: string,
+  feriados: readonly string[] = [],
 ): { dias: number; bloqueos: string[] } {
   const errorFechas = errorDeFechas({ desde, hasta });
   if (errorFechas) return { dias: 0, bloqueos: [errorFechas] };
-  const dias = diasHabilesEntre(desde, hasta);
+  const dias = diasHabilesEntre(desde, hasta, feriados);
   return {
     dias,
     bloqueos:

@@ -10,6 +10,8 @@ import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/n
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
 import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/renta-imponible-mes-anterior.service';
+import { diasEnMes } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { LreExportRepository, type LreFichaTrabajadorRow } from '../data-access/lre-export.repository';
 import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
@@ -27,6 +29,7 @@ import type {
 } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
 import {
   construirIdentificacionLre,
+  diasVacacionesPorContrato,
   type LreDatosEmpresa,
   type LreIdentificacionTrabajador,
 } from '../rules/lre-identificacion.rules';
@@ -57,6 +60,7 @@ export class LreExportService {
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
   private readonly parametrosGenerales = inject(ParametrosGeneralesService);
+  private readonly vacacionesRepo = inject(VacacionesRepository);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -113,7 +117,7 @@ export class LreExportService {
   /**
    * Columnas 11xx: ficha del trabajador (vw_persona_factores), causal de término y ex caja IPS
    * del contrato, comuna de la empresa, CCAF y mutual del período, y días de licencia y
-   * ausencia aprobados en Movimientos. Desde la reforma, además las condiciones del contrato y,
+   * ausencia aprobados en Movimientos, y días de vacaciones tomados en el mes. Desde la reforma, además las condiciones del contrato y,
    * con licencia, la renta del mes anterior.
    */
   private async construirIdentificaciones(
@@ -128,11 +132,12 @@ export class LreExportService {
     const contratoDe = (d: (typeof detalles)[number]) =>
       buscarFicha(fichas, d.trabajador.idPersona, d.trabajador.idContrato)?.id_contrato ?? d.trabajador.idContrato;
     const idsContrato = detalles.map(contratoDe).filter((id): id is number => id != null);
-    const [terminoEIps, comuna, parametros, novedades] = await Promise.all([
+    const [terminoEIps, comuna, parametros, novedades, vacaciones] = await Promise.all([
       this.lreRepo.obtenerTerminoEIps(idsContrato, periodo),
       empresaActiva ? this.lreRepo.obtenerComunaEmpresa(empresaActiva.idEmpresa) : Promise.resolve(null),
       this.previredRepo.obtenerParametrosEmpresaPrevired(periodo),
       this.novedadesRepo.listarPorPeriodo(periodo),
+      this.leerDiasVacaciones(periodo),
     ]);
     const diasLicenciaDe = (idPersona: number | null) =>
       resolverMovimientoPersonalPrevired(novedades.filter((n) => n.idPersona === idPersona))
@@ -160,6 +165,7 @@ export class LreExportService {
       const { trabajador, conceptos } = detalle;
       const ficha = buscarFicha(fichas, trabajador.idPersona, trabajador.idContrato);
       const idContrato = contratoDe(detalle);
+      const idContratoLiquidado = trabajador.idContrato ?? idContrato;
       const contrato = idContrato != null ? terminoEIps.get(idContrato) : undefined;
       const novedadesPersona = novedades.filter((n) => n.idPersona === trabajador.idPersona);
       const diasAusencia = novedadesPersona
@@ -197,6 +203,10 @@ export class LreExportService {
           diasTrabajados: trabajador.diasTrabajados,
           diasLicencia: diasLicenciaDe(idPersona),
           diasAusencia,
+          diasVacaciones:
+            vacaciones === null
+              ? null
+              : ((idContratoLiquidado == null ? 0 : vacaciones.get(idContratoLiquidado)) ?? 0),
           causalTerminoLre: contrato?.causalTerminoLre ?? null,
           exCajaNombre: contrato?.exCajaNombre ?? null,
           regimenExCajaNombre: contrato?.regimenExCajaNombre ?? null,
@@ -209,6 +219,18 @@ export class LreExportService {
         },
       });
     });
+  }
+
+  /** `null` si no se pudieron leer: el Libro sigue y avisa que 1117 va en 0. */
+  private async leerDiasVacaciones(periodo: string): Promise<Map<number, number> | null> {
+    const mes = periodo.slice(0, 7);
+    try {
+      return diasVacacionesPorContrato(
+        await this.vacacionesRepo.listarDiasPorMes(`${mes}-01`, `${mes}-${diasEnMes(mes)}`),
+      );
+    } catch {
+      return null;
+    }
   }
 
   obtenerExportaciones(

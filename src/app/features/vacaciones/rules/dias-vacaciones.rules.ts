@@ -34,8 +34,14 @@ function fechasEntre(desde: string, hasta: string): string[] {
   return fechas;
 }
 
-export function diasHabilesEntre(desde: string, hasta: string): number {
-  return fechasEntre(desde, hasta).filter(esDiaHabil).length;
+/** `propios`: feriados que registró la empresa, además de los legales. */
+export function diasHabilesEntre(
+  desde: string,
+  hasta: string,
+  propios: readonly string[] = [],
+): number {
+  return fechasEntre(desde, hasta).filter((fecha) => esDiaHabil(fecha) && !propios.includes(fecha))
+    .length;
 }
 
 /** Feriados del tramo que caen de lunes a viernes. */
@@ -46,9 +52,9 @@ export function feriadosEntre(desde: string, hasta: string): string[] {
   });
 }
 
-export function diaDeRegreso(hasta: string): string {
+export function diaDeRegreso(hasta: string, propios: readonly string[] = []): string {
   let fecha = sumarDias(hasta, 1);
-  while (!esDiaHabil(fecha)) fecha = sumarDias(fecha, 1);
+  while (!esDiaHabil(fecha) || propios.includes(fecha)) fecha = sumarDias(fecha, 1);
   return fecha;
 }
 

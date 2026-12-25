@@ -1,0 +1,114 @@
+@if (semanas().tiras.length && !errorCarga()) {
+  <app-calendario-vacaciones [calendario]="semanas()" (abrir)="verSolicitud($event)" />
+}
+
+<app-tabla-vacaciones
+  [saldos]="saldos()"
+  [solicitudes]="filas()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEditar]="puedeEditar()"
+  (pestanaCambia)="pestana.set($event)"
+  (recargar)="cargar()"
+  (registrar)="registrar($event)"
+  (verPersona)="verPersona($event)"
+  (verSolicitud)="verSolicitud($event)"
+  (feriados)="verFeriados()"
+/>
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('persona') {
+    @if (detalle(); as ficha) {
+      <app-panel-persona
+        [detalle]="ficha"
+        [puedeEditar]="puedeEditar()"
+        (registrar)="registrar([persona()!.idContrato])"
+        (editar)="editarDatos(persona()!.idContrato)"
+        (abrirSolicitud)="verSolicitud($event)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('datos') {
+    @if (persona(); as elegida) {
+      <app-panel-datos
+        [persona]="elegida"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (guardar)="guardarDatos($event)"
+        (volver)="verPersona(elegida.idContrato)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('registrar') {
+    <app-panel-registrar
+      [idsIniciales]="$any(abierto).ids"
+      [personas]="datos().personas"
+      [solicitudes]="datos().solicitudes"
+      [feriados]="datos().feriados"
+      [hoy]="hoy"
+      [conAusencia]="conAusencia()"
+      [guardados]="guardados()"
+      [fallos]="fallos()"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (revisar)="revisar($event)"
+      (registrar)="guardarRegistro($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('solicitud') {
+    @if (fila(); as datosFila) {
+      <app-panel-solicitud
+        [fila]="datosFila"
+        [solicitud]="solicitud()!"
+        [revision]="revision()"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (aprobar)="aprobar($event)"
+        (rechazar)="rechazar($event)"
+        (anular)="anular($event)"
+        (comprobante)="verComprobante(datosFila.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('comprobante') {
+    @if (fila(); as datosFila) {
+      <app-panel-comprobante
+        [nombre]="datosFila.nombre"
+        [comprobante]="comprobante()"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (firmar)="firmar()"
+        (imprimir)="imprimir()"
+        (volver)="verSolicitud(datosFila.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('feriados') {
+    <app-panel-feriados
+      [feriados]="datos().feriados"
+      [sucursales]="datos().sucursales"
+      [puedeEditar]="puedeEditar()"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      [agregados]="feriadosAgregados()"
+      (guardar)="guardarFeriado($event)"
+      (eliminar)="eliminarFeriado($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+}
+
+@if (imprimiendo(); as hoja) {
+  <app-hoja-comprobante [comprobante]="hoja" (terminado)="imprimiendo.set(null)" />
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

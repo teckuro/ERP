@@ -82,6 +82,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
     collapsible: true,
     items: [
       { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
+      { path: '/vacaciones', label: 'Vacaciones', icon: 'tree-palm', modulo: 'empleados' },
       { path: '/licencias-medicas', label: 'Licencias médicas', icon: 'heart-pulse', modulo: 'licencias' },
     ],
   },

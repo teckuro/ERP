@@ -1,0 +1,126 @@
+/* El contenedor compartido de campos pone `display: block`; el panel ya se ubica solo. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+form + .bloque,
+.marca + .texto,
+.texto + .texto {
+  margin-top: 12px;
+}
+
+form + .marca,
+.bloque + .marca,
+dl + .marca {
+  display: inline-block;
+  margin-top: 16px;
+}
+
+dl + .texto,
+.texto + form,
+dl + form,
+.bloque + form {
+  margin-top: 16px;
+}
+
+.marca--bloque {
+  display: inline-block;
+  margin-bottom: 12px;
+}
+
+.acuerdo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 14px;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.acuerdo input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: #1f4e8c;
+}
+
+.error-campo {
+  margin: 4px 0 0;
+  color: #9b2c2c;
+  font-size: 13px;
+}
+
+.vacio {
+  margin: 0;
+  border: 1px solid #d5dbe3;
+  border-radius: 6px;
+  padding: 24px 16px;
+  color: #4d596b;
+  font-size: 14px;
+  text-align: center;
+}
+
+.enlace-boton {
+  margin-top: 16px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1f4e8c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.quitar {
+  flex: none;
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #4d596b;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+ul + form {
+  margin-top: 20px;
+}
+
+.quitar:hover:not(:disabled) {
+  background: #f9e4e4;
+  color: #9b2c2c;
+}
+
+@media (max-width: 767px) {
+  .acuerdo,
+  .enlace-boton {
+    min-height: 44px;
+  }
+
+  .acuerdo {
+    align-items: center;
+  }
+
+  .quitar {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}

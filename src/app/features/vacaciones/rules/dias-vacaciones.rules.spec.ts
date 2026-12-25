@@ -99,3 +99,11 @@ describe('fechas', () => {
     expect(seCruzan(tramo, { desde: '2026-03-07', hasta: '2026-03-09' })).toBe(false);
   });
 });
+
+describe('feriados propios de la empresa', () => {
+  it('no se cuentan como hábiles ni son día de regreso', () => {
+    expect(diasHabilesEntre('2026-03-02', '2026-03-06')).toBe(5);
+    expect(diasHabilesEntre('2026-03-02', '2026-03-06', ['2026-03-04'])).toBe(4);
+    expect(diaDeRegreso('2026-03-06', ['2026-03-09'])).toBe('2026-03-10');
+  });
+});

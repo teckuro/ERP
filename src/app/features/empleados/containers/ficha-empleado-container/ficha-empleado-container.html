@@ -60,7 +60,7 @@
         />
       </form>
     } @else {
-      @if (pestana() !== 'historial') {
+      @if (!soloLectura()) {
         @if (faltantesPestana().length > 0 && persona.pasoAltaAvanzada === null) {
           <section class="ficha__faltan" data-testid="ficha-pendientes">
             <h3>Falta para la nómina</h3>
@@ -86,29 +86,41 @@
         }
       }
 
-      @for (bloque of bloques(); track bloque.titulo) {
-        <section class="ficha__bloque">
-          @if (bloque.titulo) {
-            <h3>{{ bloque.titulo }}</h3>
-          }
-          <dl>
-            @for (dato of bloque.datos; track $index) {
-              <div>
-                <dt>
-                  {{ dato.etiqueta }}
-                  @if (dato.detalle) {
-                    <small>{{ dato.detalle }}</small>
-                  }
-                </dt>
-                <dd [class.ficha__vacio]="dato.vacio">{{ dato.valor }}</dd>
-              </div>
+      @if (pestana() === 'vacaciones' && persona.idContrato !== null) {
+        @defer (on immediate) {
+          <app-ficha-vacaciones [idContrato]="persona.idContrato" />
+        } @loading {
+          <p class="ficha__estado" role="status">Cargando las vacaciones…</p>
+        } @error {
+          <p class="ficha__estado" role="alert">
+            No se pudieron cargar las vacaciones. Recargue la página e intente de nuevo.
+          </p>
+        }
+      } @else {
+        @for (bloque of bloques(); track bloque.titulo) {
+          <section class="ficha__bloque">
+            @if (bloque.titulo) {
+              <h3>{{ bloque.titulo }}</h3>
             }
-          </dl>
-        </section>
-      } @empty {
-        <app-estado-vacio class="estado-vacio--compacto" titulo="Sin cambios registrados">
-          Aquí aparece cada cambio de la ficha, con su fecha y quién lo hizo.
-        </app-estado-vacio>
+            <dl>
+              @for (dato of bloque.datos; track $index) {
+                <div>
+                  <dt>
+                    {{ dato.etiqueta }}
+                    @if (dato.detalle) {
+                      <small>{{ dato.detalle }}</small>
+                    }
+                  </dt>
+                  <dd [class.ficha__vacio]="dato.vacio">{{ dato.valor }}</dd>
+                </div>
+              }
+            </dl>
+          </section>
+        } @empty {
+          <app-estado-vacio class="estado-vacio--compacto" titulo="Sin cambios registrados">
+            Aquí aparece cada cambio de la ficha, con su fecha y quién lo hizo.
+          </app-estado-vacio>
+        }
       }
 
       @if (pestana() === 'trabajo' && persona.aptoParaRemuneraciones) {
@@ -164,7 +176,7 @@
             {{ validando() ? 'Validando…' : 'Validar ficha' }}
           </button>
         }
-        @if (pestana() !== 'historial') {
+        @if (!soloLectura()) {
           <button
             type="button"
             class="ficha__boton"

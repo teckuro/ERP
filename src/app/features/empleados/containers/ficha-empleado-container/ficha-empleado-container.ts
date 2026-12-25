@@ -61,6 +61,7 @@ import {
   type PestanaFicha,
 } from '../../utils/ficha-empleado-panel.presenter';
 import { etiquetaEstadoEmpleado } from '../../utils/tabla-empleados-listado.presenter';
+import { FichaVacacionesContainer } from '../ficha-vacaciones-container/ficha-vacaciones-container';
 
 /** Parte de la ficha que se guarda por separado. */
 type SeccionGuardable = 'general' | 'laboral' | 'prevision' | 'pago';
@@ -85,6 +86,7 @@ interface ConfirmacionFicha {
   imports: [
     EstadoVacioComponent,
     FichaEmpleadoEdicionComponent,
+    FichaVacacionesContainer,
     GridPestanasComponent,
     LucideAngularModule,
     MessageBoxComponent,
@@ -133,6 +135,8 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly huboCambios = signal(false);
 
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empleados.editar);
+  /** Pestañas que no se editan desde la ficha. */
+  readonly soloLectura = computed(() => ['vacaciones', 'historial'].includes(this.pestana()));
   readonly subtitulo = computed(() => {
     const empleado = this.empleado();
     if (!empleado) return '';
@@ -169,10 +173,17 @@ export class FichaEmpleadoContainer implements OnInit {
   /** Cada pestaña dice cuántos datos le faltan. */
   readonly pestanas = computed((): GridPestana<PestanaFicha>[] => {
     const faltantes = this.empleado()?.pasoAltaAvanzada === null ? this.faltantes() : [];
-    return PESTANAS_FICHA.map((opcion) => {
-      const count = faltantes.filter((f) => pestanaDeBloque(f.claveBloque) === opcion.id).length;
-      return count > 0 ? { ...opcion, count } : opcion;
-    });
+    // Honorarios no tiene feriado, y sin contrato no hay de qué mostrarlo.
+    const empleado = this.empleado();
+    const sinVacaciones =
+      empleado?.idContrato == null ||
+      empleado.valoresGuardados.contrato['relacionLaboral'] === 'HONORARIOS';
+    return PESTANAS_FICHA.filter(({ id }) => id !== 'vacaciones' || !sinVacaciones).map(
+      (opcion) => {
+        const count = faltantes.filter((f) => pestanaDeBloque(f.claveBloque) === opcion.id).length;
+        return count > 0 ? { ...opcion, count } : opcion;
+      },
+    );
   });
   readonly faltantesPestana = computed(() =>
     this.faltantes().filter(({ claveBloque }) => pestanaDeBloque(claveBloque) === this.pestana()),
@@ -256,7 +267,7 @@ export class FichaEmpleadoContainer implements OnInit {
   }
 
   editar(): void {
-    if (!this.puedeEditar() || !this.empleado() || this.pestana() === 'historial') return;
+    if (!this.puedeEditar() || !this.empleado() || this.soloLectura()) return;
     this.restaurar();
     this.aviso.set(null);
     this.invalidosAlAbrir = new Set(this.controlesEnEdicion().filter(({ invalid }) => invalid));
@@ -423,6 +434,7 @@ export class FichaEmpleadoContainer implements OnInit {
         return [bancario, datosPersonales, contacto].flatMap(({ controls }) =>
           Object.values<AbstractControl>(controls),
         );
+      case 'vacaciones':
       case 'historial':
         return [];
     }

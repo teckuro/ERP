@@ -77,7 +77,6 @@ interface CalendarDay {
           (blur)="handleBlur()"
           (keydown)="handleKeydown($event)"
           (keydown.arrowDown)="openCalendar($event)"
-          (keydown.escape)="closeCalendar()"
         />
 
         @if (value && clearable && !disabled) {
@@ -603,6 +602,14 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     }
   }
 
+  /** Escape cierra solo el calendario, no el panel que lo contiene. */
+  @HostListener('keydown.escape', ['$event'])
+  handleEscape(event: Event): void {
+    if (!this.open) return;
+    event.stopPropagation();
+    this.closeCalendar();
+  }
+
   @HostListener('document:click', ['$event'])
   closeOnOutsideClick(event: MouseEvent): void {
     const target = event.target;
@@ -653,10 +660,22 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
       return;
     }
 
+    if (!this.open) {
+      this.irAlMesUtil();
+    }
     this.open = true;
     this.floatingLayoutDone = false;
     this.refreshCalendar();
     this.queueFloatingAttachment();
+  }
+
+  /** Abre en el mes de la fecha escrita o, sin ella, en el primero que se puede elegir. */
+  private irAlMesUtil(): void {
+    const hoy = this.toIsoDate(new Date());
+    const fecha = this.value || (this.min > hoy ? this.min : '');
+    if (fecha) {
+      this.visibleDate = this.startOfMonth(this.parseIsoDate(fecha));
+    }
   }
 
   closeCalendar(): void {

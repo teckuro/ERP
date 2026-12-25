@@ -29,6 +29,7 @@ const REGLAS_USO_PERIODO: readonly ReglaUsoPeriodo[] = [
   { patron: /^\/remuneraciones\/(lre|previred|declaraciones)$/, uso: 'inicial' },
   { patron: /^\/parametros(\/|$)/, uso: 'aplica' },
   { patron: /^\/licencias-medicas$/, uso: 'aplica' },
+  { patron: /^\/vacaciones$/, uso: 'no-aplica' },
 ];
 
 export function resolverUsoPeriodo(url: string): UsoPeriodo {

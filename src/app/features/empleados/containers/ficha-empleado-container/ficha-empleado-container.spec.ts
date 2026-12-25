@@ -9,6 +9,7 @@ import {
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { VacacionesService } from '../../../vacaciones/services/vacaciones.service';
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
@@ -23,6 +24,7 @@ describe('FichaEmpleadoContainer', () => {
     validarFichaParaRemuneraciones: vi.fn(),
     obtenerPerfilLaboralPersona: vi.fn(),
   };
+  const vacaciones = { cargarPersona: vi.fn() };
   let fixture: ComponentFixture<FichaEmpleadoContainer>;
   let ficha: FichaEmpleadoContainer;
 
@@ -46,6 +48,7 @@ describe('FichaEmpleadoContainer', () => {
         provideRouter([]),
         provideErpPermisosStub({ soloConsulta }),
         { provide: EmpleadosService, useValue: servicio },
+        { provide: VacacionesService, useValue: vacaciones },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -79,6 +82,7 @@ describe('FichaEmpleadoContainer', () => {
   beforeEach(() => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     Object.values(servicio).forEach((fn) => fn.mockReset());
+    vacaciones.cargarPersona.mockReset();
     servicio.obtenerPerfilLaboralPersona.mockResolvedValue(null);
   });
 
@@ -91,6 +95,7 @@ describe('FichaEmpleadoContainer', () => {
         'Trabajo',
         'Previsión',
         'Pago y contacto',
+        'Vacaciones',
         'Historial',
       ]);
       expect(texto()).toContain('42 horas a la semana');
@@ -149,6 +154,39 @@ describe('FichaEmpleadoContainer', () => {
     });
   });
 
+  describe('vacaciones', () => {
+    it('se cargan solo al abrir la pestaña, sin edición, y su error no bloquea la ficha', async () => {
+      vacaciones.cargarPersona.mockRejectedValue(new Error('No se pudo cargar los trabajadores.'));
+      await abrir(fichaDePrueba());
+      expect(vacaciones.cargarPersona).not.toHaveBeenCalled();
+
+      ficha.elegirPestana('vacaciones');
+      await ver();
+      await vi.waitFor(() => expect(vacaciones.cargarPersona).toHaveBeenCalledTimes(1));
+      await ver();
+
+      expect(texto()).toContain('No se pudo cargar los trabajadores.');
+      expect(boton('Editar')).toBeUndefined();
+      ficha.editar();
+      expect(ficha.editando()).toBe(false);
+
+      ficha.elegirPestana('trabajo');
+      await ver();
+      expect(texto()).toContain('42 horas a la semana');
+    });
+
+    it('no aparece en contratos de honorarios', async () => {
+      const persona = fichaDePrueba();
+      persona.valoresGuardados = {
+        ...persona.formValue,
+        contrato: { ...persona.formValue.contrato, relacionLaboral: 'HONORARIOS' },
+      };
+      await abrir(persona);
+
+      expect(ficha.pestanas().map(({ id }) => id)).not.toContain('vacaciones');
+    });
+  });
+
   describe('lo que falta para la nómina', () => {
     it('cada pestaña cuenta lo suyo y muestra solo sus datos (REQ-020)', async () => {
       const persona = fichaDePrueba({ estado: 'en_proceso' });
@@ -161,6 +199,7 @@ describe('FichaEmpleadoContainer', () => {
         ['trabajo', 1],
         ['prevision', 1],
         ['pago-contacto', 1],
+        ['vacaciones', undefined],
         ['historial', undefined],
       ]);
       const lista = host().querySelector('[data-testid="ficha-pendientes"]')?.textContent;

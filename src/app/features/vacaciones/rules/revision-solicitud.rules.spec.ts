@@ -126,9 +126,26 @@ describe('revisarSolicitud', () => {
       datos({ contrato: contrato({ inicioContrato: '2026-01-05' }) }),
     );
     // 2 meses y 4 días = 2,67 ganados; pide 10.
-    expect(revision.anticipo).toBeCloseTo(22 / 3, 9);
-    expect(revision.avisos).toEqual(['Anticipa 7,33 días hábiles. Requiere acuerdo por escrito.']);
+    expect(revision.anticipo).toBe(7.33);
+    expect(revision.avisos).toEqual([
+      'Aún no cumple un año: anticipa 7,33 días hábiles y requiere acuerdo por escrito.',
+    ]);
     expect(revision.bloqueos).toEqual([]);
+  });
+
+  it('art. 67: antes del año avisa aunque alcance lo proporcional', () => {
+    const revision = revisarSolicitud(
+      datos({ contrato: contrato({ inicioContrato: '2025-04-07' }) }),
+    );
+    expect(revision.anticipo).toBe(0);
+    expect(revision.avisos).toEqual(['Aún no cumple un año: es un anticipo y requiere acuerdo.']);
+  });
+
+  it('no avisa un anticipo que redondeado es cero', () => {
+    const saldoInicial = { fecha: '2026-03-09', dias: 9.999 };
+    const revision = revisarSolicitud(datos({ contrato: contrato({ saldoInicial }) }));
+    expect(revision.anticipo).toBe(0);
+    expect(revision.avisos).toEqual([]);
   });
 
   it('ORD. 5033/59 de 2015: bloquea un anticipo sobre dos períodos', () => {
@@ -247,5 +264,28 @@ describe('revisarCierreColectivo (art. 76)', () => {
 
   it('rechaza fechas inválidas', () => {
     expect(revisarCierreColectivo('2026-03-20', '2026-03-02').bloqueos).toHaveLength(1);
+  });
+});
+
+describe('feriados propios en la revisión', () => {
+  it('descuentan días de la solicitud y del cierre colectivo', () => {
+    const revision = revisarSolicitud({
+      solicitud: { id: 'n', desde: '2026-03-02', hasta: '2026-03-06' },
+      contrato: {
+        inicioContrato: '2020-01-01',
+        diasAnuales: 15,
+        mesesOtrosEmpleadores: 0,
+        mesesMismaEmpresa: 0,
+        acreditadoEl: null,
+        saldoInicial: null,
+        terminoContrato: null,
+      },
+      otras: [],
+      ausencias: [],
+      companeros: [],
+      feriados: ['2026-03-04'],
+    });
+    expect(revision.dias).toBe(4);
+    expect(revisarCierreColectivo('2026-03-02', '2026-03-20', ['2026-03-04']).dias).toBe(14);
   });
 });

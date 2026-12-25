@@ -50,7 +50,7 @@ export function moduloAdmiteEdicion(modulo: ModuloPermiso): boolean {
 }
 
 export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
-  empleados: 'Empleados',
+  empleados: 'Empleados y vacaciones',
   nominas: 'Nóminas',
   liquidaciones: 'Liquidaciones y declaraciones',
   parametros: 'Parámetros',

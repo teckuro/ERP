@@ -1,0 +1,201 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @let error = errores();
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (fallos().length) {
+    <section class="bloque nota nota--error" role="alert">
+      <h3>No se guardaron {{ enPersonas(fallos().length) }}</h3>
+      <ul>
+        @for (fallo of fallos(); track fallo.nombre) {
+          <li>{{ fallo.nombre }}: {{ fallo.error }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  <form id="form-vacaciones" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      @if (!varias()) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="vacaciones-persona">Trabajador</label></div>
+          <app-search-select
+            id="vacaciones-persona"
+            name="persona"
+            placeholder="Seleccione"
+            searchPlaceholder="Nombre o RUT"
+            ariaLabel="Trabajador"
+            ariaDescribedby="vacaciones-persona-nota"
+            [options]="opciones()"
+            [invalid]="!!error.persona"
+            [ngModel]="idElegido()"
+            (ngModelChange)="elegir($event)"
+          />
+          <p
+            id="vacaciones-persona-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.persona"
+          >
+            {{ error.persona || notaPersona() }}
+          </p>
+        </div>
+      }
+      <div class="form-field">
+        <div class="field-label-row"><label for="vacaciones-desde">Primer día</label></div>
+        <app-calendar-input
+          id="vacaciones-desde"
+          name="desde"
+          ariaDescribedby="vacaciones-desde-error"
+          [invalid]="!!error.desde"
+          [ngModel]="desde()"
+          (ngModelChange)="cambiarFecha('desde', $event)"
+        />
+        <p id="vacaciones-desde-error" class="field-message">{{ error.desde }}</p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row"><label for="vacaciones-hasta">Último día</label></div>
+        <app-calendar-input
+          id="vacaciones-hasta"
+          name="hasta"
+          ariaDescribedby="vacaciones-hasta-error"
+          [min]="desde()"
+          [invalid]="!!error.hasta"
+          [ngModel]="hasta()"
+          (ngModelChange)="cambiarFecha('hasta', $event)"
+        />
+        <p id="vacaciones-hasta-error" class="field-message">{{ error.hasta }}</p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="vacaciones-comentario">Comentario</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <textarea
+          id="vacaciones-comentario"
+          name="comentario"
+          rows="2"
+          maxlength="500"
+          class="employee-control employee-control--textarea"
+          [ngModel]="comentario()"
+          (ngModelChange)="comentario.set($event)"
+        ></textarea>
+      </div>
+    </fieldset>
+    @if (varias()) {
+      <label class="acuerdo">
+        <input
+          type="checkbox"
+          name="cierre"
+          data-testid="es-cierre"
+          [disabled]="guardando()"
+          [ngModel]="cierre()"
+          (ngModelChange)="cierre.set($event)"
+        />
+        <span>Es un cierre de la empresa</span>
+      </label>
+    }
+  </form>
+
+  @if (resumen(); as datos) {
+    <dl class="bloque">
+      <div class="par par--total">
+        <dt>
+          Días hábiles
+          <small>{{ datos.nota }}</small>
+        </dt>
+        <dd class="sin-cortar" data-testid="dias-habiles">{{ datos.dias }}</dd>
+      </div>
+      <div class="par">
+        <dt>Vuelve a trabajar</dt>
+        <dd class="sin-cortar">{{ datos.regreso }}</dd>
+      </div>
+      @if (datos.saldo !== null) {
+        <div class="par">
+          <dt>
+            Saldo después
+            <small>{{ datos.notaSaldo }}</small>
+          </dt>
+          <dd class="sin-cortar">{{ datos.saldo }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  @if (una(); as revision) {
+    @for (bloqueo of revision.bloqueos; track bloqueo) {
+      <p class="nota nota--error" role="alert">{{ bloqueo }}</p>
+    }
+    @for (aviso of revision.avisos; track aviso) {
+      <p class="texto">{{ aviso }}</p>
+    }
+  }
+  @for (bloqueo of bloqueosCierre(); track bloqueo) {
+    <p class="nota nota--error" role="alert">{{ bloqueo }}</p>
+  }
+  @if (fuera().length) {
+    <section class="bloque">
+      <h3>Quedarán fuera {{ enPersonas(fuera().length) }}</h3>
+      <dl>
+        @for (item of fuera(); track item.persona.idContrato) {
+          <div class="par">
+            <dt>
+              {{ item.persona.nombre }}
+              <small>{{ item.revision.bloqueos[0] }}</small>
+            </dt>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+  @if (anticipos().length && esCierre()) {
+    <p class="texto" data-testid="anticipan-cierre">
+      Se les anticipan días: {{ anticipadosCierre() }}.
+    </p>
+  } @else if (anticipos().length) {
+    @if (varias()) {
+      <section class="bloque">
+        <h3>Anticipan días</h3>
+        <dl>
+          @for (item of anticipos(); track item.id) {
+            <div class="par">
+              <dt>{{ item.nombre }}</dt>
+              <dd class="sin-cortar">{{ item.texto }}</dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+    <label class="acuerdo">
+      <input
+        type="checkbox"
+        data-testid="acuerdo-anticipo"
+        [disabled]="guardando()"
+        [checked]="acuerdo()"
+        (change)="marcarAcuerdo($any($event.target).checked)"
+      />
+      <span>Hay acuerdo por escrito para anticipar estos días</span>
+    </label>
+    @if (error.acuerdo) {
+      <p class="error-campo" role="alert">{{ error.acuerdo }}</p>
+    }
+  }
+  @if (error.general) {
+    <p class="error-campo" role="alert">{{ error.general }}</p>
+  }
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-vacaciones"
+      class="boton boton--principal"
+      data-testid="guardar-registro"
+      [disabled]="guardando()"
+    >
+      {{ textoBoton() }}
+    </button>
+  </div>
+</app-panel-lateral>

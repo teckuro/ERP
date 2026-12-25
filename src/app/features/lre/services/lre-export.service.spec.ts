@@ -13,6 +13,7 @@ import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-perio
 import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/renta-imponible-mes-anterior.service';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
+import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
 import { LreExportRepository } from '../data-access/lre-export.repository';
 import { LreExportService } from './lre-export.service';
 
@@ -23,6 +24,7 @@ describe('LreExportService: datos de la reforma', () => {
     obtenerTrabajadoresEnriquecidos: vi.fn(),
   };
   const rentas = { obtener: vi.fn() };
+  const vacaciones = { listarDiasPorMes: vi.fn() };
   let servicio: LreExportService;
 
   beforeEach(() => {
@@ -36,6 +38,7 @@ describe('LreExportService: datos de la reforma', () => {
       porPersona: new Map([[1, { pensionadoInvalidezParcial: true }]]),
     });
     rentas.obtener.mockResolvedValue(new Map([[1, 1_200_000]]));
+    vacaciones.listarDiasPorMes.mockResolvedValue([]);
     TestBed.configureTestingModule({
       providers: [
         { provide: NominaPeriodoService, useValue: nomina },
@@ -77,6 +80,7 @@ describe('LreExportService: datos de la reforma', () => {
           },
         },
         { provide: RentaImponibleMesAnteriorService, useValue: rentas },
+        { provide: VacacionesRepository, useValue: vacaciones },
         {
           provide: ParametrosGeneralesService,
           useValue: { obtenerUltimoHastaPeriodo: () => Promise.resolve(null) },
@@ -91,16 +95,59 @@ describe('LreExportService: datos de la reforma', () => {
     servicio = TestBed.inject(LreExportService);
   });
 
-  async function identificacion(periodo: string) {
+  async function fila(periodo: string, naturaleza = 'liquidacion_legal') {
     nomina.obtenerCabeceraNomina.mockResolvedValue({
       periodo,
-      naturaleza: 'liquidacion_legal',
+      naturaleza,
       empresaNombre: 'Empresa Prueba',
       evidenciaCalculo: { idCalculoPeriodo: 1 },
     });
     const borrador = await servicio.construirBorradorDesdeNomina('nomina');
-    return borrador!.trabajadores![0].identificacion;
+    return borrador!.trabajadores![0];
   }
+
+  const identificacion = async (periodo: string) => (await fila(periodo)).identificacion;
+  // El contrato de la liquidación de prueba.
+  const idContrato = crearLiquidacion({ idPersona: 1 }).idContrato!;
+
+  it('1117: sin vacaciones va en 0 y sin aviso', async () => {
+    const trabajador = await fila('2026-10');
+    expect(trabajador.identificacion['1117']).toBe('0');
+    expect(trabajador.avisos.join(' ')).not.toContain('vacaciones');
+  });
+
+  it('1117: suma las solicitudes del contrato en el mes, sin los días suspendidos', async () => {
+    vacaciones.listarDiasPorMes.mockResolvedValue([
+      { id_solicitud: 1, id_contrato: idContrato, mes: '2026-10', dias: 3, suspendidos: 2 },
+      { id_solicitud: 2, id_contrato: idContrato, mes: '2026-10', dias: 4, suspendidos: 0 },
+      { id_solicitud: 3, id_contrato: idContrato + 1, mes: '2026-10', dias: 9, suspendidos: 0 },
+    ]);
+    expect((await identificacion('2026-10'))['1117']).toBe('7');
+  });
+
+  it('1117: en vacaciones que cruzan de mes pide solo los días del mes de la nómina', async () => {
+    vacaciones.listarDiasPorMes.mockImplementation((desde: string) =>
+      Promise.resolve([{ id_contrato: idContrato, dias: desde.startsWith('2027-02') ? 5 : 10 }]),
+    );
+    expect((await identificacion('2027-02'))['1117']).toBe('5');
+    expect(vacaciones.listarDiasPorMes).toHaveBeenCalledWith('2027-02-01', '2027-02-28');
+  });
+
+  it('1117: una rectificación o un anticipo informan los mismos días', async () => {
+    vacaciones.listarDiasPorMes.mockResolvedValue([{ id_contrato: idContrato, dias: 2 }]);
+    for (const naturaleza of ['anticipo', 'rectificacion']) {
+      expect((await fila('2026-10', naturaleza)).identificacion['1117']).toBe('2');
+    }
+  });
+
+  it('1117: si la lectura falla, el Libro sale en 0 y avisa', async () => {
+    vacaciones.listarDiasPorMes.mockRejectedValue(new Error('No existe la función'));
+    const trabajador = await fila('2026-10');
+    expect(trabajador.identificacion['1117']).toBe('0');
+    expect(trabajador.avisos).toContain(
+      'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.',
+    );
+  });
 
   it('usa la renta del mes anterior y las condiciones del contrato', async () => {
     expect(await identificacion('2026-10')).toMatchObject({
