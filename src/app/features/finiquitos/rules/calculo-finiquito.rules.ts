@@ -230,7 +230,7 @@ export function calcularFiniquito(entrada: EntradaFiniquito): Finiquito {
         haberes,
         'vacaciones',
         'Vacaciones pendientes',
-        (corridos * remuneracion) / 30,
+        (Math.round(corridos * 100) * remuneracion) / 3000,
         `${contar(saldo, 'día hábil', 'días hábiles')}, ${contar(corridos, 'corrido', 'corridos')}`,
       );
     }
@@ -257,7 +257,8 @@ export function calcularFiniquito(entrada: EntradaFiniquito): Finiquito {
   }
 
   if (uf && base) {
-    const tope = TOPE_UF * uf;
+    // En diezmilésimas de UF: 90 × 38.000,45 en coma flotante baja un peso y la base (NUMERIC) no.
+    const tope = (Math.round(uf * 10_000) * TOPE_UF) / 10_000;
     const baseTopada = Math.round(Math.min(base, tope));
     const conTope = base > tope;
     const textoTope = `Base con tope de ${TOPE_UF} UF`;

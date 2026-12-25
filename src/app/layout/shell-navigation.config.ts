@@ -87,6 +87,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
       { path: '/empleados', label: 'Empleados', icon: 'users', modulo: 'empleados' },
       { path: '/vacaciones', label: 'Vacaciones', icon: 'tree-palm', modulo: 'empleados' },
       { path: '/licencias-medicas', label: 'Licencias médicas', icon: 'heart-pulse', modulo: 'licencias' },
+      { path: '/finiquitos', label: 'Finiquitos', icon: 'file-signature', modulo: 'empleados' },
     ],
   },
   {

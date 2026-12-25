@@ -75,6 +75,8 @@ export class PanelRegistrarComponent {
   readonly solicitudes = input<readonly SolicitudVacaciones[]>([]);
   readonly feriados = input<readonly FeriadoEmpresa[]>([]);
   readonly hoy = input.required<string>();
+  /** Sin tope, el calendario solo ofrece hasta el año en curso. */
+  protected readonly tope = computed(() => `${Number(this.hoy().slice(0, 4)) + 1}-12-31`);
   /** Contratos con otra ausencia en las fechas escritas, según el servidor. */
   readonly conAusencia = input<ReadonlySet<number>>(new Set());
   /** Ya quedaron guardados en un intento anterior. */

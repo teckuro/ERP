@@ -7,6 +7,7 @@ import type {
   DeclaracionMes,
   EntradaVencimientos,
   EstadoVencimiento,
+  FiniquitoDeContrato,
   LicenciaPorTramitar,
   SueldosMes,
   VacacionesPendientes,
@@ -137,8 +138,8 @@ function contratos(lista: readonly ContratoConTermino[], hoy: string): SinEstado
       detalle: detalleContrato(contrato.tipo, termino),
       tipo: 'Contrato' as const,
       listo: false,
-      ruta: `/empleados/${contrato.idPersona}`,
-      queryParams: {},
+      ruta: '/finiquitos',
+      queryParams: { contrato: String(contrato.idContrato) },
     };
   });
 }
@@ -179,6 +180,19 @@ function vacaciones(persona: VacacionesPendientes, hoy: string): SinEstado[] {
   ];
 }
 
+function finiquito({ idContrato, nombre, plazoPago }: FiniquitoDeContrato): SinEstado {
+  return {
+    id: `finiquito-${idContrato}`,
+    fecha: plazoPago,
+    titulo: `Pagar el finiquito de ${nombre}`,
+    detalle: 'Diez días hábiles desde el término',
+    tipo: 'Finiquito',
+    listo: false,
+    ruta: '/finiquitos',
+    queryParams: { contrato: String(idContrato) },
+  };
+}
+
 /** Sin tipo ni diagnóstico: son datos de salud. */
 function licencia({ idLicencia, nombre, recibidaEl }: LicenciaPorTramitar): SinEstado {
   return {
@@ -195,13 +209,18 @@ function licencia({ idLicencia, nombre, recibidaEl }: LicenciaPorTramitar): SinE
 
 /** Todos los plazos, del más antiguo al más lejano. */
 export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento[] {
-  const { hoy } = entrada;
+  const { hoy, finiquitos = [] } = entrada;
+  // Con el finiquito en curso o pagado, avisar también el término del contrato sería repetirlo.
+  const conFiniquito = new Set(finiquitos.map(({ idContrato }) => String(idContrato)));
   return [
     ...entrada.declaraciones.flatMap(declaraciones),
     ...entrada.sueldos.map(sueldos),
-    ...contratos(entrada.contratos, hoy),
+    ...contratos(entrada.contratos, hoy).filter(
+      ({ queryParams }) => !conFiniquito.has(queryParams['contrato']),
+    ),
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
+    ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),
   ]
     .map((item) => ({ ...item, estado: estadoVencimiento(item.fecha, item.listo, hoy) }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.titulo.localeCompare(b.titulo, 'es'));

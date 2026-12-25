@@ -85,6 +85,11 @@ describe('calcularFiniquito', () => {
     expect(linea(f, 'aviso-previo')?.monto).toBe(3_585_794);
   });
 
+  it('redondea el tope igual que la base de datos cuando cae justo en medio peso', () => {
+    const f = calcular({ base: 5_000_000, uf: 38_000.45 });
+    expect(linea(f, 'aviso-previo')?.monto).toBe(3_420_041);
+  });
+
   it('caso 4: art. 163, tope de 11 años', () => {
     const f = calcular({ inicio: '2012-12-19', base: 1_000_000 });
     expect(linea(f, 'anios-servicio')).toMatchObject({

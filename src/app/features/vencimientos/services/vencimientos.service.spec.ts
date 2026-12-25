@@ -27,7 +27,7 @@ const nomina = (periodo: string, datos: object = {}) => ({
 const exportaciones = (envio: object | null) => ({ envio, tablaDesplegada: true });
 
 describe('VencimientosService', () => {
-  const contratos = { listarContratos: vi.fn() };
+  const contratos = { listarContratos: vi.fn(), listarFiniquitos: vi.fn() };
   const nominas = { listarResumenes: vi.fn() };
   const liquidacionPeriodo = { obtenerLiquidacionPeriodo: vi.fn() };
   const liquidaciones = { listarTrabajadoresLiquidacion: vi.fn() };
@@ -40,6 +40,7 @@ describe('VencimientosService', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     contratos.listarContratos.mockResolvedValue([]);
+    contratos.listarFiniquitos.mockResolvedValue([]);
     nominas.listarResumenes.mockResolvedValue([
       nomina('2026-11'),
       nomina('2026-10', { estado: 'anulada' }),
@@ -141,10 +142,20 @@ describe('VencimientosService', () => {
     expect(carga.entrada.declaraciones).toEqual([]);
   });
 
+  it('pide los finiquitos por pagar solo a quien ve empleados', async () => {
+    const pendiente = { idContrato: 1, nombre: 'Ana', plazoPago: '2026-12-15', pagado: false };
+    contratos.listarFiniquitos.mockResolvedValue([pendiente]);
+    expect((await servicio.cargar(HOY, TODO)).entrada.finiquitos).toEqual([pendiente]);
+    contratos.listarFiniquitos.mockClear();
+    await servicio.cargar(HOY, { nomina: true, empleados: false, licencias: true });
+    expect(contratos.listarFiniquitos).not.toHaveBeenCalled();
+  });
+
   it('informa cuando fallan todas', async () => {
     for (const mock of [
       nominas.listarResumenes,
       contratos.listarContratos,
+      contratos.listarFiniquitos,
       vacaciones.cargar,
       licencias.listar,
     ]) {

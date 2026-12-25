@@ -98,22 +98,24 @@ export class VencimientosService {
       return pedida;
     };
 
-    const [declaraciones, sueldos, contratos, vacaciones, licencias] = await Promise.all([
-      leer(acceso.nomina, 'declaraciones', async () =>
-        this.declaraciones(hoy, await listarNominas(), liquidacion),
-      ),
-      leer(acceso.nomina, 'pagos de sueldos', async () =>
-        this.sueldos(hoy, await listarNominas(), liquidacion),
-      ),
-      leer(acceso.empleados, 'contratos', () =>
-        this.repository.listarContratos(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
-      ),
-      leer(acceso.empleados, 'vacaciones', () => this.vacacionesPendientes(hoy)),
-      leer(acceso.licencias, 'licencias', () => this.licenciasPorTramitar()),
-    ]);
+    const [declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos] =
+      await Promise.all([
+        leer(acceso.nomina, 'declaraciones', async () =>
+          this.declaraciones(hoy, await listarNominas(), liquidacion),
+        ),
+        leer(acceso.nomina, 'pagos de sueldos', async () =>
+          this.sueldos(hoy, await listarNominas(), liquidacion),
+        ),
+        leer(acceso.empleados, 'contratos', () =>
+          this.repository.listarContratos(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
+        ),
+        leer(acceso.empleados, 'vacaciones', () => this.vacacionesPendientes(hoy)),
+        leer(acceso.licencias, 'licencias', () => this.licenciasPorTramitar()),
+        leer(acceso.empleados, 'finiquitos', () => this.repository.listarFiniquitos()),
+      ]);
 
     return {
-      entrada: { hoy, declaraciones, sueldos, contratos, vacaciones, licencias },
+      entrada: { hoy, declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos },
       fallos,
       todoFallo: pedidas > 0 && fallos.length === pedidas,
     };

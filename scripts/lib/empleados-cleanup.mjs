@@ -26,6 +26,16 @@ function limpiarContratoPersonaConPsql(dbUrl, personaIds) {
 BEGIN;
 ALTER TABLE public.contrato DISABLE TRIGGER USER;
 ALTER TABLE public.persona DISABLE TRIGGER USER;
+-- FIN-01: el finiquito no se borra en cascada. El bloque sirve aunque la tabla no exista.
+DO $$
+BEGIN
+  IF to_regclass('public.finiquito_contrato') IS NOT NULL THEN
+    DELETE FROM public.finiquito_historial
+      WHERE id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+    DELETE FROM public.finiquito_contrato
+      WHERE id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
 DELETE FROM public.empleado_historial WHERE id_persona IN (${list});
 DELETE FROM public.novedad_remuneracion_periodo WHERE id_persona IN (${list});
 DELETE FROM public.movimiento_variable_mensual WHERE id_persona IN (${list});

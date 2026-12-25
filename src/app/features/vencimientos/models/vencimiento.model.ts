@@ -1,7 +1,8 @@
 import type { EstadoNomina } from '../../nomina-mensual/models/nomina-periodo.models';
 import type { Database } from '../../../core/models/database.types';
 
-export type TipoVencimiento = 'Declaración' | 'Nómina' | 'Contrato' | 'Vacaciones' | 'Licencia';
+export type TipoVencimiento =
+  'Declaración' | 'Nómina' | 'Contrato' | 'Vacaciones' | 'Licencia' | 'Finiquito';
 
 export type EstadoVencimiento = 'vencido' | 'hoy' | 'proximo' | 'a-tiempo' | 'listo';
 
@@ -55,6 +56,13 @@ export interface VacacionesPendientes {
   proximoAniversario: string;
 }
 
+export interface FiniquitoDeContrato {
+  idContrato: number;
+  nombre: string;
+  plazoPago: string;
+  pagado: boolean;
+}
+
 export interface LicenciaPorTramitar {
   idLicencia: number;
   nombre: string | null;
@@ -69,4 +77,5 @@ export interface EntradaVencimientos {
   contratos: readonly ContratoConTermino[];
   vacaciones: readonly VacacionesPendientes[];
   licencias: readonly LicenciaPorTramitar[];
+  finiquitos?: readonly FiniquitoDeContrato[];
 }

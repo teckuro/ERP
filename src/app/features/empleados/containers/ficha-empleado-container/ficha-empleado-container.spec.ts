@@ -102,6 +102,20 @@ describe('FichaEmpleadoContainer', () => {
       expect(texto()).toContain('Indefinido');
     });
 
+    it('ofrece terminar el contrato y lleva a Finiquitos', async () => {
+      await abrir(fichaDePrueba());
+
+      const acceso = host().querySelector<HTMLAnchorElement>('[data-testid="ficha-finiquito"]');
+      expect(acceso?.textContent).toContain('Terminar contrato');
+      expect(acceso?.getAttribute('href')).toMatch(/^\/finiquitos\?contrato=\d+$/);
+    });
+
+    it('sin permiso de edición no ofrece terminar un contrato vigente', async () => {
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+
+      expect(host().querySelector('[data-testid="ficha-finiquito"]')).toBeNull();
+    });
+
     it('si no existe lo dice y permite reintentar', async () => {
       await abrir(null);
 

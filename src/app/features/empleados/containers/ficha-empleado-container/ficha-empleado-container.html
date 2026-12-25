@@ -123,6 +123,23 @@
         }
       }
 
+      @if (pestana() === 'trabajo' && finiquito(); as acceso) {
+        <section class="ficha__bloque">
+          <a
+            class="ficha__enlace"
+            data-testid="ficha-finiquito"
+            routerLink="/finiquitos"
+            [queryParams]="{ contrato: acceso.contrato }"
+          >
+            <span>
+              {{ acceso.texto }}
+              <small>Cálculo, firma y pago del finiquito</small>
+            </span>
+            <lucide-icon [img]="irIcon" [size]="16" aria-hidden="true" />
+          </a>
+        </section>
+      }
+
       @if (pestana() === 'trabajo' && persona.aptoParaRemuneraciones) {
         <section class="ficha__bloque">
           <h3>Más de {{ persona.nombre.split(' ')[0] }}</h3>

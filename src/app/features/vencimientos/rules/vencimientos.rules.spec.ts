@@ -164,7 +164,8 @@ describe('contratos', () => {
     const [fila] = construir({ contratos: [contrato({ fechaTermino: '2026-12-01' })] });
     expect(fila.titulo).toBe('Terminó el contrato de Ana Prueba');
     expect(fila.detalle).toContain('pasa a indefinido');
-    expect(fila.ruta).toBe('/empleados/7');
+    expect(fila.ruta).toBe('/finiquitos');
+    expect(fila.queryParams).toEqual({ contrato: '1' });
   });
 
   it('describe obra o faena y los demás sin hablar de plazo fijo', () => {
@@ -248,5 +249,32 @@ describe('enlaces', () => {
   it('la nómina nueva se pide con su período', () => {
     const [item] = construir({ sueldos: [{ periodo: '2026-12', nomina: null, pagados: false }] });
     expect(item.queryParams).toEqual({ nueva: '1', periodo: '2026-12' });
+  });
+});
+
+describe('finiquitos por pagar', () => {
+  it('lista cada uno con el plazo legal y enlace a su finiquito', () => {
+    const [fila] = construir({
+      finiquitos: [{ idContrato: 4, nombre: 'Ana Prueba', plazoPago: '2026-12-09', pagado: false }],
+    });
+    expect(fila).toMatchObject({
+      fecha: '2026-12-09',
+      titulo: 'Pagar el finiquito de Ana Prueba',
+      detalle: 'Diez días hábiles desde el término',
+      tipo: 'Finiquito',
+      estado: 'vencido',
+      ruta: '/finiquitos',
+      queryParams: { contrato: '4' },
+    });
+  });
+
+  it('reemplaza el aviso de término del contrato y desaparece al pagarse', () => {
+    const finiquito = { idContrato: 1, nombre: 'Ana Prueba', plazoPago: '2026-12-29' };
+    const titulos = (pagado: boolean) =>
+      construir({ contratos: [contrato()], finiquitos: [{ ...finiquito, pagado }] }).map(
+        ({ titulo }) => titulo,
+      );
+    expect(titulos(false)).toEqual(['Pagar el finiquito de Ana Prueba']);
+    expect(titulos(true)).toEqual([]);
   });
 });

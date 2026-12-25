@@ -144,6 +144,18 @@ export class FichaEmpleadoContainer implements OnInit {
       empleado.estado === 'activo' ? '' : etiquetaEstadoEmpleado(empleado.estado).toLowerCase();
     return [empleado.rut, estado].filter(Boolean).join(', ');
   });
+  /** Acceso a Finiquitos para quien tiene contrato de trabajo. */
+  readonly finiquito = computed(() => {
+    const empleado = this.empleado();
+    const contrato = empleado?.valoresGuardados.contrato;
+    if (empleado?.idContrato == null || contrato?.['relacionLaboral'] === 'HONORARIOS') return null;
+    const texto = contrato?.['fechaTermino']
+      ? 'Finiquito'
+      : this.puedeEditar()
+        ? 'Terminar contrato'
+        : null;
+    return texto ? { texto, contrato: empleado.idContrato } : null;
+  });
   readonly bloques = computed(() => {
     const empleado = this.empleado();
     return empleado ? bloquesFicha(this.pestana(), empleado, this.catalogos()) : [];

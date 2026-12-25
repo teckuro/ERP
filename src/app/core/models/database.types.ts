@@ -1619,6 +1619,196 @@ export type Database = {
           },
         ]
       }
+      finiquito_contrato: {
+        Row: {
+          alimentos_revisado: boolean
+          actualizado_en: string
+          aporte_cesantia: number
+          aprobado_en: string | null
+          aprobado_por: string | null
+          aprobado_por_nombre: string | null
+          aviso_anticipado: boolean
+          aviso_enviado: boolean
+          base_indemnizacion: number | null
+          base_manual: boolean
+          causal: number
+          causal_anterior: number | null
+          cotizaciones_pagadas: boolean
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+          estado: string
+          fecha_pago_prevista: string
+          firmado_ante: string | null
+          firmado_el: string | null
+          forma_pago: string | null
+          id_contrato: number
+          id_empresa: number
+          id_finiquito: number
+          id_liquidacion_trabajador: number | null
+          lineas: Json
+          liquido_ultimo_mes: number
+          motivo_anulacion: string | null
+          otro_pago: number
+          otro_pago_glosa: string | null
+          pagado_el: string | null
+          recibe: string | null
+          plazo_pago: string
+          prestamos: number
+          remuneracion_vacaciones: number | null
+          remuneracion_vacaciones_manual: boolean
+          reserva_derechos: string | null
+          saldo_vacaciones: number
+          termino: string
+          termino_anterior: string | null
+          total: number
+          total_descuentos: number
+          total_haberes: number
+          uf: number | null
+          uf_periodo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alimentos_revisado?: boolean
+          actualizado_en?: string
+          aporte_cesantia?: number
+          aprobado_en?: string | null
+          aprobado_por?: string | null
+          aprobado_por_nombre?: string | null
+          aviso_anticipado?: boolean
+          aviso_enviado?: boolean
+          base_indemnizacion?: number | null
+          base_manual?: boolean
+          causal: number
+          causal_anterior?: number | null
+          cotizaciones_pagadas?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          estado?: string
+          fecha_pago_prevista: string
+          firmado_ante?: string | null
+          firmado_el?: string | null
+          forma_pago?: string | null
+          id_contrato: number
+          id_empresa: number
+          id_finiquito?: number
+          id_liquidacion_trabajador?: number | null
+          lineas?: Json
+          liquido_ultimo_mes?: number
+          motivo_anulacion?: string | null
+          otro_pago?: number
+          otro_pago_glosa?: string | null
+          pagado_el?: string | null
+          recibe?: string | null
+          plazo_pago: string
+          prestamos?: number
+          remuneracion_vacaciones?: number | null
+          remuneracion_vacaciones_manual?: boolean
+          reserva_derechos?: string | null
+          saldo_vacaciones?: number
+          termino: string
+          termino_anterior?: string | null
+          total?: number
+          total_descuentos?: number
+          total_haberes?: number
+          uf?: number | null
+          uf_periodo?: string | null
+        }
+        Update: {
+          alimentos_revisado?: boolean
+          actualizado_en?: string
+          aporte_cesantia?: number
+          aprobado_en?: string | null
+          aprobado_por?: string | null
+          aprobado_por_nombre?: string | null
+          aviso_anticipado?: boolean
+          aviso_enviado?: boolean
+          base_indemnizacion?: number | null
+          base_manual?: boolean
+          causal?: number
+          causal_anterior?: number | null
+          cotizaciones_pagadas?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          estado?: string
+          fecha_pago_prevista?: string
+          firmado_ante?: string | null
+          firmado_el?: string | null
+          forma_pago?: string | null
+          id_contrato?: number
+          id_empresa?: number
+          id_finiquito?: number
+          id_liquidacion_trabajador?: number | null
+          lineas?: Json
+          liquido_ultimo_mes?: number
+          motivo_anulacion?: string | null
+          otro_pago?: number
+          otro_pago_glosa?: string | null
+          pagado_el?: string | null
+          recibe?: string | null
+          plazo_pago?: string
+          prestamos?: number
+          remuneracion_vacaciones?: number | null
+          remuneracion_vacaciones_manual?: boolean
+          reserva_derechos?: string | null
+          saldo_vacaciones?: number
+          termino?: string
+          termino_anterior?: string | null
+          total?: number
+          total_descuentos?: number
+          total_haberes?: number
+          uf?: number | null
+          uf_periodo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finiquito_contrato_id_contrato_fkey"
+            columns: ["id_contrato"]
+            isOneToOne: false
+            referencedRelation: "contrato"
+            referencedColumns: ["id_contrato"]
+          },
+        ]
+      }
+      finiquito_historial: {
+        Row: {
+          accion: string
+          creado_en: string
+          detalle: Json
+          id_contrato: number | null
+          id_empresa: number
+          id_finiquito: number | null
+          id_historial: number
+          usuario_id: string | null
+          usuario_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          creado_en?: string
+          detalle?: Json
+          id_contrato?: number | null
+          id_empresa: number
+          id_finiquito?: number | null
+          id_historial?: number
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Update: {
+          accion?: string
+          creado_en?: string
+          detalle?: Json
+          id_contrato?: number | null
+          id_empresa?: number
+          id_finiquito?: number | null
+          id_historial?: number
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Relationships: []
+      }
       forma_pago_apv: {
         Row: {
           codigo: string | null
@@ -7728,6 +7918,68 @@ export type Database = {
           tiene_banco: boolean
           tiene_tipo_cuenta: boolean
         }[]
+      }
+      finiquito_anular: {
+        Args: {
+          p_id: number
+          p_motivo: string
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_aprobar: {
+        Args: {
+          p_id: number
+          p_total_esperado: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_comprobar: {
+        Args: {
+          p_alimentos_revisado: boolean
+          p_aviso_enviado: boolean
+          p_cotizaciones_pagadas: boolean
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_devolver: {
+        Args: {
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_eliminar: {
+        Args: {
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_firmar: {
+        Args: {
+          p_ante: string
+          p_fecha: string
+          p_id: number
+          p_recibe?: string | null
+          p_reserva?: string
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_guardar: {
+        Args: {
+          p_datos: Json
+          p_id_contrato: number
+          p_id_finiquito: number | null
+          p_total_esperado: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_pagar: {
+        Args: {
+          p_fecha: string
+          p_forma: string
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
       }
       fn_aplicar_politica_fds: {
         Args: { p_fecha: string; p_politica: string }

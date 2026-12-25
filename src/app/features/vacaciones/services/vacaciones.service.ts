@@ -39,10 +39,12 @@ export class VacacionesService {
   }
 
   /** Lo de un solo contrato (y los feriados), para la ficha: sin traer toda la empresa. */
-  async cargarPersona(idContrato: number): Promise<DatosVacaciones> {
-    const hoy = hoyEnSantiago(new Date());
+  async cargarPersona(
+    idContrato: number,
+    vigenteAl = hoyEnSantiago(new Date()),
+  ): Promise<DatosVacaciones> {
     const [contratos, datos, solicitudes, feriados] = await Promise.all([
-      this.repository.listarContratos(hoy, idContrato),
+      this.repository.listarContratos(vigenteAl, idContrato),
       this.repository.listarDatos(idContrato),
       this.repository.listarSolicitudes(idContrato),
       this.repository.listarFeriados(),

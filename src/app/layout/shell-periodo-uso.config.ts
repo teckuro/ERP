@@ -30,6 +30,7 @@ const REGLAS_USO_PERIODO: readonly ReglaUsoPeriodo[] = [
   { patron: /^\/parametros(\/|$)/, uso: 'aplica' },
   { patron: /^\/licencias-medicas$/, uso: 'aplica' },
   { patron: /^\/vacaciones$/, uso: 'no-aplica' },
+  { patron: /^\/finiquitos$/, uso: 'no-aplica' },
   { patron: /^\/vencimientos$/, uso: 'no-aplica' },
   { patron: /^\/reportes$/, uso: 'inicial' },
 ];
