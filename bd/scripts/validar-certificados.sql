@@ -188,7 +188,7 @@ SELECT pg_temp.liq(8, 1, 8, 90000, 9000, 'autorizada');
 SELECT pg_temp.liq(9, 1, 9, 200000, 0);
 SELECT pg_temp.liq(10, 1, 10, 700000, 0);
 SELECT pg_temp.liq(11, 1, 11, 800000, 80000, 'autorizada');
-SELECT pg_temp.liq(12, 1, 12, 900000, 90000);
+SELECT pg_temp.liq(12, 1, 12, 900000, 90000, 'autorizada');
 -- Persona 9: pagada y regenerada por otro monto sin pagar; pagada con rectificación a la baja
 -- sin autorizar.
 SELECT pg_temp.liq(91, 9, 2, 510000, 10000);
@@ -197,6 +197,8 @@ SELECT pg_temp.liq(93, 9, 3, 520000, 20000);
 SELECT pg_temp.liq(94, 9, 5, -40000, 0, 'pendiente_autorizar');
 -- Terminado: su finiquito dejó la liquidación como pagada.
 SELECT pg_temp.liq(31, 3, 1, 300000, 30000);
+-- Pagada en una nómina que después se anuló: sigue siendo sueldo pagado.
+SELECT pg_temp.liq(32, 3, 12, 200000, 20000);
 
 -- Persona 2. Mes 2: la original quedó con rectificación solicitada, pero un archivo del banco
 -- ya la saldó. Mes 3: solo está en la rectificación.
@@ -289,7 +291,7 @@ BEGIN
         AND c.contenido #>> '{contrato,finContrato}' IS NULL
         AND NOT (c.contenido -> 'contrato') ? 'causal', 'terminado');
     c := pg_temp.cert(public.certificado_emitir(992003, 'renta', NULL, NULL));
-    PERFORM pg_temp.verificar(JSONB_ARRAY_LENGTH(c.contenido -> 'renta') = 1, 'renta de terminado');
+    PERFORM pg_temp.verificar(JSONB_ARRAY_LENGTH(c.contenido -> 'renta') = 2, 'renta de terminado, con la nómina anulada');
     PERFORM pg_temp.falla(pg_temp.emitir(3, 'vacaciones', '1'), 'P0001',
         'Las vacaciones pendientes se pagan en el finiquito.');
 

@@ -56,6 +56,7 @@ describe('LiquidacionesOficialesContainer', () => {
     consultarHistorialRevisionTrabajador: vi.fn(),
     consultarHistorialRevisionPeriodo: vi.fn(),
     aplicarAccionLote: vi.fn(),
+    listarConPagoPrevio: vi.fn(),
     guardarEstadoRevisionTrabajador: vi.fn(),
     ubicarLiquidacion: vi.fn(),
   };
@@ -76,6 +77,7 @@ describe('LiquidacionesOficialesContainer', () => {
     service.listarTrabajadoresLiquidacion.mockImplementation(() => Promise.resolve(trabajadores));
     service.obtenerDetalleTrabajador.mockResolvedValue([crearConcepto()]);
     service.consultarHistorialRevisionTrabajador.mockResolvedValue({ eventos: [], emisiones: [] });
+    service.listarConPagoPrevio.mockResolvedValue([]);
     service.aplicarAccionLote.mockImplementation((ids: number[]) =>
       Promise.resolve({ aceptadas: ids, rechazadas: [] }),
     );
@@ -181,6 +183,16 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(service.aplicarAccionLote).toHaveBeenCalledWith([1], 'autorizar', undefined);
     expect(pantalla.avisoBreve()).toBe('1 liquidación autorizada');
     expect(porId('liquidacion-registrar_pago')).toBeTruthy();
+  });
+
+  it('avisa si el sueldo ya se pagó con una versión anterior', async () => {
+    trabajadores = [crearLiquidacion({ ...ANA, estadoRevision: 'autorizada' }), trabajadores[1]];
+    service.listarConPagoPrevio.mockResolvedValue([1]);
+    await crear();
+    cabecera().aviso()?.accion?.ejecutar();
+    await estable();
+    expect(service.listarConPagoPrevio).toHaveBeenCalledWith([1, 2]);
+    expect(porId('pago-previo')?.textContent).toContain('Ya se pagó una versión anterior');
   });
 
   it('registra el pago de varias con forma y fecha', async () => {

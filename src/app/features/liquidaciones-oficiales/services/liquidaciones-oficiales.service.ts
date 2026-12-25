@@ -157,6 +157,10 @@ export class LiquidacionesOficialesService {
   }
 
   /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones, hasta 500 por llamada. */
+  listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
+    return this.liquidaciones.listarConPagoPrevio(ids);
+  }
+
   async aplicarAccionLote(
     ids: readonly number[],
     accion: LiquidacionAccionLote,

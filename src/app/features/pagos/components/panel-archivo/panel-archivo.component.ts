@@ -9,6 +9,7 @@ import { PanelLateralComponent } from '../../../../shared/components/ui/feedback
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { DetallePago } from '../../models/pago.model';
+import type { FormatoArchivo } from '../../presenters/archivo-banco.presenter';
 import {
   esperaResultado,
   notaDetalle,
@@ -45,7 +46,7 @@ export class PanelArchivoPagoComponent {
   readonly mensajeError = input('');
 
   readonly resultado = output<void>();
-  readonly descargar = output<void>();
+  readonly descargar = output<FormatoArchivo | undefined>();
   readonly anular = output<void>();
   readonly cerrar = output<void>();
 

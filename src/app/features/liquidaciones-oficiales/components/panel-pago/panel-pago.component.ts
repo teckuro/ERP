@@ -42,6 +42,8 @@ export class PanelPagoComponent {
   readonly conVolver = input(false);
   readonly guardando = input(false);
   readonly mensajeError = input('');
+  /** Personas con una versión anterior de esta liquidación ya pagada. */
+  readonly conPagoPrevio = input<readonly string[]>([]);
   readonly registrar = output<DatosPagoLiquidacion>();
   readonly volver = output<void>();
   readonly cerrar = output<void>();

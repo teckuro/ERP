@@ -9184,6 +9184,12 @@ export type Database = {
           despues: NonNullable<Json>
         }[]
       }
+      liquidaciones_con_pago_previo: {
+        Args: {
+          p_ids: number[]
+        }
+        Returns: number[]
+      }
       pago_archivo_origen: {
         Args: {
           p_id: number

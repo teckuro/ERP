@@ -33,6 +33,7 @@ import type {
   PedidoArchivo,
   Rechazo,
 } from '../../models/pago.model';
+import type { FormatoArchivo } from '../../presenters/archivo-banco.presenter';
 import {
   avisoPagos,
   esperaResultado,
@@ -225,11 +226,11 @@ export class PagosContainer implements OnInit {
     });
   }
 
-  async descargar(id: number): Promise<void> {
+  async descargar(id: number, formato?: FormatoArchivo): Promise<void> {
     const archivo = this.datos().archivos.find((a) => a.id === id);
     if (!archivo) return;
     const bien = await this.ejecutar('descargar el archivo', () =>
-      this.servicio.descargar(archivo),
+      this.servicio.descargar(archivo, formato),
     );
     // Desde la grilla no hay panel donde mostrar el motivo.
     if (!bien && !this.panel() && this.errorPanel()) this.avisoBreve.set(this.errorPanel());

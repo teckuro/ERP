@@ -8,6 +8,12 @@
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
   }
+  @if (conPagoPrevio().length) {
+    <p class="nota nota--alerta" role="alert" data-testid="pago-previo">
+      Ya se pagó una versión anterior de este sueldo a {{ conPagoPrevio().join(', ') }}. Si falta
+      una diferencia, está en <a routerLink="/pagos">Pagos</a>.
+    </p>
+  }
   <form id="form-pago" class="campos" novalidate (ngSubmit)="guardar()">
     <div class="form-field">
       <div class="field-label-row"><label for="pago-forma">Forma de pago</label></div>

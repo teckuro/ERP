@@ -56,8 +56,8 @@ export function registroFicticio(cambios: Partial<CambioRegistro> = {}): CambioR
     tabla: 'cuenta_bancaria',
     accion: 'editar',
     sobre: 'Persona Ficticia',
-    antes: { id_banco: 'BANCOESTADO', numero_cuenta: 'Terminada en 0785' },
-    despues: { id_banco: 'BANCO DE CHILE', numero_cuenta: 'Terminada en 3391' },
+    antes: { id_banco: 'BANCOESTADO', numero_cuenta: '···0785' },
+    despues: { id_banco: 'BANCO DE CHILE', numero_cuenta: '···3391' },
     ...cambios,
   };
 }

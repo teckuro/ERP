@@ -140,7 +140,7 @@ AS $$
     -- «vigente»: la versión activa más nueva de cada nómina.
     documentos AS MATERIALIZED (
         SELECT lp.id_liquidacion_periodo AS id_doc,
-               lp.activo AND ROW_NUMBER() OVER (
+               n.estado IS DISTINCT FROM 'anulada' AND lp.activo AND ROW_NUMBER() OVER (
                    PARTITION BY COALESCE(lp.id_nomina_periodo::TEXT, lp.id_liquidacion_periodo::TEXT)
                    ORDER BY lp.activo DESC, lp.fecha_generacion DESC, lp.id_liquidacion_periodo DESC
                ) = 1 AS vigente, lp.id_calculo_periodo, lp.periodo::TEXT AS periodo,
@@ -149,7 +149,8 @@ AS $$
           FROM public.nomina_liquidacion_periodo lp
           LEFT JOIN nominas n ON n.id = lp.id_nomina_periodo
          WHERE (lp.id_empresa = p_empresa OR (lp.id_empresa IS NULL AND n.id IS NOT NULL))
-           AND n.estado IS DISTINCT FROM 'anulada'
+           -- Lo pagado en una nómina que después se anuló sigue siendo sueldo pagado.
+           AND (n.estado IS DISTINCT FROM 'anulada' OR NOT n.es_rect)
            AND (n.id IS NULL OR n.grupo = 'mensual')
     ),
     liq AS MATERIALIZED (

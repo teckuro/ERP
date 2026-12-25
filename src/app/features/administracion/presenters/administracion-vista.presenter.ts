@@ -219,7 +219,7 @@ export function presentarCambios(
     const [estado, estadoTexto] = ESTADOS_CAMBIO[cambio.resultado] ?? ['incierto', 'Sin confirmar'];
     const datos = dePerfil ? diferenciasPerfil(detalle) : datosUsuario(accion, detalle, perfiles);
     return {
-      id: `administracion-${cambio.id}`,
+      id: `admin-${cambio.id}`,
       dia: fechaLocalIso(new Date(cambio.fecha)),
       fecha: cambio.fecha,
       fechaTexto: formatearFechaHora(cambio.fecha),

@@ -21,15 +21,15 @@ describe('presentarRegistro', () => {
       quien: 'Persona Uno',
       datos: [
         { nombre: 'Banco', valor: 'De BANCOESTADO a BANCO DE CHILE' },
-        { nombre: 'Número de cuenta', valor: 'De Terminada en 0785 a Terminada en 3391' },
+        { nombre: 'Número de cuenta', valor: 'De ···0785 a ···3391' },
       ],
     });
   });
 
   it('avisa que la cuenta cambió aunque termine igual', () => {
-    const igual = { numero_cuenta: 'Terminada en 1234' };
+    const igual = { numero_cuenta: '···1234' };
     expect(presentar({ antes: igual, despues: igual }).datos).toEqual([
-      { nombre: 'Número de cuenta', valor: 'Terminada en 1234 (cambió)' },
+      { nombre: 'Número de cuenta', valor: '···1234 (cambió)' },
     ]);
   });
 
@@ -88,8 +88,8 @@ describe('presentarHistorial', () => {
     };
     const ids = (maximo: number) =>
       presentarHistorial(historial, [], [perfilFicticio()], maximo).map(({ id }) => id);
-    expect(ids(10)).toEqual(['cambio-2', 'administracion-1', 'cambio-1']);
-    expect(ids(2)).toEqual(['cambio-2', 'administracion-1']);
+    expect(ids(10)).toEqual(['cambio-2', 'admin-1', 'cambio-1']);
+    expect(ids(2)).toEqual(['cambio-2', 'admin-1']);
     expect(presentarHistorial(null, [], [], 10)).toEqual([]);
   });
 });

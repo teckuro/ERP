@@ -154,6 +154,17 @@ export class LiquidacionesOficialesRepository {
     return parseResultadoLoteRevision(data);
   }
 
+  /** Cuáles de estas liquidaciones corresponden a un sueldo ya pagado con otra versión (FIN-03). */
+  async listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
+    const { data, error } = await this.supabase.rpc('liquidaciones_con_pago_previo', {
+      p_ids: [...ids],
+    });
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'revisar los pagos anteriores');
+    }
+    return data ?? [];
+  }
+
   async emitirLiquidacionTrabajador(
     idLiquidacionTrabajador: number,
     canal: LiquidacionEmisionCanal,

@@ -435,6 +435,27 @@ BEGIN
            JOIN public.nomina_liquidacion_periodo l USING (id_liquidacion_periodo)
           WHERE l.id_nomina_periodo = v AND NOT l.activo AND t.id_persona = 993003),
         'autorizada', 'autorizar'), 'P0001', 'Esta liquidación está anulada. Use la versión vigente.');
+
+    -- FIN-03: sueldo pagado, nómina reabierta y liquidación nueva por más. El finiquito no la toma.
+    PERFORM pg_temp.pagar(v, 3);
+    PERFORM pg_temp.pasar(v, 'cerrada');
+    PERFORM pg_temp.verificar(
+        (SELECT COUNT(*) = 0 FROM public.liquidaciones_con_pago_previo(ARRAY[pg_temp.liq(v, 3)])),
+        'sin pago previo');
+    PERFORM pg_temp.reabrir(v);
+    PERFORM pg_temp.liquidar(v, '{"2":500000,"3":330000}');
+    v_liq := pg_temp.liq(v, 3);
+    PERFORM pg_temp.verificar(
+        (SELECT COUNT(*) = 1 FROM public.liquidaciones_con_pago_previo(ARRAY[v_liq])), 'avisa el pago previo');
+    RESET ROLE;
+    UPDATE public.nomina_liquidacion_trabajador SET dias_trabajados = 1
+     WHERE id_liquidacion_trabajador = v_liq;
+    SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.falla(FORMAT('SELECT public.finiquito_guardar(NULL, 993003, %L, 430000)',
+        JSONB_BUILD_OBJECT('causal', 4, 'termino', h, 'fecha_pago_prevista', h, 'otro_pago', 100000,
+            'otro_pago_glosa', 'Ficticio', 'id_liquidacion_trabajador', v_liq)), 'P0001',
+        'El sueldo de ese mes ya se pagó con una versión anterior. Quítelo del finiquito; si falta una diferencia, está en Pagos.');
+    PERFORM pg_temp.debe(3, '80000 por_autorizar | 30000 por_autorizar');
 END;
 $$;
 

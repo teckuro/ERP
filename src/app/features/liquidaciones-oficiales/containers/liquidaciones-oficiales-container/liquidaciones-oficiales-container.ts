@@ -220,6 +220,7 @@ export class LiquidacionesOficialesContainer {
     if (panel?.tipo !== 'liquidacion') return null;
     return this.filas().find((fila) => fila.id === panel.id) ?? null;
   });
+  readonly conPagoPrevio = signal<readonly string[]>([]);
   readonly panelPago = computed(() => {
     const panel = this.panel();
     if (panel?.tipo !== 'pago') return null;
@@ -449,6 +450,7 @@ export class LiquidacionesOficialesContainer {
           ids: filas.map((fila) => fila.id),
           desde: this.panelLiquidacion()?.id ?? null,
         });
+        void this.revisarPagosPrevios(filas);
         return;
       case 'rectificar_nomina':
         void this.router.navigate([RUTA_NOMINAS], {
@@ -457,6 +459,18 @@ export class LiquidacionesOficialesContainer {
         return;
       default:
         this.confirmacion.set({ accion, filas });
+    }
+  }
+
+  private async revisarPagosPrevios(filas: readonly LiquidacionFila[]): Promise<void> {
+    this.conPagoPrevio.set([]);
+    try {
+      const previos = await this.service.listarConPagoPrevio(filas.map((fila) => fila.id));
+      this.conPagoPrevio.set(
+        filas.filter((fila) => previos.includes(fila.id)).map((fila) => fila.nombre),
+      );
+    } catch (error: unknown) {
+      this.errorPanel.set(mensajeErrorParaUsuario(error, 'revisar los pagos anteriores'));
     }
   }
 

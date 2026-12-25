@@ -130,7 +130,9 @@ export function documentoCertificado(certificado: CertificadoEmitido): Documento
     total: contenido.renta.length
       ? { titulo: 'Promedio líquido', detalle: '', valor: formatearClp(Math.round(promedio)) }
       : null,
-    cierre: motivo ? `Se emite para: ${motivo}.` : 'Se emite para los fines que estime convenientes.',
+    cierre: motivo
+      ? `Se emite para: ${motivo}.`
+      : 'Se emite para los fines que estime convenientes.',
     lugar: [contenido.empresa.ciudad, formatearFecha(emitidoEl)].filter(Boolean).join(', '),
     empresa: contenido.empresa,
   };

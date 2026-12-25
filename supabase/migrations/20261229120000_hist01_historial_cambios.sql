@@ -6,9 +6,11 @@
 --   - Tabla historial_cambio: solo se agrega. La escriben los triggers; ni la app ni
 --     service_role pueden insertar, editar o borrar.
 --   - Guarda solo los campos que cambiaron, con el nombre del catálogo en vez del id.
---     Sin nombres de personas (se leen al consultar), sin el número completo de la
---     cuenta y sin el texto de las observaciones de salud.
---   - No registra las altas en borrador: la ficha aparece cuando se termina el alta.
+--     Sin el número completo de la cuenta ni el texto de las observaciones de salud.
+--     Crear o eliminar una ficha no copia los datos de la persona.
+--   - No registra las altas sin terminar: la ficha aparece cuando se termina el alta.
+--   - Para suprimir datos a pedido de una persona, quien administra la base quita el
+--     trigger trg_historial_cambio_inmutable, borra esas filas y lo vuelve a crear.
 --   - historial_cambios(): lo de esta tabla más lo que ya registran Nóminas, Finiquitos
 --     y Vacaciones. Solo para el administrador del sistema.
 --
@@ -99,7 +101,7 @@ BEGIN
     END IF;
 
     IF p_campo = 'numero_cuenta' THEN
-        RETURN TO_JSONB('Terminada en ' || RIGHT(v_texto, 4));
+        RETURN TO_JSONB('···' || RIGHT(v_texto, 4));
     END IF;
     IF p_campo = 'logo_url' THEN
         RETURN TO_JSONB('Con logo'::TEXT);
@@ -173,6 +175,7 @@ DECLARE
         'updated_at', 'created_at', 'fecha_actualizacion', 'fecha_creacion', 'fecha_activacion',
         'id_usuario_activacion', 'paso_alta_avanzada', 'apto_para_remuneraciones', 'feature_gates',
         'id_empresa', 'id_empresa_registro', 'id_persona', 'id_contrato', 'id_tramo_carga'];
+    c_sin_terminar CONSTANT TEXT[] := ARRAY['BORRADOR', 'EN_PROCESO'];
     v_pantalla CONSTANT TEXT := TG_ARGV[0];
     v_clave    CONSTANT TEXT := TG_ARGV[1];
     v_viejo    JSONB := CASE WHEN TG_OP <> 'INSERT' THEN TO_JSONB(OLD) ELSE '{}'::JSONB END;
@@ -197,7 +200,8 @@ BEGIN
         IF TG_TABLE_NAME = 'persona' THEN
             v_estado := v_fila ->> 'estado';
             v_empresa := (v_fila ->> 'id_empresa_registro')::INTEGER;
-            IF TG_OP = 'UPDATE' AND v_viejo ->> 'estado' = 'BORRADOR' AND v_estado <> 'BORRADOR' THEN
+            IF TG_OP = 'UPDATE' AND v_viejo ->> 'estado' = ANY (c_sin_terminar)
+               AND v_estado <> ALL (c_sin_terminar) THEN
                 v_operacion := 'crear';
                 v_viejo := '{}'::JSONB;
             END IF;
@@ -207,7 +211,7 @@ BEGIN
               FROM public.persona p WHERE p.id_persona = v_persona;
         END IF;
         -- Un alta sin terminar, o el resto de una ficha que se está borrando.
-        IF v_estado IS NULL OR v_estado = 'BORRADOR' THEN
+        IF v_estado IS NULL OR v_estado = ANY (c_sin_terminar) THEN
             RETURN NULL;
         END IF;
         v_empresa := COALESCE(v_empresa,
@@ -234,8 +238,8 @@ BEGIN
         IF v_cambios = 0 THEN
             RETURN NULL;
         END IF;
-    ELSIF TG_TABLE_NAME = 'parametros_generales_cliente' THEN
-        -- El mes entero no aporta: la pantalla ya lo muestra.
+    ELSIF TG_TABLE_NAME IN ('persona', 'parametros_generales_cliente') THEN
+        -- Copiar todo no aporta: la pantalla ya lo muestra.
         v_antes := '{}';
         v_despues := '{}';
     END IF;

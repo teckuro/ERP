@@ -41,6 +41,7 @@
     [conVolver]="pago.desde !== null"
     [guardando]="ocupado()"
     [mensajeError]="errorPanel()"
+    [conPagoPrevio]="conPagoPrevio()"
     (registrar)="registrarPago($event)"
     (volver)="volverALiquidacion(pago.desde!)"
     (cerrar)="cerrarPanel()"

@@ -48,13 +48,13 @@
       <section class="bloque">
         <h3>Qué sigue</h3>
         <ol class="texto">
-          <li>Descargue el archivo.</li>
-          @if (paraSantander()) {
-            <li>
-              Va con las columnas de Santander. La primera vez, compárelas con la plantilla del
+          <li>
+            Descargue el archivo.
+            @if (paraSantander()) {
+              Va con las columnas de Santander: la primera vez, compárelas con la plantilla del
               banco.
-            </li>
-          }
+            }
+          </li>
           <li>Súbalo y autorícelo en el sitio del banco.</li>
           <li>Registre aquí el resultado, para que las liquidaciones queden pagadas.</li>
         </ol>
@@ -101,10 +101,21 @@
         class="boton"
         data-testid="descargar-archivo"
         [disabled]="guardando()"
-        (click)="descargar.emit()"
+        (click)="descargar.emit(undefined)"
       >
         Descargar archivo
       </button>
+      @if (paraSantander()) {
+        <button
+          type="button"
+          class="boton"
+          data-testid="descargar-general"
+          [disabled]="guardando()"
+          (click)="descargar.emit('general')"
+        >
+          Descargar Excel general
+        </button>
+      }
       @if (a.estado === 'generado') {
         <button
           type="button"

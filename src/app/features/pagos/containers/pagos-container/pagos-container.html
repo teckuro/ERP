@@ -54,7 +54,7 @@
         [guardando]="guardando()"
         [mensajeError]="errorPanel()"
         (resultado)="resultado(actual.id)"
-        (descargar)="descargar(actual.id)"
+        (descargar)="descargar(actual.id, $event)"
         (anular)="anular()"
         (cerrar)="cerrarPanel()"
       />

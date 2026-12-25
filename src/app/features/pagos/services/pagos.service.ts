@@ -16,7 +16,12 @@ import type {
   Rechazo,
   ResultadoPago,
 } from '../models/pago.model';
-import { filasArchivo, formatoDe, nombreArchivo } from '../presenters/archivo-banco.presenter';
+import {
+  filasArchivo,
+  formatoDe,
+  nombreArchivo,
+  type FormatoArchivo,
+} from '../presenters/archivo-banco.presenter';
 import { textoCuenta } from '../presenters/pagos-vista.presenter';
 
 @Injectable({ providedIn: 'root' })
@@ -102,7 +107,11 @@ export class PagosService {
     return this.repository.crearArchivo(pedido);
   }
 
-  async descargar({ id, fecha }: Pick<ArchivoPago, 'id' | 'fecha'>): Promise<void> {
+  /** Sin formato, el del banco desde donde se paga. */
+  async descargar(
+    { id, fecha }: Pick<ArchivoPago, 'id' | 'fecha'>,
+    formato?: FormatoArchivo,
+  ): Promise<void> {
     const cuenta = await this.repository.origen(id);
     const origen = { bancoCodigo: cuenta.banco_codigo, numeroCuenta: cuenta.numero_cuenta };
     const pagos = (await this.repository.contenido(id)).map((f) => ({
@@ -118,7 +127,10 @@ export class PagosService {
       correo: f.email ?? '',
     }));
     if (!pagos.length) throw new Error('El archivo no tiene pagos. Actualice la lista.');
-    descargarXlsx(nombreArchivo(fecha, id), filasArchivo(formatoDe(origen), pagos, origen));
+    descargarXlsx(
+      nombreArchivo(fecha, id),
+      filasArchivo(formato ?? formatoDe(origen), pagos, origen),
+    );
   }
 
   registrarResultado(id: number, rechazados: readonly Rechazo[]): Promise<void> {
