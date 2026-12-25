@@ -56,3 +56,40 @@ describe('EmpresasService.cambiarComuna', () => {
     expect(repository.actualizar).not.toHaveBeenCalled();
   });
 });
+
+describe('EmpresasService.obtenerIdMutual', () => {
+  const FILA = {
+    id_empresa: 7,
+    aplica_ley_16744: true,
+    id_organismo_administrador_ley_16744: 3,
+    tasa_adicional_diferenciada: 0,
+    vigencia_inicio: '2026-03-01',
+    vigencia_fin: null,
+  };
+
+  function crear(fila: typeof FILA | null) {
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: EmpresasRepository,
+          useValue: { obtenerDatosLey16744: vi.fn().mockResolvedValue(fila) },
+        },
+      ],
+    });
+    return TestBed.inject(EmpresasService);
+  }
+
+  it('entrega la mutual vigente en el período', async () => {
+    await expect(crear(FILA).obtenerIdMutual(7, '2026-05')).resolves.toBe(3);
+  });
+
+  it('sin vigencia, sin mutual aplicable o sin empresa entrega null', async () => {
+    await expect(crear(FILA).obtenerIdMutual(7, '2026-02')).resolves.toBeNull();
+    TestBed.resetTestingModule();
+    await expect(
+      crear({ ...FILA, aplica_ley_16744: false }).obtenerIdMutual(7, '2026-05'),
+    ).resolves.toBeNull();
+    TestBed.resetTestingModule();
+    await expect(crear(null).obtenerIdMutual(7, '2026-05')).resolves.toBeNull();
+  });
+});
