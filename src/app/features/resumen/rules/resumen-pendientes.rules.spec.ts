@@ -6,7 +6,12 @@ import type {
   PasoChecklistMes,
 } from './resumen-checklist-mes.rules';
 import type { ResumenAtencionItem } from './resumen-operativo.rules';
-import { construirPendientesHoy, construirRecorridoMes } from './resumen-pendientes.rules';
+import { crearNominaResumen } from '../../nomina-mensual/models/nomina-periodo.models';
+import {
+  construirPendientesHoy,
+  construirRecorridoMes,
+  pendientesMesesAnteriores,
+} from './resumen-pendientes.rules';
 
 const IDS: IdPasoChecklist[] = [
   'parametros',
@@ -78,6 +83,27 @@ describe('construirPendientesHoy', () => {
 
   it('con todo listo queda vacía', () => {
     expect(construirPendientesHoy(checklist({}), [])).toEqual([]);
+  });
+});
+
+describe('pendientesMesesAnteriores', () => {
+  it('lista cada nómina anterior sin cerrar, de la más antigua a la más nueva', () => {
+    const nomina = (id: string, periodo: string, estado: 'liquidada' | 'cerrada' | 'anulada') =>
+      crearNominaResumen({ id, periodo, estado, tipo: 'mensual' });
+    const lista = pendientesMesesAnteriores(
+      [
+        nomina('jun', '2026-06', 'liquidada'),
+        nomina('may', '2026-05', 'liquidada'),
+        nomina('abr', '2026-04', 'cerrada'),
+        nomina('mar', '2026-03', 'anulada'),
+        nomina('dic', '2026-12', 'liquidada'),
+      ],
+      '2026-12',
+    );
+    expect(lista.map((item) => [item.titulo, item.ruta])).toEqual([
+      ['Cerrar la nómina de mayo 2026', '/remuneraciones/nominas/may'],
+      ['Cerrar la nómina de junio 2026', '/remuneraciones/nominas/jun'],
+    ]);
   });
 });
 

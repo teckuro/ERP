@@ -1,3 +1,6 @@
+import { formatearPeriodo } from '../../../shared/dominio/periodo';
+import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
+import { nominasAnterioresAbiertas } from '../../nomina-mensual/rules/nomina-creacion-ui.rules';
 import type {
   ChecklistMes,
   EstadoPasoChecklist,
@@ -88,6 +91,26 @@ export function construirPendientesHoy(
     return paso.id === 'nomina' && paso.estado !== 'revisar'
       ? [...propio, ...deAtencion('nominas-criticas', 'Nóminas')]
       : propio;
+  });
+}
+
+/** Nóminas de meses anteriores sin cerrar: siguen pendientes aunque se trabaje otro mes. */
+export function pendientesMesesAnteriores(
+  nominas: readonly NominaPeriodoResumen[],
+  periodoYm: string,
+): PendienteHoy[] {
+  return nominasAnterioresAbiertas(nominas, periodoYm, '').map((nomina) => {
+    const mes = formatearPeriodo(nomina.periodo).toLowerCase();
+    return {
+      id: `anterior-${nomina.id}`,
+      titulo:
+        nomina.naturaleza === 'rectificacion'
+          ? `Cerrar la rectificación de ${mes}`
+          : `Cerrar la nómina de ${mes}`,
+      modulo: 'Nóminas',
+      detalle: 'Es de un mes anterior y sigue sin cerrar.',
+      ruta: `/remuneraciones/nominas/${nomina.id}`,
+    };
   });
 }
 

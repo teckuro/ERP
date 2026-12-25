@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output, signal } f
 
 import { GridPestanasComponent } from '../../../../shared/components/ui/data-grid';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { formatearFecha } from '../../../../shared/dominio/fecha';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import type {
   AccionLiquidacion,
@@ -52,6 +53,16 @@ export class PanelLiquidacionComponent {
   ];
   /** En una rectificación los montos son solo la diferencia con la nómina original. */
   readonly esDiferencia = computed(() => this.fila().liquidacion.metadata['diferencial'] === true);
+  readonly avisoPagoAnterior = computed(() => {
+    const { pagoAnterior, saldada, porPagar } = this.fila();
+    if (!pagoAnterior) return '';
+    const cuando = pagoAnterior.fecha ? ` el ${formatearFecha(pagoAnterior.fecha)}` : '';
+    return `Este sueldo ya se pagó con la versión ${pagoAnterior.version}${cuando}, por ${formatearClp(pagoAnterior.monto)}. ${
+      saldada
+        ? 'No lo pague otra vez.'
+        : `Falta una diferencia de ${formatearClp(porPagar)}: páguela desde Pagos.`
+    }`;
+  });
   readonly dias = computed(() => this.fila().liquidacion.diasTrabajados);
   readonly grupos = computed(() => {
     const documento = this.detalle()?.documento;

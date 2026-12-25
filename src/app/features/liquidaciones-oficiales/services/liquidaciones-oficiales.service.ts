@@ -22,6 +22,11 @@ import {
   type LiquidacionAccionLote,
   type ResultadoLoteRevision,
 } from '../rules/liquidaciones-pago.rules';
+import {
+  cruzarPagosAnteriores,
+  liquidacionPagada,
+  type PagoAnterior,
+} from '../rules/pago-anterior.rules';
 import { buildMetadataRevisionDesdeAccion } from '../rules/liquidaciones-revision-auditoria.rules';
 import {
   clasificarAdvertenciasLiquidacion,
@@ -156,11 +161,30 @@ export class LiquidacionesOficialesService {
     );
   }
 
-  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones, hasta 500 por llamada. */
+  /** Pagos hechos con versiones anteriores a `version`, por liquidación. */
+  async listarPagosAnteriores(
+    trabajadores: readonly LiquidacionTrabajador[],
+    version: number,
+    versiones: readonly { idLiquidacionPeriodo: number; version: number }[],
+  ): Promise<ReadonlyMap<number, PagoAnterior>> {
+    const anteriores = versiones.filter((v) => v.version < version);
+    if (!anteriores.length || trabajadores.every(liquidacionPagada)) return new Map();
+    return cruzarPagosAnteriores(
+      trabajadores,
+      await Promise.all(
+        anteriores.map(async (v) => ({
+          version: v.version,
+          trabajadores: await this.listarTrabajadoresLiquidacion(v.idLiquidacionPeriodo),
+        })),
+      ),
+    );
+  }
+
   listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
     return this.liquidaciones.listarConPagoPrevio(ids);
   }
 
+  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones, hasta 500 por llamada. */
   async aplicarAccionLote(
     ids: readonly number[],
     accion: LiquidacionAccionLote,

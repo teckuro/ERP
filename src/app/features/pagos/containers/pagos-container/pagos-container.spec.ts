@@ -155,14 +155,16 @@ describe('PagosContainer', () => {
     expect(boton('aviso-anticipo')!.textContent).toMatch(/anticipo de \$\s?100\.000 este mes/);
   });
 
-  it('un pago por autorizar lleva a Liquidaciones', async () => {
+  it('un pago por autorizar abre su liquidación, en el mes que corresponde', async () => {
     servicio.cargar.mockResolvedValue(
       datosFicticios({ pendientes: [pagoFicticio({ estado: 'por_autorizar' })] }),
     );
     const container = await crear();
     container.verPago('liquidacion-1');
     await esperar();
-    expect(boton('ir-autorizar')!.getAttribute('href')).toBe('/remuneraciones/liquidaciones');
+    expect(boton('ir-autorizar')!.getAttribute('href')).toBe(
+      '/remuneraciones/liquidaciones?liquidacion=1',
+    );
     expect(boton('crear-desde-pago')).toBeNull();
   });
 

@@ -205,3 +205,47 @@ describe('textosConfirmacion', () => {
     expect(textos.mensaje).toContain('Suman $200');
   });
 });
+
+describe('sueldos ya pagados con una versión anterior', () => {
+  const pago = (monto: number) => ({ version: 1, fecha: '2026-12-04', monto });
+  const filas = (monto: number) =>
+    presentarLiquidaciones(
+      [crearLiquidacion(PENDIENTE), crearLiquidacion(AUTORIZADA)],
+      new Map(),
+      new Map([[AUTORIZADA.idLiquidacionTrabajador, pago(monto)]]),
+    );
+
+  it('no se cuentan como pendientes y no ofrecen registrar otro pago', () => {
+    const lista = filas(200);
+    const beto = lista.find((fila) => fila.nombre === 'Beto')!;
+    expect(beto).toMatchObject({
+      estadoTexto: 'Ya pagada',
+      notaEstado: 'Con la versión 1',
+      pagadaEl: '2026-12-04',
+      porPagar: 0,
+    });
+    expect(accionSiguiente(beto)).toBeNull();
+    expect(liquidacionesDeVista(lista, 'por-pagar').map((fila) => fila.nombre)).toEqual(['Zoe']);
+    expect(avisoLiquidaciones(lista, { sinLiquidacion: 0, puedeEscribir: true })).toMatchObject({
+      contexto: 'Falta 1 pago',
+      titulo: 'Quedan $100 por pagar',
+      detalle: '1 sin autorizar. 1 ya se pagó con una versión anterior.',
+    });
+  });
+
+  it('si la versión nueva es mayor, queda por pagar solo la diferencia', () => {
+    const lista = filas(150);
+    const beto = lista.find((fila) => fila.nombre === 'Beto')!;
+    expect(beto).toMatchObject({ estadoTexto: 'Por pagar', notaEstado: 'Falta una diferencia' });
+    expect(beto.porPagar).toBe(50);
+    expect(avisoLiquidaciones(lista, { sinLiquidacion: 0, puedeEscribir: true })!.titulo).toBe(
+      'Quedan $150 por pagar',
+    );
+  });
+
+  it('al autorizar avisa que no se paguen otra vez', () => {
+    expect(textosConfirmacion('autorizar', filas(200)).mensaje).toContain(
+      '1 ya se pagó con una versión anterior',
+    );
+  });
+});

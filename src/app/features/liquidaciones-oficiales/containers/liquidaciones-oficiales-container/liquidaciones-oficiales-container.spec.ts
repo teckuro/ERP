@@ -57,6 +57,7 @@ describe('LiquidacionesOficialesContainer', () => {
     consultarHistorialRevisionPeriodo: vi.fn(),
     aplicarAccionLote: vi.fn(),
     listarConPagoPrevio: vi.fn(),
+    listarPagosAnteriores: vi.fn(),
     guardarEstadoRevisionTrabajador: vi.fn(),
     ubicarLiquidacion: vi.fn(),
   };
@@ -78,6 +79,7 @@ describe('LiquidacionesOficialesContainer', () => {
     service.obtenerDetalleTrabajador.mockResolvedValue([crearConcepto()]);
     service.consultarHistorialRevisionTrabajador.mockResolvedValue({ eventos: [], emisiones: [] });
     service.listarConPagoPrevio.mockResolvedValue([]);
+    service.listarPagosAnteriores.mockResolvedValue(new Map());
     service.aplicarAccionLote.mockImplementation((ids: number[]) =>
       Promise.resolve({ aceptadas: ids, rechazadas: [] }),
     );
@@ -183,6 +185,22 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(service.aplicarAccionLote).toHaveBeenCalledWith([1], 'autorizar', undefined);
     expect(pantalla.avisoBreve()).toBe('1 liquidación autorizada');
     expect(porId('liquidacion-registrar_pago')).toBeTruthy();
+  });
+
+  it('marca a quien ya cobró con una versión anterior, en la fila y en su panel', async () => {
+    service.listarPagosAnteriores.mockResolvedValue(
+      new Map([[1, { version: 1, fecha: '2026-11-30', monto: 800 }]]),
+    );
+    await crear();
+    const [, version, versiones] = service.listarPagosAnteriores.mock.calls[0];
+    expect([version, versiones.length]).toEqual([2, 2]);
+    expect(porId('pago-anterior')?.textContent).toContain('Con la versión 1');
+    expect(cabecera().aviso()?.titulo).toBe('Quedan $800 por pagar');
+    host()
+      .querySelector<HTMLButtonElement>('[aria-label="Ver la liquidación de Ana Prueba"]')!
+      .click();
+    await estable();
+    expect(porId('aviso-pago-anterior')?.textContent).toContain('No lo pague otra vez.');
   });
 
   it('avisa si el sueldo ya se pagó con una versión anterior', async () => {

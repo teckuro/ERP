@@ -51,7 +51,11 @@ import {
   nominaPrincipalDelMes,
 } from '../../rules/resumen-checklist-mes.rules';
 import { construirBarrasCosto, construirDetalleCostoMes } from '../../rules/resumen-costo-mes.rules';
-import { construirPendientesHoy, construirRecorridoMes } from '../../rules/resumen-pendientes.rules';
+import {
+  construirPendientesHoy,
+  construirRecorridoMes,
+  pendientesMesesAnteriores,
+} from '../../rules/resumen-pendientes.rules';
 
 @Component({
   selector: 'app-resumen-container',
@@ -161,9 +165,10 @@ export class ResumenContainer implements OnInit {
   });
 
   readonly recorrido = computed(() => construirRecorridoMes(this.checklist()));
-  readonly pendientes = computed(() =>
-    construirPendientesHoy(this.checklist(), this.snapshot().atencion),
-  );
+  readonly pendientes = computed(() => [
+    ...pendientesMesesAnteriores(this.nominas() ?? [], this.periodoActivo.periodoYm()),
+    ...construirPendientesHoy(this.checklist(), this.snapshot().atencion),
+  ]);
   readonly barras = computed(() =>
     construirBarrasCosto(this.snapshot().evolucion, this.nominas() ?? []),
   );

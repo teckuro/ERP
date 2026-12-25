@@ -65,6 +65,9 @@
   </ng-template>
   <ng-template appDataGridCell="estado" let-fila>
     <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+    @if (fila.notaEstado) {
+      <span class="area" data-testid="pago-anterior">{{ fila.notaEstado }}</span>
+    }
   </ng-template>
   <ng-template appDataGridCell="acciones" let-fila>
     <app-acciones-fila>

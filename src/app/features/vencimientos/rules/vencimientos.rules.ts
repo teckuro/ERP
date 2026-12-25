@@ -61,10 +61,14 @@ export function plazoLicencia(recibidaEl: string): string {
   return fecha;
 }
 
-const nombreMes = (periodo: string): string =>
-  formatearPeriodo(periodo).split(' ')[0].toLowerCase();
+/** Con el año solo si no es el actual: «mayo», «mayo de 2025». */
+function nombreMes(periodo: string, hoy: string): string {
+  const mes = formatearPeriodo(periodo).split(' ')[0].toLowerCase();
+  const anio = periodo.slice(0, 4);
+  return anio === hoy.slice(0, 4) ? mes : `${mes} de ${anio}`;
+}
 
-function declaraciones(mes: DeclaracionMes): SinEstado[] {
+function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
   const queryParams = (pestana: 'previred' | 'lre'): Record<string, string> => ({
     pestana,
     periodo: mes.periodo,
@@ -81,7 +85,7 @@ function declaraciones(mes: DeclaracionMes): SinEstado[] {
       ...base,
       id: `previred-${mes.periodo}`,
       fecha: vencimientoDeclaracion('previred', mes.periodo),
-      titulo: `Pagar Previred de ${nombreMes(mes.periodo)}`,
+      titulo: `Pagar Previred de ${nombreMes(mes.periodo, hoy)}`,
       detalle: 'Hasta el día 13 por internet',
       listo: mes.previredEnviado,
       queryParams: aLaNomina ? {} : queryParams('previred'),
@@ -90,7 +94,7 @@ function declaraciones(mes: DeclaracionMes): SinEstado[] {
       ...base,
       id: `libro-${mes.periodo}`,
       fecha: vencimientoDeclaracion('lre', mes.periodo),
-      titulo: `Enviar el Libro de ${nombreMes(mes.periodo)} a la DT`,
+      titulo: `Enviar el Libro de ${nombreMes(mes.periodo, hoy)} a la DT`,
       detalle: '15.º día hábil del mes siguiente',
       listo: mes.libroEnviado,
       queryParams: aLaNomina ? {} : queryParams('lre'),
@@ -98,7 +102,7 @@ function declaraciones(mes: DeclaracionMes): SinEstado[] {
   ];
 }
 
-function sueldos({ periodo, nomina, pagados }: SueldosMes): SinEstado {
+function sueldos({ periodo, nomina, pagados }: SueldosMes, hoy: string): SinEstado {
   const conLiquidaciones = nomina?.estado === 'liquidada' || nomina?.estado === 'cerrada';
   const destino: Pick<Vencimiento, 'ruta' | 'queryParams'> = !nomina
     ? { ruta: '/remuneraciones/nominas', queryParams: { nueva: '1', periodo } }
@@ -112,7 +116,7 @@ function sueldos({ periodo, nomina, pagados }: SueldosMes): SinEstado {
     ...destino,
     id: `sueldos-${periodo}`,
     fecha: nomina?.fechaPago ?? ultimoDiaHabil(periodo),
-    titulo: `Pagar los sueldos de ${nombreMes(periodo)}`,
+    titulo: `Pagar los sueldos de ${nombreMes(periodo, hoy)}`,
     detalle: nomina?.fechaPago ? 'Fecha de pago de la nómina' : 'Último día hábil del mes',
     tipo: 'Nómina',
     listo: pagados,
@@ -247,8 +251,8 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
   // Con el finiquito en curso o pagado, avisar también el término del contrato sería repetirlo.
   const conFiniquito = new Set(finiquitos.map(({ idContrato }) => String(idContrato)));
   return [
-    ...entrada.declaraciones.flatMap(declaraciones),
-    ...entrada.sueldos.map(sueldos),
+    ...entrada.declaraciones.flatMap((mes) => declaraciones(mes, hoy)),
+    ...entrada.sueldos.map((mes) => sueldos(mes, hoy)),
     ...contratos(entrada.contratos, hoy).filter(
       ({ queryParams }) => !conFiniquito.has(queryParams['contrato']),
     ),

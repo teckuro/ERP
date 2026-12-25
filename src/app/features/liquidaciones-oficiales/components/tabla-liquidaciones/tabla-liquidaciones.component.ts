@@ -95,7 +95,7 @@ export class TablaLiquidacionesComponent {
   readonly visibles = computed(() => liquidacionesDeVista(this.filas(), this.vista()));
   readonly filtros = computed(() => filtrosLiquidaciones(this.filas()));
   readonly pestanas = computed((): GridPestana<VistaLiquidaciones>[] => {
-    const pagadas = this.filas().filter((fila) => fila.pagada).length;
+    const pagadas = this.filas().filter((fila) => fila.saldada).length;
     return [
       { id: 'todas', label: 'Todas', count: this.filas().length },
       { id: 'por-pagar', label: 'Por pagar', count: this.filas().length - pagadas },
@@ -122,7 +122,7 @@ export class TablaLiquidacionesComponent {
 
   readonly accionesSeleccion = (filas: LiquidacionFila[]): DataGridBulkActionOption[] => {
     const autorizar = filas.filter((fila) => fila.estado === 'autorizar').length;
-    const pagar = filas.filter((fila) => fila.estado === 'pagar').length;
+    const pagar = filas.filter((fila) => fila.estado === 'pagar' && !fila.saldada).length;
     const opcion = (id: string, label: string): DataGridBulkActionOption => ({
       id,
       label,
@@ -139,7 +139,7 @@ export class TablaLiquidacionesComponent {
   };
 
   tono(fila: LiquidacionFila): EstadoTono {
-    return TONOS[fila.estado];
+    return TONOS[fila.estadoVisible];
   }
 
   siguiente(fila: LiquidacionFila) {
@@ -151,7 +151,11 @@ export class TablaLiquidacionesComponent {
     const estado = { autorizar: 'autorizar', registrar_pago: 'pagar' }[action];
     this.pedir.emit({
       accion: action as PedidoLiquidaciones['accion'],
-      filas: estado ? rows.filter((fila) => fila.estado === estado) : rows,
+      filas: estado
+        ? rows.filter(
+            (fila) => fila.estado === estado && !(action === 'registrar_pago' && fila.saldada),
+          )
+        : rows,
     });
   }
 

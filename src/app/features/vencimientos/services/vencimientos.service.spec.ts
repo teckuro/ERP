@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { LicenciasMedicasService } from '../../licencias-medicas/services/licencias-medicas.service';
 import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/data-access/liquidaciones-oficiales.repository';
 import { LiquidacionesOficialesService } from '../../liquidaciones-oficiales/services/liquidaciones-oficiales.service';
+import { crearLiquidacion } from '../../liquidaciones-oficiales/testing/liquidaciones.fixtures';
 import { LreExportService } from '../../lre/services/lre-export.service';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
 import { PreviredExportService } from '../../previred/services/previred-export.service';
@@ -30,9 +31,9 @@ const exportaciones = (envio: object | null) => ({ envio, tablaDesplegada: true 
 describe('VencimientosService', () => {
   const contratos = { listarContratos: vi.fn(), listarFiniquitos: vi.fn() };
   const recordatorios = { listar: vi.fn() };
-  const nominas = { listarResumenes: vi.fn() };
+  const nominas = { listarResumenes: vi.fn(), listarLiquidacionesNomina: vi.fn() };
   const liquidacionPeriodo = { obtenerLiquidacionPeriodo: vi.fn() };
-  const liquidaciones = { listarTrabajadoresLiquidacion: vi.fn() };
+  const liquidaciones = { listarTrabajadoresLiquidacion: vi.fn(), listarPagosAnteriores: vi.fn() };
   const previred = { obtenerExportaciones: vi.fn() };
   const libro = { obtenerExportaciones: vi.fn() };
   const vacaciones = { cargar: vi.fn() };
@@ -104,7 +105,8 @@ describe('VencimientosService', () => {
       estadoRevision: null,
       fechaPago,
     });
-    const pagados = async () => (await servicio.cargar(HOY, TODO)).entrada.sueldos;
+    // Septiembre no tiene liquidaciones: sigue pendiente y va antes.
+    const pagados = async () => (await servicio.cargar(HOY, TODO)).entrada.sueldos.slice(1);
 
     liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([
       trabajador('2026-11-30'),
@@ -116,6 +118,41 @@ describe('VencimientosService', () => {
     const sueldos = await pagados();
     expect(sueldos[0].pagados).toBe(true);
     expect(sueldos[1]).toEqual({ periodo: '2026-12', nomina: null, pagados: false });
+  });
+
+  it('reclama lo atrasado de meses antiguos y omite lo que ya está hecho', async () => {
+    nominas.listarResumenes.mockResolvedValue([
+      nomina('2025-11'),
+      nomina('2026-05'),
+      nomina('2026-06'),
+      nomina('2026-11'),
+    ]);
+    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockImplementation((periodo: string) =>
+      Promise.resolve({ idLiquidacionPeriodo: Number(periodo.slice(5)), version: 1 }),
+    );
+    libro.obtenerExportaciones.mockImplementation((id: number) =>
+      Promise.resolve(exportaciones(id === 5 ? null : { folio: '1' })),
+    );
+    liquidaciones.listarTrabajadoresLiquidacion.mockImplementation((id: number) =>
+      Promise.resolve([crearLiquidacion({ fechaPago: id === 6 ? null : '2026-05-31' })]),
+    );
+    const { entrada } = await servicio.cargar(HOY, TODO);
+    expect(entrada.declaraciones.map((mes) => mes.periodo)).toEqual(['2026-05', '2026-11']);
+    expect(entrada.sueldos.map((mes) => mes.periodo)).toEqual(['2026-06', '2026-11', '2026-12']);
+  });
+
+  it('no reclama un sueldo pagado con una versión anterior', async () => {
+    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockResolvedValue({
+      idLiquidacionPeriodo: 4,
+      version: 2,
+    });
+    liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([crearLiquidacion()]);
+    nominas.listarLiquidacionesNomina.mockResolvedValue([]);
+    liquidaciones.listarPagosAnteriores.mockResolvedValue(
+      new Map([[10, { version: 1, fecha: '2026-11-30', monto: 800 }]]),
+    );
+    const { sueldos } = (await servicio.cargar(HOY, TODO)).entrada;
+    expect(sueldos.find((mes) => mes.periodo === '2026-11')?.pagados).toBe(true);
   });
 
   it('usa la fecha de Santiago en que llegó la licencia', async () => {

@@ -47,6 +47,7 @@
       <a
         class="boton boton--principal"
         routerLink="/remuneraciones/liquidaciones"
+        [queryParams]="{ liquidacion: p.idOrigen }"
         data-testid="ir-autorizar"
         >Ir a autorizar</a
       >

@@ -19,6 +19,7 @@ import type {
   VistaLiquidaciones,
 } from '../models/liquidacion-vista.model';
 import { esAporteReferenciaEmpleador } from '../rules/liquidacion-detalle-panel.rules';
+import { liquidacionPagada, type PagoAnterior } from '../rules/pago-anterior.rules';
 import {
   estadoInicialLiquidacionUi,
   type LiquidacionAccionUiEstado,
@@ -54,19 +55,32 @@ export function plural(cantidad: number, uno: string, varios: string): string {
 export function presentarLiquidaciones(
   liquidaciones: readonly LiquidacionTrabajador[],
   empleados: ReadonlyMap<number, Pick<EmpleadoListado, 'departamento' | 'cargo' | 'rut'>>,
+  pagosAnteriores: ReadonlyMap<number, PagoAnterior> = new Map(),
 ): LiquidacionFila[] {
   return liquidaciones
-    .map((liquidacion) => presentarFila(liquidacion, empleados))
+    .map((liquidacion) =>
+      presentarFila(
+        liquidacion,
+        empleados,
+        pagosAnteriores.get(liquidacion.idLiquidacionTrabajador) ?? null,
+      ),
+    )
     .sort((a, b) => a.ordenEstado - b.ordenEstado || a.nombre.localeCompare(b.nombre, 'es'));
 }
 
 function presentarFila(
   liquidacion: LiquidacionTrabajador,
   empleados: ReadonlyMap<number, Pick<EmpleadoListado, 'departamento' | 'cargo' | 'rut'>>,
+  pagoAnterior: PagoAnterior | null,
 ): LiquidacionFila {
   const empleado = empleados.get(liquidacion.idPersona ?? -1);
   const estadoRevision = estadoInicialLiquidacionUi(liquidacion);
   const estado = ESTADO_VISTA[estadoRevision];
+  const pagada = liquidacionPagada(liquidacion);
+  const porPagar = pagada ? 0 : Math.max(0, liquidacion.liquidoPagar - (pagoAnterior?.monto ?? 0));
+  const saldada = pagada || (!!pagoAnterior && porPagar === 0);
+  const yaPagada = saldada && !pagada;
+  const estadoVisible = yaPagada ? 'pagada' : estado;
   const rut = empleado?.rut || liquidacion.rut || '—';
   return {
     id: liquidacion.idLiquidacionTrabajador,
@@ -75,11 +89,20 @@ function presentarFila(
     departamento: liquidacion.centroCosto || empleado?.departamento || 'Sin departamento',
     cargo: liquidacion.cargo || empleado?.cargo || '—',
     estado,
-    estadoTexto: ETIQUETAS_ESTADO_LIQUIDACION[estado],
-    ordenEstado: ORDEN_ESTADO[estado],
+    estadoTexto: yaPagada ? 'Ya pagada' : ETIQUETAS_ESTADO_LIQUIDACION[estado],
+    ordenEstado: ORDEN_ESTADO[estadoVisible],
     estadoRevision,
-    pagada: estado === 'pagada' || !!liquidacion.fechaPago,
-    pagadaEl: liquidacion.fechaPago ?? '',
+    pagada,
+    pagoAnterior,
+    saldada,
+    porPagar,
+    estadoVisible,
+    notaEstado: !pagoAnterior
+      ? ''
+      : saldada
+        ? `Con la versión ${pagoAnterior.version}`
+        : 'Falta una diferencia',
+    pagadaEl: liquidacion.fechaPago ?? (yaPagada ? (pagoAnterior?.fecha ?? '') : ''),
     haberes: liquidacion.totalHaberes,
     descuentos: liquidacion.totalDescuentos,
     liquido: liquidacion.liquidoPagar,
@@ -93,8 +116,11 @@ export function liquidacionesDeVista(
   vista: VistaLiquidaciones,
 ): LiquidacionFila[] {
   if (vista === 'todas') return [...filas];
-  return filas.filter((fila) => fila.pagada === (vista === 'pagadas'));
+  return filas.filter((fila) => fila.saldada === (vista === 'pagadas'));
 }
+
+export const totalPorPagar = (filas: readonly LiquidacionFila[]): number =>
+  filas.reduce((total, fila) => total + fila.porPagar, 0);
 
 export const totalLiquido = (filas: readonly LiquidacionFila[]): number =>
   filas.reduce((total, fila) => total + fila.liquido, 0);
@@ -107,7 +133,7 @@ export function accionSiguiente(
     case 'autorizar':
       return 'autorizar';
     case 'pagar':
-      return 'registrar_pago';
+      return fila.saldada ? null : 'registrar_pago';
     case 'rectificar':
       return 'rectificar_nomina';
     default:
@@ -129,6 +155,7 @@ export function avisoLiquidaciones(
   opciones: { sinLiquidacion: number; puedeEscribir: boolean },
 ): AvisoLiquidaciones | null {
   const falta = liquidacionesDeVista(filas, 'por-pagar');
+  const yaPagadas = filas.filter((fila) => fila.saldada && !fila.pagada).length;
   const { sinLiquidacion } = opciones;
   const detalleSinLiquidacion = sinLiquidacion
     ? `${plural(sinLiquidacion, 'trabajador', 'trabajadores')} de la nómina no ${sinLiquidacion === 1 ? 'tiene' : 'tienen'} liquidación.`
@@ -164,9 +191,12 @@ export function avisoLiquidaciones(
         : null;
   return {
     contexto: falta.length === 1 ? 'Falta 1 pago' : `Faltan ${falta.length} pagos`,
-    titulo: `Quedan ${formatearClp(totalLiquido(falta))} por pagar`,
+    titulo: `Quedan ${formatearClp(totalPorPagar(falta))} por pagar`,
     detalle: [
       porAutorizar.length ? `${porAutorizar.length} sin autorizar.` : '',
+      yaPagadas
+        ? `${plural(yaPagadas, 'ya se pagó', 'ya se pagaron')} con una versión anterior.`
+        : '',
       porRectificar ? `${porRectificar} por rectificar en la nómina.` : '',
       detalleSinLiquidacion,
     ]
@@ -290,12 +320,19 @@ export function textosConfirmacion(
   const una = filas.length === 1;
   const quien = una ? `la liquidación de ${filas[0].nombre}` : `${filas.length} liquidaciones`;
   switch (accion) {
-    case 'autorizar':
+    case 'autorizar': {
+      const yaPagadas = filas.filter((fila) => fila.saldada).length;
+      const avisoPago = !yaPagadas
+        ? 'Después de autorizar se puede registrar el pago.'
+        : una
+          ? 'Ya se pagó con una versión anterior: no la pague otra vez.'
+          : `${plural(yaPagadas, 'ya se pagó', 'ya se pagaron')} con una versión anterior: no las pague otra vez.`;
       return {
         titulo: `Autorizar ${quien}`,
-        mensaje: `${una ? 'Líquido' : 'Suman'} ${formatearClp(totalLiquido(filas))}. Después de autorizar se puede registrar el pago.`,
+        mensaje: `${una ? 'Líquido' : 'Suman'} ${formatearClp(totalLiquido(filas))}. ${avisoPago}`,
         boton: una ? 'Autorizar' : `Autorizar ${filas.length}`,
       };
+    }
     case 'enviar_documento':
       return {
         titulo: `Marcar como entregada ${quien}`,

@@ -56,6 +56,7 @@ import {
   type PedidoLiquidaciones,
 } from '../../components/tabla-liquidaciones/tabla-liquidaciones.component';
 import type { LiquidacionTrabajador } from '../../models/liquidacion-oficial.model';
+import type { PagoAnterior } from '../../rules/pago-anterior.rules';
 import type { LiquidacionFila, VistaLiquidaciones } from '../../models/liquidacion-vista.model';
 import {
   avisoLiquidaciones,
@@ -135,6 +136,7 @@ export class LiquidacionesOficialesContainer {
   private readonly liquidacionesNomina = signal<readonly NominaLiquidacionResumen[]>([]);
   readonly idVersion = signal<number | null>(null);
   private readonly trabajadores = signal<readonly LiquidacionTrabajador[]>([]);
+  private readonly pagosAnteriores = signal<ReadonlyMap<number, PagoAnterior>>(new Map());
   private readonly empleados = signal<ReadonlyMap<number, EmpleadoResumen>>(new Map());
   readonly empresa = signal<DocumentoLiquidacionEmpresa>({ razonSocial: '' });
 
@@ -178,7 +180,9 @@ export class LiquidacionesOficialesContainer {
   readonly etiquetaMes = computed(() =>
     formatearPeriodo(this.nomina()?.periodo ?? this.periodoActivo.periodoYm()),
   );
-  readonly filas = computed(() => presentarLiquidaciones(this.trabajadores(), this.empleados()));
+  readonly filas = computed(() =>
+    presentarLiquidaciones(this.trabajadores(), this.empleados(), this.pagosAnteriores()),
+  );
   readonly versiones = computed(() =>
     prepararFilasLiquidacionesInternas(
       this.liquidacionesNomina(),
@@ -301,14 +305,19 @@ export class LiquidacionesOficialesContainer {
   private limpiarNomina(): void {
     this.liquidacionesNomina.set([]);
     this.trabajadores.set([]);
+    this.pagosAnteriores.set(new Map());
     this.idVersion.set(null);
     this.historial.set(null);
   }
 
   private async cargarVersion(id: number | null, carga: number): Promise<void> {
     const trabajadores = id == null ? [] : await this.service.listarTrabajadoresLiquidacion(id);
+    const versiones = this.liquidacionesNomina();
+    const version = versiones.find((v) => v.idLiquidacionPeriodo === id)?.version ?? 0;
+    const pagos = await this.service.listarPagosAnteriores(trabajadores, version, versiones);
     if (carga !== this.carga) return;
     this.idVersion.set(id);
+    this.pagosAnteriores.set(pagos);
     this.trabajadores.set(trabajadores);
     this.historial.set(null);
   }

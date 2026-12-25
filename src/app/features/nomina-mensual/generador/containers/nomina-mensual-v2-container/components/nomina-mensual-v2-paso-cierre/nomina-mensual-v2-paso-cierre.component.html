@@ -31,7 +31,7 @@
             @if (requisito.cumplido) {
               <span class="solo-lector">Cumplido</span>
             } @else {
-              <small>Pendiente</small>
+              <small>{{ requisito.soloAviso ? 'Revisar' : 'Pendiente' }}</small>
             }
           </li>
         }
@@ -39,6 +39,28 @@
     </section>
 
     <div>
+      @if (diferencias(); as d) {
+        <section aria-labelledby="cierre-diferencias" data-testid="cierre-diferencias">
+          <header>
+            <h2 id="cierre-diferencias">Montos que no coinciden</h2>
+          </header>
+          <p class="vacio alerta">{{ textoDiferencias() }}</p>
+          <ul>
+            @for (fila of d.filas; track fila.idPersona) {
+              <li class="par">
+                <span>
+                  {{ fila.nombre }}
+                  <small>{{ fila.detalle }}</small>
+                </span>
+                <strong>{{ fila.diferencia }}</strong>
+              </li>
+            }
+          </ul>
+          @if (d.personas > d.filas.length) {
+            <p class="vacio">Y {{ d.personas - d.filas.length }} más. Véalas en el paso Cálculo.</p>
+          }
+        </section>
+      }
       <section #listaIncidencias aria-labelledby="cierre-incidencias">
         <header>
           <h2 id="cierre-incidencias">Incidencias</h2>
@@ -246,7 +268,7 @@
     mode="modal"
     variant="confirm"
     title="Cerrar nómina"
-    message="Quedará bloqueada. Para cambiar algo después deberá rectificarla o reabrirla."
+    [message]="mensajeCierre()"
     primaryLabel="Cerrar nómina"
     secondaryLabel="Cancelar"
     [dismissible]="true"

@@ -24,6 +24,7 @@ import { AvisoBreveComponent } from '../../../../../../../shared/components/ui/f
 import { EstadoFilaComponent } from '../../../../../../../shared/components/ui/data-grid';
 import { formatearClp } from '../../../../../../../shared/dominio/moneda';
 
+import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import type {
   IncidenciaNomina,
   NominaPeriodo,
@@ -42,8 +43,12 @@ import {
 } from '../../../../../rules/nomina-validacion-incidencias.rules';
 import {
   accionCierre,
+  hayDiferenciasServidor,
+  presentarDiferenciasCierre,
   requisitosCierre,
+  textoDiferenciasCierre,
   type DatosCierre,
+  type DiferenciasCierre,
 } from '../../../../presenters/nomina-cierre.presenter';
 import { contar } from '../../../../presenters/nomina-pasos-vista.presenter';
 import type {
@@ -103,6 +108,7 @@ function etiquetaTipoIncidencia(tipo: string): string {
 export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   private readonly servicio = inject(NominaPeriodoService);
   private readonly capabilities = inject(NominaMensualCapabilitiesService);
+  private readonly verificaciones = inject(NominaCalculoVerificacionRepository);
   private readonly router = inject(Router);
 
   readonly iconoCumplido = Check;
@@ -120,6 +126,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   readonly resumen = signal<ResumenValidacionNomina | null>(null);
   readonly consolidaciones = signal<readonly NominaConsolidacion[]>([]);
   readonly liquidaciones = signal<readonly NominaLiquidacionResumen[]>([]);
+  readonly diferencias = signal<DiferenciasCierre | null>(null);
   readonly cargando = signal(false);
   readonly ejecutando = signal(false);
   readonly error = signal<string | null>(null);
@@ -153,6 +160,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       resumen,
       porConciliar: this.esMensualConsolidadora() ? this.consolidaciones().length : null,
       conLiquidacion: referencia?.totalTrabajadores ?? null,
+      diferencias: this.diferencias(),
     };
   });
 
@@ -164,10 +172,26 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     const requisitos = this.requisitos();
     return `Requisitos, ${requisitos.filter((r) => r.cumplido).length} de ${requisitos.length}`;
   });
-  private readonly pendientes = computed(() => this.requisitos().filter((r) => !r.cumplido));
+  private readonly pendientes = computed(() => 
+    this.requisitos().filter((r) => !r.cumplido && !r.soloAviso),
+  );
 
   readonly todoCumplido = computed(
     () => this.requisitos().length > 0 && this.pendientes().length === 0,
+  );
+  readonly textoDiferencias = computed(() =>
+    textoDiferenciasCierre(this.nomina()?.estado ?? 'borrador'),
+  );
+  /** Se repite al aprobar y al cerrar: es la última oportunidad de verlo. */
+  private readonly avisoDiferencias = computed(() => {
+    const diferencias = this.diferencias();
+    return diferencias
+      ? `El servidor obtuvo otros montos en ${contar(diferencias.personas, 'persona', 'personas')}. Revíselos antes de seguir. `
+      : '';
+  });
+  readonly mensajeCierre = computed(
+    () =>
+      `${this.avisoDiferencias()}Quedará bloqueada. Para cambiar algo después deberá rectificarla o reabrirla.`,
   );
   readonly cerrada = computed(() => this.nomina()?.estado === 'cerrada');
   readonly puedeAprobar = computed(
@@ -261,7 +285,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     const n = this.nomina();
     if (!n) return '';
     const personas = contar(n.trabajadorIds.length, 'persona', 'personas');
-    return `Líquido por ${formatearClp(n.totalLiquido)} a ${personas}. Después podrá generar las liquidaciones.`;
+    return `${this.avisoDiferencias()}Líquido por ${formatearClp(n.totalLiquido)} a ${personas}. Después podrá generar las liquidaciones.`;
   });
 
   readonly resumenReaperturaSections = computed(() => {
@@ -360,21 +384,42 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     this.error.set(null);
     try {
       const nomina = await this.servicio.obtenerNomina(nominaPeriodoId);
-      const [resumen, consolidaciones, liquidaciones] = await Promise.all([
+      const [resumen, consolidaciones, liquidaciones, diferencias] = await Promise.all([
         this.servicio.obtenerResumenValidacionNomina(nominaPeriodoId),
         nomina?.tipo === 'mensual' && nomina.naturaleza === 'liquidacion_legal'
           ? this.servicio.listarConsolidacionesPendientes(nominaPeriodoId)
           : Promise.resolve([]),
         this.servicio.listarLiquidacionesNomina(nominaPeriodoId),
+        this.leerDiferencias(nominaPeriodoId, nomina?.evidenciaCalculo?.idCalculoPeriodo),
       ]);
       this.nomina.set(nomina);
       this.resumen.set(resumen);
       this.consolidaciones.set(consolidaciones);
       this.liquidaciones.set(liquidaciones);
+      this.diferencias.set(diferencias);
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'cargar el resumen de cierre'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /** Si la verificación no se puede leer, el cierre funciona igual que sin ella. */
+  private async leerDiferencias(
+    nominaPeriodoId: string,
+    idCalculo: number | null | undefined,
+  ): Promise<DiferenciasCierre | null> {
+    if (idCalculo == null) return null;
+    try {
+      const verificacion = await this.verificaciones.obtenerUltima(nominaPeriodoId);
+      if (!hayDiferenciasServidor(verificacion, idCalculo)) return null;
+      const ids = [...new Set(verificacion.diferencias.map((d) => d.idPersona))];
+      const identidades = await this.verificaciones
+        .listarIdentidades(idCalculo, ids)
+        .catch(() => []);
+      return presentarDiferenciasCierre(verificacion, identidades);
+    } catch {
+      return null;
     }
   }
 
