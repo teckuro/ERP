@@ -7,31 +7,28 @@ import { vi } from 'vitest';
 
 import { HeaderComponent } from './header.component';
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
-import { ShellNavUiService } from './shell-nav-ui.service';
 import { ShellPageContextService } from './shell-page-context.service';
 
 describe('HeaderComponent', () => {
   let fixture: ComponentFixture<HeaderComponent>;
   let shellContext: ShellPageContextService;
-  let navUi: ShellNavUiService;
 
   beforeEach(async () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [HeaderComponent, LucideAngularModule.pick({ Home, Menu })],
-      providers: [provideRouter([]), ShellPageContextService, ShellNavUiService],
+      providers: [provideRouter([]), ShellPageContextService],
     }).compileComponents();
 
     shellContext = TestBed.inject(ShellPageContextService);
-    navUi = TestBed.inject(ShellNavUiService);
     fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
   });
 
-  it('respeta la altura del shell y no muestra período (vive en el panel) ni CTA sin acción', () => {
+  it('respeta la altura del shell y no muestra mes ni CTA si la pantalla no los publica', () => {
     const header = fixture.nativeElement.querySelector('.erp-shell-header') as HTMLElement;
     expect(header.style.height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
-    expect(fixture.nativeElement.querySelector('.erp-shell-header__period-trigger')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.erp-shell-header__mes')).toBeNull();
     expect(fixture.nativeElement.querySelector('.erp-shell-header__cta')).toBeNull();
   });
 
@@ -206,27 +203,19 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.erp-shell-header__menu-btn')).toBeNull();
   });
 
-  it('el botón del panel tiene tooltip que explica qué hace', () => {
-    expect(fixture.nativeElement.querySelector('app-tooltip .erp-shell-header__panel-btn')).toBeTruthy();
-    expect(fixture.componentInstance.tooltipPanel()).toBe(
-      'Mostrar el panel derecho con el período de trabajo.',
-    );
-    navUi.toggleContextPanel();
-    expect(fixture.componentInstance.tooltipPanel()).toBe(
-      'Ocultar el panel derecho. Ahí está el período de trabajo.',
-    );
-  });
-
-  it('el botón del panel alterna el panel de contexto', () => {
-    const btn = fixture.nativeElement.querySelector('.erp-shell-header__panel-btn') as HTMLButtonElement;
-    expect(btn.getAttribute('aria-controls')).toBe('erp-shell-panel');
-    expect(btn.getAttribute('aria-expanded')).toBe('false');
-    expect(btn.getAttribute('aria-label')).toBe('Mostrar panel de contexto');
-
-    btn.click();
+  it('no hay botón para abrir el período: el mes se cambia en la ruta', () => {
+    const anterior = vi.fn();
+    shellContext.setContext({
+      breadcrumbs: [{ label: 'Movimientos' }, { label: 'Diciembre 2026' }],
+      mes: { etiqueta: 'Diciembre 2026', anterior, siguiente: null },
+    });
     fixture.detectChanges();
-    expect(navUi.contextPanelOpen()).toBe(true);
-    expect(btn.getAttribute('aria-expanded')).toBe('true');
-    expect(btn.getAttribute('aria-label')).toBe('Ocultar panel de contexto');
+
+    expect(fixture.nativeElement.querySelector('[aria-controls="erp-shell-panel"]')).toBeNull();
+    const boton = (id: string) =>
+      fixture.nativeElement.querySelector(`[data-testid="${id}"]`) as HTMLButtonElement;
+    boton('mes-anterior').click();
+    expect(anterior).toHaveBeenCalledTimes(1);
+    expect(boton('mes-siguiente').disabled).toBe(true);
   });
 });

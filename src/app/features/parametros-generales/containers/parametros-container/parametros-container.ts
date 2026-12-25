@@ -15,11 +15,11 @@ import { Router } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
-import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
 import { PanelDatosEmpresaComponent } from '../../components/panel-datos-empresa/panel-datos-empresa.component';
 import { TablaParametrosComponent } from '../../components/tabla-parametros/tabla-parametros.component';
 import type {
@@ -193,20 +193,14 @@ export class ParametrosContainer {
   }
 
   private contextoShell(): ShellPageContext {
-    const etiqueta = this.periodoActivo.etiqueta();
-    const ir = (meses: number) => {
-      const destino = desplazarPeriodo(this.periodo(), meses);
-      return esPeriodoRemuneracionValido(destino) && !this.guardando()
-        ? () => this.periodoActivo.setPeriodoYm(destino)
-        : null;
-    };
+    const mes = mesDeTrabajo(this.periodoActivo, this.guardando());
     return {
       breadcrumbs: [
         { label: 'Proceso del mes', path: '/remuneraciones/nominas' },
         { label: 'Parámetros' },
-        { label: etiqueta },
+        { label: mes.etiqueta },
       ],
-      mes: { etiqueta, anterior: ir(-1), siguiente: ir(1) },
+      mes,
       aviso: this.avisoShell(),
     };
   }

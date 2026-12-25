@@ -18,6 +18,7 @@ import {
   PeriodoActivoService,
   primerDiaSqlDesdeYm,
 } from '../../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../../layout/shell-page-context.binding';
 import type {
   ShellAviso,
@@ -490,12 +491,14 @@ export class NovedadesMensualesContainer {
   }
 
   private contextoShell(): ShellPageContext {
+    const mes = mesDeTrabajo(this.periodoActivo, this.guardando());
     return {
       breadcrumbs: [
         { label: 'Proceso del mes', path: this.rutaNomina() ?? '/remuneraciones/nominas' },
         { label: 'Movimientos' },
-        { label: this.periodoActivo.etiqueta() },
+        { label: mes.etiqueta },
       ],
+      mes,
       aviso: this.avisoShell(),
     };
   }

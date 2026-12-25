@@ -85,7 +85,9 @@ import { ShellPageContextService } from './shell-page-context.service';
       </section>
     } @else if (aviso(); as a) {
       <section class="franja" [class.franja--bajo-mes]="mes()" aria-label="Aviso">
-        <p class="franja__contexto">{{ a.contexto }}</p>
+        @if (contextoAviso(); as texto) {
+          <p class="franja__contexto">{{ texto }}</p>
+        }
         <p class="franja__titulo">{{ a.titulo }}</p>
         @if (a.accion; as boton) {
           <button type="button" class="franja__accion" (click)="boton.ejecutar()">
@@ -305,6 +307,14 @@ export class ShellAvisoFranjaComponent {
   readonly aviso = this.contexto.aviso;
   readonly mes = this.contexto.mes;
   readonly iconos = this.contexto.iconos;
+  /** El mes ya está sobre el aviso: «Diciembre 2026, falta confirmar» queda en «Falta confirmar». */
+  readonly contextoAviso = computed(() => {
+    const texto = this.aviso()?.contexto ?? '';
+    const mes = this.mes()?.etiqueta;
+    if (!mes || !texto.startsWith(mes)) return texto;
+    const resto = texto.slice(mes.length).replace(/^,\s*/, '');
+    return resto.charAt(0).toUpperCase() + resto.slice(1);
+  });
   readonly accionesEnFranja = this.contexto.accionesEnFranja;
   readonly accion = this.contexto.primaryAction;
   readonly titulo = this.contexto.pageTitle;

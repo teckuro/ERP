@@ -13,11 +13,11 @@ import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-perm
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
-import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
@@ -276,20 +276,14 @@ export class LicenciasMedicasContainer implements OnInit {
   }
 
   private contextoShell(): ShellPageContext {
-    const etiqueta = this.periodoActivo.etiqueta();
-    const ir = (meses: number) => {
-      const destino = desplazarPeriodo(this.periodo(), meses);
-      return esPeriodoRemuneracionValido(destino) && !this.guardando()
-        ? () => this.periodoActivo.setPeriodoYm(destino)
-        : null;
-    };
+    const mes = mesDeTrabajo(this.periodoActivo, this.guardando());
     return {
       breadcrumbs: [
         { label: 'Personas', path: '/empleados' },
         { label: 'Licencias médicas' },
-        { label: etiqueta },
+        { label: mes.etiqueta },
       ],
-      mes: { etiqueta, anterior: ir(-1), siguiente: ir(1) },
+      mes,
       aviso: this.avisoShell(),
     };
   }

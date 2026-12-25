@@ -3,8 +3,6 @@ import type { LucideIconData } from 'lucide-angular';
 
 import { resolveShellRouteBreadcrumbs } from './shell-route-context.config';
 
-export type ShellStatusChipTone = 'neutral' | 'warning' | 'success' | 'danger';
-
 export type ShellBreadcrumbItem = {
   label: string;
   path?: string;
@@ -53,7 +51,6 @@ export type ShellPageContext = {
   /** Pantallas que se abren sobre otra (el alta): X a la derecha de la cabecera. */
   cerrar?: { label: string; ejecutar: () => void };
   pageSubtitle?: string;
-  statusChip?: { label: string; tone: ShellStatusChipTone };
   primaryAction?: {
     label: string;
     disabled?: boolean;
@@ -114,7 +111,6 @@ export class ShellPageContextService {
   readonly nota = computed(() => this.contextState().nota);
   readonly cerrar = computed(() => this.contextState().cerrar);
   readonly pageSubtitle = computed(() => this.contextState().pageSubtitle);
-  readonly statusChip = computed(() => this.contextState().statusChip);
   readonly aviso = computed(() => this.contextState().aviso);
   readonly mes = computed(() => this.contextState().mes);
   readonly iconos = computed(() => this.contextState().iconos ?? []);

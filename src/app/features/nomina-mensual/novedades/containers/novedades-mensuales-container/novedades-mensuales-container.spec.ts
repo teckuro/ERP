@@ -185,6 +185,18 @@ describe('NovedadesMensualesContainer', () => {
     expect(host().querySelector('[data-testid^="movimiento-"]')).toBeNull();
   });
 
+  it('las flechas de la cabecera cambian el mes y recargan la lista', async () => {
+    await crear();
+    const mes = TestBed.inject(ShellPageContextService).mes();
+    expect(mes?.etiqueta).toBe('Diciembre 2026');
+
+    mes?.anterior?.();
+    await fixture.whenStable();
+
+    expect(pantalla().periodo()).toBe('2026-11');
+    expect(novedades.listarNovedadesPeriodo).toHaveBeenLastCalledWith('2026-11');
+  });
+
   describe('desde la nómina', () => {
     const ruta = () =>
       Object.fromEntries(

@@ -15,6 +15,7 @@ import { ChevronRight } from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { formatearClp } from '../../../../shared/dominio/moneda';
@@ -241,6 +242,7 @@ export class ResumenContainer implements OnInit {
         { label: 'Resumen' },
       ],
       pageTitle: this.periodoActivo.etiqueta(),
+      mes: mesDeTrabajo(this.periodoActivo),
       aviso: this.aviso(),
       pageSubtitle: 'Estado del período y tareas pendientes del mes.',
     };

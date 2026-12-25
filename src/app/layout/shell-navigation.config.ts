@@ -27,12 +27,6 @@ export const SHELL_NAV_WIDTH_PX = 248;
 /** Ancho del sidebar colapsado (solo íconos). */
 export const SHELL_NAV_COLLAPSED_WIDTH_PX = 64;
 
-/** Ancho del panel de contexto derecho. */
-export const SHELL_CONTEXT_PANEL_WIDTH_PX = 320;
-
-/** Desde este ancho el panel derecho es una tarjeta flotante; por debajo, un drawer con fondo. */
-export const SHELL_CONTEXT_PANEL_BREAKPOINT_PX = 1280;
-
 /** Altura de la franja superior (marca sidebar + header). */
 export const SHELL_HEADER_HEIGHT_PX = 52;
 

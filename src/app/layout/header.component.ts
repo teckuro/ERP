@@ -8,23 +8,20 @@ import {
   MenuIcon,
   PlayIcon,
   SaveIcon,
-  PanelRightCloseIcon,
-  PanelRightOpenIcon,
   XIcon,
 } from 'lucide-angular';
 
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
 import { ShellAvisoBotonComponent } from './shell-aviso-boton.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
-import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
 import { TooltipComponent } from '../shared/components/ui/tooltip/tooltip.component';
 import { construirRutaCabecera, indiceNivelParaVolver } from './ruta-cabecera.rules';
 import { ShellPageContextService } from './shell-page-context.service';
 
 /**
  * Barra superior del área central: ruta con el título como último nivel, acción
- * principal y botón del panel de contexto. Período y estado viven en
- * `ShellContextPanelComponent`; la sesión, en el sidebar.
+ * principal, campana de avisos e íconos de la pantalla. El mes, si la pantalla
+ * depende de él, es el último nivel de la ruta; la sesión va en el sidebar.
  *
  * Al faltar espacio (según el ancho de la barra, no de la ventana) cede en este
  * orden: las migas lejanas y al final el texto de la acción principal. El nivel
@@ -59,6 +56,7 @@ import { ShellPageContextService } from './shell-page-context.service';
               <span
                 class="erp-shell-header__crumb-item"
                 [class.erp-shell-header__crumb-item--parent]="$index === nivelParaVolver()"
+                [class.erp-shell-header__crumb-item--pantalla]="!!mes() && $last"
               >
                 <span class="erp-shell-header__crumb-sep" aria-hidden="true">/</span>
                 @if (crumb.path) {
@@ -168,23 +166,6 @@ import { ShellPageContextService } from './shell-page-context.service';
               </button>
             </app-tooltip>
           }
-          @if (panel.tienePanel()) {
-            <app-tooltip preferredPlacement="bottom" [text]="tooltipPanel()">
-              <button
-                type="button"
-                class="erp-shell-header__panel-btn"
-                aria-controls="erp-shell-panel"
-                [attr.aria-expanded]="navUi.contextPanelOpen()"
-                [attr.aria-label]="navUi.contextPanelOpen() ? 'Ocultar panel de contexto' : 'Mostrar panel de contexto'"
-                (click)="navUi.toggleContextPanel()"
-              >
-                <lucide-icon
-                  [img]="navUi.contextPanelOpen() ? panelCloseIcon : panelOpenIcon"
-                  aria-hidden="true"
-                ></lucide-icon>
-              </button>
-            </app-tooltip>
-          }
           @if (cerrar(); as cierre) {
             <button
               type="button"
@@ -289,6 +270,14 @@ import { ShellPageContextService } from './shell-page-context.service';
           display: none;
         }
 
+        /* Con el mes en la franja, el título ya es la pantalla: su nivel no se repite. */
+        .erp-shell-header .erp-shell-header__crumb-item--pantalla,
+        .erp-shell-header__crumb-item--pantalla.erp-shell-header__crumb-item--parent
+          + .erp-shell-header__crumb-item--current
+          .erp-shell-header__crumb-sep {
+          display: none;
+        }
+
         /* El nombre de la nómina ya está en la franja: queda solo para lectores de pantalla. */
         .erp-shell-header--franja .erp-shell-header__crumb-item--current {
           position: absolute;
@@ -314,8 +303,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         cursor: pointer;
       }
 
-      .erp-shell-header__panel-btn:hover,
-      .erp-shell-header__panel-btn[aria-expanded='true'] {
+      .erp-shell-header__panel-btn:hover {
         background: #eef2f7;
         color: #172033;
       }
@@ -643,24 +631,10 @@ export class HeaderComponent {
   readonly playIcon = PlayIcon;
   readonly guardarIcon = SaveIcon;
   readonly cerrarIcon = XIcon;
-  readonly panelOpenIcon = PanelRightOpenIcon;
-  readonly panelCloseIcon = PanelRightCloseIcon;
   readonly headerHeight = SHELL_HEADER_HEIGHT_PX;
 
   readonly shellContext = inject(ShellPageContextService);
   readonly navUi = inject(ShellNavUiService);
-  readonly panel = inject(ShellPanelPresenciaService);
-
-  /** Explica qué hace el botón y qué hay en el panel de esta pantalla. */
-  readonly tooltipPanel = computed(() => {
-    const contenido: string[] = [];
-    if (this.panel.muestraPeriodo()) contenido.push('el período de trabajo');
-    if (this.panel.tieneEstado()) contenido.push('el estado de esta pantalla');
-    const que = contenido.join(' y ');
-    return this.navUi.contextPanelOpen()
-      ? `Ocultar el panel derecho. Ahí está ${que}.`
-      : `Mostrar el panel derecho con ${que}.`;
-  });
 
   readonly ruta = computed(() =>
     construirRutaCabecera(this.shellContext.breadcrumbs(), this.shellContext.pageTitle()),

@@ -130,6 +130,20 @@ describe('avisos de la cabecera', () => {
     expect(ver).toHaveBeenCalledOnce();
   });
 
+  it('la franja móvil no repite el mes que ya está sobre el aviso', () => {
+    const mes = { etiqueta: 'Diciembre 2026', anterior: null, siguiente: null };
+    const texto = () =>
+      (fixture.nativeElement as HTMLElement).querySelector('.franja__contexto')?.textContent;
+    contexto.setContext({ breadcrumbs: [], mes, aviso: aviso() });
+    const fixture = TestBed.createComponent(ShellAvisoFranjaComponent);
+    fixture.detectChanges();
+    expect(texto()).toBe('En revisión');
+
+    contexto.setContext({ breadcrumbs: [], mes, aviso: aviso({ contexto: 'Diciembre 2026' }) });
+    fixture.detectChanges();
+    expect(texto()).toBeUndefined();
+  });
+
   it('la franja móvil cambia de mes y muestra los íconos aunque no haya aviso', () => {
     const anterior = vi.fn();
     const ejecutar = vi.fn();
