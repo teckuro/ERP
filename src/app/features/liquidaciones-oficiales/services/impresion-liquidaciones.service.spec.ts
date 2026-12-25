@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DocumentoLiquidacionService } from '../../../core/services/documento-liquidacion.service';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { EmpleadosService } from '../../empleados/services/empleados.service';
+import { EmpresasService } from '../../empresas/services/empresas.service';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { crearConcepto, crearFilas } from '../testing/liquidaciones.fixtures';
 import { ImpresionLiquidacionesService } from './impresion-liquidaciones.service';
@@ -19,12 +21,16 @@ describe('ImpresionLiquidacionesService', () => {
   const registrar = vi.fn();
   const obtenerPorId = vi.fn();
   const leerFichasCongeladasNomina = vi.fn();
+  const obtenerIdMutual = vi.fn();
+  const listarCatalogos = vi.fn();
   let service: ImpresionLiquidacionesService;
 
   beforeEach(() => {
     registrar.mockReset().mockResolvedValue({ versionLiquidacion: 1, usuarioLabel: 'RRHH' });
     obtenerPorId.mockReset().mockResolvedValue(null);
     leerFichasCongeladasNomina.mockReset().mockResolvedValue([]);
+    obtenerIdMutual.mockReset().mockResolvedValue(null);
+    listarCatalogos.mockReset().mockResolvedValue(null);
     TestBed.configureTestingModule({
       providers: [
         {
@@ -45,12 +51,17 @@ describe('ImpresionLiquidacionesService', () => {
           useValue: {
             obtenerUltimoHastaPeriodo: vi.fn().mockRejectedValue(new Error('red')),
             obtenerUltimaClienteConfigHastaPeriodo: vi.fn().mockResolvedValue(null),
-            listarCatalogos: vi.fn().mockResolvedValue(null),
+            listarCatalogos,
           },
         },
         {
           provide: EmpleadosService,
           useValue: { obtenerPorId, leerFichasCongeladasNomina },
+        },
+        { provide: EmpresasService, useValue: { obtenerIdMutual } },
+        {
+          provide: EmpresaActivaService,
+          useValue: { asegurarCargada: vi.fn().mockResolvedValue({ idEmpresa: 7 }) },
         },
       ],
     });
@@ -97,6 +108,23 @@ describe('ImpresionLiquidacionesService', () => {
     expect(fallos.map((fallo) => fallo.nombre).sort()).toEqual(['Ana', 'Carla']);
     expect(fallos.every((fallo) => fallo.motivo && !fallo.motivo.includes('42501'))).toBe(true);
     expect(registrar).not.toHaveBeenCalledWith(4, expect.anything());
+  });
+
+  it('imprime la mutual de la empresa, y si no se puede leer imprime igual', async () => {
+    listarCatalogos.mockResolvedValue({
+      organismosLey16744: [{ idOrganismoAdministradorLey16744: 3, nombre: 'Mutual Prueba' }],
+      ccafEntidades: [],
+    });
+    obtenerIdMutual.mockResolvedValueOnce(3).mockRejectedValueOnce(new Error('red'));
+    const una = filas.filter((fila) => fila.id === 2);
+
+    const conMutual = await service.preparar(una, NOMINA);
+    expect(obtenerIdMutual).toHaveBeenCalledWith(7, '2026-11');
+    expect(JSON.stringify(conMutual.hojas)).toContain('Mutual Prueba');
+
+    const sinLectura = await service.preparar(una, NOMINA);
+    expect(sinLectura.hojas).toHaveLength(1);
+    expect(JSON.stringify(sinLectura.hojas)).not.toContain('Mutual Prueba');
   });
 
   it('usa la ficha guardada con la nómina y solo si falta consulta la actual', async () => {

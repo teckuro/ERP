@@ -2,12 +2,14 @@ import { inject, Injectable } from '@angular/core';
 
 import { mensajeErrorParaUsuario } from '../../../core/errors/erp-supabase-user-message';
 import { DocumentoLiquidacionService } from '../../../core/services/documento-liquidacion.service';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import {
   buildLiquidacionDocumentoSheetFromCalculada,
   type LiquidacionDocumentoSheetPresentacionVm,
 } from '../../../shared/components/documento-liquidacion-sheet';
 import type { EmpleadoFichaDetalle } from '../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../empleados/services/empleados.service';
+import { EmpresasService } from '../../empresas/services/empresas.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type { LiquidacionFila } from '../models/liquidacion-vista.model';
@@ -38,6 +40,8 @@ export class ImpresionLiquidacionesService {
   private readonly documento = inject(DocumentoLiquidacionService);
   private readonly parametros = inject(ParametrosGeneralesService);
   private readonly empleados = inject(EmpleadosService);
+  private readonly empresas = inject(EmpresasService);
+  private readonly empresaActiva = inject(EmpresaActivaService);
 
   async preparar(
     filas: readonly LiquidacionFila[],
@@ -45,7 +49,7 @@ export class ImpresionLiquidacionesService {
   ): Promise<ResultadoImpresion> {
     const { periodo } = nomina;
     // Sin los conceptos no hay documento; lo demás solo completa datos de la hoja.
-    const [conceptos, empresa, parametros, configCliente, catalogos, congeladas] =
+    const [conceptos, empresa, parametros, configCliente, catalogos, congeladas, idMutualEmpresa] =
       await Promise.all([
         this.liquidaciones.obtenerConceptosTrabajadores(filas.map((fila) => fila.id)),
         this.documento.obtenerEmpresaDocumento(nomina.empresaNombre),
@@ -53,6 +57,7 @@ export class ImpresionLiquidacionesService {
         this.parametros.obtenerUltimaClienteConfigHastaPeriodo(periodo).catch(() => null),
         this.parametros.listarCatalogos(periodo).catch(() => null),
         this.empleados.leerFichasCongeladasNomina(nomina.id).catch(() => []),
+        this.idMutualEmpresa(periodo).catch(() => null),
       ]);
     const fichas = new Map(congeladas.map((ficha) => [ficha.id, ficha]));
 
@@ -86,6 +91,7 @@ export class ImpresionLiquidacionesService {
               emision,
               ficha,
               configCliente,
+              idMutualEmpresa,
               catalogos,
             }),
           }),
@@ -100,6 +106,11 @@ export class ImpresionLiquidacionesService {
     // En el orden en que se pidieron, no en el que respondió el servidor.
     resultado.hojas = filas.flatMap((fila) => hojas.get(fila.id) ?? []);
     return resultado;
+  }
+
+  private async idMutualEmpresa(periodo: string): Promise<number | null> {
+    const empresa = await this.empresaActiva.asegurarCargada();
+    return empresa ? this.empresas.obtenerIdMutual(empresa.idEmpresa, periodo) : null;
   }
 
   private async ficha(
