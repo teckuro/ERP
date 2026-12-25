@@ -21,10 +21,10 @@ export function resolverAccionPrincipalShellParametros(input: {
   hayDiferencias?: boolean;
 }): AccionPrincipalShellParametros {
   if (input.validando) {
-    return { label: 'Preparando...', disabled: true };
+    return { label: 'Confirmar parámetros', disabled: true };
   }
   if (input.loading) {
-    return { label: 'Cargando parámetros...', disabled: true };
+    return { label: 'Confirmar parámetros', disabled: true };
   }
   if (input.hayBaseGuardada) {
     if (input.hayDiferencias) {
@@ -32,7 +32,7 @@ export function resolverAccionPrincipalShellParametros(input: {
     }
     return { label: 'Continuar a dotación', disabled: false };
   }
-  return { label: 'Preparar nómina', disabled: false };
+  return { label: 'Confirmar parámetros', disabled: false };
 }
 
 /**

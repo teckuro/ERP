@@ -77,7 +77,6 @@ interface CalendarDay {
           (blur)="handleBlur()"
           (keydown)="handleKeydown($event)"
           (keydown.arrowDown)="openCalendar($event)"
-          (keydown.escape)="closeCalendar()"
         />
 
         @if (value && clearable && !disabled) {
@@ -119,7 +118,12 @@ interface CalendarDay {
                 (change)="selectVisibleMonth($event)"
               >
                 @for (month of monthOptions; track month.value) {
-                  <option [value]="month.value">{{ month.label }}</option>
+                  <option
+                    [value]="month.value"
+                    [selected]="month.value === visibleDate.getMonth()"
+                  >
+                    {{ month.label }}
+                  </option>
                 }
               </select>
 
@@ -199,7 +203,7 @@ interface CalendarDay {
         width: 100%;
         height: var(--erp-control-height, 21px);
         min-height: var(--erp-control-height, 21px);
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-control-border, #e5e7eb);
         border-radius: 6px;
         background: #ffffff;
         transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -258,7 +262,7 @@ interface CalendarDay {
         color: #111827;
         font: inherit;
         font-size: var(--erp-text-sm, 0.72rem);
-        font-weight: 500;
+        font-weight: 400;
         outline: none;
       }
 
@@ -272,7 +276,7 @@ interface CalendarDay {
       }
 
       input::placeholder {
-        color: #9ca3af;
+        color: #5b6678;
       }
 
       .calendar-clear {
@@ -589,6 +593,23 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     this.disposeFloatingPositioning();
   }
 
+  /** Al pasar a otro campo con el teclado se cierra; sin destino conocido, decide el clic. */
+  @HostListener('focusout', ['$event'])
+  handleFocusOut(event: FocusEvent): void {
+    const destino = event.relatedTarget;
+    if (this.open && destino instanceof Node && !this.host.nativeElement.contains(destino)) {
+      this.closeCalendar();
+    }
+  }
+
+  /** Escape cierra solo el calendario, no el panel que lo contiene. */
+  @HostListener('keydown.escape', ['$event'])
+  handleEscape(event: Event): void {
+    if (!this.open) return;
+    event.stopPropagation();
+    this.closeCalendar();
+  }
+
   @HostListener('document:click', ['$event'])
   closeOnOutsideClick(event: MouseEvent): void {
     const target = event.target;
@@ -639,10 +660,22 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
       return;
     }
 
+    if (!this.open) {
+      this.irAlMesUtil();
+    }
     this.open = true;
     this.floatingLayoutDone = false;
     this.refreshCalendar();
     this.queueFloatingAttachment();
+  }
+
+  /** Abre en el mes de la fecha escrita o, sin ella, en el primero que se puede elegir. */
+  private irAlMesUtil(): void {
+    const hoy = this.toIsoDate(new Date());
+    const fecha = this.value || (this.min > hoy ? this.min : '');
+    if (fecha) {
+      this.visibleDate = this.startOfMonth(this.parseIsoDate(fecha));
+    }
   }
 
   closeCalendar(): void {

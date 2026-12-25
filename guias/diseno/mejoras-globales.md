@@ -46,9 +46,8 @@ Se corrige al trabajar en esa pantalla.
 
 | Dónde | Incumple |
 |-------|----------|
-| `liquidaciones-oficiales-container.css`: redefine tokens con nombre global (`--erp-primary`, `--erp-border`…) en vez de un prefijo propio. | V-2 |
 | `contacto.css` (empleados): `outline: 0` sin estilo de foco en el mismo archivo. | A-7 |
 | 16 plantillas con `role="dialog"` en `features/`: 14 no mueven el foco y 9 no manejan Escape en su propia plantilla o clase (revisar si lo hace el container). | A-6 |
-| 4 archivos en uso animan `width`: `form-empleado.css`, `parametros-workspace-container.css`, el paso Cierre de nómina v2 y el modal de nueva nómina. | M-2 |
+| 3 archivos en uso animan `width`: `form-empleado.css`, el paso Cierre de nómina v2 y el modal de nueva nómina. | M-2 |
 | 8 archivos con `100vh`, entre ellos `layout-shell` y `sidebar`. | R-3 |
 | Copias sueltas en la raíz de `shared/components/ui/`. | [Rutas vigentes](componentes.md#rutas-vigentes) |

@@ -35,3 +35,8 @@ export function formatearFechaHora(valor: string | Date | null | undefined): str
   if (!fecha) return '—';
   return `${formatearFecha(fecha)} ${dosDigitos(fecha.getHours())}:${dosDigitos(fecha.getMinutes())}`;
 }
+
+/** Día local `aaaa-mm-dd`: de noche, `toISOString` ya daría el día siguiente. */
+export function fechaLocalIso(fecha: Date): string {
+  return `${fecha.getFullYear()}-${dosDigitos(fecha.getMonth() + 1)}-${dosDigitos(fecha.getDate())}`;
+}

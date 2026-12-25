@@ -9,8 +9,9 @@ import {
   mapEmpresaRowToDetalle,
   mapEmpresaRowToListadoFila,
   mapOrganismoRowToCatalogo,
+  type EmpresaListRow,
 } from '../mappers/empresa.mapper';
-import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo } from '../models/empresa.model';
+import type { EmpresaDetalle, EmpresaFormPayload, EmpresaListadoFila, OrganismoMutualCatalogo, ReglasCalculoEmpresa } from '../models/empresa.model';
 
 type EmpresaRow = Database['public']['Tables']['empresa']['Row'];
 
@@ -71,8 +72,9 @@ export class EmpresasRepository {
       .select(
         `
         id_empresa, rut, dv, razon_social, nombre_fantasia, comuna, aplica_ley_16744,
-        id_organismo_administrador_ley_16744, metodo_descuento_ausencias,
-        organismo_administrador_ley_16744 ( nombre )
+        id_organismo_administrador_ley_16744, tasa_adicional_diferenciada,
+        representante_legal_nombre, representante_legal_rut, metodo_descuento_ausencias,
+        organismo_administrador_ley_16744 ( codigo, nombre )
       `,
       )
       .order('razon_social', { ascending: true });
@@ -81,7 +83,21 @@ export class EmpresasRepository {
       lanzarErrorSupabaseRepositorio(error, 'cargar el listado de empresas');
     }
 
-    return (data ?? []).map((row) => mapEmpresaRowToListadoFila(row as EmpresaRow & { organismo_administrador_ley_16744?: { nombre: string } | { nombre: string }[] | null }));
+    return ((data ?? []) as unknown as EmpresaListRow[]).map(mapEmpresaRowToListadoFila);
+  }
+
+  /** Trabajadores activos de una empresa. Solo cuenta: no trae datos de las personas. */
+  async contarTrabajadores(idEmpresa: number): Promise<number> {
+    const { count, error } = await this.supabase
+      .from('persona')
+      .select('id_persona', { count: 'exact', head: true })
+      .eq('id_empresa_registro', idEmpresa)
+      .eq('estado', 'ACTIVO');
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'contar los trabajadores');
+    }
+    return count ?? 0;
   }
 
   async obtenerPorId(idEmpresa: number): Promise<EmpresaDetalle | null> {
@@ -123,6 +139,26 @@ export class EmpresasRepository {
     }
 
     return mapEmpresaRowToDetalle(data as EmpresaRow);
+  }
+
+  /** `.single()`: sin permiso, RLS no actualiza ninguna fila y se informa como error. */
+  async actualizarReglasCalculo(idEmpresa: number, reglas: ReglasCalculoEmpresa): Promise<void> {
+    const { error } = await this.supabase
+      .from('empresa')
+      .update({
+        aplica_ley_16744: true,
+        id_organismo_administrador_ley_16744: reglas.idMutual,
+        tasa_adicional_diferenciada: reglas.tasaAdicional,
+        metodo_descuento_ausencias: reglas.ausencias,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id_empresa', idEmpresa)
+      .select('id_empresa')
+      .single();
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'guardar los datos de la empresa');
+    }
   }
 
   async listarOrganismosMutual(): Promise<OrganismoMutualCatalogo[]> {

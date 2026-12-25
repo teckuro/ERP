@@ -1,3 +1,5 @@
+import { resolverExclusionAportes } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
+
 export interface PreviredTrabajadorEnriquecido {
   idPersona: number;
   idContrato: number | null;
@@ -20,15 +22,29 @@ export interface PreviredTrabajadorEnriquecido {
   cargasInvalidas: number;
   tramoAsignacionFamiliar: string;
   centroCosto: string | null;
+  /** Condición del trabajador: la misma que usa el motor para excluir aportes. */
+  fechaNacimiento?: string | null;
+  /** Pensionado de vejez o por invalidez total. */
+  pensionado?: boolean;
+  pensionadoInvalidezParcial?: boolean;
+  /** Solo lo usa el Libro (1108); para Previred cuenta como `pensionado`. */
+  pensionadoInvalidezTotal?: boolean;
   /** Nombres de la ficha, para mostrar en pantalla. */
   afpNombre?: string | null;
   saludNombre?: string | null;
 }
 
-export interface PreviredParametrosEmpresa {
+export interface PreviredDatosEmpresa {
   codigoCcaf: string;
-  codigoMutual: string;
-  tasaExpectativaVida: number | null;
+  /** `00` es ISL; `null`, sin dato o mutual no reconocida. */
+  codigoMutual: string | null;
+}
+
+export interface PreviredParametrosEmpresa extends PreviredDatosEmpresa {
+  /** Tasa SIS del período, como fracción. Sin ella no se controla el SIS de las licencias. */
+  tasaSis?: number | null;
+  /** Tope imponible AFP del período, en pesos. */
+  topeImponible: number | null;
 }
 
 export interface PreviredDatosPersonaFactoresRow {
@@ -40,6 +56,7 @@ export interface PreviredDatosPersonaFactoresRow {
   apellido_materno: string | null;
   nombres: string | null;
   sexo: string | null;
+  fecha_nacimiento?: string | null;
   id_pais: number | null;
   pais: string | null;
   tipo_prevision: string | null;
@@ -121,9 +138,8 @@ export function mapearCodigoCcafPrevired(codigoErp: string | null | undefined): 
   return MAPEO_CCAF_ERP_PREVIRED[codigoErp.trim().toUpperCase()] ?? '00';
 }
 
-export function mapearCodigoMutualPrevired(codigoErp: string | null | undefined): string {
-  if (!codigoErp?.trim()) return '00';
-  return MAPEO_MUTUAL_ERP_PREVIRED[codigoErp.trim().toUpperCase()] ?? '00';
+export function mapearCodigoMutualPrevired(codigoErp: string | null | undefined): string | null {
+  return MAPEO_MUTUAL_ERP_PREVIRED[codigoErp?.trim().toUpperCase() ?? ''] ?? null;
 }
 
 export function mapearRegimenPrevisional(
@@ -143,11 +159,38 @@ export function mapearTipoTrabajadorPrevired(
   nombreTipo: string | null | undefined,
 ): number {
   const clave = normalizarClave(nombreTipo ?? '');
-  if (clave.includes('pensionado') && clave.includes('cotiza')) return 1;
+  // «no cotiza» contiene «cotiza»: va primero.
   if (clave.includes('pensionado') && clave.includes('no cotiza')) return 2;
+  if (clave.includes('pensionado') && clave.includes('cotiza')) return 1;
   if (clave.includes('mayor') && clave.includes('65')) return 3;
   if (clave.includes('exento')) return 8;
   return 0;
+}
+
+/**
+ * Tipo de trabajador (campo 12) con la condición y la edad que usa el motor. Si nada aplica,
+ * queda el que sale del nombre del tipo de trabajador.
+ */
+export function resolverTipoTrabajadorPrevired(
+  trabajador: Pick<
+    PreviredTrabajadorEnriquecido,
+    'tipoTrabajador' | 'fechaNacimiento' | 'pensionado' | 'pensionadoInvalidezParcial'
+  >,
+  periodo: string,
+  cotizaAfp: boolean,
+): number {
+  const mayor65 =
+    resolverExclusionAportes({
+      periodo,
+      fechaNacimiento: trabajador.fechaNacimiento ?? null,
+      pensionado: false,
+      pensionadoInvalidezParcial: false,
+    }).motivo === 'EDAD_65';
+  const parcial = trabajador.pensionadoInvalidezParcial === true;
+  // Con 65 años, la invalidez parcial deja de cotizar como tal: es un pensionado.
+  if (parcial && !mayor65) return 9;
+  if (parcial || trabajador.pensionado === true) return cotizaAfp ? 1 : 2;
+  return mayor65 ? 3 : trabajador.tipoTrabajador;
 }
 
 export function mapearTipoJornadaPrevired(
@@ -192,6 +235,7 @@ export function parsearNombreCompletoLiquidacion(nombreCompleto: string): {
 export function mapearFilaPersonaFactores(
   row: PreviredDatosPersonaFactoresRow,
   fallbackNombreCompleto?: string | null,
+  condiciones: ReadonlySet<string> = new Set(),
 ): PreviredTrabajadorEnriquecido | null {
   if (row.id_persona == null) return null;
 
@@ -231,6 +275,10 @@ export function mapearFilaPersonaFactores(
     cargasInvalidas: 0,
     tramoAsignacionFamiliar: 'D',
     centroCosto: null,
+    fechaNacimiento: row.fecha_nacimiento ?? null,
+    pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
+    pensionadoInvalidezParcial: condiciones.has('PENSIONADO_INVALIDEZ_PARCIAL'),
+    pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
   };

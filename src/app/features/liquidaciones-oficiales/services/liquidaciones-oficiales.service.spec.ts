@@ -93,4 +93,21 @@ describe('LiquidacionesOficialesService', () => {
       periodo: '2026-04',
     }));
   });
+
+  it('parte las selecciones grandes en lotes de 500 y suma los resultados', async () => {
+    const lote = vi.fn((ids: number[]) =>
+      Promise.resolve({ aceptadas: ids.slice(1), rechazadas: [{ id: ids[0], motivo: 'No' }] }),
+    );
+    Object.assign(liquidaciones, { actualizarEstadoRevisionLote: lote });
+    const service = TestBed.inject(LiquidacionesOficialesService);
+
+    const resultado = await service.aplicarAccionLote(
+      Array.from({ length: 501 }, (_, i) => i + 1),
+      'autorizar',
+    );
+
+    expect(lote.mock.calls.map(([ids]) => ids.length)).toEqual([500, 1]);
+    expect(resultado.aceptadas).toHaveLength(499);
+    expect(resultado.rechazadas.map((fila) => fila.id)).toEqual([1, 501]);
+  });
 });

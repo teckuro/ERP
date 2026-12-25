@@ -7,10 +7,10 @@ Antes de diseñar una pantalla, identificar su tipo y **copiar la estructura de 
 | [Listado](#listado) | Buscar y abrir registros | `features/empresas/containers/listado-empresas-container/` (el más simple), `features/nomina-mensual/containers/administrador-nominas-container/` (con KPI) |
 | [Ficha](#ficha) | Ver y editar una entidad | `features/empleados/containers/ficha-empleado-container/` |
 | [Proceso por pasos](#proceso-por-pasos) | Avanzar un flujo con cierre | `features/nomina-mensual/generador/containers/nomina-mensual-v2-container/` |
-| [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-workspace-container/` |
-| [Exportación](#exportación) | Revisar y generar un archivo legal | `features/lre/containers/lre-export-container/`, `features/previred/containers/previred-export-container/` |
+| [Configuración](#configuración) | Editar valores por período | `features/parametros-generales/containers/parametros-container/` |
+| [Exportación](#exportación) | Revisar y generar un archivo legal | `features/declaraciones/containers/declaraciones-container/` |
 | [Resumen](#resumen) | Ver el estado general y entrar al detalle | `features/resumen/containers/resumen-container/` |
-| [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/licencia-medica-revision-drawer/` |
+| [Diálogo o drawer](#diálogo-o-drawer) | Editar sin salir de la pantalla | `features/licencias-medicas/components/panel-licencia/` |
 
 Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta antes de codificar:
 
@@ -74,8 +74,9 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 ## Ficha
 
 - Orden: identidad → estado → secciones → historial.
-- Lectura por defecto. Se edita una sección a la vez.
-- Guardar y cancelar junto a la sección editada. Cancelar con cambios pide confirmación.
+- Se abre en `app-panel-lateral` sobre el listado, con sus secciones en pestañas. Cada pestaña dice cuántos datos le faltan.
+- Lectura por defecto. Se edita una pestaña a la vez.
+- Guardar y cancelar en el pie del panel. Cancelar con cambios pide confirmación.
 - Lo pendiente se lista con un enlace que lleva al campo.
 - Salir con cambios pide confirmación, también al cambiar de ruta (F-13).
 
@@ -97,7 +98,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 
 ## Exportación
 
-- Orden: período → observaciones → vista previa → generar.
+- Una fila por persona con su estado (corregir, revisar, listo). Lo que falta se corrige en el panel lateral, sin salir de la pantalla.
 - Las observaciones se separan en «bloquea» y «revisar».
 - Generar queda deshabilitado mientras haya bloqueos, con el motivo visible.
 - Generar deja registro: se confirma y se muestra quién y cuándo generó.
@@ -108,6 +109,12 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Cada cifra dice período y unidad, y lleva al listado filtrado que la explica (D-9).
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
 - Cada bloque carga y falla por separado: un error no vacía la pantalla.
+
+## Avisos de la pantalla
+
+- Lo que impide avanzar se publica como `aviso` en el contexto de la cabecera (`bindShellPageContext`): en escritorio es la campana y en móvil, una franja bajo la cabecera. No se dibuja una franja propia en la pantalla.
+- `null` significa «se revisó y no hay avisos»; sin definir, la pantalla no usa avisos y la campana no aparece.
+- Un aviso por pantalla, con una sola acción que lleva a resolverlo.
 
 ## Diálogo o drawer
 

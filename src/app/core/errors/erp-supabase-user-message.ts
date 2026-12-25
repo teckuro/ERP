@@ -116,7 +116,7 @@ export function lanzarSiErrorSupabase(error: unknown, contexto: string): void {
 }
 
 export function esMensajeTecnico(texto: string): boolean {
-  return /PGRST\d+|42P01|42703|could not find|relation |column |violates |duplicate key|syntax error|permission denied|42501|jwt|session|not authenticated|failed to fetch|network|timeout/i.test(
+  return /PGRST\d+|42P01|42703|could not find|relation |column |violates |duplicate key|syntax error|permission denied|42501|jwt|session|not authenticated|failed to fetch|network|timeout|cannot read propert|is not (a function|iterable|defined)|unexpected token/i.test(
     texto,
   );
 }
@@ -154,18 +154,22 @@ export function mensajeErrorAccion(error: unknown, accion: string): string {
 }
 
 /**
- * CALC-SRV-02: los triggers de verificación del cálculo marcan su error con un HINT
+ * Los triggers de verificación del cálculo (CALC-SRV-02), pagos (PAG-01) y reapertura (LIQ-01) marcan su error con un HINT
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */
-const HINTS_CALCULO_VERIFICADO = new Set([
+const HINTS_CON_MENSAJE = new Set([
   'CALCULO_SIN_VERIFICAR',
   'CALCULO_CON_DIFERENCIAS',
   'CALCULO_VERIFICADO_CONGELADO',
+  'NOMINA_CON_PAGO_EN_ARCHIVO',
+  'NOMINA_CON_RECTIFICACION',
+  'NOMINA_CON_FINIQUITO',
+  'LIQUIDACION_ANULADA',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {
   if (typeof error !== 'object' || error === null || error instanceof Error) return null;
   const o = error as { message?: unknown; hint?: unknown };
-  if (typeof o.hint !== 'string' || !HINTS_CALCULO_VERIFICADO.has(o.hint)) return null;
+  if (typeof o.hint !== 'string' || !HINTS_CON_MENSAJE.has(o.hint)) return null;
   return typeof o.message === 'string' && o.message.trim() ? o.message.trim() : null;
 }

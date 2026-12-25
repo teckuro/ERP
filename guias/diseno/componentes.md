@@ -10,6 +10,9 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 |----------|------|------|
 | Listar registros con filtros, orden o paginación | `app-data-grid` | 29 |
 | Confirmar, avisar o informar un error | `app-message-box` | 39 |
+| Ver un registro sin salir del listado | `app-panel-lateral` | 2 |
+| Confirmar en una línea algo que salió bien | `app-aviso-breve` | 1 |
+| Decir que no hay datos, fuera de una grilla | `app-estado-vacio` | 9 |
 | Mostrar una carga | `app-workspace-loading` | 23 |
 | Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 16 |
 | Elegir entre 5 opciones o menos | `<select>` nativo | — |
@@ -19,7 +22,8 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 | Explicar un control | `app-tooltip` | 3 |
 | Botón fuera de una grilla | `app-button` | 4 |
 | Agrupar una entidad con identidad propia | `app-card` | 9 |
-| Estado breve | `app-badge`, o el chip del módulo en celdas de grilla | 1 |
+| Estado en una celda de grilla | `app-estado-fila` | 2 |
+| Estado breve fuera de una grilla | `app-badge` | 1 |
 
 Sin uso hoy fuera de `shared/` (no adoptar sin acordarlo): `app-page-frame`, `app-page-title`, `app-record-breadcrumb`, `app-record-editor-header`, `app-tabbar`, `app-tabbar-folder`, `app-tabs`, `app-stepper`.
 
@@ -31,7 +35,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 |------------|----------|
 | `ui/primitives/` | button, badge, card |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
-| `ui/feedback/` | message-box, workspace-loading |
+| `ui/feedback/` | message-box, panel-lateral, aviso-breve, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
 | `ui/data-grid` | data-grid, directivas y tipos (por `index.ts`) |
 | `ui/tooltip/` | tooltip |
@@ -66,15 +70,29 @@ Quedan dos imports antiguos: `acta-operativa-periodo.component.ts` (badge) y `no
 </app-data-grid>
 ```
 
-- Columnas y filtros como constantes en `utils/<entidad>-grid.config.ts`, no en el container. Ejemplo: `features/empresas/utils/empresa-grid.config.ts`.
+- Columnas y filtros como constantes en `columnas-<entidad>.ts`, junto a la tabla, no en el container. Ejemplo: `features/empresas/components/tabla-empresas/columnas-empresas.ts`.
 - `trackBy` y `persistenceKey` siempre. La clave es única por grilla y no se cambia después: cambiarla borra las preferencias guardadas. Para claves nuevas: `<modulo>.data-grid.preferences`.
 - `field` es una propiedad del modelo, no una columna de la base.
 - `format` para texto simple; `appDataGridCell` solo si la celda necesita HTML.
 - El error de carga va en `[mensajeError]` con `(retry)`, no en un MessageBox sobre la grilla.
+- Los filtros se aplican solos al elegir o al dejar de escribir: no hay botón «Buscar». Se ven los cuatro primeros y el resto queda tras «Más filtros», así que se ordenan por uso.
+- Las vistas del listado (Todas, Requieren acción…) son un filtro con `presentacion: 'pestanas'` y `count` en cada opción. Una sola por grilla.
+- Si la pantalla filtra las filas por su cuenta, las vistas van con `<app-grid-pestanas erpGridPestanas>`.
+- Junto al nombre de la pestaña va `count` o, si dice más, una `nota` corta («vence el 13», «enviado»).
+- Si la misma grilla muestra otra lista, cambie también `persistenceKey`: así aparecen las columnas de esa lista.
+- Un ícono propio de la pantalla en la barra (importar) va en `<button erpGridHerramientas title="…">`, justo antes del botón principal.
+- `destacada: true` marca la columna del monto principal. Una por grilla; en móvil pasa arriba a la derecha de la fila.
+- `sinTituloEnMovil: true` quita el título de la columna en la tarjeta de móvil, cuando el dato se entiende solo.
+- `total: (filas) => string` agrega el total de la columna al pie, con todas las filas del filtro. En modo servidor no aparece, porque la grilla tiene una sola página, salvo que la pantalla entregue el total de todas y ponga `[totalesCompletos]="true"`.
+- Estado de una fila: `<app-estado-fila [tono]="…">`. Punto y texto si solo informa; fondo de color (`pendiente`, `critico`) si pide algo a la persona.
+- Acciones de una fila: íconos dentro de `<app-acciones-fila>`, con `<span class="hueco"></span>` donde una acción no aplica, para que las demás no se corran.
+- `ayuda` en una columna o filtro agrega un «?» con la explicación, para términos que no se entienden solos.
 - El menú de acciones de una fila abre con Enter o Espacio, se recorre con flechas, cierra con Escape y devuelve el foco al botón.
 - Una acción masiva informa con `[bulkActionResult]` cuántos se procesaron (I-13).
 - Orden de columnas: identificador humano, nombre, tipo, período, valor, estado, acciones.
 - Con volumen alto, `[serverSide]="true"`, `[totalRowCount]` y `(serverQueryChange)` contra una RPC paginada (`listar_*`). Ejemplo: paso Dotación de `nomina-mensual/generador`.
+- Con más de dos acciones masivas la barra usa una lista «Cambiar estado a» y «Aplicar».
+- `[accionesSeleccion]` arma las acciones según las filas elegidas («Autorizar 3», «Registrar 2 pagos») y `[resumenSeleccion]`, el texto de la barra (cuántas y cuánto suman). Ejemplo: `tabla-liquidaciones`.
 - Acciones masivas: `bulkActions` confirma por defecto. `skipConfirm` solo si el container muestra su propia confirmación.
 
 ## `app-message-box`
@@ -135,6 +153,46 @@ ngOnDestroy(): void {
 }
 ```
 
+## `app-panel-lateral`
+
+```html
+<app-panel-lateral titulo="Ana Rojas" subtitulo="12.345.678-5" (cerrar)="cerrar()">
+  <app-grid-pestanas pestanas … />
+  <!-- contenido -->
+  <div pie><!-- botones --></div>
+</app-panel-lateral>
+```
+
+- Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
+- `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
+- `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
+- El contenido usa las piezas de `panel-piezas.css` (pares, bloques, notas, listas y botones del pie), agregado a `styleUrls`.
+- Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
+- Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
+
+## `app-aviso-breve`
+
+`<app-aviso-breve [texto]="aviso()" (cerrar)="aviso.set('')" />` confirma en una línea lo que salió bien («Movimiento registrado para 3 personas») y se va a los 5 segundos. Los errores no van aquí: se quedan a la vista en el panel o en un MessageBox. `[elevado]="true"` lo sube cuando hay un panel con dos filas de botones.
+
+## Cabecera: mes e íconos
+
+La pantalla los publica en su contexto (`bindShellPageContext`):
+
+- `mes`: `{ etiqueta, anterior, siguiente }` pone flechas junto al mes, que es el último nivel de la ruta. `null` deja la flecha apagada. Si la pantalla usa el período de trabajo, publicar `mesDeTrabajo(periodoActivo, guardando)` (`src/app/layout/shell-mes.util.ts`), que lo cambia para todo el ERP. No hay otro selector de período en la cabecera.
+- `iconos`: acciones de toda la pantalla (imprimir todas, versiones), antes de la campana.
+
+- `accionesEnFranja: true`: en móvil la acción principal y los íconos van en la franja, para pantallas con franja propia.
+
+En móvil ambos van en la franja y el título es el nombre de la pantalla. Ejemplo: `liquidaciones-oficiales-container`.
+
+## Acceso
+
+Ingresar, recuperar y crear contraseña comparten `app-acceso-marco` (`src/app/pages/`): `titulo`, `bajada` y `error`, con el formulario adentro. Las piezas están en `acceso.css`.
+
+## `app-estado-vacio`
+
+Texto centrado en un recuadro: `titulo` dice qué no hay y el contenido, qué hacer. `class="estado-vacio--compacto"` dentro de paneles. Sin ícono ni antetítulo.
+
 ## Cargando
 
 | Qué espera | Usar |
@@ -183,7 +241,7 @@ Campo nativo:
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
 - Formularios reactivos (`FormBuilder`). Los selectores compartidos implementan `ControlValueAccessor`: funcionan con `formControlName`.
-- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px. Parámetros usa 8 por ser un mantenedor denso.
+- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px.
 - No estirar los campos al 100 % del ancho: respetar los anchos de [Tokens](tokens.md#medidas).
 - No cambiar un `formControlName` en un cambio visual: el guardado depende de él.
 

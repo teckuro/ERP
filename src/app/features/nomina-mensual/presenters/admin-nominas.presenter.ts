@@ -11,6 +11,7 @@ import type {
   DataGridColumn,
   DataGridFilter,
 } from '../../../shared/components/ui/data-grid/data-grid.types';
+import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import type {
   EstadoNomina,
   NaturalezaNomina,
@@ -23,7 +24,7 @@ import {
 } from '../rules/nomina-periodo-state.rules';
 
 /** Clave de persistencia local de la grilla del Administrador. */
-export const PERSISTENCIA_GRILLA_ADMIN = 'admin-nominas-grid-v2';
+export const PERSISTENCIA_GRILLA_ADMIN = 'admin-nominas-grid-v3';
 
 /**
  * Vista operativa visible en la grilla. Se reduce a 3 opciones para evitar
@@ -46,8 +47,8 @@ export type VistaOperativaAdminNominas =
 /**
  * Columnas declarativas de la grilla.
  *
- * Orden y jerarquía simplificados en F04/F05 (NOIA-ADM-NOM-BANDEJA-02):
- * `Período · Empresa · Estado · Siguiente acción · Trabajadores · Actualizada · Acciones`.
+ * Orden: `Período · Estado · Siguiente acción · Trabajadores · Líquido · Actualizada · Acciones`.
+ * `Empresa` parte oculta (cada usuario ve una sola) y se puede mostrar en «Columnas visibles».
  *
  * Las columnas `Tipo`, `Segmentos` e `Incidencias` se quitaron de la
  * grilla principal para reducir ruido:
@@ -63,8 +64,8 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     header: 'Período',
     field: 'periodo',
     type: 'text',
-    width: '9rem',
-    minWidth: '8rem',
+    width: '24%',
+    minWidth: '10rem',
     priorityResponsive: 'primary',
     hideable: false,
     filterable: false,
@@ -74,9 +75,10 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     header: 'Empresa',
     field: 'empresaNombre',
     type: 'text',
+    visible: false,
     width: '22%',
     minWidth: '12rem',
-    priorityResponsive: 'primary',
+    priorityResponsive: 'secondary',
     filterable: false,
   },
   {
@@ -94,10 +96,11 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     header: 'Siguiente acción',
     field: 'proximoPaso',
     type: 'text',
-    width: '11rem',
-    minWidth: '10rem',
+    width: '24%',
+    minWidth: '11rem',
     priorityResponsive: 'primary',
     filterable: false,
+    ayuda: 'Lo que falta hacer para que la nómina avance al siguiente estado.',
   },
   {
     id: 'trabajadores',
@@ -113,6 +116,21 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     filterable: false,
   },
   {
+    id: 'liquido',
+    header: 'Líquido',
+    field: 'totalLiquido',
+    type: 'number',
+    width: '9.5rem',
+    minWidth: '8.5rem',
+    align: 'right',
+    headerClass: 'text-right',
+    cellClass: 'text-right',
+    priorityResponsive: 'primary',
+    filterable: false,
+    destacada: true,
+    ayuda: 'Suma de lo que reciben los trabajadores después de los descuentos.',
+  },
+  {
     id: 'actualizada',
     header: 'Actualizada',
     field: 'updatedAt',
@@ -125,8 +143,8 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
   {
     id: 'acciones',
     header: 'Acciones',
-    width: '8.5rem',
-    minWidth: '8rem',
+    width: '9.5rem',
+    minWidth: '9.5rem',
     align: 'center',
     priorityResponsive: 'primary',
     sortable: false,
@@ -183,6 +201,7 @@ function textoBusquedaFila(fila: NominaPeriodoResumen): string {
   return normalizarTextoBusqueda([
     fila.empresaNombre,
     fila.periodo,
+    formatearPeriodo(fila.periodo),
     ETIQUETAS_ESTADO_NOMINA[fila.estado],
     ETIQUETAS_TIPO[fila.tipo],
     ETIQUETAS_NATURALEZA[fila.naturaleza],
@@ -215,12 +234,13 @@ export function crearFiltrosAdminNominas(
     field: 'estado',
     type: 'select',
     operator: 'equals',
-    initialValue: 'requiere-accion',
+    presentacion: 'pestanas',
+    initialValue: 'todas',
     emptyLabel: 'Todas las nóminas',
     options: [
-      { label: `Requieren acción (${contarVista('requiere-accion')})`, value: 'requiere-accion' },
-      { label: `Con críticas (${contarVista('con-criticas')})`, value: 'con-criticas' },
-      { label: `Todas (${contarVista('todas')})`, value: 'todas' },
+      { label: 'Todas', value: 'todas', count: contarVista('todas') },
+      { label: 'Requieren acción', value: 'requiere-accion', count: contarVista('requiere-accion') },
+      { label: 'Con críticas', value: 'con-criticas', count: contarVista('con-criticas') },
     ],
     predicate: (fila, value) =>
       coincideVistaOperativa(fila, String(value ?? '') as VistaOperativaAdminNominas),
@@ -248,21 +268,22 @@ export function crearFiltrosAdminNominas(
     filtroBusqueda,
   ];
 
+  // Id distinto al de la columna: la grilla descarta el filtro de una columna no filtrable.
   if (periodos.length > 1) {
     filtros.push({
-      id: 'periodo',
+      id: 'filtroPeriodo',
       label: 'Período',
       field: 'periodo',
       type: 'select',
       operator: 'equals',
       emptyLabel: 'Todos los períodos',
-      options: periodos.map((p) => ({ label: p, value: p })),
+      options: periodos.map((p) => ({ label: formatearPeriodo(p), value: p })),
     });
   }
 
   if (estadosPresentes.length > 1) {
     filtros.push({
-      id: 'estado',
+      id: 'filtroEstado',
       label: 'Estado',
       field: 'estado',
       type: 'select',
@@ -274,6 +295,33 @@ export function crearFiltrosAdminNominas(
       })),
     });
   }
+
+  filtros.push({
+    id: 'conIncidencias',
+    label: 'Incidencias',
+    ayuda: 'Las críticas impiden cerrar la nómina; las advertencias solo piden revisar.',
+    field: 'totalIncidenciasCriticas',
+    type: 'select',
+    operator: 'equals',
+    emptyLabel: 'Todas',
+    options: [
+      { label: 'Solo con críticas', value: 'criticas' },
+      { label: 'Solo con advertencias', value: 'advertencias' },
+      { label: 'Sin observaciones', value: 'limpias' },
+    ],
+    predicate: (fila, value) => {
+      const valor = String(value ?? '').trim();
+      if (!valor) return true;
+      if (valor === 'criticas') return fila.totalIncidenciasCriticas > 0;
+      if (valor === 'advertencias') {
+        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias > 0;
+      }
+      if (valor === 'limpias') {
+        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias === 0;
+      }
+      return true;
+    },
+  });
 
   // Filtro "Tipo" solo si la BD muestra más de un tipo. En el piloto mensual
   // no aparece para no inflar la barra de filtros con una opción única.
@@ -306,32 +354,6 @@ export function crearFiltrosAdminNominas(
       })),
     });
   }
-
-  filtros.push({
-    id: 'conIncidencias',
-    label: 'Incidencias',
-    field: 'totalIncidenciasCriticas',
-    type: 'select',
-    operator: 'equals',
-    emptyLabel: 'Todas',
-    options: [
-      { label: 'Solo con críticas', value: 'criticas' },
-      { label: 'Solo con advertencias', value: 'advertencias' },
-      { label: 'Sin observaciones', value: 'limpias' },
-    ],
-    predicate: (fila, value) => {
-      const valor = String(value ?? '').trim();
-      if (!valor) return true;
-      if (valor === 'criticas') return fila.totalIncidenciasCriticas > 0;
-      if (valor === 'advertencias') {
-        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias > 0;
-      }
-      if (valor === 'limpias') {
-        return fila.totalIncidenciasCriticas === 0 && fila.totalAdvertencias === 0;
-      }
-      return true;
-    },
-  });
 
   return filtros;
 }
@@ -433,12 +455,43 @@ export function coincideVistaOperativa(
   return true;
 }
 
+export interface AvisoNominaPendiente {
+  nomina: NominaPeriodoResumen;
+  contexto: string;
+  titulo: string;
+  cantidad: number;
+}
+
+/** Primera nómina abierta con críticas, en el orden de la grilla. `null` si ninguna está detenida. */
+export function avisoNominaPendiente(
+  ordenadas: readonly NominaPeriodoResumen[],
+): AvisoNominaPendiente | null {
+  const nomina = ordenadas.find(
+    (fila) => fila.totalIncidenciasCriticas > 0 && coincideVistaOperativa(fila, 'requiere-accion'),
+  );
+  if (!nomina) return null;
+  const cantidad = nomina.totalIncidenciasCriticas;
+  const periodo = formatearPeriodo(nomina.periodo);
+  return {
+    nomina,
+    contexto: `${periodo}, ${ETIQUETAS_ESTADO_NOMINA[nomina.estado].toLowerCase()}`,
+    titulo:
+      cantidad === 1
+        ? '1 incidencia crítica impide cerrar la nómina'
+        : `${cantidad} incidencias críticas impiden cerrar la nómina`,
+    cantidad,
+  };
+}
+
+/** Primero lo que está pendiente y, dentro de cada grupo, el período más reciente. */
 export function ordenarResumenesOperativos(
   resumenes: readonly NominaPeriodoResumen[],
 ): NominaPeriodoResumen[] {
   return [...resumenes].sort((a, b) => {
     const prioridad = prioridadNomina(a) - prioridadNomina(b);
     if (prioridad !== 0) return prioridad;
-    return new Date(a.updatedAt).getTime() - new Date(b.updatedAt).getTime();
+    const periodo = b.periodo.localeCompare(a.periodo);
+    if (periodo !== 0) return periodo;
+    return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
   });
 }

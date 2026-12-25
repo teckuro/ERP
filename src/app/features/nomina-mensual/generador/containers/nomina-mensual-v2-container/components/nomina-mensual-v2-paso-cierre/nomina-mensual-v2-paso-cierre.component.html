@@ -1,131 +1,93 @@
-<section class="paso-cierre" aria-labelledby="paso-cierre-title">
-  @if (cargando() && !preparacionExterna()) {
-    <app-workspace-loading
-      [fill]="true"
-      title="Cargando cierre"
-      message="Verificando requisitos del período."
-    />
-  } @else {
-    <app-nomina-paso-marco
-      titulo="Cierre y liquidaciones"
-      tituloId="paso-cierre-title"
-      resumenEtiqueta="Resumen de cierre"
-      [metricas]="metricas()"
-      [avisos]="avisos()"
-    >
-      <button
-        pasoAcciones
-        type="button"
-        class="paso-cierre__btn-icon"
-        (click)="recargar()"
-        [disabled]="cargando() || ejecutando()"
-        aria-label="Actualizar"
-        title="Actualizar"
-      >
-        <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-      </button>
+@if (calculoNoVigente()) {
+  <p class="aviso-paso" role="status">{{ mensajeCalculoNoVigente }}</p>
+}
+@if (error() && !mostrarReabrir()) {
+  <p class="aviso-paso aviso-paso--error" role="alert">
+    {{ error() }}
+    <button type="button" [disabled]="cargando()" (click)="recargar()">Actualizar</button>
+  </p>
+}
 
-      @if (accionFranja(); as accion) {
-        <div
-          class="paso-cierre__franja"
-          [attr.data-tono]="accion.tono"
-          role="status"
-        >
-          <lucide-icon
-            class="paso-cierre__franja-icon"
-            [name]="iconoAccionRecomendada(accion.tipo)"
-            aria-hidden="true"
-          ></lucide-icon>
-          <span class="paso-cierre__franja-copy">
-            <strong class="paso-cierre__franja-title">{{ accion.titulo }}</strong>
-            <span class="paso-cierre__franja-detalle">{{ accion.detalle }}</span>
-          </span>
-          @if (accion.ejecutable) {
-            <button *erpPuedeEscribir="'nominas'"
-              type="button"
-              class="paso-cierre__btn is-primary"
-              [disabled]="ejecutando()"
-              (click)="ejecutarAccionRecomendada()"
-              [attr.title]="accion.detalle"
+@if (cargando() && !requisitos().length) {
+  <p class="cargando" role="status">Cargando el cierre…</p>
+} @else if (requisitos().length > 0) {
+  <div class="cierre" [attr.aria-busy]="ejecutando() || cargando()">
+    <section aria-labelledby="cierre-requisitos">
+      <header>
+        <h2 id="cierre-requisitos">{{ tituloRequisitos() }}</h2>
+      </header>
+      <ul>
+        @for (requisito of requisitos(); track requisito.id) {
+          <li class="requisito" [class.requisito--pendiente]="!requisito.cumplido">
+            <span class="requisito__marca" aria-hidden="true">
+              @if (requisito.cumplido) {
+                <lucide-icon [img]="iconoCumplido" [size]="12" [strokeWidth]="3.5" />
+              }
+            </span>
+            <span class="requisito__texto">
+              <span class="requisito__titulo">{{ requisito.titulo }}</span>
+              <small>{{ requisito.detalle }}</small>
+            </span>
+            @if (requisito.cumplido) {
+              <span class="solo-lector">Cumplido</span>
+            } @else {
+              <small>Pendiente</small>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+
+    <div>
+      <section #listaIncidencias aria-labelledby="cierre-incidencias">
+        <header>
+          <h2 id="cierre-incidencias">Incidencias</h2>
+          @if (totalIncidencias() > 1) {
+            <input
+              type="search"
+              aria-label="Buscar en las incidencias"
+              placeholder="Buscar"
+              [value]="busquedaIncidencia()"
+              (input)="busquedaIncidencia.set($any($event.target).value)"
+            />
+            <select
+              aria-label="Severidad"
+              [value]="filtroSeveridad()"
+              (change)="cambiarFiltroSeveridad($any($event.target).value)"
             >
-              <lucide-icon [name]="iconoAccionRecomendada(accion.tipo)" aria-hidden="true"></lucide-icon>
-              {{ etiquetaBotonAccionRecomendada() }}
-            </button>
+              <option value="todas">Todas</option>
+              <option value="critica">Solo críticas</option>
+              <option value="advertencia">Solo advertencias</option>
+            </select>
           }
-        </div>
-      }
-
-      @if (mensaje(); as msg) {
-        <p class="paso-cierre__alert is-info" role="status">
-          <lucide-icon name="info" aria-hidden="true"></lucide-icon>
-          {{ msg }}
-        </p>
-      }
-
-      @if (hayIncidenciasPanel()) {
-        <section
-          class="paso-cierre__incidencias"
-          aria-labelledby="paso-cierre-inc-title"
-        >
-          <div class="paso-cierre__col-head">
-            <h3 id="paso-cierre-inc-title" class="paso-cierre__col-title">Incidencias</h3>
-            <div class="paso-cierre__inc-filters">
-              <label class="paso-cierre__field">
-                Severidad
-                <select
-                  [value]="filtroSeveridad()"
-                  (change)="cambiarFiltroSeveridad($any($event.target).value)"
-                >
-                  <option value="todas">Todas</option>
-                  <option value="critica">Solo críticas</option>
-                  <option value="advertencia">Solo advertencias</option>
-                </select>
-              </label>
-              <label class="paso-cierre__field">
-                Buscar
-                <input
-                  type="search"
-                  [value]="busquedaIncidencia()"
-                  (input)="busquedaIncidencia.set($any($event.target).value)"
-                  placeholder="Palabra clave"
-                />
-              </label>
-            </div>
-          </div>
-
-          @if (incidenciasFiltradas().length === 0) {
-            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin incidencias" kicker="">
-              No hay incidencias para los criterios seleccionados.
-            </app-estado-vacio>
-          } @else {
-            <ul class="paso-cierre__inc-list">
-              @for (inc of incidenciasFiltradas(); track inc.id) {
-                <li class="paso-cierre__inc-item" [attr.data-severidad]="inc.severidad">
-                  <div class="paso-cierre__inc-main">
-                    <strong>{{ inc.mensaje }}</strong>
-                    <small class="paso-cierre__inc-meta">
-                      {{ etiquetaTipoIncidencia(inc.tipo) }}
-                      · {{ etiquetaEstadoDecision(inc.estadoDecision ?? 'pendiente') }}
-                      @if (inc.bloqueante && incidenciaCriticaPendiente(inc)) {
-                        · Bloqueante
-                      }
-                    </small>
-                    @if (inc.justificacion) {
-                      <small class="paso-cierre__inc-justificacion-prev">Justificación: {{ inc.justificacion }}</small>
-                    }
-                  </div>
-                  <div class="paso-cierre__inc-actions">
-                    @if (inc.trabajadorId) {
+        </header>
+        @if (incidenciasFiltradas().length === 0) {
+          <p class="vacio">
+            {{
+              totalIncidencias() > 0
+                ? 'No hay incidencias con esos filtros.'
+                : 'La nómina no tiene incidencias.'
+            }}
+          </p>
+        } @else {
+          <ul>
+            @for (inc of incidenciasFiltradas(); track inc.id) {
+              <li class="incidencia" data-testid="incidencia">
+                <div class="incidencia__texto">
+                  <p>
+                    <app-estado-fila [tono]="tonoIncidencia(inc)">{{
+                      textoIncidencia(inc)
+                    }}</app-estado-fila>
+                  </p>
+                  <p>{{ inc.mensaje }}</p>
+                  @if (inc.justificacion) {
+                    <small>Justificación: {{ inc.justificacion }}</small>
+                  }
+                  <ng-container *erpPuedeEscribir="'nominas'">
+                    @if (incidenciaCriticaPendiente(inc)) {
                       <button
                         type="button"
-                        class="paso-cierre__link"
-                        (click)="emitirVerEnDotacion(inc.trabajadorId)"
-                      >Ver en dotación</button>
-                    }
-                    @if (incidenciaCriticaPendiente(inc)) {
-                      <button *erpPuedeEscribir="'nominas'"
-                        type="button"
-                        class="paso-cierre__btn is-secondary"
+                        class="enlace"
                         [disabled]="procesandoDecision() === inc.id"
                         (click)="marcarResuelta(inc)"
                       >
@@ -133,178 +95,131 @@
                       </button>
                     }
                     @if (advertenciaPendiente(inc)) {
-                      <label class="paso-cierre__justificacion">
-                        <span class="paso-cierre__justificacion-label">Justificación</span>
-                        <textarea
-                          rows="2"
-                          [value]="justificaciones()[inc.id]"
-                          (input)="setJustificacion(inc.id, $any($event.target).value)"
-                          placeholder="Motivo operativo para continuar"
-                        ></textarea>
-                      </label>
-                      <button *erpPuedeEscribir="'nominas'"
-                        type="button"
-                        class="paso-cierre__btn is-secondary"
-                        [disabled]="procesandoDecision() === inc.id"
-                        (click)="aceptarAdvertencia(inc)"
-                      >
-                        Aceptar advertencia
-                      </button>
+                      @if (justificando() === inc.id) {
+                        <label class="campo">
+                          Justificación
+                          <textarea
+                            rows="2"
+                            maxlength="500"
+                            [value]="justificaciones()[inc.id] || ''"
+                            (input)="setJustificacion(inc.id, $any($event.target).value)"
+                          ></textarea>
+                        </label>
+                        <button
+                          type="button"
+                          class="boton boton--principal"
+                          [disabled]="
+                            procesandoDecision() === inc.id || !justificaciones()[inc.id]?.trim()
+                          "
+                          (click)="aceptarAdvertencia(inc)"
+                        >
+                          Aceptar advertencia
+                        </button>
+                        <button type="button" class="boton" (click)="justificando.set(null)">
+                          Cancelar
+                        </button>
+                      } @else {
+                        <button type="button" class="enlace" (click)="justificando.set(inc.id)">
+                          Aceptar con justificación
+                        </button>
+                      }
                     }
-                  </div>
-                </li>
-              }
-            </ul>
-          }
+                  </ng-container>
+                </div>
+                @if (inc.trabajadorId) {
+                  <button
+                    type="button"
+                    class="boton"
+                    (click)="emitirVerEnDotacion(inc.trabajadorId)"
+                  >
+                    Ver en dotación
+                  </button>
+                }
+              </li>
+            }
+          </ul>
+        }
+      </section>
+
+      @if (porConciliar().length > 0) {
+        <section aria-labelledby="cierre-conciliar">
+          <header>
+            <h2 id="cierre-conciliar">Pagos del mes por descontar</h2>
+          </header>
+          <ul>
+            @for (pago of porConciliar(); track pago.id) {
+              <li class="par">
+                <span>{{ etiquetaTipoConsolidacion(pago.tipo) }}</span>
+                <strong>{{ formatearClp(pago.montoPagado) }}</strong>
+              </li>
+            }
+          </ul>
         </section>
       }
 
-      <div
-        class="paso-cierre__workspace"
-        [class.paso-cierre__workspace--busy]="ejecutando()"
-        [attr.aria-busy]="ejecutando()"
-      >
-        @if (checklistVista().length > 0) {
-          <section class="paso-cierre__col paso-cierre__col--checklist" aria-labelledby="paso-cierre-check-title">
-            <div class="paso-cierre__col-head">
-              <h3 id="paso-cierre-check-title" class="paso-cierre__col-title">
-                <lucide-icon name="list-checks" aria-hidden="true"></lucide-icon>
-                Requisitos
-              </h3>
-            </div>
-            <div
-              class="paso-cierre__progress"
-              role="progressbar"
-              [attr.aria-valuenow]="progresoChecklist()"
-              aria-valuemin="0"
-              aria-valuemax="100"
-              [attr.aria-label]="'Avance ' + progresoChecklist() + ' por ciento'"
-            >
-              <span class="paso-cierre__progress-bar" [style.width.%]="progresoChecklist()"></span>
-            </div>
-            <ul class="paso-cierre__check">
-              @for (item of checklistVista(); track item.id) {
-                <li
-                  class="paso-cierre__check-item"
-                  [class.is-cumplido]="item.cumplido"
-                  [class.is-pendiente]="!item.cumplido"
-                  [attr.title]="item.detalle || null"
-                >
-                  <lucide-icon
-                    class="paso-cierre__check-icon"
-                    [name]="iconoChecklistItem(item.id)"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                  <span class="paso-cierre__check-label">
-                    {{ item.label }}
-                    @if (!item.cumplido && item.detalle) {
-                      <small>{{ item.detalle }}</small>
-                    }
-                  </span>
-                  <lucide-icon
-                    class="paso-cierre__check-estado"
-                    [name]="iconoEstadoChecklist(item.cumplido)"
-                    aria-hidden="true"
-                  ></lucide-icon>
-                  <span class="paso-cierre__sr-only">{{ item.cumplido ? 'Cumplido' : 'Pendiente' }}</span>
-                </li>
-              }
-            </ul>
-          </section>
-        }
-
-        <section class="paso-cierre__col paso-cierre__col--detalle" aria-labelledby="paso-cierre-ops-title">
-          <div class="paso-cierre__col-head">
-            <h3 id="paso-cierre-ops-title" class="paso-cierre__col-title">
-              <lucide-icon name="receipt" aria-hidden="true"></lucide-icon>
-              Liquidaciones
-            </h3>
-            <div class="paso-cierre__col-acciones">
-              @if (cerrada()) {
-                <span class="paso-cierre__col-meta">Cerrada el {{ fechaCierre() }}</span>
-              }
-              @if (filasLiquidaciones().length > 0) {
-                <button type="button" class="paso-cierre__btn is-secondary" (click)="verLiquidacionesCompletas()">
-                  Ver por trabajador
-                </button>
-              }
-              @if (ofreceGenerar()) {
-                <button *erpPuedeEscribir="'nominas'"
-                  type="button"
-                  class="paso-cierre__btn is-secondary"
-                  [disabled]="ejecutando() || !puedeRegenerarLiquidaciones()"
-                  (click)="solicitarGeneracionLiquidaciones()"
-                >{{ etiquetaAccionLiquidaciones() }}</button>
-              }
-              @if (ofreceReabrir()) {
-                <button *erpPuedeEscribir="'nominas'"
-                  type="button"
-                  class="paso-cierre__btn is-secondary"
-                  (click)="abrirReaperturaModal()"
-                >Reabrir nómina</button>
-              }
-            </div>
-          </div>
-
-          @if (filasLiquidaciones().length > 0) {
-            <table class="paso-cierre__liq-table">
-              <thead>
-                <tr>
-                  <th scope="col">Versión</th>
-                  <th scope="col">Estado</th>
-                  <th scope="col" class="is-num">Trabajadores</th>
-                  <th scope="col" class="is-num">Líquido</th>
-                  <th scope="col">Fecha</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (fila of filasLiquidaciones(); track fila.idLiquidacionPeriodo) {
-                  <tr [class.is-vigente]="fila.clasificacion === 'vigente'">
-                    <td>Versión {{ fila.version }}</td>
-                    <td>{{ fila.etiquetaClasificacion }}</td>
-                    <td class="is-num">{{ fila.totalTrabajadores }}</td>
-                    <td class="is-num">${{ fila.totalLiquido | number:'1.0-0' }}</td>
-                    <td>{{ formatearFechaLiquidacion(fila.fechaGeneracion) }}</td>
-                  </tr>
-                }
-              </tbody>
-            </table>
-          } @else {
-            <app-estado-vacio class="estado-vacio--compacto" titulo="Sin liquidaciones" kicker="">
-              {{ textoSinLiquidaciones() }}
-            </app-estado-vacio>
-          }
-
-          @if (ofreceConciliacion()) {
-            <h4 class="paso-cierre__col-head paso-cierre__col-title">Por conciliar</h4>
-            @for (c of consolidaciones(); track c.id) {
-              <p class="paso-cierre__origen">
-                <span>{{ etiquetaTipoConsolidacion(c.tipo) }}</span>
-                <span class="paso-cierre__origen-monto">${{ c.montoPagado | number:'1.0-0' }}</span>
-              </p>
+      @if (filasLiquidaciones().length > 0) {
+        <section aria-labelledby="cierre-liquidaciones">
+          <header>
+            <h2 id="cierre-liquidaciones">Liquidaciones</h2>
+            @if (ofreceRegenerar()) {
+              <button
+                *erpPuedeEscribir="'nominas'"
+                type="button"
+                class="enlace"
+                [disabled]="ejecutando() || !puedeRegenerarLiquidaciones()"
+                (click)="solicitarGeneracionLiquidaciones()"
+              >
+                Regenerar
+              </button>
             }
+            <button type="button" class="enlace" (click)="verLiquidacionesCompletas()">
+              Ver por trabajador
+            </button>
+          </header>
+          @if (cerrada() && fechaCierre()) {
+            <p class="vacio">La nómina se cerró el {{ fechaCierre() }}.</p>
           }
+          @if (textoSinLiquidacion()) {
+            <p class="vacio alerta">{{ textoSinLiquidacion() }}</p>
+          }
+          <ul>
+            @for (fila of filasLiquidaciones(); track fila.idLiquidacionPeriodo) {
+              <li class="par">
+                <span>
+                  Versión {{ fila.version }}
+                  <small
+                    >{{ fila.etiquetaClasificacion }},
+                    {{ formatearFechaLiquidacion(fila.fechaGeneracion) }}</small
+                  >
+                </span>
+                <span class="monto">
+                  <strong>{{ formatearClp(fila.totalLiquido) }}</strong>
+                  <small>{{ fila.totalTrabajadores }} trabajadores</small>
+                </span>
+              </li>
+            }
+          </ul>
         </section>
-      </div>
-    </app-nomina-paso-marco>
-  }
-</section>
+      }
+    </div>
+  </div>
+}
 
-<!-- Modales -->
+<app-aviso-breve [texto]="mensaje() ?? ''" (cerrar)="mensaje.set(null)" />
+
 @if (confirmarGeneracionLiquidacionesVisible()) {
   <app-message-box
     mode="modal"
-    variant="warning"
-    eyebrow="Liquidaciones internas"
+    variant="confirm"
     [title]="etiquetaAccionLiquidaciones()"
-    [message]="liquidaciones().length > 0
-      ? 'Se creará una nueva versión. La versión anterior quedará marcada como superada.'
-      : 'Se materializarán comprobantes internos por trabajador desde el cálculo aprobado.'"
-    detail="No se recalculan montos en este paso. Revise los trabajadores sin liquidación antes de continuar."
-    [primaryLabel]="ejecutando() ? 'Procesando…' : etiquetaAccionLiquidaciones()"
+    [message]="
+      liquidaciones().length > 0
+        ? 'Se creará una versión nueva y la anterior quedará como superada.'
+        : 'Se creará una liquidación por trabajador con el cálculo aprobado.'
+    "
+    [primaryLabel]="etiquetaAccionLiquidaciones()"
     secondaryLabel="Cancelar"
-    [dismissible]="!ejecutando()"
-    [disableClose]="ejecutando()"
+    [dismissible]="true"
     (action)="generarLiquidaciones()"
     (secondary)="confirmarGeneracionLiquidacionesVisible.set(false)"
     (dismiss)="confirmarGeneracionLiquidacionesVisible.set(false)"
@@ -315,10 +230,8 @@
   <app-message-box
     mode="modal"
     variant="confirm"
-    eyebrow="Aprobación"
     title="Aprobar nómina"
-    message="Confirme la aprobación del cálculo validado. Después podrá generar las liquidaciones."
-    [sections]="resumenAprobacionSections()"
+    [message]="mensajeAprobacion()"
     primaryLabel="Aprobar nómina"
     secondaryLabel="Cancelar"
     [dismissible]="true"
@@ -332,10 +245,8 @@
   <app-message-box
     mode="modal"
     variant="confirm"
-    eyebrow="Cierre operativo"
     title="Cerrar nómina"
-    message="La nómina quedará bloqueada y las liquidaciones deberán generarse desde este cálculo vigente."
-    detail="La acción queda registrada en auditoría. Para volver a editar será obligatorio reabrir con motivo."
+    message="Quedará bloqueada. Para cambiar algo después deberá rectificarla o reabrirla."
     primaryLabel="Cerrar nómina"
     secondaryLabel="Cancelar"
     [dismissible]="true"
@@ -343,13 +254,12 @@
     (secondary)="confirmarCierreVisible.set(false)"
     (dismiss)="confirmarCierreVisible.set(false)"
   >
-    <label class="paso-cierre__motivo">
-      <span class="paso-cierre__motivo-label">Motivo del cierre (opcional)</span>
+    <label class="campo">
+      Motivo del cierre (opcional)
       <textarea
         rows="2"
         [value]="motivoCierre()"
         (input)="motivoCierre.set($any($event.target).value)"
-        [disabled]="ejecutando()"
       ></textarea>
     </label>
   </app-message-box>
@@ -359,9 +269,8 @@
   <app-message-box
     mode="modal"
     variant="danger"
-    eyebrow="Reapertura"
     title="Reabrir nómina"
-    message="Confirme la reapertura. El cálculo y las liquidaciones activas perderán vigencia."
+    message="El cálculo y las liquidaciones vigentes dejarán de valer."
     [sections]="resumenReaperturaSections()"
     [primaryLabel]="ejecutando() ? 'Reabriendo…' : 'Reabrir nómina'"
     secondaryLabel="Cancelar"
@@ -369,20 +278,20 @@
     [disableClose]="ejecutando()"
     (action)="reabrirNomina()"
     (secondary)="cancelarReapertura()"
+    (dismiss)="cancelarReapertura()"
   >
-    <label class="paso-cierre__motivo">
-      <span class="paso-cierre__motivo-label">Motivo de reapertura (obligatorio)</span>
+    <label class="campo">
+      Motivo de la reapertura
       <textarea
         rows="3"
-        [value]="motivoReapertura()"
-        (input)="motivoReapertura.set($any($event.target).value)"
-        [disabled]="ejecutando()"
         aria-required="true"
-        placeholder="Indique por qué se reabre la nómina"
+        [value]="motivoReapertura()"
+        [disabled]="ejecutando()"
+        (input)="motivoReapertura.set($any($event.target).value)"
       ></textarea>
     </label>
     @if (error(); as msg) {
-      <p class="paso-cierre__motivo-error" role="alert">{{ msg }}</p>
+      <p class="campo-error" role="alert">{{ msg }}</p>
     }
   </app-message-box>
 }

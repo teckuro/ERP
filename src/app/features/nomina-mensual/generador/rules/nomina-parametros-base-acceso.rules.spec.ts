@@ -13,14 +13,14 @@ describe('nomina-parametros-base-acceso.rules', () => {
     expect(resolverPermisosRecargaBase(false).puedeActualizarBaseEnDiferencias).toBe(false);
   });
 
-  it('usa Preparar nómina sin base y Continuar a dotación con base', () => {
+  it('usa Confirmar parámetros sin base y Continuar a dotación con base', () => {
     expect(
       resolverAccionPrincipalShellParametros({
         hayBaseGuardada: false,
         validando: false,
         loading: false,
       }).label,
-    ).toBe('Preparar nómina');
+    ).toBe('Confirmar parámetros');
     expect(
       resolverAccionPrincipalShellParametros({
         hayBaseGuardada: true,

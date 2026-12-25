@@ -34,10 +34,7 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
   },
   {
     match: '/remuneraciones/conceptos',
-    breadcrumbs: [
-      { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-      { label: 'Conceptos' },
-    ],
+    breadcrumbs: [{ label: 'Configuración' }, { label: 'Conceptos' }],
   },
   {
     match: '/remuneraciones/liquidaciones',
@@ -75,10 +72,17 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     ],
   },
   { match: '/parametros', breadcrumbs: [{ label: 'Parámetros' }] },
-  { match: '/empresas', breadcrumbs: [{ label: 'Empresas' }] },
+  {
+    match: '/empresas',
+    breadcrumbs: [{ label: 'Configuración' }, { label: 'Empresas' }],
+  },
+  { match: '/vacaciones', breadcrumbs: [{ label: 'Personas' }, { label: 'Vacaciones' }] },
+  { match: '/finiquitos', breadcrumbs: [{ label: 'Personas' }, { label: 'Finiquitos' }] },
+  { match: '/pagos', breadcrumbs: [{ label: 'Proceso del mes' }, { label: 'Pagos' }] },
   { match: '/licencias-medicas', breadcrumbs: [{ label: 'Licencias médicas' }] },
-  { match: '/administracion', breadcrumbs: [{ label: 'Administrador' }] },
-  { match: '/reportes', breadcrumbs: [{ label: 'Reportes' }] },
+  { match: '/administracion', breadcrumbs: [{ label: 'Configuración' }, { label: 'Administrador' }] },
+  { match: '/reportes', breadcrumbs: [{ label: 'Inicio' }, { label: 'Reportes' }] },
+  { match: '/vencimientos', breadcrumbs: [{ label: 'Inicio' }, { label: 'Vencimientos' }] },
   { match: '/preguntor', breadcrumbs: [{ label: 'Preguntor' }] },
 ];
 
@@ -87,7 +91,8 @@ export function resolveShellRouteBreadcrumbs(url: string): ShellBreadcrumbItem[]
   const normalized = path.length > 1 && path.endsWith('/') ? path.slice(0, -1) : path;
 
   if (normalized.startsWith('/empleados/') && normalized !== '/empleados/nuevo') {
-    return [{ label: 'Empleados', path: '/empleados' }, { label: 'Ficha empleado' }];
+    // La ficha es un panel sobre el listado.
+    return [{ label: 'Empleados' }];
   }
 
   if (normalized.startsWith('/empresas/')) {

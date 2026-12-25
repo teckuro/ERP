@@ -1,0 +1,123 @@
+:host {
+  display: block;
+  flex: 0 0 auto;
+  min-width: 0;
+  background: #ffffff;
+  padding: 20px 28px 8px;
+}
+
+h2 {
+  margin: 0;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+/* Con muchas licencias se desplaza la tira, no toda la página. */
+.tira {
+  max-height: 232px;
+  margin-top: 10px;
+  overflow: auto;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 150px repeat(var(--dias), minmax(0, 1fr));
+  align-items: center;
+  width: 100%;
+  min-width: 560px;
+  min-height: 34px;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
+  text-align: left;
+}
+
+button.fila {
+  cursor: pointer;
+}
+
+button.fila:hover,
+button.fila:hover .nombre {
+  background: #f4f7fb;
+}
+
+button.fila:focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -2px;
+}
+
+.fila--dias {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  min-height: 0;
+  border-top: 0;
+  background: #ffffff;
+  color: #5b6678;
+  font-size: 11px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.hoy {
+  color: #1f4e8c;
+  font-weight: 700;
+}
+
+/* En pantallas angostas los días se desplazan y el nombre queda a la vista. */
+.nombre {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  align-self: stretch;
+  align-content: center;
+  overflow: hidden;
+  background: #ffffff;
+  padding-right: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.barra {
+  grid-row: 1;
+  height: 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid #1f4e8c;
+  border-radius: 4px;
+  background: #1f4e8c;
+  padding: 0 6px;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.barra--revisar {
+  border: 1px dashed #9c5223;
+  background: #fbf0d9;
+  color: #172033;
+}
+
+@media (max-width: 767px) {
+  :host {
+    padding: 16px 16px 8px;
+  }
+
+  .fila {
+    grid-template-columns: 120px repeat(var(--dias), minmax(0, 1fr));
+    min-height: 40px;
+  }
+
+  .fila--dias {
+    min-height: 0;
+  }
+}

@@ -1,0 +1,89 @@
+/* La grilla ocupa todo el alto de la página. */
+:host,
+:host ::ng-deep app-data-grid.finiquitos-grid,
+:host ::ng-deep app-data-grid.finiquitos-grid > app-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:host ::ng-deep app-data-grid.finiquitos-grid > app-card {
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+:host ::ng-deep app-data-grid.finiquitos-grid > app-card > div:first-child {
+  border-bottom: 0;
+}
+
+.nombre {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nombre:is(:hover, :focus-visible) {
+  color: #1f4e8c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.area {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.en-movil {
+  display: none;
+}
+
+.area,
+.en-movil {
+  color: #4d596b;
+  font-size: 0.867rem;
+  font-weight: 400;
+  line-height: 1.38;
+}
+
+.saldo {
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .nombre {
+    white-space: normal;
+  }
+
+  .en-escritorio {
+    display: none;
+  }
+
+  .en-movil {
+    display: block;
+  }
+
+  strong.en-movil {
+    color: #172033;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+}

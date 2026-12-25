@@ -263,6 +263,25 @@ describe('EmpleadosService', () => {
       });
     });
 
+    describe('pendientesDeFichas', () => {
+      it('devuelve los datos obligatorios de las personas pedidas, sin escribir', async () => {
+        repository.listar.mockResolvedValue([resumen, { ...resumen, id: 2 }]);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+
+        const pendientes = await service.pendientesDeFichas([1], '2026-11');
+
+        expect(repository.obtenerFichasDetalle).toHaveBeenCalledWith([resumen]);
+        expect(pendientes.get(1)?.[0]).toMatchObject({ obligatorio: true });
+        expect(pendientes.get(1)?.every((pendiente) => pendiente.obligatorio)).toBe(true);
+        expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
+      });
+
+      it('sin personas no consulta la base', async () => {
+        await expect(service.pendientesDeFichas([], '2026-11')).resolves.toEqual(new Map());
+        expect(repository.listar).not.toHaveBeenCalled();
+      });
+    });
+
     describe('sinDatosDeTermino (E3)', () => {
       it('lista a quien no tiene fecha de término o causal en el contrato', async () => {
         repository.obtenerFichasDetalle.mockResolvedValue([

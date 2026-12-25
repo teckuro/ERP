@@ -42,7 +42,7 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `components/` | Componentes de presentación: reciben `input()` y emiten `output()`. |
 | `data-access/` | Repositorios (`*.repository.ts`): única capa que consulta Supabase. Mappers fila ↔ modelo. |
 | `services/` | API del módulo para los containers; delegan o combinan repositorios. |
-| `facade/` | Orquestadores y facades de presentación: coordinan services y guardan el estado compartido del módulo (p. ej. `licencias-medicas-novedades.orquestador.ts`, `parametros-workspace.orquestador.ts`). |
+| `facade/` | Orquestadores y facades de presentación: coordinan services y guardan el estado compartido del módulo (p. ej. `licencias-medicas-novedades.orquestador.ts`). |
 | `store/` | Reservada: en `empleados` y `parametros-generales` solo contiene `.gitkeep`. |
 | `rules/` | Funciones puras con la lógica de negocio (`*.rules.ts`). Sin Angular ni red. |
 | `models/` | Tipos del dominio. |
@@ -59,13 +59,14 @@ No todos los módulos usan todas las carpetas; esta es la lista completa que apa
 | `nomina-mensual/generador` | `/remuneraciones/nominas/:nominaPeriodoId` | `nominas` | Generador de una nómina: pasos dotación → movimientos → parámetros → cálculo → cierre |
 | `haberes-descuentos` | `/remuneraciones/haberes-descuentos`, `/remuneraciones/conceptos` | `movimientos`, `conceptos` | Catálogo de conceptos y asignaciones |
 | `movimientos-variables` | (redirige a novedades-mensuales) | — | Diálogos de alta/anulación de movimientos usados por otros módulos |
-| `liquidaciones-oficiales` | `/remuneraciones/liquidaciones`, `/remuneraciones/liquidaciones/:id` | `liquidaciones` | Liquidaciones emitidas, historial y detalle |
-| `previred` | `/remuneraciones/previred` | `liquidaciones` | Exportación Previred |
-| `lre` | `/remuneraciones/lre` | `liquidaciones` | Exportación del Libro de Remuneraciones Electrónico |
-| `remuneraciones-salidas` | — | — | Selector de nómina exportable compartido por Previred y LRE |
+| `liquidaciones-oficiales` | `/remuneraciones/liquidaciones` (`/:id` abre esa liquidación) | `liquidaciones` | Autorizar, registrar pagos, imprimir, versiones e historial |
+| `declaraciones` | `/remuneraciones/declaraciones?pestana=lre\|previred` | `liquidaciones` | Pantalla única de Previred y Libro de remuneraciones: corregir, descargar y registrar el envío |
+| `previred` | `/remuneraciones/previred` (redirige a declaraciones) | `liquidaciones` | Reglas y archivo de Previred |
+| `lre` | `/remuneraciones/lre` (redirige a declaraciones) | `liquidaciones` | Reglas y archivo del Libro de Remuneraciones Electrónico |
+| `remuneraciones-salidas` | — | — | Nóminas que se pueden declarar y registro de descargas y envíos |
 | `licencias-medicas` | `/licencias-medicas` | `licencias` | Revisión de licencias y vínculo con la nómina |
 | `parametros-generales` | `/parametros` | `parametros` | Parámetros legales por período (AFP, salud, tramos, topes…) |
-| `empresas` | `/empresas`, `/empresas/:id` | `empresas` | Ficha de empresa |
+| `empresas` | `/empresas` (ficha en `?empresa=<id>`) | `empresas` | Ficha de empresa |
 | `administracion` | `/administracion` | `adminSistemaGuard` | Usuarios, perfiles de acceso, documento de liquidación |
 | `asistente-preguntor` | `/preguntor` | (solo sesión) | Asistente de preguntas vía Edge Function |
 

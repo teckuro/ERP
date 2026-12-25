@@ -3,7 +3,6 @@ import {
   clasificarVigenciaConcepto,
   esConceptoAsignable,
   motivosNoAsignableConcepto,
-  resumenAsignabilidadConcepto,
   vigenciasCoherentesConcepto,
 } from './concepto-asignabilidad.rules';
 
@@ -134,6 +133,5 @@ describe('motivosNoAsignableConcepto y resumen', () => {
       ref,
     );
     expect(m.length).toBeGreaterThan(0);
-    expect(resumenAsignabilidadConcepto(base({ tipo: 'APORTE_EMPLEADOR' }), ref)).toContain('No.');
   });
 });

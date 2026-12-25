@@ -1,0 +1,73 @@
+app-hoja-finiquito {
+  display: none;
+}
+
+@media print {
+  html,
+  body.imprimiendo-finiquito {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.imprimiendo-finiquito > :not(app-hoja-finiquito) {
+    display: none !important;
+  }
+
+  body.imprimiendo-finiquito > app-hoja-finiquito {
+    display: block;
+    color: #000000;
+    font-size: 11pt;
+    line-height: 1.5;
+  }
+
+  app-hoja-finiquito h1 {
+    margin: 0 0 16px;
+    font-size: 15pt;
+  }
+
+  app-hoja-finiquito table {
+    width: 100%;
+    margin: 12px 0;
+    border-collapse: collapse;
+  }
+
+  app-hoja-finiquito th,
+  app-hoja-finiquito td {
+    border-bottom: 1px solid #999999;
+    padding: 4px 0;
+    text-align: left;
+    vertical-align: top;
+    font-weight: 400;
+  }
+
+  app-hoja-finiquito td {
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  app-hoja-finiquito .hoja-finiquito__total > * {
+    font-weight: 600;
+  }
+
+  app-hoja-finiquito .hoja-finiquito__espacio {
+    height: 64px;
+    border-bottom: 1px solid #999999;
+  }
+
+  app-hoja-finiquito .hoja-finiquito__firmas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    margin-top: 72px;
+    break-inside: avoid;
+    text-align: center;
+  }
+
+  app-hoja-finiquito .hoja-finiquito__firmas p {
+    border-top: 1px solid #000000;
+    padding-top: 8px;
+  }
+}

@@ -22,12 +22,12 @@ function fila(parcial: Partial<FilaTrabajadorElegible> = {}): FilaTrabajadorEleg
 
 describe('nomina-incluir-trabajadores.presenter', () => {
   it('expone clave de persistencia estable para localStorage', () => {
-    expect(PERSISTENCIA_PICKER_TRABAJADORES).toBe('nomina-v2-picker-trabajadores-v1');
+    expect(PERSISTENCIA_PICKER_TRABAJADORES).toBe('nomina-v2-picker-trabajadores-v2');
   });
 
-  it('columnas declaran Trabajador, RUT, Cargo, Centro de costo e Inclusión', () => {
+  it('columnas declaran Trabajador, Cargo, Centro de costo e Inclusión', () => {
     const ids = COLUMNAS_INCLUIR_TRABAJADORES.map((c) => c.id);
-    expect(ids).toEqual(['nombre', 'rut', 'cargo', 'departamento', 'yaEnNomina']);
+    expect(ids).toEqual(['nombre', 'cargo', 'departamento', 'yaEnNomina']);
     const nombreCol = COLUMNAS_INCLUIR_TRABAJADORES.find((c) => c.id === 'nombre');
     expect(nombreCol?.hideable).toBe(false);
   });
@@ -39,8 +39,8 @@ describe('nomina-incluir-trabajadores.presenter', () => {
     it('expone filtro "Disponibilidad" con opciones elegible/ya en nómina', () => {
       expect(disponibilidad).toBeDefined();
       expect(disponibilidad?.options).toEqual([
-        { label: 'Solo elegibles', value: 'no' },
-        { label: 'Ya en nómina', value: 'si' },
+        { label: 'Por agregar', value: 'no' },
+        { label: 'Ya en la nómina', value: 'si' },
       ]);
     });
 

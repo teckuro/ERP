@@ -4,7 +4,8 @@ import {
   nombreArchivoOficialLre,
   normalizarRutLre,
 } from './lre-formato-oficial.rules';
-import { LRE_COLUMNAS_OFICIALES } from './lre-columnas-oficiales';
+import { columnasLre, LRE_COLUMNAS_OFICIALES } from './lre-columnas-oficiales';
+import { construirBorradorLre } from './lre-export.rules';
 import type { LreBorradorExport } from '../models/lre-export.model';
 
 describe('lre-formato-oficial.rules', () => {
@@ -49,12 +50,13 @@ describe('lre-formato-oficial.rules', () => {
     const csv = generarFormatoOficialLre(borrador);
     const lineas = csv.split('\r\n');
     expect(LRE_FORMATO_OFICIAL_DT).toBe('LRE-OFICIAL-DT-v1');
-    expect(lineas[0]).toBe(LRE_COLUMNAS_OFICIALES.join(';'));
+    const columnas = columnasLre(borrador.periodo);
+    expect(lineas[0]).toBe(columnas.join(';'));
     expect(lineas).toHaveLength(2);
-    expect(lineas[0].split(';')).toHaveLength(LRE_COLUMNAS_OFICIALES.length);
+    expect(lineas[0].split(';')).toHaveLength(columnas.length);
 
     const cols = lineas[1].split(';');
-    const idx = (codigo: string) => LRE_COLUMNAS_OFICIALES.indexOf(codigo);
+    const idx = (codigo: string) => columnas.indexOf(codigo);
     expect(cols[idx('1101')]).toBe('11111111-1');
     expect(cols[idx('2101')]).toBe('800000');
     expect(cols[idx('3141')]).toBe('80000');
@@ -65,6 +67,54 @@ describe('lre-formato-oficial.rules', () => {
     expect(cols[idx('5361')]).toBe('20000');
     expect(cols[idx('5301')]).toBe('100000');
     expect(cols[idx('5501')]).toBe('700000');
+  });
+
+  it('desde 2025-08 agrega 1122 a 1124 después del 1118; antes queda igual', () => {
+    const cabecera = (periodo: string) =>
+      generarFormatoOficialLre({ ...borrador, periodo }).split('\r\n')[0];
+
+    expect(cabecera('2025-07')).toBe(LRE_COLUMNAS_OFICIALES.join(';'));
+    expect(cabecera('2025-08')).toContain(';1118;1122;1123;1124;1154;');
+    expect(columnasLre('2025-08')).toHaveLength(LRE_COLUMNAS_OFICIALES.length + 6);
+  });
+
+  it('ejemplo 1 del manual (octubre de 2026, $1.000.000): 35.000 en el 5410', () => {
+    const concepto = (codigoLre: string, monto: number, tipo = 'cotizacion') =>
+      ({ codigoLre, nombre: codigoLre, monto, tipo }) as never;
+    const archivo = generarFormatoOficialLre(
+      construirBorradorLre({
+        periodo: '2026-10',
+        empresaNombre: 'Demo',
+        idLiquidacionPeriodo: 1,
+        versionLiquidacion: 1,
+        trabajadores: [
+          {
+            trabajador: {
+              idLiquidacionTrabajador: 1,
+              rut: '11.111.111-1',
+              nombreTrabajador: 'Ana Prueba',
+            } as never,
+            conceptos: [
+              concepto('2101', 1_000_000, 'haber'),
+              concepto('4155', 17_800),
+              concepto('4158', 9_000),
+              concepto('4159', 7_200),
+              concepto('4160', 1_000),
+            ],
+          },
+        ],
+      }),
+    );
+    const [cabecera, fila] = archivo.split('\r\n').map((linea) => linea.split(';'));
+    const valor = (codigo: string) => fila[cabecera.indexOf(codigo)];
+
+    expect(['4155', '4158', '4159', '4160', '5410'].map(valor)).toEqual([
+      '17800',
+      '9000',
+      '7200',
+      '1000',
+      '35000',
+    ]);
   });
 
   it('nombra el archivo rutempleador_aaaamm', () => {

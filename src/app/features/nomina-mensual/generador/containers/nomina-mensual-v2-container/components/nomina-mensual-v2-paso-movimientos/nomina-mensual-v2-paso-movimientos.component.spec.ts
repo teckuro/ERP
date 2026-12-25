@@ -186,9 +186,6 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
 
     const nativo = fixture.nativeElement as HTMLElement;
     // «Agregar movimiento» vive en la barra de la grilla, no sobre la pantalla.
-    expect(nativo.querySelector('.paso-marco__acciones')?.textContent ?? '').not.toContain(
-      'Agregar movimiento',
-    );
     const boton = nativo.querySelector<HTMLButtonElement>('app-data-grid .data-grid-primary-action');
     boton?.click();
 
@@ -294,7 +291,7 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     await cmp.cargarPendientesDeTrabajador('tr-77');
 
     expect(servicio['aplicarRecurrentesDeTrabajador']).toHaveBeenCalledWith('np-1', 'tr-77');
-    expect(cmp.mensaje()).toMatch(/Se cargaron 1 movimientos al trabajador/);
+    expect(cmp.mensaje()).toBe('Se cargó 1 movimiento al trabajador.');
   });
 
   describe('acciones por item', () => {
@@ -375,6 +372,8 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
       fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
       const cmp = fixture.componentInstance;
+      const cabecera = vi.fn();
+      cmp.nominaCabeceraCambiada.subscribe(cabecera);
       cmp.abrirModalManual('tr-1');
       cmp.actualizarMontoManual(5000);
 
@@ -383,12 +382,7 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       expect(servicio['agregarMovimientoManual']).not.toHaveBeenCalled();
 
       cmp.conceptosCatalogo.set(CONCEPTOS_CATALOGO_MOCK);
-      cmp.confirmarConceptoDesdePicker({
-        origen: 'catalogo',
-        conceptoId: 9,
-        categoria: 'haber',
-        tipo: 'BONO',
-      });
+      cmp.elegirConcepto('cat:9');
       await cmp.crearMovimientoManual();
 
       expect(servicio['agregarMovimientoManual']).toHaveBeenCalledWith(
@@ -402,8 +396,10 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
           estado: 'aplicado',
         }),
       );
+      // El cálculo pierde vigencia: la cabecera se vuelve a leer una sola vez, al guardar.
+      expect(cabecera).toHaveBeenCalledTimes(1);
       expect(cmp.modalManualAbierto()).toBe(false);
-      expect(cmp.mensaje()).toMatch(/manual/);
+      expect(cmp.mensaje()).toBe('Movimiento agregado a la nómina.');
     });
 
     it('selección operativa de ausencia no exige concepto de catálogo', async () => {
@@ -412,15 +408,10 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
       const cmp = fixture.componentInstance;
       cmp.abrirModalManual('tr-1');
-      cmp.confirmarConceptoDesdePicker({
-        origen: 'operativo',
-        categoria: 'ausencia',
-        tipo: 'AUSENCIA',
-      });
+      cmp.elegirConcepto('op:AUSENCIA');
 
       expect(cmp.categoriaRequiereConcepto()).toBe(false);
       expect(cmp.puedeGuardarManual()).toBe(true);
-      expect(cmp.resumenConceptoManual()?.nombre).toContain('Ausencia');
 
       await cmp.crearMovimientoManual();
       expect(servicio['agregarMovimientoManual']).toHaveBeenCalledWith(
@@ -428,29 +419,34 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       );
     });
 
-    it('confirmarConceptoDesdePicker sincroniza categoría desde el catálogo', () => {
+    it('al elegir un concepto toma su categoría; al quitarlo, no deja guardar', () => {
       configurarTestBed(servicio);
       const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
       const cmp = fixture.componentInstance;
+      cmp.conceptosCatalogo.set(CONCEPTOS_CATALOGO_MOCK);
+      cmp.abrirModalManual('tr-1');
+      cmp.actualizarMontoManual(5000);
 
-      cmp.confirmarConceptoDesdePicker({
-        origen: 'catalogo',
-        conceptoId: 12,
-        categoria: 'descuento',
-        tipo: 'PRESTAMO',
-      });
-      expect(cmp.borradorManual().categoria).toBe('descuento');
-      expect(cmp.borradorManual().tipo).toBe('PRESTAMO');
-      expect(cmp.modalConceptoAbierto()).toBe(false);
+      cmp.elegirConcepto('cat:12');
+      expect(cmp.borradorManual()).toMatchObject({ categoria: 'descuento', conceptoId: 12 });
+      expect(cmp.puedeGuardarManual()).toBe(true);
+
+      cmp.elegirConcepto(null);
+      expect(cmp.puedeGuardarManual()).toBe(false);
     });
 
-    it('abrirModalConcepto abre el picker de catálogo', () => {
+    it('un haber sin monto no se puede guardar', () => {
       configurarTestBed(servicio);
-      const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
-      const cmp = fixture.componentInstance;
+      const cmp = TestBed.createComponent(
+        NominaMensualV2PasoMovimientosComponent,
+      ).componentInstance;
+      cmp.conceptosCatalogo.set(CONCEPTOS_CATALOGO_MOCK);
+      cmp.abrirModalManual('tr-1');
+      cmp.elegirConcepto('cat:9');
+      expect(cmp.puedeGuardarManual()).toBe(false);
 
-      cmp.abrirModalConcepto();
-      expect(cmp.modalConceptoAbierto()).toBe(true);
+      cmp.actualizarMontoManual(0);
+      expect(cmp.puedeGuardarManual()).toBe(false);
     });
 
     it('crearMovimientoManual no llama al servicio si no hay trabajadorId', async () => {
@@ -463,6 +459,15 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       await cmp.crearMovimientoManual();
       expect(servicio['agregarMovimientoManual']).not.toHaveBeenCalled();
     });
+  });
+
+  it('la cabecera ofrece cargar los pendientes, solo si los hay y el perfil puede editar', async () => {
+    configurarTestBed(servicio);
+    const cmp = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent).componentInstance;
+    expect(cmp.accionPropia()).toBeNull();
+
+    cmp.resumen.set({ ...RESUMEN_VACIO, totalPendientes: 3 });
+    expect(cmp.accionPropia()).toMatchObject({ etiqueta: 'Cargar 3 pendientes', bloqueada: null });
   });
 
   describe('puedeContinuar() / avanzar()', () => {

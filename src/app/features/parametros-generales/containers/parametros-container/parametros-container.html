@@ -1,0 +1,44 @@
+<app-tabla-parametros
+  [periodo]="periodo()"
+  [filas]="filas()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEditar]="puedeConfirmar()"
+  (pestanaCambia)="pestanaCambia.emit($event)"
+  (recargar)="cargar(true)"
+  (abrirEmpresa)="abrirPanel()"
+/>
+
+@if (panelAbierto() && datosEmpresa(); as datos) {
+  <app-panel-datos-empresa
+    [periodo]="periodo()"
+    [datos]="datos"
+    [cajas]="vista()!.actual.catalogos.ccafEntidades"
+    [mutuales]="vista()!.actual.catalogos.organismosLey16744"
+    [tasaBasica]="tasaBasica()"
+    [confirmado]="confirmado()"
+    [vienenDe]="vista()!.ultimaConfig?.periodo ?? null"
+    [soloLectura]="!puedeConfirmar()"
+    [puedeEditarEmpresa]="puedeEditarEmpresa()"
+    [guardando]="guardando()"
+    [mensajeError]="errorPanel()"
+    (confirmar)="confirmar($event)"
+    (cerrar)="cerrarPanel()"
+  />
+}
+
+@if (errorAccion(); as mensaje) {
+  <app-message-box
+    variant="warning"
+    mode="modal"
+    width="sm"
+    title="No se pudo actualizar"
+    [message]="mensaje"
+    primaryLabel="Entendido"
+    (action)="errorAccion.set('')"
+    (dismiss)="errorAccion.set('')"
+  />
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="panelAbierto()" (cerrar)="avisoBreve.set('')" />

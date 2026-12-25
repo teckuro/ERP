@@ -1,3 +1,4 @@
+import { AuthRetryableFetchError } from '@supabase/supabase-js';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -66,10 +67,10 @@ describe('AuthService', () => {
 
     const service = TestBed.inject(AuthService);
     await expect(service.login('rrhh@empresa.cl', 'super-secret')).rejects.toThrow(
-      'No se pudo iniciar sesión. Revise el correo y la contraseña.',
+      'El correo o la contraseña no coinciden.',
     );
 
-    await expect(service.login('', '')).rejects.toThrow('Ingrese correo y contraseña para iniciar sesión.');
+    await expect(service.login('', '')).rejects.toThrow('Escriba su correo y su contraseña.');
   });
 
   it('SEC-06: tras 5 fallos de login aplica cooldown UX sin llamar Auth', async () => {
@@ -86,7 +87,7 @@ describe('AuthService', () => {
     const service = TestBed.inject(AuthService);
     for (let i = 0; i < 5; i++) {
       await expect(service.login('rrhh@empresa.cl', 'bad')).rejects.toThrow(
-        'No se pudo iniciar sesión. Revise el correo y la contraseña.',
+        'El correo o la contraseña no coinciden.',
       );
     }
 
@@ -94,6 +95,37 @@ describe('AuthService', () => {
     await expect(service.login('rrhh@empresa.cl', 'bad')).rejects.toThrow(/Demasiados intentos fallidos/);
     expect(supabase.auth.signInWithPassword).toHaveBeenCalledTimes(5);
     expect(service.loginCooldownRemainingSec()).toBeGreaterThan(0);
+  });
+
+  it('sin conexión lo dice y no cuenta como intento fallido', async () => {
+    const supabase = createSupabaseMock();
+    supabase.auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: new AuthRetryableFetchError('Failed to fetch', 0),
+    });
+    TestBed.configureTestingModule({
+      providers: [AuthService, { provide: SUPABASE_CLIENT, useValue: supabase }],
+    });
+
+    const service = TestBed.inject(AuthService);
+    for (let i = 0; i < 6; i++) {
+      await expect(service.login('rrhh@empresa.cl', 'secret')).rejects.toThrow(
+        'No pudimos conectarnos',
+      );
+    }
+    expect(service.loginCooldownRemainingSec()).toBe(0);
+  });
+
+  it('avisa cuando se pidieron demasiados enlaces', async () => {
+    const supabase = createSupabaseMock();
+    supabase.auth.resetPasswordForEmail.mockResolvedValue({ data: null, error: { status: 429 } });
+    TestBed.configureTestingModule({
+      providers: [AuthService, { provide: SUPABASE_CLIENT, useValue: supabase }],
+    });
+
+    await expect(
+      TestBed.inject(AuthService).solicitarRecuperacionContrasena('rrhh@empresa.cl'),
+    ).rejects.toThrow('Ya se pidieron varios enlaces');
   });
 
   it('SEC-06: login exitoso limpia contador de fallos', async () => {
@@ -192,9 +224,18 @@ describe('AuthService', () => {
     for (const listener of authListeners) {
       listener('PASSWORD_RECOVERY', session);
     }
-    await service.actualizarContrasena('nueva-clave');
+    supabase.auth.updateUser.mockResolvedValueOnce({
+      data: { user: null },
+      error: { code: 'same_password' },
+    });
+    await expect(service.actualizarContrasena('nueva-clave')).rejects.toThrow(
+      'distinta de la anterior',
+    );
 
-    expect(supabase.auth.updateUser).toHaveBeenCalledWith({ password: 'nueva-clave' });
+    // Se guarda tal como se escribió: al ingresar tampoco se recortan los espacios.
+    await service.actualizarContrasena('nueva-clave ');
+
+    expect(supabase.auth.updateUser).toHaveBeenLastCalledWith({ password: 'nueva-clave ' });
     expect(service.currentEmail()).toBe('rrhh@empresa.cl');
     expect(service.isPasswordRecovery()).toBe(true);
   });

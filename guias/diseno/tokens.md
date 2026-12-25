@@ -34,7 +34,8 @@ Los tokens del módulo llevan **prefijo propio**. No redefinir `--erp-*` ni `--b
 |-----|-------|-------|
 | Fondo de página | `--bitacora-bg` | `#f6f7f4` |
 | Superficie | `--bitacora-surface` | `#ffffff` |
-| Superficie suave, encabezado de grilla | `--bitacora-surface-soft` | `#fafaf7` |
+| Superficie suave | `--bitacora-surface-soft` | `#fafaf7` |
+| Encabezado de grilla | `--data-grid-head-bg` (lo fija `app-data-grid`) | `#f4f6f9` |
 | Borde | `--bitacora-border` | `#dadfd7` |
 | Texto | `--bitacora-text` | `#172033` (16,3:1) |
 | Texto secundario | `--bitacora-muted` | `#647084` (5,0:1) |
@@ -45,7 +46,7 @@ Los tokens del módulo llevan **prefijo propio**. No redefinir `--erp-*` ni `--b
 
 ### Estados
 
-No tienen token global. Se usan estos valores, los mismos de `app-badge` y de `novedades-mensuales-container.css`, declarados en el `:host`:
+No tienen token global. Se usan estos valores, los mismos de `app-badge`, declarados en el `:host`:
 
 | Estado | Texto | Fondo | Borde | Contraste |
 |--------|-------|-------|-------|-----------|
@@ -60,13 +61,13 @@ No tienen token global. Se usan estos valores, los mismos de `app-badge` y de `n
 | Token | Por qué |
 |-------|---------|
 | `--primary`, `--accent`, `--secondary`, `--chart-*`, `--sidebar-*` | Restos de la plantilla inicial; no son la paleta del ERP. |
-| `--erp-border`, `--erp-ink`, `--erp-muted`, `--erp-surface-soft`, `--erp-text-muted` | No son globales: existen solo dentro de liquidaciones oficiales, o en ninguna parte. Sus valores de respaldo cambian según el archivo. |
+| `--erp-border`, `--erp-ink`, `--erp-muted`, `--erp-surface-soft`, `--erp-text-muted` | No son globales y no están definidos en ninguna parte. Sus valores de respaldo cambian según el archivo. |
 | `--emp-*`, `--form-*`, `--employee-exp-*` | Propios del módulo empleados. |
 | `--erp-color-primary` | No existe; es `--erp-primary`. |
 
 ## Tipografía
 
-Familia única: `--erp-font-sans` (fuentes del sistema). Sin fuentes remotas.
+Familia única: `--erp-font-sans`, que es **Archivo** servida por la propia app (`public/fuentes/archivo-latin.woff2`, licencia OFL) con respaldo del sistema. Sin fuentes remotas ni CDN. Tiene ancho variable: los datos de grilla usan `font-stretch: 98%` y los textos chicos `96%`.
 
 **`1rem` = 15 px**, no 16: `html` usa `--font-size: 93.75%`. Es un porcentaje para respetar el tamaño de letra configurado en el navegador.
 

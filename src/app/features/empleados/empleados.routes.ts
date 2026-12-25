@@ -4,13 +4,6 @@ import { crearModuloPermisoGuard } from '../../core/auth/remuneraciones-permisos
 
 export const empleadosRoutes: Routes = [
   {
-    path: '',
-    loadComponent: () =>
-      import('./containers/listado-empleados-container/listado-empleados-container').then(
-        (m) => m.ListadoEmpleadosContainer,
-      ),
-  },
-  {
     path: 'nuevo',
     canActivate: [crearModuloPermisoGuard('empleados', 'editar')],
     loadComponent: () =>
@@ -19,10 +12,20 @@ export const empleadosRoutes: Routes = [
       ),
   },
   {
-    path: ':id',
+    path: '',
     loadComponent: () =>
-      import('./containers/ficha-empleado-container/ficha-empleado-container').then(
-        (m) => m.FichaEmpleadoContainer,
+      import('./containers/listado-empleados-container/listado-empleados-container').then(
+        (m) => m.ListadoEmpleadosContainer,
       ),
+    // La ficha es un panel sobre el listado: al cerrarla se vuelve al mismo lugar.
+    children: [
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./containers/ficha-empleado-container/ficha-empleado-container').then(
+            (m) => m.FichaEmpleadoContainer,
+          ),
+      },
+    ],
   },
 ];

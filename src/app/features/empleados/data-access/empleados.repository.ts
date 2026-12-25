@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Tables, TablesUpdate } from '../../../core/models/database.types';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { ESTADO_CIVIL_OPTIONS } from '../catalogs/estado-civil.options';
 import { TIPO_GRATIFICACION_OPTIONS } from '../catalogs/tipo-gratificacion.options';
 import { TIPO_REGIMEN_OPTIONS } from '../catalogs/prevision.options';
@@ -526,18 +527,22 @@ export class EmpleadosRepository {
   }
 
   async listar(): Promise<EmpleadoListado[]> {
-    const { data, error } = await this.supabase
-      .from('vw_persona_factores')
-      .select(
-        'id_persona,id_contrato,rut,dv,nombres,apellido_paterno,apellido_materno,cargo,fingreso,base,estado,estado_contrato,estado_ficha,apto_para_remuneraciones',
-      )
-      .order('id_persona', { ascending: false });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('vw_persona_factores')
+        .select(
+          'id_persona,id_contrato,rut,dv,nombres,apellido_paterno,apellido_materno,cargo,fingreso,base,estado,estado_contrato,estado_ficha,apto_para_remuneraciones',
+        )
+        .order('id_persona', { ascending: false })
+        .order('id_contrato', { ascending: false })
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError('No fue posible cargar el listado de empleados.', error.message);
     }
 
-    const rows = (data ?? []).filter(
+    const rows = data.filter(
       (row): row is PersonaFactorRow & { id_persona: number } => typeof row.id_persona === 'number',
     );
 
@@ -1121,16 +1126,20 @@ export class EmpleadosRepository {
       return map;
     }
 
-    const { data, error } = await this.supabase
-      .from('persona')
-      .select('id_persona, paso_alta_avanzada')
-      .in('id_persona', normalized);
+    const { data, error } = await leerPorBloques(normalized, (bloque, desde, hasta) =>
+      this.supabase
+        .from('persona')
+        .select('id_persona, paso_alta_avanzada')
+        .in('id_persona', bloque)
+        .order('id_persona')
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError('No fue posible leer el paso del wizard.', error.message);
     }
 
-    for (const row of data ?? []) {
+    for (const row of data) {
       if (typeof row.id_persona === 'number') {
         map.set(
           row.id_persona,
@@ -2809,11 +2818,14 @@ export class EmpleadosRepository {
       return new Map<number, string>();
     }
 
-    const { data, error } = await this.supabase
-      .from('remuneracion')
-      .select('id_contrato, id_remuneracion, moneda(codigo)')
-      .in('id_contrato', normalizedIds)
-      .order('id_remuneracion', { ascending: false });
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('remuneracion')
+        .select('id_contrato, id_remuneracion, moneda(codigo)')
+        .in('id_contrato', bloque)
+        .order('id_remuneracion', { ascending: false })
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError(
@@ -2824,7 +2836,7 @@ export class EmpleadosRepository {
 
     const monedas = new Map<number, string>();
 
-    for (const row of (data ?? []) as Array<{
+    for (const row of data as Array<{
       id_contrato: number;
       moneda: { codigo: string } | null;
     }>) {
@@ -2845,10 +2857,14 @@ export class EmpleadosRepository {
       return new Map<number, string>();
     }
 
-    const { data, error } = await this.supabase
-      .from('contrato_centro_costo')
-      .select('id_contrato, centro_costo(nombre)')
-      .in('id_contrato', normalizedIds);
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('contrato_centro_costo')
+        .select('id_contrato, centro_costo(nombre)')
+        .in('id_contrato', bloque)
+        .order('id_contrato_centro_costo')
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError(
@@ -2859,7 +2875,7 @@ export class EmpleadosRepository {
 
     const departamentos = new Map<number, string>();
 
-    for (const row of (data ?? []) as CentroCostoLookupRow[]) {
+    for (const row of data as CentroCostoLookupRow[]) {
       if (!departamentos.has(row.id_contrato) && row.centro_costo?.nombre) {
         departamentos.set(row.id_contrato, row.centro_costo.nombre);
       }
@@ -2867,6 +2883,30 @@ export class EmpleadosRepository {
 
     return departamentos;
   }
+}
+
+/** Los ids van en la dirección de la consulta: por bloques, en paralelo. */
+const IDS_POR_BLOQUE = 150;
+
+async function leerPorBloques<T, E>(
+  ids: readonly number[],
+  pagina: (
+    bloque: number[],
+    desde: number,
+    hasta: number,
+  ) => PromiseLike<{ data: T[] | null; error: E | null }>,
+): Promise<{ data: T[]; error: E | null }> {
+  const bloques: number[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_POR_BLOQUE) {
+    bloques.push(ids.slice(i, i + IDS_POR_BLOQUE));
+  }
+  const respuestas = await Promise.all(
+    bloques.map((bloque) => leerTodasLasFilas((desde, hasta) => pagina(bloque, desde, hasta))),
+  );
+  return {
+    data: respuestas.flatMap((r) => r.data),
+    error: respuestas.find((r) => r.error)?.error ?? null,
+  };
 }
 
 function resumenEstadoDesdePersona(value: PersonaRow['estado']): EmpleadoEstado {

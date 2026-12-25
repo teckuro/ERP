@@ -114,22 +114,12 @@ export function buildNextStepBlockingModalContent(
   message: string;
   sections: readonly MessageBoxSection[];
 } {
-  const n = fieldItems.length;
-  const conteo = `${n} campo${n === 1 ? '' : 's'} obligatorio${n === 1 ? '' : 's'} pendiente${n === 1 ? '' : 's'}`;
-
   return {
     title: 'Faltan datos obligatorios',
-    message: `El registro «${stepLabel}» tiene ${conteo}.\n\nCompleta los campos marcados en rojo para finalizar correctamente el alta del trabajador.`,
+    message: `En «${stepLabel}» falta:`,
     sections: [
-      {
-        title: 'Campos pendientes',
-        items: [...etiquetasCampoPendienteDesdeFieldItems(fieldItems)],
-        tone: 'attention',
-      },
-      {
-        text: 'Podrá continuar, pero este registro quedará pendiente hasta que complete los datos obligatorios.',
-        tone: 'info',
-      },
+      { items: [...etiquetasCampoPendienteDesdeFieldItems(fieldItems)], tone: 'neutral' },
+      { text: 'Puede continuar y completarlo después.', tone: 'neutral' },
     ],
   };
 }

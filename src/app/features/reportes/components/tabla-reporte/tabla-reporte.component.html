@@ -1,0 +1,52 @@
+<app-data-grid
+  [title]="titulo()"
+  [columns]="columnas()"
+  [rows]="filasGrilla()"
+  [filters]="filtros()"
+  [filtersEnabled]="filtros().length > 0"
+  [filtrosPrincipales]="2"
+  gridHeight="100%"
+  [maxItems]="20"
+  [pageSizeOptions]="[10, 20, 50, 100]"
+  [loading]="cargando()"
+  loadingLabel="Cargando el reporte…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  className="reportes-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  [showRefreshAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="vacioTitulo()"
+  [emptyDescription]="vacioDetalle()"
+  emptyTitleWhenFiltered="Ningún trabajador coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <ng-template appDataGridCell="nombre" let-fila>
+    @if (reporte() === 'costo-departamento') {
+      <button
+        type="button"
+        class="nombre"
+        title="Ver a sus trabajadores"
+        data-testid="ver-departamento"
+        (click)="abrirDepartamento.emit(fila.nombre)"
+      >
+        {{ fila.nombre }}
+      </button>
+    } @else if (conFicha() && fila.idPersona) {
+      <a class="nombre" title="Ver ficha" [routerLink]="['/empleados', fila.idPersona]">{{
+        fila.nombre
+      }}</a>
+    } @else {
+      <span class="nombre nombre--texto">{{ fila.nombre }}</span>
+    }
+    @if (fila.area) {
+      <span class="area">{{ fila.area }}</span>
+    }
+    @if (fila.sinSaldo) {
+      <app-estado-fila tono="pendiente">Falta saldo de partida</app-estado-fila>
+    }
+  </ng-template>
+</app-data-grid>

@@ -4,9 +4,12 @@ import { provideRouter } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { ChevronRight, Home } from 'lucide-angular/src/icons';
 
+import { Subject } from 'rxjs';
+
 import type { DataGridBulkActionEvent } from '../../../../shared/components/ui/data-grid';
 import type { EmpleadoListado, NominaDePersona } from '../../models/empleado-listado.model';
 import { EmpleadosService } from '../../services/empleados.service';
+import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
 import { ListadoEmpleadosContainer } from './listado-empleados-container';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 
@@ -226,5 +229,42 @@ describe('ListadoEmpleadosContainer', () => {
 
     expect(actualizar).not.toHaveBeenCalled();
     expect(component.omitidos().enNominasSinCerrar).toHaveLength(1);
+  });
+
+  describe('ficha abierta como panel', () => {
+    function abrirFicha(huboCambios: boolean) {
+      const desactivar = new Subject<EmpleadoListado>();
+      const reactivar = new Subject<EmpleadoListado>();
+      const mostrarResultado = vi.fn().mockResolvedValue(undefined);
+      component.alAbrirFicha({
+        desactivar,
+        reactivar,
+        mostrarResultado,
+        huboCambios: () => huboCambios,
+      } as unknown as FichaEmpleadoContainer);
+      return { desactivar, reactivar, mostrarResultado };
+    }
+
+    it('desactivar y reactivar usan las mismas revisiones que la fila', () => {
+      const solicitar = vi.spyOn(component, 'solicitarDesactivar').mockResolvedValue();
+      const { desactivar, reactivar } = abrirFicha(false);
+
+      desactivar.next(ana);
+      reactivar.next(marta);
+
+      expect(solicitar).toHaveBeenCalledWith(ana);
+      expect(component.empleadoPorReactivar()).toBe(marta);
+    });
+
+    it('al cerrar vuelve a leer el listado solo si la ficha guardó algo', () => {
+      const cargar = vi.spyOn(component, 'cargarEmpleados').mockResolvedValue();
+      abrirFicha(false);
+      component.alCerrarFicha();
+      expect(cargar).not.toHaveBeenCalled();
+
+      abrirFicha(true);
+      component.alCerrarFicha();
+      expect(cargar).toHaveBeenCalledOnce();
+    });
   });
 });

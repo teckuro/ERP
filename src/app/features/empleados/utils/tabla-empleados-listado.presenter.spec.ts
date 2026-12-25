@@ -9,6 +9,10 @@ import {
   etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
   formatearFechaIngresoListado,
+  formatearSueldoListado,
+  tonoEstadoListado,
+  totalSueldosListado,
+  vistasConCantidad,
 } from './tabla-empleados-listado.presenter';
 
 describe('tabla-empleados-listado.presenter', () => {
@@ -38,9 +42,15 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(columnas.some((c) => c.id === 'avance')).toBe(true);
   });
 
-  it('crearFiltrosGridTablaEmpleados incluye RUT, estado y situación ficha', () => {
+  it('crearFiltrosGridTablaEmpleados busca por nombre o RUT y filtra por estado y ficha', () => {
     const filtros = crearFiltrosGridTablaEmpleados();
-    expect(filtros.some((f) => f.id === 'rut')).toBe(true);
+    const buscar = filtros.find((f) => f.id === 'busqueda')!.predicate!;
+    const ana = { nombre: 'Ana María Ríos', rut: '11.000.003-1' } as never;
+    expect(buscar(ana, 'rios ana')).toBe(true);
+    expect(buscar(ana, '11000003')).toBe(true);
+    expect(buscar(ana, '11.000.003-1')).toBe(true);
+    expect(buscar(ana, 'soto')).toBe(false);
+    expect(buscar(ana, '  ')).toBe(true);
     expect(filtros.some((f) => f.id === 'estado')).toBe(true);
     expect(filtros.some((f) => f.id === 'situacionFicha')).toBe(true);
   });
@@ -90,10 +100,38 @@ describe('tabla-empleados-listado.presenter', () => {
       },
     } as never;
 
-    expect(etiquetaAptitudListado(fila)).toBe('Ficha pendiente');
+    expect(etiquetaAptitudListado(fila)).toBe('Faltan datos');
     expect(detalleAptitudListado(fila)).toBe(
-      'Ficha pendiente. Falta completar: General, Laboral, Remuneración.',
+      'Faltan datos. Falta completar: General, Laboral, Remuneración.',
     );
+  });
+
+  it('suma los sueldos por moneda sin mezclar UF con pesos', () => {
+    const empleado = (sueldoBase: number, monedaContrato: string | null) =>
+      ({ sueldoBase, monedaContrato }) as never;
+
+    expect(formatearSueldoListado(empleado(900000, null))).toBe('$900.000');
+    expect(formatearSueldoListado(empleado(35.5, 'UF'))).toBe('UF 35,5');
+    expect(formatearSueldoListado(empleado(0, 'CLP'))).toBe('—');
+    expect(totalSueldosListado([])).toBe('$0');
+    expect(
+      totalSueldosListado([empleado(35.5, 'UF'), empleado(900000, 'CLP'), empleado(100000, null)]),
+    ).toBe('$1.000.000 + UF 35,5');
+  });
+
+  it('cada vista cuenta a sus personas y un inactivo queda fuera de la nómina', () => {
+    const persona = (estado: string, pasoAltaAvanzada: number | null = null) =>
+      ({ estado, pasoAltaAvanzada, estadoFicha: 'VALIDO', aptoParaRemuneraciones: true }) as never;
+    const personas = [persona('activo'), persona('inactivo'), persona('borrador', 2)];
+
+    expect(vistasConCantidad(personas).map((vista) => vista.count)).toEqual([1, 1, 3]);
+    expect(etiquetaAptitudListado(personas[1])).toBe('Fuera de nómina');
+    expect(etiquetaAptitudListado(personas[2])).toBe('Paso 3 de 10');
+    expect([personas[0], personas[1], personas[2]].map(tonoEstadoListado)).toEqual([
+      'listo',
+      'neutro',
+      'pendiente',
+    ]);
   });
 
   it('etiquetas y formato', () => {

@@ -98,22 +98,15 @@ describe('NominaMensualV2PasoParametrosComponent (smoke)', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('expone etiquetas de estado de parámetro con tildes correctas (NOIA / L6)', () => {
+  it('lleva a la pestaña de Parámetros donde se corrige, en el mes de la nómina', () => {
     const { componentInstance: cmp } = TestBed.createComponent(
       NominaMensualV2PasoParametrosComponent,
     );
-    expect(cmp.parametroEstadoEtiqueta('completo')).toBe('Completo');
-    expect(cmp.parametroEstadoEtiqueta('requiereRevision')).toBe('Requiere revisión');
-    expect(cmp.parametroEstadoEtiqueta('bloqueo')).toBe('Bloqueo');
-    expect(cmp.parametroEstadoEtiqueta('pendiente')).toBe('Pendiente');
-  });
-
-  it('expone etiquetas de severidad de bloqueo con tildes correctas (NOIA / L6)', () => {
-    const { componentInstance: cmp } = TestBed.createComponent(
-      NominaMensualV2PasoParametrosComponent,
-    );
-    expect(cmp.bloqueoSeveridadEtiqueta('bloqueo')).toBe('Bloqueo crítico');
-    expect(cmp.bloqueoSeveridadEtiqueta('revision')).toBe('Revisión requerida');
+    cmp.parametrosResumen.set(resumenVacio());
+    cmp.irAParametros('salud');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/parametros'], {
+      queryParams: { pestana: 'salud', periodo: '2026-05' },
+    });
   });
 
   it('mensaje de pendientes oficiales menciona "período" con tilde (regresión L6)', () => {

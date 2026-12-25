@@ -2,15 +2,12 @@ import { Component, HostListener, inject } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
-import { ShellContextPanelComponent } from './shell-context-panel.component';
 import { ShellPageContextService } from './shell-page-context.service';
-import { enfocarBotonPanel } from './shell-panel-foco.util';
 import { ShellNavUiService } from './shell-nav-ui.service';
-import { ShellPanelPresenciaService } from './shell-panel-presencia.service';
 import {
-  SHELL_CONTEXT_PANEL_BREAKPOINT_PX,
   SHELL_HEADER_HEIGHT_PX,
   SHELL_NAV_COLLAPSED_WIDTH_PX,
   SHELL_NAV_WIDTH_PX,
@@ -19,7 +16,7 @@ import {
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellContextPanelComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent],
   template: `
     <div
       class="erp-shell-layout"
@@ -35,15 +32,6 @@ import {
         ></button>
       }
       <app-header></app-header>
-      <app-shell-context-panel></app-shell-context-panel>
-      @if (navUi.contextPanelOpen() && panel.tienePanel()) {
-        <button
-          type="button"
-          class="erp-shell-panel-backdrop"
-          aria-label="Cerrar panel de contexto"
-          (click)="cerrarPanel()"
-        ></button>
-      }
       <main class="erp-shell-main" aria-label="Contenido operativo">
         @if (ambiente === 'dev') {
           <p class="erp-ambiente erp-ambiente--dev" role="status" data-testid="ambiente-dev">
@@ -68,6 +56,7 @@ import {
             <span>Perfil de solo lectura: puede consultar los módulos de su menú, pero no guardar cambios.</span>
           </p>
         }
+        <app-shell-aviso-franja></app-shell-aviso-franja>
         <div class="app-outlet-scroll erp-shell-scroll">
           <router-outlet></router-outlet>
         </div>
@@ -82,7 +71,7 @@ import {
         min-height: 100vh;
         height: 100vh;
         overflow: hidden;
-        background: #f6f7f4;
+        background: #f4f6f9;
         color: #172033;
       }
 
@@ -106,7 +95,7 @@ import {
         align-items: center;
         gap: 0.25rem 0.6rem;
         margin: 0;
-        padding: 0.35rem 1.25rem;
+        padding: 0.2rem 28px;
         font-size: 0.8125rem;
         line-height: 1.4;
       }
@@ -135,7 +124,7 @@ import {
         align-items: center;
         gap: 0.25rem 0.6rem;
         margin: 0;
-        padding: 0.45rem 1.25rem;
+        padding: 0.45rem 28px;
         background: #fff8e1;
         border-bottom: 1px solid #e6d8b8;
         color: #5b4708;
@@ -155,7 +144,7 @@ import {
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        scrollbar-color: #c7d0c4 #eef1ec;
+        scrollbar-color: #c3ccd8 #eef1f5;
         scrollbar-width: thin;
       }
 
@@ -171,23 +160,6 @@ import {
 
       .erp-shell-nav-backdrop {
         display: none;
-      }
-
-      .erp-shell-panel-backdrop {
-        position: fixed;
-        inset: 0;
-        z-index: 35;
-        border: 0;
-        margin: 0;
-        padding: 0;
-        background: rgba(15, 23, 42, 0.25);
-        cursor: pointer;
-      }
-
-      @media (min-width: ${SHELL_CONTEXT_PANEL_BREAKPOINT_PX}px) {
-        .erp-shell-panel-backdrop {
-          display: none;
-        }
       }
 
       /* Estrecho: el menú queda como franja de íconos y el contenido empieza después. */
@@ -216,6 +188,18 @@ import {
           cursor: pointer;
         }
       }
+
+      /* Móvil: el menú no reserva espacio; se abre desde la cabecera. */
+      @media (max-width: 767px) {
+        .erp-shell-layout {
+          --erp-shell-nav-width: 0px;
+        }
+
+        .erp-ambiente,
+        .erp-modo-consulta {
+          padding-inline: 16px;
+        }
+      }
     `,
   ],
 })
@@ -224,7 +208,6 @@ export class LayoutShellComponent {
   private readonly shellContext = inject(ShellPageContextService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   readonly navUi = inject(ShellNavUiService);
-  readonly panel = inject(ShellPanelPresenciaService);
 
   /** Aviso persistente para perfiles de solo consulta (p. ej. la cuenta demo). */
   readonly modoConsulta = this.permisos.esSoloConsulta;
@@ -245,12 +228,9 @@ export class LayoutShellComponent {
         this.shellContext.beginNavigationTransition();
       } else if (event instanceof NavigationEnd) {
         this.navUi.closeNav();
-        // Un cambio de query (p. ej. un filtro) no cierra el panel; cambiar de pantalla, sí.
+        // Un cambio de query (p. ej. un filtro) no suelta la cabecera; cambiar de pantalla, sí.
         const ruta = event.urlAfterRedirects.split(/[?#]/)[0];
         const mismaPantalla = ruta === this.rutaActual;
-        if (!mismaPantalla) {
-          this.navUi.closeContextPanel();
-        }
         this.rutaActual = ruta;
         this.shellContext.resolveNavigationTransition(event.urlAfterRedirects, mismaPantalla);
       }
@@ -259,24 +239,12 @@ export class LayoutShellComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    // Con un modal abierto, Escape cierra solo el modal: el foco vuelve a su botón dentro del panel.
+    // Con un modal abierto, Escape cierra solo el modal.
     if (document.querySelector('dialog[open]')) {
       return;
     }
     if (this.navUi.mobileNavOpen()) {
       this.navUi.closeNav();
-    }
-    if (this.navUi.contextPanelOpen()) {
-      this.cerrarPanel();
-    }
-  }
-
-  /** Cierra el panel; si el foco estaba dentro, vuelve al botón que lo abre. */
-  cerrarPanel(): void {
-    const focoEnPanel = !!document.activeElement?.closest('#erp-shell-panel');
-    this.navUi.closeContextPanel();
-    if (focoEnPanel) {
-      enfocarBotonPanel();
     }
   }
 }

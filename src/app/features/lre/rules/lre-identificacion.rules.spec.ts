@@ -10,7 +10,7 @@ import {
   type LreDatosTrabajador,
 } from './lre-identificacion.rules';
 import { generarFormatoOficialLre } from './lre-formato-oficial.rules';
-import { LRE_COLUMNAS_OFICIALES } from './lre-columnas-oficiales';
+import { columnasLre } from './lre-columnas-oficiales';
 import { construirBorradorLre, listoParaEnvioDt } from './lre-export.rules';
 
 const trabajadorCompleto: LreDatosTrabajador = {
@@ -68,13 +68,14 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
-  it('sin días en la liquidación los calcula como el motor: base 30, ingreso y retiro, ausencias y licencias', () => {
+  it('sin días en la liquidación los calcula: ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
       trabajador: { ...trabajadorCompleto, diasTrabajados: null, diasLicencia: 4, diasAusencia: 2 },
       empresa,
     });
-    expect(r.valores.get('1115')).toBe('24');
+    // Con licencia manda el largo real del mes (31): 31 - 4 - 2.
+    expect(r.valores.get('1115')).toBe('25');
     expect(r.valores.get('1116')).toBe('4');
     expect(r.pendientes.some((p) => p.codigo === '1115')).toBe(false);
 
@@ -86,10 +87,29 @@ describe('lre-identificacion.rules', () => {
     expect(ingresoAMitad.valores.get('1115')).toBe('11');
   });
 
-  it('usa los días trabajados guardados en la liquidación cuando vienen', () => {
+  it.each([
+    ['31 días con 10 de licencia', '2026-05', 10, {}, '21', '10'],
+    ['febrero de 28 con 10 de licencia', '2026-02', 10, {}, '18', '10'],
+    ['licencia todo un mes de 31', '2026-05', 31, {}, '0', '31'],
+    ['licencia más larga que el mes', '2026-02', 30, {}, '0', '28'],
+    ['licencia y 2 ausencias', '2026-05', 10, { diasAusencia: 2 }, '19', '10'],
+    ['ingreso el 21 con 3 de licencia', '2026-05', 3, { fechaIngreso: '2026-05-21' }, '8', '3'],
+    ['retiro el 15 con 5 de licencia', '2026-05', 5, { fechaRetiro: '2026-05-15', causalTerminoLre: 4 }, '10', '5'],
+  ])('1115 y 1116 con licencia: %s', (_, periodo, diasLicencia, cambios, esperado1115, esperado1116) => {
+    const r = construirIdentificacionLre({
+      periodo,
+      // Con licencia no vale el valor guardado, que está en base 30.
+      trabajador: { ...trabajadorCompleto, diasTrabajados: 20, diasLicencia, ...cambios },
+      empresa,
+    });
+    expect(r.valores.get('1115')).toBe(esperado1115);
+    expect(r.valores.get('1116')).toBe(esperado1116);
+  });
+
+  it('sin licencia usa los días trabajados guardados en la liquidación', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
-      trabajador: { ...trabajadorCompleto, diasTrabajados: 18, diasLicencia: 4, diasAusencia: 2 },
+      trabajador: { ...trabajadorCompleto, diasTrabajados: 18, diasAusencia: 2 },
       empresa,
     });
     expect(r.valores.get('1115')).toBe('18');
@@ -148,6 +168,120 @@ describe('lre-identificacion.rules', () => {
     expect(construirIdentificacionLre({ periodo: '2026-05', trabajador: trabajadorCompleto, empresa }).valores.get('1142')).toBe('0');
   });
 
+  const reforma = (
+    cambios: Partial<LreDatosTrabajador> = {},
+    periodo = '2026-10',
+    topeImponible: number | null = null,
+  ) =>
+    construirIdentificacionLre({
+      periodo,
+      // El nombre real del tipo de trabajador en la base.
+      trabajador: { ...trabajadorCompleto, tipoTrabajadorNombre: 'DEPENDIENTE', ...cambios },
+      empresa: { ...empresa, topeImponible },
+    });
+  const campos = (r: ReturnType<typeof reforma>, ...codigos: string[]) =>
+    codigos.map((codigo) => r.valores.get(codigo));
+
+  it('1122: ejemplo A.1.1 del manual (1.200.000 y 10 días) llega al archivo', () => {
+    const identificacion = reforma({ diasLicencia: 10, rentaImponibleMesAnterior: 1_200_000 });
+    expect(identificacion.avisos).toEqual([]);
+    const archivo = generarFormatoOficialLre(
+      construirBorradorLre({
+        periodo: '2026-10',
+        empresaNombre: 'Demo',
+        idLiquidacionPeriodo: 1,
+        versionLiquidacion: 1,
+        trabajadores: [
+          {
+            trabajador: {
+              idLiquidacionTrabajador: 1,
+              rut: '11.111.111-1',
+              nombreTrabajador: 'Ana Prueba',
+            } as never,
+            conceptos: [
+              { codigoLre: '2101', nombre: 'Sueldo', monto: 800_000, tipo: 'haber' } as never,
+            ],
+            identificacion,
+          },
+        ],
+      }),
+    );
+    const [cabecera, fila] = archivo.split('\r\n').map((linea) => linea.split(';'));
+    expect(fila[cabecera.indexOf('1122')]).toBe('400000');
+    expect(fila[cabecera.indexOf('5410')]).toBe('');
+  });
+
+  it('1122: respeta el tope y queda vacío sin licencia, sin AFP o sin renta anterior', () => {
+    const licencia = { diasLicencia: 10, rentaImponibleMesAnterior: 1_200_000 };
+    expect(campos(reforma({ ...licencia, baseImponible: 800_000 }, '2026-10', 1_000_000), '1122'))
+      .toEqual(['200000']);
+    expect(campos(reforma(), '1122')).toEqual(['']);
+
+    const sinAfp = reforma({
+      ...licencia,
+      fechaIngreso: '2026-01-05',
+      tipoPrevision: 'IPS',
+      regimenPrevisionalNombre: 'IPS',
+      afpNombre: null,
+    });
+    expect(campos(sinAfp, '1122', '1123', '1124')).toEqual(['', '0', '']);
+    expect(sinAfp.avisos).toEqual([]);
+
+    // Pensionados y mayores de 65 no cotizan al Fondo: no hay base que informar ni aviso.
+    for (const exento of [{ pensionado: true }, { fechaNacimiento: '1961-09-15' }]) {
+      const r = reforma({ ...licencia, ...exento, rentaImponibleMesAnterior: null });
+      expect(campos(r, '1122', '1123')).toEqual(['', '1']);
+      expect(r.avisos).toEqual([]);
+    }
+
+    const sinRenta = reforma({ diasLicencia: 10 });
+    expect(campos(sinRenta, '1122')).toEqual(['']);
+    expect(sinRenta.avisos).toEqual([expect.stringContaining('1122')]);
+    expect(sinRenta.pendientes).toEqual([]);
+  });
+
+  it('1122: una rectificación o un anticipo no informan la base ni avisan', () => {
+    const { valores, avisos } = construirIdentificacionLre({
+      periodo: '2026-10',
+      trabajador: { ...trabajadorCompleto, diasLicencia: 10, fechaIngreso: '2025-07-31' },
+      empresa,
+      soloDiferencias: true,
+    });
+    expect(valores.get('1122')).toBe('');
+    expect(avisos).toEqual([]);
+  });
+
+  it('1123 y 1124: en AFP informa 01/08/2025 y avisa si ingresó desde esa fecha', () => {
+    const antiguo = reforma({ fechaIngreso: '2025-07-31' });
+    expect(campos(antiguo, '1123', '1124')).toEqual(['1', '01/08/2025']);
+    expect(antiguo.avisos).toEqual([]);
+
+    const nuevo = reforma({ fechaIngreso: '2025-08-01' });
+    expect(campos(nuevo, '1124')).toEqual(['01/08/2025']);
+    expect(nuevo.avisos).toEqual([expect.stringContaining('primer trabajo con AFP')]);
+    expect(nuevo.pendientes).toEqual([]);
+  });
+
+  it.each([
+    ['sin condiciones', {}, ['0', '0']],
+    ['pensionado por vejez', { pensionado: true }, ['0', '1']],
+    ['invalidez parcial', { pensionadoInvalidezParcial: true }, ['3', '0']],
+    ['invalidez total', { pensionado: true, pensionadoInvalidezTotal: true }, ['2', '0']],
+    ['activo por el nombre', { tipoTrabajadorNombre: 'Activo (no pensionado)' }, ['0', '0']],
+    ['por el nombre del tipo', { tipoTrabajadorNombre: 'Pensionado' }, ['0', '1']],
+  ])('1108 y 1109: %s', (_, cambios, esperado) => {
+    expect(campos(reforma(cambios), '1108', '1109')).toEqual(esperado);
+  });
+
+  it('antes de 2025-08 no informa 1122 a 1124 ni usa las condiciones', () => {
+    const r = reforma(
+      { pensionado: true, diasLicencia: 3, fechaIngreso: '2025-07-01' },
+      '2025-07',
+    );
+    expect(campos(r, '1109', '1122', '1123', '1124')).toEqual(['0', undefined, undefined, undefined]);
+    expect(r.avisos).toEqual([]);
+  });
+
   it('informa pendientes en vez de inventar datos', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',
@@ -194,7 +328,7 @@ describe('lre-identificacion.rules', () => {
     expect(borrador.lineas[1].monto).toBe(80000);
 
     const cols = generarFormatoOficialLre(borrador).split('\r\n')[1].split(';');
-    const idx = (codigo: string) => LRE_COLUMNAS_OFICIALES.indexOf(codigo);
+    const idx = (codigo: string) => columnasLre('2026-05').indexOf(codigo);
     expect(cols[idx('1102')]).toBe('01/03/2024');
     expect(cols[idx('1106')]).toBe('13120');
     expect(cols[idx('1141')]).toBe('6');

@@ -20,6 +20,30 @@ export const LRE_COLUMNAS_OFICIALES: readonly string[] = [
   '5341', '5302', '5410', '5501', '5502', '5564', '5565',
 ] as const;
 
+/** Aportes del empleador de la reforma previsional (Ley 21.735) que trae el manual de la DT. */
+export const LRE_CODIGOS_REFORMA: readonly string[] = ['4158', '4159', '4160'];
+
+/**
+ * Columnas 11xx de la reforma. La guía exige todos los encabezados pero no documenta el orden:
+ * van después del 1118 y antes del 1154.
+ */
+const LRE_COLUMNAS_IDENTIFICACION_REFORMA: readonly string[] = ['1122', '1123', '1124'];
+
+/** Primer período (`aaaa-mm`) con los códigos de la reforma (Suplemento LRE, A.6). */
+export const LRE_REFORMA_DESDE = '2025-08';
+
+export function informaReformaLre(periodo: string): boolean {
+  return periodo >= LRE_REFORMA_DESDE;
+}
+
+export function columnasLre(periodo: string): readonly string[] {
+  if (!informaReformaLre(periodo)) return LRE_COLUMNAS_OFICIALES;
+  const columnas = [...LRE_COLUMNAS_OFICIALES];
+  columnas.splice(columnas.indexOf('4157') + 1, 0, ...LRE_CODIGOS_REFORMA);
+  columnas.splice(columnas.indexOf('1118') + 1, 0, ...LRE_COLUMNAS_IDENTIFICACION_REFORMA);
+  return columnas;
+}
+
 /** Códigos de monto (haberes / descuentos / aportes) vs identificación / totales. */
 export function esCodigoMontoLre(codigo: string): boolean {
   const n = Number(codigo);

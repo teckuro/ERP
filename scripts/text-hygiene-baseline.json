@@ -1,62 +1,41 @@
 {
-  "generatedAt": "2026-12-06T16:03:40.422Z",
+  "generatedAt": "2026-12-24T11:19:03.523Z",
   "note": "Deuda histórica de acentos en src/. El check falla solo si aparecen hallazgos nuevos no presentes aquí.",
   "findings": [
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__apply',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__apply',"
+      "key": "accent|src/app/features/administracion/components/panel-cambio/panel-cambio.component.ts|titulo|[titulo]=\"cambio().titulo\"",
+      "file": "src/app/features/administracion/components/panel-cambio/panel-cambio.component.ts",
+      "token": "titulo",
+      "suggestion": "título",
+      "excerpt": "[titulo]=\"cambio().titulo\""
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__issue',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__issue',"
+      "key": "accent|src/app/features/administracion/data-access/administracion.repository.ts|accion|'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',",
+      "file": "src/app/features/administracion/data-access/administracion.repository.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',"
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|'.alta-bitacora-console__review',",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "'.alta-bitacora-console__review',"
+      "key": "accent|src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts|revision|advertencias: [{ nivel: 'revision', mensaje: 'Revise el movimiento.' }],",
+      "file": "src/app/features/declaraciones/containers/declaraciones-container/declaraciones-container.spec.ts",
+      "token": "revision",
+      "suggestion": "revisión",
+      "excerpt": "advertencias: [{ nivel: 'revision', mensaje: 'Revise el movimiento.' }],"
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|(fixture.nativeElement.querySelector('.alta-bitacora-console__toggle') as HTMLButtonElement).click();",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "(fixture.nativeElement.querySelector('.alta-bitacora-console__toggle') as HTMLButtonElement).click();"
+      "key": "accent|src/app/features/declaraciones/presenters/declaraciones-vista.presenter.spec.ts|revision|{ nivel: 'revision', mensaje: 'Beto Prueba: agregue el otro movimiento.' },",
+      "file": "src/app/features/declaraciones/presenters/declaraciones-vista.presenter.spec.ts",
+      "token": "revision",
+      "suggestion": "revisión",
+      "excerpt": "{ nivel: 'revision', mensaje: 'Beto Prueba: agregue el otro movimiento.' },"
     },
     {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|const root = fixture.nativeElement.querySelector('.alta-bitacora-console');",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "const root = fixture.nativeElement.querySelector('.alta-bitacora-console');"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts|bitacora|fixture.nativeElement.querySelectorAll('.alta-bitacora-console__issue'),",
-      "file": "src/app/features/empleados/components/creacion-avanzada/alta-bitacora-console/alta-bitacora-console.component.spec.ts",
-      "token": "bitacora",
-      "suggestion": "bitácora",
-      "excerpt": "fixture.nativeElement.querySelectorAll('.alta-bitacora-console__issue'),"
-    },
-    {
-      "key": "accent|src/app/features/empleados/components/secciones/contrato/contrato.html|periodo|<span class=\"period-chip\">Tabla vigente: {{ periodo }}</span>",
-      "file": "src/app/features/empleados/components/secciones/contrato/contrato.html",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "<span class=\"period-chip\">Tabla vigente: {{ periodo }}</span>"
-    },
-    {
-      "key": "accent|src/app/features/empleados/containers/ficha-empleado-container/facade/ficha-empleado-presentacion.facade.ts|informacion|if (normalized === 'sin información' || normalized === 'sin informacion' || normalized === 'no informado') {",
-      "file": "src/app/features/empleados/containers/ficha-empleado-container/facade/ficha-empleado-presentacion.facade.ts",
-      "token": "informacion",
-      "suggestion": "información",
-      "excerpt": "if (normalized === 'sin información' || normalized === 'sin informacion' || normalized === 'no informado') {"
+      "key": "accent|src/app/features/declaraciones/presenters/declaraciones-vista.presenter.ts|accion|): (Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionDeclaracion; label: string } }) | null {",
+      "file": "src/app/features/declaraciones/presenters/declaraciones-vista.presenter.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "): (Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionDeclaracion; label: string } }) | null {"
     },
     {
       "key": "accent|src/app/features/empleados/data-access/empleados.repository.ts|codigo|.select('id_contrato, id_remuneracion, moneda(codigo)')",
@@ -143,6 +122,13 @@
       "excerpt": ".select('id_organismo_administrador_ley_16744, codigo, nombre, tipo, vigente')"
     },
     {
+      "key": "accent|src/app/features/haberes-descuentos/containers/conceptos-remuneracion-container/conceptos-remuneracion-container.spec.ts|codigo|el().querySelector<HTMLButtonElement>('#concepto-codigo')!.click();",
+      "file": "src/app/features/haberes-descuentos/containers/conceptos-remuneracion-container/conceptos-remuneracion-container.spec.ts",
+      "token": "codigo",
+      "suggestion": "código",
+      "excerpt": "el().querySelector<HTMLButtonElement>('#concepto-codigo')!.click();"
+    },
+    {
       "key": "accent|src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts|codigo|.select('codigo, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')",
       "file": "src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts",
       "token": "codigo",
@@ -157,11 +143,11 @@
       "excerpt": "if (haySolapamiento && !motivos.includes('Ya existe una asignacion vigente para este concepto en el trabajador.')) {"
     },
     {
-      "key": "accent|src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts|periodo|.select('id_novedad_remuneracion_periodo, periodo')",
+      "key": "accent|src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts|periodo|'id_novedad_remuneracion_periodo, periodo, id_persona, cantidad, fecha_evento, codigo_motivo_ausencia, estado',",
       "file": "src/app/features/licencias-medicas/data-access/licencias-medicas.repository.ts",
       "token": "periodo",
       "suggestion": "período",
-      "excerpt": ".select('id_novedad_remuneracion_periodo, periodo')"
+      "excerpt": "'id_novedad_remuneracion_periodo, periodo, id_persona, cantidad, fecha_evento, codigo_motivo_ausencia, estado',"
     },
     {
       "key": "accent|src/app/features/movimientos-variables/data-access/movimientos-variables.repository.ts|observacion|'id_movimiento_variable, id_persona, id_concepto, periodo, monto, estado, origen, observacion, fecha_registro, fecha_actualizacion, fecha_anulacion, motivo_anulacion';",
@@ -199,25 +185,32 @@
       "excerpt": "return [{ codigo: String(rec['codigo'] ?? ''), mensaje: String(rec['mensaje'] ?? '') }];"
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-cierre/nomina-mensual-v2-paso-cierre.component.html|version|<td>Versión {{ fila.version }}</td>",
-      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-paso-cierre/nomina-mensual-v2-paso-cierre.component.html",
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|periodo|[subtitulo]=\"periodo()\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
+      "token": "periodo",
+      "suggestion": "período",
+      "excerpt": "[subtitulo]=\"periodo()\""
+    },
+    {
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|version|[class.descuenta]=\"version.tono === 'descuenta'\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
       "token": "version",
       "suggestion": "versión",
-      "excerpt": "<td>Versión {{ fila.version }}</td>"
+      "excerpt": "[class.descuenta]=\"version.tono === 'descuenta'\""
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component.ts|revision|case 'requiere revision':",
-      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component.ts",
-      "token": "revision",
-      "suggestion": "revisión",
-      "excerpt": "case 'requiere revision':"
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts|version|[class.suma]=\"version.tono === 'suma'\"",
+      "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/components/nomina-panel-versiones/nomina-panel-versiones.component.ts",
+      "token": "version",
+      "suggestion": "versión",
+      "excerpt": "[class.suma]=\"version.tono === 'suma'\""
     },
     {
-      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts|nomina|actionId: `nomina-mensual-v2-${paso}`,",
+      "key": "accent|src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts|nomina|actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,",
       "file": "src/app/features/nomina-mensual/generador/containers/nomina-mensual-v2-container/nomina-mensual-v2-container.ts",
       "token": "nomina",
       "suggestion": "nómina",
-      "excerpt": "actionId: `nomina-mensual-v2-${paso}`,"
+      "excerpt": "actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,"
     },
     {
       "key": "accent|src/app/features/nomina-mensual/generador/rules/nomina-parametros-resumen.mapper.ts|prevision|{ id: 'afpSalud', label: 'AFP / Salud', icono: 'heart-pulse', mantenedor: { area: 'catalogosVigencias', tab: 'prevision' } },",
@@ -225,20 +218,6 @@
       "token": "prevision",
       "suggestion": "previsión",
       "excerpt": "{ id: 'afpSalud', label: 'AFP / Salud', icono: 'heart-pulse', mantenedor: { area: 'catalogosVigencias', tab: 'prevision' } },"
-    },
-    {
-      "key": "accent|src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.html|periodo|<p class=\"nm-modal-resumen-meta\">Período {{ resumen.periodo }}</p>",
-      "file": "src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.html",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "<p class=\"nm-modal-resumen-meta\">Período {{ resumen.periodo }}</p>"
-    },
-    {
-      "key": "accent|src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.ts|accion|header: 'Accion',",
-      "file": "src/app/features/nomina-mensual/novedades/containers/novedades-mensuales-container/novedades-mensuales-container.ts",
-      "token": "accion",
-      "suggestion": "acción",
-      "excerpt": "header: 'Accion',"
     },
     {
       "key": "accent|src/app/features/nomina-mensual/novedades/data-access/novedades-mensuales.repository.ts|observacion|'id_novedad_remuneracion_periodo, periodo, id_persona, id_contrato, id_concepto, categoria, tipo_movimiento, cantidad, unidad, monto, moneda, origen, fecha_evento, estado, observac",
@@ -253,13 +232,6 @@
       "token": "periodo",
       "suggestion": "período",
       "excerpt": "'id_novedad_remuneracion_periodo, periodo, id_persona, id_contrato, id_concepto, categoria, tipo_movimiento, cantidad, unidad, monto, moneda, origen, fecha_evento, estado, observac"
-    },
-    {
-      "key": "accent|src/app/features/nomina-mensual/novedades/rules/novedades-mensuales.rules.ts|nomina|'No se puede anular una novedad calculada, incorporada a pre-nomina o ya anulada.',",
-      "file": "src/app/features/nomina-mensual/novedades/rules/novedades-mensuales.rules.ts",
-      "token": "nomina",
-      "suggestion": "nómina",
-      "excerpt": "'No se puede anular una novedad calculada, incorporada a pre-nomina o ya anulada.',"
     },
     {
       "key": "accent|src/app/features/nomina-mensual/rules/acta-operativa-periodo.rules.ts|parametros|{ label: 'Parametros', valor: input.parametrosLabel || 'Pendiente de validación', estado: estadoDato(input.parametrosLabel) },",
@@ -444,20 +416,6 @@
       "excerpt": "titulo: t.bloqueanteParaNomina === false ? 'Ficha por corregir' : 'Trabajador bloqueado para nomina',"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts|parametros|this.scrollActive('nav.parametros-area-tabs button.parametros-area-tab--active');",
-      "file": "src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts",
-      "token": "parametros",
-      "suggestion": "parámetros",
-      "excerpt": "this.scrollActive('nav.parametros-area-tabs button.parametros-area-tab--active');"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts|parametros|this.scrollActive('nav.parametros-subtabs button.parametros-subtab--active');",
-      "file": "src/app/features/parametros-generales/containers/parametros-workspace-tabs-panel/parametros-workspace-tabs-panel.component.ts",
-      "token": "parametros",
-      "suggestion": "parámetros",
-      "excerpt": "this.scrollActive('nav.parametros-subtabs button.parametros-subtab--active');"
-    },
-    {
       "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|codigo|.select('codigo, estado, fecha_inicio, fecha_fin')",
       "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
       "token": "codigo",
@@ -479,13 +437,6 @@
       "excerpt": ".select('id_institucion_apv,codigo,nombre,vigente,periodo')"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|codigo|.upsert(rows, { onConflict: 'codigo,periodo' });",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "codigo",
-      "suggestion": "código",
-      "excerpt": ".upsert(rows, { onConflict: 'codigo,periodo' });"
-    },
-    {
       "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|.select('id_forma_pago_apv,codigo,nombre,vigente,periodo')",
       "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
       "token": "periodo",
@@ -500,25 +451,11 @@
       "excerpt": ".select('id_institucion_apv,codigo,nombre,vigente,periodo')"
     },
     {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|.upsert(rows, { onConflict: 'codigo,periodo' });",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": ".upsert(rows, { onConflict: 'codigo,periodo' });"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|const scoped = query.or(`periodo.eq.${periodo},periodo.is.null`);",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "const scoped = query.or(`periodo.eq.${periodo},periodo.is.null`);"
-    },
-    {
-      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|return query.or(`periodo.is.null,periodo.eq.${periodo}`);",
-      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
-      "token": "periodo",
-      "suggestion": "período",
-      "excerpt": "return query.or(`periodo.is.null,periodo.eq.${periodo}`);"
+      "key": "accent|src/app/features/parametros-generales/presenters/parametros-vista.presenter.ts|accion|): Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionParametros; label: string } } {",
+      "file": "src/app/features/parametros-generales/presenters/parametros-vista.presenter.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "): Omit<ShellAviso, 'accion'> & { accion?: { tipo: AccionParametros; label: string } } {"
     },
     {
       "key": "accent|src/app/features/previred/presenters/previred-exportacion-modal.presenter.spec.ts|revision|revisiones: [{ nivel: 'revision', mensaje: 'Observación' }],",
@@ -549,6 +486,13 @@
       "excerpt": "query<HTMLButtonElement>('.erp-periodo-modal__btn.is-secundario')!.click();"
     },
     {
+      "key": "accent|src/app/layout/shell-aviso.component.spec.ts|accion|el.querySelector<HTMLButtonElement>('[data-testid=\"franja-accion\"]')!.click();",
+      "file": "src/app/layout/shell-aviso.component.spec.ts",
+      "token": "accion",
+      "suggestion": "acción",
+      "excerpt": "el.querySelector<HTMLButtonElement>('[data-testid=\"franja-accion\"]')!.click();"
+    },
+    {
       "key": "accent|src/app/layout/shell-context-panel.component.spec.ts|periodo|query<HTMLButtonElement>('.erp-periodo-modal__btn.is-secundario')!.click();",
       "file": "src/app/layout/shell-context-panel.component.spec.ts",
       "token": "periodo",
@@ -568,6 +512,13 @@
       "token": "parametros",
       "suggestion": "parámetros",
       "excerpt": "{ path: '/parametros', label: 'Parámetros', icon: 'settings', modulo: 'parametros' },"
+    },
+    {
+      "key": "accent|src/app/pages/actualizar-contrasena.page.ts|titulo|<app-acceso-marco [titulo]=\"titulo()\" [bajada]=\"bajada()\" [error]=\"mensajeError()\">",
+      "file": "src/app/pages/actualizar-contrasena.page.ts",
+      "token": "titulo",
+      "suggestion": "título",
+      "excerpt": "<app-acceso-marco [titulo]=\"titulo()\" [bajada]=\"bajada()\" [error]=\"mensajeError()\">"
     },
     {
       "key": "accent|src/app/shared/components/ui/forms/periodo-mensual-input/periodo-mensual-input.component.ts|periodo|const host = this.pickerRef?.nativeElement?.closest('.periodo-mensual');",

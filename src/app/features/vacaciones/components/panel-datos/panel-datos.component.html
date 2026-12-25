@@ -1,0 +1,186 @@
+<app-panel-lateral
+  titulo="Datos de vacaciones"
+  [subtitulo]="persona().nombre"
+  [conVolver]="true"
+  (volver)="!guardando() && volver.emit()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @let datos = formulario();
+  @let error = errores();
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  <form id="form-datos-vacaciones" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-cuenta">Contar las vacaciones desde</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <app-calendar-input
+          id="datos-cuenta"
+          name="cuentaDesde"
+          ariaDescribedby="datos-cuenta-nota"
+          [invalid]="!!error.cuentaDesde"
+          [ngModel]="datos.cuentaDesde"
+          (ngModelChange)="cambiar({ cuentaDesde: $event ?? '' })"
+        />
+        <p
+          id="datos-cuenta-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.cuentaDesde"
+        >
+          {{ error.cuentaDesde || 'Vacío: desde el ingreso del contrato.' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-saldo-fecha">Fecha del saldo de partida</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <app-calendar-input
+          id="datos-saldo-fecha"
+          name="saldoFecha"
+          ariaDescribedby="datos-saldo-fecha-nota"
+          [invalid]="!!error.saldoFecha"
+          [ngModel]="datos.saldoFecha"
+          (ngModelChange)="cambiar({ saldoFecha: $event ?? '' })"
+        />
+        <p
+          id="datos-saldo-fecha-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.saldoFecha"
+        >
+          {{ error.saldoFecha || 'Si lleva el saldo desde antes, hasta qué día está calculado.' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-saldo-dias">Días de saldo a esa fecha</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="datos-saldo-dias"
+          name="saldoDias"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="8"
+          class="employee-control"
+          aria-describedby="datos-saldo-dias-nota"
+          [class.is-invalid]="error.saldoDias"
+          [ngModel]="datos.saldoDias"
+          (ngModelChange)="cambiar({ saldoDias: $event })"
+        />
+        <p
+          id="datos-saldo-dias-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.saldoDias"
+        >
+          {{ error.saldoDias || 'Días hábiles que tenía ese día.' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="datos-anuales">Días al año</label></div>
+        <select
+          id="datos-anuales"
+          name="diasAnuales"
+          class="employee-control"
+          aria-describedby="datos-anuales-nota"
+          [ngModel]="datos.diasAnuales"
+          (ngModelChange)="cambiar({ diasAnuales: $event })"
+        >
+          <option [ngValue]="15">15 días hábiles</option>
+          <option [ngValue]="20">20 días hábiles</option>
+        </select>
+        <p id="datos-anuales-nota" class="field-message field-message--nota">
+          20 solo en Magallanes, Aysén y Palena.
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-otros">Meses con otros empleadores</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="datos-otros"
+          name="mesesOtros"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          class="employee-control"
+          aria-describedby="datos-otros-nota"
+          [class.is-invalid]="error.mesesOtros"
+          [ngModel]="datos.mesesOtros"
+          (ngModelChange)="cambiar({ mesesOtros: $event })"
+        />
+        <p
+          id="datos-otros-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.mesesOtros"
+        >
+          {{ error.mesesOtros || 'Cuentan para los días progresivos, hasta 120.' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-acreditado">Fecha en que los acreditó</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <app-calendar-input
+          id="datos-acreditado"
+          name="acreditadoEl"
+          ariaDescribedby="datos-acreditado-nota"
+          [invalid]="!!error.acreditadoEl"
+          [ngModel]="datos.acreditadoEl"
+          (ngModelChange)="cambiar({ acreditadoEl: $event ?? '' })"
+        />
+        <p
+          id="datos-acreditado-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.acreditadoEl"
+        >
+          {{ error.acreditadoEl || 'Desde ese día valen para los progresivos.' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="datos-misma">Meses anteriores en esta empresa</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="datos-misma"
+          name="mesesMisma"
+          type="text"
+          inputmode="numeric"
+          autocomplete="off"
+          maxlength="8"
+          class="employee-control"
+          aria-describedby="datos-misma-nota"
+          [class.is-invalid]="error.mesesMisma"
+          [ngModel]="datos.mesesMisma"
+          (ngModelChange)="cambiar({ mesesMisma: $event })"
+        />
+        <p
+          id="datos-misma-nota"
+          class="field-message"
+          [class.field-message--nota]="!error.mesesMisma"
+        >
+          {{ error.mesesMisma || 'De contratos anteriores aquí; cuentan sin tope.' }}
+        </p>
+      </div>
+    </fieldset>
+  </form>
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-datos-vacaciones"
+      class="boton boton--principal"
+      data-testid="guardar-datos"
+      [disabled]="guardando()"
+    >
+      Guardar
+    </button>
+  </div>
+</app-panel-lateral>

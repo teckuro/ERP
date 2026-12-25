@@ -26,7 +26,7 @@ function fila(over: Partial<EmpleadoListado>): EmpleadoListado {
 }
 
 describe('TablaEmpleadosComponent', () => {
-  const persistenceKey = 'empleados.data-grid.preferences';
+  const persistenceKey = 'empleados.data-grid.v2';
   let component: TablaEmpleadosComponent;
   let fixture: ComponentFixture<TablaEmpleadosComponent>;
 
@@ -55,7 +55,9 @@ describe('TablaEmpleadosComponent', () => {
     const e = fila({ id: 42, pasoAltaAvanzada: 3 });
     expect(component.primaryActionLink(e)).toEqual(['/empleados', 'nuevo']);
     expect(component.primaryActionQueryParams(e)).toEqual({ idPersona: '42' });
-    expect(component.rowPrimaryActionLabel(e)).toBe('Continuar alta');
+    expect(component.menuPrimaryActionLabel(e)).toBe('Continuar alta');
+    expect(component.labelEstadoVisual(e)).toBe('Borrador');
+    expect(component.pendingLabel(e)).toBe('Paso 4 de 10');
   });
 
   it('sin paso avanzado: accion primaria va a ficha del empleado', () => {
@@ -68,10 +70,10 @@ describe('TablaEmpleadosComponent', () => {
     });
     expect(component.primaryActionLink(e)).toEqual(['/empleados', 7]);
     expect(component.primaryActionQueryParams(e)).toEqual({});
-    expect(component.rowPrimaryActionLabel(e)).toBe('Ver ficha');
+    expect(component.menuPrimaryActionLabel(e)).toBe('Ver ficha');
   });
 
-  it('En proceso muestra Completar ficha sin paso avanzado', () => {
+  it('En proceso sin paso avanzado abre la ficha y avisa que faltan datos', () => {
     const e = fila({
       estado: 'en_proceso',
       estadoFicha: 'INCOMPLETO',
@@ -80,11 +82,11 @@ describe('TablaEmpleadosComponent', () => {
     });
 
     expect(component.labelEstadoVisual(e)).toBe('En proceso');
-    expect(component.rowPrimaryActionLabel(e)).toBe('Completar ficha');
+    expect(component.pendingLabel(e)).toBe('Faltan datos');
     expect(component.primaryActionLink(e)).toEqual(['/empleados', 1]);
   });
 
-  it('Apto muestra Ver ficha y estado Activo / Apto', () => {
+  it('Apto: estado Activo y ficha Completa', () => {
     const e = fila({
       estado: 'activo',
       estadoFicha: 'VALIDO',
@@ -92,25 +94,12 @@ describe('TablaEmpleadosComponent', () => {
       pasoAltaAvanzada: null,
     });
 
-    expect(component.labelEstadoVisual(e)).toBe('Activo / Apto');
-    expect(component.rowPrimaryActionLabel(e)).toBe('Ver ficha');
+    expect(component.labelEstadoVisual(e)).toBe('Activo');
+    expect(component.pendingLabel(e)).toBe('Completa');
+    expect(component.fichaPideDatos(e)).toBe(false);
   });
 
-  it('muestra el porcentaje evaluado y un guion si la ficha no se evaluó', () => {
-    const completitud = {
-      porcentaje: 40,
-      bloquesCompletos: 2,
-      totalBloques: 5,
-      completa: false,
-      bloquesPendientes: [],
-      participaEnNomina: true,
-    };
-
-    expect(component.completionValue(fila({ completitud }))).toBe(40);
-    expect(component.completionValue(fila({ estado: 'suspendido' }))).toBeNull();
-  });
-
-  it('popover: Continuar alta o Ver ficha segun paso avanzado', () => {
+  it('la acción principal es Continuar alta o Ver ficha segun paso avanzado', () => {
     expect(component.menuPrimaryActionLabel(fila({ pasoAltaAvanzada: 2 }))).toBe('Continuar alta');
     expect(component.menuPrimaryActionLabel(fila({ estadoFicha: 'INCOMPLETO' }))).toBe('Ver ficha');
     expect(component.menuPrimaryActionLabel(fila({ estado: 'activo', estadoFicha: 'VALIDO' }))).toBe(
@@ -131,6 +120,46 @@ describe('TablaEmpleadosComponent', () => {
     expect(enlace?.getAttribute('href')).toBe('/empleados/7');
   });
 
+  it('las acciones son íconos por fila y el perfil de consulta solo puede ver', async () => {
+    fixture.componentRef.setInput('empleados', [
+      fila({ id: 7, nombre: 'Ana Rojas', estado: 'activo', estadoFicha: 'VALIDO' }),
+      fila({ id: 8, nombre: 'Luis Soto', estado: 'inactivo', estadoFicha: 'INCOMPLETO' }),
+    ]);
+    await fixture.whenStable();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const tabla = raiz.querySelector('.data-grid-table-view')!;
+    const pedidos: number[] = [];
+    component.desactivarEmpleado.subscribe((empleado) => pedidos.push(empleado.id));
+    component.reactivarEmpleado.subscribe((empleado) => pedidos.push(empleado.id));
+
+    tabla.querySelector<HTMLButtonElement>('[data-testid="desactivar-empleado"]')!.click();
+    tabla.querySelector<HTMLButtonElement>('[data-testid="reactivar-empleado"]')!.click();
+    expect(pedidos).toEqual([7, 8]);
+
+    fixture.componentRef.setInput('puedeEditar', false);
+    await fixture.whenStable();
+    expect(tabla.querySelectorAll('[data-testid="ver-ficha"]')).toHaveLength(2);
+    expect(tabla.querySelector('[data-testid="desactivar-empleado"]')).toBeNull();
+    expect(tabla.querySelector('[data-testid="reactivar-empleado"]')).toBeNull();
+  });
+
+  it('las pestañas muestran la cantidad y avisan el cambio de vista', async () => {
+    fixture.componentRef.setInput('vistas', [
+      { id: 'activos', label: 'Activos', count: 4 },
+      { id: 'alta', label: 'En alta', count: 1 },
+    ]);
+    await fixture.whenStable();
+    const elegidas: string[] = [];
+    component.vistaChange.subscribe((vista) => elegidas.push(vista));
+    const alta = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-testid="vista-alta"]',
+    )!;
+
+    expect(alta.textContent?.replace(/\s+/g, ' ').trim()).toBe('En alta 1');
+    alta.click();
+    expect(elegidas).toEqual(['alta']);
+  });
+
   it('Reactivar solo para Inactivos y Desactivar solo para quien no lo está (E7)', () => {
     const inactivo = fila({ estado: 'inactivo', estadoFicha: 'INCOMPLETO' });
     const activo = fila({ estado: 'activo', estadoFicha: 'VALIDO' });
@@ -146,7 +175,7 @@ describe('TablaEmpleadosComponent', () => {
     expect(component.puedeReactivar(inactivo)).toBe(false);
   });
 
-  it('Activo no apto muestra Revisar pendientes', () => {
+  it('Activo no apto: el estado sigue siendo Activo y la ficha avisa que faltan datos', () => {
     const e = fila({
       estado: 'activo',
       estadoFicha: 'INCOMPLETO',
@@ -154,9 +183,9 @@ describe('TablaEmpleadosComponent', () => {
       pasoAltaAvanzada: null,
     });
 
-    expect(component.labelEstadoVisual(e)).toBe('Activo / No apto');
-    expect(component.rowPrimaryActionLabel(e)).toBe('Revisar pendientes');
-    expect(component.pendingLabel(e)).toBe('No apto');
+    expect(component.labelEstadoVisual(e)).toBe('Activo');
+    expect(component.pendingLabel(e)).toBe('Faltan datos');
+    expect(component.fichaPideDatos(e)).toBe(true);
   });
 
   it('deja filtros persistidos como borrador cuando no hay empleados', async () => {
@@ -164,7 +193,7 @@ describe('TablaEmpleadosComponent', () => {
     localStorage.setItem(
       persistenceKey,
       JSON.stringify({
-        filterValues: { nombre: 'Ana', estado: 'activo' },
+        filterValues: { busqueda: 'Ana', estado: 'activo' },
         pageSize: 10,
         sortColumnId: '',
         sortDirection: 'asc',

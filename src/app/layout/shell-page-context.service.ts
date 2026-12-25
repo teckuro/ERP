@@ -1,24 +1,63 @@
 import { Injectable, computed, signal } from '@angular/core';
+import type { LucideIconData } from 'lucide-angular';
 
 import { resolveShellRouteBreadcrumbs } from './shell-route-context.config';
-
-export type ShellStatusChipTone = 'neutral' | 'warning' | 'success' | 'danger';
 
 export type ShellBreadcrumbItem = {
   label: string;
   path?: string;
 };
 
+/** Lo más urgente de la pantalla: campana en la cabecera y, en móvil, franja bajo ella. */
+export type ShellAviso = {
+  /** Sobre qué es el aviso. Ej.: «Diciembre 2026, en revisión». */
+  contexto: string;
+  titulo: string;
+  detalle?: string;
+  /** Número junto a la campana. */
+  cantidad?: number;
+  accion?: { label: string; ejecutar: () => void };
+  /** Avance del mes (solo se dibuja en la franja móvil). */
+  pasos?: { label: string; estado: 'listo' | 'actual' | 'pendiente' }[];
+};
+
+/** Mes que muestra la pantalla, como último nivel de la ruta, con flechas para cambiarlo. */
+export type ShellMes = {
+  etiqueta: string;
+  /** `null`: no hay un mes al que ir en ese sentido. */
+  anterior: (() => void) | null;
+  siguiente: (() => void) | null;
+};
+
+/** Acción de la pantalla completa: ícono en la cabecera y, en móvil, en la franja. */
+export type ShellIcono = {
+  id: string;
+  label: string;
+  icono: LucideIconData;
+  ejecutar: () => void;
+};
+
 export type ShellPageContext = {
+  mes?: ShellMes;
+  iconos?: ShellIcono[];
+  /** En móvil la acción principal y los íconos van en la franja (pantallas con franja propia). */
+  accionesEnFranja?: boolean;
+  /** `null`: la pantalla revisa avisos y no hay. Sin definir: la pantalla no publica avisos. */
+  aviso?: ShellAviso | null;
   breadcrumbs: ShellBreadcrumbItem[];
   pageTitle?: string;
+  /** Texto breve junto al título. Ej.: «Paso 6 de 10». */
+  nota?: string;
+  /** Pantallas que se abren sobre otra (el alta): X a la derecha de la cabecera. */
+  cerrar?: { label: string; ejecutar: () => void };
   pageSubtitle?: string;
-  statusChip?: { label: string; tone: ShellStatusChipTone };
   primaryAction?: {
     label: string;
     disabled?: boolean;
     loading?: boolean;
     actionId: string;
+    /** `secundario`: botón blanco, para cuando la acción principal está en la pantalla. */
+    tono?: 'principal' | 'secundario';
     /**
      * Tooltip opcional para el CTA del header. Lo usan los containers que
      * deshabilitan la acción con razón visible (p. ej. Generador de nómina
@@ -69,8 +108,13 @@ export class ShellPageContextService {
 
   readonly breadcrumbs = computed(() => this.contextState().breadcrumbs);
   readonly pageTitle = computed(() => this.contextState().pageTitle);
+  readonly nota = computed(() => this.contextState().nota);
+  readonly cerrar = computed(() => this.contextState().cerrar);
   readonly pageSubtitle = computed(() => this.contextState().pageSubtitle);
-  readonly statusChip = computed(() => this.contextState().statusChip);
+  readonly aviso = computed(() => this.contextState().aviso);
+  readonly mes = computed(() => this.contextState().mes);
+  readonly iconos = computed(() => this.contextState().iconos ?? []);
+  readonly accionesEnFranja = computed(() => this.contextState().accionesEnFranja === true);
   readonly primaryAction = computed(() => this.contextState().primaryAction);
 
   // ---------------------------------------------------------------------------

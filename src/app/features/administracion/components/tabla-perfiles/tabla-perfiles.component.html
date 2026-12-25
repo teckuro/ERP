@@ -1,0 +1,53 @@
+<app-data-grid
+  title="Perfiles"
+  primaryActionLabel="Nuevo perfil"
+  [primaryActionDisabled]="cargando() || !!mensajeError()"
+  (primaryAction)="crear.emit()"
+  [columns]="columnas"
+  [rows]="perfiles()"
+  [filtersEnabled]="false"
+  gridHeight="100%"
+  [maxItems]="25"
+  [loading]="cargando()"
+  loadingLabel="Cargando los perfiles…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="administracion.perfiles"
+  className="administracion-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="false"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no hay perfiles"
+  emptyDescription="Cree el primero para definir qué puede ver y editar cada persona."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Secciones del administrador"
+    [opciones]="pestanas()"
+    activa="perfiles"
+    (elegir)="elegirVista.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver perfil" (click)="abrir.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+    @if (!fila.perfil.activo) {
+      <span class="sub">Desactivado</span>
+    }
+    <span class="en-movil">{{ fila.descripcion }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Editar"
+        [attr.aria-label]="'Editar el perfil ' + fila.nombre"
+        data-testid="editar-perfil"
+        (click)="abrir.emit(fila.id)"
+      >
+        <lucide-icon [img]="lapiz" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

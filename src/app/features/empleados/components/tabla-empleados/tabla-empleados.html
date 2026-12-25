@@ -1,160 +1,113 @@
-<div class="empleados-grid-wrap">
-  <app-data-grid
-    title="Empleados"
-    [primaryActionLabel]="puedeEditar ? 'Crear empleado' : ''"
-    (primaryAction)="onCrearEmpleado()"
-    [filtersCollapsible]="true"
-    emptyTitleWhenFiltered="No se encontraron empleados con los filtros aplicados."
-    emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
-    [columns]="columns"
-    [rows]="empleados"
-    [filters]="filters"
-    [filtersEnabled]="true"
-    [deferFiltersWhenRowsEmpty]="true"
-    [gridHeight]="'100%'"
-    [maxItems]="maxItems"
-    [loading]="loading"
-    loadingLabel="Cargando listado de empleados..."
-    [mensajeError]="mensajeError"
-    [bulkActionLoading]="bulkActionLoading"
-    [bulkActionResult]="bulkActionResult"
-    [bulkActions]="puedeEditar ? bulkStateActions : []"
-    [showHeader]="true"
-    [trackBy]="trackByEmpleadoId"
-    [selectable]="true"
-    selectionLabel="empleados"
-    persistenceKey="empleados.data-grid.preferences"
-    [pageSizeOptions]="pageSizeOptions"
-    className="empleados-grid-shell"
-    cardClassName="empleados-grid-card erp-fullscreen-grid-card"
-    (export)="exportEmpleados($event)"
-    (bulkAction)="bulkAction.emit($event)"
-    (retry)="refresh.emit()"
-    (refresh)="refresh.emit()"
-    emptyTitle="Aún no hay empleados registrados."
-    emptyDescription="Cree el primer empleado para comenzar a gestionar remuneraciones."
-  >
-    <ng-template appDataGridCell="nombre" let-empleado>
-      <div class="employee-name-cell">
-        <a
-          class="employee-name-cell__title employee-name-cell__link"
-          data-testid="abrir-ficha-nombre"
-          [routerLink]="primaryActionLink(empleado)"
-          [queryParams]="primaryActionQueryParams(empleado)"
-          [title]="menuPrimaryActionLabel(empleado) + ': ' + empleado.nombre"
-          (click)="$event.stopPropagation()"
-        >{{ empleado.nombre }}</a>
-      </div>
-    </ng-template>
+<app-data-grid
+  title="Empleados"
+  [primaryActionLabel]="puedeEditar ? 'Crear empleado' : ''"
+  (primaryAction)="onCrearEmpleado()"
+  emptyTitleWhenFiltered="No se encontraron empleados con los filtros aplicados."
+  emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
+  [columns]="columns"
+  [rows]="empleados"
+  [filters]="filters"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  [gridHeight]="'100%'"
+  [maxItems]="maxItems"
+  [loading]="loading"
+  loadingLabel="Cargando listado de empleados..."
+  [mensajeError]="mensajeError"
+  [bulkActionLoading]="bulkActionLoading"
+  [bulkActionResult]="bulkActionResult"
+  [bulkActions]="puedeEditar ? bulkStateActions : []"
+  [showHeader]="true"
+  [trackBy]="trackByEmpleadoId"
+  [selectable]="true"
+  selectionLabel="empleados"
+  persistenceKey="empleados.data-grid.v2"
+  [pageSizeOptions]="pageSizeOptions"
+  className="empleados-grid-shell"
+  cardClassName="empleados-grid-card erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportEmpleados($event)"
+  (bulkAction)="bulkAction.emit($event)"
+  (retry)="refresh.emit()"
+  (refresh)="refresh.emit()"
+  [emptyTitle]="vista === 'alta' ? 'No hay altas pendientes' : 'Aún no hay empleados registrados.'"
+  [emptyDescription]="
+    vista === 'alta'
+      ? 'Las altas que guarde como borrador aparecen aquí.'
+      : 'Cree el primer empleado para comenzar a gestionar remuneraciones.'
+  "
+>
+  @if (vistas.length > 0) {
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas del listado de empleados"
+      [opciones]="vistas"
+      [activa]="vista"
+      [deshabilitado]="loading"
+      (elegir)="cambiarVista($event)"
+    />
+  }
 
-  <ng-template appDataGridCell="departamento" let-empleado>
-    @if (isDefaultDepartamento(empleado.departamento)) {
-      <span class="department-pill department-pill--muted">
-        Sin CC
-      </span>
-    } @else {
-      <span class="department-pill" [title]="empleado.departamento">
-        {{ empleado.departamento }}
-      </span>
-    }
-  </ng-template>
-
-  <ng-template appDataGridCell="cargo" let-empleado>
-    <span class="cargo-cell" [title]="capitalize(empleado.cargo)">
-      {{ capitalize(empleado.cargo) }}
-    </span>
+  <ng-template appDataGridCell="nombre" let-empleado>
+    <a
+      class="empleado-nombre"
+      data-testid="abrir-ficha-nombre"
+      [routerLink]="primaryActionLink(empleado)"
+      [queryParams]="primaryActionQueryParams(empleado)"
+      [title]="menuPrimaryActionLabel(empleado) + ': ' + empleado.nombre"
+    >{{ empleado.nombre }}</a>
+    <span class="empleado-rut">{{ empleado.rut }}</span>
+    <span class="empleado-trabajo">{{ trabajoEnTexto(empleado) }}</span>
   </ng-template>
 
   <ng-template appDataGridCell="estado" let-empleado>
-    <span
-      class="status-badge"
-      [ngClass]="estadoVisualBadgeClass(empleado)"
-      [title]="labelEstadoVisual(empleado)"
-    >
-      <span class="status-badge__dot" aria-hidden="true"></span>
-      {{ labelEstadoVisual(empleado) }}
-    </span>
+    <app-estado-fila [tono]="tonoEstado(empleado)">{{ labelEstadoVisual(empleado) }}</app-estado-fila>
   </ng-template>
 
   <ng-template appDataGridCell="avance" let-empleado>
-    <div class="completion-cell" [title]="pendingTitle(empleado)">
-      <div class="completion-head">
-        <span>{{ completionValue(empleado) === null ? '—' : completionValue(empleado) + '%' }}</span>
-        <small>{{ pendingLabel(empleado) }}</small>
-      </div>
-      <div class="completion-track" aria-hidden="true">
-        <span [style.width.%]="completionValue(empleado) ?? 0"></span>
-      </div>
-    </div>
+    @if (fichaPideDatos(empleado)) {
+      <app-estado-fila tono="pendiente" [title]="pendingTitle(empleado)">{{ pendingLabel(empleado) }}</app-estado-fila>
+    } @else {
+      <span [title]="pendingTitle(empleado)">{{ pendingLabel(empleado) }}</span>
+    }
   </ng-template>
 
   <ng-template appDataGridCell="acciones" let-empleado>
-    <div class="employee-actions" data-employee-action-menu (click)="$event.stopPropagation()">
-      <button
-        type="button"
-        class="row-more-action"
-        aria-label="Acciones del empleado"
-        title="Acciones"
-        [attr.aria-expanded]="openActionMenuId === empleado.id"
-        (click)="toggleActionMenu(empleado.id, $event)"
+    <app-acciones-fila>
+      <a
+        [routerLink]="primaryActionLink(empleado)"
+        [queryParams]="primaryActionQueryParams(empleado)"
+        [title]="menuPrimaryActionLabel(empleado)"
+        [attr.aria-label]="menuPrimaryActionLabel(empleado) + ' de ' + empleado.nombre"
+        [attr.data-testid]="empleado.pasoAltaAvanzada !== null ? 'continuar-alta' : 'ver-ficha'"
       >
-        <lucide-icon class="row-more-action__icon" [img]="moreIcon"></lucide-icon>
-      </button>
-    </div>
+        <lucide-icon [img]="empleado.pasoAltaAvanzada !== null ? continuarIcon : eyeIcon"></lucide-icon>
+      </a>
+      @if (puedeReactivar(empleado)) {
+        <button
+          type="button"
+          title="Reactivar"
+          data-testid="reactivar-empleado"
+          [attr.aria-label]="'Reactivar a ' + empleado.nombre"
+          (click)="reactivarEmpleado.emit(empleado)"
+        >
+          <lucide-icon [img]="reactivarIcon"></lucide-icon>
+        </button>
+      } @else if (puedeDesactivar(empleado)) {
+        <button
+          type="button"
+          title="Desactivar"
+          data-peligro
+          data-testid="desactivar-empleado"
+          [attr.aria-label]="'Desactivar a ' + empleado.nombre"
+          (click)="desactivarEmpleado.emit(empleado)"
+        >
+          <lucide-icon [img]="desactivarIcon"></lucide-icon>
+        </button>
+      } @else {
+        <span class="hueco" aria-hidden="true"></span>
+      }
+    </app-acciones-fila>
   </ng-template>
-  </app-data-grid>
-
-  @if (openActionMenuEmpleado(); as menuEmpleado) {
-    @if (actionMenuPosition; as menuPos) {
-      <div
-        class="employee-action-menu employee-action-menu--fixed"
-        role="menu"
-        data-employee-action-menu
-        [style.top.px]="menuPos.top"
-        [style.left.px]="menuPos.left"
-        (click)="$event.stopPropagation()"
-      >
-        <div class="employee-action-menu__body">
-          <a
-            [routerLink]="primaryActionLink(menuEmpleado)"
-            [queryParams]="primaryActionQueryParams(menuEmpleado)"
-            class="employee-action-menu__item"
-            role="menuitem"
-            [attr.data-testid]="menuEmpleado.pasoAltaAvanzada !== null ? 'continuar-alta' : 'ver-ficha'"
-            (click)="closeActionMenu()"
-          >
-            <lucide-icon
-              class="employee-action-menu__item-icon"
-              [img]="menuPrimaryActionIcon(menuEmpleado)"
-            ></lucide-icon>
-            {{ menuPrimaryActionLabel(menuEmpleado) }}
-          </a>
-          @if (puedeReactivar(menuEmpleado)) {
-            <button
-              type="button"
-              class="employee-action-menu__item"
-              role="menuitem"
-              data-testid="reactivar-empleado"
-              (click)="solicitarReactivar(menuEmpleado)"
-            >
-              <lucide-icon class="employee-action-menu__item-icon" [img]="reactivarIcon"></lucide-icon>
-              Reactivar
-            </button>
-          }
-          @if (puedeDesactivar(menuEmpleado)) {
-            <button
-              type="button"
-              class="employee-action-menu__item employee-action-menu__item--danger"
-              role="menuitem"
-              data-testid="desactivar-empleado"
-              (click)="solicitarDesactivar(menuEmpleado)"
-            >
-              <lucide-icon class="employee-action-menu__item-icon" [img]="powerOffIcon"></lucide-icon>
-              Desactivar
-            </button>
-          }
-        </div>
-      </div>
-    }
-  }
-</div>
+</app-data-grid>

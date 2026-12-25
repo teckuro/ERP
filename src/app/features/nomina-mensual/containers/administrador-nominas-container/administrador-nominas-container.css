@@ -102,9 +102,9 @@
 
 .adm-nom__cell-meta {
   display: block;
-  font-size: 11px;
-  font-weight: 500;
-  color: #64748b;
+  font-size: 12px;
+  font-weight: 400;
+  color: #5b6678;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -120,10 +120,37 @@
   color: #475569;
 }
 
-.adm-nom__cell-cadena {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+.adm-nom__enlace {
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--adm-nom-primary);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: #9db6d3;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.adm-nom__enlace:hover {
+  color: #14304f;
+  text-decoration-color: currentColor;
+}
+
+.adm-nom__enlace:focus-visible {
+  outline: 2px solid var(--adm-nom-primary);
+  outline-offset: 2px;
+}
+
+.adm-nom__cell-sin-calculo {
+  color: #5b6678;
+  font-weight: 400;
 }
 
 /* Host del <app-data-grid> y su <app-card> interna (mismo patrón
@@ -167,11 +194,6 @@
   border: 0 !important;
 }
 
-:host ::ng-deep .adm-nom__grid-shell .data-grid-filter-grid {
-  grid-template-columns: repeat(auto-fit, minmax(10.5rem, 1fr)) !important;
-  gap: 0.65rem 0.75rem !important;
-}
-
 /* Celdas ------------------------------------------------------------------- */
 
 .adm-nom__cell-periodo {
@@ -182,14 +204,16 @@
   font: inherit;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: var(--adm-nom-primary);
+  color: var(--adm-nom-ink);
   text-align: left;
   cursor: pointer;
 }
 
 .adm-nom__cell-periodo:hover,
 .adm-nom__cell-periodo.is-selected {
+  color: var(--adm-nom-primary);
   text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .adm-nom__cell-periodo:focus-visible {
@@ -211,40 +235,32 @@
 }
 
 .adm-nom__cell-muted {
-  color: #6b7280;
-  font-size: 12px;
+  color: #4d596b;
+  font-size: 13px;
 }
 
 .adm-nom__next-step {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  font-weight: 500;
-  color: #24477a;
-  line-height: 1.3;
-  min-width: 0;
+  align-self: flex-start;
+  max-width: 100%;
+  color: var(--adm-nom-ink);
+  line-height: 20px;
 }
 
-.adm-nom__next-step-icon {
-  width: 13px;
-  height: 13px;
-  flex: 0 0 auto;
-  color: #64748b;
+/* Pendiente: marcador ámbar, el mismo color de los avisos. */
+.adm-nom__next-step.is-priority {
+  margin-left: -8px;
+  padding: 1px 8px;
+  border-radius: 4px;
+  background: #fbf0d9;
+  color: #6b4409;
+  font-weight: 500;
 }
 
 .adm-nom__next-step-label {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.adm-nom__next-step.is-priority {
-  color: #7d6231;
-}
-
-.adm-nom__next-step.is-priority .adm-nom__next-step-icon {
-  color: #7d6231;
 }
 
 .adm-nom__next-step-wrapper {
@@ -256,20 +272,13 @@
 
 .adm-nom__en-curso {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 400;
-  color: #64748b;
+  color: #5b6678;
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.adm-nom__chip--inline {
-  margin-top: 2px;
-  font-size: 11px;
-  padding: 1px 6px;
-  align-self: flex-start;
 }
 
 .adm-nom__state {
@@ -297,8 +306,8 @@
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
+  border-radius: 4px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
   border: 1px solid transparent;
@@ -317,17 +326,16 @@
 .adm-nom__chip--success,
 .adm-nom__chip--warning,
 .adm-nom__chip--danger {
-  border-color: var(--adm-nom-border);
-  background: var(--adm-nom-surface-soft);
+  padding-inline: 0;
   color: var(--adm-nom-ink);
 }
 
 .adm-nom__chip--info .adm-nom__chip-dot {
-  background: #5b7aa6;
+  background: #1f4e8c;
 }
 
 .adm-nom__chip--success .adm-nom__chip-dot {
-  background: #5f8f72;
+  background: #3f7d5c;
 }
 
 .adm-nom__chip--warning .adm-nom__chip-dot {
@@ -338,35 +346,31 @@
   background: #a8615b;
 }
 
-/* Los chips de incidencias no llevan punto: el color va en el borde. */
-.adm-nom__chip--inline.adm-nom__chip--warning {
-  border-color: #b08d4f;
-}
-
-.adm-nom__chip--inline.adm-nom__chip--danger {
-  border-color: #a8615b;
-}
-
 /* Acciones por fila -------------------------------------------------------- */
 
 .adm-nom__row-actions {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 2px;
   justify-content: center;
+}
+
+/* Acción que no aplica a la fila: deja el lugar para que los demás íconos no se corran. */
+.adm-nom__row-hueco {
+  flex: 0 0 2rem;
 }
 
 .adm-nom__row-action {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.65rem;
-  height: 1.65rem;
+  width: 2rem;
+  height: 2rem;
   padding: 0;
   font-weight: 600;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
-  background: #fff;
+  background: transparent;
   color: #334155;
   cursor: pointer;
   transition:
@@ -387,8 +391,8 @@
 }
 
 .adm-nom__row-action lucide-icon {
-  width: 0.82rem;
-  height: 0.82rem;
+  width: 1rem;
+  height: 1rem;
 }
 
 .adm-nom__row-action--disabled,
@@ -457,9 +461,6 @@
 
 @media (max-width: 1024px) {
   .adm-nom__row-actions {
-    gap: 2px;
-    flex-wrap: wrap;
-    max-width: 9.5rem;
     justify-content: flex-end;
   }
 
@@ -469,9 +470,23 @@
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 767px) {
   .adm-nom__row-actions {
     max-width: 100%;
-    justify-content: center;
+    justify-content: flex-end;
+  }
+
+  .adm-nom__row-action {
+    width: 44px;
+    height: 44px;
+    border: 0;
+  }
+
+  .adm-nom__next-step.is-priority {
+    margin-left: 0;
+  }
+
+  .adm-nom__next-step-label {
+    white-space: normal;
   }
 }

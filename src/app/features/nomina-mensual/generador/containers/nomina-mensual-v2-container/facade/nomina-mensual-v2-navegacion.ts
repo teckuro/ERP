@@ -1,5 +1,4 @@
-import { payrollSteps } from '../../../data/nomina-mensual-v2.steps';
-import type { PayrollStepId, PayrollStepStatus } from '../../../../models/nomina-generador.models';
+import type { PayrollStepId } from '../../../../models/nomina-generador.models';
 import { ORDEN_PASOS_NOMINA } from '../../../../models/nomina-generador.models';
 import type {
   EstadoNomina,
@@ -34,10 +33,6 @@ export type ResultadoAvancePaso = { ok: true } | { ok: false; razon: string };
 
 /** Respuesta de `avanzar()` en cierre cuando el modal de confirmación quedó abierto. */
 export const RAZON_CIERRE_MODAL_PENDIENTE =
-  'Revise el resumen y confirme el cierre en el diálogo.';
-
-/** @deprecated Paso Validación absorbido por Cierre; conservado por compatibilidad de copy. */
-export const RAZON_VALIDACION_MODAL_PENDIENTE =
   'Revise el resumen y confirme el cierre en el diálogo.';
 
 /** Pasos cuyo “completo” exige acción terminal confirmada (no auto-persistir al visitar). */
@@ -81,6 +76,19 @@ export function esCalculoNoVigente(fuente: FuenteCalculoVigencia | null | undefi
 export interface PasoNominaPort {
   puedeContinuar(): ResultadoAvancePaso;
   avanzar(): Promise<ResultadoAvancePaso>;
+  /**
+   * Lo que hay que hacer en el paso antes de avanzar («Calcular nómina», «Aprobar nómina»).
+   * Ocupa el botón principal. `null` u omitida: el botón confirma el paso y sigue.
+   */
+  accionPropia?(): AccionPaso | null;
+}
+
+export interface AccionPaso {
+  id: string;
+  etiqueta: string;
+  /** Por qué no se puede ejecutar todavía. */
+  bloqueada?: string | null;
+  ejecutar(): void | Promise<void>;
 }
 
 /**
@@ -126,19 +134,6 @@ export async function ejecutarAvancePaso(
 }
 
 /**
- * Devuelve el paso inmediatamente anterior en `ORDEN_PASOS_NOMINA`, o
- * `null` si el paso activo es el primero (no hay retroceso posible). Lo
- * usa el stepper para el botón "Volver al paso anterior" y mantener un
- * único punto de retroceso fuera del cuerpo de cada paso.
- */
-export function pasoAnteriorDe(pasoActual: PayrollStepId | null): PayrollStepId | null {
-  if (!pasoActual) return null;
-  const indice = ORDEN_PASOS_NOMINA.indexOf(pasoActual);
-  if (indice <= 0) return null;
-  return ORDEN_PASOS_NOMINA[indice - 1] ?? null;
-}
-
-/**
  * Consulta pura de "completitud" del paso activo. Devuelve `{ok:true}` si el
  * paso considera que puede avanzar (es decir, su contenido está poblado
  * correctamente según el criterio UI del paso). Si el paso no expone comando
@@ -151,8 +146,6 @@ export function puedeContinuarPaso(paso: PasoNominaPort | null): ResultadoAvance
   }
   return paso.puedeContinuar();
 }
-
-export const PASOS_NOMINA = payrollSteps;
 
 /**
  * Pasos sin lógica productiva todavía (placeholder hasta F6 motor productivo).
@@ -362,38 +355,6 @@ export function tooltipPasoNoAccesible(stepId: PayrollStepId): string {
   return `Complete ${obtenerEtiquetaBrevePaso(anterior)} para continuar.`;
 }
 
-/**
- * Calcula el estado visual de un paso del stepper a partir del paso activo y
- * la evidencia persistida de la nómina (AG-NAV-02). Reemplaza la heurística
- * por posición visitada por una derivación basada en `nomina.estado` +
- * `evidenciaCalculo.calculoVigente`.
- *
- * Reglas:
- *  - El paso activo siempre es `active`.
- *  - Un paso es `completed` si su índice es `<= indiceUltimoPasoCompletado`.
- *  - Excepción `calculation`: además del índice, requiere
- *    `evidenciaCalculo.calculoVigente === true`; si el snapshot dejó de ser
- *    vigente vuelve a `pending`.
- *  - Si no se cumplen las condiciones anteriores, queda `pending`.
- */
-export function obtenerEstadoPaso(
-  stepId: PayrollStepId,
-  pasoActual: PayrollStepId,
-  nomina: NominaPeriodo | null = null,
-): PayrollStepStatus {
-  if (stepId === pasoActual) return 'active';
-  const indicePaso = ORDEN_PASOS_NOMINA.indexOf(stepId);
-  const ultimoCompletado = indiceUltimoPasoCompletado(nomina);
-  if (indicePaso > ultimoCompletado) return 'pending';
-  if (stepId === 'calculation') {
-    const ev = nomina?.evidenciaCalculo;
-    if (!(ev?.calculoVigente ?? false)) {
-      return esCalculoNoVigente(ev) ? 'warning' : 'pending';
-    }
-  }
-  return 'completed';
-}
-
 export function esAvanceHaciaAdelante(
   pasoActual: PayrollStepId,
   destinoPaso: PayrollStepId,
@@ -420,47 +381,18 @@ export function obtenerTituloPaso(paso: PayrollStepId): string {
   }
 }
 
-export function obtenerSubtituloPaso(paso: PayrollStepId): string {
-  switch (paso) {
-    case 'parameters':
-      return 'Revise los parámetros del período antes de preparar la nómina.';
-    case 'dotacion':
-      return 'Defina qué trabajadores entran en la nómina y resuelva sus observaciones.';
-    case 'movements':
-      return 'Registre los haberes, descuentos y ausencias del mes.';
-    case 'calculation':
-      return 'Calcule la nómina y revise el resultado de cada trabajador.';
-    case 'closure':
-      return 'Revise los requisitos, apruebe la nómina y genere las liquidaciones.';
-  }
-}
-
 export function obtenerEtiquetaAccionPrincipal(paso: PayrollStepId): string {
   switch (paso) {
     case 'parameters':
-      return 'Preparar nómina';
+      return 'Confirmar parámetros';
     case 'dotacion':
       return 'Confirmar dotación';
     case 'movements':
-      return 'Continuar al cálculo';
+      return 'Confirmar movimientos';
     case 'calculation':
-      return 'Continuar al cierre';
+      return 'Validar nómina';
     case 'closure':
       return 'Cerrar nómina';
   }
 }
 
-export function obtenerIconoPaso(stepId: PayrollStepId): string {
-  switch (stepId) {
-    case 'parameters':
-      return 'settings-2';
-    case 'dotacion':
-      return 'users';
-    case 'movements':
-      return 'list-plus';
-    case 'calculation':
-      return 'calculator';
-    case 'closure':
-      return 'lock';
-  }
-}

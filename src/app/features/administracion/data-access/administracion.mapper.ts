@@ -1,6 +1,8 @@
 import { normalizarPermisosFinos } from '../../../core/auth/erp-permisos-modulos.rules';
-import type { Tables } from '../../../core/models/database.types';
+import type { Database, Tables } from '../../../core/models/database.types';
 import type {
+  CambioAdministracion,
+  CambioRegistro,
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
@@ -54,6 +56,37 @@ export function mapRowToConfigDocumento(row: ConfigDocumentoRow): ConfigDocument
     mostrarRepresentante: row.mostrar_representante,
     textoPie: row.texto_pie ?? null,
     nombreFirmaEmpleador: row.nombre_firma_empleador ?? null,
+  };
+}
+
+export type CambioAdministracionRow = Omit<Tables<'auditoria_administracion'>, 'id_empresa'>;
+
+export function mapRowToCambio(row: CambioAdministracionRow): CambioAdministracion {
+  return {
+    id: row.id_auditoria,
+    fecha: row.fecha,
+    accion: row.accion,
+    idActor: row.id_actor,
+    idUsuario: row.id_usuario_objetivo,
+    idPerfil: row.id_perfil,
+    detalle: registroJson(row.detalle) ?? {},
+    resultado: row.resultado,
+  };
+}
+
+type RegistroRow = Database['public']['Functions']['historial_cambios']['Returns'][number];
+
+export function mapRowToRegistro(row: RegistroRow): CambioRegistro {
+  return {
+    id: row.id,
+    fecha: row.fecha,
+    idActor: row.id_actor,
+    pantalla: row.pantalla,
+    tabla: row.tabla,
+    accion: row.accion,
+    sobre: row.sobre,
+    antes: registroJson(row.antes) ?? {},
+    despues: registroJson(row.despues) ?? {},
   };
 }
 

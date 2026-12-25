@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { EmpleadoCatalogOption } from '../../../models/empleado-catalogos.model';
@@ -24,19 +24,6 @@ export class BancarioComponent {
   @Input() bancos: EmpleadoCatalogOption[] = [];
   @Input() tiposCuentaBancaria: EmpleadoCatalogOption[] = [];
   @Input() bloquesVisibles: string[] | null = null;
-  @Input() grillaAvanzada = false;
-  /** Edicion inline desde ficha: la card exterior ya aporta el titulo del bloque. */
-  @Input() disposicionInlineFicha = false;
-
-  @HostBinding('class.employee-layout-advanced')
-  protected get employeeLayoutAdvanced(): boolean {
-    return this.grillaAvanzada;
-  }
-
-  @HostBinding('class.employee-layout-inline-record')
-  protected get employeeLayoutInlineRecord(): boolean {
-    return this.disposicionInlineFicha;
-  }
 
   controlClass(controlName: BancarioControlName): string {
     return ['employee-control', this.hasError(controlName) ? 'is-invalid' : '']

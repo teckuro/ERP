@@ -3,6 +3,11 @@ import { Injectable } from '@angular/core';
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import {
+  leerEnvio,
+  resumirExportaciones,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import type {
   LreCanalExportacion,
   LreExportacionRegistro,
@@ -44,32 +49,48 @@ export interface RegistrarExportacionLreParams {
   metadata?: Record<string, unknown>;
 }
 
+/** Alcanza para ver la última descarga del archivo y el último envío. */
+const EXPORTACIONES_POR_CONSULTA = 50;
+
 @Injectable({ providedIn: 'root' })
 export class LreExportRepository {
   private readonly supabase = injectSupabase();
 
-  async obtenerUltimaExportacion(
+  /** Últimas descargas de una liquidación y el envío anotado, si lo hay. */
+  async obtenerExportaciones(
     idLiquidacionPeriodo: number,
-  ): Promise<{ registro: LreExportacionRegistro | null; tablaDesplegada: boolean }> {
+  ): Promise<ExportacionesLiquidacion<LreExportacionRegistro>> {
     const { data, error } = await this.supabase
       .from('nomina_lre_exportacion')
       .select('*')
       .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
       .order('exportado_en', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(EXPORTACIONES_POR_CONSULTA);
 
     if (error) {
       if (esTablaInexistente(error)) {
-        return { registro: null, tablaDesplegada: false };
+        return { registro: null, archivo: null, envio: null, tablaDesplegada: false };
       }
       lanzarErrorSupabaseRepositorio(error, 'consultar el historial de exportación LRE');
     }
 
-    return {
-      registro: data ? mapExportacionRow(data) : null,
-      tablaDesplegada: true,
-    };
+    return resumirExportaciones((data ?? []).map(mapExportacionRow), 'formato_oficial_dt');
+  }
+
+  /** Código del Libro que hoy tiene cada concepto en el catálogo. */
+  async obtenerCodigosVigentes(idsConcepto: readonly number[]): Promise<Map<number, string>> {
+    if (idsConcepto.length === 0) return new Map();
+    const { data, error } = await this.supabase
+      .from('concepto')
+      .select('id_concepto, catalogo_lre (codigo_lre)')
+      .in('id_concepto', [...new Set(idsConcepto)]);
+    if (error) lanzarErrorSupabaseRepositorio(error, 'leer los códigos del libro');
+    return new Map(
+      (data ?? []).flatMap((fila): [number, string][] => {
+        const catalogo = Array.isArray(fila.catalogo_lre) ? fila.catalogo_lre[0] : fila.catalogo_lre;
+        return catalogo?.codigo_lre ? [[fila.id_concepto, catalogo.codigo_lre]] : [];
+      }),
+    );
   }
 
   /** Datos de la ficha para las columnas 11xx, por persona (y contrato si viene). */
@@ -207,6 +228,7 @@ function mapExportacionRow(row: LreExportacionRow): LreExportacionRegistro {
     totalTrabajadores: Number(row.total_trabajadores ?? 0),
     conceptosSinCodigo: Number(row.conceptos_sin_codigo ?? 0),
     exportadoEn: row.exportado_en,
+    envio: leerEnvio(row.metadata),
   };
 }
 

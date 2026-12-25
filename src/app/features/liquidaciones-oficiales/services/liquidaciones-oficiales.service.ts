@@ -29,6 +29,9 @@ import {
   obtenerMotivoNoPuedeGenerar,
 } from '../rules/liquidaciones-oficiales.rules';
 
+/** Tope de la función de la base. */
+const MAXIMO_POR_LOTE = 500;
+
 @Injectable({ providedIn: 'root' })
 export class LiquidacionesOficialesService {
   private readonly liquidaciones = inject(LiquidacionesOficialesRepository);
@@ -94,12 +97,12 @@ export class LiquidacionesOficialesService {
     return this.liquidaciones.obtenerDetalleTrabajador(idLiquidacionTrabajador);
   }
 
-  obtenerTrabajadorLiquidacion(idLiquidacionTrabajador: number) {
-    return this.liquidaciones.obtenerTrabajadorLiquidacion(idLiquidacionTrabajador);
+  obtenerConceptosTrabajadores(ids: readonly number[]) {
+    return this.liquidaciones.obtenerConceptosTrabajadores(ids);
   }
 
-  obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador: number) {
-    return this.liquidaciones.obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador);
+  ubicarLiquidacion(idLiquidacionTrabajador: number) {
+    return this.liquidaciones.ubicarLiquidacion(idLiquidacionTrabajador);
   }
 
   listarEmisionesTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision[]> {
@@ -153,18 +156,28 @@ export class LiquidacionesOficialesService {
     );
   }
 
-  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones en una llamada. */
-  aplicarAccionLote(
+  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones, hasta 500 por llamada. */
+  listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
+    return this.liquidaciones.listarConPagoPrevio(ids);
+  }
+
+  async aplicarAccionLote(
     ids: readonly number[],
     accion: LiquidacionAccionLote,
     pago?: DatosPagoLiquidacion,
   ): Promise<ResultadoLoteRevision> {
-    return this.liquidaciones.actualizarEstadoRevisionLote(
-      ids,
-      ESTADO_DESTINO_ACCION_LOTE[accion],
-      accion,
-      pago,
-    );
+    const total: ResultadoLoteRevision = { aceptadas: [], rechazadas: [] };
+    for (let i = 0; i < ids.length; i += MAXIMO_POR_LOTE) {
+      const { aceptadas, rechazadas } = await this.liquidaciones.actualizarEstadoRevisionLote(
+        ids.slice(i, i + MAXIMO_POR_LOTE),
+        ESTADO_DESTINO_ACCION_LOTE[accion],
+        accion,
+        pago,
+      );
+      total.aceptadas.push(...aceptadas);
+      total.rechazadas.push(...rechazadas);
+    }
+    return total;
   }
 
   private async guardarEstadoRevisionTrabajadorConAuditoria(

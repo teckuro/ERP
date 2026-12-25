@@ -1,97 +1,43 @@
-﻿:host {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  width: 100%;
-  min-height: 0;
-}
-
-.paso-calc {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  background: #ffffff;
-  min-height: 0;
-}
-
-/* -------------------------------------------------------------------------- */
-/* Botones                                                                    */
-/* -------------------------------------------------------------------------- */
-
-.paso-calc__data-grid {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
-}
-
-/* La card vive dentro de app-data-grid: sin ::ng-deep estos estilos no llegan. */
-:host ::ng-deep .paso-calc__data-grid-card.erp-fullscreen-grid-card,
-:host ::ng-deep .paso-calc__data-grid-card {
-  border: 0 !important;
-  border-radius: 0 !important;
-  box-shadow: none !important;
-}
-
-.paso-calc__cell-trabajador {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.paso-calc__cell-trabajador-nombre {
-  font-size: 13px;
-  font-weight: 600;
-  color: #0f172a;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.paso-calc__cell-trabajador-meta {
-  display: inline-flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px;
-  font-size: 11px;
-  color: #64748b;
-  line-height: 1.4;
-}
-
-.paso-calc__cell-rut {
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-}
-
-.paso-calc__cell-meta {
-  font-size: 12px;
-  color: #334155;
-}
-
-.paso-calc__cell-meta.is-empty {
-  color: #94a3b8;
-}
-
-.paso-calc__cell-monto {
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+.cambio {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
   font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  cursor: pointer;
 }
 
-.paso-calc__cell-monto.is-positive {
-  color: #0f172a;
+.cambio small {
+  display: block;
+  color: inherit;
+  font-size: 0.867rem;
+  font-weight: 400;
 }
 
-.paso-calc__cell-monto.is-negative {
-  color: #8c4a44;
+@media (max-width: 767px) {
+  .cambio {
+    text-align: left;
+  }
 }
 
-.paso-calc__cell-monto.is-strong {
+.cambio[data-tono='suma'] {
   color: #1f4e8c;
-  font-weight: 700;
-  font-size: 14px;
+}
+
+.cambio[data-tono='descuenta'] {
+  color: #9c5223;
+}
+
+.cambio[data-tono='igual'] {
+  color: #4d596b;
+}
+
+.cambio:is(:hover, :focus-visible) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .paso-calc__diferencias {
@@ -133,172 +79,68 @@
   color: var(--bitacora-muted, #647084);
 }
 
-.paso-calc__acciones-fila {
-  display: inline-flex;
-  gap: 6px;
+.paso-calc__bloqueos {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.paso-calc__icono {
-  display: inline-flex;
+.paso-calc__bloqueo {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  padding: 0;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--bitacora-border, #d7dde5);
+  text-align: left;
+}
+
+.paso-calc__bloqueo:last-child {
+  border-bottom: 0;
+}
+
+.paso-calc__bloqueo > div {
+  flex: 1 1 14rem;
+}
+
+.paso-calc__bloqueo strong {
+  margin-right: 8px;
+}
+
+.paso-calc__bloqueo p {
+  margin: 2px 0 0;
+  color: var(--bitacora-muted, #647084);
+}
+
+.paso-calc__bloqueos-parametros {
+  margin-top: 8px;
+  padding: 10px 2px 0;
+  border-top: 1px solid var(--bitacora-border, #d7dde5);
+  text-align: left;
+}
+
+.paso-calc__bloqueos-parametros p {
+  margin: 2px 0 0;
+  color: var(--bitacora-muted, #647084);
+}
+
+.paso-calc__bloqueo-accion {
+  flex: 0 0 auto;
+  padding: 6px 10px;
   border: 1px solid var(--erp-primary, #1f4e8c);
   border-radius: 6px;
-  background: var(--bitacora-surface, #ffffff);
   color: var(--erp-primary, #1f4e8c);
-  cursor: pointer;
+  font-weight: 600;
+  text-decoration: none;
 }
 
-.paso-calc__icono:hover:not(:disabled) {
+.paso-calc__bloqueo-accion:hover {
   background: var(--erp-primary-soft, #eff6ff);
 }
 
-.paso-calc__icono:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.paso-calc__icono:focus-visible {
+.paso-calc__bloqueo-accion:focus-visible {
   outline: 2px solid var(--erp-primary, #1f4e8c);
   outline-offset: 2px;
-}
-
-.paso-calc__icono lucide-icon {
-  width: 14px;
-  height: 14px;
-}
-
-.paso-calc__liquido strong {
-  font-size: var(--erp-title-sm, 0.92rem);
-  font-variant-numeric: tabular-nums;
-}
-
-.paso-calc__grid-wrapper {
-  display: flex;
-  flex: 1 1 auto;
-  flex-direction: column;
-  min-height: 0;
-}
-
-/* La grilla agrega relleno propio al detalle: se anula para que no haya doble marco. */
-:host ::ng-deep .paso-calc__data-grid-card .data-grid-row-detail-body {
-  padding: 0;
-}
-
-/* Columnas separadas por una sola línea: el borde sobrante queda recortado. */
-
-.paso-calc__estado-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--bitacora-text, #172033);
-  font-size: var(--erp-text-sm, 0.72rem);
-}
-
-.paso-calc__estado-pill::before {
-  width: 6px;
-  height: 6px;
-  border-radius: 999px;
-  background: #5f8f72;
-  content: '';
-}
-
-.paso-calc__estado-pill[data-variant='aviso']::before {
-  background: #b08d4f;
-}
-
-.paso-calc__estado-pill[data-variant='bloqueo']::before {
-  background: #a8615b;
-}
-
-/* Acción de fila con el color de los botones del sistema. */
-
-/* Modal «Versiones del cálculo» */
-.paso-calc__versiones {
-  display: inline-flex;
-  align-items: center;
-  align-self: center;
-  gap: 4px;
-  height: 32px;
-  min-width: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--bitacora-border, #dadfd7);
-  border-radius: 6px;
-  background: var(--bitacora-surface, #ffffff);
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-xs, 0.68rem);
-  font-weight: 600;
-  cursor: pointer;
-  transition:
-    background 120ms ease,
-    border-color 120ms ease,
-    color 120ms ease;
-}
-
-.paso-calc__versiones:hover {
-  border-color: #c7d0c4;
-  background: var(--bitacora-surface-soft, #fafaf7);
-  color: var(--bitacora-text, #172033);
-}
-
-.paso-calc__versiones:focus-visible {
-  outline: 2px solid var(--erp-primary, #1f4e8c);
-  outline-offset: 2px;
-}
-
-.paso-calc__versiones lucide-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.paso-calc__versiones-numero {
-  font-variant-numeric: tabular-nums;
-}
-
-.paso-calc__versiones-datos {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 16px;
-  margin: 0;
-}
-
-.paso-calc__versiones-datos dt {
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-xs, 0.68rem);
-  font-weight: 600;
-}
-
-.paso-calc__versiones-datos dd {
-  margin: 2px 0 0;
-  color: var(--erp-ink, #172033);
-  font-size: var(--erp-text-sm, 0.76rem);
-  font-weight: 600;
-}
-
-.paso-calc__versiones-cambios {
-  margin-top: 12px;
-  border-top: 1px solid var(--bitacora-border, #dadfd7);
-  padding-top: 10px;
-}
-
-.paso-calc__versiones-cambios h4 {
-  margin: 0 0 6px;
-  font-size: var(--erp-text-sm, 0.76rem);
-  font-weight: 700;
-}
-
-.paso-calc__versiones-cambios ul {
-  margin: 0;
-  padding-left: 18px;
-  font-size: var(--erp-text-sm, 0.76rem);
-  font-variant-numeric: tabular-nums;
-}
-
-.paso-calc__versiones-nota {
-  margin: 12px 0 0;
-  color: var(--bitacora-muted, #647084);
-  font-size: var(--erp-text-sm, 0.76rem);
 }

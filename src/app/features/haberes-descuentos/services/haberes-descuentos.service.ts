@@ -74,10 +74,6 @@ export class HaberesDescuentosService {
     return this.repository.listarContratosPorPersona(idPersona);
   }
 
-  listarReglasCalculoConcepto(idConcepto: number) {
-    return this.repository.listarReglasCalculoConcepto(idConcepto);
-  }
-
   /**
    * Opciones del selector de asignaciones: misma regla que el catálogo Conceptos (`esConceptoAsignable`).
    * @param fechaReferencia fecha civil de referencia (por defecto hoy), alineada al listado de conceptos.
@@ -310,7 +306,15 @@ export class HaberesDescuentosService {
 
   async actualizarConcepto(idConcepto: number, payload: ConceptoMantenimientoPayload): Promise<void> {
     this.validarPayloadConcepto(payload);
-    await this.repository.actualizarConcepto(idConcepto, payload);
+    if (!(await this.repository.actualizarConcepto(idConcepto, payload))) {
+      throw new Error('No se pudo guardar. Su perfil no puede editar conceptos.');
+    }
+  }
+
+  async asignarCodigoLre(idConcepto: number, idCatalogoLre: number): Promise<void> {
+    if (!(await this.repository.asignarCodigoLre(idConcepto, idCatalogoLre))) {
+      throw new Error('No se pudo guardar el código. Su perfil no puede editar conceptos.');
+    }
   }
 
   async eliminarConcepto(idConcepto: number): Promise<void> {

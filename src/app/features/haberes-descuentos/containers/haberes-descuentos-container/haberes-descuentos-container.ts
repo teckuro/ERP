@@ -35,6 +35,7 @@ import type {
   MessageBoxAction,
   MessageBoxSection,
 } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import {
   SearchSelectComponent,
@@ -262,7 +263,9 @@ export class HaberesDescuentosContainer implements OnInit {
         breadcrumbs: [
           { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
           { label: 'Recurrentes' },
+          { label: this.periodoActivo.etiqueta() },
         ],
+        mes: mesDeTrabajo(this.periodoActivo),
       }),
     );
 
