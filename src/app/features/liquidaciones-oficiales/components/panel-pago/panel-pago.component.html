@@ -52,6 +52,9 @@
     </div>
   </dl>
   <p class="texto">Registra un pago ya hecho. No mueve dinero.</p>
+  @if (filas().length > 1) {
+    <a class="enlace" routerLink="/pagos">Pagar por el banco</a>
+  }
 
   <div pie class="pie">
     <button

@@ -26,6 +26,15 @@ function limpiarContratoPersonaConPsql(dbUrl, personaIds) {
 BEGIN;
 ALTER TABLE public.contrato DISABLE TRIGGER USER;
 ALTER TABLE public.persona DISABLE TRIGGER USER;
+-- PAG-01: el detalle de los archivos de pago impide borrar finiquitos y liquidaciones.
+DO $$
+BEGIN
+  IF to_regclass('public.pago_archivo_detalle') IS NOT NULL THEN
+    DELETE FROM public.pago_archivo_detalle
+      WHERE id_persona IN (${list})
+         OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
 -- FIN-01: el finiquito no se borra en cascada. El bloque sirve aunque la tabla no exista.
 DO $$
 BEGIN

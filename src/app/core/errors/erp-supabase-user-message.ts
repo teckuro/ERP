@@ -154,18 +154,19 @@ export function mensajeErrorAccion(error: unknown, accion: string): string {
 }
 
 /**
- * CALC-SRV-02: los triggers de verificación del cálculo marcan su error con un HINT
+ * Los triggers de verificación del cálculo (CALC-SRV-02) y de pagos (PAG-01) marcan su error con un HINT
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */
-const HINTS_CALCULO_VERIFICADO = new Set([
+const HINTS_CON_MENSAJE = new Set([
   'CALCULO_SIN_VERIFICAR',
   'CALCULO_CON_DIFERENCIAS',
   'CALCULO_VERIFICADO_CONGELADO',
+  'NOMINA_CON_PAGO_EN_ARCHIVO',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {
   if (typeof error !== 'object' || error === null || error instanceof Error) return null;
   const o = error as { message?: unknown; hint?: unknown };
-  if (typeof o.hint !== 'string' || !HINTS_CALCULO_VERIFICADO.has(o.hint)) return null;
+  if (typeof o.hint !== 'string' || !HINTS_CON_MENSAJE.has(o.hint)) return null;
   return typeof o.message === 'string' && o.message.trim() ? o.message.trim() : null;
 }

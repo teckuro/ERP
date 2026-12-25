@@ -52,7 +52,7 @@ export function moduloAdmiteEdicion(modulo: ModuloPermiso): boolean {
 export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
   empleados: 'Empleados, vacaciones y finiquitos',
   nominas: 'Nóminas',
-  liquidaciones: 'Liquidaciones y declaraciones',
+  liquidaciones: 'Liquidaciones, pagos y declaraciones',
   parametros: 'Parámetros',
   conceptos: 'Conceptos',
   movimientos: 'Movimientos',

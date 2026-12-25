@@ -168,6 +168,30 @@ INSERT INTO public.nomina_liquidacion_trabajador (id_liquidacion_trabajador,
     liquido_pagar, estado_revision, dias_trabajados)
 VALUES (990009, 990002, 990002, 990009, 990009, 'Persona Ficticia 9', 300000, 'autorizada', 30);
 
+-- Sin contrato guardado, como las deja la nómina. 990017 fue recontratada: el contrato
+-- 990017 terminó hace 14 meses y el 990027 sigue vigente.
+INSERT INTO public.persona (id_persona, rut, dv, nombres, apellido_paterno, fecha_nacimiento,
+                            id_empresa_registro)
+VALUES (990017, '99100017', '0', 'Persona', 'Ficticia 17', DATE '1990-01-01', 990001),
+       (990018, '99100018', '0', 'Persona', 'Ficticia 18', DATE '1990-01-01', 990001);
+INSERT INTO public.contrato (id_contrato, id_persona, id_empresa, fecha_inicio, fecha_termino,
+                             relacion_laboral)
+VALUES (990017, 990017, 990001, (pg_temp.hoy() - INTERVAL '4 years')::DATE,
+        (pg_temp.hoy() - INTERVAL '14 months')::DATE, 'CONTRATO'),
+       (990027, 990017, 990001, (pg_temp.hoy() - INTERVAL '1 year')::DATE, NULL, 'CONTRATO'),
+       (990018, 990018, 990001, (pg_temp.hoy() - INTERVAL '3 years')::DATE, NULL, 'CONTRATO');
+INSERT INTO public.nomina_liquidacion_trabajador (id_liquidacion_trabajador,
+    id_liquidacion_periodo, id_calculo_periodo, id_persona, nombre_trabajador,
+    liquido_pagar, estado_revision, dias_trabajados)
+VALUES (990017, 990001, 990001, 990017, 'Persona Ficticia 17', 250000, 'autorizada', 1),
+       (990018, 990001, 990001, 990018, 'Persona Ficticia 18', 200000, 'autorizada', 1);
+
+SELECT pg_temp.verificar(
+    public.liquidacion_contrato(990017) = 990027
+    AND public.liquidacion_contrato(990018) = 990018
+    AND public.liquidacion_contrato(990006) = 990006
+    AND public.liquidacion_contrato(-1) IS NULL, 'contrato de la liquidación');
+
 -- -----------------------------------------------------------------------------
 -- Como la app, con perfil de administración
 -- -----------------------------------------------------------------------------
@@ -369,6 +393,23 @@ BEGIN
     PERFORM public.finiquito_firmar(f.id_finiquito, v_hoy, 'mi_dt');
     PERFORM set_config('fin.pago', f.id_finiquito::TEXT, TRUE);
 
+    -- Liquidación sin contrato guardado: no sirve para el contrato anterior.
+    PERFORM pg_temp.falla(pg_temp.guardar(NULL, 990017,
+        pg_temp.datos('{"id_liquidacion_trabajador":990017}'), 350000),
+        'P0001', 'La liquidación elegida no se puede incluir. Revise que sea del mes del término y que no esté pagada.');
+    f := public.finiquito_guardar(NULL, 990027,
+        pg_temp.datos('{"id_liquidacion_trabajador":990017}'), 350000);
+    PERFORM pg_temp.verificar(f.liquido_ultimo_mes = 250000, 'recontratada: contrato vigente');
+
+    -- Aprobar pone fecha de término: la liquidación sigue siendo del mismo contrato.
+    f := public.finiquito_guardar(NULL, 990018,
+        pg_temp.datos('{"id_liquidacion_trabajador":990018}'), 300000);
+    PERFORM public.finiquito_comprobar(f.id_finiquito, TRUE, TRUE, TRUE);
+    PERFORM pg_temp.aprobar(f.id_finiquito);
+    PERFORM public.finiquito_firmar(f.id_finiquito, v_hoy, 'notario');
+    f := public.finiquito_pagar(f.id_finiquito, v_hoy, 'transferencia');
+    PERFORM pg_temp.verificar(f.estado = 'pagado', 'pago con liquidación sin contrato');
+
     -- Escritura directa y auxiliares denegadas, incluida la tabla antigua.
     PERFORM pg_temp.falla(q, '42501', NULL)
        FROM UNNEST(ARRAY[
@@ -379,6 +420,7 @@ BEGIN
             'DELETE FROM public.finiquito',
             'UPDATE public.finiquito SET total = 1',
             'SELECT public.finiquito_calculo(''{}'')',
+            'SELECT public.liquidacion_contrato(990018)',
             'SELECT public.finiquito_preparar(NULL::public.finiquito_contrato)',
             'SELECT public.finiquito_restaurar_contrato(NULL::public.finiquito_contrato)',
             'SELECT public.finiquito_exigir_contrato(NULL::public.finiquito_contrato)'
@@ -512,6 +554,9 @@ BEGIN
 END;
 $$;
 RESET ROLE;
+SELECT pg_temp.verificar(public.liquidacion_contrato(990018) = 990018
+    AND (SELECT id_contrato IS NULL FROM public.nomina_liquidacion_trabajador
+          WHERE id_liquidacion_trabajador = 990018), 'mismo contrato y sin escribir la nómina');
 INSERT INTO public.parametros_generales (periodo, uf)
 VALUES (current_setting('fin.mes_uf'), 38000);
 SET LOCAL ROLE authenticated;

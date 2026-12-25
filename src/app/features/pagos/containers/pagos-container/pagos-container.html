@@ -1,0 +1,79 @@
+<app-tabla-pagos
+  [pagos]="pagos()"
+  [archivos]="archivos()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEditar]="puedeEditar()"
+  (pestanaCambia)="pestana.set($event)"
+  (recargar)="cargar()"
+  (verPago)="verPago($event)"
+  (verArchivo)="verArchivo($event)"
+  (crear)="crear($event)"
+  (resultado)="resultado($event)"
+  (descargar)="descargar($event)"
+/>
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('pago') {
+    @if (pago(); as actual) {
+      <app-panel-pago-pendiente
+        [pago]="actual"
+        [enviable]="enviable(actual.id)"
+        [puedeVerFicha]="puedeVerFicha()"
+        (crear)="crear([actual.id])"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('crear') {
+    <app-panel-crear-archivo
+      [pagos]="porCrear().pagos"
+      [fuera]="porCrear().fuera"
+      [cuentas]="datos().cuentas"
+      [catalogos]="catalogos()"
+      [cuentaNueva]="cuentaNueva()"
+      [hoy]="hoy"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (pedirCatalogos)="leerCatalogos()"
+      (agregarCuenta)="agregarCuenta($event)"
+      (crear)="crearArchivo($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('archivo') {
+    @if (archivo(); as actual) {
+      <app-panel-archivo-pago
+        [archivo]="actual"
+        [detalle]="detalle()"
+        [errorDetalle]="errorDetalle()"
+        [hoy]="hoy"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (resultado)="resultado(actual.id)"
+        (descargar)="descargar(actual.id)"
+        (anular)="anular()"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('resultado') {
+    @if (archivo(); as actual) {
+      <app-panel-resultado-pago
+        [glosa]="actual.glosa"
+        [detalle]="detalle()"
+        [errorDetalle]="errorDetalle()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (registrar)="registrarResultado($event)"
+        (volver)="verArchivo(actual.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

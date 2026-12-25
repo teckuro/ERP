@@ -108,6 +108,31 @@ export interface LiquidacionContratoRow {
   conceptos: ConceptoLiquidado[];
 }
 
+/** Lo que identifica las liquidaciones de un contrato. */
+export interface ContratoLiquidado {
+  idContrato: number;
+  idPersona: number;
+  inicio: string;
+  fechaTermino: string | null;
+}
+
+export interface VersionLiquidada {
+  idLiquidacionPeriodo: number;
+  /** `AAAA-MM`. */
+  periodo: string;
+}
+
+/** La nómina no siempre guarda el contrato: sin él, basta que el mes sea del contrato. */
+function esDelContrato(
+  idContrato: number | null,
+  periodo: string | undefined,
+  contrato: ContratoLiquidado,
+): boolean {
+  if (idContrato !== null) return idContrato === contrato.idContrato;
+  if (!periodo || periodo < contrato.inicio.slice(0, 7)) return false;
+  return !contrato.fechaTermino || periodo <= contrato.fechaTermino.slice(0, 7);
+}
+
 /** `P0001`: la base ya escribió el motivo para la persona; el resto se traduce. */
 function lanzarErrorDeAccion(error: { code?: string; message: string }, contexto: string): never {
   if (error.code === 'P0001') throw new Error(error.message);
@@ -172,19 +197,23 @@ export class FiniquitosRepository {
 
   /** Liquidaciones del contrato en esas versiones, con sus conceptos. */
   async listarLiquidaciones(
-    idContrato: number,
-    idsPeriodo: readonly number[],
+    contrato: ContratoLiquidado,
+    versiones: readonly VersionLiquidada[],
   ): Promise<LiquidacionContratoRow[]> {
-    if (!idsPeriodo.length) return [];
+    if (!versiones.length) return [];
+    const periodos = new Map(versiones.map((v) => [v.idLiquidacionPeriodo, v.periodo]));
     const { data, error } = await this.supabase
       .from('nomina_liquidacion_trabajador')
       .select(
-        'id_liquidacion_trabajador, id_liquidacion_periodo, id_persona, nombre_trabajador, dias_trabajados, liquido_pagar, fecha_pago, estado_revision',
+        'id_liquidacion_trabajador, id_liquidacion_periodo, id_contrato, id_persona, nombre_trabajador, dias_trabajados, liquido_pagar, fecha_pago, estado_revision',
       )
-      .eq('id_contrato', idContrato)
-      .in('id_liquidacion_periodo', [...idsPeriodo]);
+      .eq('id_persona', contrato.idPersona)
+      .in('id_liquidacion_periodo', [...periodos.keys()]);
     lanzarSiErrorSupabase(error, 'cargar las liquidaciones');
-    const ids = (data ?? []).map((fila) => fila.id_liquidacion_trabajador);
+    const propias = (data ?? []).filter((fila) =>
+      esDelContrato(fila.id_contrato, periodos.get(fila.id_liquidacion_periodo), contrato),
+    );
+    const ids = propias.map((fila) => fila.id_liquidacion_trabajador);
     if (!ids.length) return [];
     const conceptos = await leerTodasLasFilas((desde, hasta) =>
       this.supabase
@@ -195,7 +224,7 @@ export class FiniquitosRepository {
         .range(desde, hasta),
     );
     lanzarSiErrorSupabase(conceptos.error, 'cargar los conceptos de las liquidaciones');
-    return (data ?? []).map((fila) => ({
+    return propias.map((fila) => ({
       idLiquidacionTrabajador: fila.id_liquidacion_trabajador,
       idLiquidacionPeriodo: fila.id_liquidacion_periodo,
       idPersona: fila.id_persona,

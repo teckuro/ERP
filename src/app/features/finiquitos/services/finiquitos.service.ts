@@ -180,8 +180,12 @@ export class FiniquitosService {
       })),
     );
     const filas = await this.repository.listarLiquidaciones(
-      trabajador.idContrato,
-      versiones.flatMap(({ version }) => (version ? [version.idLiquidacionPeriodo] : [])),
+      trabajador,
+      versiones.flatMap(({ nomina, version }) =>
+        version
+          ? [{ idLiquidacionPeriodo: version.idLiquidacionPeriodo, periodo: nomina.periodo }]
+          : [],
+      ),
     );
     const porNomina = versiones.map(({ nomina, version }) => ({
       nomina,

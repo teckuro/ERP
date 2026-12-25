@@ -184,6 +184,11 @@ export const routes: Routes = [
         ],
       },
       {
+        path: 'pagos',
+        canActivate: [crearModuloPermisoGuard('liquidaciones')],
+        loadComponent: () => import('./pages/pagos.page').then((m) => m.PagosPage),
+      },
+      {
         path: 'vacaciones',
         canActivate: [crearModuloPermisoGuard('empleados')],
         loadComponent: () => import('./pages/vacaciones.page').then((m) => m.VacacionesPage),

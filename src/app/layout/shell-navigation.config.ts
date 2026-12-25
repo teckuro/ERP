@@ -71,6 +71,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         icon: 'file-check-2',
         modulo: 'liquidaciones',
       },
+      { path: '/pagos', label: 'Pagos', icon: 'landmark', modulo: 'liquidaciones' },
       {
         // H4: Libro de remuneraciones y Previred, en pestañas.
         path: '/remuneraciones/declaraciones',

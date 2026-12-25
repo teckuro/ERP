@@ -107,6 +107,10 @@ describe('FiniquitosService', () => {
     expect(contexto.liquidacionMes).toEqual({ id: 2, liquido: 700_000, periodo: '2026-12' });
     expect(contexto.uf).toBe(39_842.16);
     expect(contexto.fallos).toEqual([]);
+    expect(repository.listarLiquidaciones).toHaveBeenCalledWith(trabajadorFicticio(), [
+      { idLiquidacionPeriodo: 12, periodo: '2026-12' },
+      { idLiquidacionPeriodo: 11, periodo: '2026-11' },
+    ]);
   });
 
   it('sin permiso no pide liquidaciones ni licencias y no inventa la base', async () => {

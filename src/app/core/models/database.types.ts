@@ -4890,6 +4890,229 @@ export type Database = {
         }
         Relationships: []
       }
+      pago_archivo: {
+        Row: {
+          id_archivo: number
+          id_empresa: number
+          id_cuenta_empresa: number
+          fecha_pago: string
+          glosa: string
+          estado: string
+          total: number
+          cantidad: number
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+          conciliado_en: string | null
+          conciliado_por: string | null
+          conciliado_por_nombre: string | null
+          anulado_en: string | null
+          anulado_por: string | null
+          anulado_por_nombre: string | null
+          descargado_en: string | null
+          descargado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_archivo?: number
+          id_empresa?: number
+          id_cuenta_empresa?: number
+          fecha_pago?: string
+          glosa?: string
+          estado?: string
+          total?: number
+          cantidad?: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          conciliado_en?: string | null
+          conciliado_por?: string | null
+          conciliado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por?: string | null
+          anulado_por_nombre?: string | null
+          descargado_en?: string | null
+          descargado_por_nombre?: string | null
+        }
+        Update: {
+          id_archivo?: number
+          id_empresa?: number
+          id_cuenta_empresa?: number
+          fecha_pago?: string
+          glosa?: string
+          estado?: string
+          total?: number
+          cantidad?: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          conciliado_en?: string | null
+          conciliado_por?: string | null
+          conciliado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por?: string | null
+          anulado_por_nombre?: string | null
+          descargado_en?: string | null
+          descargado_por_nombre?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_archivo_id_cuenta_empresa_fkey"
+            columns: ["id_cuenta_empresa"]
+            isOneToOne: false
+            referencedRelation: "pago_cuenta_empresa"
+            referencedColumns: ["id_cuenta_empresa"]
+          },
+        ]
+      }
+      pago_archivo_detalle: {
+        Row: {
+          id_detalle: number
+          id_archivo: number
+          id_empresa: number
+          origen: string
+          id_liquidacion_trabajador: number | null
+          id_finiquito: number | null
+          id_contrato: number
+          id_persona: number
+          periodo: string | null
+          grupo: string | null
+          id_pagadas: number[]
+          id_cubiertas: number[]
+          concepto: string
+          rut: string
+          dv: string
+          nombre: string
+          id_banco: number | null
+          banco_nombre: string | null
+          banco_codigo: string | null
+          tipo_cuenta: string | null
+          numero_cuenta: string
+          cuenta_final: string
+          email: string | null
+          monto: number
+          resultado: string
+          motivo_rechazo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_detalle?: number
+          id_archivo?: number
+          id_empresa?: number
+          origen?: string
+          id_liquidacion_trabajador?: number | null
+          id_finiquito?: number | null
+          id_contrato?: number
+          id_persona?: number
+          periodo?: string | null
+          grupo?: string | null
+          id_pagadas?: number[]
+          id_cubiertas?: number[]
+          concepto?: string
+          rut?: string
+          dv?: string
+          nombre?: string
+          id_banco?: number | null
+          banco_nombre?: string | null
+          banco_codigo?: string | null
+          tipo_cuenta?: string | null
+          numero_cuenta?: string
+          cuenta_final?: string
+          email?: string | null
+          monto?: number
+          resultado?: string
+          motivo_rechazo?: string | null
+        }
+        Update: {
+          id_detalle?: number
+          id_archivo?: number
+          id_empresa?: number
+          origen?: string
+          id_liquidacion_trabajador?: number | null
+          id_finiquito?: number | null
+          id_contrato?: number
+          id_persona?: number
+          periodo?: string | null
+          grupo?: string | null
+          id_pagadas?: number[]
+          id_cubiertas?: number[]
+          concepto?: string
+          rut?: string
+          dv?: string
+          nombre?: string
+          id_banco?: number | null
+          banco_nombre?: string | null
+          banco_codigo?: string | null
+          tipo_cuenta?: string | null
+          numero_cuenta?: string
+          cuenta_final?: string
+          email?: string | null
+          monto?: number
+          resultado?: string
+          motivo_rechazo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_archivo_detalle_id_archivo_fkey"
+            columns: ["id_archivo"]
+            isOneToOne: false
+            referencedRelation: "pago_archivo"
+            referencedColumns: ["id_archivo"]
+          },
+        ]
+      }
+      pago_cuenta_empresa: {
+        Row: {
+          id_cuenta_empresa: number
+          id_empresa: number
+          id_banco: number
+          id_tipo_cuenta_bancaria: number | null
+          numero: string
+          cuenta_final: string
+          activa: boolean
+          creado_en: string
+          creado_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_cuenta_empresa?: number
+          id_empresa?: number
+          id_banco?: number
+          id_tipo_cuenta_bancaria?: number | null
+          numero?: string
+          cuenta_final?: string
+          activa?: boolean
+          creado_en?: string
+          creado_por?: string | null
+        }
+        Update: {
+          id_cuenta_empresa?: number
+          id_empresa?: number
+          id_banco?: number
+          id_tipo_cuenta_bancaria?: number | null
+          numero?: string
+          cuenta_final?: string
+          activa?: boolean
+          creado_en?: string
+          creado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_cuenta_empresa_id_banco_fkey"
+            columns: ["id_banco"]
+            isOneToOne: false
+            referencedRelation: "banco"
+            referencedColumns: ["id_banco"]
+          },
+          {
+            foreignKeyName: "pago_cuenta_empresa_id_tipo_cuenta_bancaria_fkey"
+            columns: ["id_tipo_cuenta_bancaria"]
+            isOneToOne: false
+            referencedRelation: "tipo_cuenta_bancaria"
+            referencedColumns: ["id_tipo_cuenta_bancaria"]
+          },
+        ]
+      }
       pais: {
         Row: {
           activo: boolean
@@ -8835,6 +9058,81 @@ export type Database = {
         }
       }
       obtener_preferencia_ui: { Args: { p_clave: string }; Returns: Json }
+      pago_archivo_anular: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      pago_archivo_contenido: {
+        Args: {
+          p_id: number
+        }
+        Returns: {
+          rut: string
+          dv: string
+          nombre: string
+          banco_codigo: string
+          banco_nombre: string
+          tipo_cuenta: string
+          numero_cuenta: string
+          monto: number
+          glosa: string
+          email: string
+        }[]
+      }
+      pago_archivo_crear: {
+        Args: {
+          p_fecha: string
+          p_glosa: string
+          p_id_cuenta: number
+          p_origenes: Json
+          p_total_esperado: number
+        }
+        Returns: number
+      }
+      pago_archivo_resultado: {
+        Args: {
+          p_id: number
+          p_rechazados: Json
+        }
+        Returns: undefined
+      }
+      pago_cuenta_guardar: {
+        Args: {
+          p_id_banco: number
+          p_id_tipo: number
+          p_numero: string
+        }
+        Returns: number
+      }
+      pago_cuenta_quitar: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      pago_pendientes: {
+        Args: never
+        Returns: {
+          origen: string
+          id_origen: number
+          id_contrato: number
+          id_persona: number
+          nombre: string
+          rut: string
+          dv: string
+          concepto: string
+          periodo: string
+          banco: string
+          tipo_cuenta: string
+          cuenta_final: string
+          monto: number
+          estado: string
+          motivo_rechazo: string
+          anticipo: number
+        }[]
+      }
       perfil_permisos_validos: { Args: { p_permisos: Json }; Returns: boolean }
       portafolio_parametros_publicos: {
         Args: Record<PropertyKey, never>

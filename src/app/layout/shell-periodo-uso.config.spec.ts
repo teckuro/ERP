@@ -22,6 +22,7 @@ describe('shell-periodo-uso.config', () => {
     ['/licencias-medicas', 'aplica'],
     ['/vacaciones', 'no-aplica'],
     ['/finiquitos', 'no-aplica'],
+    ['/pagos', 'no-aplica'],
     ['/vencimientos', 'no-aplica'],
   ])('%s → %s', (url, esperado) => {
     expect(resolverUsoPeriodo(url)).toBe(esperado);

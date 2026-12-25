@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
@@ -25,7 +26,7 @@ import {
 /** Deja constancia de un pago ya hecho, para una o varias personas. */
 @Component({
   selector: 'app-panel-pago',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

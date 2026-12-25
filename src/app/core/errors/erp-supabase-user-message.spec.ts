@@ -71,6 +71,9 @@ describe('mensajeErrorSupabaseParaUsuario', () => {
     expect(() =>
       lanzarErrorSupabaseRepositorio({ message: 'Sin verificar.', hint: 'CALCULO_SIN_VERIFICAR' }, 'aprobar'),
     ).toThrow('Sin verificar.');
+    expect(
+      mensajeErrorSupabaseParaUsuario({ message: 'Tiene pagos en un archivo.', hint: 'NOMINA_CON_PAGO_EN_ARCHIVO' }, 'reabrir'),
+    ).toBe('Tiene pagos en un archivo.');
     expect(mensajeErrorSupabaseParaUsuario({ message: 'Otro', hint: 'OTRO_HINT' }, 'aprobar')).toContain(
       'No se pudo aprobar',
     );

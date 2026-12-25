@@ -1,0 +1,130 @@
+@let a = archivo();
+<app-panel-lateral
+  [titulo]="a.glosa"
+  [subtitulo]="a.cuenta"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  <app-grid-pestanas
+    pestanas
+    aria-label="Secciones del archivo"
+    [opciones]="pestanas"
+    [activa]="pestana()"
+    (elegir)="pestana.set($any($event))"
+  />
+
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (pestana() === 'resumen') {
+    <dl>
+      <div class="par">
+        <dt>Estado</dt>
+        <dd>{{ a.estadoTexto }}</dd>
+      </div>
+      <div class="par">
+        <dt>Fecha de pago</dt>
+        <dd class="sin-cortar">{{ fecha(a.fecha) }}</dd>
+      </div>
+      <div class="par">
+        <dt>Transferencias</dt>
+        <dd>{{ a.cantidad }}</dd>
+      </div>
+      <div class="par par--total">
+        <dt>Total</dt>
+        <dd class="sin-cortar">{{ clp(a.total) }}</dd>
+      </div>
+      @if (a.rechazados) {
+        <div class="par">
+          <dt>
+            Rechazadas
+            <small>Volvieron a «Por pagar»</small>
+          </dt>
+          <dd>{{ a.rechazados }}</dd>
+        </div>
+      }
+    </dl>
+    @if (a.estado === 'generado') {
+      <section class="bloque">
+        <h3>Qué sigue</h3>
+        <ol class="texto">
+          <li>Descargue el archivo.</li>
+          <li>Súbalo y autorícelo en el sitio del banco.</li>
+          <li>Registre aquí el resultado, para que las liquidaciones queden pagadas.</li>
+        </ol>
+        @if (espera()) {
+          <p class="texto">{{ espera() }}</p>
+        }
+      </section>
+    }
+  } @else if (errorDetalle()) {
+    <p class="nota nota--error" role="alert">{{ errorDetalle() }}</p>
+  } @else if (detalle() === null) {
+    <p class="texto" role="status">Cargando…</p>
+  } @else {
+    <dl>
+      @for (linea of detalle(); track linea.id) {
+        <div class="par">
+          <dt>
+            {{ linea.nombre }}
+            <small [class.problema]="linea.resultado === 'rechazado'">{{ nota(linea) }}</small>
+          </dt>
+          <dd class="sin-cortar">{{ clp(linea.monto) }}</dd>
+        </div>
+      } @empty {
+        <p class="texto">El archivo no tiene pagos.</p>
+      }
+    </dl>
+  }
+
+  <div pie class="pie">
+    @if (puedeEditar() && a.estado !== 'anulado') {
+      @if (a.estado === 'generado') {
+        <button
+          type="button"
+          class="boton boton--principal"
+          data-testid="registrar-resultado"
+          [disabled]="guardando() || !!espera()"
+          (click)="resultado.emit()"
+        >
+          Registrar resultado
+        </button>
+      }
+      <button
+        type="button"
+        class="boton"
+        data-testid="descargar-archivo"
+        [disabled]="guardando()"
+        (click)="descargar.emit()"
+      >
+        Descargar archivo
+      </button>
+      @if (a.estado === 'generado') {
+        <button
+          type="button"
+          class="boton"
+          data-testid="anular-archivo"
+          [disabled]="guardando()"
+          (click)="confirmando.set(true)"
+        >
+          Anular archivo
+        </button>
+      }
+    }
+  </div>
+</app-panel-lateral>
+
+@if (confirmando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Anular este archivo?"
+    message="Úselo solo si no lo subió al banco. Los pagos vuelven a «Por pagar»."
+    primaryLabel="Anular archivo"
+    secondaryLabel="Cancelar"
+    (action)="confirmar()"
+    (secondary)="confirmando.set(false)"
+    (dismiss)="confirmando.set(false)"
+  />
+}
