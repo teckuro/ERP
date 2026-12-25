@@ -10,7 +10,8 @@
 }
 
 app-tabla-catalogo,
-app-tabla-reporte {
+app-tabla-reporte,
+app-certificados-container {
   flex: 1 1 0;
   min-height: 360px;
 }

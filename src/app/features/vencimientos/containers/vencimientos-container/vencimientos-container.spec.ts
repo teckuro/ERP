@@ -30,7 +30,12 @@ function carga(datos: Partial<CargaVencimientos> = {}, licencias = 1): CargaVenc
 
 describe('VencimientosContainer', () => {
   let fixture: ComponentFixture<VencimientosContainer>;
-  const servicio = { cargar: vi.fn() };
+  const servicio = {
+    cargar: vi.fn(),
+    crearRecordatorio: vi.fn(),
+    marcarRecordatorio: vi.fn(),
+    eliminarRecordatorio: vi.fn(),
+  };
   const navigate = vi.fn();
   const el = () => fixture.nativeElement as HTMLElement;
   const contexto = () => TestBed.inject(ShellPageContextService).context();
@@ -45,11 +50,11 @@ describe('VencimientosContainer', () => {
     servicio.cargar.mockResolvedValue(carga());
   });
 
-  async function crear(ajuste?: () => void) {
+  async function crear(ajuste?: () => void, soloConsulta = true) {
     TestBed.configureTestingModule({
       imports: [VencimientosContainer],
       providers: [
-        provideErpPermisosStub({ soloConsulta: true }),
+        provideErpPermisosStub({ soloConsulta }),
         { provide: Router, useValue: { navigate } },
         { provide: VencimientosService, useValue: servicio },
       ],
@@ -142,5 +147,54 @@ describe('VencimientosContainer', () => {
     await esperar();
     expect(container.filas()).toHaveLength(1);
     expect(container.fallos()).toEqual([]);
+  });
+
+  const conRecordatorio = () => {
+    const base = carga({}, 0);
+    return {
+      ...base,
+      entrada: {
+        ...base.entrada,
+        recordatorios: [
+          { id: 5, titulo: 'Revisar contratos', fecha: '2027-01-05', detalle: null, listo: false },
+        ],
+      },
+    };
+  };
+  const pulsar = async (testid: string) => {
+    el().querySelector<HTMLButtonElement>(`[data-testid="${testid}"]`)!.click();
+    await esperar();
+  };
+
+  it('solo consulta: ve el recordatorio sin poder crearlo ni cambiarlo', async () => {
+    servicio.cargar.mockResolvedValue(conRecordatorio());
+    await crear();
+    expect(el().textContent).not.toContain('Nuevo recordatorio');
+    await pulsar('resolver');
+    expect(navigate).not.toHaveBeenCalled();
+    expect(el().textContent).toContain('Sin detalle');
+    expect(el().querySelector('[data-testid="marcar-recordatorio"]')).toBeNull();
+    expect(el().querySelector('[data-testid="eliminar-recordatorio"]')).toBeNull();
+  });
+
+  it('marca como listo y vuelve a leer', async () => {
+    servicio.cargar.mockResolvedValue(conRecordatorio());
+    const container = await crear(undefined, false);
+    expect(el().textContent).toContain('Nuevo recordatorio');
+    await pulsar('resolver');
+    await pulsar('marcar-recordatorio');
+    expect(servicio.marcarRecordatorio).toHaveBeenCalledWith(5, true);
+    expect(servicio.cargar).toHaveBeenCalledTimes(2);
+    expect(container.panel()).toBeNull();
+  });
+
+  it('si no se puede crear, deja el panel abierto con el motivo', async () => {
+    servicio.crearRecordatorio.mockRejectedValue(new Error('Indique una fecha desde hoy.'));
+    const container = await crear(undefined, false);
+    container.nuevo();
+    await container.crear({ titulo: 'x', fecha: '2020-01-01', detalle: '' });
+    await esperar();
+    expect(container.panel()).toEqual({ tipo: 'nuevo' });
+    expect(el().textContent).toContain('Indique una fecha desde hoy.');
   });
 });

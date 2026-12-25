@@ -26,6 +26,15 @@ function limpiarContratoPersonaConPsql(dbUrl, personaIds) {
 BEGIN;
 ALTER TABLE public.contrato DISABLE TRIGGER USER;
 ALTER TABLE public.persona DISABLE TRIGGER USER;
+-- CER-01: los certificados emitidos impiden borrar el contrato y la persona.
+DO $$
+BEGIN
+  IF to_regclass('public.certificado_trabajador') IS NOT NULL THEN
+    DELETE FROM public.certificado_trabajador
+      WHERE id_persona IN (${list})
+         OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
 -- PAG-01: el detalle de los archivos de pago impide borrar finiquitos y liquidaciones.
 DO $$
 BEGIN

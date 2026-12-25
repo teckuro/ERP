@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { EntradaVencimientos } from '../models/vencimiento.model';
 import {
+  erroresRecordatorio,
+  topeRecordatorio,
   construirVencimientos,
   estadoVencimiento,
   moverPeriodo,
@@ -276,5 +278,44 @@ describe('finiquitos por pagar', () => {
       );
     expect(titulos(false)).toEqual(['Pagar el finiquito de Ana Prueba']);
     expect(titulos(true)).toEqual([]);
+  });
+});
+
+describe('recordatorios', () => {
+  const hoy = '2026-12-10';
+  const entrada = {
+    hoy,
+    declaraciones: [],
+    sueldos: [],
+    contratos: [],
+    vacaciones: [],
+    licencias: [],
+  };
+
+  it('los ordena con los demás y distingue los listos', () => {
+    const filas = construirVencimientos({
+      ...entrada,
+      recordatorios: [
+        { id: 2, titulo: 'Segundo', fecha: '2026-12-31', detalle: 'Con detalle', listo: true },
+        { id: 1, titulo: 'Primero', fecha: hoy, detalle: null, listo: false },
+      ],
+    });
+    expect(filas.map((f) => [f.titulo, f.detalle, f.estado, f.idRecordatorio])).toEqual([
+      ['Primero', 'Recordatorio propio', 'hoy', 1],
+      ['Segundo', 'Con detalle', 'listo', 2],
+    ]);
+  });
+
+  it('pide qué hacer y una fecha entre hoy y dos años', () => {
+    const errores = (titulo: string, fecha: string) =>
+      erroresRecordatorio({ titulo, fecha, detalle: '' }, hoy);
+    expect(topeRecordatorio(hoy)).toBe('2028-12-10');
+    expect(errores('x', hoy)).toEqual({});
+    expect(errores(' ', '')).toEqual({
+      titulo: 'Escriba qué hay que hacer.',
+      fecha: 'Indique una fecha desde hoy.',
+    });
+    expect(errores('x', '2026-12-09').fecha).toBe('Indique una fecha desde hoy.');
+    expect(errores('x', '2028-12-11').fecha).toContain('dos años');
   });
 });

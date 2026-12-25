@@ -110,6 +110,17 @@ describe('FichaEmpleadoContainer', () => {
       expect(acceso?.getAttribute('href')).toMatch(/^\/finiquitos\?contrato=\d+$/);
     });
 
+    it('ofrece emitir un certificado solo a quien puede escribir', async () => {
+      await abrir(fichaDePrueba());
+      const enlace = () => host().querySelector('[data-testid="ficha-certificado"]');
+      expect(enlace()?.getAttribute('href')).toMatch(
+        /^\/reportes\?pestana=certificados&emitir=\d+$/,
+      );
+      TestBed.resetTestingModule();
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+      expect(enlace()).toBeNull();
+    });
+
     it('sin permiso de edición no ofrece terminar un contrato vigente', async () => {
       await abrir(fichaDePrueba(), { soloConsulta: true });
 

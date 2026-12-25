@@ -9,6 +9,7 @@ import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-perio
 import { PreviredExportService } from '../../previred/services/previred-export.service';
 import { datosFicticios } from '../../vacaciones/testing/vacaciones.fixtures';
 import { VacacionesService } from '../../vacaciones/services/vacaciones.service';
+import { RecordatoriosRepository } from '../data-access/recordatorios.repository';
 import { VencimientosRepository } from '../data-access/vencimientos.repository';
 import { VencimientosService } from './vencimientos.service';
 
@@ -28,6 +29,7 @@ const exportaciones = (envio: object | null) => ({ envio, tablaDesplegada: true 
 
 describe('VencimientosService', () => {
   const contratos = { listarContratos: vi.fn(), listarFiniquitos: vi.fn() };
+  const recordatorios = { listar: vi.fn() };
   const nominas = { listarResumenes: vi.fn() };
   const liquidacionPeriodo = { obtenerLiquidacionPeriodo: vi.fn() };
   const liquidaciones = { listarTrabajadoresLiquidacion: vi.fn() };
@@ -41,6 +43,7 @@ describe('VencimientosService', () => {
     vi.resetAllMocks();
     contratos.listarContratos.mockResolvedValue([]);
     contratos.listarFiniquitos.mockResolvedValue([]);
+    recordatorios.listar.mockResolvedValue([]);
     nominas.listarResumenes.mockResolvedValue([
       nomina('2026-11'),
       nomina('2026-10', { estado: 'anulada' }),
@@ -57,6 +60,7 @@ describe('VencimientosService', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: VencimientosRepository, useValue: contratos },
+        { provide: RecordatoriosRepository, useValue: recordatorios },
         { provide: NominaPeriodoService, useValue: nominas },
         { provide: LiquidacionesOficialesRepository, useValue: liquidacionPeriodo },
         { provide: LiquidacionesOficialesService, useValue: liquidaciones },
@@ -151,6 +155,22 @@ describe('VencimientosService', () => {
     expect(contratos.listarFiniquitos).not.toHaveBeenCalled();
   });
 
+  it('trae los recordatorios aunque fallen las demás, y al revés', async () => {
+    const propio = { id: 1, titulo: 'Revisar', fecha: HOY, detalle: null, listo: false };
+    recordatorios.listar.mockResolvedValue([propio]);
+    licencias.listar.mockRejectedValue(new Error('x'));
+    const acceso = { nomina: false, empleados: false, licencias: true };
+    let carga = await servicio.cargar(HOY, acceso);
+    expect(carga.entrada.recordatorios).toEqual([propio]);
+    expect(carga.todoFallo).toBe(false);
+
+    licencias.listar.mockResolvedValue([]);
+    recordatorios.listar.mockRejectedValue(new Error('x'));
+    carga = await servicio.cargar(HOY, acceso);
+    expect(carga.fallos).toEqual(['recordatorios']);
+    expect(carga.todoFallo).toBe(false);
+  });
+
   it('informa cuando fallan todas', async () => {
     for (const mock of [
       nominas.listarResumenes,
@@ -158,6 +178,7 @@ describe('VencimientosService', () => {
       contratos.listarFiniquitos,
       vacaciones.cargar,
       licencias.listar,
+      recordatorios.listar,
     ]) {
       mock.mockRejectedValue(new Error('x'));
     }

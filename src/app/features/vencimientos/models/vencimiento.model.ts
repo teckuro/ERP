@@ -2,7 +2,7 @@ import type { EstadoNomina } from '../../nomina-mensual/models/nomina-periodo.mo
 import type { Database } from '../../../core/models/database.types';
 
 export type TipoVencimiento =
-  'Declaración' | 'Nómina' | 'Contrato' | 'Vacaciones' | 'Licencia' | 'Finiquito';
+  'Declaración' | 'Nómina' | 'Contrato' | 'Vacaciones' | 'Licencia' | 'Finiquito' | 'Recordatorio';
 
 export type EstadoVencimiento = 'vencido' | 'hoy' | 'proximo' | 'a-tiempo' | 'listo';
 
@@ -17,6 +17,8 @@ export interface Vencimiento {
   ruta: string;
   queryParams: Record<string, string>;
   estado: EstadoVencimiento;
+  /** Solo en los recordatorios propios, que se resuelven aquí mismo. */
+  idRecordatorio?: number;
 }
 
 export type TipoContrato = Database['public']['Enums']['tipo_contrato_enum'];
@@ -70,6 +72,21 @@ export interface LicenciaPorTramitar {
   recibidaEl: string;
 }
 
+export interface Recordatorio {
+  id: number;
+  titulo: string;
+  /** `aaaa-mm-dd` */
+  fecha: string;
+  detalle: string | null;
+  listo: boolean;
+}
+
+export interface NuevoRecordatorio {
+  titulo: string;
+  fecha: string;
+  detalle: string;
+}
+
 export interface EntradaVencimientos {
   hoy: string;
   declaraciones: readonly DeclaracionMes[];
@@ -78,4 +95,5 @@ export interface EntradaVencimientos {
   vacaciones: readonly VacacionesPendientes[];
   licencias: readonly LicenciaPorTramitar[];
   finiquitos?: readonly FiniquitoDeContrato[];
+  recordatorios?: readonly Recordatorio[];
 }

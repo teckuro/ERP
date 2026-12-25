@@ -156,6 +156,16 @@ export class FichaEmpleadoContainer implements OnInit {
         : null;
     return texto ? { texto, contrato: empleado.idContrato } : null;
   });
+  /** Acceso a Certificados para quien tiene contrato de trabajo. */
+  readonly certificado = computed(() => {
+    const empleado = this.empleado();
+    const permisos = this.permisos.permisosModulos();
+    if (!permisos.reportes.ver || !permisos.empleados.editar) return null;
+    if (empleado?.idContrato == null) return null;
+    return empleado.valoresGuardados.contrato?.['relacionLaboral'] === 'HONORARIOS'
+      ? null
+      : { persona: empleado.id };
+  });
   readonly bloques = computed(() => {
     const empleado = this.empleado();
     return empleado ? bloquesFicha(this.pestana(), empleado, this.catalogos()) : [];

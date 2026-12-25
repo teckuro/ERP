@@ -18,11 +18,13 @@ import {
 } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import { VacacionesService } from '../../vacaciones/services/vacaciones.service';
+import { RecordatoriosRepository } from '../data-access/recordatorios.repository';
 import { VencimientosRepository } from '../data-access/vencimientos.repository';
 import type {
   DeclaracionMes,
   EntradaVencimientos,
   LicenciaPorTramitar,
+  NuevoRecordatorio,
   SueldosMes,
   VacacionesPendientes,
 } from '../models/vencimiento.model';
@@ -62,6 +64,7 @@ function nominaLegal(
 @Injectable({ providedIn: 'root' })
 export class VencimientosService {
   private readonly repository = inject(VencimientosRepository);
+  private readonly recordatorios = inject(RecordatoriosRepository);
   private readonly nominas = inject(NominaPeriodoService);
   private readonly liquidacionesRepository = inject(LiquidacionesOficialesRepository);
   private readonly liquidaciones = inject(LiquidacionesOficialesService);
@@ -98,7 +101,7 @@ export class VencimientosService {
       return pedida;
     };
 
-    const [declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos] =
+    const [declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos, recordatorios] =
       await Promise.all([
         leer(acceso.nomina, 'declaraciones', async () =>
           this.declaraciones(hoy, await listarNominas(), liquidacion),
@@ -112,13 +115,36 @@ export class VencimientosService {
         leer(acceso.empleados, 'vacaciones', () => this.vacacionesPendientes(hoy)),
         leer(acceso.licencias, 'licencias', () => this.licenciasPorTramitar()),
         leer(acceso.empleados, 'finiquitos', () => this.repository.listarFiniquitos()),
+        // Los ve toda la empresa: no dependen de un módulo.
+        leer(true, 'recordatorios', () => this.recordatorios.listar()),
       ]);
 
     return {
-      entrada: { hoy, declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos },
+      entrada: {
+        hoy,
+        declaraciones,
+        sueldos,
+        contratos,
+        vacaciones,
+        licencias,
+        finiquitos,
+        recordatorios,
+      },
       fallos,
       todoFallo: pedidas > 0 && fallos.length === pedidas,
     };
+  }
+
+  crearRecordatorio(nuevo: NuevoRecordatorio): Promise<void> {
+    return this.recordatorios.crear(nuevo);
+  }
+
+  marcarRecordatorio(id: number, listo: boolean): Promise<void> {
+    return this.recordatorios.marcar(id, listo);
+  }
+
+  eliminarRecordatorio(id: number): Promise<void> {
+    return this.recordatorios.eliminar(id);
   }
 
   /** La liquidación vigente de esa nómina, como en Declaraciones. */

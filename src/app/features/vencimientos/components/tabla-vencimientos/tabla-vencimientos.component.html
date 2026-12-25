@@ -1,5 +1,8 @@
 <app-data-grid
   title="Vencimientos"
+  [primaryActionLabel]="puedeCrear() ? 'Nuevo recordatorio' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="nuevo.emit()"
   [columns]="columnas"
   [rows]="visibles()"
   [filters]="filtros()"

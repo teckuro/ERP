@@ -42,6 +42,8 @@ export class TablaVencimientosComponent {
   readonly mensajeError = input('');
   /** Qué decir si no hay filas; depende de si todas las fuentes respondieron. */
   readonly textoVacio = input.required<{ titulo: string; detalle: string }>();
+  readonly puedeCrear = input(false);
+  readonly nuevo = output<void>();
   readonly pestanaCambia = output<PestanaVencimientos>();
   readonly recargar = output<void>();
   readonly resolver = output<FilaVencimiento>();

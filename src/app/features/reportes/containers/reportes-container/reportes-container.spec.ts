@@ -8,6 +8,7 @@ import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permis
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { datosFicticios } from '../../../vacaciones/testing/vacaciones.fixtures';
+import { CertificadosService } from '../../../certificados/services/certificados.service';
 import { ReportesService } from '../../services/reportes.service';
 import {
   empleadoFicticio,
@@ -29,6 +30,8 @@ describe('ReportesContainer', () => {
     vacaciones: vi.fn(),
     licencias: vi.fn(),
   };
+
+  const certificados = { contar: vi.fn(), listar: vi.fn(), trabajadores: vi.fn() };
 
   const shell = () => TestBed.inject(ShellPageContextService).context();
   const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
@@ -52,7 +55,14 @@ describe('ReportesContainer', () => {
     servicio.empleados.mockResolvedValue([empleadoFicticio()]);
     servicio.vacaciones.mockResolvedValue(datosFicticios());
     servicio.licencias.mockResolvedValue([licenciaFicticia()]);
+    certificados.contar.mockResolvedValue(3);
+    certificados.listar.mockResolvedValue([]);
   });
+
+  const pestanas = () =>
+    [...(fixture.nativeElement as HTMLElement).querySelectorAll('app-grid-pestanas button')].map(
+      (b) => b.textContent?.replace(/\s+/g, ' ').trim(),
+    );
 
   async function crear(
     query: Record<string, string> = {},
@@ -66,6 +76,7 @@ describe('ReportesContainer', () => {
         provideErpPermisosStub(),
         { provide: ActivatedRoute, useValue: { queryParams: parametros } },
         { provide: ReportesService, useValue: servicio },
+        { provide: CertificadosService, useValue: certificados },
       ],
     });
     TestBed.inject(PeriodoActivoService).periodoYm.set('2027-03');
@@ -212,5 +223,30 @@ describe('ReportesContainer', () => {
     expect(container.filas()[0].area).toBeUndefined();
     expect(container.departamento()).toBe('');
     expect(texto()).not.toContain('Taller');
+  });
+
+  it('muestra la pestaña de certificados con su cantidad', async () => {
+    await crear();
+    expect(pestanas()).toEqual([expect.stringMatching(/^Reportes/), 'Certificados 3']);
+  });
+
+  it('abre los certificados desde la dirección', async () => {
+    await crear({ pestana: 'certificados' });
+    expect(certificados.listar).toHaveBeenCalled();
+    expect(texto()).toContain('Aún no hay certificados');
+  });
+
+  it('sin ver empleados no hay pestañas ni certificados', async () => {
+    await crear({ pestana: 'certificados' }, sinVer('empleados'));
+    expect(pestanas()).toEqual([]);
+    expect(certificados.listar).not.toHaveBeenCalled();
+    expect(certificados.contar).not.toHaveBeenCalled();
+  });
+
+  it('si no puede contar los certificados, los reportes siguen', async () => {
+    certificados.contar.mockRejectedValue(new Error('x'));
+    await crear();
+    expect(texto()).toContain('Vacaciones por pagar');
+    expect(pestanas()[1]).toBe('Certificados');
   });
 });
