@@ -8,11 +8,17 @@
 --   - invalidar_liquidaciones_por_reapertura no anulaba nada: la tabla no tiene política
 --     UPDATE y el CHECK de estado solo admitía 'generada'.
 --   - confirmar_rectificacion_nomina no podía registrar su auditoría y no creaba nada.
+--   - Una liquidación anulada se podía autorizar o pagar.
+--
+-- Una nómina no se reabre si tiene rectificaciones sin anular (su diferencia se calculó
+-- contra la versión que se perdería, y Pagos la cobraría de nuevo) ni si un finiquito
+-- aprobado o firmado incluye una de sus liquidaciones.
 --
 -- La función pasa a SECURITY DEFINER para no abrir UPDATE a authenticated. El bloqueo de
 -- PAG-01 (trg_pago_proteger) sigue aplicando: los disparadores corren igual.
 --
--- No modifica datos. Se puede aplicar antes o después de PAG-01 y CER-01, y repetir.
+-- No modifica datos. Depende de FIN-01. Se puede aplicar antes o después de PAG-01 y CER-01,
+-- y repetir.
 -- =============================================================================
 
 BEGIN;
@@ -20,6 +26,14 @@ BEGIN;
 SET LOCAL lock_timeout = '10s';
 SET LOCAL search_path = public;
 SELECT pg_advisory_xact_lock(hashtext('LIQ-01'));
+
+DO $$
+BEGIN
+    IF TO_REGCLASS('public.finiquito_contrato') IS NULL THEN
+        RAISE EXCEPTION 'LIQ-01 necesita FIN-01: aplique primero 20261226120000_fin01_finiquitos.sql.';
+    END IF;
+END;
+$$;
 
 -- -----------------------------------------------------------------------------
 -- 1. CHECK de tipo y estado
@@ -186,6 +200,11 @@ begin
 
   select * into v_origen from public.nomina_periodo where id = v_origen_id for update;
 
+  -- Pudo reabrirse mientras se esperaba la fila.
+  if v_origen.estado <> 'cerrada' then
+    raise exception 'confirmar_rectificacion_nomina: la nómina origen debe estar cerrada (actual: %)', v_origen.estado using errcode = '23514';
+  end if;
+
   select coalesce(array_agg((elem)::integer order by (elem)::integer), '{}')
   into v_ids from jsonb_array_elements_text(v_preview -> 'trabajadorIdsSeleccionados') as elem;
 
@@ -245,6 +264,75 @@ begin
   );
 end;
 $$;
+
+-- -----------------------------------------------------------------------------
+-- 4. Qué impide reabrir, y liquidaciones anuladas sin más cambios
+-- -----------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.nomina_reapertura_proteger()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF NEW.estado IS NOT DISTINCT FROM OLD.estado
+       OR NEW.estado NOT IN ('reabierta', 'en_revision', 'anulada') THEN
+        RETURN NEW;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.nomina_periodo r
+         WHERE r.nomina_origen_id = OLD.id AND r.naturaleza = 'rectificacion'
+           AND r.estado <> 'anulada') THEN
+        RAISE EXCEPTION 'Esta nómina tiene rectificaciones. Corríjala con una nueva rectificación.'
+            USING HINT = 'NOMINA_CON_RECTIFICACION';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM public.finiquito_contrato f
+          JOIN public.nomina_liquidacion_trabajador t
+            ON t.id_liquidacion_trabajador = f.id_liquidacion_trabajador
+          JOIN public.nomina_liquidacion_periodo l
+            ON l.id_liquidacion_periodo = t.id_liquidacion_periodo
+         WHERE l.id_nomina_periodo = OLD.id AND f.estado IN ('aprobado', 'firmado')) THEN
+        RAISE EXCEPTION 'Un finiquito sin pagar incluye una liquidación de esta nómina. Páguelo o anúlelo, o corrija la nómina con una rectificación.'
+            USING HINT = 'NOMINA_CON_FINIQUITO';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.liquidacion_anulada_proteger()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+    IF ROW(NEW.estado_revision, NEW.fecha_pago, NEW.forma_pago)
+       IS DISTINCT FROM ROW(OLD.estado_revision, OLD.fecha_pago, OLD.forma_pago)
+       AND EXISTS (
+        SELECT 1 FROM public.nomina_liquidacion_periodo l
+         WHERE l.id_liquidacion_periodo = OLD.id_liquidacion_periodo AND l.estado = 'anulada') THEN
+        RAISE EXCEPTION 'Esta liquidación está anulada. Use la versión vigente.'
+            USING HINT = 'LIQUIDACION_ANULADA';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.nomina_reapertura_proteger(), public.liquidacion_anulada_proteger()
+    FROM PUBLIC, anon, authenticated;
+
+DROP TRIGGER IF EXISTS trg_reapertura_proteger ON public.nomina_periodo;
+CREATE TRIGGER trg_reapertura_proteger
+    BEFORE UPDATE OF estado ON public.nomina_periodo
+    FOR EACH ROW EXECUTE FUNCTION public.nomina_reapertura_proteger();
+
+DROP TRIGGER IF EXISTS trg_liquidacion_anulada_proteger ON public.nomina_liquidacion_trabajador;
+CREATE TRIGGER trg_liquidacion_anulada_proteger
+    BEFORE UPDATE OF estado_revision, fecha_pago, forma_pago ON public.nomina_liquidacion_trabajador
+    FOR EACH ROW EXECUTE FUNCTION public.liquidacion_anulada_proteger();
 
 NOTIFY pgrst, 'reload schema';
 

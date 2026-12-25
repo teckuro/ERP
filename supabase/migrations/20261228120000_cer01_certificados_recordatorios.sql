@@ -117,7 +117,8 @@ REVOKE ALL ON SEQUENCE
 -- 3. Auxiliares internas
 -- -----------------------------------------------------------------------------
 -- Hasta los últimos 3 meses con sueldo pagado del contrato, del más reciente al más antiguo.
--- "Pagado" es lo mismo que en PAG-01: marcado en la liquidación o saldado por un archivo.
+-- "Pagado" es lo mismo que en PAG-01: marcado en la liquidación o saldado por un archivo. Si la
+-- nómina se reabrió, vale la última versión pagada, aunque ya no sea la vigente.
 CREATE OR REPLACE FUNCTION public.certificado_renta(
     p_empresa INTEGER, p_id_contrato INTEGER, p_id_persona INTEGER
 )
@@ -135,24 +136,26 @@ AS $$
           FROM public.nomina_periodo np
          WHERE np.id_empresa = p_empresa
     ),
-    -- De cada nómina solo cuenta su versión activa más nueva. Los anticipos y las
-    -- extraordinarias (y sus rectificaciones) no son un mes de sueldo.
-    vigentes AS MATERIALIZED (
-        SELECT DISTINCT ON (COALESCE(lp.id_nomina_periodo::TEXT, lp.id_liquidacion_periodo::TEXT))
-               lp.id_liquidacion_periodo AS id_doc, lp.id_calculo_periodo, lp.periodo::TEXT AS periodo,
+    -- Los anticipos y las extraordinarias (y sus rectificaciones) no son un mes de sueldo.
+    -- «vigente»: la versión activa más nueva de cada nómina.
+    documentos AS MATERIALIZED (
+        SELECT lp.id_liquidacion_periodo AS id_doc,
+               lp.activo AND ROW_NUMBER() OVER (
+                   PARTITION BY COALESCE(lp.id_nomina_periodo::TEXT, lp.id_liquidacion_periodo::TEXT)
+                   ORDER BY lp.activo DESC, lp.fecha_generacion DESC, lp.id_liquidacion_periodo DESC
+               ) = 1 AS vigente, lp.id_calculo_periodo, lp.periodo::TEXT AS periodo,
                COALESCE(n.raiz::TEXT, lp.id_liquidacion_periodo::TEXT) AS raiz,
                n.created_at AS creada, COALESCE(n.es_rect, FALSE) AS es_rect
           FROM public.nomina_liquidacion_periodo lp
           LEFT JOIN nominas n ON n.id = lp.id_nomina_periodo
          WHERE (lp.id_empresa = p_empresa OR (lp.id_empresa IS NULL AND n.id IS NOT NULL))
-           AND lp.activo
            AND n.estado IS DISTINCT FROM 'anulada'
            AND (n.id IS NULL OR n.grupo = 'mensual')
-         ORDER BY COALESCE(lp.id_nomina_periodo::TEXT, lp.id_liquidacion_periodo::TEXT),
-                  lp.fecha_generacion DESC, lp.id_liquidacion_periodo DESC
     ),
     liq AS MATERIALIZED (
-        SELECT v.id_doc, v.periodo, v.raiz, v.creada, v.es_rect,
+        SELECT v.id_doc, v.periodo, v.raiz, v.creada, v.es_rect, v.vigente,
+               COALESCE(t.estado_revision, NULLIF(t.metadata ->> 'estadoRevision', '')) = 'autorizada'
+                   AS autorizada,
                t.id_liquidacion_trabajador AS id,
                t.total_haberes, t.total_descuentos, t.liquido_pagar,
                t.fecha_pago IS NOT NULL
@@ -163,7 +166,7 @@ AS $$
                           AND d.id_persona = p_id_persona AND d.resultado = 'pagado'
                           AND (d.id_liquidacion_trabajador = t.id_liquidacion_trabajador
                                OR t.id_liquidacion_trabajador = ANY (d.id_cubiertas))) AS pagada
-          FROM vigentes v
+          FROM documentos v
           JOIN public.nomina_liquidacion_trabajador t ON t.id_liquidacion_periodo = v.id_doc
          WHERE t.id_persona = p_id_persona
            AND public.liquidacion_contrato(t.id_liquidacion_trabajador) = p_id_contrato
@@ -177,24 +180,25 @@ AS $$
     ),
     -- Rectificaciones de la persona: con liquidación o solo en el cálculo (diferencia 0).
     en_rectificacion AS (
-        SELECT v.raiz, v.periodo, v.id_doc, v.creada
-          FROM vigentes v
+        SELECT v.raiz, v.periodo, v.id_doc, v.creada, v.vigente
+          FROM documentos v
          WHERE v.es_rect
            AND (EXISTS (SELECT 1 FROM liq l WHERE l.id_doc = v.id_doc)
-                OR (NOT EXISTS (SELECT 1 FROM public.nomina_liquidacion_trabajador t
+                OR (v.vigente AND NOT EXISTS (SELECT 1 FROM public.nomina_liquidacion_trabajador t
                                  WHERE t.id_liquidacion_periodo = v.id_doc
                                    AND t.id_persona = p_id_persona)
                     AND EXISTS (SELECT 1 FROM public.nomina_calculo_trabajador ct
                                  WHERE ct.id_calculo_periodo = v.id_calculo_periodo
                                    AND ct.id_persona = p_id_persona)))
     ),
-    -- La última ya saldada: pagada o sin nada que pagar.
+    -- La última ya saldada: pagada, o autorizada sin nada que pagar.
     rect AS (
         SELECT DISTINCT ON (e.raiz) e.raiz, e.periodo,
                l.id, l.total_haberes, l.total_descuentos, l.liquido_pagar
           FROM en_rectificacion e
           LEFT JOIN liq l ON l.id_doc = e.id_doc
-         WHERE l.id IS NULL OR l.pagada OR l.liquido_pagar <= 0
+         WHERE l.id IS NULL OR l.pagada
+            OR (e.vigente AND l.autorizada AND l.liquido_pagar <= 0)
          ORDER BY e.raiz, e.creada DESC, e.id_doc DESC
     ),
     meses AS (
@@ -210,7 +214,7 @@ AS $$
                 r.periodo, r.total_haberes, r.total_descuentos, r.liquido_pagar
            FROM rect r
            JOIN liq l ON l.id = r.id AND l.pagada
-          WHERE NOT EXISTS (SELECT 1 FROM liq o WHERE NOT o.es_rect AND o.periodo = r.periodo)
+          WHERE NOT EXISTS (SELECT 1 FROM liq o WHERE NOT o.es_rect AND o.vigente AND o.periodo = r.periodo)
           ORDER BY r.periodo, l.creada DESC, r.id DESC)
     )
     SELECT JSONB_AGG(JSONB_BUILD_OBJECT(

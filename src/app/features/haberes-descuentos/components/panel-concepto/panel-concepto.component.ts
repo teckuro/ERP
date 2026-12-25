@@ -125,7 +125,6 @@ export class PanelConceptoComponent {
     codigosParaGrupo(this.catalogo(), this.formulario().grupo).map((codigo) => ({
       value: codigo.idCatalogoLre,
       label: `${codigo.codigoLre}, ${codigo.nombreLre}`,
-      searchText: `${codigo.codigoLre} ${codigo.nombreLre}`,
     })),
   );
   private readonly codigo = computed(

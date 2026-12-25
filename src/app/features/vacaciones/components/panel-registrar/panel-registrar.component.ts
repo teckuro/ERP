@@ -131,7 +131,7 @@ export class PanelRegistrarComponent {
     this.personas().map((persona) => ({
       value: persona.idContrato,
       label: persona.nombre,
-      searchText: `${persona.nombre} ${persona.rut}`,
+      description: persona.rut,
     })),
   );
   readonly notaPersona = computed(() => {

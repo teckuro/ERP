@@ -65,7 +65,7 @@ export function opcionesTrabajador(trabajadores: readonly TrabajadorCertificable
     return {
       value: t.idContrato,
       label: cual ? `${t.nombre} (${cual})` : t.nombre,
-      searchText: `${t.nombre} ${t.rut}`,
+      description: t.rut,
     };
   });
 }
@@ -104,11 +104,6 @@ function parrafo({ empresa, trabajador, contrato }: ContenidoCertificado): strin
   return `${partes.join(', ')}.`;
 }
 
-/** «Arriendo» pasa a «arriendo»; una sigla como «AFP» queda igual. */
-function enMinuscula(texto: string): string {
-  return /^\p{Lu}(?!\p{Lu})/u.test(texto) ? texto[0].toLowerCase() + texto.slice(1) : texto;
-}
-
 export function documentoCertificado(certificado: CertificadoEmitido): DocumentoCertificado {
   const { contenido, tipo, destino, emitidoEl } = certificado;
   const lineas: LineaCertificado[] = contenido.renta.map((mes) => ({
@@ -135,7 +130,7 @@ export function documentoCertificado(certificado: CertificadoEmitido): Documento
     total: contenido.renta.length
       ? { titulo: 'Promedio líquido', detalle: '', valor: formatearClp(Math.round(promedio)) }
       : null,
-    cierre: `Se emite para ${motivo ? enMinuscula(motivo) : 'los fines que estime convenientes'}.`,
+    cierre: motivo ? `Se emite para: ${motivo}.` : 'Se emite para los fines que estime convenientes.',
     lugar: [contenido.empresa.ciudad, formatearFecha(emitidoEl)].filter(Boolean).join(', '),
     empresa: contenido.empresa,
   };

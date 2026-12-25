@@ -154,7 +154,7 @@ export function mensajeErrorAccion(error: unknown, accion: string): string {
 }
 
 /**
- * Los triggers de verificación del cálculo (CALC-SRV-02) y de pagos (PAG-01) marcan su error con un HINT
+ * Los triggers de verificación del cálculo (CALC-SRV-02), pagos (PAG-01) y reapertura (LIQ-01) marcan su error con un HINT
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */
 const HINTS_CON_MENSAJE = new Set([
@@ -162,6 +162,9 @@ const HINTS_CON_MENSAJE = new Set([
   'CALCULO_CON_DIFERENCIAS',
   'CALCULO_VERIFICADO_CONGELADO',
   'NOMINA_CON_PAGO_EN_ARCHIVO',
+  'NOMINA_CON_RECTIFICACION',
+  'NOMINA_CON_FINIQUITO',
+  'LIQUIDACION_ANULADA',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {

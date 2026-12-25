@@ -101,7 +101,7 @@ export class PanelFormularioComponent implements OnInit {
     this.candidatos().map((t) => ({
       value: t.idContrato,
       label: t.nombre,
-      searchText: `${t.nombre} ${t.rut}`,
+      description: t.rut,
     })),
   );
   private readonly consulta = computed((): Consulta | null => {

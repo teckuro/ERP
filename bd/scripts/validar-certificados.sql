@@ -130,12 +130,12 @@ INSERT INTO auth.users (id, email, raw_app_meta_data) VALUES
      '{"id_empresa":992001,"role":"consulta","id_perfil":992002}');
 
 -- 1 indefinido, 2 plazo fijo, 3 terminado, 4 honorarios, 5 borrador, 6 futuro, 7 sin sueldos,
--- 8 de la empresa ajena.
+-- 8 de la empresa ajena, 9 con nóminas reabiertas.
 INSERT INTO public.persona (id_persona, rut, dv, nombres, apellido_paterno, fecha_nacimiento,
                             id_empresa_registro, estado)
 SELECT 992000 + n, (99210000 + n)::TEXT, '0', 'Persona', 'Ficticia ' || n, DATE '1990-01-01',
        CASE WHEN n = 8 THEN 992002 ELSE 992001 END, CASE WHEN n = 5 THEN 'BORRADOR' ELSE 'ACTIVO' END::public.tipo_estado_persona_enum
-  FROM GENERATE_SERIES(1, 8) AS n;
+  FROM GENERATE_SERIES(1, 9) AS n;
 
 INSERT INTO public.contrato (id_contrato, id_persona, id_empresa, fecha_inicio, fecha_termino,
                              relacion_laboral, codigo_tipo_contrato, cargo)
@@ -145,7 +145,7 @@ SELECT 992000 + n, 992000 + n, CASE WHEN n = 8 THEN 992002 ELSE 992001 END,
        CASE WHEN n = 4 THEN 'HONORARIOS' ELSE 'CONTRATO' END,
        CASE WHEN n = 2 THEN 'PLAZO_FIJO' ELSE 'INDEFINIDO' END::public.tipo_contrato_enum,
        CASE WHEN n = 1 THEN 'Cargo Ficticio' ELSE '  ' END
-  FROM GENERATE_SERIES(1, 8) AS n;
+  FROM GENERATE_SERIES(1, 9) AS n;
 
 INSERT INTO public.nomina_plantilla_ciclo (id, id_empresa, codigo, nombre, tipo, naturaleza,
                                            regla_fecha_pago)
@@ -167,6 +167,13 @@ SELECT pg_temp.nomina(9, 2, 'anticipo');
 SELECT pg_temp.nomina(10, 2, 'pago_extraordinario');
 SELECT pg_temp.nomina(11, 1);
 SELECT pg_temp.nomina(12, 0, 'liquidacion_legal', NULL, 'anulada');
+-- La nómina 2 se reabrió: la versión pagada quedó anulada y hay otra vigente sin pagar.
+UPDATE public.nomina_liquidacion_periodo SET activo = FALSE, estado = 'anulada'
+ WHERE id_liquidacion_periodo = 992002;
+INSERT INTO public.nomina_liquidacion_periodo (id_liquidacion_periodo, id_empresa, periodo,
+    id_calculo_periodo, id_nomina_periodo, version)
+SELECT 992100, id_empresa, periodo, id_calculo_periodo, id_nomina_periodo, 2
+  FROM public.nomina_liquidacion_periodo WHERE id_liquidacion_periodo = 992002;
 
 SELECT pg_temp.liq(1, 1, 1, 100000, 10000);
 SELECT pg_temp.liq(2, 1, 2, 400000, 40000);
@@ -182,6 +189,12 @@ SELECT pg_temp.liq(9, 1, 9, 200000, 0);
 SELECT pg_temp.liq(10, 1, 10, 700000, 0);
 SELECT pg_temp.liq(11, 1, 11, 800000, 80000, 'autorizada');
 SELECT pg_temp.liq(12, 1, 12, 900000, 90000);
+-- Persona 9: pagada y regenerada por otro monto sin pagar; pagada con rectificación a la baja
+-- sin autorizar.
+SELECT pg_temp.liq(91, 9, 2, 510000, 10000);
+SELECT pg_temp.liq(92, 9, 100, 610000, 10000, 'autorizada');
+SELECT pg_temp.liq(93, 9, 3, 520000, 20000);
+SELECT pg_temp.liq(94, 9, 5, -40000, 0, 'pendiente_autorizar');
 -- Terminado: su finiquito dejó la liquidación como pagada.
 SELECT pg_temp.liq(31, 3, 1, 300000, 30000);
 
@@ -308,6 +321,27 @@ BEGIN
 END;
 $$;
 
+-- Se certifica lo pagado: ni una versión nueva sin pagar ni una rebaja sin autorizar lo cambian.
+DO $$
+DECLARE
+    c public.certificado_trabajador;
+BEGIN
+    c := pg_temp.cert(public.certificado_emitir(992009, 'renta', NULL, NULL));
+    PERFORM pg_temp.verificar(c.contenido -> 'renta' = JSONB_BUILD_ARRAY(
+        JSONB_BUILD_OBJECT('periodo', pg_temp.mes(3), 'haberes', 520000, 'descuentos', 20000,
+                           'liquido', 500000),
+        JSONB_BUILD_OBJECT('periodo', pg_temp.mes(4), 'haberes', 510000, 'descuentos', 10000,
+                           'liquido', 500000)), 'reabierta y rebaja: ' || (c.contenido ->> 'renta'));
+    RESET ROLE;
+    UPDATE public.nomina_liquidacion_trabajador SET estado_revision = 'autorizada'
+     WHERE id_liquidacion_trabajador = 992094;
+    SET LOCAL ROLE authenticated;
+    c := pg_temp.cert(public.certificado_emitir(992009, 'renta', NULL, NULL));
+    PERFORM pg_temp.verificar((c.contenido #>> '{renta,0,liquido}')::NUMERIC = 460000,
+        'rebaja autorizada');
+END;
+$$;
+
 -- Cambiar la ficha no cambia lo emitido.
 RESET ROLE;
 CREATE TEMP TABLE antes AS
@@ -335,7 +369,7 @@ SELECT pg_temp.verificar(
 RESET ROLE;
 SELECT pg_temp.sesion(992002);
 SET LOCAL ROLE authenticated;
-SELECT pg_temp.verificar((SELECT COUNT(*) = 10 FROM public.certificado_trabajador), 'consulta lee');
+SELECT pg_temp.verificar((SELECT COUNT(*) = 12 FROM public.certificado_trabajador), 'consulta lee');
 SELECT pg_temp.falla(q, '42501', 'Su perfil no puede emitir certificados.')
   FROM UNNEST(ARRAY[pg_temp.emitir(1, 'antiguedad'), pg_temp.emitir(1, 'renta')]) AS q;
 SELECT pg_temp.falla(q, '42501', 'Su perfil no puede modificar recordatorios.')

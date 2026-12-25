@@ -139,10 +139,13 @@ export class CertificadosContainer implements OnInit {
       const panel = this.panel();
       if (panel?.tipo !== 'emitir') return;
       if (idPersona !== null) {
-        this.panel.set({
-          tipo: 'emitir',
-          idContrato: contratoDePersona(trabajadores, idPersona),
-        });
+        const idContrato = contratoDePersona(trabajadores, idPersona);
+        this.panel.set({ tipo: 'emitir', idContrato });
+        if (idContrato === null) {
+          this.errorPanel.set(
+            'Esta persona no tiene un contrato de trabajo ya iniciado con su ficha completa.',
+          );
+        }
       }
       this.trabajadores.set(trabajadores);
     } catch (error: unknown) {

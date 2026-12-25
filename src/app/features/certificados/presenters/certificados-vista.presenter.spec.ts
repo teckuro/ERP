@@ -30,7 +30,7 @@ describe('documentoCertificado', () => {
         'empresa desde el 01-03-2022, con contrato indefinido, como Vendedora, en el ' +
         'departamento de Bodega.',
     );
-    expect(documento.cierre).toBe('Se emite para arriendo.');
+    expect(documento.cierre).toBe('Se emite para: Arriendo.');
     expect(documento.lugar).toBe('Curicó, 22-12-2026');
     expect(documento.total).toBeNull();
   });
@@ -82,7 +82,7 @@ describe('documentoCertificado', () => {
     expect(documento.lineas).toEqual([
       { titulo: 'Saldo al 22-12-2026', detalle: '', valor: '7,5 días hábiles' },
     ]);
-    expect(documento.cierre).toBe('Se emite para AFP.');
+    expect(documento.cierre).toBe('Se emite para: AFP.');
   });
 });
 

@@ -1,7 +1,7 @@
 -- =============================================================================
 -- LIQ-01 — Comprobación de rectificaciones y reapertura. Crea datos ficticios y revierte todo.
 -- Uso: psql -v ON_ERROR_STOP=1 -f bd/scripts/validar-rectificaciones.sql
--- Necesita LIQ-01 y PAG-01. No ejecutar contra producción: aunque revierte, bloquea filas.
+-- Necesita LIQ-01, CALC-SRV-04 y PAG-01. No ejecutar contra producción: aunque revierte, bloquea filas.
 -- =============================================================================
 
 BEGIN;
@@ -365,6 +365,105 @@ BEGIN
     -- Sin política UPDATE: la app no anula por su cuenta.
     UPDATE public.nomina_liquidacion_periodo SET activo = FALSE WHERE id_nomina_periodo = v;
     PERFORM pg_temp.verificar(pg_temp.liq(v, 9) IS NOT NULL, 'sin UPDATE directo');
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- Lo que impide reabrir: rectificación viva y finiquito sin pagar
+-- -----------------------------------------------------------------------------
+DO $$
+DECLARE
+    v UUID;
+    r UUID;
+    p JSONB;
+    f public.finiquito_contrato%ROWTYPE;
+    h DATE := pg_temp.hoy();
+    v_liq BIGINT;
+    c_rect CONSTANT TEXT := 'Esta nómina tiene rectificaciones. Corríjala con una nueva rectificación.';
+    c_fini CONSTANT TEXT := 'Un finiquito sin pagar incluye una liquidación de esta nómina. Páguelo o anúlelo, o corrija la nómina con una rectificación.';
+BEGIN
+    -- Original y diferencia pagadas: reabrir la original ofrecería pagar la diferencia otra vez.
+    v := (SELECT id FROM public.nomina_periodo
+           WHERE id_empresa = 993001 AND naturaleza = 'liquidacion_legal'
+             AND id IN (SELECT nomina_origen_id FROM public.nomina_periodo));
+    r := (SELECT id FROM public.nomina_periodo WHERE nomina_origen_id = v);
+    PERFORM public.actualizar_estado_revision_liquidacion_trabajador(
+        pg_temp.liq(r, 1), 'pago_registrado', 'registrar_pago', 'cheque', h);
+    PERFORM pg_temp.pasar(r, 'cerrada');
+    PERFORM pg_temp.debe(1, '');
+    PERFORM pg_temp.falla(FORMAT('SELECT pg_temp.reabrir(%L)', v), 'P0001', c_rect);
+    PERFORM pg_temp.verificar(pg_temp.estado(v) = 'cerrada', 'la original sigue cerrada');
+    -- La rectificación sí se reabre, y lo ya pagado no vuelve a aparecer.
+    PERFORM pg_temp.reabrir(r);
+    PERFORM pg_temp.liquidar(r, '{"1":60000}');
+    PERFORM pg_temp.debe(1, '10000 por_autorizar');
+    -- Una segunda rectificación reemplaza a la primera: solo se debe lo que falta.
+    p := public.previsualizar_rectificacion_nomina(v, ARRAY[993001], 'Otra');
+    r := (public.confirmar_rectificacion_nomina(v, p ->> 'fingerprint', 'Otra', ARRAY[993001])
+          ->> 'idNominaPeriodo')::UUID;
+    PERFORM pg_temp.liquidar(r, '{"1":75000}');
+    PERFORM pg_temp.debe(1, '25000 por_autorizar');
+
+    -- Finiquito firmado que incluye la liquidación.
+    v := pg_temp.nomina(0, ARRAY[2, 3]);
+    PERFORM pg_temp.liquidar(v, '{"2":500000,"3":300000}');
+    v_liq := pg_temp.liq(v, 2);
+    RESET ROLE;
+    UPDATE public.nomina_liquidacion_trabajador SET dias_trabajados = 1
+     WHERE id_liquidacion_trabajador = v_liq;
+    SET LOCAL ROLE authenticated;
+    f := public.finiquito_guardar(NULL, 993002, JSONB_BUILD_OBJECT(
+        'causal', 4, 'termino', h, 'fecha_pago_prevista', h, 'otro_pago', 100000,
+        'otro_pago_glosa', 'Ficticio', 'id_liquidacion_trabajador', v_liq), 600000);
+    PERFORM public.finiquito_comprobar(f.id_finiquito, TRUE, TRUE, TRUE);
+    PERFORM pg_temp.autorizar(v, 2);
+    PERFORM public.finiquito_aprobar(f.id_finiquito, f.total);
+    PERFORM pg_temp.falla(FORMAT('SELECT pg_temp.pasar(%L, %L)', v, 'en_revision'), 'P0001', c_fini);
+    PERFORM public.finiquito_firmar(f.id_finiquito, h, 'notario');
+    PERFORM pg_temp.pasar(v, 'cerrada');
+    PERFORM pg_temp.falla(FORMAT('SELECT pg_temp.reabrir(%L)', v), 'P0001', c_fini);
+    -- Pagado, la nómina se puede reabrir y el sueldo no vuelve a aparecer.
+    PERFORM public.finiquito_pagar(f.id_finiquito, h, 'cheque');
+    PERFORM pg_temp.reabrir(v);
+    PERFORM pg_temp.liquidar(v, '{"2":500000,"3":300000}');
+    PERFORM pg_temp.debe(2, '400000 por_autorizar'); -- Solo el mes antiguo sin pagar.
+
+    -- La versión anulada ya no admite cambios.
+    PERFORM pg_temp.falla(FORMAT(
+        'SELECT public.actualizar_estado_revision_liquidacion_trabajador(%s, %L, %L)',
+        (SELECT t.id_liquidacion_trabajador FROM public.nomina_liquidacion_trabajador t
+           JOIN public.nomina_liquidacion_periodo l USING (id_liquidacion_periodo)
+          WHERE l.id_nomina_periodo = v AND NOT l.activo AND t.id_persona = 993003),
+        'autorizada', 'autorizar'), 'P0001', 'Esta liquidación está anulada. Use la versión vigente.');
+END;
+$$;
+
+-- -----------------------------------------------------------------------------
+-- CALC-SRV-04: con el cálculo solo en el servidor se crea la nómina y se cambia su dotación
+-- -----------------------------------------------------------------------------
+RESET ROLE;
+UPDATE public.persona
+   SET apto_para_remuneraciones = TRUE, estado = 'ACTIVO', estado_ficha = 'VALIDO',
+       fecha_activacion = pg_temp.hoy()
+ WHERE id_empresa_registro = 993001 AND id_persona <> 993002;
+SET LOCAL ROLE authenticated;
+DO $$
+DECLARE
+    v_mes TEXT := TO_CHAR(pg_temp.hoy() - INTERVAL '7 months', 'YYYY-MM');
+    v_id UUID;
+BEGIN
+    v_id := (public.confirmar_creacion_nomina(v_mes, 'mensual',
+        public.previsualizar_creacion_nomina(v_mes, 'mensual') ->> 'fingerprint')
+        ->> 'idNominaPeriodo')::UUID;
+    PERFORM pg_temp.verificar(
+        (SELECT estado = 'dotacion_generada' AND total_trabajadores = 8
+           FROM public.nomina_periodo WHERE id = v_id), 'nómina creada con su dotación');
+    UPDATE public.nomina_periodo SET total_trabajadores = 7 WHERE id = v_id;
+    PERFORM pg_temp.verificar(
+        (SELECT total_trabajadores = 7 FROM public.nomina_periodo WHERE id = v_id), 'quitar persona');
+    PERFORM pg_temp.falla(FORMAT(
+        'UPDATE public.nomina_periodo SET total_liquido = 1 WHERE id = %L', v_id), 'P0001',
+        'El cálculo de la nómina lo hace el servidor. Use «Calcular nómina» en el paso Cálculo.');
 END;
 $$;
 

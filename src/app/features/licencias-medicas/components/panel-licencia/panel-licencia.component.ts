@@ -147,7 +147,7 @@ export class PanelLicenciaComponent {
     this.empleados().map((empleado) => ({
       value: empleado.id,
       label: empleado.nombre,
-      searchText: `${empleado.nombre} ${empleado.rut}`,
+      description: empleado.rut,
     })),
   );
   private readonly persona = computed(
