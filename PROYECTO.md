@@ -1,0 +1,64 @@
+# Ficha del proyecto
+
+Lo propio de este proyecto en una página. La leen los agentes de `.claude/agents/`, que son generales y no conocen el ERP. Si algo de aquí contradice a la pantalla real, avise antes de seguir.
+
+## Qué es y quién lo usa
+
+ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diaria: compacta, sobria y trazable.
+
+| Persona                      | Qué necesita                                                                 |
+| ---------------------------- | ---------------------------------------------------------------------------- |
+| Encargada de remuneraciones  | Cerrar el mes sin errores: movimientos, nómina, liquidaciones, pagos, envíos |
+| Administradora de la empresa | Fichas y contratos al día, parámetros y permisos                             |
+| Perfil de solo consulta      | Encontrar un dato o un documento sin poder cambiar nada                      |
+
+## Tareas para probar el uso
+
+1. Encontrar a una persona y saber su sueldo, su contrato y qué falta en su ficha.
+2. Registrar un movimiento del mes y verlo reflejado en la nómina.
+3. Calcular la nómina del mes, entender qué cambió y cerrarla.
+4. Pagar los sueldos y saber quién falta.
+5. Preparar Previred y el Libro de remuneraciones, y corregir lo que bloquea.
+6. Saber qué vence esta semana.
+
+## Cómo verlo
+
+- Local: `npm run start` (base de pruebas; requiere `.env.staging`).
+- Sin credenciales: la versión de `develop` desplegada, con «Entrar como demo» (solo consulta). El repositorio es público, así que la dirección la entrega quien hace el encargo.
+- Capturas: `ERP_CAPTURAS_URL=<dirección> node scripts/capturas.mjs /empleados /pagos`. Quedan en `tmp/capturas/`, en PC (1366 × 768), tableta (768 × 1024) y celular (390 × 844). En la nube agregue `ERP_CHROMIUM=/opt/pw-browsers/chromium`.
+- **Nunca** en producción: ver o imprimir una liquidación oficial ya deja un registro.
+
+## Dónde está la verdad
+
+| Tema                                       | Archivo                                                  |
+| ------------------------------------------ | -------------------------------------------------------- |
+| Reglas de diseño, fijas y preferidas       | `guias/diseno/reglas.md`                                 |
+| Colores, letras, medidas                   | `guias/diseno/tokens.md`                                 |
+| Componentes que ya existen                 | `guias/diseno/componentes.md`                            |
+| Estructura de cada tipo de pantalla        | `guias/diseno/patrones-pantalla.md`                      |
+| Problemas conocidos de los estilos comunes | `guias/diseno/mejoras-globales.md`                       |
+| Código y capas                             | `guias/patrones-codigo.md`                               |
+| Datos y permisos                           | `guias/consultas-supabase.md`                            |
+| Seguridad y pruebas                        | `.claude/rules/seguridad.md`, `.claude/rules/testing.md` |
+
+**Pantallas de referencia** (diseño aprobado): Empleados, Nóminas, Liquidaciones, Pagos y Vacaciones. **No copiar** Haberes y descuentos (`/remuneraciones/haberes-descuentos`) ni el Asistente (`/preguntor`): aún no tienen el diseño nuevo.
+
+## Qué no se toca sin el OK del dueño
+
+- Estilos comunes: `src/styles.css`, `src/styles/` y los componentes de `src/app/shared/components/ui/`.
+- Cálculo de remuneraciones, permisos, migraciones y cualquier dato de producción.
+- El menú lateral: se conservan sus opciones y su orden.
+- Funciones que hoy existen: rediseñar no es quitar. Antes de cambiar una pantalla se anota todo lo que hace.
+
+## Decisiones del dueño
+
+- Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
+- El detalle va en un panel lateral, no en bloques apilados.
+- Acciones de fila: solo íconos, siempre en el mismo lugar.
+- Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
+- El mes se cambia con las flechas de la cabecera.
+- Una mejora solo vale si dice qué persona, en qué tarea y qué gana.
+
+## Cómo comprobar un cambio
+
+`npm run typecheck`, los specs del módulo, `npm run lint:texto` si cambió un texto y capturas en los tres tamaños si cambió algo visible.
