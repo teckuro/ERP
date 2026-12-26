@@ -6,7 +6,7 @@ import type { LiquidacionFila } from '../../models/liquidacion-vista.model';
 import { ETIQUETAS_ESTADO_LIQUIDACION } from '../../presenters/liquidaciones-vista.presenter';
 import { etiquetaFormaPago } from '../../rules/liquidaciones-pago.rules';
 
-const CON_FILTRO = new Set(['departamento', 'estado']);
+const CON_FILTRO = new Set(['centroCosto', 'estado']);
 const EN_MOVIL = new Set(['liquido', 'estado']);
 
 const monto = (
@@ -31,9 +31,9 @@ const COLUMNAS: DataGridColumn<LiquidacionFila>[] = [
   { id: 'rut', header: 'RUT', field: 'rut', width: '130px' },
   { id: 'cargo', header: 'Cargo', field: 'cargo', width: '180px', visible: false },
   {
-    id: 'departamento',
-    header: 'Departamento',
-    field: 'departamento',
+    id: 'centroCosto',
+    header: 'Centro de costo',
+    field: 'centroCosto',
     width: '170px',
     visible: false,
   },
@@ -99,12 +99,12 @@ export function filtrosLiquidaciones(
       predicate: contieneBusqueda,
     },
     {
-      id: 'departamento',
-      label: 'Departamento',
-      field: 'departamento',
+      id: 'centroCosto',
+      label: 'Centro de costo',
+      field: 'centroCosto',
       type: 'select',
       emptyLabel: 'Todos',
-      options: [...new Set(filas.map((fila) => fila.departamento))].sort((a, b) =>
+      options: [...new Set(filas.map((fila) => fila.centroCosto))].sort((a, b) =>
         a.localeCompare(b, 'es'),
       ),
     },

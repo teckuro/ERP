@@ -55,7 +55,7 @@ export const COLUMNAS_INCLUIR_TRABAJADORES: DataGridColumn<FilaTrabajadorElegibl
   },
   {
     id: 'departamento',
-    header: 'Centro de costo',
+    header: 'Departamento',
     field: 'departamento',
     type: 'text',
     minWidth: '10rem',

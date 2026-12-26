@@ -10,7 +10,7 @@ export interface LiquidacionFila {
   id: number;
   nombre: string;
   rut: string;
-  departamento: string;
+  centroCosto: string;
   cargo: string;
   estado: EstadoLiquidacionVista;
   estadoTexto: string;

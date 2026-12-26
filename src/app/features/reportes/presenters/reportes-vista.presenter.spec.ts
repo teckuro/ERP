@@ -9,10 +9,10 @@ import {
 } from '../testing/reportes.fixtures';
 import { COLUMNAS_REPORTE, filasCsv, filtrosReporte, sumar } from '../utils/reportes-grid.config';
 import {
-  departamentosPorPersona,
+  centrosCostoPorPersona,
   filasAusencias,
   filasCambios,
-  filasCostoDepartamento,
+  filasCostoCentro,
   filasRemuneraciones,
   vacacionesPorPagar,
 } from './reportes-vista.presenter';
@@ -25,8 +25,8 @@ describe('presenter de reportes', () => {
     expect(filasRemuneraciones(personas({}))[0].costo).toBe(1_050_000);
   });
 
-  it('agrupa el costo por departamento con su promedio', () => {
-    const filas = filasCostoDepartamento(
+  it('agrupa el costo por centro de costo con su promedio', () => {
+    const filas = filasCostoCentro(
       personas(
         { centroCosto: 'Bodega' },
         { idPersona: 2, centroCosto: 'Bodega', haberes: 500_000, aportes: 0 },
@@ -40,7 +40,7 @@ describe('presenter de reportes', () => {
         promedio: 775_000,
       }),
     ]);
-    expect(filasCostoDepartamento([])).toEqual([]);
+    expect(filasCostoCentro([])).toEqual([]);
   });
 
   it('compara el líquido, con quien entra, quien sale y el líquido anterior en cero', () => {
@@ -109,27 +109,29 @@ describe('presenter de reportes', () => {
         licenciaFicticia({ idLicencia: 3, estado: 'pendiente_revision' }),
         licenciaFicticia({ idLicencia: 4, fechaTermino: null }),
       ],
-      departamentosPorPersona([empleadoFicticio()]),
+      [empleadoFicticio()],
       '2026-12-25',
     );
     expect(filas.map((f) => [f.id, f.motivo, f.corridos])).toEqual([
       ['v1', 'Vacaciones', 12],
       ['l1', 'Licencia médica', 5],
     ]);
+    // El centro de costo de la ficha, no el departamento que trae Vacaciones.
+    expect(filas.map((f) => f.area)).toEqual(['CC Norte', 'CC Norte']);
     expect(JSON.stringify(filas)).not.toMatch(/comun|reservada/);
   });
 
-  it('sin departamentos no hay filtro de departamento', () => {
+  it('sin centros de costo no hay filtro', () => {
     const filtros = filtrosReporte('remuneraciones', [{ id: '1', nombre: 'Ana Prueba' }], '');
     expect(filtros.map((f) => f.id)).toEqual(['busqueda']);
   });
 
-  it('el archivo lleva el departamento en su columna', () => {
+  it('el archivo lleva el centro de costo en su columna', () => {
     const [cabecera, fila] = filasCsv(
       filasRemuneraciones(personas({ centroCosto: 'Bodega' })),
       COLUMNAS_REPORTE.remuneraciones,
     );
-    expect(cabecera.slice(0, 3)).toEqual(['Trabajador', 'Departamento', 'Haberes']);
+    expect(cabecera.slice(0, 3)).toEqual(['Trabajador', 'Centro de costo', 'Haberes']);
     expect(fila.slice(0, 2)).toEqual(['Ana Prueba Rojas', 'Bodega']);
   });
 
@@ -144,6 +146,7 @@ describe('presenter de reportes', () => {
     const conFuturas = vacacionesPorPagar(datos, [empleadoFicticio()], '2026-12-25');
     const sinNada = { ...datos, solicitudes: [] };
     const base = vacacionesPorPagar(sinNada, [empleadoFicticio()], '2026-12-25');
+    expect(base.filas[0].area).toBe('CC Norte');
     expect(base.filas[0].dias).toBeGreaterThan(0);
     expect(conFuturas.filas[0].dias).toBe(base.filas[0].dias);
     expect(conFuturas.filas[0].valor).toBe(base.filas[0].valor);
@@ -162,14 +165,14 @@ describe('presenter de reportes', () => {
     expect(sumar(vista.filas, 'corridos')).toBe(0);
   });
 
-  it('con dos contratos vale el departamento del más reciente', () => {
+  it('con dos contratos vale el centro de costo del más reciente', () => {
     const nuevo = empleadoFicticio({
       idContrato: 11,
       departamento: 'Taller',
       fechaIngreso: '2026-01-01',
     });
     const viejo = empleadoFicticio({ departamento: 'Bodega', fechaIngreso: '2020-01-01' });
-    expect(departamentosPorPersona([nuevo, viejo]).get(1)).toBe('Taller');
-    expect(departamentosPorPersona([viejo, nuevo]).get(1)).toBe('Taller');
+    expect(centrosCostoPorPersona([nuevo, viejo]).get(1)).toBe('Taller');
+    expect(centrosCostoPorPersona([viejo, nuevo]).get(1)).toBe('Taller');
   });
 });

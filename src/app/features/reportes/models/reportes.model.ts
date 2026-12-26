@@ -36,6 +36,7 @@ export interface RemuneracionPersona {
   clave: string;
   idPersona: number | null;
   nombre: string;
+  /** Centro de costo. */
   area: string;
   haberes: number;
   descuentos: number;
@@ -72,3 +73,6 @@ export interface FilaReporte {
   /** Falta el saldo de partida: la fila queda fuera de los totales. */
   sinSaldo?: boolean;
 }
+
+/** Área de quien no tiene centro de costo. */
+export const SIN_CENTRO_DE_COSTO = 'Sin centro de costo';

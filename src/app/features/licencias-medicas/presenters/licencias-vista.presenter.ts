@@ -47,7 +47,7 @@ export function vigencia(desde: string | null, hasta: string | null): string {
 
 export function presentarLicencias(
   licencias: readonly LicenciaMedica[],
-  empleados: ReadonlyMap<number, Pick<EmpleadoListado, 'departamento'>>,
+  empleados: ReadonlyMap<number, Pick<EmpleadoListado, 'departamentoEmpresa'>>,
 ): LicenciaFila[] {
   return licencias.map((licencia) => {
     const estado = estadoLicencia(licencia.estado);
@@ -60,7 +60,7 @@ export function presentarLicencias(
       area:
         licencia.idPersona === null
           ? 'Falta indicar de quién es'
-          : (empleados.get(licencia.idPersona)?.departamento ?? ''),
+          : (empleados.get(licencia.idPersona)?.departamentoEmpresa ?? ''),
       folio: licencia.folio ?? '',
       tipo: licencia.tipo ?? '',
       tipoTexto,

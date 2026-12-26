@@ -1,8 +1,11 @@
-import { SIN_CENTRO_DE_COSTO } from '../../vacaciones/models/vacaciones.model';
 import type { NominaLiquidacionResumen } from '../../nomina-mensual/models/nomina-consolidacion.models';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
-import type { LiquidacionReporte, RemuneracionPersona } from '../models/reportes.model';
+import {
+  SIN_CENTRO_DE_COSTO,
+  type LiquidacionReporte,
+  type RemuneracionPersona,
+} from '../models/reportes.model';
 
 /**
  * Nóminas que forman el costo de un mes. El anticipo queda fuera porque se descuenta en la
@@ -57,10 +60,10 @@ export function versionVigente(
     );
 }
 
-/** `departamentos`: id de persona → departamento de su ficha, si la liquidación no lo guardó. */
+/** `centrosCosto`: id de persona → centro de costo de su ficha, si la liquidación no lo guardó. */
 export function sumarPorPersona(
   liquidaciones: readonly LiquidacionReporte[],
-  departamentos: ReadonlyMap<number, string>,
+  centrosCosto: ReadonlyMap<number, string>,
 ): RemuneracionPersona[] {
   const personas = new Map<string, RemuneracionPersona>();
   for (const fila of liquidaciones) {
@@ -80,7 +83,7 @@ export function sumarPorPersona(
       personas.set(clave, persona);
     }
     const area =
-      fila.centroCosto ?? (fila.idPersona === null ? null : departamentos.get(fila.idPersona));
+      fila.centroCosto ?? (fila.idPersona === null ? null : centrosCosto.get(fila.idPersona));
     if (area && persona.area === SIN_CENTRO_DE_COSTO) persona.area = area;
     persona.haberes += fila.haberes;
     persona.descuentos += fila.descuentos;

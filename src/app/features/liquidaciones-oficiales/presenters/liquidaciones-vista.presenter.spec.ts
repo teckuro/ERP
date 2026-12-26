@@ -57,21 +57,21 @@ describe('presentarLiquidaciones', () => {
     ]);
   });
 
-  it('completa departamento y cargo con la ficha, sin pisar lo guardado en la liquidación', () => {
+  it('completa centro de costo y cargo con la ficha, sin pisar lo guardado en la liquidación', () => {
     const empleados = new Map([
       [1, { departamento: 'Ventas', cargo: 'Vendedor', rut: '11.111.111-1' }],
     ]);
     const [deFicha] = presentarLiquidaciones([crearLiquidacion()], empleados);
-    expect(deFicha).toMatchObject({ departamento: 'Ventas', cargo: 'Vendedor' });
+    expect(deFicha).toMatchObject({ centroCosto: 'Ventas', cargo: 'Vendedor' });
 
     const [propia] = presentarLiquidaciones(
       [crearLiquidacion({ centroCosto: 'Bodega' })],
       empleados,
     );
-    expect(propia.departamento).toBe('Bodega');
+    expect(propia.centroCosto).toBe('Bodega');
 
     const [sinDatos] = crearFilas({ idPersona: null, rut: null });
-    expect(sinDatos).toMatchObject({ departamento: 'Sin departamento', cargo: '—', rut: '—' });
+    expect(sinDatos).toMatchObject({ centroCosto: 'Sin centro de costo', cargo: '—', rut: '—' });
   });
 
   it('una liquidación ya pagada con rectificación pedida sigue contando como pagada', () => {

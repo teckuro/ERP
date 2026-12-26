@@ -1,8 +1,8 @@
+import { SIN_DEPARTAMENTO } from '../../empleados/models/empleado-listado.model';
 import { sumarDias, feriadosDe } from '../../../shared/dominio/feriados';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import type { ShellAviso } from '../../../layout/shell-page-context.service';
 import {
-  SIN_CENTRO_DE_COSTO,
   type FeriadoEmpresa,
   type PersonaVacaciones,
   type SolicitudVacaciones,
@@ -426,7 +426,7 @@ export function revisarPara(
       return s.estado === 'aprobada' &&
         otra &&
         otra.idContrato !== persona.idContrato &&
-        persona.area !== SIN_CENTRO_DE_COSTO &&
+        persona.area !== SIN_DEPARTAMENTO &&
         otra.area === persona.area
         ? [{ desde: s.desde, hasta: s.hasta, nombre: otra.nombre }]
         : [];

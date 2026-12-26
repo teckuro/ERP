@@ -1,3 +1,4 @@
+import { SIN_DEPARTAMENTO } from '../../empleados/models/empleado-listado.model';
 import { inject, Injectable } from '@angular/core';
 
 import { sumarDias } from '../../../shared/dominio/feriados';
@@ -11,7 +12,6 @@ import {
   versionVigente,
 } from '../../reportes/rules/remuneraciones-mes.rules';
 import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
-import { SIN_CENTRO_DE_COSTO } from '../../vacaciones/models/vacaciones.model';
 import {
   feriadosDePersona,
   filasSaldo,
@@ -70,7 +70,7 @@ export class FiniquitosService {
     const areas = await this.areas.listarAreas([
       ...new Set([...contratos, ...finiquitos].map((fila) => fila.id_contrato)),
     ]);
-    const area = (idContrato: number) => areas.get(idContrato) ?? SIN_CENTRO_DE_COSTO;
+    const area = (idContrato: number) => areas.get(idContrato) ?? SIN_DEPARTAMENTO;
     const conFiniquito = new Set(
       finiquitos.filter((f) => f.estado !== 'anulado').map((f) => f.id_contrato),
     );

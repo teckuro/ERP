@@ -313,7 +313,7 @@ export class LiquidacionesOficialesContainer {
     this.historial.set(null);
   }
 
-  /** Solo aportan el departamento y el cargo: si fallan, el listado funciona igual. */
+  /** Solo aportan el centro de costo y el cargo: si fallan, el listado funciona igual. */
   private async cargarEmpleados(desdeCero: boolean): Promise<ReadonlyMap<number, EmpleadoResumen>> {
     if (this.empleados().size > 0 && !desdeCero) return this.empleados();
     try {

@@ -11,13 +11,11 @@ export interface DatosContratoVacaciones {
   acreditadoEl: string | null;
 }
 
-/** Área de quien no tiene centro de costo: no agrupa a nadie. */
-export const SIN_CENTRO_DE_COSTO = 'Sin centro de costo';
-
 export interface PersonaVacaciones {
   idContrato: number;
   nombre: string;
   rut: string;
+  /** Departamento del contrato. */
   area: string;
   idSucursal: number | null;
   fechaInicio: string;

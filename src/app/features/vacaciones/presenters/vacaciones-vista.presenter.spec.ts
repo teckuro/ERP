@@ -168,7 +168,7 @@ describe('vacaciones-vista.presenter', () => {
     expect(hoja.saldo).toMatch(/^Anticipa [\d,]+ días hábiles$/);
   });
 
-  it('no compara entre sí a quienes no tienen centro de costo', () => {
+  it('no compara entre sí a quienes no tienen departamento', () => {
     const revisar = (area: string) => {
       const personas = [
         personaFicticia({ area }),
@@ -185,7 +185,7 @@ describe('vacaciones-vista.presenter', () => {
       ).avisos.join(' ');
     };
     expect(revisar('Bodega')).toContain('Luis Ensayo');
-    expect(revisar('Sin centro de costo')).not.toContain('Luis Ensayo');
+    expect(revisar('Sin departamento')).not.toContain('Luis Ensayo');
   });
 
   it('art. 68: el detalle del progresivo calza con el cálculo', () => {

@@ -11,7 +11,7 @@ import {
   type AvanceDeclaracion,
 } from './declaraciones-vista.presenter';
 
-const empleados = new Map([[1, { departamento: 'Ventas', rut: '11.111.111-1' }]]);
+const empleados = new Map([[1, { departamentoEmpresa: 'Ventas', rut: '11.111.111-1' }]]);
 const COMUNA = { codigo: '1106', campo: 'Comuna', motivo: 'La empresa no tiene comuna.' };
 const CAUSAL = { codigo: '1104', campo: 'Causal', motivo: 'Falta la causal de término.' };
 

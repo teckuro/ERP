@@ -30,10 +30,10 @@ import { TablaCatalogoComponent } from '../../components/tabla-catalogo/tabla-ca
 import { TablaReporteComponent } from '../../components/tabla-reporte/tabla-reporte.component';
 import type { FilaReporte, IdReporte } from '../../models/reportes.model';
 import {
-  departamentosPorPersona,
+  centrosCostoPorPersona,
   filasAusencias,
   filasCambios,
-  filasCostoDepartamento,
+  filasCostoCentro,
   filasRemuneraciones,
   vacacionesPorPagar,
 } from '../../presenters/reportes-vista.presenter';
@@ -54,7 +54,7 @@ const SIN_RESULTADO: Resultado = {
   vacio: { titulo: '', detalle: '' },
 };
 
-const SIN_DEPARTAMENTOS = 'No se pudieron leer los departamentos.';
+const SIN_CENTROS_DE_COSTO = 'No se pudieron leer los centros de costo.';
 
 const personas = (n: number): string => `${n} ${n === 1 ? 'persona' : 'personas'}`;
 
@@ -251,17 +251,17 @@ export class ReportesContainer implements OnInit {
       avisos.push('No incluye los pagos extraordinarios de este mes.');
     }
     if (actuales.value.sinAportes) avisos.push('Hay liquidaciones sin aportes de la empresa.');
-    let departamentos = new Map<number, string>();
-    if (empleados.status === 'rejected') avisos.push(SIN_DEPARTAMENTOS);
-    else if (empleados.value) departamentos = departamentosPorPersona(empleados.value);
+    let centrosCosto = new Map<number, string>();
+    if (empleados.status === 'rejected') avisos.push(SIN_CENTROS_DE_COSTO);
+    else if (empleados.value) centrosCosto = centrosCostoPorPersona(empleados.value);
 
-    const delMes = sumarPorPersona(actuales.value.filas, departamentos);
-    const previas = sumarPorPersona(anteriores.value?.filas ?? [], departamentos);
+    const delMes = sumarPorPersona(actuales.value.filas, centrosCosto);
+    const previas = sumarPorPersona(anteriores.value?.filas ?? [], centrosCosto);
     const calculadas =
       id === 'cambios'
         ? filasCambios(delMes, previas)
         : id === 'costo-departamento'
-          ? filasCostoDepartamento(delMes)
+          ? filasCostoCentro(delMes)
           : filasRemuneraciones(delMes);
     const filas = conFicha ? calculadas : calculadas.map((f) => ({ ...f, area: undefined }));
     const vacio = !delMes.length
@@ -298,7 +298,7 @@ export class ReportesContainer implements OnInit {
     const [vacaciones, licencias, empleados] = await Promise.allSettled([
       verEmpleados.ver ? this.servicio.vacaciones(this.hoy) : null,
       verLicencias.ver ? this.servicio.licencias(this.hoy) : null,
-      verEmpleados.ver && verLicencias.ver ? this.servicio.empleados() : null,
+      verEmpleados.ver ? this.servicio.empleados() : null,
     ]);
     const pedidas = [
       ...(verEmpleados.ver ? [vacaciones] : []),
@@ -310,12 +310,12 @@ export class ReportesContainer implements OnInit {
     const avisos = [
       ...(vacaciones.status === 'rejected' ? ['No se pudieron leer las vacaciones.'] : []),
       ...(licencias.status === 'rejected' ? ['No se pudieron leer las licencias médicas.'] : []),
-      ...(empleados.status === 'rejected' ? [SIN_DEPARTAMENTOS] : []),
+      ...(empleados.status === 'rejected' ? [SIN_CENTROS_DE_COSTO] : []),
     ];
     const filas = filasAusencias(
       vacaciones.status === 'fulfilled' ? vacaciones.value : null,
       licencias.status === 'fulfilled' ? licencias.value : null,
-      departamentosPorPersona(empleados.status === 'fulfilled' ? (empleados.value ?? []) : []),
+      empleados.status === 'fulfilled' ? (empleados.value ?? []) : [],
       this.hoy,
     );
     const vacio = fallo
