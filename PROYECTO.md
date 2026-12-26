@@ -57,6 +57,8 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
 - El mes se cambia con las flechas de la cabecera.
+- Los listados se diseñan para miles de registros.
+- Un dato no se repite encima de la grilla si ya está dentro.
 - Una mejora solo vale si dice qué persona, en qué tarea y qué gana.
 
 ## Cómo comprobar un cambio

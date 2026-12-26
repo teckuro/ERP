@@ -32,6 +32,7 @@ Preciso y corto. Lo que no se dice, el agente lo sale a buscar, y ahí se gasta 
 ```
 Pantalla: <ruta y nombre>
 Persona y tarea: <quién, para qué>
+Volumen: <cuántos registros habrá de verdad>
 Qué hacer: <una sola cosa>
 Lea solo: <archivos o secciones exactas, con rangos si son largos>
 No toque: <límites>
