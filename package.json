@@ -77,6 +77,7 @@
     "apply:param-iusc01-bd": "node scripts/apply-param-iusc01-bd.mjs",
     "apply:param-iusc02-bd": "node scripts/apply-param-iusc02-bd.mjs",
     "apply:release-bd": "node scripts/apply-release-bd.mjs",
+    "estado:release-bd": "node scripts/apply-release-bd.mjs --estado",
     "check:sec-migrations": "node scripts/check-sec-migrations-applied.mjs",
     "test:e2e:sec:guards": "playwright test tests/sec-guards-consulta.e2e.spec.ts --workers=1",
     "seed:lre:chain": "node scripts/seed-lre-export-chain.mjs verify",

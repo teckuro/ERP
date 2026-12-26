@@ -1,6 +1,6 @@
 // Aplica en PRODUCCIÓN las migraciones del release, en orden. Primero mire el estado:
 //
-//   npm run apply:release-bd -- --estado        (solo lectura)
+//   npm run estado:release-bd        (solo lectura)
 //
 //   PowerShell: $env:ERP_CONFIRMO_PROD='si'; npm run apply:release-bd
 //   bash:       ERP_CONFIRMO_PROD=si npm run apply:release-bd
@@ -116,7 +116,7 @@ function main() {
   }
 
   if (leerEstado(dbUrl).some(({ paso }) => paso !== 'lista')) {
-    terminar('quedaron migraciones sin aplicar. Corra --estado.');
+    terminar('quedaron migraciones sin aplicar. Corra npm run estado:release-bd.');
   }
   console.log(`${PREFIJO} OK: las ${MIGRACIONES.length} migraciones están en producción.`);
 }
