@@ -24,6 +24,8 @@ const FALTA_POR_ESTADO: Readonly<Record<EstadoNomina, string | null>> = {
 export function construirAvisoGenerador(
   nomina: NominaPeriodo | null,
   movimientosPendientes: number | null,
+  /** Por qué el cálculo vigente quedó antiguo; `null` si sigue al día. */
+  motivoRecalcular: string | null = null,
 ): ShellAviso | null {
   if (!nomina) return null;
   const falta = FALTA_POR_ESTADO[nomina.estado];
@@ -42,11 +44,12 @@ export function construirAvisoGenerador(
       cantidad: criticas + advertencias,
     };
   }
-  if (esCalculoNoVigente(nomina.evidenciaCalculo)) {
+  if (motivoRecalcular || esCalculoNoVigente(nomina.evidenciaCalculo)) {
     return {
       contexto,
       titulo: 'Hay que recalcular la nómina',
-      detalle: 'La dotación o los movimientos cambiaron después del último cálculo.',
+      detalle:
+        motivoRecalcular ?? 'La dotación o los movimientos cambiaron después del último cálculo.',
       cantidad: 1,
     };
   }

@@ -562,6 +562,47 @@ describe('NominaPeriodoService', () => {
     );
   });
 
+  it('registrarCalculo no repite el cambio si la base ya dejó vigente ese cálculo (CALC-ATOM-01)', async () => {
+    repo.obtenerNominaCompleta.mockResolvedValueOnce(
+      nomina({
+        estado: 'calculada',
+        evidenciaCalculo: { idCalculoPeriodo: 88, versionCalculo: 2, calculoVigente: true },
+      }),
+    );
+    const service = configurar({ repo });
+
+    await service.registrarCalculo('nom-1', {
+      idCalculoPeriodo: 88,
+      totalTrabajadores: 2,
+      totalHaberes: 200,
+      totalDescuentos: 50,
+      totalLiquido: 150,
+    });
+
+    expect(repo.transicionarEstado).not.toHaveBeenCalled();
+  });
+
+  it('registrarCalculo cambia la nómina si sigue apuntando al cálculo anterior', async () => {
+    const evidenciaCalculo = { idCalculoPeriodo: 87, versionCalculo: 1, calculoVigente: true };
+    repo.obtenerNominaCompleta
+      .mockResolvedValueOnce(nomina({ estado: 'calculada', evidenciaCalculo }))
+      .mockResolvedValueOnce(nomina({ estado: 'en_revision' }));
+    const service = configurar({ repo });
+
+    await service.registrarCalculo('nom-1', {
+      idCalculoPeriodo: 88,
+      totalTrabajadores: 2,
+      totalHaberes: 200,
+      totalDescuentos: 50,
+      totalLiquido: 150,
+    });
+
+    expect(repo.transicionarEstado).toHaveBeenLastCalledWith(
+      'nom-1',
+      expect.objectContaining({ estadoDestino: 'calculada', idCalculoPeriodo: 88 }),
+    );
+  });
+
   it('registrarCalculo permite calcular directo desde "reabierta" sin pasos intermedios', async () => {
     repo.obtenerNominaCompleta.mockResolvedValueOnce(nomina({ estado: 'reabierta' }));
     const service = configurar({ repo });

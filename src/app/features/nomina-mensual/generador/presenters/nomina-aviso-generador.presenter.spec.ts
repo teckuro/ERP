@@ -51,6 +51,16 @@ describe('construirAvisoGenerador', () => {
     expect(construirAvisoGenerador(nomina(), 0)?.titulo).toBe('Falta calcular la nómina');
   });
 
+  it('avisa que hay que recalcular si cambiaron los parámetros del cálculo vigente', () => {
+    const evidenciaCalculo = { versionCalculo: 2, calculoVigente: true };
+    const calculada = nomina({ estado: 'calculada', evidenciaCalculo } as Partial<NominaPeriodo>);
+    expect(construirAvisoGenerador(calculada, 0, 'Cambió un parámetro.')).toMatchObject({
+      titulo: 'Hay que recalcular la nómina',
+      detalle: 'Cambió un parámetro.',
+    });
+    expect(construirAvisoGenerador(calculada, 0)?.titulo).toBe('Falta cerrar la nómina');
+  });
+
   it('cuenta los movimientos por cargar mientras se pueden cargar', () => {
     expect(construirAvisoGenerador(nomina(), 3)).toMatchObject({
       titulo: '3 movimientos por cargar',

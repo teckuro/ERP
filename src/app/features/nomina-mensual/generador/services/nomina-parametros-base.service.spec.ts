@@ -201,4 +201,11 @@ describe('NominaParametrosBaseService', () => {
     );
     expect(invalidar).toHaveBeenLastCalledWith('np-1', false);
   });
+
+  it('compara los parámetros guardados con el cálculo y los actuales del mes', async () => {
+    const service = TestBed.inject(NominaParametrosBaseService);
+    const cambios = await service.listarCambiosDesdeCalculo('2026-05', 50);
+    expect(listarParametrosSnapshot).toHaveBeenCalledWith(50);
+    expect(cambios).toMatchObject([{ clave: 'uf', valorBase: '39000', valorActual: '39100' }]);
+  });
 });

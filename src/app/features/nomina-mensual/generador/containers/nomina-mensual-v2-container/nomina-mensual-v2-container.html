@@ -30,6 +30,7 @@
         [pasoActual]="currentStep()"
         [nomina]="nominaCargada()"
         [movimientosPendientes]="movimientosPendientes()"
+        [motivoRecalcular]="motivoRecalcular()"
         [avanceDesdePasoActualBloqueado]="parametrosPasoOcupado()"
         [indiceMaximoAccesible]="indiceMaximoAccesibleEfectivo()"
         (pasoSeleccionado)="intentarIrAPaso($event)"
@@ -51,6 +52,12 @@
       @if (orquestador.ayudaAvance(); as ayudaAvance) {
         <p class="ayuda" role="status" [attr.data-tono]="orquestador.tonoAyudaAvance()">
           {{ ayudaAvance }}
+        </p>
+      }
+
+      @if (avisoRecalcular(); as aviso) {
+        <p class="ayuda" role="status" data-tono="revision" data-testid="aviso-recalcular">
+          {{ aviso }}
         </p>
       }
 

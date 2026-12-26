@@ -11,6 +11,7 @@ import { NominaPeriodoService } from '../../../services/nomina-periodo.service';
 import { NominaMensualV2SesionService } from '../../services/nomina-mensual-v2-sesion.service';
 import { NominaMensualV2TrazabilidadService } from '../../services/nomina-mensual-v2-trazabilidad.service';
 import { NominaParametrosBaseAccesoService } from '../../services/nomina-parametros-base-acceso.service';
+import { NominaParametrosBaseService } from '../../services/nomina-parametros-base.service';
 import { NominaMensualV2Container } from './nomina-mensual-v2-container';
 
 const nomina = (id: string, periodo: string) => ({
@@ -47,6 +48,7 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
   };
   const resolverEstadoSesion = vi.fn();
   const recomputar = vi.fn();
+  const listarCambiosDesdeCalculo = vi.fn();
   let params: BehaviorSubject<ReturnType<typeof convertToParamMap>>;
 
   beforeEach(() => {
@@ -59,6 +61,7 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
     servicio.obtenerResumenMovimientos.mockResolvedValue({ totalPendientes: 0 });
     servicio.listarEventosAuditoria.mockResolvedValue([]);
     resolverEstadoSesion.mockResolvedValue(sesion('closure'));
+    listarCambiosDesdeCalculo.mockResolvedValue([]);
     recomputar.mockResolvedValue({ eventos: [], auditoriaPorPaso: {} });
     TestBed.configureTestingModule({
       providers: [
@@ -80,6 +83,7 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
             crearEventoLocal: vi.fn().mockReturnValue({ periodo: '2026-05' }),
           },
         },
+        { provide: NominaParametrosBaseService, useValue: { listarCambiosDesdeCalculo } },
         {
           provide: NominaParametrosBaseAccesoService,
           useValue: {
@@ -171,6 +175,52 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
     await vi.waitFor(() => expect(fixture.componentInstance.auditoria()).toEqual([]));
 
     expect(recomputar).toHaveBeenCalledTimes(1);
+  });
+
+  describe('parámetros que cambian después del cálculo', () => {
+    const gratificacion = {
+      grupo: 'parametros_generales',
+      clave: 'gratificacion',
+      etiqueta: 'Gratificacion',
+      valorBase: 'true',
+      valorActual: 'false',
+      severidad: 'critica',
+    };
+    const calculada = (idCalculoPeriodo: number, estado = 'calculada') => ({
+      ...nomina('may', '2026-05'),
+      estado,
+      evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo },
+    });
+
+    it('avisa que hay que recalcular, y deja de avisar con el cálculo nuevo', async () => {
+      servicio.obtenerNomina.mockResolvedValue(calculada(50));
+      listarCambiosDesdeCalculo.mockResolvedValue([gratificacion]);
+      const pantalla = await abrir();
+
+      await vi.waitFor(() => expect(pantalla.avisoRecalcular()).toContain('Gratificación legal'));
+      expect(pantalla.avisoRecalcular()).toContain('Vuelva al paso Cálculo');
+      expect(listarCambiosDesdeCalculo).toHaveBeenCalledWith('2026-05', 50);
+
+      servicio.obtenerNomina.mockResolvedValue(calculada(51));
+      listarCambiosDesdeCalculo.mockResolvedValue([]);
+      await pantalla.manejarNominaCabeceraCambiada();
+      expect(pantalla.motivoRecalcular()).toBeNull();
+    });
+
+    it('con las liquidaciones emitidas ya no compara', async () => {
+      servicio.obtenerNomina.mockResolvedValue(calculada(50, 'liquidada'));
+      await abrir();
+      expect(listarCambiosDesdeCalculo).not.toHaveBeenCalled();
+    });
+
+    it('si la comparación falla, la nómina se abre igual y sin aviso', async () => {
+      const aviso = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      servicio.obtenerNomina.mockResolvedValue(calculada(50));
+      listarCambiosDesdeCalculo.mockRejectedValue(new Error('57014'));
+      const pantalla = await abrir();
+      await vi.waitFor(() => expect(aviso).toHaveBeenCalled());
+      expect(pantalla.motivoRecalcular()).toBeNull();
+    });
   });
 
   it('al confirmar los parámetros guarda el avance y sigue a Dotación', async () => {
