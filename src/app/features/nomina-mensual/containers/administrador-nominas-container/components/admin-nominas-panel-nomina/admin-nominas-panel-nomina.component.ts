@@ -2,13 +2,11 @@
  * Panel lateral de una nómina en el Administrador.
  *
  * Reemplaza los modales «Resumen del cierre» e «Historial administrativo»:
- * la grilla queda a la izquierda y el detalle de la fila seleccionada a la
- * derecha (regla de diseño: detalle en panel lateral, no bloques apilados ni
- * modales encadenados). Las acciones poco frecuentes de la fila (rectificar,
+ * el detalle de la fila entra por la derecha en `app-panel-lateral`, como en
+ * las demás pantallas. Las acciones poco frecuentes de la fila (rectificar,
  * consultar original, reabrir) viven en el pie del panel.
  */
 
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -19,7 +17,13 @@ import {
 import { LucideAngularModule } from 'lucide-angular';
 
 import { formatearClp } from '../../../../../../shared/dominio/moneda';
+import {
+  EstadoFilaComponent,
+  GridPestanasComponent,
+  type EstadoTono,
+} from '../../../../../../shared/components/ui/data-grid';
 import { EstadoVacioComponent } from '../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
+import { PanelLateralComponent } from '../../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { formatearPeriodo } from '../../../../../../shared/dominio/periodo';
 import type {
   EventoAuditoriaNomina,
@@ -35,6 +39,7 @@ import {
   formatearActualizadaCompleta,
   formatearRangoLegal,
   siguienteAccionFila,
+  type AdminBadgeVariant,
 } from '../../utils/admin-nominas-presentacion.util';
 import {
   mapearHistorialAdministrativo,
@@ -57,12 +62,29 @@ interface ObservacionPanelView {
   icono: string;
 }
 
+const TONOS: Readonly<Record<AdminBadgeVariant, EstadoTono>> = {
+  neutral: 'neutro',
+  info: 'curso',
+  success: 'listo',
+  warning: 'pendiente',
+  danger: 'critico',
+};
+
 @Component({
   selector: 'app-admin-nominas-panel-nomina',
   standalone: true,
-  imports: [CommonModule, LucideAngularModule, EstadoVacioComponent],
+  imports: [
+    EstadoFilaComponent,
+    EstadoVacioComponent,
+    GridPestanasComponent,
+    LucideAngularModule,
+    PanelLateralComponent,
+  ],
   templateUrl: './admin-nominas-panel-nomina.component.html',
-  styleUrl: './admin-nominas-panel-nomina.component.css',
+  styleUrls: [
+    '../../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+    './admin-nominas-panel-nomina.component.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminNominasPanelNominaComponent {
@@ -104,6 +126,7 @@ export class AdminNominasPanelNominaComponent {
 
   readonly titulo = computed(() => `Nómina ${formatearPeriodo(this.nomina().periodo)}`);
   readonly estado = computed(() => estadoNominaToBadge(this.nomina().estado));
+  readonly tono = computed(() => TONOS[this.estado().variant]);
   readonly siguiente = computed(() => siguienteAccionFila(this.nomina()));
   readonly rango = computed(() => {
     const n = this.nomina();
@@ -168,15 +191,6 @@ export class AdminNominasPanelNominaComponent {
 
   readonly historial = computed<FilaHistorialAdministrativo[]>(() =>
     mapearHistorialAdministrativo(this.eventos(), this.resolverUsuario() ?? undefined),
-  );
-
-  readonly hayAccionesSecundarias = computed(
-    () =>
-      this.puedeVerLiquidaciones()
-      || this.puedeRectificar()
-      || this.puedeConsultarOriginal()
-      || this.puedeReabrir()
-      || this.puedeEliminar(),
   );
 }
 

@@ -29,7 +29,7 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
     match: '/remuneraciones/haberes-descuentos',
     breadcrumbs: [
       { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
-      { label: 'Recurrentes' },
+      { label: 'Movimientos fijos' },
     ],
   },
   {

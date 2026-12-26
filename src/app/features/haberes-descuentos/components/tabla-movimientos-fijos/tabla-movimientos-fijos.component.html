@@ -1,0 +1,63 @@
+<app-data-grid
+  title="Movimientos fijos"
+  [primaryActionLabel]="puedeEditar() ? 'Registrar movimiento fijo' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="registrar.emit()"
+  [columns]="columnas"
+  [rows]="filas()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="25"
+  [loading]="cargando()"
+  loadingLabel="Cargando los movimientos fijos…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  className="movimientos-fijos-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="false"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no tiene movimientos fijos"
+  emptyDescription="Sirven para bonos, asignaciones o descuentos que se repiten cada mes."
+  emptyTitleWhenFiltered="Ningún movimiento coincide con los filtros"
+  emptyDescriptionWhenFiltered="Para ver los que ya terminaron, elija «Todas» en Estado."
+>
+  <ng-template appDataGridCell="nombreConcepto" let-fila>
+    <button type="button" class="nombre" title="Ver movimiento fijo" (click)="abrir.emit(fila)">
+      {{ fila.nombreConcepto }}
+    </button>
+    <span class="en-movil">{{ etiquetaTipo(fila.tipoConcepto) }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estadoVigenciaEtiqueta" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoVigenciaEtiqueta }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="editable(fila) ? 'Editar' : 'Ver detalle'"
+        [attr.aria-label]="(editable(fila) ? 'Editar ' : 'Ver ') + fila.nombreConcepto"
+        data-testid="abrir-movimiento-fijo"
+        (click)="abrir.emit(fila)"
+      >
+        <lucide-icon [img]="editable(fila) ? lapiz : ojo" />
+      </button>
+      @if (editable(fila)) {
+        <button
+          type="button"
+          data-peligro
+          title="Terminar"
+          [attr.aria-label]="'Terminar ' + fila.nombreConcepto"
+          data-testid="terminar-movimiento-fijo"
+          (click)="cerrarMovimiento.emit(fila)"
+        >
+          <lucide-icon [img]="termino" />
+        </button>
+      } @else {
+        <span class="hueco"></span>
+      }
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

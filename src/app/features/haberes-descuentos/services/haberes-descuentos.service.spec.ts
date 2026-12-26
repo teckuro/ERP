@@ -200,7 +200,7 @@ describe('HaberesDescuentosService', () => {
       'Futura',
       'Vencida',
       'Cerrada',
-      'Invalida',
+      'Inválida',
     ]);
   });
 

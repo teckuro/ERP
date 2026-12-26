@@ -54,31 +54,6 @@
   background: #ffffff;
 }
 
-/* Grilla + panel lateral (mismo patrón que Empresas) ---------------- */
-
-.adm-nom__workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.adm-nom__workspace--con-detalle {
-  grid-template-columns: minmax(0, 1fr) minmax(340px, 400px);
-}
-
-.adm-nom__panel {
-  min-height: 0;
-}
-
-@media (max-width: 900px) {
-  .adm-nom__workspace--con-detalle {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-  }
-}
-
 /* Shell del grid (patrón conceptos / cr-grid-shell) ---------------- */
 
 .adm-nom__grid-shell {
@@ -199,10 +174,6 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-}
-
-:host ::ng-deep .adm-nom__grid-card.erp-fullscreen-grid-card {
-  border: 0 !important;
 }
 
 /* Celdas ------------------------------------------------------------------- */

@@ -12,7 +12,6 @@
     />
   }
 
-  <div class="adm-nom__workspace" [class.adm-nom__workspace--con-detalle]="nominaSeleccionada() != null">
   <div class="adm-nom__grid-shell" aria-labelledby="adm-nom-grid-title">
     <h2 id="adm-nom-grid-title" class="sr-only">Listado de nóminas</h2>
 
@@ -210,7 +209,6 @@
 
   @if (nominaSeleccionada(); as nomina) {
     <app-admin-nominas-panel-nomina
-      class="adm-nom__panel"
       [nomina]="nomina"
       [tab]="panelTab()"
       [resumen]="resumenSeleccionado()"
@@ -239,7 +237,6 @@
       (eliminar)="solicitarAccion('eliminar', nomina)"
     />
   }
-  </div>
 </section>
 
 @if (modalNuevaAbierto()) {
@@ -284,12 +281,15 @@
           [disabled]="ejecutandoAccion()"
           aria-required="true"
         ></textarea>
+        @if (errorAccion(); as error) {
+          <span class="adm-nom__motivo-error" role="alert">{{ error }}</span>
+        }
       </label>
     }
   </app-message-box>
 }
 
-@if (errorAccion(); as error) {
+@if (!accionPendiente() && errorAccion(); as error) {
   <app-message-box
     mode="modal"
     variant="danger"

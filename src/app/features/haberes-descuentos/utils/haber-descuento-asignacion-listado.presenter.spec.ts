@@ -6,6 +6,7 @@ import {
   crearColumnasGridHaberDescuento,
   crearFiltrosGridHaberDescuento,
   debeMostrarCuotasRecurrente,
+  etiquetaPeriodicidad,
   etiquetaTipoConceptoHd,
   etiquetaValorAsignacion,
 } from './haber-descuento-asignacion-listado.presenter';
@@ -47,13 +48,21 @@ describe('haber-descuento-asignacion-listado.presenter', () => {
     ]);
 
     expect(fila.valorAsignacion).toContain('50');
-    expect(fila.busquedaAsignacion).toContain('bono');
+    expect(fila.busqueda).toContain('bono');
   });
 
   it('etiquetas y cuotas', () => {
     expect(etiquetaTipoConceptoHd('HABER')).toBe('Haber');
     expect(etiquetaValorAsignacion({ tipoValor: 'PORCENTAJE', porcentaje: 10, monto: null } as never)).toContain('%');
-    expect(crearFiltrosGridHaberDescuento()).toHaveLength(2);
+    expect(etiquetaValorAsignacion({ tipoValor: 'FIJO', monto: 80000 } as never)).toBe('$80.000');
+    expect(etiquetaPeriodicidad('UNICA')).toBe('Única vez');
+    expect(etiquetaPeriodicidad(null)).toBe('—');
+    const [busqueda, estado] = crearFiltrosGridHaberDescuento();
+    const fila = (estadoVigencia: string) => ({ busqueda: 'prestamo', estadoVigencia }) as never;
+    expect(busqueda.predicate?.(fila('ACTIVA'), 'Préstamo')).toBe(true);
+    expect(estado.predicate?.(fila('FUTURA'), 'OPERATIVAS')).toBe(true);
+    expect(estado.predicate?.(fila('CERRADA'), 'OPERATIVAS')).toBe(false);
+    expect(estado.predicate?.(fila('CERRADA'), '')).toBe(true);
     expect(
       debeMostrarCuotasRecurrente({
         idConcepto: 1,
