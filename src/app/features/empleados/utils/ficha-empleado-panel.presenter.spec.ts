@@ -145,6 +145,26 @@ describe('ficha-empleado-panel.presenter', () => {
     expect(d['Institución']).toBeUndefined();
   });
 
+  it.each([
+    [{ value: 7, label: 'Fonasa' }, undefined, undefined],
+    [{ value: 7, label: 'Fondo Nacional de Salud', tipo: 'FONASA' }, undefined, undefined],
+    [{ value: 7, label: 'Colmena', tipo: 'ISAPRE' }, 'Plan de $4', '0,5 UF'],
+  ])('salud %o: el plan y el adicional GES son solo de Isapre', (entidad, detalle, ges) => {
+    const ficha = fichaDePrueba();
+    Object.assign(ficha.valoresGuardados.previsionSalud, {
+      idSalud: 7,
+      idMonedaPlan: 1,
+      valorPlan: 4,
+      adicionalAugeGes: 0.5,
+    });
+    const conEntidad = { ...catalogos, entidadesSalud: [entidad] } as EmpleadoFormCatalogos;
+    const filas = bloquesFicha('prevision', ficha, conEntidad).flatMap((bloque) => bloque.datos);
+    const salud = filas.find((d) => d.etiqueta === 'Salud');
+    expect(salud?.valor).toBe(entidad.label);
+    expect(salud?.detalle).toBe(detalle);
+    expect(filas.find((d) => d.etiqueta === 'Adicional GES')?.valor).toBe(ges);
+  });
+
   it('la cuenta muestra solo los últimos cuatro dígitos', () => {
     expect(datos('pago-contacto')['Cuenta'].valor).toBe('Cuenta vista terminada en 3456');
   });
