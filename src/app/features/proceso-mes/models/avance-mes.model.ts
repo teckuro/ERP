@@ -20,7 +20,7 @@ export interface EtapaMes {
   titulo: string;
   detalle: string;
   accion: string;
-  /** Pantalla de la etapa: es lo que abre la franja. */
+  /** Pantalla de la etapa: es lo que abre su pendiente en Resumen. */
   pantalla: string;
   /** Dónde se hace la tarea; puede ser otra pantalla. Ej.: revisar una licencia. */
   ruta: string;

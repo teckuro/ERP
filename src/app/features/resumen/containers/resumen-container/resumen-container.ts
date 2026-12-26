@@ -113,7 +113,7 @@ export class ResumenContainer implements OnInit {
     }),
   );
 
-  /** G1 · Qué falta para cerrar el mes activo: la misma cuenta de la franja. */
+  /** G1 · Qué falta para cerrar el mes activo. */
   readonly avance = this.avanceMes.avance;
   readonly pendientes = computed(() => {
     const avance = this.avance();

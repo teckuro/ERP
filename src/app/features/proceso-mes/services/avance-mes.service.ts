@@ -35,7 +35,7 @@ interface Consulta {
   avance: AvanceMes;
 }
 
-/** Avance del mes activo: se consulta una vez y lo comparten la franja y Resumen. */
+/** Avance del mes activo: se consulta una vez y lo usan Resumen y sus pendientes. */
 @Injectable({ providedIn: 'root' })
 export class AvanceMesService {
   private readonly auth = inject(AuthService);

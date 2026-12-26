@@ -191,7 +191,7 @@ describe('DeclaracionesContainer', () => {
     const cambios = TestBed.inject(CambiosMesService);
     const antes = cambios.version();
     await pantalla.registrarEnvio(envio);
-    // La franja del mes vuelve a contar.
+    // El avance del mes vuelve a contar.
     expect(cambios.version()).toBe(antes + 1);
     await estable();
     expect(libro.registrarEnvio).toHaveBeenCalledWith(expect.anything(), envio);
