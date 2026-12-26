@@ -31,7 +31,9 @@
             @if (requisito.cumplido) {
               <span class="solo-lector">Cumplido</span>
             } @else {
-              <small>{{ requisito.soloAviso ? 'Revisar' : 'Pendiente' }}</small>
+              <small>{{
+                requisito.alCerrar ? 'Al cerrar' : requisito.soloAviso ? 'Revisar' : 'Pendiente'
+              }}</small>
             }
           </li>
         }
@@ -248,42 +250,31 @@
   />
 }
 
-@if (confirmarAprobacionVisible()) {
+@if (confirmarCierreVisible() && confirmacion(); as c) {
   <app-message-box
     mode="modal"
-    variant="confirm"
-    title="Aprobar nómina"
-    [message]="mensajeAprobacion()"
-    primaryLabel="Aprobar nómina"
+    [variant]="diferencias() ? 'warning' : 'decision'"
+    [title]="c.titulo"
+    [message]="c.mensaje"
+    [sections]="[{ title: 'Al confirmar', items: c.pasos, text: c.consecuencia }]"
+    [primaryLabel]="c.titulo"
     secondaryLabel="Cancelar"
+    [initialFocus]="diferencias() ? 'secondary' : 'primary'"
     [dismissible]="true"
-    (action)="aprobarNomina()"
-    (secondary)="confirmarAprobacionVisible.set(false)"
-    (dismiss)="confirmarAprobacionVisible.set(false)"
-  />
-}
-
-@if (confirmarCierreVisible()) {
-  <app-message-box
-    mode="modal"
-    variant="confirm"
-    title="Cerrar nómina"
-    [message]="mensajeCierre()"
-    primaryLabel="Cerrar nómina"
-    secondaryLabel="Cancelar"
-    [dismissible]="true"
-    (action)="cerrarNomina()"
+    (action)="completarCierre()"
     (secondary)="confirmarCierreVisible.set(false)"
     (dismiss)="confirmarCierreVisible.set(false)"
   >
-    <label class="campo">
-      Motivo del cierre (opcional)
-      <textarea
-        rows="2"
-        [value]="motivoCierre()"
-        (input)="motivoCierre.set($any($event.target).value)"
-      ></textarea>
-    </label>
+    @if (puedeCerrar()) {
+      <label class="campo">
+        Motivo del cierre (opcional)
+        <textarea
+          rows="2"
+          [value]="motivoCierre()"
+          (input)="motivoCierre.set($any($event.target).value)"
+        ></textarea>
+      </label>
+    }
   </app-message-box>
 }
 

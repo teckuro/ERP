@@ -211,21 +211,17 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       return { fixture, cmp, servicio };
     }
 
-    it.each<[EstadoNomina, string]>([
-      ['calculada', 'Validar nómina'],
-      ['validada', 'Aprobar nómina'],
-      ['aprobada', 'Generar liquidaciones'],
-    ])('en estado %s ofrece «%s»', async (estado, etiqueta) => {
-      const { cmp } = await crear(estado);
-      expect(cmp.accionPropia()?.etiqueta).toBe(etiqueta);
-      expect(cmp.accionPropia()?.bloqueada ?? null).toBeNull();
-    });
-
-    it('con todo cumplido no agrega nada: la cabecera ofrece cerrar', async () => {
-      const { cmp } = await crear('liquidada', {}, { liquidaciones: [liquidacionMock()] });
-      expect(cmp.todoCumplido()).toBe(true);
-      expect(cmp.accionPropia()).toBeNull();
-    });
+    it.each<EstadoNomina>(['calculada', 'validada', 'aprobada', 'liquidada'])(
+      'en estado %s la única acción es cerrar',
+      async (estado) => {
+        const { cmp } = await crear(
+          estado,
+          { puedeValidar: estado === 'calculada' },
+          estado === 'liquidada' ? { liquidaciones: [liquidacionMock()] } : {},
+        );
+        expect(cmp.accionPropia()).toMatchObject({ etiqueta: 'Cerrar nómina', bloqueada: null });
+      },
+    );
 
     it('primero pide resolver las incidencias pendientes', async () => {
       const { cmp } = await crear('calculada', {
@@ -236,46 +232,87 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       expect(cmp.accionPropia()?.etiqueta).toBe('Resolver 2 observaciones');
     });
 
-    it('sin permiso muestra la acción bloqueada con su motivo', async () => {
+    it('si falta un permiso del camino no parte: lo dice en el botón', async () => {
       const { cmp } = await crear(
         'calculada',
         {},
-        { capabilities: { puedeValidarNomina: () => false } },
+        { capabilities: { puedeGenerarLiquidaciones: () => false } },
       );
-      expect(cmp.accionPropia()?.bloqueada).toBe('Su perfil no puede validar nóminas.');
+      expect(cmp.accionPropia()?.bloqueada).toBe('Su perfil no puede generar liquidaciones.');
+      cmp.solicitarCierre();
+      expect(cmp.confirmarCierreVisible()).toBe(false);
     });
 
-    it('valida, vuelve a leer la nómina y avisa a la cabecera', async () => {
-      const { cmp, servicio } = await crear(
-        'calculada',
+    it('sin permiso para cerrar ofrece aprobar y generar, y después se detiene', async () => {
+      const capabilities = { puedeCerrarNomina: () => false };
+      const { cmp } = await crear('calculada', {}, { capabilities });
+      expect(cmp.accionPropia()).toMatchObject({
+        etiqueta: 'Aprobar y generar liquidaciones',
+        bloqueada: null,
+      });
+
+      const { cmp: otra } = await crear(
+        'liquidada',
         {},
-        { servicio: { validarNomina: vi.fn().mockResolvedValue(undefined) } },
+        { capabilities, liquidaciones: [liquidacionMock()] },
       );
+      expect(otra.accionPropia()?.etiqueta).toBe('Cerrar nómina');
+      expect(otra.accionPropia()?.bloqueada).toMatch(/administración/);
+    });
+
+    it('una sola confirmación cierra con el cálculo que se mostró y avisa a la cabecera', async () => {
+      const completarCierre = vi.fn().mockResolvedValue(undefined);
+      const { cmp, fixture } = await crear('calculada', {}, { servicio: { completarCierre } });
       const cambios = vi.fn();
       cmp.nominaCabeceraCambiada.subscribe(cambios);
 
-      await cmp.validarNomina();
+      cmp.accionPropia()!.ejecutar();
+      fixture.detectChanges();
+      const texto = (fixture.nativeElement as HTMLElement).textContent;
+      expect(texto).toContain('Se generan las liquidaciones de todas las personas.');
+      expect(completarCierre).not.toHaveBeenCalled();
 
-      expect(servicio['validarNomina']).toHaveBeenCalledWith('np-1');
-      expect(servicio['obtenerNomina']).toHaveBeenCalledTimes(2);
-      expect(cambios).toHaveBeenCalledTimes(1);
-      expect(cmp.mensaje()).toBe('Nómina validada. Ya puede aprobarla.');
+      cmp.motivoCierre.set(' Fin de mes ');
+      await cmp.completarCierre();
+
+      expect(completarCierre).toHaveBeenCalledWith(
+        'np-1',
+        expect.objectContaining({
+          destino: 'cerrada',
+          idCalculoConfirmado: 10,
+          motivo: 'Fin de mes',
+        }),
+      );
+      expect(cambios).toHaveBeenCalledWith({
+        registrarPasoCompletado: 'closure',
+        trazabilidad: { tipo: 'cierre', motivo: 'Fin de mes' },
+      });
+      expect(cmp.mensaje()).toBe('Nómina cerrada.');
     });
 
-    it('si validar falla, lo explica y no avisa a la cabecera', async () => {
-      const { cmp } = await crear(
-        'calculada',
-        {},
-        { servicio: { validarNomina: vi.fn().mockRejectedValue({ code: '42501' }) } },
+    it('si falla a la mitad, dice qué falló, cómo quedó y permite seguir', async () => {
+      const completarCierre = vi.fn(
+        async (_id: string, o: { alIniciarEtapa: (e: string) => void }) => {
+          o.alIniciarEtapa('liquidaciones');
+          throw { code: '42501' };
+        },
       );
-      const cambios = vi.fn();
-      cmp.nominaCabeceraCambiada.subscribe(cambios);
+      const { cmp, servicio } = await crear('calculada', {}, { servicio: { completarCierre } });
+      servicio['obtenerNomina'].mockResolvedValue(
+        nominaMock({
+          estado: 'aprobada',
+          trabajadorIds: ['t1', 't2'],
+          evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 10 },
+        }),
+      );
 
-      await cmp.validarNomina();
+      await cmp.completarCierre();
 
-      expect(cmp.error()).toBeTruthy();
+      expect(cmp.error()).toContain('quedó aprobada, sin liquidaciones nuevas');
       expect(cmp.error()).not.toContain('42501');
-      expect(cambios).not.toHaveBeenCalled();
+      expect(cmp.ejecutando()).toBe(false);
+      expect(cmp.progreso()).toBeNull();
+      expect(cmp.accionPropia()).toMatchObject({ etiqueta: 'Cerrar nómina', bloqueada: null });
     });
   });
 
@@ -461,7 +498,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       const cmp = fixture.componentInstance;
       cmp.nomina.set(
         nominaMock({
-          estado: 'aprobada',
+          estado: 'liquidada',
           trabajadorIds: ['tr-1'],
           evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 1 },
         }),
@@ -527,7 +564,9 @@ describe('Cierre: montos distintos según el servidor', () => {
     expect(texto).toContain('+$200');
     // Una nómina con liquidaciones solo se corrige tras cerrarla: el aviso no lo impide.
     expect(fixture.componentInstance.todoCumplido()).toBe(true);
-    expect(fixture.componentInstance.mensajeCierre()).toContain('otros montos en 1 persona');
+    expect(fixture.componentInstance.confirmacion()?.mensaje).toContain(
+      'otros montos en 1 persona',
+    );
   });
 
   it('ignora la verificación de un cálculo anterior', async () => {
