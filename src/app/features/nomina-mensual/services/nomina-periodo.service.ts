@@ -1653,6 +1653,18 @@ export class NominaPeriodoService {
     this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
     let nomina = await this.exigirNomina(nominaPeriodoId);
 
+    // CALC-ATOM-01: la base guarda el cálculo y lo deja vigente en la misma transacción.
+    // Lo que sigue es para una base que todavía no tiene esa migración.
+    const evidencia = nomina.evidenciaCalculo;
+    if (
+      nomina.estado === 'calculada'
+      && evidencia?.calculoVigente
+      && calculo.idCalculoPeriodo !== undefined
+      && evidencia.idCalculoPeriodo === calculo.idCalculoPeriodo
+    ) {
+      return;
+    }
+
     // Recálculo idempotente: si la nómina ya estaba calculada o validada,
     // primero la devolvemos a "en_revision" y luego transitamos a "calculada"
     // para reflejar el nuevo snapshot. Sin esta pre-transición, recalcular
