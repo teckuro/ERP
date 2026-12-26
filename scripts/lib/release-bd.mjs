@@ -1,0 +1,145 @@
+/**
+ * Migraciones del release y reglas para aplicarlas en orden. Sin conexión ni variables de entorno:
+ * lo usan `apply-release-bd.mjs` y su prueba.
+ */
+
+/** ¿Existe la función con ese texto (o sin él) en su cuerpo? */
+const cuerpo = (nombre, texto, contiene = true) => `EXISTS (
+  SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND p.proname = '${nombre}'
+     AND POSITION('${texto}' IN p.prosrc) ${contiene ? '>' : '='} 0)`;
+const funcion = (nombre) => `EXISTS (
+  SELECT 1 FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+   WHERE n.nspname = 'public' AND p.proname = '${nombre}')`;
+const tabla = (nombre) => `TO_REGCLASS('public.${nombre}') IS NOT NULL`;
+const trigger = (nombre) =>
+  `EXISTS (SELECT 1 FROM pg_trigger WHERE tgname = '${nombre}' AND NOT tgisinternal)`;
+
+/**
+ * En orden de aplicación. `presente` es una expresión SQL que dice si su cambio ya está en la base;
+ * tiene que seguir siendo verdadera después de aplicar las siguientes.
+ */
+export const MIGRACIONES = [
+  { version: '20261225120000', nombre: 'vac01_vacaciones', presente: tabla('vacacion_solicitud') },
+  { version: '20261226120000', nombre: 'fin01_finiquitos', presente: tabla('finiquito_contrato') },
+  {
+    version: '20261226130000',
+    nombre: 'fin02_liquidaciones_del_contrato',
+    presente: funcion('liquidacion_contrato'),
+  },
+  {
+    version: '20261226140000',
+    nombre: 'liq01_rectificacion_y_reapertura',
+    presente: trigger('trg_reapertura_proteger'),
+  },
+  {
+    version: '20261226150000',
+    nombre: 'calc_srv04_dotacion_editable',
+    presente: cuerpo('trg_nomina_periodo_calculo_solo_servidor', 'NEW.total_trabajadores', false),
+  },
+  { version: '20261227120000', nombre: 'pag01_pagos', presente: tabla('pago_archivo') },
+  {
+    version: '20261228120000',
+    nombre: 'cer01_certificados_recordatorios',
+    presente: tabla('certificado_trabajador'),
+  },
+  {
+    version: '20261229120000',
+    nombre: 'hist01_historial_cambios',
+    presente: tabla('historial_cambio'),
+  },
+  {
+    version: '20261229130000',
+    nombre: 'pag02_cuenta_origen_archivo',
+    presente: funcion('pago_archivo_origen'),
+  },
+  {
+    version: '20261229140000',
+    nombre: 'fin03_sueldo_ya_pagado',
+    presente: trigger('trg_finiquito_sueldo_pagado'),
+  },
+  {
+    version: '20261230120000',
+    nombre: 'emp03_lista_empleados',
+    presente: funcion('listar_empleados'),
+  },
+  {
+    version: '20261230121000',
+    nombre: 'nom_par01_nomina_nace_en_borrador',
+    presente: cuerpo('confirmar_creacion_nomina', "''dotacion_generada''", false),
+  },
+  {
+    version: '20261230130000',
+    nombre: 'calc_atom01_guardar_calculo_en_un_paso',
+    presente: cuerpo('guardar_nomina_calculo_snapshot', 'transicionar_nomina_periodo'),
+  },
+];
+
+export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
+
+/** Una fila por migración: `versión|registrada|presente`. No escribe. */
+export function sqlEstado(migraciones = MIGRACIONES) {
+  const filas = migraciones.map(
+    ({ version, presente }) =>
+      `SELECT '${version}', EXISTS (SELECT 1 FROM supabase_migrations.schema_migrations
+        WHERE version = '${version}')::INT, (${presente})::INT`,
+  );
+  return `${filas.join('\nUNION ALL\n')}\nORDER BY 1;`;
+}
+
+/**
+ * Qué hacer con una migración.
+ * - `lista`: registrada y presente.
+ * - `registrar`: se aplicó a mano (SQL Editor). No se repite: podría pisar una posterior.
+ * - `aplicar`: falta.
+ * - `revisar`: dice que está aplicada, pero su cambio no está. No se adivina.
+ */
+export function decidirPaso({ registrada, presente }) {
+  if (registrada) return presente ? 'lista' : 'revisar';
+  return presente ? 'registrar' : 'aplicar';
+}
+
+export const sqlRegistrar = (version) =>
+  `INSERT INTO supabase_migrations.schema_migrations (version) VALUES ('${version}')
+  ON CONFLICT (version) DO NOTHING;`;
+
+/**
+ * La migración con su comprobación y su registro dentro de la misma transacción: si algo falla,
+ * no queda aplicada ni registrada.
+ */
+export function sqlAplicar({ version, nombre, presente }, contenido) {
+  const sql = contenido.replace(/\r\n/g, '\n');
+  const cierres = [...sql.matchAll(/^COMMIT;$/gm)];
+  const inicios = [...sql.matchAll(/^BEGIN;$/gm)];
+  if (cierres.length !== 1 || inicios.length !== 1) {
+    throw new Error(`${nombre}: se esperaba un solo BEGIN; y un solo COMMIT;`);
+  }
+  const corte = cierres[0].index;
+  return `${sql.slice(0, corte)}DO $release$
+BEGIN
+  IF NOT (${presente}) THEN
+    RAISE EXCEPTION 'La comprobación de ${nombre} no pasó.';
+  END IF;
+END;
+$release$;
+${sqlRegistrar(version)}
+${sql.slice(corte)}`;
+}
+
+/** Id del proyecto de Supabase de una URL `https://<id>.supabase.co`; `null` si no lo es. */
+export function proyectoDeUrl(url) {
+  return /^https:\/\/([a-z0-9]{20})\.supabase\.(co|com)\/?$/.exec((url ?? '').trim())?.[1] ?? null;
+}
+
+/** ¿La conexión SQL es de ese proyecto? Directa: `db.<id>.`; pooler: usuario `postgres.<id>`. */
+export function conexionEsDelProyecto(dbUrl, proyecto) {
+  try {
+    const { hostname, username } = new URL(dbUrl);
+    return (
+      hostname === `db.${proyecto}.supabase.co` ||
+      decodeURIComponent(username) === `postgres.${proyecto}`
+    );
+  } catch {
+    return false;
+  }
+}
