@@ -1,15 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
+import { mapPersonaFactorToEmpleado } from '../mappers/empleado-listado.mapper';
+import type { EmpleadoListado } from '../models/empleado-listado.model';
 import {
   capitalizarTextoEmpleado,
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  departamentoEnTexto,
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
-  formatearFechaIngresoListado,
+  filasArchivoEmpleados,
+  fichaPideAccion,
   formatearSueldoListado,
+  pendienteListado,
   tonoEstadoListado,
   totalSueldosListado,
   vistasConCantidad,
@@ -59,7 +64,7 @@ describe('tabla-empleados-listado.presenter', () => {
     const filtro = crearFiltrosGridTablaEmpleados({ filtroInicial: 'incompletas' }).find(
       (f) => f.id === 'situacionFicha',
     );
-    expect(filtro?.initialValue).toBe('incompletas');
+    expect(filtro?.initialValue).toEqual(['incompletas']);
     expect(
       filtro?.predicate?.(
         {
@@ -82,6 +87,137 @@ describe('tabla-empleados-listado.presenter', () => {
         'incompletas',
       ),
     ).toBe(false);
+  });
+
+  describe('Pendientes', () => {
+    const persona = (pendientes: { id: string; texto: string }[], apta = false) =>
+      ({
+        estado: 'activo',
+        estadoFicha: apta ? 'VALIDO' : 'INCOMPLETO',
+        aptoParaRemuneraciones: apta,
+        pasoAltaAvanzada: null,
+        pendientes,
+      }) as unknown as EmpleadoListado;
+    const afp = { id: 'afp', texto: 'Falta la AFP' };
+    const cuenta = { id: 'cuenta', texto: 'Falta la cuenta bancaria' };
+    const personas = [persona([cuenta, afp]), persona([cuenta]), persona([], true)];
+    const filtro = crearFiltrosGridTablaEmpleados({ empleados: personas }).find(
+      ({ id }) => id === 'situacionFicha',
+    )!;
+    const cumplen = (...valor: string[]) => personas.map((p) => filtro.predicate!(p, valor));
+
+    it('ofrece la situación de la ficha y los datos que faltan, primero el más repetido', () => {
+      expect(filtro.options).toEqual([
+        { value: 'incompletas', label: 'Con pendientes' },
+        { value: 'por_validar', label: 'Por validar' },
+        { value: 'aptas', label: 'Al día' },
+        { value: 'cuenta', label: 'Falta la cuenta bancaria' },
+        { value: 'afp', label: 'Falta la AFP' },
+      ]);
+    });
+
+    it('basta con cumplir una de las opciones elegidas', () => {
+      expect(cumplen('afp')).toEqual([true, false, false]);
+      expect(cumplen('afp', 'aptas')).toEqual([true, false, true]);
+      expect(cumplen('incompletas')).toEqual([true, true, false]);
+    });
+
+    it('la fila nombra lo primero que falta y el detalle, todo', () => {
+      expect(pendienteListado(personas[0])).toEqual({ texto: 'Falta la cuenta bancaria', mas: 1 });
+      expect(pendienteListado(personas[2])).toEqual({ texto: 'Al día', mas: 0 });
+      expect(detalleAptitudListado(personas[0])).toBe('Falta la cuenta bancaria. Falta la AFP.');
+    });
+  });
+
+  it('agrupa los filtros por tema y deja a la vista Pendientes, Departamento y Cargo', () => {
+    const filtros = crearFiltrosGridTablaEmpleados().slice(1);
+    expect(filtros.slice(0, 3).map(({ label }) => label)).toEqual([
+      'Pendientes',
+      'Departamento',
+      'Cargo',
+    ]);
+    expect([...new Set(filtros.map(({ tema }) => tema))]).toEqual([
+      'Trabajo',
+      'Contrato',
+      'Previsión',
+      'Pago',
+    ]);
+  });
+
+  it('el rango de sueldo no mezcla UF con pesos ni cuenta a quien no tiene sueldo', () => {
+    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'sueldoBase')!;
+    const cumple = (sueldoBase: number, monedaContrato: string | null) =>
+      filtro.predicate!({ sueldoBase, monedaContrato } as never, { from: '', to: '600000' });
+    expect([cumple(600000, null), cumple(600001, 'CLP'), cumple(35, 'UF'), cumple(0, null)]).toEqual(
+      [true, false, false, false],
+    );
+  });
+
+  it('departamento y centro de costo son datos distintos en la lista, el filtro y el archivo', () => {
+    const persona = {
+      departamento: 'CC Norte',
+      departamentoEmpresa: 'Operaciones',
+    } as EmpleadoListado;
+    const campos = (items: readonly { id: string; field?: unknown }[]) =>
+      ['departamento', 'centroCosto'].map((id) => items.find((x) => x.id === id)?.field);
+
+    expect(departamentoEnTexto(persona)).toBe('Operaciones');
+    expect(departamentoEnTexto({ departamento: 'CC Norte' } as EmpleadoListado)).toBe(
+      'Sin departamento',
+    );
+    expect(campos(crearColumnasGridTablaEmpleados())).toEqual([
+      'departamentoEmpresa',
+      'departamento',
+    ]);
+    expect(campos(crearFiltrosGridTablaEmpleados())).toEqual([
+      'departamentoEmpresa',
+      'departamento',
+    ]);
+    const [titulos, fila] = filasArchivoEmpleados([persona], ['departamento', 'centroCosto']);
+    expect(fila[titulos.indexOf('Departamento')]).toBe('Operaciones');
+    expect(fila[titulos.indexOf('Centro de costo')]).toBe('CC Norte');
+  });
+
+  it('el archivo conserva estado y departamento en su propia columna', () => {
+    const empleado = {
+      rut: '11.111.111-1',
+      nombre: 'Ana Rojas',
+      cargo: 'analista',
+      departamento: 'CC Norte',
+      departamentoEmpresa: 'Operaciones',
+      fechaIngresoIso: '2024-05-01',
+      estado: 'suspendido',
+      estadoFicha: 'VALIDO',
+      pasoAltaAvanzada: null,
+      sueldoBase: 900000,
+      monedaContrato: null,
+      tipoContrato: 'Indefinido',
+    } as unknown as EmpleadoListado;
+    const visibles = ['nombre', 'cargo', 'fechaIngreso', 'avance', 'sueldoBase'];
+
+    expect(filasArchivoEmpleados([empleado], visibles)).toEqual([
+      [
+        'RUT',
+        'Trabajador',
+        'Cargo',
+        'Departamento',
+        'Ingreso',
+        'Estado',
+        'Sueldo base',
+        'Tipo de contrato',
+      ],
+      [
+        '11.111.111-1',
+        'Ana Rojas',
+        'Analista',
+        'Operaciones',
+        '01-05-2024',
+        'Suspendido',
+        '$900.000',
+        'Indefinido',
+      ],
+    ]);
+    expect(filasArchivoEmpleados([], ['nombre'])).toEqual([['RUT', 'Trabajador', 'Estado']]);
   });
 
   it('el detalle nombra los bloques que faltan como en la ficha', () => {
@@ -134,9 +270,43 @@ describe('tabla-empleados-listado.presenter', () => {
     ]);
   });
 
+  it('el ingreso se muestra como día-mes y se ordena y filtra por la fecha', () => {
+    const columna = crearColumnasGridTablaEmpleados().find(({ id }) => id === 'fechaIngreso');
+    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'fechaIngreso');
+    const empleado = mapPersonaFactorToEmpleado(
+      { id_persona: 1, fingreso: '2024-05-01' } as Parameters<typeof mapPersonaFactorToEmpleado>[0],
+      new Map(),
+    );
+    const valor = empleado[columna!.field!];
+
+    expect(valor).toBe('2024-05-01');
+    expect(columna?.format?.(valor, empleado, 0)).toBe('01-05-2024');
+    expect(columna?.format?.(null, empleado, 0)).toBe('—');
+    expect(filtro?.field).toBe('fechaIngresoIso');
+  });
+
+  it('una ficha completa sin validar se destaca y se puede filtrar', () => {
+    const porValidar = {
+      estado: 'activo',
+      estadoFicha: 'INCOMPLETO',
+      aptoParaRemuneraciones: false,
+      pasoAltaAvanzada: null,
+      completitud: { completa: true, participaEnNomina: true, bloquesPendientes: [] },
+    } as unknown as EmpleadoListado;
+    const conDatosPendientes = {
+      ...porValidar,
+      completitud: { ...porValidar.completitud!, completa: false },
+    };
+    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'situacionFicha');
+
+    expect(etiquetaAptitudListado(porValidar)).toBe('Por validar');
+    expect(fichaPideAccion(porValidar)).toBe(true);
+    expect(filtro?.predicate?.(porValidar, 'por_validar')).toBe(true);
+    expect(filtro?.predicate?.(conDatosPendientes, 'por_validar')).toBe(false);
+  });
+
   it('etiquetas y formato', () => {
     expect(etiquetaEstadoEmpleado('activo')).toBe('Activo');
-    expect(formatearFechaIngresoListado('01/05/2024')).toBe('01-05-2024');
     expect(crearAccionesMasivasEstadoEmpleado().length).toBeGreaterThan(3);
   });
 });

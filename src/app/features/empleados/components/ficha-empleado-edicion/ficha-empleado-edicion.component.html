@@ -53,6 +53,7 @@
   }
   @case ('pago-contacto') {
     <app-empleado-bancario
+      titulo="Pago del sueldo"
       [formGroup]="form().controls.bancario"
       [bancos]="catalogos().bancos"
       [tiposCuentaBancaria]="catalogos().tiposCuentaBancaria"

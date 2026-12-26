@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
@@ -30,6 +30,7 @@ import {
   separarParaCambioEstado,
   type OmitidosCambioEstado,
 } from '../../rules/empleado-cambio-estado-masivo.rules';
+import { vecinosDe, type VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import {
   VISTAS_LISTADO_EMPLEADOS,
   empleadoEnVista,
@@ -44,6 +45,11 @@ const SIN_OMITIDOS: OmitidosCambioEstado = {
   sinDatosTermino: [],
   enNominasSinCerrar: [],
 };
+
+interface Recorrido {
+  id: number | null;
+  vecinos: VecinosFicha | null;
+}
 
 @Component({
   selector: 'app-listado-empleados',
@@ -97,9 +103,34 @@ export class ListadoEmpleadosContainer implements OnInit {
     mensajeOmitidos(this.omitidos(), this.etiquetaEstadoOmitidos()),
   );
   readonly seccionesOmitidos = computed(() => seccionesOmitidos(this.omitidos()));
-  private ficha: FichaEmpleadoContainer | null = null;
+  /** Resultado del listado, filtrado y ordenado: por ahí avanza la ficha. */
+  readonly filasVisibles = signal<readonly EmpleadoListado[]>([]);
+  private readonly ficha = signal<FichaEmpleadoContainer | null>(null);
+  /** Con un enlace directo no hay un listado que recorrer: la ficha se abre antes que él. */
+  private readonly abiertaDesdeListado = signal(false);
+  readonly idAbierto = computed(() => this.ficha()?.empleadoId() ?? null);
+  /**
+   * Quien sale del resultado con la ficha abierta (se desactivó, se completó lo que faltaba)
+   * conserva a sus vecinos, para seguir con la persona siguiente.
+   */
+  private readonly recorrido = linkedSignal<Recorrido, Recorrido>({
+    source: () => {
+      const id = this.idAbierto();
+      const desdeListado = this.abiertaDesdeListado();
+      return { id, vecinos: desdeListado ? vecinosDe(this.filasVisibles(), id) : null };
+    },
+    computation: (actual, previo) =>
+      actual.vecinos === null && previo?.value.id === actual.id
+        ? previo.value
+        : actual,
+  });
+  private readonly vecinos = computed(() => this.recorrido().vecinos);
   /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
   readonly revisandoDesactivar = signal(false);
+
+  constructor() {
+    effect(() => this.ficha()?.vecinos.set(this.vecinos()));
+  }
 
   async ngOnInit(): Promise<void> {
     this.filtroSituacionFicha.set(this.leerFiltroSituacion());
@@ -126,14 +157,15 @@ export class ListadoEmpleadosContainer implements OnInit {
 
   /** La ficha se abre como panel; el cambio de estado pasa por las mismas revisiones que la fila. */
   alAbrirFicha(ficha: FichaEmpleadoContainer): void {
-    this.ficha = ficha;
+    this.abiertaDesdeListado.set(!this.cargando());
+    this.ficha.set(ficha);
     ficha.desactivar.subscribe((empleado) => void this.solicitarDesactivar(empleado));
     ficha.reactivar.subscribe((empleado) => this.empleadoPorReactivar.set(empleado));
   }
 
   alCerrarFicha(): void {
-    const recargar = this.ficha?.huboCambios();
-    this.ficha = null;
+    const recargar = this.ficha()?.huboCambios();
+    this.ficha.set(null);
     if (recargar) {
       void this.cargarEmpleados();
     }
@@ -163,6 +195,7 @@ export class ListadoEmpleadosContainer implements OnInit {
       return;
     }
     const total = event.rows.length;
+    const idFicha = this.idAbierto();
     const destino = estadoMasivoDesdeValor(event.value);
     this.resultadoAccionMasiva.set(null);
     this.omitidos.set(SIN_OMITIDOS);
@@ -252,8 +285,10 @@ export class ListadoEmpleadosContainer implements OnInit {
     }
 
     const resultado = this.resultadoAccionMasiva();
-    if (this.ficha && resultado) {
-      await this.ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
+    const ficha = this.ficha();
+    // Mientras se guardaba pudo pasar a otra persona: el resultado no es de ella.
+    if (ficha && resultado && this.idAbierto() === idFicha) {
+      await ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
     }
   }
 

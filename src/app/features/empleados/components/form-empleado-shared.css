@@ -20,8 +20,11 @@
   display: grid;
 }
 
+/* La ficha pone el título a la izquierda de sus campos con estas variables; el alta no las define. */
 .employee-block {
-  display: block;
+  display: var(--bloque-campos, block);
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 0 20px;
   margin: 24px 0 0;
   padding: 0;
   border: 0;
@@ -39,9 +42,10 @@
 }
 
 .employee-block-head {
-  margin: 0 0 14px;
+  display: var(--titulo-campos, block);
+  margin: var(--margen-titulo-campos, 0 0 14px);
   padding: 0 0 6px;
-  border-bottom: 1px solid #d5dbe3;
+  border-bottom: var(--linea-titulo-campos, 1px solid #d5dbe3);
 }
 
 .employee-block-head h4 {
@@ -54,6 +58,7 @@
 
 .employee-grid {
   display: grid;
+  grid-column: var(--lugar-campos, auto);
   grid-template-columns: repeat(var(--columnas-campos, 2), minmax(0, 1fr));
   gap: 14px 12px;
   align-items: start;

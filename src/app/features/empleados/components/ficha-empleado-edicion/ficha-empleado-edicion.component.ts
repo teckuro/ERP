@@ -32,7 +32,9 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
 
     :host > * + * {
       display: block;
-      margin-top: 24px;
+      margin-top: 20px;
+      border-top: 1px solid #e6ebf1;
+      padding-top: 18px;
     }
 
     @media (min-width: 768px) {
@@ -40,6 +42,11 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
         --columnas-campos: 3;
         --una-de-tres: auto;
         --dos-de-tres: span 2;
+        /* Título a la izquierda y campos a la derecha. */
+        --bloque-campos: grid;
+        --lugar-campos: 2;
+        --linea-titulo-campos: 0;
+        --margen-titulo-campos: 0;
       }
     }
   `,

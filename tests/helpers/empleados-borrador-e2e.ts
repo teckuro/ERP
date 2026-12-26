@@ -168,11 +168,9 @@ export async function abrirVistaListado(
   await page.getByTestId(`vista-${vista}`).click();
 }
 
-/** «Buscar trabajador» en la grilla: nombre o RUT (contiene). */
+/** Búsqueda de la grilla: nombre o RUT (contiene). Filtra al dejar de escribir. */
 export async function applyRutContainsFilter(page: Page, rutDigits: string): Promise<void> {
-  const rutBlock = page.locator('label.data-grid-filter-field').filter({ hasText: 'Buscar trabajador' });
-  await rutBlock.locator('input.data-grid-filter-control').fill(rutDigits);
-  await rutBlock.locator('input.data-grid-filter-control').press('Enter');
+  await page.getByPlaceholder('Nombre o RUT').fill(rutDigits);
   await page.waitForLoadState('networkidle');
 }
 

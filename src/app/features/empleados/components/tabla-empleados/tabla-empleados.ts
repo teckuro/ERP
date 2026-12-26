@@ -1,7 +1,23 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye, Pencil, UserMinus, UserPlus } from 'lucide-angular/src/icons';
+import {
+  Check,
+  ChevronRight,
+  CircleAlert,
+  Eye,
+  Pencil,
+  UserMinus,
+  UserPlus,
+} from 'lucide-angular/src/icons';
 
 import type { EmpleadoListado } from '../../models/empleado-listado.model';
 import {
@@ -9,8 +25,8 @@ import {
   DataGridBulkActionEvent,
   DataGridBulkActionResult,
   DataGridCellDirective,
-  DataGridColumn,
   DataGridComponent,
+  DataGridContextoVacio,
   DataGridExportEvent,
   EstadoFilaComponent,
   GridPestana,
@@ -18,18 +34,32 @@ import {
   type EstadoTono,
 } from '../../../../shared/components/ui/data-grid';
 import {
+  ACCION_AGREGAR,
+  casoSinEmpleados,
+  vacioSinEmpleados,
+  vistaDeAccion,
+} from '../../utils/empleados-sin-datos.presenter';
+import {
+  cargoEnTexto,
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  departamentoEnTexto,
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoListado,
-  fichaPideDatos,
+  fichaPideAccion,
+  filasArchivoEmpleados,
+  formatearSueldoListado,
+  ingresoEnTexto,
+  pendienteListado,
   tonoEstadoListado,
-  trabajoEnTexto,
   type VistaListadoEmpleados,
 } from '../../utils/tabla-empleados-listado.presenter';
 import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
+
+/** `v3`: cambiaron las columnas y los filtros; lo guardado antes ya no calza. */
+export const CLAVE_PREFERENCIAS = 'empleados.data-grid.v3';
 
 @Component({
   selector: 'app-tabla-empleados',
@@ -46,9 +76,14 @@ import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
   templateUrl: './tabla-empleados.html',
   styleUrl: './tabla-empleados.css',
 })
-export class TablaEmpleadosComponent implements OnInit {
+export class TablaEmpleadosComponent implements OnInit, OnChanges {
+  /** Las personas de la pestaña abierta. */
   @Input() empleados: EmpleadoListado[] = [];
-  @Input() maxItems = 10;
+  /** Todas las de la empresa: permite decir qué hay en las otras pestañas. */
+  @Input() todos: readonly EmpleadoListado[] = [];
+  /** Persona con la ficha abierta, para marcar su fila. */
+  @Input() idAbierto: number | null = null;
+  @Input() maxItems = 50;
   @Input() loading = false;
   @Input() mensajeError = '';
   @Input() bulkActionLoading = false;
@@ -70,6 +105,12 @@ export class TablaEmpleadosComponent implements OnInit {
   /** Pide reactivar un empleado inactivo desde su fila (REQ-052). */
   @Output() readonly reactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
+  /** Filas del resultado, filtradas y ordenadas, de todas las páginas. */
+  @Output() readonly filasVisiblesChange = new EventEmitter<EmpleadoListado[]>();
+
+  readonly alDiaIcon = Check;
+  readonly faltaIcon = CircleAlert;
+  readonly flechaIcon = ChevronRight;
   readonly eyeIcon = Eye;
   readonly continuarIcon = Pencil;
   readonly desactivarIcon = UserMinus;
@@ -79,12 +120,52 @@ export class TablaEmpleadosComponent implements OnInit {
 
   readonly bulkStateActions = crearAccionesMasivasEstadoEmpleado();
   readonly columns = crearColumnasGridTablaEmpleados();
-  filters: ReturnType<typeof crearFiltrosGridTablaEmpleados> = crearFiltrosGridTablaEmpleados();
+  readonly clavePreferencias = CLAVE_PREFERENCIAS;
+  readonly ordenInicial = { columnId: 'nombre', direction: 'asc' } as const;
+  readonly sustantivo = { uno: 'persona', varios: 'personas', ninguno: 'Nadie' };
+  filters = crearFiltrosGridTablaEmpleados();
+  vacioInicial = vacioSinEmpleados(true);
 
   ngOnInit(): void {
-    this.filters = crearFiltrosGridTablaEmpleados({
-      filtroInicial: this.filtroSituacionFicha,
-    });
+    // Quien llega con un filtro desde otra pantalla debe ver eso, no lo que filtró la última vez.
+    if (this.filtroSituacionFicha) {
+      olvidarFiltrosGuardados();
+    }
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['todos'] || changes['filtroSituacionFicha']) {
+      this.filters = crearFiltrosGridTablaEmpleados({
+        filtroInicial: this.filtroSituacionFicha,
+        empleados: this.todos,
+      });
+    }
+    if (changes['puedeEditar']) {
+      this.vacioInicial = vacioSinEmpleados(this.puedeEditar);
+    }
+  }
+
+  /** Lo que la grilla no sabe cuando no queda nadie: a quién hay en las otras pestañas. */
+  readonly casoVacio = (contexto: DataGridContextoVacio) =>
+    casoSinEmpleados(
+      {
+        todos: this.todos,
+        enVista: this.empleados,
+        vista: this.vista,
+        opcionesPendientes: this.opcionesPendientes(),
+      },
+      contexto,
+    );
+
+  resolverVacio(accion: string): void {
+    if (accion === ACCION_AGREGAR) {
+      this.onCrearEmpleado();
+      return;
+    }
+    const vista = vistaDeAccion(accion);
+    if (vista) {
+      this.vistaChange.emit(vista);
+    }
   }
 
   cambiarVista(vista: string): void {
@@ -103,15 +184,8 @@ export class TablaEmpleadosComponent implements OnInit {
   }
 
   exportEmpleados(event: DataGridExportEvent<EmpleadoListado>): void {
-    const exportColumns = this.conRut(event.columns.filter((column) => Boolean(column.field)));
-    const headers = exportColumns.map((column) => column.header);
-    const rows = event.rows.map((empleado, index) =>
-      exportColumns.map((column) => {
-        const value = column.field ? empleado[column.field] : '';
-        return String(column.format ? column.format(value, empleado, index) : (value ?? ''));
-      }),
-    );
-    const csv = [headers, ...rows]
+    const columnas = event.columns.map(({ id }) => id);
+    const csv = filasArchivoEmpleados(event.rows, columnas)
       .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(';'))
       .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -155,18 +229,22 @@ export class TablaEmpleadosComponent implements OnInit {
 
   pendingLabel = etiquetaAptitudListado;
   pendingTitle = detalleAptitudListado;
-  fichaPideDatos = fichaPideDatos;
+  fichaPideAccion = fichaPideAccion;
   labelEstadoVisual = etiquetaEstadoListado;
   tonoEstado: (empleado: EmpleadoListado) => EstadoTono = tonoEstadoListado;
-  trabajoEnTexto = trabajoEnTexto;
+  pendiente = pendienteListado;
+  cargo = cargoEnTexto;
+  departamento = departamentoEnTexto;
+  ingreso = ingresoEnTexto;
+  sueldo = formatearSueldoListado;
 
-  /** El RUT va bajo el nombre y no tiene columna propia a la vista, pero el archivo lo necesita. */
-  private conRut(columnas: DataGridColumn<EmpleadoListado>[]): DataGridColumn<EmpleadoListado>[] {
-    if (columnas.some((columna) => columna.id === 'rut')) {
-      return columnas;
-    }
-    const rut = this.columns.find((columna) => columna.id === 'rut');
-    return rut ? [rut, ...columnas] : columnas;
+  alDia(empleado: EmpleadoListado): boolean {
+    return etiquetaAptitudListado(empleado) === 'Al día';
+  }
+
+  private opcionesPendientes(): { value: string; label: string }[] {
+    const opciones = this.filters.find(({ id }) => id === 'situacionFicha')?.options ?? [];
+    return opciones.flatMap((opcion) => (typeof opcion === 'string' ? [] : [opcion]));
   }
 
   private exportFileName(event: DataGridExportEvent<EmpleadoListado>): string {
@@ -178,5 +256,16 @@ export class TablaEmpleadosComponent implements OnInit {
     const columnSuffix = event.includeHiddenColumns ? 'todas_columnas' : 'columnas_visibles';
 
     return `empleados_${suffixByScope[event.scope]}_${columnSuffix}.csv`;
+  }
+}
+
+function olvidarFiltrosGuardados(): void {
+  const guardado = localStorage.getItem(CLAVE_PREFERENCIAS);
+  if (!guardado) return;
+  try {
+    const { filterValues: _filtros, ...resto } = JSON.parse(guardado) as Record<string, unknown>;
+    localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(resto));
+  } catch {
+    localStorage.removeItem(CLAVE_PREFERENCIAS);
   }
 }

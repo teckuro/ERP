@@ -12,6 +12,11 @@ export type ClaveTabFichaEmpleado =
   | 'historial';
 
 export interface FaltanteFichaEmpleado {
+  /** Ítem de la regla de completitud. */
+  id: string;
+  /** Control del formulario que lo resuelve (`grupo.control`). */
+  campo: string;
+  obligatorio: boolean;
   claveBloque: ClaveTabFichaEmpleado;
   etiquetaBloque: string;
   mensaje: string;
@@ -46,6 +51,9 @@ export function buildFaltantesCriticosDedup(input: BuildFaltantesDedupInput): Fa
     const clave = `${pendiente.bloque}|${mensaje}`;
     if (!unicos.has(clave)) {
       unicos.set(clave, {
+        id: pendiente.id,
+        campo: pendiente.campo ?? '',
+        obligatorio: pendiente.obligatorio,
         claveBloque: pendiente.bloque,
         etiquetaBloque: ETIQUETAS_TAB_FICHA_EMPLEADO[pendiente.bloque],
         mensaje,
