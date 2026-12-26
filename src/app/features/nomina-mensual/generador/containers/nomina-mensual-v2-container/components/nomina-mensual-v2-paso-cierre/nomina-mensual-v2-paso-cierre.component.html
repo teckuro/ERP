@@ -256,7 +256,10 @@
     [variant]="diferencias() ? 'warning' : 'decision'"
     [title]="c.titulo"
     [message]="c.mensaje"
-    [sections]="[{ title: 'Al confirmar', items: c.pasos, text: c.consecuencia }]"
+    [sections]="[
+      { title: 'Al confirmar', items: c.pasos },
+      { title: 'Después', text: c.consecuencia },
+    ]"
     [primaryLabel]="c.titulo"
     secondaryLabel="Cancelar"
     [initialFocus]="diferencias() ? 'secondary' : 'primary'"

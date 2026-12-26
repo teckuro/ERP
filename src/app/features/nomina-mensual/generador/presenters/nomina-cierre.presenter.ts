@@ -217,7 +217,7 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
       titulo: 'Aprobación registrada',
       cumplido: aprobada,
       alCerrar: !aprobada,
-      detalle: aprobada ? 'Aprobada' : 'Queda registrada a su nombre',
+      detalle: aprobada ? 'Aprobada' : 'Queda a nombre de quien cierra',
     },
     {
       id: 'liquidaciones',
@@ -289,7 +289,7 @@ export function confirmacionCierre(
     pasos: etapas.flatMap((etapa) => pasos[etapa] ?? []),
     consecuencia: cierra
       ? 'Para cambiar algo después deberá rectificarla o reabrirla.'
-      : 'Después la cierra alguien de administración de remuneraciones.',
+      : 'La cierra alguien de administración de remuneraciones.',
   };
 }
 
