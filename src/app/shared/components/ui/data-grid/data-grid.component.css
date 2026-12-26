@@ -1559,3 +1559,138 @@
         }
       }
 
+      /* Panel de filtros (opt-in): buscar y herramientas arriba; vistas y filtros debajo. */
+      .data-grid-bar--panel {
+        gap: 0 16px;
+        align-items: center;
+      }
+
+      .data-grid-bar--panel .data-grid-bar__tools {
+        flex: 1 0 100%;
+        order: -1;
+        margin: 0;
+      }
+
+      .data-grid-bar--panel app-grid-busqueda {
+        margin-right: auto;
+      }
+
+      .data-grid-bar--panel .data-grid-bar__lead {
+        min-height: 44px;
+      }
+
+      .data-grid-bar--panel .data-grid-primary-action__mas {
+        display: none;
+      }
+
+      app-grid-sin-datos {
+        transition: padding-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      .data-grid-scroll:has(> app-grid-sin-datos) {
+        display: flex;
+        flex-direction: column;
+      }
+
+      :host(.data-grid-host--panel) {
+        --data-grid-border: #dbe1e9;
+        --data-grid-border-soft: #e6ebf1;
+        --data-grid-head-bg: #f3f6fa;
+      }
+
+      :host(.data-grid-host--panel) > app-card {
+        flex: 1 1 auto;
+        min-height: 0;
+      }
+
+      @media (max-width: 1024px) {
+        .data-grid-bar--panel .data-grid-bar__lead {
+          min-height: 54px;
+        }
+
+        :host(.data-grid-host--panel) .data-grid-toolbar-icon-btn {
+          width: 44px;
+          height: 44px;
+        }
+
+        :host(.data-grid-host--panel) .data-grid-tab,
+        :host(.data-grid-host--panel) ::ng-deep app-grid-pestanas .pestana {
+          min-height: 44px;
+        }
+      }
+
+      /* El recuadro se corre para no quedar bajo el panel. */
+      @media (min-width: 1025px) {
+        app-grid-sin-datos.con-panel {
+          padding-right: calc(660px + var(--data-grid-gutter));
+        }
+      }
+
+      @media (max-width: 767px) {
+        /* La búsqueda queda fija; vistas, lista y paginación bajan juntas. */
+        :host(.data-grid-host--panel) > app-card {
+          overflow-y: auto;
+        }
+
+        .data-grid-bar--panel {
+          display: contents;
+        }
+
+        .data-grid-bar--panel .data-grid-bar__tools {
+          position: sticky;
+          top: 0;
+          z-index: 14;
+          flex: none;
+          flex-wrap: nowrap;
+          order: -2;
+          padding: 6px var(--data-grid-gutter);
+          background: #ffffff;
+        }
+
+        .data-grid-bar--panel app-grid-busqueda {
+          flex: 1 1 auto;
+        }
+
+        .data-grid-bar--panel .data-grid-bar__lead {
+          flex: none;
+          order: -1;
+          min-height: 44px;
+          padding: 0 var(--data-grid-gutter);
+          border-bottom: 1px solid var(--data-grid-border);
+        }
+
+        .data-grid-bar--panel .data-grid-bar__lead:empty {
+          display: none;
+        }
+
+        .data-grid-bar--panel .data-grid-primary-action {
+          width: 44px;
+          margin-left: 6px;
+          padding: 0;
+        }
+
+        .data-grid-bar--panel .data-grid-primary-action__mas {
+          display: inline-flex;
+          width: 18px;
+          height: 18px;
+        }
+
+        .data-grid-bar--panel .data-grid-primary-action__texto {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
+        }
+
+        :host(.data-grid-host--panel) .data-grid-scroll {
+          flex: 1 0 auto;
+          overflow: visible;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        app-grid-sin-datos {
+          transition: none;
+        }
+      }

@@ -1,0 +1,361 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { DataGridComponent } from './data-grid.component';
+import type { DataGridColumn, DataGridFilter } from './data-grid.types';
+
+interface Persona {
+  id: number;
+  nombre: string;
+  cargo: string;
+  area: string;
+  sueldo: number;
+}
+
+const CARGOS = ['Bodeguera', 'Chofer', 'Contadora'];
+const personas: Persona[] = Array.from({ length: 30 }, (_, i) => ({
+  id: i + 1,
+  nombre: `Persona ${String(i + 1).padStart(2, '0')}`,
+  cargo: CARGOS[i % 3],
+  area: i % 3 === 2 ? 'Finanzas' : 'Logística',
+  sueldo: 500000 + i * 10000,
+}));
+const columnas: DataGridColumn<Persona>[] = [
+  { id: 'nombre', header: 'Nombre', field: 'nombre' },
+  { id: 'cargo', header: 'Cargo', field: 'cargo' },
+  { id: 'sueldo', header: 'Sueldo', field: 'sueldo', type: 'number' },
+];
+const filtros: DataGridFilter<Persona>[] = [
+  { id: 'buscar', label: 'Persona', field: 'nombre', placeholder: 'Buscar por nombre' },
+  { id: 'cargo', label: 'Cargo', field: 'cargo', type: 'multiple', tema: 'Trabajo' },
+  { id: 'area', label: 'Área', field: 'area', type: 'multiple', tema: 'Trabajo' },
+  { id: 'sueldo', label: 'Sueldo base', field: 'sueldo', type: 'number-range', tema: 'Pago' },
+];
+
+let fixture: ComponentFixture<DataGridComponent<Persona>>;
+const host = () => fixture.nativeElement as HTMLElement;
+const uno = <E extends HTMLElement>(selector: string) => host().querySelector<E>(selector);
+const todos = (selector: string) => [...host().querySelectorAll<HTMLElement>(selector)];
+const panel = () => uno('app-grid-panel-filtros');
+const boton = (texto: string) =>
+  todos('button').find((b) => b.textContent!.replace(/\s+/g, ' ').trim().startsWith(texto))!;
+const opcion = (texto: string) =>
+  todos('.detalle .casilla').find((o) => o.textContent!.includes(texto))!;
+const recuadro = () => uno('.recuadro')?.textContent?.replace(/\s+/g, ' ').trim();
+
+function pintar(): void {
+  fixture.changeDetectorRef.markForCheck();
+  fixture.detectChanges();
+}
+
+function pulsar(el: HTMLElement): void {
+  el.click();
+  pintar();
+}
+
+function tecla(el: EventTarget, key: string): KeyboardEvent {
+  const evento = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true });
+  el.dispatchEvent(evento);
+  pintar();
+  return evento;
+}
+
+function crear(entradas: Record<string, unknown> = {}): void {
+  fixture = TestBed.createComponent(DataGridComponent<Persona>);
+  document.body.appendChild(fixture.nativeElement);
+  const base = {
+    columns: columnas,
+    rows: personas,
+    filters: filtros,
+    panelFiltros: true,
+    sustantivo: { uno: 'persona', varios: 'personas', ninguno: 'Nadie' },
+  };
+  for (const [clave, valor] of Object.entries({ ...base, ...entradas })) {
+    fixture.componentRef.setInput(clave, valor);
+  }
+  fixture.detectChanges();
+}
+
+beforeEach(() => localStorage.clear());
+afterEach(() => fixture.nativeElement.remove());
+
+describe('Grilla con las opciones apagadas', () => {
+  it('no agrega ninguna pieza nueva y conserva filtros, vacío y error de siempre', () => {
+    crear({ panelFiltros: false, filtersEnabled: true, title: 'Personas' });
+    const nuevas = () =>
+      todos('*').filter(
+        (el) => el.localName.startsWith('app-grid-') || el.className === 'recuadro',
+      );
+    expect(nuevas()).toEqual([]);
+    expect(host().className).not.toContain('--panel');
+    expect(uno('.data-grid-bar')!.hasAttribute('data-grid-filtros-zona')).toBe(false);
+    expect(todos('.data-grid-filter-field').length).toBeGreaterThan(0);
+
+    fixture.componentRef.setInput('rows', []);
+    fixture.detectChanges();
+    expect(uno('.data-grid-state--empty')).not.toBeNull();
+    fixture.componentRef.setInput('mensajeError', 'Falló');
+    fixture.detectChanges();
+    expect(uno('.data-grid-state--error')!.textContent).toContain('Falló');
+    expect(nuevas()).toEqual([]);
+  });
+
+  it('deja pasar la tecla «/»', () => {
+    crear({ panelFiltros: false });
+    expect(tecla(document.body, '/').defaultPrevented).toBe(false);
+  });
+});
+
+describe('Panel de filtros', () => {
+  it('agrupa por tema, sin la búsqueda, y cuenta con los demás filtros puestos', () => {
+    crear();
+    pulsar(boton('Filtros'));
+    expect(todos('.lista h3').map((h) => h.textContent)).toEqual(['Trabajo', 'Pago']);
+    expect(todos('.filtro').map((f) => f.dataset['id'])).toEqual(['cargo', 'area', 'sueldo']);
+
+    pulsar(opcion('Bodeguera').querySelector('input')!);
+    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+    expect(opcion('Chofer').textContent).toContain('10');
+    pulsar(uno('[data-id="area"]')!);
+    expect(opcion('Logística').textContent).toContain('10');
+    expect(opcion('Finanzas').textContent).toContain('0');
+  });
+
+  it('suma opciones, las resume en una etiqueta y la X quita el filtro', () => {
+    crear();
+    pulsar(uno('[data-filtro="cargo"]')!);
+    pulsar(opcion('Bodeguera').querySelector('input')!);
+    pulsar(opcion('Chofer').querySelector('input')!);
+    expect(uno('.etiqueta')!.textContent!.replace(/\s+/g, ' ')).toContain('Cargo: Bodeguera +1');
+    expect(uno('.todos .cantidad')!.textContent).toBe('1');
+    pulsar(uno('[data-quita="cargo"]')!);
+    expect(uno('.etiqueta')).toBeNull();
+    expect(fixture.componentInstance.totalRegistros).toBe(30);
+  });
+
+  it('encuentra opciones de cualquier filtro sin mirar tildes', () => {
+    crear();
+    pulsar(boton('Filtros'));
+    const buscador = uno<HTMLInputElement>('[data-buscador]')!;
+    buscador.value = 'logistica';
+    buscador.dispatchEvent(new Event('input'));
+    pintar();
+    expect(todos('.filtro').map((f) => f.dataset['id'])).toEqual(['area']);
+    pulsar(todos('.lista .casilla input')[0]);
+    expect(uno('.ver')!.textContent).toBe('Ver 20 personas');
+  });
+
+  it('un rango al revés avisa y no se aplica', () => {
+    crear();
+    pulsar(boton('Filtros'));
+    pulsar(uno('[data-id="sueldo"]')!);
+    const [desde, hasta] = todos('.rango input') as HTMLInputElement[];
+    const escribir = (campo: HTMLInputElement, valor: string) => {
+      campo.value = valor;
+      campo.dispatchEvent(new Event('change'));
+      pintar();
+    };
+    escribir(desde, '700000');
+    expect(desde.value).toBe('$700.000');
+    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+    escribir(hasta, '600000');
+    expect(uno('.error')!.textContent).toContain('mayor que «Hasta»');
+    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+  });
+
+  it('las flechas recorren la lista, Esc cierra y el foco vuelve a su botón', () => {
+    crear();
+    const origen = boton('Filtros');
+    origen.focus();
+    pulsar(origen);
+    const buscador = uno('[data-buscador]')!;
+    expect(document.activeElement).toBe(buscador);
+    tecla(buscador, 'ArrowDown');
+    tecla(document.activeElement!, 'ArrowDown');
+    expect(uno('[aria-current="true"]')!.dataset['id']).toBe('area');
+    tecla(document.activeElement!, 'ArrowRight');
+    expect(document.activeElement!.closest('.detalle')).not.toBeNull();
+    tecla(document.activeElement!, 'Escape');
+    expect(panel()).toBeNull();
+    expect(document.activeElement).toBe(origen);
+  });
+
+  it('tocar la lista lo cierra; tocar la barra, no', () => {
+    crear();
+    pulsar(boton('Filtros'));
+    const tocar = (el: HTMLElement) => {
+      el.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+      pintar();
+    };
+    tocar(uno('.data-grid-bar')!);
+    expect(panel()).not.toBeNull();
+    tocar(uno('tbody')!);
+    expect(panel()).toBeNull();
+  });
+
+  it('no vuelve a contar si no cambian las filas ni los filtros', () => {
+    const predicate = vi.fn((row: Persona, valor: unknown) =>
+      (valor as string[]).includes(row.cargo),
+    );
+    const cargo = { ...filtros[1], options: CARGOS, predicate };
+    crear({ filters: [cargo] });
+    pulsar(boton('Filtros'));
+    const llamadas = predicate.mock.calls.length;
+    expect(llamadas).toBe(personas.length * CARGOS.length);
+    pintar();
+    pintar();
+    expect(predicate).toHaveBeenCalledTimes(llamadas);
+  });
+
+  it('conserva un filtro aunque se oculte su columna', () => {
+    crear();
+    fixture.componentInstance.ponerFiltros([{ id: 'cargo', valor: ['Chofer'] }]);
+    fixture.componentInstance.toggleColumn('cargo');
+    pintar();
+    expect(fixture.componentInstance.totalRegistros).toBe(10);
+  });
+
+  it('recupera lo guardado como valor suelto', () => {
+    localStorage.setItem('prueba', JSON.stringify({ filterValues: { cargo: 'Chofer' } }));
+    crear({ persistenceKey: 'prueba' });
+    expect(fixture.componentInstance.totalRegistros).toBe(10);
+    expect(uno('.etiqueta')!.textContent).toContain('Chofer');
+  });
+});
+
+describe('Búsqueda', () => {
+  it('«/» la enfoca, salvo al escribir en otro campo', () => {
+    crear();
+    const campo = uno('app-grid-busqueda input')!;
+    const otro = document.createElement('input');
+    host().appendChild(otro);
+    otro.focus();
+    expect(tecla(otro, '/').defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(otro);
+    expect(tecla(document.body, '/').defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(campo);
+  });
+});
+
+describe('Recuadro sin datos', () => {
+  it('búsqueda sin nadie: se borra y vuelve la lista', () => {
+    crear();
+    fixture.componentInstance.buscar('zzz', 0);
+    pintar();
+    expect(recuadro()).toContain('Nadie coincide con «zzz»');
+    pulsar(boton('Borrar la búsqueda'));
+    expect(recuadro()).toBeUndefined();
+    expect(document.activeElement).toBe(uno('app-grid-busqueda input'));
+  });
+
+  it('filtros sin nadie: propone el que devuelve más', () => {
+    crear();
+    fixture.componentInstance.ponerFiltros([
+      { id: 'area', valor: ['Finanzas'] },
+      { id: 'cargo', valor: ['Bodeguera', 'Chofer'] },
+    ]);
+    pintar();
+    expect(recuadro()).toContain('Nadie cumple los 2 filtros a la vez');
+    expect(recuadro()).toContain('Si quita Área: Finanzas, vuelven 20 personas.');
+    pulsar(boton('Quitar Área'));
+    expect(fixture.componentInstance.totalRegistros).toBe(20);
+  });
+
+  it('error: reintenta y conserva los filtros', () => {
+    crear();
+    const reintentar = vi.fn();
+    fixture.componentInstance.retry.subscribe(reintentar);
+    fixture.componentInstance.ponerFiltros([{ id: 'cargo', valor: ['Chofer'] }]);
+    fixture.componentRef.setInput('mensajeError', 'Revise su red.');
+    fixture.detectChanges();
+    expect(uno('.data-grid-bar')).toBeNull();
+    pulsar(boton('Reintentar'));
+    expect(reintentar).toHaveBeenCalledTimes(1);
+    expect(fixture.componentInstance.filterValues['cargo']).toEqual(['Chofer']);
+  });
+
+  it('vacío inicial y caso propio los entrega la pantalla', () => {
+    const accion = { id: 'agregar', label: 'Agregar empleado' };
+    crear({ rows: [], vacioInicial: { titulo: 'Aún no hay empleados', texto: 'x', accion } });
+    const elegida = vi.fn();
+    fixture.componentInstance.accionVacio.subscribe(elegida);
+    expect(uno('app-grid-busqueda')).toBeNull();
+    pulsar(boton('Agregar empleado'));
+    expect(elegida).toHaveBeenCalledWith('agregar');
+
+    fixture.componentRef.setInput('casoVacioPropio', () => ({
+      titulo: 'Nadie en alta',
+      texto: '',
+    }));
+    fixture.detectChanges();
+    expect(recuadro()).toContain('Nadie en alta');
+    expect(uno('app-grid-busqueda')).not.toBeNull();
+  });
+
+  it('cargando no muestra el recuadro', () => {
+    crear({ rows: [], loading: true });
+    expect(recuadro()).toBeUndefined();
+  });
+});
+
+describe('Ordenar en celular', () => {
+  it('ordena al elegir y cierra con Listo', () => {
+    crear();
+    pulsar(boton('Ordenar'));
+    const opciones = todos('app-grid-hoja-orden label');
+    expect(opciones.map((o) => o.textContent!.trim())).toContain('Sueldo, mayor primero');
+    pulsar(opciones[2].querySelector('input')!);
+    expect(fixture.componentInstance.sortedRows[0].id).toBe(30);
+    pulsar(boton('Listo'));
+    expect(uno('app-grid-hoja-orden')).toBeNull();
+  });
+});
+
+describe('filasVisiblesChange', () => {
+  it('entrega las filas filtradas y ordenadas de todas las páginas, sin repetir', async () => {
+    fixture = TestBed.createComponent(DataGridComponent<Persona>);
+    const avisos: Persona[][] = [];
+    fixture.componentInstance.filasVisiblesChange.subscribe((filas) => avisos.push(filas));
+    fixture.componentRef.setInput('columns', columnas);
+    fixture.componentRef.setInput('rows', personas);
+    fixture.componentRef.setInput('filters', filtros);
+    fixture.componentRef.setInput('panelFiltros', true);
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(avisos.map((a) => a.length)).toEqual([30]);
+
+    fixture.componentRef.setInput('rows', [...personas]);
+    fixture.detectChanges();
+    await Promise.resolve();
+    expect(avisos).toHaveLength(1);
+
+    fixture.componentInstance.ponerFiltros([{ id: 'cargo', valor: ['Chofer'] }]);
+    fixture.componentInstance.ordenarPor({ columnId: 'sueldo', direction: 'desc', label: '' });
+    pintar();
+    await Promise.resolve();
+    expect(avisos[1].map((p) => p.id).slice(0, 2)).toEqual([29, 26]);
+  });
+});
+
+describe('Modo servidor', () => {
+  it('no cuenta ni propone filtros, y consulta con los valores del panel', () => {
+    crear({
+      serverSide: true,
+      totalRowCount: 3000,
+      filters: [{ ...filtros[1], options: CARGOS }, filtros[2]],
+    });
+    const consulta = vi.fn();
+    fixture.componentInstance.serverQueryChange.subscribe(consulta);
+    pulsar(boton('Filtros'));
+    expect(uno('.detalle .casilla em')).toBeNull();
+    pulsar(opcion('Chofer').querySelector('input')!);
+    expect(consulta.mock.lastCall![0].filterValues).toEqual({ cargo: ['Chofer'] });
+    expect(boton('Ordenar')).toBeUndefined();
+
+    fixture.componentRef.setInput('rows', []);
+    fixture.componentRef.setInput('totalRowCount', 0);
+    fixture.detectChanges();
+    expect(recuadro()).toContain('Nadie cumple este filtro');
+    expect(recuadro()).not.toContain('vuelve');
+  });
+});

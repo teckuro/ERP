@@ -42,7 +42,7 @@
       </ng-template>
 
       @if (muestraBarra) {
-        <div class="data-grid-bar">
+        <div class="data-grid-bar" [class.data-grid-bar--panel]="panelFiltros" [attr.data-grid-filtros-zona]="panelFiltros ? '' : null">
           <div class="data-grid-bar__lead" [class.data-grid-bar__lead--pestanas]="filtroPestanas || pestanasProyectadas">
             @if (filtroPestanas; as vistas) {
               <div class="data-grid-tabs" role="group" [attr.aria-label]="vistas.label">
@@ -75,7 +75,15 @@
           </div>
 
           <div class="data-grid-bar__tools">
-            @if (filtersEnabled && filtrosDelPanel.length > 0) {
+            @if (filtroBusqueda; as busqueda) {
+              <app-grid-busqueda
+                [valor]="filterTextValue(busqueda)"
+                [ejemplo]="filterPlaceholder(busqueda)"
+                (escribir)="buscar($event)"
+                (borrar)="buscar('', 0)"
+              />
+            }
+            @if (filtersEnabled && !panelFiltros && filtrosDelPanel.length > 0) {
               <button
                 type="button"
                 class="data-grid-toolbar-icon-btn"
@@ -222,7 +230,12 @@
                   [attr.aria-expanded]="primaryActionMenuTemplate ? primaryActionMenuOpen : null"
                   (click)="primaryAction.emit()"
                 >
-                  {{ primaryActionLabel }}
+                  @if (panelFiltros) {
+                    <lucide-icon class="data-grid-primary-action__mas" [img]="plusIcon"></lucide-icon>
+                    <span class="data-grid-primary-action__texto">{{ primaryActionLabel }}</span>
+                  } @else {
+                    {{ primaryActionLabel }}
+                  }
                 </button>
                 @if (primaryActionMenuTemplate) {
                   <ng-container *ngTemplateOutlet="primaryActionMenuTemplate" />
@@ -230,10 +243,27 @@
               </div>
             }
           </div>
+          @if (panelFiltros && filtrosPanel.length > 0) {
+            <app-grid-botones-filtros
+              [principales]="botonesPrincipales"
+              [cantidad]="etiquetas.length"
+              [abierto]="!!panelAbierto"
+              (abrir)="abrirPanel($event)"
+            />
+          }
         </div>
+        @if (panelFiltros && etiquetas.length > 0) {
+          <app-grid-etiquetas
+            data-grid-filtros-zona
+            [etiquetas]="etiquetas"
+            (abrir)="abrirPanel($event)"
+            (quitar)="quitarEtiqueta($event)"
+            (quitarTodos)="quitarTodasLasEtiquetas()"
+          />
+        }
       }
 
-      @if (filtersEnabled && showFilters && filtrosDelPanel.length > 0) {
+      @if (filtersEnabled && !panelFiltros && showFilters && filtrosDelPanel.length > 0) {
         <div class="data-grid-filter-panel">
           <div class="data-grid-filter-shell">
             <div class="min-w-0">
@@ -340,7 +370,7 @@
           </div>
         </div>
       }
-      @if (activeFilterChips.length > 0) {
+      @if (!panelFiltros && activeFilterChips.length > 0) {
         @if (shouldShowFilterChipsRow) {
           <div class="data-grid-filter-chips-row">
             <div class="data-grid-filter-chips" aria-label="Filtros activos">
@@ -466,7 +496,14 @@
       }
 
       <div class="data-grid-scroll w-full min-w-0 flex-1 overflow-auto bg-white" [ngStyle]="gridBodyStyle">
-        @if (mensajeError && !loading) {
+        @if (casoVacio; as caso) {
+          <app-grid-sin-datos
+            data-grid-filtros-zona
+            [class.con-panel]="!!panelAbierto"
+            [caso]="caso"
+            (elegir)="resolverVacio($event)"
+          />
+        } @else if (mensajeError && !loading) {
           <div class="data-grid-state data-grid-state--error">
             <h3 class="mb-1 text-lg font-medium text-neutral-900">{{ mensajeError }}</h3>
             <button
@@ -961,3 +998,42 @@
         </div>
       }
     </app-card>
+
+    @if (panelFiltros && !sinNada) {
+      @if (filtrosPanel.length > 0 || columnasOrdenables.length > 0) {
+        <app-grid-barra-movil
+          [cantidad]="etiquetas.length"
+          [conFiltros]="filtrosPanel.length > 0"
+          [conOrden]="columnasOrdenables.length > 0"
+          (filtros)="abrirPanel(null)"
+          (ordenar)="hojaOrdenAbierta = true"
+        />
+      }
+      @if (panelAbierto; as abrirEn) {
+        <app-grid-panel-filtros
+          animate.leave="panel-saliendo"
+          [filtros]="filtrosPanel"
+          [valores]="filterValues"
+          [opciones]="opcionesPanel"
+          [analisis]="serverSide ? null : analisis"
+          [coincide]="coincideFila"
+          [fechaMaxima]="fechaMaxima"
+          [total]="totalRegistros"
+          [cargando]="loading"
+          [nombre]="sustantivo"
+          [abrirEn]="abrirEn"
+          (cambiar)="ponerFiltros([$event])"
+          (quitarTodos)="quitarFiltrosDelPanel()"
+          (cerrar)="panelAbierto = null"
+        />
+      }
+      @if (hojaOrdenAbierta) {
+        <app-grid-hoja-orden
+          [opciones]="opcionesDeOrden"
+          [columna]="sortColumnId"
+          [direccion]="sortDirection"
+          (elegir)="ordenarPor($event)"
+          (cerrar)="hojaOrdenAbierta = false"
+        />
+      }
+    }
