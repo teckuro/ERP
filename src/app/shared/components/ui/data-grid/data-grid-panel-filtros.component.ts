@@ -47,6 +47,7 @@ import type {
   DataGridDateRangeValue,
   DataGridFilter,
   DataGridFilterValue,
+  DataGridResumenServidor,
   DataGridSustantivo,
 } from './data-grid.types';
 
@@ -83,6 +84,8 @@ export class DataGridPanelFiltrosComponent<T> implements AfterViewInit, OnDestro
   readonly opciones = input.required<ReadonlyMap<string, readonly OpcionFiltro[]>>();
   /** `null` en modo servidor: las opciones van sin cantidad. */
   readonly analisis = input<AnalisisFilas<T> | null>(null);
+  /** Cantidades que ya contó el servidor, por filtro y opción. */
+  readonly cuentasServidor = input<DataGridResumenServidor['cuentas'] | null>(null);
   readonly coincide = input.required<Coincide<T>>();
   readonly fechaMaxima = input.required<(filter: DataGridFilter<T>) => string>();
   readonly total = input.required<number>();
@@ -128,7 +131,9 @@ export class DataGridPanelFiltrosComponent<T> implements AfterViewInit, OnDestro
   readonly algunoPuesto = computed(() =>
     this.filtros().some((f) => filtroPuesto(this.valores()[f.id])),
   );
-  readonly conCantidades = computed(() => this.analisis() !== null);
+  readonly conCantidades = computed(
+    () => this.analisis() !== null || this.cuentasServidor() !== null,
+  );
   readonly texto = computed(() => {
     const valor = this.valores()[this.actual()];
     return typeof valor === 'string' ? valor : '';
@@ -137,9 +142,11 @@ export class DataGridPanelFiltrosComponent<T> implements AfterViewInit, OnDestro
   /** Cada filtro se cuenta una sola vez por cambio, y solo si se está viendo. */
   private readonly cuentas = computed(() => {
     const analisis = this.analisis();
+    const delServidor = this.cuentasServidor();
     const opciones = this.opciones();
     const listas = new Map<string, ReadonlyMap<string, number>>();
     return (f: DataGridFilter<T>): ReadonlyMap<string, number> => {
+      if (delServidor) return new Map(Object.entries(delServidor[f.id] ?? {}));
       if (!analisis) return new Map();
       let cuenta = listas.get(f.id);
       if (!cuenta) {

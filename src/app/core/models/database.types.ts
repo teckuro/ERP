@@ -8824,6 +8824,19 @@ export type Database = {
           trabajador_id: number
         }[]
       }
+      listar_empleados: {
+        Args: {
+          p_descendente?: boolean
+          p_desde?: number
+          p_filtros?: Json
+          p_limite?: number | null
+          p_orden?: string
+          p_periodo: string
+          p_rangos?: Json
+          p_vista?: string
+        }
+        Returns: Json
+      }
       listar_eventos_auditoria_nomina: {
         Args: { p_nomina_id: string }
         Returns: {
@@ -9026,6 +9039,14 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      nominas_abiertas_de_personas: {
+        Args: { p_ids: number[] }
+        Returns: {
+          estado: string
+          id_persona: number
+          periodo: string
+        }[]
       }
       nomina_calculo_empresa: {
         Args: { p_id_calculo_periodo: number }

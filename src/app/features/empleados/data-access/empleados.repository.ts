@@ -857,8 +857,8 @@ export class EmpleadosRepository {
   }
 
   /**
-   * Nóminas cuya dotación incluye a cada persona. La dotación vive en
-   * `segmento_nomina.trabajador_ids` (una fila por segmento, por eso puede repetir período).
+   * Nóminas sin cerrar que incluyen a cada persona. Responde la base y no la tabla de nóminas: un
+   * perfil que no ve Nóminas recibiría cero filas y podría desactivar a alguien que está en una (EMP-03).
    */
   async listarNominasDePersonas(ids: readonly number[]): Promise<Map<number, NominaDePersona[]>> {
     const porPersona = new Map<number, NominaDePersona[]>(ids.map((id) => [id, []]));
@@ -866,10 +866,9 @@ export class EmpleadosRepository {
       return porPersona;
     }
 
-    const { data, error } = await this.supabase
-      .from('segmento_nomina')
-      .select('trabajador_ids, nomina_periodo!inner(periodo, estado)')
-      .overlaps('trabajador_ids', [...porPersona.keys()]);
+    const { data, error } = await this.supabase.rpc('nominas_abiertas_de_personas', {
+      p_ids: [...porPersona.keys()],
+    });
 
     if (error) {
       throw buildRepositoryError(
@@ -878,13 +877,8 @@ export class EmpleadosRepository {
       );
     }
 
-    for (const { trabajador_ids, nomina_periodo } of data ?? []) {
-      for (const id of trabajador_ids) {
-        porPersona.get(id)?.push({
-          periodo: nomina_periodo.periodo,
-          estado: nomina_periodo.estado,
-        });
-      }
+    for (const { id_persona, periodo, estado } of data ?? []) {
+      porPersona.get(id_persona)?.push({ periodo, estado });
     }
     return porPersona;
   }

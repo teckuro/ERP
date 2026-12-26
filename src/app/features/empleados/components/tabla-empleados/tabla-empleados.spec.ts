@@ -2,8 +2,9 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { By } from '@angular/platform-browser';
 import { provideRouter } from '@angular/router';
 
-import { DataGridComponent } from '../../../../shared/components/ui/data-grid';
+import { DataGridComponent, type DataGridServerQuery } from '../../../../shared/components/ui/data-grid';
 import { EmpleadoListado } from '../../models/empleado-listado.model';
+import { PAGINA_VACIA, type PaginaEmpleados } from '../../models/empleado-listado-pagina.model';
 import { TablaEmpleadosComponent } from './tabla-empleados';
 
 function fila(over: Partial<EmpleadoListado>): EmpleadoListado {
@@ -21,6 +22,18 @@ function fila(over: Partial<EmpleadoListado>): EmpleadoListado {
     estadoFicha: 'BORRADOR',
     aptoParaRemuneraciones: false,
     pasoAltaAvanzada: null,
+    ...over,
+  };
+}
+
+function pagina(filas: EmpleadoListado[], over: Partial<PaginaEmpleados> = {}): PaginaEmpleados {
+  const n = filas.length;
+  return {
+    ...PAGINA_VACIA,
+    filas,
+    total: n,
+    ids: filas.map(({ id }) => id),
+    vistas: { activos: n, alta: n, todos: n },
     ...over,
   };
 }
@@ -63,11 +76,16 @@ describe('TablaEmpleadosComponent', () => {
     }
     await fixture.whenStable();
   }
-  async function crear(entradas: Record<string, unknown>): Promise<void> {
+  async function crearEscuchando(
+    entradas: Record<string, unknown>,
+  ): Promise<DataGridServerQuery[]> {
     fixture.destroy();
     fixture = TestBed.createComponent(TablaEmpleadosComponent);
     component = fixture.componentInstance;
+    const consultas: DataGridServerQuery[] = [];
+    component.consultaChange.subscribe((consulta) => consultas.push(consulta));
     await poner(entradas);
+    return consultas;
   }
   function guardarFiltros(filterValues: Record<string, unknown>): void {
     fixture.destroy();
@@ -138,9 +156,9 @@ describe('TablaEmpleadosComponent', () => {
   });
 
   it('el nombre abre la ficha (E4)', async () => {
-    fixture.componentRef.setInput('empleados', [
+    fixture.componentRef.setInput('pagina', pagina([
       fila({ id: 7, nombre: 'Ana Rojas', estado: 'activo', estadoFicha: 'VALIDO' }),
-    ]);
+    ]));
     await fixture.whenStable();
 
     const enlace = (fixture.nativeElement as HTMLElement).querySelector<HTMLAnchorElement>(
@@ -151,9 +169,9 @@ describe('TablaEmpleadosComponent', () => {
   });
 
   it('cargo y departamento largos pasan a otra línea para no tapar el sueldo', async () => {
-    fixture.componentRef.setInput('empleados', [
+    fixture.componentRef.setInput('pagina', pagina([
       fila({ cargo: 'Asistente administrativa', departamentoEmpresa: 'Administración y finanzas' }),
-    ]);
+    ]));
     await fixture.whenStable();
     const textos = [
       ...raiz()
@@ -166,10 +184,10 @@ describe('TablaEmpleadosComponent', () => {
   });
 
   it('las acciones son íconos por fila y el perfil de consulta solo puede ver', async () => {
-    fixture.componentRef.setInput('empleados', [
+    fixture.componentRef.setInput('pagina', pagina([
       fila({ id: 7, nombre: 'Ana Rojas', estado: 'activo', estadoFicha: 'VALIDO' }),
       fila({ id: 8, nombre: 'Luis Soto', estado: 'inactivo', estadoFicha: 'INCOMPLETO' }),
-    ]);
+    ]));
     await fixture.whenStable();
     const raiz = fixture.nativeElement as HTMLElement;
     const tabla = raiz.querySelector('.data-grid-table-view')!;
@@ -233,50 +251,70 @@ describe('TablaEmpleadosComponent', () => {
     expect(component.fichaPideAccion(e)).toBe(true);
   });
 
-  it('conserva los filtros guardados aunque la lista llegue después', async () => {
+  it('la primera consulta ya lleva los filtros y el orden guardados', async () => {
     guardarFiltros({ busqueda: 'Ana' });
-    await crear({ empleados: [], loading: true });
-    const personas = [fila({ id: 1, nombre: 'Ana Rojas' }), fila({ id: 2, nombre: 'Luis Soto' })];
-    await poner({ empleados: personas, todos: personas, loading: false });
+    const consultas = await crearEscuchando({ loading: true });
 
-    expect(grilla().sortedRows.map(({ id }) => id)).toEqual([1]);
+    expect(consultas).toHaveLength(1);
+    expect(consultas[0]).toMatchObject({
+      page: 1,
+      filterValues: { busqueda: 'Ana' },
+      orden: { columnId: 'nombre', direction: 'asc' },
+    });
   });
 
   it('un enlace con filtro manda sobre lo que se filtró la última vez', async () => {
     guardarFiltros({ busqueda: 'Ana', situacionFicha: ['aptas'] });
-    const personas = [
-      fila({ id: 1, nombre: 'Ana Rojas', estado: 'activo', ...APTA }),
-      fila({ id: 2, nombre: 'Luis Soto', estado: 'activo', estadoFicha: 'INCOMPLETO' }),
-    ];
-    await crear({ filtroSituacionFicha: 'incompletas', empleados: personas, todos: personas });
+    const consultas = await crearEscuchando({
+      filtroSituacionFicha: 'incompletas',
+      pagina: pagina([fila({})]),
+    });
 
-    expect(grilla().sortedRows.map(({ id }) => id)).toEqual([2]);
+    expect(consultas.at(-1)!.filterValues).toEqual({ situacionFicha: ['incompletas'] });
     expect(raiz().textContent).toContain('Con pendientes');
   });
 
-  it('se abre por apellido y entrega el resultado en ese orden', async () => {
-    const avisos: number[][] = [];
-    fixture.componentInstance.filasVisiblesChange.subscribe((filas) =>
-      avisos.push(filas.map(({ id }) => id)),
-    );
+  it('muestra las filas en el orden que trae la base, con el apellido primero', async () => {
     await poner({
-      empleados: [
-        fila({ id: 1, nombre: 'Ana Soto', ...separado('Soto', 'Ana') }),
+      pagina: pagina([
         fila({ id: 2, nombre: 'Zoe Ábalos', ...separado('Ábalos', 'Zoe') }),
-      ],
+        fila({ id: 1, nombre: 'Ana Soto', ...separado('Soto', 'Ana') }),
+      ]),
     });
-    expect(avisos.at(-1)).toEqual([2, 1]);
     const [primero] = raiz().querySelectorAll('[data-testid="abrir-ficha-nombre"]');
     expect(primero.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ábalos, Zoe');
     expect(primero.querySelector('b')?.textContent).toContain('Ábalos');
   });
 
+  it('cambiar de pestaña empieza por la primera página y suelta la selección', async () => {
+    const personas = [fila({ id: 1 }), fila({ id: 2 })];
+    await poner({ pagina: pagina(personas, { total: 90 }) });
+    grilla().goToPage(3);
+    grilla().toggleRowSelection(personas[0], { target: { checked: true } } as unknown as Event);
+    const consultas: DataGridServerQuery[] = [];
+    component.consultaChange.subscribe((consulta) => consultas.push(consulta));
+
+    component.cambiarVista('todos');
+
+    expect(consultas.at(-1)?.page).toBe(1);
+    expect(grilla().selectedRows).toEqual([]);
+  });
+
+  it('descargar el resultado pide todas las filas; si no se pudo, no descarga', async () => {
+    const leerTodas = vi.fn().mockResolvedValue(null);
+    await poner({ pagina: pagina([fila({})], { total: 90 }), leerTodas });
+    const evento = { scope: 'filtered', rows: [fila({})], columns: [] } as never;
+
+    await expect(component.exportEmpleados(evento)).resolves.toBeUndefined();
+    expect(leerTodas).toHaveBeenCalledOnce();
+  });
+
   it('el estado se ve solo cuando no es Activo', async () => {
     await poner({
-      empleados: [
+      pagina: pagina([
         fila({ id: 1, estado: 'activo', ...APTA }),
         fila({ id: 2, estado: 'suspendido', ...APTA }),
-      ],
+      ]),
     });
     const estados = raiz().querySelectorAll('table [data-testid="empleado-estado"]');
     expect([...estados].map((e) => e.textContent?.trim())).toEqual(['Suspendido']);
@@ -300,7 +338,7 @@ describe('TablaEmpleadosComponent', () => {
   it('desde una pestaña vacía lleva a Todos', async () => {
     const vistas: string[] = [];
     component.vistaChange.subscribe((vista) => vistas.push(vista));
-    await poner({ vista: 'alta', empleados: [], todos: [fila({ estado: 'activo' })] });
+    await poner({ vista: 'alta', pagina: pagina([], { vistas: { activos: 1, alta: 0, todos: 1 } }) });
     expect(raiz().textContent).toContain('Nadie en alta');
     [...raiz().querySelectorAll('button')]
       .find((b) => b.textContent?.trim() === 'Ver en Todos')!
@@ -309,7 +347,7 @@ describe('TablaEmpleadosComponent', () => {
   });
 
   it('marca la fila de la ficha abierta', async () => {
-    await poner({ empleados: [fila({ id: 1 }), fila({ id: 2 })], idAbierto: 2 });
+    await poner({ pagina: pagina([fila({ id: 1 }), fila({ id: 2 })]), idAbierto: 2 });
     expect(raiz().querySelectorAll('tr[data-fila-abierta]')).toHaveLength(1);
   });
 });

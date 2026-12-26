@@ -216,13 +216,18 @@ export function contarOpciones<T>(
   return cuentas;
 }
 
+/** Cuántas filas vuelven al quitar cada filtro. */
+export function vuelvenAlQuitar<T>(analisis: AnalisisFilas<T>): Record<string, number> {
+  return Object.fromEntries([...analisis.fueraSoloPor].map(([id, filas]) => [id, filas.length]));
+}
+
 /** El filtro que devuelve más filas al quitarlo; `null` si quitar uno solo no alcanza. */
-export function filtroAQuitar<T>(
-  analisis: AnalisisFilas<T>,
+export function filtroAQuitar(
+  vuelvenPorFiltro: Readonly<Record<string, number>>,
 ): { id: string; vuelven: number } | null {
   let mejor: { id: string; vuelven: number } | null = null;
-  for (const [id, filas] of analisis.fueraSoloPor) {
-    if (filas.length > (mejor?.vuelven ?? 0)) mejor = { id, vuelven: filas.length };
+  for (const [id, vuelven] of Object.entries(vuelvenPorFiltro)) {
+    if (vuelven > (mejor?.vuelven ?? 0)) mejor = { id, vuelven };
   }
   return mejor;
 }

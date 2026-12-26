@@ -4,14 +4,11 @@ import type {
   DataGridFilterValue,
 } from '../../../shared/components/ui/data-grid';
 import { ACCION_GRILLA } from '../../../shared/components/ui/data-grid/data-grid-filtros.rules';
-import type { EmpleadoListado } from '../models/empleado-listado.model';
+import type {
+  PaginaEmpleados,
+  VistaListadoEmpleados,
+} from '../models/empleado-listado-pagina.model';
 import { tituloPendiente } from '../rules/pendiente-ficha-lugar.rules';
-import {
-  coincideNombreORut,
-  cumplePendientes,
-  empleadoEnVista,
-  type VistaListadoEmpleados,
-} from './tabla-empleados-listado.presenter';
 
 export const ACCION_AGREGAR = 'agregar';
 const IR_A = 'vista:';
@@ -36,10 +33,8 @@ export function vacioSinEmpleados(puedeEditar: boolean): DataGridCasoVacio {
 }
 
 export interface SituacionListado {
-  /** Todas las personas de la empresa. */
-  todos: readonly EmpleadoListado[];
-  /** Las de la pestaña abierta. */
-  enVista: readonly EmpleadoListado[];
+  /** Lo que respondió la base, con las cantidades de las otras pestañas. */
+  pagina: PaginaEmpleados;
   vista: VistaListadoEmpleados;
   /** Nombre de cada opción de «Pendientes», para nombrar el dato que se filtra. */
   opcionesPendientes: readonly { value: string; label: string }[];
@@ -50,31 +45,29 @@ export interface SituacionListado {
  * responde la grilla (qué filtro quitar, borrar la búsqueda).
  */
 export function casoSinEmpleados(
-  { todos, enVista, vista, opcionesPendientes }: SituacionListado,
+  { pagina, vista, opcionesPendientes }: SituacionListado,
   { busqueda, filtrosPuestos, filterValues }: DataGridContextoVacio,
 ): DataGridCasoVacio | null {
-  if (todos.length === 0) return null;
-  if (busqueda) return sinCoincidencias(todos, enVista, vista, busqueda);
-  if (enVista.length === 0) return pestanaVacia(vista);
+  if (pagina.vistas.todos === 0) return null;
+  if (busqueda) return sinCoincidencias(pagina, vista, busqueda);
+  if (pagina.vistas[vista] === 0) return pestanaVacia(vista);
 
   const elegidos = elegidosDe(filterValues['situacionFicha']);
   return filtrosPuestos === 1 && elegidos.length > 0 && !elegidos.includes('aptas')
-    ? sinPendientes(todos, vista, elegidos, opcionesPendientes)
+    ? sinPendientes(pagina, vista, elegidos, opcionesPendientes)
     : null;
 }
 
 function sinCoincidencias(
-  todos: readonly EmpleadoListado[],
-  enVista: readonly EmpleadoListado[],
+  { sinFiltros, busquedaEnTodos }: PaginaEmpleados,
   vista: VistaListadoEmpleados,
   busqueda: string,
 ): DataGridCasoVacio | null {
   // Está aquí, pero la ocultan los filtros: la grilla ofrece quitarlos.
-  if (enVista.some((empleado) => coincideNombreORut(empleado, busqueda))) return null;
+  if (sinFiltros > 0) return null;
 
   const titulo = `Nadie coincide con «${busqueda}»`;
-  const enOtras = todos.filter((empleado) => coincideNombreORut(empleado, busqueda)).length;
-  if (enOtras === 0) {
+  if (busquedaEnTodos === 0) {
     return {
       icono: 'busqueda',
       titulo,
@@ -88,7 +81,7 @@ function sinCoincidencias(
     texto: [
       vista === 'activos' ? 'No está entre los activos' : 'No está en esta pestaña',
       ', pero hay ',
-      { fuerte: personas(enOtras) },
+      { fuerte: personas(busquedaEnTodos) },
       ' en Todos.',
     ],
     accion: VER_EN_TODOS,
@@ -108,7 +101,7 @@ function pestanaVacia(vista: VistaListadoEmpleados): DataGridCasoVacio {
 }
 
 function sinPendientes(
-  todos: readonly EmpleadoListado[],
+  { situacionEnTodos, situacionEnAlta }: PaginaEmpleados,
   vista: VistaListadoEmpleados,
   elegidos: readonly string[],
   opciones: SituacionListado['opcionesPendientes'],
@@ -118,9 +111,7 @@ function sinPendientes(
     opciones.find(({ value }) => value === uno)?.label ?? (uno && tituloPendiente(uno));
   const titulo = uno ? `Nadie con «${nombre}»` : 'Nadie tiene pendientes';
 
-  const conPendientes = todos.filter((empleado) => cumplePendientes(empleado, [...elegidos]));
-  if (conPendientes.length > 0) {
-    const enAlta = conPendientes.filter((empleado) => empleadoEnVista(empleado, 'alta')).length;
+  if (situacionEnTodos > 0) {
     return {
       icono: 'listo',
       tono: 'bien',
@@ -129,11 +120,11 @@ function sinPendientes(
         vista === 'activos'
           ? 'Entre los activos no queda nada de esto, pero '
           : 'En esta pestaña no queda nada de esto, pero ',
-        enAlta ? 'en alta hay ' : 'en Todos hay ',
-        { fuerte: personas(enAlta || conPendientes.length) },
+        situacionEnAlta ? 'en alta hay ' : 'en Todos hay ',
+        { fuerte: personas(situacionEnAlta || situacionEnTodos) },
         '.',
       ],
-      accion: enAlta ? VER_EN_ALTA : VER_EN_TODOS,
+      accion: situacionEnAlta ? VER_EN_ALTA : VER_EN_TODOS,
     };
   }
   return {

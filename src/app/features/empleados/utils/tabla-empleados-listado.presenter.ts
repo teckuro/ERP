@@ -2,28 +2,23 @@ import type {
   DataGridBulkActionOption,
   DataGridColumn,
   DataGridFilter,
-  DataGridFilterValue,
+  DataGridResumenServidor,
   EstadoTono,
 } from '../../../shared/components/ui/data-grid';
-import { coincideRangoNumerico } from '../../../shared/components/ui/data-grid/data-grid-filtros.rules';
 import {
   SIN_DEPARTAMENTO,
   type EmpleadoEstado,
   type EmpleadoListado,
 } from '../models/empleado-listado.model';
-import {
-  aptitudEmpleado,
-  esEmpleadoApto,
-  fichaRequiereAtencion,
-} from '../rules/empleado-completitud-ficha.rules';
+import type {
+  PaginaEmpleados,
+  VistaListadoEmpleados,
+} from '../models/empleado-listado-pagina.model';
+import { aptitudEmpleado } from '../rules/empleado-completitud-ficha.rules';
 import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearClp } from '../../../shared/dominio/moneda';
-import { altaPendiente } from '../rules/empleado-cambio-estado-masivo.rules';
 import { tituloPendiente } from '../rules/pendiente-ficha-lugar.rules';
-
-/** Pestañas del listado (E5). «En alta» reúne borradores y fichas en proceso. */
-export type VistaListadoEmpleados = 'activos' | 'alta' | 'todos';
 
 export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; label: string }[] = [
   { id: 'activos', label: 'Activos' },
@@ -33,24 +28,12 @@ export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; lab
 
 /** Pestañas con la cantidad de personas de cada una. */
 export function vistasConCantidad(
-  empleados: readonly EmpleadoListado[],
+  cantidades: PaginaEmpleados['vistas'],
 ): { id: VistaListadoEmpleados; label: string; count: number; nota?: string }[] {
   return VISTAS_LISTADO_EMPLEADOS.map((vista) => {
-    const count = empleados.filter((empleado) => empleadoEnVista(empleado, vista.id)).length;
+    const count = cantidades[vista.id];
     return { ...vista, count, ...(count >= 1000 ? { nota: count.toLocaleString('es-CL') } : {}) };
   });
-}
-
-export function empleadoEnVista(empleado: EmpleadoListado, vista: VistaListadoEmpleados): boolean {
-  const enAlta = altaPendiente(empleado) || empleado.estado === 'en_proceso';
-  switch (vista) {
-    case 'activos':
-      return empleado.estado === 'activo' && !enAlta;
-    case 'alta':
-      return enAlta;
-    case 'todos':
-      return true;
-  }
 }
 
 export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
@@ -202,18 +185,12 @@ export function formatearSueldoListado(empleado: EmpleadoListado): string {
 }
 
 /** Suma por moneda: los sueldos en UF no se mezclan con los pesos. */
-export function totalSueldosListado(empleados: readonly EmpleadoListado[]): string {
-  const totales = new Map<string, number>();
-  for (const { sueldoBase, monedaContrato } of empleados) {
-    if (sueldoBase) {
-      const moneda = monedaContrato ?? 'CLP';
-      totales.set(moneda, (totales.get(moneda) ?? 0) + sueldoBase);
-    }
-  }
-  if (totales.size === 0) {
+export function totalSueldosListado(sueldos: PaginaEmpleados['sueldos']): string {
+  const totales = Object.entries(sueldos);
+  if (totales.length === 0) {
     return formatearClp(0);
   }
-  return [...totales]
+  return totales
     .sort(([a], [b]) => Number(b === 'CLP') - Number(a === 'CLP') || a.localeCompare(b))
     .map(([monedaContrato, sueldoBase]) =>
       formatearSueldoListado({ sueldoBase, monedaContrato } as EmpleadoListado),
@@ -399,7 +376,8 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       cellClass: 'whitespace-nowrap',
       priorityResponsive: 'secondary',
       format: (_value, empleado) => formatearSueldoListado(empleado),
-      total: totalSueldosListado,
+      // La suma la trae la base: aquí solo están las filas de la página.
+      total: () => '',
       filterable: false,
     },
     {
@@ -467,43 +445,22 @@ const SITUACIONES: readonly { value: SituacionFicha; label: string }[] = [
 
 /** Los datos que faltan hoy, del que le falta a más personas al que menos. */
 function datosPendientes(
-  empleados: readonly EmpleadoListado[],
+  pendientes: PaginaEmpleados['pendientes'],
 ): { value: string; label: string }[] {
-  const textos = new Map<string, { label: string; personas: number }>();
-  for (const empleado of empleados) {
-    if (!empleado.pendientes?.length || !fichaRequiereAtencion(empleado)) continue;
-    for (const { id, texto } of empleado.pendientes) {
-      textos.set(id, { label: texto, personas: (textos.get(id)?.personas ?? 0) + 1 });
-    }
-  }
-  return [...textos]
-    .sort(([, a], [, b]) => b.personas - a.personas || a.label.localeCompare(b.label, 'es'))
-    .map(([value, { label }]) => ({ value, label }));
+  return Object.entries(pendientes)
+    .map(([value, personas]) => ({ value, label: tituloPendiente(value), personas }))
+    .sort((a, b) => b.personas - a.personas || a.label.localeCompare(b.label, 'es'))
+    .map(({ value, label }) => ({ value, label }));
 }
 
-/** Basta con una de las opciones elegidas. */
-export function cumplePendientes(empleado: EmpleadoListado, valor: DataGridFilterValue): boolean {
-  const elegidos = Array.isArray(valor) ? valor : [valor];
-  return elegidos.some((elegido) => {
-    switch (elegido) {
-      case 'incompletas':
-        return fichaRequiereAtencion(empleado);
-      case 'aptas':
-        return esEmpleadoApto(empleado);
-      case 'por_validar':
-        return aptitudEmpleado(empleado) === 'por_validar';
-      default:
-        return (
-          !!empleado.pendientes?.some(({ id }) => id === elegido) && fichaRequiereAtencion(empleado)
-        );
-    }
-  });
-}
+const ORDEN_OPCIONES = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
 export interface OpcionesFiltrosEmpleados {
   filtroInicial?: 'incompletas' | 'aptas' | null;
-  /** Todas las personas, no solo las de la pestaña: de ahí salen los datos que faltan. */
-  empleados?: readonly EmpleadoListado[];
+  /** Cuántas personas de la empresa, no solo de la pestaña, tienen cada dato pendiente. */
+  pendientes?: PaginaEmpleados['pendientes'];
+  /** Lo que se puede elegir en cada filtro, según las personas de la pestaña. */
+  opciones?: PaginaEmpleados['opciones'];
   /** Año en curso, para los rangos de ingreso sugeridos. */
   anio?: number;
 }
@@ -514,9 +471,12 @@ export interface OpcionesFiltrosEmpleados {
  */
 export function crearFiltrosGridTablaEmpleados({
   filtroInicial = null,
-  empleados = [],
+  pendientes = {},
+  opciones = {},
   anio = new Date().getFullYear(),
 }: OpcionesFiltrosEmpleados = {}): DataGridFilter<EmpleadoListado>[] {
+  const deLaPestana = (id: string): string[] =>
+    Object.keys(opciones[id] ?? {}).sort(ORDEN_OPCIONES.compare);
   return [
     {
       id: 'busqueda',
@@ -525,7 +485,6 @@ export function crearFiltrosGridTablaEmpleados({
       type: 'text',
       operator: 'contains',
       placeholder: 'Nombre o RUT',
-      predicate: (row, value) => coincideNombreORut(row, String(value)),
     },
     {
       id: 'situacionFicha',
@@ -535,9 +494,8 @@ export function crearFiltrosGridTablaEmpleados({
       tema: 'Trabajo',
       ayuda: 'Lo que falta para que la persona entre a la nómina.',
       initialValue: filtroInicial ? [filtroInicial] : undefined,
-      options: [...SITUACIONES, ...datosPendientes(empleados)],
+      options: [...SITUACIONES, ...datosPendientes(pendientes)],
       nombreOpcion: tituloPendiente,
-      predicate: cumplePendientes,
     },
     {
       id: 'departamento',
@@ -546,8 +504,16 @@ export function crearFiltrosGridTablaEmpleados({
       type: 'multiple',
       tema: 'Trabajo',
       ayuda: AYUDA_DEPARTAMENTO,
+      options: deLaPestana('departamento'),
     },
-    { id: 'cargo', label: 'Cargo', field: 'cargo', type: 'multiple', tema: 'Trabajo' },
+    {
+      id: 'cargo',
+      label: 'Cargo',
+      field: 'cargo',
+      type: 'multiple',
+      tema: 'Trabajo',
+      options: deLaPestana('cargo'),
+    },
     {
       id: 'centroCosto',
       label: 'Centro de costo',
@@ -555,6 +521,7 @@ export function crearFiltrosGridTablaEmpleados({
       type: 'multiple',
       tema: 'Trabajo',
       ayuda: AYUDA_CENTRO_COSTO,
+      options: deLaPestana('centroCosto'),
     },
     {
       id: 'estado',
@@ -573,7 +540,6 @@ export function crearFiltrosGridTablaEmpleados({
           'bloqueado',
         ] as const
       ).map((value) => ({ label: etiquetaEstadoEmpleado(value), value })),
-      predicate: (row, value) => Array.isArray(value) && value.includes(estadoVisible(row)),
     },
     {
       id: 'tipoContrato',
@@ -581,6 +547,7 @@ export function crearFiltrosGridTablaEmpleados({
       field: 'tipoContrato',
       type: 'multiple',
       tema: 'Contrato',
+      options: deLaPestana('tipoContrato'),
     },
     {
       id: 'fechaIngreso',
@@ -595,15 +562,30 @@ export function crearFiltrosGridTablaEmpleados({
         { label: `Antes de ${anio - 1}`, to: `${anio - 2}-12-31` },
       ],
     },
-    { id: 'jornada', label: 'Jornada', field: 'jornada', type: 'multiple', tema: 'Contrato' },
+    {
+      id: 'jornada',
+      label: 'Jornada',
+      field: 'jornada',
+      type: 'multiple',
+      tema: 'Contrato',
+      options: deLaPestana('jornada'),
+    },
     {
       id: 'regimenPrevisional',
       label: 'Régimen previsional',
       field: 'regimenPrevisional',
       type: 'multiple',
       tema: 'Previsión',
+      options: deLaPestana('regimenPrevisional'),
     },
-    { id: 'salud', label: 'Salud', field: 'salud', type: 'multiple', tema: 'Previsión' },
+    {
+      id: 'salud',
+      label: 'Salud',
+      field: 'salud',
+      type: 'multiple',
+      tema: 'Previsión',
+      options: deLaPestana('salud'),
+    },
     {
       id: 'sueldoBase',
       label: 'Sueldo base',
@@ -617,48 +599,34 @@ export function crearFiltrosGridTablaEmpleados({
         { label: 'De $1.000.001 a $2.000.000', from: '1000001', to: '2000000' },
         { label: 'Más de $2.000.000', from: '2000001' },
       ],
-      predicate: (row, value) =>
-        row.sueldoBase > 0 &&
-        (row.monedaContrato ?? 'CLP') === 'CLP' &&
-        coincideRangoNumerico(row.sueldoBase, value),
     },
   ];
 }
 
-/** Busca por palabras del nombre, sin tildes, o por parte del RUT con o sin puntos. */
-export function coincideNombreORut(empleado: EmpleadoListado, busqueda: string): boolean {
-  const rutBuscado = busqueda.replace(/[.\-\s]/g, '').toLowerCase();
-  if (!rutBuscado) {
-    return true;
-  }
-  const { rut, nombre } = textoBuscable(empleado);
-  if (rut.includes(rutBuscado)) {
-    return true;
-  }
-  return sinTildes(busqueda)
-    .trim()
-    .split(/\s+/)
-    .every((palabra) => nombre.includes(palabra));
+/** Los rangos que sugieren los filtros, para que la base cuente a cuántas personas trae cada uno. */
+export function rangosSugeridos(
+  filtros: readonly DataGridFilter<EmpleadoListado>[],
+): Record<string, { from?: string; to?: string }[]> {
+  return Object.fromEntries(
+    filtros.flatMap(({ id, rangos }) =>
+      rangos ? [[id, rangos.map(({ from, to }) => ({ from, to }))]] : [],
+    ),
+  );
 }
 
-/** Se prepara una vez por persona: con miles de fichas, hacerlo en cada letra se nota. */
-const TEXTOS_BUSCABLES = new WeakMap<EmpleadoListado, { rut: string; nombre: string }>();
-
-function textoBuscable(empleado: EmpleadoListado): { rut: string; nombre: string } {
-  let textos = TEXTOS_BUSCABLES.get(empleado);
-  if (!textos) {
-    textos = {
-      rut: empleado.rut.replace(/[.\-\s]/g, '').toLowerCase(),
-      nombre: sinTildes(empleado.nombre),
-    };
-    TEXTOS_BUSCABLES.set(empleado, textos);
-  }
-  return textos;
-}
-
-function sinTildes(texto: string): string {
-  return texto
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .toLowerCase();
+/** Lo que la grilla necesita saber de las personas que no están en la página. */
+export function resumenParaGrilla(
+  pagina: PaginaEmpleados,
+  vista: VistaListadoEmpleados,
+  actualizando: boolean,
+): DataGridResumenServidor {
+  return {
+    claves: pagina.ids,
+    cuentas: pagina.opciones,
+    fueraSoloPor: pagina.fueraSoloPor,
+    sinFiltros: pagina.sinFiltros,
+    sinFilas: pagina.vistas[vista] === 0,
+    totales: { sueldoBase: totalSueldosListado(pagina.sueldos) },
+    actualizando,
+  };
 }

@@ -188,6 +188,29 @@ export interface DataGridServerQuery {
   page: number;
   pageSize: number;
   filterValues: Record<string, DataGridFilterValue>;
+  /** Solo con `resumenServidor`; `null` si la grilla no tiene un orden elegido. */
+  orden?: { columnId: string; direction: DataGridSortDirection } | null;
+}
+
+/**
+ * Lo que el servidor sabe de las filas que no vienen en la página. Con él, una grilla en modo
+ * servidor ordena, cuenta las opciones del panel, suma y conserva la selección entre páginas.
+ */
+export interface DataGridResumenServidor {
+  /** Clave (`trackBy`) de todas las filas del resultado, en su orden. */
+  claves: readonly unknown[];
+  /** Por filtro y opción (o `claveRango`), cuántas filas trae con los demás filtros puestos. */
+  cuentas: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** Por filtro, cuántas filas vuelven si se quita solo ese. */
+  fueraSoloPor: Readonly<Record<string, number>>;
+  /** Cumplen la búsqueda, sin contar los filtros del panel. */
+  sinFiltros: number;
+  /** No hay ninguna fila, con o sin filtros. */
+  sinFilas: boolean;
+  /** Total de cada columna, ya escrito. */
+  totales: Readonly<Record<string, string>>;
+  /** Se está pidiendo otra página: la que está a la vista sigue ahí hasta que llegue. */
+  actualizando: boolean;
 }
 
 /** Cómo se nombran las filas en los textos de la grilla. */
