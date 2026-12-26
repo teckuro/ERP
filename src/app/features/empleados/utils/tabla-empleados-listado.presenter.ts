@@ -1,3 +1,4 @@
+import { SIN_DEPARTAMENTO } from '../mappers/empleado-listado.mapper';
 import type {
   DataGridBulkActionOption,
   DataGridColumn,
@@ -282,10 +283,16 @@ export function cargoEnTexto(empleado: EmpleadoListado): string {
 }
 
 export function departamentoEnTexto(empleado: EmpleadoListado): string {
+  return empleado.departamentoEmpresa ?? SIN_DEPARTAMENTO;
+}
+
+/** En `EmpleadoListado`, `departamento` guarda el nombre del centro de costo. */
+export function centroCostoEnTexto(empleado: EmpleadoListado): string {
   return datoODash(empleado.departamento);
 }
 
-const AYUDA_DEPARTAMENTO = 'Centro de costo donde trabaja. Agrupa el costo de la nómina.';
+const AYUDA_DEPARTAMENTO = 'Área de la empresa donde trabaja, según su contrato.';
+const AYUDA_CENTRO_COSTO = 'A qué centro de costo se carga su sueldo.';
 
 export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListado>[] {
   return [
@@ -323,7 +330,7 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
     {
       id: 'departamento',
       header: 'Departamento',
-      field: 'departamento',
+      field: 'departamentoEmpresa',
       type: 'text',
       width: '14%',
       minWidth: '130px',
@@ -332,6 +339,19 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       ayuda: AYUDA_DEPARTAMENTO,
       priorityResponsive: 'tertiary',
       format: (_value, empleado) => departamentoEnTexto(empleado),
+    },
+    {
+      id: 'centroCosto',
+      header: 'Centro de costo',
+      field: 'departamento',
+      type: 'text',
+      width: '14%',
+      minWidth: '130px',
+      visible: false,
+      cellClass: 'empleado-texto-completo',
+      ayuda: AYUDA_CENTRO_COSTO,
+      priorityResponsive: 'tertiary',
+      format: (_value, empleado) => centroCostoEnTexto(empleado),
     },
     {
       id: 'fechaIngreso',
@@ -404,6 +424,7 @@ const COLUMNAS_ARCHIVO: readonly ColumnaArchivo[] = [
   { titulo: 'Trabajador', valor: ({ nombre }) => nombre },
   { titulo: 'Cargo', con: ['cargo'], valor: cargoEnTexto },
   { titulo: 'Departamento', con: ['cargo', 'departamento'], valor: departamentoEnTexto },
+  { titulo: 'Centro de costo', con: ['centroCosto'], valor: centroCostoEnTexto },
   {
     titulo: 'Ingreso',
     con: ['fechaIngreso'],
@@ -518,12 +539,20 @@ export function crearFiltrosGridTablaEmpleados({
     {
       id: 'departamento',
       label: 'Departamento',
-      field: 'departamento',
+      field: 'departamentoEmpresa',
       type: 'multiple',
       tema: 'Trabajo',
       ayuda: AYUDA_DEPARTAMENTO,
     },
     { id: 'cargo', label: 'Cargo', field: 'cargo', type: 'multiple', tema: 'Trabajo' },
+    {
+      id: 'centroCosto',
+      label: 'Centro de costo',
+      field: 'departamento',
+      type: 'multiple',
+      tema: 'Trabajo',
+      ayuda: AYUDA_CENTRO_COSTO,
+    },
     {
       id: 'estado',
       label: 'Estado',

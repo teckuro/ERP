@@ -7,6 +7,7 @@ import {
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  departamentoEnTexto,
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
@@ -152,12 +153,38 @@ describe('tabla-empleados-listado.presenter', () => {
     );
   });
 
+  it('departamento y centro de costo son datos distintos en la lista, el filtro y el archivo', () => {
+    const persona = {
+      departamento: 'CC Norte',
+      departamentoEmpresa: 'Operaciones',
+    } as EmpleadoListado;
+    const campos = (items: readonly { id: string; field?: unknown }[]) =>
+      ['departamento', 'centroCosto'].map((id) => items.find((x) => x.id === id)?.field);
+
+    expect(departamentoEnTexto(persona)).toBe('Operaciones');
+    expect(departamentoEnTexto({ departamento: 'CC Norte' } as EmpleadoListado)).toBe(
+      'Sin departamento',
+    );
+    expect(campos(crearColumnasGridTablaEmpleados())).toEqual([
+      'departamentoEmpresa',
+      'departamento',
+    ]);
+    expect(campos(crearFiltrosGridTablaEmpleados())).toEqual([
+      'departamentoEmpresa',
+      'departamento',
+    ]);
+    const [titulos, fila] = filasArchivoEmpleados([persona], ['departamento', 'centroCosto']);
+    expect(fila[titulos.indexOf('Departamento')]).toBe('Operaciones');
+    expect(fila[titulos.indexOf('Centro de costo')]).toBe('CC Norte');
+  });
+
   it('el archivo conserva estado y departamento en su propia columna', () => {
     const empleado = {
       rut: '11.111.111-1',
       nombre: 'Ana Rojas',
       cargo: 'analista',
-      departamento: 'Operaciones',
+      departamento: 'CC Norte',
+      departamentoEmpresa: 'Operaciones',
       fechaIngresoIso: '2024-05-01',
       estado: 'suspendido',
       estadoFicha: 'VALIDO',

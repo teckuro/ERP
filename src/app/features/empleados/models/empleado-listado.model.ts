@@ -48,7 +48,13 @@ export interface EmpleadoListado extends DatosFichaListado {
   /** Para ordenar por apellido: paterno, materno y nombres. */
   ordenNombre?: string;
   cargo: string;
+  /**
+   * Nombre del CENTRO DE COSTO, pese a su nombre: así lo usan Movimientos, Declaraciones,
+   * Liquidaciones y Reportes. El departamento de la ficha es `departamentoEmpresa`.
+   */
   departamento: string;
+  /** Departamento del contrato, o «Sin departamento». Los insumos de nómina no lo traen. */
+  departamentoEmpresa?: string;
   fechaIngreso: string;
   /** `aaaa-mm-dd`, para ordenar y filtrar: `fechaIngreso` es solo el texto a la vista. */
   fechaIngresoIso?: string | null;

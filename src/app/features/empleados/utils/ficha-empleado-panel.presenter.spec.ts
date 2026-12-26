@@ -98,7 +98,7 @@ describe('ficha-empleado-panel.presenter', () => {
 
   it('un dato esencial que falta y no bloquea dice «Sin dato»', () => {
     const d = datos('trabajo', (f) => {
-      f.departamento = 'Sin departamento';
+      f.valoresGuardados.contrato['idDepartamentoEmpresa'] = null;
       f.valoresGuardados.contrato['horasSemanales'] = null;
     });
     for (const dato of ['Departamento', 'Horas']) {
@@ -106,11 +106,12 @@ describe('ficha-empleado-panel.presenter', () => {
     }
   });
 
-  it('sin departamento muestra el mismo dato que el listado', () => {
-    expect(datos('trabajo')['Departamento'].valor).toBe('Administracion');
-    expect(
-      datos('trabajo', (f) => (f.departamento = 'Sin departamento'))['Departamento'].vacio,
-    ).toBe(true);
+  it('sin departamento no lo reemplaza por el centro de costo', () => {
+    const d = datos('trabajo', (f) => {
+      f.departamento = 'Operaciones';
+      f.valoresGuardados.contrato['idDepartamentoEmpresa'] = null;
+    });
+    expect(d['Departamento'].vacio).toBe(true);
   });
 
   it('excluido de la jornada no muestra horas (art. 22 CT)', () => {

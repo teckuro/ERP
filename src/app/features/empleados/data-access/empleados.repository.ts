@@ -150,6 +150,11 @@ interface CentroCostoLookupRow {
   centro_costo: Pick<CentroCostoRow, 'nombre'> | null;
 }
 
+interface DepartamentoEmpresaLookupRow {
+  id_contrato: number;
+  departamento_empresa: { nombre: string | null } | null;
+}
+
 interface CondicionTrabajadorRow {
   codigo: string | null;
   vigencia_inicio: string | null;
@@ -548,8 +553,9 @@ export class EmpleadosRepository {
     );
 
     const contractIds = rows.map((row) => row.id_contrato);
-    const [departamentos, monedasContrato, pasos] = await Promise.all([
+    const [departamentos, departamentosEmpresa, monedasContrato, pasos] = await Promise.all([
       this.fetchDepartamentos(contractIds),
+      this.fetchDepartamentosEmpresa(contractIds),
       this.fetchMonedaContratoPorContrato(contractIds),
       this.fetchPasosAltaAvanzada(rows.map((row) => row.id_persona)),
     ]);
@@ -559,6 +565,7 @@ export class EmpleadosRepository {
         { ...row, paso_alta_avanzada: pasos.get(row.id_persona) ?? null },
         departamentos,
         row.id_contrato == null ? null : (monedasContrato.get(row.id_contrato) ?? null),
+        departamentosEmpresa,
       ),
     );
   }
@@ -580,7 +587,10 @@ export class EmpleadosRepository {
       return null;
     }
 
-    const departamentos = await this.fetchDepartamentos([data.id_contrato]);
+    const [departamentos, departamentosEmpresa] = await Promise.all([
+      this.fetchDepartamentos([data.id_contrato]),
+      this.fetchDepartamentosEmpresa([data.id_contrato]),
+    ]);
     const pasos = await this.fetchPasosAltaAvanzada([data.id_persona]);
     const resumen = mapPersonaFactorToEmpleado(
       {
@@ -588,6 +598,8 @@ export class EmpleadosRepository {
         paso_alta_avanzada: pasos.get(data.id_persona) ?? null,
       },
       departamentos,
+      null,
+      departamentosEmpresa,
     );
 
     return this.obtenerFichaDetalle(resumen);
@@ -1075,7 +1087,10 @@ export class EmpleadosRepository {
       throw buildRepositoryError('No se encontró el empleado solicitado.', '');
     }
 
-    const departamentos = await this.fetchDepartamentos([data.id_contrato]);
+    const [departamentos, departamentosEmpresa] = await Promise.all([
+      this.fetchDepartamentos([data.id_contrato]),
+      this.fetchDepartamentosEmpresa([data.id_contrato]),
+    ]);
     const pasos = await this.fetchPasosAltaAvanzada([data.id_persona]);
     return mapPersonaFactorToEmpleado(
       {
@@ -1083,6 +1098,8 @@ export class EmpleadosRepository {
         paso_alta_avanzada: pasos.get(data.id_persona) ?? null,
       },
       departamentos,
+      null,
+      departamentosEmpresa,
     );
   }
 
@@ -2891,6 +2908,41 @@ export class EmpleadosRepository {
     return monedas;
   }
 
+  /** Departamento del contrato (`departamento_empresa`), distinto del centro de costo. */
+  private async fetchDepartamentosEmpresa(
+    contractIds: Array<number | null>,
+  ): Promise<Map<number, string>> {
+    const normalizedIds = contractIds.filter((id): id is number => typeof id === 'number');
+
+    if (normalizedIds.length === 0) {
+      return new Map<number, string>();
+    }
+
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('contrato')
+        .select('id_contrato, departamento_empresa(nombre)')
+        .in('id_contrato', bloque)
+        .order('id_contrato')
+        .range(desde, hasta),
+    );
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible cargar los departamentos de los empleados.',
+        error.message,
+      );
+    }
+
+    return new Map(
+      (data as DepartamentoEmpresaLookupRow[]).flatMap((row) => {
+        const nombre = row.departamento_empresa?.nombre?.trim();
+        return nombre ? [[row.id_contrato, nombre] as const] : [];
+      }),
+    );
+  }
+
+  /** Nombre del centro de costo por contrato: alimenta `EmpleadoListado.departamento`. */
   private async fetchDepartamentos(
     contractIds: Array<number | null>,
   ): Promise<Map<number, string>> {
@@ -2911,7 +2963,7 @@ export class EmpleadosRepository {
 
     if (error) {
       throw buildRepositoryError(
-        'No fue posible cargar los departamentos de los empleados.',
+        'No fue posible cargar los centros de costo de los empleados.',
         error.message,
       );
     }

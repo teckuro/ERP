@@ -203,7 +203,7 @@ export function bloquesFicha(
 ): BloqueFicha[] {
   const raw = ficha.valoresGuardados as unknown as FichaEmpleadoRaw;
   const armar: Record<PestanaFicha, () => Grupo[]> = {
-    trabajo: () => gruposTrabajo(raw, catalogos, ficha.departamento),
+    trabajo: () => gruposTrabajo(raw, catalogos),
     prevision: () => gruposPrevision(raw, catalogos),
     'pago-contacto': () => gruposPagoContacto(raw, catalogos),
     // Vienen de Vacaciones y del historial, no de los datos de la ficha.
@@ -253,7 +253,6 @@ function ubicarPendientes(
 function gruposTrabajo(
   raw: FichaEmpleadoRaw,
   catalogos: EmpleadoFormCatalogos,
-  departamentoListado: string,
 ): Grupo[] {
   const { contrato, perfilLaboral } = raw;
   const honorarios = contrato.relacionLaboral === 'HONORARIOS';
@@ -270,9 +269,7 @@ function gruposTrabajo(
       [
         esencial(
           'Departamento',
-          // Sin departamento, el listado usa el centro de costo: aquí se muestra lo mismo.
-          etiqueta(catalogos.departamentos, contrato.idDepartamentoEmpresa) ||
-            departamentoListado.replace(/^sin .*$/i, ''),
+          etiqueta(catalogos.departamentos, contrato.idDepartamentoEmpresa),
           '',
         ),
         opcional(

@@ -12,6 +12,8 @@ type PersonaEstadoDb = Enums<'tipo_estado_persona_enum'>;
 type EstadoFichaDb = Enums<'tipo_estado_ficha_enum'>;
 type PersonaFactorRow = Tables<'vw_persona_factores'>;
 
+export const SIN_DEPARTAMENTO = 'Sin departamento';
+
 export type PersonaFactorEmpleadoRow = Pick<
   PersonaFactorRow,
   | 'id_contrato'
@@ -36,6 +38,7 @@ export function mapPersonaFactorToEmpleado(
   row: PersonaFactorEmpleadoRow,
   departamentos: Map<number, string>,
   monedaContrato: string | null = null,
+  departamentosEmpresa: ReadonlyMap<number, string> = new Map(),
 ): EmpleadoListado {
   const rut = row.rut ? formatRut(row.rut, row.dv ?? '') : 'Sin RUT';
   const nombre = [row.nombres, row.apellido_paterno, row.apellido_materno]
@@ -61,6 +64,9 @@ export function mapPersonaFactorToEmpleado(
     departamento:
       (typeof row.id_contrato === 'number' ? departamentos.get(row.id_contrato) : null) ??
       'Sin centro de costo',
+    departamentoEmpresa:
+      (typeof row.id_contrato === 'number' ? departamentosEmpresa.get(row.id_contrato) : null) ??
+      SIN_DEPARTAMENTO,
     fechaIngreso: row.fingreso ? formatDate(row.fingreso) : 'Sin fecha',
     fechaIngresoIso: row.fingreso?.slice(0, 10) ?? null,
     sueldoBase: row.base ?? 0,

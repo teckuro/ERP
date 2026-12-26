@@ -152,7 +152,7 @@ describe('TablaEmpleadosComponent', () => {
 
   it('cargo y departamento largos pasan a otra línea para no tapar el sueldo', async () => {
     fixture.componentRef.setInput('empleados', [
-      fila({ cargo: 'Asistente administrativa', departamento: 'Administración y finanzas' }),
+      fila({ cargo: 'Asistente administrativa', departamentoEmpresa: 'Administración y finanzas' }),
     ]);
     await fixture.whenStable();
     const textos = [

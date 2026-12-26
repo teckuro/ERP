@@ -168,6 +168,30 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(fichasCongeladas).toEqual([sinCuenta(fichaEnVivo!)]);
   });
 
+  it('el listado separa el departamento del contrato y el centro de costo', async () => {
+    const crear = (departamento_empresa: { nombre: string } | null) =>
+      crearRepositorio(
+        crearSupabaseFalso({
+          vw_persona_factores: [FILAS.vw_persona_factores],
+          persona: [FILAS.persona],
+          contrato: [{ ...FILAS.contrato, departamento_empresa }],
+          remuneracion: [FILAS.remuneracion],
+          contrato_centro_costo: [
+            { ...FILAS.contrato_centro_costo, centro_costo: { nombre: 'CC Norte' } },
+          ],
+        }),
+      );
+
+    expect((await crear({ nombre: 'Operaciones' }).listar())[0]).toMatchObject({
+      departamentoEmpresa: 'Operaciones',
+      departamento: 'CC Norte',
+    });
+    expect((await crear(null).listar())[0]).toMatchObject({
+      departamentoEmpresa: 'Sin departamento',
+      departamento: 'CC Norte',
+    });
+  });
+
   it('lee las fichas ya congeladas sin llamar a la RPC que congela (CALC-SRV-01)', async () => {
     const rpc = vi.fn();
     const repository = crearRepositorio(
