@@ -184,7 +184,7 @@ const TEXTOS: Readonly<Record<string, TextoPendiente>> = {
 };
 
 /** Cuando varios faltantes se resuelven con el mismo arreglo, se piden juntos. */
-const TEXTOS_ARREGLO: Readonly<Record<ArregloFicha, TextoPendiente>> = {
+export const TEXTOS_ARREGLO: Readonly<Record<ArregloFicha, TextoPendiente>> = {
   afp: falta('la AFP'),
   salud: faltan('datos de salud'),
   cuenta: falta('la cuenta bancaria'),

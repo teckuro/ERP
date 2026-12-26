@@ -18,11 +18,35 @@ export type EstadoFueraDeNomina = Exclude<EstadoMasivoEmpleado, 'activo'>;
 export type EmpleadoEstadoFicha = 'BORRADOR' | 'INCOMPLETO' | 'VALIDO';
 export type EmpleadoHistorialOperacion = 'INSERT' | 'UPDATE' | 'DELETE' | string;
 
-export interface EmpleadoListado {
+/** Un dato que falta en la ficha. El `id` es el mismo para todas las personas a las que les falta. */
+export interface PendienteListado {
+  id: string;
+  /** «Falta la AFP». */
+  texto: string;
+}
+
+/** Datos de la ficha que el listado muestra o filtra. Solo los trae `listarConCompletitud`. */
+export interface DatosFichaListado {
+  /** «Indefinido», «Plazo fijo», «Honorarios». */
+  tipoContrato?: string;
+  /** «42 horas en 5 días». */
+  jornada?: string;
+  regimenPrevisional?: string;
+  salud?: string;
+  /** Lo obligatorio que falta para la nómina. En un alta sin terminar no se evalúa. */
+  pendientes?: readonly PendienteListado[];
+}
+
+export interface EmpleadoListado extends DatosFichaListado {
   id: number;
   idContrato: number | null;
   rut: string;
   nombre: string;
+  /** Por separado, como están guardados. Faltan si la persona no tiene apellidos o nombres. */
+  apellidos?: string;
+  nombres?: string;
+  /** Para ordenar por apellido: paterno, materno y nombres. */
+  ordenNombre?: string;
   cargo: string;
   departamento: string;
   fechaIngreso: string;

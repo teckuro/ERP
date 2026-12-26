@@ -67,6 +67,7 @@ import {
   etiquetasPuestas,
   filtroAQuitar,
   filtroPuesto,
+  miles,
   opcionesDe,
   type OpcionFiltro,
   type OpcionOrden,
@@ -124,6 +125,9 @@ interface DataGridNotice {
 function esPantallaAngosta(): boolean {
   return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 767px)').matches;
 }
+
+/** El mismo orden que `localeCompare`, sin crear un comparador por cada par de filas. */
+const ORDEN_TEXTO = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
 
 @Component({
   selector: 'app-data-grid',
@@ -296,6 +300,10 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
    * la grilla resuelve sola.
    */
   @Input() casoVacioPropio: ((contexto: DataGridContextoVacio) => DataGridCasoVacio | null) | null = null;
+  /** Orden con que se abre la grilla la primera vez; después manda el que elija la persona. */
+  @Input() ordenInicial: { columnId: string; direction: DataGridSortDirection } | null = null;
+  /** Clave (`trackBy`) de la fila abierta en un panel: se marca y se lleva a la vista. */
+  @Input() filaAbierta: unknown = null;
   /** Id de la acción elegida en un caso entregado por la pantalla. */
   @Output() readonly accionVacio = new EventEmitter<string>();
   /** Filas filtradas y ordenadas, de todas las páginas. En modo servidor, las de la página. */
@@ -451,6 +459,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
       this.effectivePageSize = this.normalizePageSize(this.maxItems);
     }
 
+    if (changes['ordenInicial']?.firstChange && this.ordenInicial) {
+      this.sortColumnId = this.ordenInicial.columnId;
+      this.sortDirection = this.ordenInicial.direction;
+    }
+
     if (!this.preferencesLoaded && this.persistenceKey) {
       this.restorePreferences();
       this.preferencesLoaded = true;
@@ -465,6 +478,10 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
       }
       this.clampCurrentPage();
       this.pruneSelection();
+    }
+
+    if (changes['filaAbierta'] && this.filaAbierta != null) {
+      this.llevarAFilaAbierta();
     }
 
     if (changes['rows'] || changes['loading'] || changes['deferFiltersWhenRowsEmpty']) {
@@ -516,6 +533,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   /** Registros que cumplen los filtros, en todas las páginas. */
   get totalRegistros(): number {
     return this.serverSide ? this.totalRowCount : this.filteredRows.length;
+  }
+
+  /** Con el panel, los totales van con punto de miles. */
+  cantidad(total: number): string {
+    return this.panelFiltros ? miles(total) : String(total);
   }
 
   get muestraBarra(): boolean {
@@ -864,6 +886,26 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
     return this.panelFiltros
       ? this.recordarOrden([filas, column, this.sortDirection], ordenar)
       : ordenar();
+  }
+
+  esFilaAbierta(row: T): boolean {
+    return this.filaAbierta != null && this.rowKey(row) === this.filaAbierta;
+  }
+
+  /** Va a la página de la fila abierta y la deja a la vista, sin mover el foco. */
+  private llevarAFilaAbierta(): void {
+    if (this.serverSide) return;
+    const indice = this.sortedRows.findIndex((row) => this.rowKey(row) === this.filaAbierta);
+    if (indice < 0) return;
+    this.goToPage(Math.floor(indice / this.pageSize) + 1);
+    afterNextRender(
+      () => {
+        const filas = this.host.querySelectorAll<HTMLElement>('[data-fila-abierta]');
+        const visible = [...filas].find((fila) => fila.offsetParent !== null);
+        visible?.scrollIntoView({ block: 'nearest' });
+      },
+      { injector: this.injector },
+    );
   }
 
   trackPagedRow(index: number, row: T): unknown {
@@ -1911,10 +1953,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
       return this.toDateTime(left) - this.toDateTime(right);
     }
 
-    return String(left).localeCompare(String(right), 'es', {
-      numeric: true,
-      sensitivity: 'base',
-    });
+    return ORDEN_TEXTO.compare(String(left), String(right));
   }
 
   private inferColumnType(left: unknown, right: unknown): DataGridColumnType {

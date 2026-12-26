@@ -10,7 +10,13 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
   imports: [LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p class="estado" data-testid="ficha-estado">
+    <p class="estado" [class.estado--con-vecinos]="posicion()" data-testid="ficha-estado">
+      @if (posicion()) {
+        <span class="estado__posicion" role="status" data-testid="ficha-posicion">
+          {{ posicion()
+          }}<span class="solo-lector">: {{ cabecera().nombres }} {{ cabecera().apellidos }}</span>
+        </span>
+      }
       @if (cabecera().estado; as estado) {
         <span [class]="'estado__texto estado__texto--' + estado.tono">
           @if (estado.tono === 'listo') {
@@ -68,6 +74,16 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
       align-items: center;
       padding-right: 40px;
       font-size: 13px;
+    }
+
+    .estado--con-vecinos {
+      gap: 14px;
+      padding-right: 132px;
+    }
+
+    .estado__posicion {
+      color: var(--ficha-gris);
+      white-space: nowrap;
     }
 
     .estado__texto {
@@ -178,6 +194,8 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
 export class FichaEmpleadoCabeceraComponent {
   readonly cabecera = input.required<CabeceraFicha>();
   readonly editando = input(false);
+  /** «3 de 49» en el listado desde el que se abrió. */
+  readonly posicion = input('');
 
   readonly listoIcon = Check;
 }

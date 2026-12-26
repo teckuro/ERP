@@ -2,14 +2,18 @@
   title="Empleados"
   [primaryActionLabel]="puedeEditar ? 'Crear empleado' : ''"
   (primaryAction)="onCrearEmpleado()"
-  emptyTitleWhenFiltered="No se encontraron empleados con los filtros aplicados."
-  emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
   [columns]="columns"
   [rows]="empleados"
   [filters]="filters"
-  [filtersEnabled]="true"
+  [panelFiltros]="true"
   [filtrosPrincipales]="3"
-  [deferFiltersWhenRowsEmpty]="true"
+  [sustantivo]="sustantivo"
+  [vacioInicial]="vacioInicial"
+  [casoVacioPropio]="casoVacio"
+  (accionVacio)="resolverVacio($event)"
+  [ordenInicial]="ordenInicial"
+  [filaAbierta]="idAbierto"
+  (filasVisiblesChange)="filasVisiblesChange.emit($event)"
   [gridHeight]="'100%'"
   [maxItems]="maxItems"
   [loading]="loading"
@@ -22,7 +26,7 @@
   [trackBy]="trackByEmpleadoId"
   [selectable]="true"
   selectionLabel="empleados"
-  persistenceKey="empleados.data-grid.v2"
+  [persistenceKey]="clavePreferencias"
   [pageSizeOptions]="pageSizeOptions"
   className="empleados-grid-shell"
   cardClassName="empleados-grid-card erp-fullscreen-grid-card"
@@ -31,12 +35,6 @@
   (bulkAction)="bulkAction.emit($event)"
   (retry)="refresh.emit()"
   (refresh)="refresh.emit()"
-  [emptyTitle]="vista === 'alta' ? 'No hay altas pendientes' : 'Aún no hay empleados registrados.'"
-  [emptyDescription]="
-    vista === 'alta'
-      ? 'Las altas que guarde como borrador aparecen aquí.'
-      : 'Cree el primer empleado para comenzar a gestionar remuneraciones.'
-  "
 >
   @if (vistas.length > 0) {
     <app-grid-pestanas
@@ -56,9 +54,20 @@
       [routerLink]="primaryActionLink(empleado)"
       [queryParams]="primaryActionQueryParams(empleado)"
       [title]="menuPrimaryActionLabel(empleado) + ': ' + empleado.nombre"
-    >{{ empleado.nombre }}</a>
-    <span class="empleado-rut">{{ empleado.rut }}</span>
-    <span class="empleado-trabajo">{{ trabajoEnTexto(empleado) }}</span>
+    >@if (empleado.apellidos) {<b>{{ empleado.apellidos }}</b>, {{ empleado.nombres }}} @else {<b>{{ empleado.nombre }}</b>}</a>
+    <span class="empleado-segunda">{{ empleado.rut }}<span class="empleado-en-celular">, {{ cargo(empleado) }}</span></span>
+  </ng-template>
+
+  <ng-template appDataGridCell="cargo" let-empleado>
+    <span class="empleado-primera">{{ cargo(empleado) }}</span>
+    <span class="empleado-segunda">{{ departamento(empleado) }}</span>
+  </ng-template>
+
+  <ng-template appDataGridCell="fechaIngreso" let-empleado>
+    @if (empleado.tipoContrato) {
+      <span class="empleado-primera">{{ empleado.tipoContrato }}</span>
+    }
+    <span class="empleado-segunda sin-cortar">{{ ingreso(empleado) }}</span>
   </ng-template>
 
   <ng-template appDataGridCell="estado" let-empleado>
@@ -66,11 +75,33 @@
   </ng-template>
 
   <ng-template appDataGridCell="avance" let-empleado>
-    @if (fichaPideAccion(empleado)) {
-      <app-estado-fila tono="pendiente" [title]="pendingTitle(empleado)">{{ pendingLabel(empleado) }}</app-estado-fila>
-    } @else {
-      <span [title]="pendingTitle(empleado)">{{ pendingLabel(empleado) }}</span>
+    @let dato = pendiente(empleado);
+    <span
+      class="empleado-pendiente"
+      data-testid="empleado-pendiente"
+      [class.empleado-pendiente--pide]="fichaPideAccion(empleado)"
+      [class.empleado-pendiente--listo]="alDia(empleado)"
+      [title]="pendingTitle(empleado)"
+    >
+      @if (alDia(empleado)) {
+        <lucide-icon [img]="alDiaIcon" aria-hidden="true"></lucide-icon>
+      } @else if (fichaPideAccion(empleado)) {
+        <lucide-icon [img]="faltaIcon" aria-hidden="true"></lucide-icon>
+      }
+      <span>
+        {{ dato.texto }}
+        @if (dato.mas > 0) {
+          <span class="empleado-pendiente__mas">y {{ dato.mas }} más</span>
+        }
+      </span>
+    </span>
+    @if (labelEstadoVisual(empleado) !== 'Activo') {
+      <span class="empleado-segunda" data-testid="empleado-estado">{{ labelEstadoVisual(empleado) }}</span>
     }
+  </ng-template>
+
+  <ng-template appDataGridCell="sueldoBase" let-empleado>
+    <span class="empleado-sueldo">{{ sueldo(empleado) }}</span>
   </ng-template>
 
   <ng-template appDataGridCell="acciones" let-empleado>
@@ -82,11 +113,13 @@
         [attr.aria-label]="menuPrimaryActionLabel(empleado) + ' de ' + empleado.nombre"
         [attr.data-testid]="empleado.pasoAltaAvanzada !== null ? 'continuar-alta' : 'ver-ficha'"
       >
-        <lucide-icon [img]="empleado.pasoAltaAvanzada !== null ? continuarIcon : eyeIcon"></lucide-icon>
+        <lucide-icon class="empleado-en-pc" [img]="empleado.pasoAltaAvanzada !== null ? continuarIcon : eyeIcon"></lucide-icon>
+        <lucide-icon class="empleado-en-celular" [img]="flechaIcon"></lucide-icon>
       </a>
       @if (puedeReactivar(empleado)) {
         <button
           type="button"
+          class="empleado-en-pc"
           title="Reactivar"
           data-testid="reactivar-empleado"
           [attr.aria-label]="'Reactivar a ' + empleado.nombre"
@@ -97,6 +130,7 @@
       } @else if (puedeDesactivar(empleado)) {
         <button
           type="button"
+          class="empleado-en-pc"
           title="Desactivar"
           data-peligro
           data-testid="desactivar-empleado"

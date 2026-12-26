@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
@@ -30,6 +30,7 @@ import {
   separarParaCambioEstado,
   type OmitidosCambioEstado,
 } from '../../rules/empleado-cambio-estado-masivo.rules';
+import { vecinosDe } from '../../rules/vecinos-ficha.rules';
 import {
   VISTAS_LISTADO_EMPLEADOS,
   empleadoEnVista,
@@ -97,9 +98,21 @@ export class ListadoEmpleadosContainer implements OnInit {
     mensajeOmitidos(this.omitidos(), this.etiquetaEstadoOmitidos()),
   );
   readonly seccionesOmitidos = computed(() => seccionesOmitidos(this.omitidos()));
-  private ficha: FichaEmpleadoContainer | null = null;
+  /** Resultado del listado, filtrado y ordenado: por ahí avanza la ficha. */
+  readonly filasVisibles = signal<readonly EmpleadoListado[]>([]);
+  private readonly ficha = signal<FichaEmpleadoContainer | null>(null);
+  /** Con un enlace directo no hay un listado que recorrer: la ficha se abre antes que él. */
+  private readonly abiertaDesdeListado = signal(false);
+  readonly idAbierto = computed(() => this.ficha()?.empleadoId() ?? null);
+  private readonly vecinos = computed(() =>
+    this.abiertaDesdeListado() ? vecinosDe(this.filasVisibles(), this.idAbierto()) : null,
+  );
   /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
   readonly revisandoDesactivar = signal(false);
+
+  constructor() {
+    effect(() => this.ficha()?.vecinos.set(this.vecinos()));
+  }
 
   async ngOnInit(): Promise<void> {
     this.filtroSituacionFicha.set(this.leerFiltroSituacion());
@@ -126,14 +139,15 @@ export class ListadoEmpleadosContainer implements OnInit {
 
   /** La ficha se abre como panel; el cambio de estado pasa por las mismas revisiones que la fila. */
   alAbrirFicha(ficha: FichaEmpleadoContainer): void {
-    this.ficha = ficha;
+    this.abiertaDesdeListado.set(!this.cargando());
+    this.ficha.set(ficha);
     ficha.desactivar.subscribe((empleado) => void this.solicitarDesactivar(empleado));
     ficha.reactivar.subscribe((empleado) => this.empleadoPorReactivar.set(empleado));
   }
 
   alCerrarFicha(): void {
-    const recargar = this.ficha?.huboCambios();
-    this.ficha = null;
+    const recargar = this.ficha()?.huboCambios();
+    this.ficha.set(null);
     if (recargar) {
       void this.cargarEmpleados();
     }
@@ -252,8 +266,9 @@ export class ListadoEmpleadosContainer implements OnInit {
     }
 
     const resultado = this.resultadoAccionMasiva();
-    if (this.ficha && resultado) {
-      await this.ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
+    const ficha = this.ficha();
+    if (ficha && resultado) {
+      await ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
     }
   }
 

@@ -625,6 +625,7 @@
                       [class.hover:bg-neutral-50]="hoverRows"
                       [class.data-grid-row-selected]="isRowSelected(row)"
                       [class.data-grid-row--expanded]="expansionEnabled && isRowExpanded(row)"
+                      [attr.data-fila-abierta]="esFilaAbierta(row) ? '' : null"
                     >
                       @if (expandColumnDedicated) {
                         <td
@@ -792,7 +793,7 @@
                         @if (column.total) {
                           <span class="data-grid-total__monto">{{ totalColumna(column) }}</span>
                         } @else if ($first) {
-                          Total de {{ totalRegistros }}
+                          Total de {{ cantidad(totalRegistros) }}
                         }
                       </td>
                     }
@@ -816,6 +817,7 @@
                     class="data-grid-mobile-card"
                     [class.data-grid-mobile-card--selected]="isRowSelected(row)"
                     [class.data-grid-mobile-card--expanded]="expansionEnabled && isRowExpanded(row)"
+                    [attr.data-fila-abierta]="esFilaAbierta(row) ? '' : null"
                   >
                     @if (expansionEnabled) {
                       <div class="data-grid-mobile-card-head">
@@ -944,7 +946,7 @@
 
       @if (muestraPie) {
         <div class="data-grid-footer" role="group" aria-label="Paginación de la grilla">
-          <p class="data-grid-footer__summary" aria-live="polite">{{ rangeStart }}–{{ rangeEnd }} de {{ totalRegistros }}</p>
+          <p class="data-grid-footer__summary" aria-live="polite">{{ cantidad(rangeStart) }}–{{ cantidad(rangeEnd) }} de {{ cantidad(totalRegistros) }}</p>
 
           @if (totalRegistros > minimoRegistrosPorPagina) {
             <div class="data-grid-footer__actions">

@@ -4,8 +4,10 @@ import {
   Router,
   convertToParamMap,
   provideRouter,
+  type ParamMap,
   type Params,
 } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
@@ -27,6 +29,9 @@ describe('FichaEmpleadoContainer', () => {
     obtenerPerfilLaboralPersona: vi.fn(),
   };
   const vacaciones = { cargarPersona: vi.fn() };
+  const catalogos = vi.fn();
+  /** Lo que cambia al ir de una persona a otra: la ruta reutiliza el panel. */
+  let ruta: BehaviorSubject<ParamMap>;
   let fixture: ComponentFixture<FichaEmpleadoContainer>;
   let ficha: FichaEmpleadoContainer;
 
@@ -50,6 +55,7 @@ describe('FichaEmpleadoContainer', () => {
     { params = {}, soloConsulta = false }: { params?: Params; soloConsulta?: boolean } = {},
   ): Promise<void> {
     servicio.obtenerPorId.mockResolvedValue(persona);
+    ruta = new BehaviorSubject(convertToParamMap({ id: '1' }));
     await TestBed.configureTestingModule({
       imports: [FichaEmpleadoContainer],
       providers: [
@@ -60,6 +66,7 @@ describe('FichaEmpleadoContainer', () => {
         {
           provide: ActivatedRoute,
           useValue: {
+            paramMap: ruta,
             snapshot: {
               paramMap: convertToParamMap({ id: '1' }),
               queryParamMap: convertToParamMap(params),
@@ -69,14 +76,7 @@ describe('FichaEmpleadoContainer', () => {
         {
           provide: EmpleadosCatalogosService,
           useValue: {
-            obtenerFormulario: async () => ({
-              ...EMPTY_EMPLEADO_FORM_CATALOGOS,
-              tiposRegimenPrevisional: [
-                { value: 'AFP', label: 'AFP' },
-                { value: 'IPS', label: 'IPS' },
-              ],
-              regimenesPrevisionales: [{ value: 1, label: 'AFP' }],
-            }),
+            obtenerFormulario: catalogos,
           },
         },
       ],
@@ -91,6 +91,14 @@ describe('FichaEmpleadoContainer', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     Object.values(servicio).forEach((fn) => fn.mockReset());
     vacaciones.cargarPersona.mockReset();
+    catalogos.mockReset().mockResolvedValue({
+      ...EMPTY_EMPLEADO_FORM_CATALOGOS,
+      tiposRegimenPrevisional: [
+        { value: 'AFP', label: 'AFP' },
+        { value: 'IPS', label: 'IPS' },
+      ],
+      regimenesPrevisionales: [{ value: 1, label: 'AFP' }],
+    });
     servicio.obtenerPerfilLaboralPersona.mockResolvedValue(null);
   });
 
@@ -736,6 +744,88 @@ describe('FichaEmpleadoContainer', () => {
       ficha.confirmar();
       expect(navegar).toHaveBeenCalledWith(['/empleados']);
       expect(contrato().cargo.value).toBe('Analista');
+    });
+  });
+
+  describe('persona anterior y siguiente', () => {
+    const boton = (cual: 'anterior' | 'siguiente') =>
+      host().querySelector<HTMLButtonElement>(`[data-testid="ficha-${cual}"]`);
+    const irA = async (id: number) => {
+      ruta.next(convertToParamMap({ id: String(id) }));
+      await ver();
+      await ver();
+    };
+
+    it('con un enlace directo no aparecen; desde el listado dicen el lugar y llevan a la otra', async () => {
+      await abrir(fichaDePrueba());
+      expect(boton('siguiente')).toBeNull();
+      expect(host().querySelector('[data-testid="ficha-posicion"]')).toBeNull();
+
+      ficha.vecinos.set({ posicion: 1, total: 2787, anterior: null, siguiente: 7 });
+      await ver();
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      expect(limpio(host().querySelector('[data-testid="ficha-posicion"]'))).toContain(
+        '1 de 2.787',
+      );
+      expect(boton('anterior')!.getAttribute('aria-disabled')).toBe('true');
+      boton('anterior')!.click();
+      expect(navegar).not.toHaveBeenCalled();
+      boton('siguiente')!.click();
+      expect(navegar).toHaveBeenCalledWith(['/empleados', 7]);
+    });
+
+    it('también las usa quien solo puede consultar', async () => {
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+      ficha.vecinos.set({ posicion: 2, total: 3, anterior: 5, siguiente: 7 });
+      await ver();
+      expect(boton('anterior')).not.toBeNull();
+      expect(host().querySelector('[data-testid="ficha-editar"]')).toBeNull();
+    });
+
+    it('al cambiar muestra a la otra persona desde el principio y no repite los catálogos', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('historial');
+      servicio.obtenerPorId.mockResolvedValue(fichaDePrueba({ id: 7, nombre: 'Luis Soto' }));
+      await irA(7);
+
+      expect(servicio.obtenerPorId).toHaveBeenLastCalledWith(7);
+      expect(ficha.empleado()?.id).toBe(7);
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(ficha.editando()).toBe(false);
+      expect(catalogos).toHaveBeenCalledOnce();
+    });
+
+    it('la respuesta atrasada de una persona no tapa a la que se está viendo', async () => {
+      await abrir(fichaDePrueba());
+      let responder!: (persona: EmpleadoFichaDetalle) => void;
+      servicio.obtenerPorId.mockReturnValueOnce(new Promise((listo) => (responder = listo)));
+      ruta.next(convertToParamMap({ id: '7' }));
+      servicio.obtenerPorId.mockResolvedValue(fichaDePrueba({ id: 8 }));
+      await irA(8);
+      responder(fichaDePrueba({ id: 7 }));
+      await ver();
+
+      expect(ficha.empleado()?.id).toBe(8);
+      expect(ficha.cargando()).toBe(false);
+    });
+
+    it('si la otra ficha no se puede leer lo dice, sin dejar los datos de la anterior', async () => {
+      await abrir(fichaDePrueba());
+      servicio.obtenerPorId.mockRejectedValue(new Error('Failed to fetch'));
+      await irA(7);
+
+      expect(ficha.empleado()).toBeNull();
+      expect(ficha.mensajeError()).not.toBe('');
+      expect(texto()).not.toContain('Ana Pérez');
+    });
+
+    it('no se mueve mientras guarda', async () => {
+      await abrir(fichaDePrueba());
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      ficha.guardando.set(true);
+      ficha.irA(7);
+      expect(navegar).not.toHaveBeenCalled();
+      expect(ficha.puedeSalir()).toBe(false);
     });
   });
 

@@ -128,6 +128,25 @@ describe('EmpleadosService', () => {
       expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
     });
 
+    it('pasa al listado lo que ya leyó para evaluar, sin pedir nada más', async () => {
+      const sinCuenta = ficha({}, {}, { horasSemanales: 40 });
+      sinCuenta.valoresGuardados.bancario.numeroCuenta = '';
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([sinCuenta]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado).toMatchObject({
+        tipoContrato: 'Indefinido',
+        jornada: '40 horas en 5 días',
+        regimenPrevisional: 'AFP',
+        pendientes: [{ id: 'cuenta', texto: 'Falta la cuenta bancaria' }],
+      });
+      expect(repository.listar).toHaveBeenCalledOnce();
+      expect(repository.obtenerFichasDetalle).toHaveBeenCalledOnce();
+      expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
+    });
+
     it('sin comuna: 80 % y falta General', async () => {
       repository.listar.mockResolvedValue([resumen]);
       repository.obtenerFichasDetalle.mockResolvedValue([ficha({ idComuna: null })]);

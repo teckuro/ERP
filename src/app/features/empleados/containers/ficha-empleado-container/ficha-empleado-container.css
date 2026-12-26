@@ -64,6 +64,78 @@ p {
   margin: 0;
 }
 
+/* Persona anterior y siguiente: arriba, junto a la X; en celular, abajo a la izquierda. */
+.ficha__vecinos {
+  display: flex;
+  gap: 4px;
+}
+
+.ficha__vecinos--arriba {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 59px;
+}
+
+.ficha__vecinos--abajo {
+  display: none;
+}
+
+.ficha__vecinos button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  color: var(--ficha-gris);
+  cursor: pointer;
+}
+
+.ficha__vecinos button:hover {
+  background: var(--ficha-accion-suave);
+  color: var(--ficha-accion);
+}
+
+.ficha__vecinos button[aria-disabled='true'] {
+  background: transparent;
+  color: #a9b3c0;
+  cursor: default;
+}
+
+.ficha__vecinos button:focus-visible {
+  outline: 2px solid var(--ficha-accion);
+  outline-offset: -2px;
+}
+
+/* Mientras llega la otra persona, la cabecera guarda su lugar. */
+.ficha__cabecera-espera {
+  min-height: 134px;
+  padding: 8px 24px 14px;
+}
+
+.ficha__cabecera-espera p {
+  color: var(--ficha-gris);
+  font-size: 13px;
+  line-height: 40px;
+}
+
+.ficha__cabecera-espera i {
+  display: block;
+  width: 62%;
+  height: 20px;
+  border-radius: 3px;
+  background: #e6ebf1;
+}
+
+.ficha__cabecera-espera i + i {
+  width: 38%;
+  height: 14px;
+  margin-top: 12px;
+}
+
 .solo-lector {
   position: absolute;
   width: 1px;
@@ -259,6 +331,10 @@ p {
   color: var(--ficha-gris);
 }
 
+.ficha__boton--quieto lucide-icon {
+  display: none;
+}
+
 .ficha__boton--quieto:hover:not(:disabled) {
   background: #f3f6fa;
   color: var(--ficha-tinta);
@@ -340,5 +416,62 @@ p {
 
   .ficha__cambios--vacio {
     margin-left: -8px;
+  }
+
+  .ficha__vecinos--arriba {
+    display: none;
+  }
+
+  .ficha:not(.ficha--editando) .ficha__vecinos--abajo {
+    display: flex;
+  }
+
+  .ficha__vecinos button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--ficha-linea);
+  }
+
+  .ficha__cabecera-espera {
+    padding: 2px 16px 14px;
+  }
+
+  /* Junto a las flechas no cabe el texto; el nombre del botón se conserva para quien lo escucha. */
+  .ficha__boton--quieto {
+    width: 44px;
+    flex: none;
+    margin-right: 0;
+    padding: 0;
+  }
+
+  .ficha__boton--quieto lucide-icon {
+    display: inline-flex;
+  }
+
+  .ficha__boton--quieto span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Sin botones propios, el pie solo sirve a las flechas del celular. */
+@media (min-width: 768px) {
+  :host ::ng-deep .ficha .panel-lateral__pie:not(:has(.ficha__pie)) {
+    display: none;
+  }
+}
+
+/* Tableta: se toca con el dedo. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .ficha__vecinos--arriba {
+    top: 6px;
+  }
+
+  .ficha__vecinos--arriba button {
+    width: 44px;
+    height: 44px;
   }
 }

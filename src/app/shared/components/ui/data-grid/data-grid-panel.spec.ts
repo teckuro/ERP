@@ -337,6 +337,38 @@ describe('filasVisiblesChange', () => {
   });
 });
 
+describe('Orden inicial y fila abierta', () => {
+  const trackBy = (_i: number, persona: Persona) => persona.id;
+
+  it('sin usarlos no marca ni ordena nada', () => {
+    crear({ trackBy });
+    expect(uno('[data-fila-abierta]')).toBeNull();
+    expect(fixture.componentInstance.sortedRows[0].id).toBe(1);
+  });
+
+  it('abre con ese orden, pero manda el que eligió la persona la última vez', () => {
+    const ordenInicial = { columnId: 'sueldo', direction: 'desc' };
+    crear({ ordenInicial, persistenceKey: 'prueba' });
+    expect(fixture.componentInstance.sortedRows[0].id).toBe(30);
+    fixture.componentInstance.ordenarPor({ columnId: 'nombre', direction: 'asc', label: '' });
+    pintar();
+    fixture.nativeElement.remove();
+    crear({ ordenInicial, persistenceKey: 'prueba' });
+    expect(fixture.componentInstance.sortedRows[0].id).toBe(1);
+  });
+
+  it('marca la fila abierta y va a su página', () => {
+    crear({ trackBy, maxItems: 10 });
+    fixture.componentRef.setInput('filaAbierta', 25);
+    fixture.detectChanges();
+    expect(uno('tr[data-fila-abierta]')!.textContent).toContain('Persona 25');
+    expect(uno('.data-grid-footer__summary')!.textContent).toContain('21–30 de 30');
+    fixture.componentRef.setInput('filaAbierta', null);
+    fixture.detectChanges();
+    expect(uno('[data-fila-abierta]')).toBeNull();
+  });
+});
+
 describe('Modo servidor', () => {
   it('no cuenta ni propone filtros, y consulta con los valores del panel', () => {
     crear({

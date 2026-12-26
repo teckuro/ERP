@@ -12,10 +12,18 @@ import {
   signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormGroup, ReactiveFormsModule, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { CalendarPlus, FileCheck, FileSignature } from 'lucide-angular/src/icons';
+import {
+  CalendarPlus,
+  ChevronDown,
+  ChevronUp,
+  FileCheck,
+  FileSignature,
+  UserMinus,
+} from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
@@ -55,6 +63,7 @@ import {
   verboFalta,
   type PendienteVisible,
 } from '../../rules/pendiente-ficha-lugar.rules';
+import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
 import { EmpleadosFormOrchestratorService } from '../../services/empleados-form-orchestrator.service';
 import { EmpleadosService } from '../../services/empleados.service';
@@ -104,6 +113,7 @@ interface ConfirmacionFicha {
     FichaVacacionesContainer,
     LucideAngularModule,
     MessageBoxComponent,
+    NgTemplateOutlet,
     PanelLateralComponent,
     ReactiveFormsModule,
     RouterLink,
@@ -132,7 +142,19 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly certificadoIcon = FileCheck;
   readonly movimientosIcon = CalendarPlus;
   readonly huesos = [1, 2, 3, 4, 5, 6, 7, 8];
-  readonly empleadoId = Number(this.route.snapshot.paramMap.get('id'));
+  /** Cambia sin cerrar el panel al pasar a la persona anterior o siguiente. */
+  readonly empleadoId = signal(Number(this.route.snapshot.paramMap.get('id')));
+  /** Lo pone el listado si la ficha se abrió desde él y la persona está en el resultado. */
+  readonly vecinos = signal<VecinosFicha | null>(null);
+  readonly textoPosicion = computed(() => {
+    const vecinos = this.vecinos();
+    return vecinos
+      ? `${vecinos.posicion.toLocaleString('es-CL')} de ${vecinos.total.toLocaleString('es-CL')}`
+      : '';
+  });
+  readonly anteriorIcon = ChevronUp;
+  readonly siguienteIcon = ChevronDown;
+  readonly desactivarIcon = UserMinus;
   /** La ficha se abrió desde una nómina para corregir un dato (null: visita normal). */
   readonly contextoNomina = leerContextoCompletarFicha(this.route.snapshot.queryParamMap);
 
@@ -283,6 +305,8 @@ export class FichaEmpleadoContainer implements OnInit {
     );
   });
 
+  /** Son los mismos para todas las personas: al pasar a la siguiente no se vuelven a pedir. */
+  private catalogosListos = false;
   /** Datos que ya venían mal al abrir la edición: se avisan, pero no impiden guardar lo demás. */
   private invalidosAlAbrir = new Set<AbstractControl>();
 
@@ -299,25 +323,57 @@ export class FichaEmpleadoContainer implements OnInit {
   }
 
   async ngOnInit(): Promise<void> {
-    if (!Number.isInteger(this.empleadoId) || this.empleadoId <= 0) {
+    this.formService.configureFormBehavior(this.form, this.destroyRef, () => this.catalogos());
+    this.route.paramMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((parametros) => {
+      const id = Number(parametros.get('id'));
+      if (id !== this.empleadoId()) void this.cambiarPersona(id);
+    });
+    await this.abrirPersona();
+  }
+
+  /** La ruta ya preguntó por los cambios sin guardar (`puedeSalir`). */
+  irA(id: number | null): void {
+    if (id === null || this.guardando() || this.validando() || this.confirmacion()) return;
+    void this.router.navigate(['/empleados', id]);
+  }
+
+  private async cambiarPersona(id: number): Promise<void> {
+    this.empleadoId.set(id);
+    this.empleado.set(null);
+    this.perfil.set(null);
+    this.editando.set(false);
+    this.arreglo.set(null);
+    this.aviso.set(null);
+    this.confirmacion.set(null);
+    this.pestana.set('trabajo');
+    await this.abrirPersona();
+  }
+
+  private async abrirPersona(): Promise<void> {
+    const id = this.empleadoId();
+    if (!Number.isInteger(id) || id <= 0) {
       this.mensajeError.set('El enlace no corresponde a un trabajador.');
       this.cargando.set(false);
       return;
     }
-    this.formService.configureFormBehavior(this.form, this.destroyRef, () => this.catalogos());
     await this.cargar();
-    this.abrirDatoPendiente();
+    if (id === this.empleadoId()) this.abrirDatoPendiente();
   }
 
   async cargar(): Promise<void> {
+    const id = this.empleadoId();
+    // Al avanzar rápido, la respuesta de una persona anterior no debe tapar a la actual.
+    const vigente = () => id === this.empleadoId();
     this.cargando.set(true);
     this.mensajeError.set('');
     try {
       const [catalogos, empleado] = await Promise.all([
-        this.catalogosService.obtenerFormulario(),
-        this.empleadosService.obtenerPorId(this.empleadoId),
+        this.catalogosListos ? this.catalogos() : this.catalogosService.obtenerFormulario(),
+        this.empleadosService.obtenerPorId(id),
       ]);
+      if (!vigente()) return;
       this.catalogos.set(catalogos);
+      this.catalogosListos = true;
       this.formService.applyCatalogDefaults(this.form, catalogos);
       if (empleado) {
         this.mostrar(empleado);
@@ -325,11 +381,12 @@ export class FichaEmpleadoContainer implements OnInit {
         this.mensajeError.set('No se encontró la ficha de este trabajador.');
       }
     } catch (error: unknown) {
+      if (!vigente()) return;
       this.mensajeError.set(
         mensajeErrorSupabaseParaUsuario(error, 'cargar la ficha del trabajador'),
       );
     } finally {
-      this.cargando.set(false);
+      if (vigente()) this.cargando.set(false);
     }
   }
 
@@ -433,7 +490,7 @@ export class FichaEmpleadoContainer implements OnInit {
 
   /** Lo consulta la ruta antes de ir a otra pantalla (F-13). */
   puedeSalir(): boolean | Promise<boolean> {
-    if (this.guardando()) return false;
+    if (this.guardando() || this.validando()) return false;
     if (!this.hayCambios()) return true;
     return new Promise((resolver) =>
       this.siNoHayCambios(
@@ -531,7 +588,7 @@ export class FichaEmpleadoContainer implements OnInit {
     try {
       for (const seccion of secciones) {
         actualizado = await this.empleadosService.guardarSeccionFicha(
-          this.empleadoId,
+          this.empleadoId(),
           seccion,
           payload,
           this.periodoActivo.periodoYm(),
@@ -729,14 +786,13 @@ export class FichaEmpleadoContainer implements OnInit {
 
   private async cargarPerfil(idPersona: number, periodoYm: string): Promise<void> {
     if (!/^\d{4}-\d{2}$/.test(periodoYm)) return;
+    let perfil: PerfilLaboralPersona | null = null;
     try {
-      this.perfil.set(
-        await this.empleadosService.obtenerPerfilLaboralPersona(idPersona, periodoYm),
-      );
+      perfil = await this.empleadosService.obtenerPerfilLaboralPersona(idPersona, periodoYm);
     } catch {
       // Sin este dato la edad se calcula con las fechas de la ficha.
-      this.perfil.set(null);
     }
+    if (idPersona === this.empleadoId()) this.perfil.set(perfil);
   }
 }
 

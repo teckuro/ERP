@@ -1,4 +1,4 @@
-import { importProvidersFrom } from '@angular/core';
+import { importProvidersFrom, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -9,6 +9,7 @@ import { Subject } from 'rxjs';
 import type { DataGridBulkActionEvent } from '../../../../shared/components/ui/data-grid';
 import type { EmpleadoListado, NominaDePersona } from '../../models/empleado-listado.model';
 import { EmpleadosService } from '../../services/empleados.service';
+import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
 import { ListadoEmpleadosContainer } from './listado-empleados-container';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
@@ -232,18 +233,48 @@ describe('ListadoEmpleadosContainer', () => {
   });
 
   describe('ficha abierta como panel', () => {
-    function abrirFicha(huboCambios: boolean) {
+    function abrirFicha(huboCambios: boolean, id = 1) {
       const desactivar = new Subject<EmpleadoListado>();
       const reactivar = new Subject<EmpleadoListado>();
       const mostrarResultado = vi.fn().mockResolvedValue(undefined);
+      const empleadoId = signal(id);
+      const vecinos = signal<VecinosFicha | null>(null);
       component.alAbrirFicha({
         desactivar,
         reactivar,
         mostrarResultado,
         huboCambios: () => huboCambios,
+        empleadoId,
+        vecinos,
       } as unknown as FichaEmpleadoContainer);
-      return { desactivar, reactivar, mostrarResultado };
+      return { desactivar, reactivar, mostrarResultado, empleadoId, vecinos };
     }
+
+    it('la ficha avanza por el resultado de la lista, en su orden', () => {
+      component.filasVisibles.set([pedro, ana, luis]);
+      const { empleadoId, vecinos } = abrirFicha(false, 1);
+      TestBed.tick();
+      expect(vecinos()).toEqual({ posicion: 2, total: 3, anterior: 4, siguiente: 2 });
+      expect(component.idAbierto()).toBe(1);
+
+      empleadoId.set(2);
+      TestBed.tick();
+      expect(vecinos()).toEqual({ posicion: 3, total: 3, anterior: 1, siguiente: null });
+
+      component.filasVisibles.set([pedro]);
+      TestBed.tick();
+      expect(vecinos()).toBeNull();
+    });
+
+    it('con un enlace directo no hay anterior ni siguiente, aunque la lista cargue después', () => {
+      component.cargando.set(true);
+      const { vecinos } = abrirFicha(false, 1);
+      component.cargando.set(false);
+      component.filasVisibles.set([ana, luis]);
+      TestBed.tick();
+      expect(vecinos()).toBeNull();
+      expect(component.idAbierto()).toBe(1);
+    });
 
     it('desactivar y reactivar usan las mismas revisiones que la fila', () => {
       const solicitar = vi.spyOn(component, 'solicitarDesactivar').mockResolvedValue();

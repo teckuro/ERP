@@ -42,12 +42,21 @@ export function mapPersonaFactorToEmpleado(
     .filter(Boolean)
     .join(' ')
     .trim();
+  const apellidos = unir([row.apellido_paterno, row.apellido_materno]);
+  const nombres = unir([row.nombres]);
 
   return {
     id: row.id_persona,
     idContrato: row.id_contrato ?? null,
     rut,
     nombre: nombre || 'Nuevo Colaborador',
+    ...(apellidos && nombres ? { apellidos, nombres } : {}),
+    // El tabulador se ordena antes que un espacio: «Soto» va antes que «Soto Araya».
+    ordenNombre: apellidos
+      ? [row.apellido_paterno, row.apellido_materno, row.nombres]
+          .map((parte) => (parte ?? '').trim())
+          .join('\t')
+      : nombre,
     cargo: row.cargo?.trim() || 'Sin cargo',
     departamento:
       (typeof row.id_contrato === 'number' ? departamentos.get(row.id_contrato) : null) ??
@@ -65,6 +74,13 @@ export function mapPersonaFactorToEmpleado(
     pasoAltaAvanzada:
       typeof row.paso_alta_avanzada === 'number' ? row.paso_alta_avanzada : null,
   };
+}
+
+function unir(partes: readonly (string | null)[]): string {
+  return partes
+    .map((parte) => (parte ?? '').trim())
+    .filter(Boolean)
+    .join(' ');
 }
 
 export function mapContratoEstadoToEmpleadoEstado(value: string | null): EmpleadoEstado {

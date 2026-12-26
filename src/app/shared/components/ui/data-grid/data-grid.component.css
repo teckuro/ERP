@@ -905,6 +905,21 @@
         background: var(--data-grid-row-selected);
       }
 
+      /* Fila abierta en un panel. El margen la deja libre del título y del total, que son fijos. */
+      [data-fila-abierta] {
+        scroll-margin: 60px 0;
+      }
+
+      .data-grid-row[data-fila-abierta],
+      .data-grid-mobile-card[data-fila-abierta] {
+        background: #e3ebf5;
+      }
+
+      .data-grid-row[data-fila-abierta] > :first-child,
+      .data-grid-mobile-card[data-fila-abierta] {
+        box-shadow: inset 4px 0 0 #1f4e8c;
+      }
+
       .data-grid-row td {
         border-color: var(--data-grid-border-soft);
       }

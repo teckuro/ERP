@@ -26,20 +26,15 @@
 
 .empleado-nombre {
   display: block;
-  color: #172033;
-  font-weight: 600;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  color: #13233a;
+  font-weight: 400;
   text-decoration: none;
+  text-overflow: ellipsis;
 }
 
-/*
- * Cargo y departamento largos pasan a otra línea. En una sola, el texto más largo ensancha la
- * tabla y el sueldo queda tapado por las acciones.
- */
-:host ::ng-deep .empleado-texto-completo > span {
-  overflow: visible;
-  overflow-wrap: anywhere;
-  white-space: normal;
+.empleado-nombre b {
+  font-weight: 640;
 }
 
 .empleado-nombre:hover,
@@ -49,31 +44,213 @@
   text-underline-offset: 3px;
 }
 
-.empleado-rut,
-.empleado-trabajo {
+.empleado-primera,
+.empleado-segunda {
   display: block;
-  overflow: hidden;
-  color: #4d596b;
+  overflow-wrap: anywhere;
+}
+
+.empleado-primera {
+  color: #13233a;
+}
+
+.empleado-segunda {
+  color: #526075;
   font-size: 0.867rem;
-  font-stretch: 96%;
   font-weight: 400;
-  line-height: 1.38;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+}
+
+.sin-cortar {
   white-space: nowrap;
 }
 
-/* En móvil no hay columnas de cargo y departamento: van bajo el nombre. */
-.empleado-trabajo {
+/*
+ * Un departamento largo pasa a otra línea. En una sola, el texto más largo ensancha la tabla y el
+ * sueldo queda tapado por las acciones.
+ */
+:host ::ng-deep .empleado-texto-completo > span {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.empleado-sueldo {
+  font-weight: 600;
+}
+
+.empleado-pendiente {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #526075;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.empleado-pendiente lucide-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+}
+
+.empleado-pendiente--pide {
+  color: #7c4a00;
+  font-weight: 600;
+}
+
+.empleado-pendiente__mas {
+  white-space: nowrap;
+}
+
+/* El total de una empresa grande, con pesos y UF, ocupa dos líneas antes que ensanchar la columna. */
+:host ::ng-deep .data-grid-total__monto {
+  display: inline-block;
+  white-space: normal;
+}
+
+.empleado-en-celular {
   display: none;
 }
 
+/* Tableta: caben todas las columnas si los títulos usan dos líneas y queda solo «Ver ficha». */
+@media (min-width: 768px) and (max-width: 900px) {
+  :host ::ng-deep app-data-grid.empleados-grid-shell {
+    --data-grid-gutter: 16px;
+  }
+
+  /* El ojo se entiende solo y la ayuda del sueldo queda para pantallas anchas. */
+  :host ::ng-deep .data-grid-head-cell.data-grid-actions-cell > span,
+  :host ::ng-deep .data-grid-head-cell.text-right app-tooltip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :host ::ng-deep .data-grid-table-view.data-grid-table-view--scroll {
+    min-width: 100%;
+  }
+
+  :host ::ng-deep .data-grid-head-cell {
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  :host ::ng-deep .data-grid-table-view :is(.data-grid-head-cell, .data-grid-body-cell) {
+    padding-inline: 8px;
+  }
+
+  button.empleado-en-pc,
+  .hueco {
+    display: none !important;
+  }
+}
+
+/*
+ * Celular: el nombre usa toda la línea; debajo, RUT y cargo a la izquierda y sueldo a la derecha.
+ * Lo que falta o el estado va en una tercera línea solo si lo hay. Desactivar y Reactivar están en
+ * la ficha, que se abre al tocar la fila.
+ */
 @media (max-width: 767px) {
-  .empleado-rut {
+  .empleado-en-celular {
+    display: inline;
+  }
+
+  .empleado-en-pc,
+  lucide-icon.empleado-en-pc {
+    display: none !important;
+  }
+
+  :host ::ng-deep .data-grid-card-list > .data-grid-mobile-card {
+    position: relative;
+    padding-right: 42px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-select {
+    z-index: 1;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-fields {
+    gap: 2px 12px;
+    padding: 0 !important;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(> dd > .empleado-nombre),
+  :host ::ng-deep .data-grid-mobile-field > dd:has(> .empleado-nombre) {
+    display: contents;
+  }
+
+  .empleado-nombre {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+  }
+
+  /* Toda la fila abre la ficha, menos la casilla. */
+  .empleado-nombre::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .empleado-nombre:focus-visible {
+    outline: none;
+  }
+
+  .empleado-nombre:focus-visible::after {
+    outline: 2px solid #1f4e8c;
+    outline-offset: -2px;
+  }
+
+  .empleado-nombre + .empleado-segunda {
+    grid-column: 1;
+    overflow: hidden;
+    align-self: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-sueldo) {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0 !important;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-sueldo) > dt,
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente) > dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente) {
+    grid-row: 3;
+    padding: 3px 0 0;
+  }
+
+  /* Al día y activo es lo normal: no ocupa una línea. */
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente--listo:only-child) {
     display: none;
   }
 
-  .empleado-trabajo {
-    display: block;
-    white-space: normal;
+  :host ::ng-deep .data-grid-mobile-field > dd:has(> .empleado-pendiente) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-actions {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    margin: 0 !important;
+    transform: translateY(-50%);
   }
 }
