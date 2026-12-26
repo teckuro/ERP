@@ -388,7 +388,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
 
       cmp.nomina.set(
         nominaMock({
-          estado: 'aprobada',
+          estado: 'liquidada',
           trabajadorIds: ['tr-1', 'tr-2'],
           evidenciaCalculo: {
             versionCalculo: 1,

@@ -69,6 +69,16 @@ describe('requisitosCierre', () => {
     expect(requisitos.at(-1)?.detalle).toBe('2 liquidaciones');
   });
 
+  it('reabierta y aprobada otra vez, las liquidaciones anteriores no cuentan', () => {
+    const d = datos({ estado: 'aprobada' }, { conLiquidacion: 2 });
+    expect(requisito(d, 'liquidaciones')).toMatchObject({
+      cumplido: false,
+      detalle: 'Las que hay son del cálculo anterior',
+    });
+    expect(accionCierre(d)).toBe('liquidaciones');
+    expect(requisito(datos({}, { conLiquidacion: 2 }), 'liquidaciones')?.cumplido).toBe(false);
+  });
+
   it('en borrador dice qué falta en cada uno', () => {
     const d = datos({ estado: 'borrador', trabajadorIds: [], evidenciaCalculo: undefined });
     expect(requisito(d, 'parametros')).toMatchObject({
