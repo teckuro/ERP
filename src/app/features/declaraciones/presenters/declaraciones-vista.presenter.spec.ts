@@ -180,7 +180,7 @@ describe('avisoDeclaracion', () => {
     const aviso = avisoDeclaracion(avance({ envio: { folio: '123', fecha: '2026-12-10' } }));
     expect(aviso?.contexto).toBe('Enviado el 10-12-2026, folio 123');
     expect(aviso?.cantidad).toBeUndefined();
-    expect(aviso?.pasos?.every((paso) => paso.estado === 'listo')).toBe(true);
+    expect(aviso?.accion).toBeUndefined();
   });
 
   it('sin personas no hay aviso', () => {

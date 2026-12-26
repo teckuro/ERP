@@ -14,6 +14,7 @@ import { Router } from '@angular/router';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
@@ -56,6 +57,7 @@ export class ParametrosContainer {
   private readonly parametrosService = inject(ParametrosGeneralesService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
 
   readonly pestana = input<PestanaParametros>('empresa');
@@ -176,6 +178,7 @@ export class ParametrosContainer {
       destinoError.set(mensajeErrorParaUsuario(error, 'guardar los datos de la empresa'));
     } finally {
       this.guardando.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

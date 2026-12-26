@@ -3,6 +3,7 @@ import { provideRouter } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { PagosService } from '../../services/pagos.service';
 import {
@@ -51,6 +52,7 @@ describe('PagosContainer', () => {
         { provide: PagosService, useValue: servicio },
       ],
     });
+    TestBed.inject(PeriodoActivoService).setPeriodoYm('2026-12');
     fixture = TestBed.createComponent(PagosContainer);
     fixture.detectChanges();
     await esperar();
@@ -76,6 +78,29 @@ describe('PagosContainer', () => {
     servicio.cargar.mockResolvedValue(datosFicticios({ pendientes: [] }));
     await crear();
     expect(el().textContent).toContain('No hay pagos pendientes');
+  });
+
+  it('muestra solo el mes elegido y avisa lo que falta pagar de otros', async () => {
+    servicio.cargar.mockResolvedValue(
+      datosFicticios({
+        pendientes: [
+          pagoFicticio(),
+          pagoFicticio({ id: 'liquidacion-2', nombre: 'Beto Prueba', periodo: '2026-10' }),
+        ],
+      }),
+    );
+    const container = await crear();
+    expect(container.pagos().map((p) => p.nombre)).toEqual(['Ana Prueba Rojas']);
+    const otros = boton('otros-meses')!;
+    expect(otros.textContent).toContain('Octubre 2026: 1 pago');
+    container.verPago('liquidacion-1');
+    otros.querySelector('button')!.click();
+    await esperar();
+    expect(container.panel()).toBeNull();
+    expect(container.pagos().map((p) => p.nombre)).toEqual(['Beto Prueba']);
+    expect(TestBed.inject(PeriodoActivoService).periodoYm()).toBe('2026-10');
+    expect(boton('otros-meses')!.textContent).toContain('Diciembre 2026: 1 pago');
+    expect(servicio.cargar).toHaveBeenCalledOnce();
   });
 
   it('el aviso ofrece crear el archivo con lo que está listo', async () => {
@@ -155,15 +180,32 @@ describe('PagosContainer', () => {
     expect(boton('aviso-anticipo')!.textContent).toMatch(/anticipo de \$\s?100\.000 este mes/);
   });
 
-  it('un pago por autorizar lleva a Liquidaciones', async () => {
+  it('un pago por autorizar abre su liquidación, en el mes que corresponde', async () => {
     servicio.cargar.mockResolvedValue(
       datosFicticios({ pendientes: [pagoFicticio({ estado: 'por_autorizar' })] }),
     );
     const container = await crear();
     container.verPago('liquidacion-1');
     await esperar();
-    expect(boton('ir-autorizar')!.getAttribute('href')).toBe('/remuneraciones/liquidaciones');
+    expect(boton('ir-autorizar')!.getAttribute('href')).toBe(
+      '/remuneraciones/liquidaciones?liquidacion=1',
+    );
     expect(boton('crear-desde-pago')).toBeNull();
+  });
+
+  it('un pago de una nómina reabierta no se ofrece y manda a Nóminas', async () => {
+    servicio.cargar.mockResolvedValue(
+      datosFicticios({ pendientes: [pagoFicticio({ estado: 'en_correccion' })] }),
+    );
+    const container = await crear();
+    container.verPago('liquidacion-1');
+    await esperar();
+    expect(el().textContent).toContain('se reabrió y el monto puede cambiar');
+    expect(boton('ir-nominas')!.getAttribute('href')).toBe('/remuneraciones/nominas');
+    expect(boton('crear-desde-pago')).toBeNull();
+    container.crear(['liquidacion-1']);
+    await esperar();
+    expect(boton('guardar-archivo')).toBeNull();
   });
 
   it('un pago sin cuenta lleva a la ficha', async () => {

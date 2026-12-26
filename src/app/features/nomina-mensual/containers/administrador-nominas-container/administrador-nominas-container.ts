@@ -22,10 +22,13 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import type { MessageBoxAction } from '../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { formatearClp } from '../../../../shared/dominio/moneda';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../services/nomina-periodo.service';
@@ -128,6 +131,7 @@ export class AdministradorNominasContainer {
   private readonly featureGates = inject(NominaFeatureGatesService);
   private readonly authService = inject(AuthService);
   readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly resumenes = signal<NominaPeriodoResumen[]>([]);
@@ -144,6 +148,10 @@ export class AdministradorNominasContainer {
   readonly nominaSeleccionada = signal<NominaPeriodoResumen | null>(null);
   readonly cargando = signal(false);
   readonly errorCarga = signal<string | null>(null);
+  /** Como acción propia, la X cierra el aviso en vez de reintentar y volver a abrirlo. */
+  readonly accionesErrorCarga: MessageBoxAction[] = [
+    { label: 'Reintentar', value: 'reintentar', role: 'primary' },
+  ];
   readonly accionPendiente = signal<AccionAdministrativaPendiente | null>(null);
   readonly motivoAccion = signal('');
   readonly ejecutandoAccion = signal(false);
@@ -286,12 +294,15 @@ export class AdministradorNominasContainer {
   }
 
   private computeShellContext(): ShellPageContext {
+    const mes = mesDeTrabajo(this.periodoActivo);
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Nóminas' },
+        { label: mes.etiqueta },
       ],
-      pageTitle: 'Nóminas',
+      pageTitle: mes.etiqueta,
+      mes,
       aviso: this.aviso(),
       pageSubtitle: this.subtitulo(),
     };
@@ -651,6 +662,7 @@ export class AdministradorNominasContainer {
       );
     } finally {
       this.ejecutandoAccion.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

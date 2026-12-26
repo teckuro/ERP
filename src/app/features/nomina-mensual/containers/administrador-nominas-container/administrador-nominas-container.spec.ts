@@ -12,6 +12,8 @@ import { NominaPeriodoCalculoAdapterService } from '../../services/nomina-period
 import { NominaMensualCapabilitiesService } from '../../services/nomina-mensual-capabilities.service';
 import { NominaFeatureGatesService } from '../../services/nomina-feature-gates.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { AdministradorNominasContainer } from './administrador-nominas-container';
 import { ADMIN_NOMINAS_LUCIDE_ICONS } from './lucide/admin-nominas-lucide.icons';
@@ -141,6 +143,32 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     const grid = fixture.debugElement.query(By.directive(DataGridComponent))
       .componentInstance as DataGridComponent<NominaPeriodoResumen>;
     expect(grid.draftFilterValues['vistaOperativa']).toBe('todas');
+  });
+
+  it('destaca el mes elegido sin esconder los demás, y lo sigue al cambiarlo', async () => {
+    servicio.listarResumenes.mockReset().mockResolvedValue([
+      resumenMock({ id: 'jun', periodo: '2026-06' }),
+      resumenMock({ id: 'may', periodo: '2026-05' }),
+    ]);
+    configurar({ servicio });
+    TestBed.inject(PeriodoActivoService).setPeriodoYm('2026-06');
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await fixture.componentInstance.cargarResumenes();
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const elegidos = () =>
+      Array.from(raiz.querySelectorAll('table [data-testid="mes-elegido"]')).map((marca) =>
+        marca.previousElementSibling?.textContent?.trim(),
+      );
+    expect(raiz.querySelectorAll('table .adm-nom__cell-periodo')).toHaveLength(2);
+    expect(elegidos()).toEqual(['Junio 2026']);
+
+    const cabecera = TestBed.inject(ShellPageContextService);
+    expect(cabecera.context().breadcrumbs?.at(-1)?.label).toBe('Junio 2026');
+    cabecera.mes()?.anterior?.();
+    fixture.detectChanges();
+    expect(elegidos()).toEqual(['Mayo 2026']);
+    localStorage.clear();
   });
 
   it.each([

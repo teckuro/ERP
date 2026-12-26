@@ -4,6 +4,10 @@
     <span class="marca">{{ p.estadoTexto }}</span>
     <p class="texto">
       @switch (p.estado) {
+        @case ('en_correccion') {
+          La nómina de este pago se reabrió y el monto puede cambiar. Apruébela y genere las
+          liquidaciones otra vez antes de pagar.
+        }
         @case ('por_autorizar') {
           Autorice la liquidación antes de pagarla.
         }
@@ -43,10 +47,18 @@
   </dl>
 
   <div pie class="pie">
-    @if (p.estado === 'por_autorizar') {
+    @if (p.estado === 'en_correccion') {
+      <a
+        class="boton boton--principal"
+        routerLink="/remuneraciones/nominas"
+        data-testid="ir-nominas"
+        >Ir a Nóminas</a
+      >
+    } @else if (p.estado === 'por_autorizar') {
       <a
         class="boton boton--principal"
         routerLink="/remuneraciones/liquidaciones"
+        [queryParams]="{ liquidacion: p.idOrigen }"
         data-testid="ir-autorizar"
         >Ir a autorizar</a
       >

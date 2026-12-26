@@ -13,6 +13,9 @@
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
   }
+  @if (avisoPagoAnterior(); as aviso) {
+    <p class="nota nota--alerta" data-testid="aviso-pago-anterior">{{ aviso }}</p>
+  }
   @if (errorDetalle()) {
     <div class="nota nota--error" role="alert">
       <p>{{ errorDetalle() }}</p>

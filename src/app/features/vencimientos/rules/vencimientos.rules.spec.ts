@@ -119,6 +119,13 @@ describe('declaraciones', () => {
 });
 
 describe('sueldos', () => {
+  it('nombra el año solo si no es el actual', () => {
+    const titulo = (periodo: string) =>
+      construir({ sueldos: [{ periodo, nomina: null, pagados: false }] })[0].titulo;
+    expect(titulo('2026-05')).toBe('Pagar los sueldos de mayo');
+    expect(titulo('2025-12')).toBe('Pagar los sueldos de diciembre de 2025');
+  });
+
   it('sin nómina usa el último día hábil y ofrece crearla', () => {
     const [fila] = construir({ sueldos: [{ periodo: '2026-12', nomina: null, pagados: false }] });
     expect(fila).toMatchObject({

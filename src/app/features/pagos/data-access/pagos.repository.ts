@@ -16,6 +16,7 @@ export interface PendienteRow {
   rut: string;
   dv: string;
   concepto: string;
+  periodo: string;
   banco: string | null;
   tipo_cuenta: string | null;
   cuenta_final: string | null;
@@ -88,6 +89,31 @@ export class PagosRepository {
     );
     lanzarSiErrorSupabase(error, 'cargar los pagos pendientes');
     return data;
+  }
+
+  /**
+   * Liquidaciones vigentes cuya nómina se reabrió y aún no se liquida otra vez. La base las
+   * sigue dando por pagar, pero sus montos se están corrigiendo.
+   */
+  async listarEnCorreccion(): Promise<number[]> {
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_liquidacion_trabajador')
+        .select(
+          'id_liquidacion_trabajador, nomina_liquidacion_periodo!inner(activo, nomina_periodo!inner(estado))',
+        )
+        .eq('nomina_liquidacion_periodo.activo', true)
+        .not(
+          'nomina_liquidacion_periodo.nomina_periodo.estado',
+          'in',
+          '(liquidada,cerrada,anulada)',
+        )
+        .order('id_liquidacion_trabajador')
+        .range(desde, hasta)
+        .returns<{ id_liquidacion_trabajador: number }[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'revisar las nóminas reabiertas');
+    return data.map((fila) => fila.id_liquidacion_trabajador);
   }
 
   async listarCuentas(): Promise<CuentaRow[]> {

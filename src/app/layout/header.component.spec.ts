@@ -5,6 +5,7 @@ import { Home, Menu } from 'lucide-angular/src/icons';
 
 import { vi } from 'vitest';
 
+import { provideErpPermisosStub } from '../core/auth/testing/erp-permisos.stub';
 import { HeaderComponent } from './header.component';
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
 import { ShellPageContextService } from './shell-page-context.service';
@@ -17,12 +18,22 @@ describe('HeaderComponent', () => {
     localStorage.clear();
     await TestBed.configureTestingModule({
       imports: [HeaderComponent, LucideAngularModule.pick({ Home, Menu })],
-      providers: [provideRouter([]), ShellPageContextService],
+      providers: [
+        provideRouter([]),
+        ShellPageContextService,
+        provideErpPermisosStub({ soloConsulta: true }),
+      ],
     }).compileComponents();
 
     shellContext = TestBed.inject(ShellPageContextService);
     fixture = TestBed.createComponent(HeaderComponent);
     fixture.detectChanges();
+  });
+
+  it('dice que el perfil es de solo consulta, sin ocupar una franja', () => {
+    const entorno = fixture.nativeElement.querySelector('[data-testid="cabecera-entorno"]');
+    expect(entorno.textContent).toContain('Solo consulta');
+    expect(entorno.title).toContain('no guardar cambios');
   });
 
   it('respeta la altura del shell y no muestra mes ni CTA si la pantalla no los publica', () => {

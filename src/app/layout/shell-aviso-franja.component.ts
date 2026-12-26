@@ -94,16 +94,6 @@ import { ShellPageContextService } from './shell-page-context.service';
             {{ boton.label }}
           </button>
         }
-        @if (a.pasos?.length) {
-          <div class="franja__pasos" aria-hidden="true">
-            @for (paso of a.pasos; track paso.label) {
-              <span class="franja__paso" [attr.data-estado]="paso.estado"></span>
-            }
-          </div>
-          @if (pasoActual(); as actual) {
-            <p class="franja__contexto">Paso actual: {{ actual }}</p>
-          }
-        }
       </section>
     }
   `,
@@ -238,65 +228,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         outline: 2px solid #ffffff;
         outline-offset: 2px;
       }
-
-      .franja__pasos {
-        display: flex;
-        align-items: center;
-        margin: 18px 0 8px;
-      }
-
-      .franja__paso {
-        position: relative;
-        flex: 1 1 0;
-        height: 14px;
-      }
-
-      .franja__paso:last-child {
-        flex: 0 0 14px;
-      }
-
-      .franja__paso::before {
-        content: '';
-        position: absolute;
-        top: 2px;
-        left: 0;
-        z-index: 1;
-        box-sizing: border-box;
-        width: 10px;
-        height: 10px;
-        border: 1px solid #8fb0d2;
-        border-radius: 50%;
-        background: #14304f;
-      }
-
-      .franja__paso:not(:last-child)::after {
-        content: '';
-        position: absolute;
-        top: 6px;
-        right: 0;
-        left: 10px;
-        border-top: 1px dashed #6d8dae;
-      }
-
-      .franja__paso[data-estado='listo']::before {
-        border-color: #ffffff;
-        background: #ffffff;
-      }
-
-      .franja__paso[data-estado='listo']:not(:last-child)::after {
-        border-top: 2px solid #ffffff;
-      }
-
-      .franja__paso[data-estado='actual']::before {
-        top: 0;
-        width: 14px;
-        height: 14px;
-        border: 4px solid #f3cf7a;
-      }
-
-      .franja__paso[data-estado='actual']:not(:last-child)::after {
-        left: 14px;
-      }
     `,
   ],
 })
@@ -319,9 +250,6 @@ export class ShellAvisoFranjaComponent {
   readonly accion = this.contexto.primaryAction;
   readonly titulo = this.contexto.pageTitle;
   readonly nota = this.contexto.nota;
-  readonly pasoActual = computed(
-    () => this.aviso()?.pasos?.find((paso) => paso.estado === 'actual')?.label ?? null,
-  );
 
   ejecutarAccion(): void {
     this.contexto.invokePrimaryAction();

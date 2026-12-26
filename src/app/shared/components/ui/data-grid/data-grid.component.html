@@ -896,7 +896,9 @@
                   [disabled]="primaryActionDisabled"
                   (click)="primaryAction.emit()"
                 >
-                  <lucide-icon class="h-4 w-4" [img]="plusIcon"></lucide-icon>
+                  @if (primaryActionCrea) {
+                    <lucide-icon class="h-4 w-4" [img]="plusIcon"></lucide-icon>
+                  }
                   {{ primaryActionLabel }}
                 </button>
               }

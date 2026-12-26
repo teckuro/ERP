@@ -8,6 +8,7 @@ import type {
   ResumenValidacionNomina,
 } from '../../../../../models/nomina-periodo.models';
 import { crearNomina } from '../../../../../models/nomina-periodo.models';
+import { NominaCalculoVerificacionRepository } from '../../../../../data-access/nomina-calculo-verificacion.repository';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { NominaMensualCapabilitiesService } from '../../../../../services/nomina-mensual-capabilities.service';
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
@@ -70,13 +71,27 @@ function resumenMock(parcial: Partial<ResumenValidacionNomina> = {}): ResumenVal
   };
 }
 
+const verificaciones = { obtenerUltima: vi.fn(), listarIdentidades: vi.fn() };
+const verificacionDistinta = (idCalculoPeriodo: number) => ({
+  nominaPeriodoId: 'np-1',
+  idCalculoPeriodo,
+  coincide: false,
+  trabajadoresComparados: 2,
+  trabajadoresConDiferencia: 1,
+  verificadoAt: '2026-06-02T00:00:00Z',
+  diferencias: [{ idPersona: 5, campo: 'liquidoAPago', guardado: 1000, servidor: 1200 }],
+});
+
 function configurarTestBed(
   servicio?: Partial<Record<string, ReturnType<typeof vi.fn>>>,
   capabilities?: Partial<Record<string, () => boolean>>,
 ): void {
   TestBed.resetTestingModule();
+  verificaciones.obtenerUltima.mockReset().mockResolvedValue(null);
+  verificaciones.listarIdentidades.mockReset().mockResolvedValue([]);
   TestBed.configureTestingModule({
     providers: [
+      { provide: NominaCalculoVerificacionRepository, useValue: verificaciones },
       provideErpPermisosStub(),
       { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
       {
@@ -373,7 +388,7 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
 
       cmp.nomina.set(
         nominaMock({
-          estado: 'aprobada',
+          estado: 'liquidada',
           trabajadorIds: ['tr-1', 'tr-2'],
           evidenciaCalculo: {
             versionCalculo: 1,
@@ -471,5 +486,67 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
         expect(r.razon).toMatch(/administraci/i);
       }
     });
+  });
+});
+
+describe('Cierre: montos distintos según el servidor', () => {
+  async function crear(idVerificado: number, estado: EstadoNomina = 'liquidada') {
+    configurarTestBed({
+      obtenerNomina: vi.fn().mockResolvedValue(
+        nominaMock({
+          estado,
+          trabajadorIds: ['1', '2'],
+          evidenciaCalculo: { versionCalculo: 1, calculoVigente: true, idCalculoPeriodo: 10 },
+        }),
+      ),
+      obtenerResumenValidacionNomina: vi.fn().mockResolvedValue(resumenMock()),
+      listarConsolidacionesPendientes: vi.fn().mockResolvedValue([]),
+      listarLiquidacionesNomina: vi.fn().mockResolvedValue([liquidacionMock()]),
+    });
+    verificaciones.obtenerUltima.mockResolvedValue(verificacionDistinta(idVerificado));
+    verificaciones.listarIdentidades.mockResolvedValue([
+      { idPersona: 5, rut: '11.111.111-1', nombre: 'Ana Prueba' },
+    ]);
+    const fixture = TestBed.createComponent(NominaMensualV2PasoCierreComponent);
+    fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+    return fixture;
+  }
+  async function esperar(fixture: Awaited<ReturnType<typeof crear>>) {
+    fixture.detectChanges();
+    await new Promise((listo) => setTimeout(listo));
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).textContent!.replace(/\s+/g, ' ');
+  }
+
+  it('no se da por completo y muestra cuánto cambia a cada persona', async () => {
+    const fixture = await crear(10);
+    const texto = await esperar(fixture);
+    expect(texto).toContain('Requisitos, 7 de 8');
+    expect(texto).toContain('El servidor obtuvo otros montos en 1 persona');
+    expect(texto).toContain('Ana Prueba');
+    expect(texto).toContain('+$200');
+    // Una nómina con liquidaciones solo se corrige tras cerrarla: el aviso no lo impide.
+    expect(fixture.componentInstance.todoCumplido()).toBe(true);
+    expect(fixture.componentInstance.mensajeCierre()).toContain('otros montos en 1 persona');
+  });
+
+  it('ignora la verificación de un cálculo anterior', async () => {
+    const texto = await esperar(await crear(9));
+    expect(texto).toContain('Requisitos, 8 de 8');
+    expect(texto).not.toContain('Montos que no coinciden');
+  });
+
+  it('si no se puede leer la verificación, el cierre carga igual', async () => {
+    const fixture = await crear(10);
+    verificaciones.obtenerUltima.mockRejectedValue(new Error('red'));
+    const texto = await esperar(fixture);
+    expect(texto).toContain('Requisitos, 8 de 8');
+    expect(fixture.componentInstance.error()).toBeNull();
+  });
+
+  it('sin los nombres igual muestra las diferencias', async () => {
+    const fixture = await crear(10);
+    verificaciones.listarIdentidades.mockRejectedValue(new Error('red'));
+    expect(await esperar(fixture)).toContain('Trabajador 5');
   });
 });

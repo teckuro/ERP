@@ -9,7 +9,7 @@
  *   - movimiento_recurrente: listar activos de la empresa.
  *   - movimiento_nomina: listar por nómina / insertar / actualizar estado (omitir).
  *   - incidencia_nomina: listar por nómina / upsert.
- *   - evento_auditoria_nomina: listar por nómina / insertar.
+ *   - evento_auditoria_nomina: listar por nómina; se registra con su RPC.
  *
  * Documento rector: `docs/codex/modulos/nomina-mensual/arquitectura-administrador-generador.md`.
  */
@@ -70,7 +70,6 @@ import type {
 import type { PayrollStepId } from '../models/nomina-generador.models';
 import {
   ensamblarNominaPeriodo,
-  eventoAuditoriaToInsert,
   incidenciaNominaToInsert,
   movimientoNominaToInsert,
   type MovimientoNominaInsert,
@@ -925,18 +924,17 @@ export class NominaPeriodoRepository {
     };
   }
 
-  async registrarEventoAuditoria(
-    evento: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>,
-  ): Promise<EventoAuditoriaNomina> {
-    const { data, error } = await this.supabase
-      .from('evento_auditoria_nomina')
-      .insert(eventoAuditoriaToInsert(evento))
-      .select('*')
-      .single();
+  /** SEC-10: la tabla no admite escritura directa; la función pone al usuario de la sesión. */
+  async registrarEventoAuditoria({
+    nominaPeriodoId,
+    accion,
+    motivo,
+  }: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>): Promise<void> {
+    const { error } = await this.supabase.rpc('registrar_evento_auditoria_nomina', {
+      p_id_nomina_periodo: nominaPeriodoId,
+      p_accion: accion,
+      p_motivo: motivo ?? undefined,
+    });
     lanzarSiErrorSupabase(error, 'guardar el historial de la nómina');
-    if (!data) {
-      throw new Error('registrarEventoAuditoria: BD no retornó la fila creada');
-    }
-    return rowToEventoAuditoria(data);
   }
 }

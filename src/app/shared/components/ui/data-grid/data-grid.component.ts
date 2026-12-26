@@ -155,6 +155,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, OnDestroy {
   @Input() primaryActionDisabled = false;
   /** Tooltip del CTA primario cuando está deshabilitado o como ayuda contextual. */
   @Input() primaryActionTooltip = '';
+  /** `false` quita el «+» del botón del estado vacío cuando la acción no crea nada. */
+  @Input() primaryActionCrea = true;
   /** Para accesibilidad: refleja si el popover del primary action está abierto. */
   @Input() primaryActionMenuOpen = false;
   @Input() showExportAction = false;

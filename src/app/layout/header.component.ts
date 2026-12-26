@@ -11,6 +11,9 @@ import {
   XIcon,
 } from 'lucide-angular';
 
+import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
+import { entornoCabecera } from './entorno-cabecera.rules';
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
 import { ShellAvisoBotonComponent } from './shell-aviso-boton.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -126,6 +129,12 @@ import { ShellPageContextService } from './shell-page-context.service';
         </div>
 
         <div class="erp-shell-header__actions">
+          @if (entorno(); as e) {
+            <span class="erp-shell-header__entorno" data-testid="cabecera-entorno" [title]="e.ayuda">
+              <span class="erp-shell-header__entorno-largo">{{ e.texto }}</span>
+              <span class="erp-shell-header__entorno-corto" aria-hidden="true">{{ e.corto }}</span>
+            </span>
+          }
           @for (icono of iconos(); track icono.id) {
             <button
               type="button"
@@ -409,6 +418,18 @@ import { ShellPageContextService } from './shell-page-context.service';
         white-space: nowrap;
       }
 
+      .erp-shell-header__entorno {
+        flex: 0 0 auto;
+        color: #4d596b;
+        font-size: 13px;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+
+      .erp-shell-header__entorno-corto {
+        display: none;
+      }
+
       /* El primer nivel no lleva separador delante. */
       .erp-shell-header__crumb-item:first-child .erp-shell-header__crumb-sep {
         display: none;
@@ -594,7 +615,12 @@ import { ShellPageContextService } from './shell-page-context.service';
           height: 16px;
         }
 
-        /* En móvil el avance va en la pantalla. */
+        .erp-shell-header__entorno-corto {
+          display: inline;
+        }
+
+        /* En móvil el avance va en la pantalla. El entorno queda en su forma corta. */
+        .erp-shell-header__entorno-largo,
         .erp-shell-header__nota {
           position: absolute;
           width: 1px;
@@ -635,6 +661,12 @@ export class HeaderComponent {
 
   readonly shellContext = inject(ShellPageContextService);
   readonly navUi = inject(ShellNavUiService);
+  private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly ambiente = getEtiquetaAmbiente();
+
+  readonly entorno = computed(() =>
+    entornoCabecera(this.ambiente, this.permisos.esSoloConsulta()),
+  );
 
   readonly ruta = computed(() =>
     construirRutaCabecera(this.shellContext.breadcrumbs(), this.shellContext.pageTitle()),

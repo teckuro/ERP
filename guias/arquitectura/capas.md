@@ -90,7 +90,7 @@ app-layout-shell
 ├── app-header           barra superior, alto 52 px
 └── main.erp-shell-main
     ├── franja DEV / PRODUCCIÓN   (según ambiente)
-    ├── franja "Modo consulta"    (perfil solo lectura)
+    ├── <app-franja-mes>          (avance del mes, solo en Proceso del mes y Resumen)
     └── router-outlet
 ```
 

@@ -1,7 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 import type { PayrollStepId } from '../../../../models/nomina-generador.models';
-import type { ModalAccesoBaseParametrosPort } from '../../../models/nomina-parametros-base-acceso.models';
 import type {
   DiferenciaParametroBase,
   EstadoBaseParametrosPeriodoView,
@@ -9,7 +8,6 @@ import type {
   VistaPreviaParametrosBase,
 } from '../../../models/nomina-parametros-base.models';
 
-export type { ModalAccesoBaseParametrosPort };
 import type { NominaParametrosResumen } from '../../../models/nomina-parametros-resumen.models';
 import type {
   ContextoTrazabilidadPasoNomina,
@@ -55,7 +53,6 @@ export class NominaMensualV2OrquestadorPort {
   readonly modalDiferenciasParametrosBase = signal<ModalDiferenciasParametrosBasePort | null>(null);
   readonly modalActualizarParametrosBase = signal<ModalActualizarParametrosBasePort | null>(null);
   readonly modalTablaDiferenciasParametrosBase = signal<ModalTablaDiferenciasParametrosBasePort | null>(null);
-  readonly modalAccesoBaseParametros = signal<ModalAccesoBaseParametrosPort | null>(null);
 
   readonly estadoParametrosBase = signal<EstadoBaseParametrosPeriodoView | null>(null);
   readonly origenBaseParametrosAlAvanzar = signal<OrigenBaseParametrosAlAvanzar | null>(null);
@@ -111,7 +108,6 @@ export class NominaMensualV2OrquestadorPort {
     this.modalDiferenciasParametrosBase.set(null);
     this.modalActualizarParametrosBase.set(null);
     this.modalTablaDiferenciasParametrosBase.set(null);
-    this.modalAccesoBaseParametros.set(null);
   }
 
   registrarOrigenBaseAlAvanzar(

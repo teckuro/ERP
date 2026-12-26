@@ -7,12 +7,11 @@ import {
   avisoLiquidaciones,
   elegirNomina,
   liquidacionesDeVista,
+  mesSinLiquidaciones,
   nominasConLiquidacion,
-  nominasVecinas,
   presentarDocumento,
   presentarLiquidaciones,
   textosConfirmacion,
-  textoSinLiquidaciones,
 } from './liquidaciones-vista.presenter';
 
 const evidenciaCalculo = { idCalculoPeriodo: 1, versionCalculo: 1, calculoVigente: true };
@@ -159,29 +158,27 @@ describe('nóminas con liquidaciones', () => {
     expect(nominas.map((n) => n.id)).toEqual(['nov', 'nov-rect', 'oct', 'sep']);
   });
 
-  it('elige la pedida, si no la del mes y si no la más reciente', () => {
+  it('elige la pedida o la del mes, y nunca muestra otro mes', () => {
     expect(elegirNomina(nominas, { idNomina: 'sep', periodo: '2026-10' })?.id).toBe('sep');
     expect(elegirNomina(nominas, { idNomina: 'no-existe', periodo: '2026-10' })).toBeNull();
     expect(elegirNomina(nominas, { idNomina: null, periodo: '2026-10' })?.id).toBe('oct');
-    expect(elegirNomina(nominas, { idNomina: null, periodo: '2026-12' })?.id).toBe('nov');
-    expect(elegirNomina([], { idNomina: null, periodo: '2026-12' })).toBeNull();
+    expect(elegirNomina(nominas, { idNomina: null, periodo: '2026-11' })?.id).toBe('nov');
+    expect(elegirNomina(nominas, { idNomina: null, periodo: '2026-12' })).toBeNull();
   });
 
-  it('las flechas saltan al mes vecino con liquidaciones, a su nómina principal', () => {
-    const desde = (periodo: string) => {
-      const { anterior, siguiente } = nominasVecinas(nominas, periodo);
-      return [anterior?.id ?? null, siguiente?.id ?? null];
-    };
-    expect(desde('2026-10')).toEqual(['sep', 'nov']);
-    expect(desde('2026-11')).toEqual(['oct', null]);
-    expect(desde('2026-09')).toEqual([null, 'oct']);
-  });
-
-  it('sin liquidaciones explica por qué', () => {
-    expect(textoSinLiquidaciones([]).descripcion).toContain('cuando cree la nómina');
-    expect(textoSinLiquidaciones([nomina('dic', '2026-12')]).descripcion).toContain(
-      'diciembre 2026',
-    );
+  it('un mes sin liquidaciones dice por qué y ofrece ir al último que tiene', () => {
+    const dic = nomina('dic', '2026-12', { estado: 'en_revision' });
+    expect(mesSinLiquidaciones([dic], nominas, '2026-12')).toEqual({
+      titulo: 'Todavía no hay liquidaciones de diciembre 2026',
+      descripcion: 'La nómina está en proceso. Complete su último paso para crearlas.',
+      boton: 'Ver noviembre 2026',
+      mes: '2026-11',
+    });
+    expect(mesSinLiquidaciones([dic], [], '2027-01')).toMatchObject({
+      titulo: 'No hay nómina de enero 2027',
+      boton: 'Ir a Nóminas',
+      mes: null,
+    });
   });
 });
 
@@ -203,5 +200,49 @@ describe('textosConfirmacion', () => {
     );
     expect(textos).toMatchObject({ titulo: 'Autorizar 2 liquidaciones', boton: 'Autorizar 2' });
     expect(textos.mensaje).toContain('Suman $200');
+  });
+});
+
+describe('sueldos ya pagados con una versión anterior', () => {
+  const pago = (monto: number) => ({ version: 1, fecha: '2026-12-04', monto });
+  const filas = (monto: number) =>
+    presentarLiquidaciones(
+      [crearLiquidacion(PENDIENTE), crearLiquidacion(AUTORIZADA)],
+      new Map(),
+      new Map([[AUTORIZADA.idLiquidacionTrabajador, pago(monto)]]),
+    );
+
+  it('no se cuentan como pendientes y no ofrecen registrar otro pago', () => {
+    const lista = filas(200);
+    const beto = lista.find((fila) => fila.nombre === 'Beto')!;
+    expect(beto).toMatchObject({
+      estadoTexto: 'Ya pagada',
+      notaEstado: 'Con la versión 1',
+      pagadaEl: '2026-12-04',
+      porPagar: 0,
+    });
+    expect(accionSiguiente(beto)).toBeNull();
+    expect(liquidacionesDeVista(lista, 'por-pagar').map((fila) => fila.nombre)).toEqual(['Zoe']);
+    expect(avisoLiquidaciones(lista, { sinLiquidacion: 0, puedeEscribir: true })).toMatchObject({
+      contexto: 'Falta 1 pago',
+      titulo: 'Quedan $100 por pagar',
+      detalle: '1 sin autorizar. 1 ya se pagó con una versión anterior.',
+    });
+  });
+
+  it('si la versión nueva es mayor, queda por pagar solo la diferencia', () => {
+    const lista = filas(150);
+    const beto = lista.find((fila) => fila.nombre === 'Beto')!;
+    expect(beto).toMatchObject({ estadoTexto: 'Por pagar', notaEstado: 'Falta una diferencia' });
+    expect(beto.porPagar).toBe(50);
+    expect(avisoLiquidaciones(lista, { sinLiquidacion: 0, puedeEscribir: true })!.titulo).toBe(
+      'Quedan $150 por pagar',
+    );
+  });
+
+  it('al autorizar avisa que no se paguen otra vez', () => {
+    expect(textosConfirmacion('autorizar', filas(200)).mensaje).toContain(
+      '1 ya se pagó con una versión anterior',
+    );
   });
 });

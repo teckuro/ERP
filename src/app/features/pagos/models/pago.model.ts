@@ -1,5 +1,6 @@
 export type OrigenPago = 'liquidacion' | 'finiquito';
-export type EstadoPago = 'por_autorizar' | 'sin_cuenta' | 'rechazado' | 'listo';
+/** `en_correccion` no viene de la base: su nómina se reabrió y el monto puede cambiar. */
+export type EstadoPago = 'en_correccion' | 'por_autorizar' | 'sin_cuenta' | 'rechazado' | 'listo';
 export type EstadoArchivo = 'generado' | 'conciliado' | 'anulado';
 export type ResultadoPago = 'pendiente' | 'pagado' | 'rechazado' | 'anulado';
 
@@ -12,6 +13,8 @@ export interface PagoPendiente {
   nombre: string;
   rut: string;
   concepto: string;
+  /** Mes del sueldo o del término del contrato (`YYYY-MM`). */
+  periodo: string;
   banco: string | null;
   tipoCuenta: string | null;
   cuentaFinal: string | null;

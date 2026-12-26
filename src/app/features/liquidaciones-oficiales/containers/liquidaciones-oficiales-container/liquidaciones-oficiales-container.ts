@@ -18,7 +18,9 @@ import {
   DocumentoLiquidacionService,
   type DocumentoLiquidacionEmpresa,
 } from '../../../../core/services/documento-liquidacion.service';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type {
   ShellAviso,
@@ -28,7 +30,7 @@ import type {
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
-import { formatearPeriodo } from '../../../../shared/dominio/periodo';
+import { esPeriodoRemuneracionValido, formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import { naturalezaNominaToLabel } from '../../../nomina-mensual/containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
@@ -56,17 +58,17 @@ import {
   type PedidoLiquidaciones,
 } from '../../components/tabla-liquidaciones/tabla-liquidaciones.component';
 import type { LiquidacionTrabajador } from '../../models/liquidacion-oficial.model';
+import type { PagoAnterior } from '../../rules/pago-anterior.rules';
 import type { LiquidacionFila, VistaLiquidaciones } from '../../models/liquidacion-vista.model';
 import {
   avisoLiquidaciones,
   elegirNomina,
+  mesSinLiquidaciones,
   nominasConLiquidacion,
-  nominasVecinas,
   plural,
   presentarDocumento,
   presentarLiquidaciones,
   textosConfirmacion,
-  textoSinLiquidaciones,
   versionInicial,
   type ConfirmacionLiquidaciones,
 } from '../../presenters/liquidaciones-vista.presenter';
@@ -124,6 +126,7 @@ export class LiquidacionesOficialesContainer {
   private readonly documento = inject(DocumentoLiquidacionService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly parametrosRuta = toSignal<Record<string, string | undefined>>(
     inject(ActivatedRoute).queryParams,
@@ -135,6 +138,7 @@ export class LiquidacionesOficialesContainer {
   private readonly liquidacionesNomina = signal<readonly NominaLiquidacionResumen[]>([]);
   readonly idVersion = signal<number | null>(null);
   private readonly trabajadores = signal<readonly LiquidacionTrabajador[]>([]);
+  private readonly pagosAnteriores = signal<ReadonlyMap<number, PagoAnterior>>(new Map());
   private readonly empleados = signal<ReadonlyMap<number, EmpleadoResumen>>(new Map());
   readonly empresa = signal<DocumentoLiquidacionEmpresa>({ razonSocial: '' });
 
@@ -156,6 +160,7 @@ export class LiquidacionesOficialesContainer {
   readonly previredAbierto = signal(false);
   /** Descarta respuestas de una nómina o versión que ya no es la que se ve. */
   private carga = 0;
+  private ultimaCarga = '';
   private enlaceAbierto: string | null = null;
 
   readonly nominas = computed(() => nominasConLiquidacion(this.resumenes() ?? []));
@@ -172,13 +177,15 @@ export class LiquidacionesOficialesContainer {
   );
   readonly vacio = computed(() =>
     this.resumenes() && !this.nomina() && !this.cargando()
-      ? textoSinLiquidaciones(this.resumenes() ?? [])
+      ? mesSinLiquidaciones(this.resumenes() ?? [], this.nominas(), this.periodoActivo.periodoYm())
       : null,
   );
   readonly etiquetaMes = computed(() =>
     formatearPeriodo(this.nomina()?.periodo ?? this.periodoActivo.periodoYm()),
   );
-  readonly filas = computed(() => presentarLiquidaciones(this.trabajadores(), this.empleados()));
+  readonly filas = computed(() =>
+    presentarLiquidaciones(this.trabajadores(), this.empleados(), this.pagosAnteriores()),
+  );
   readonly versiones = computed(() =>
     prepararFilasLiquidacionesInternas(
       this.liquidacionesNomina(),
@@ -232,10 +239,22 @@ export class LiquidacionesOficialesContainer {
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => this.contextoShell());
     effect(() => {
-      this.parametrosRuta();
-      this.periodoActivo.periodoYm();
+      const { liquidacion, nominaPeriodoId } = this.parametrosRuta();
+      const pedido = [liquidacion, nominaPeriodoId ?? (liquidacion ? '' : this.mesPedido())].join(
+        '|',
+      );
+      if (pedido === this.ultimaCarga) return;
+      this.ultimaCarga = pedido;
       untracked(() => void this.cargar());
     });
+  }
+
+  /** El de la URL, si trae uno; si no, el mes de trabajo. */
+  private mesPedido(): string {
+    const { periodo } = this.parametrosRuta();
+    return periodo && esPeriodoRemuneracionValido(periodo)
+      ? periodo
+      : this.periodoActivo.periodoYm();
   }
 
   /** Vuelve a pedir la lista de nóminas solo si hace falta: cambiar de mes no la cambia. */
@@ -247,7 +266,9 @@ export class LiquidacionesOficialesContainer {
     this.panel.set(null);
     this.confirmacion.set(null);
     try {
+      this.periodoActivo.setPeriodoYm(this.mesPedido());
       const enlace = parametros['liquidacion'];
+      if (!enlace) this.enlaceAbierto = null;
       const idEnlace = enlace && enlace !== this.enlaceAbierto ? Number(enlace) : NaN;
       const [resumenes, ubicacion] = await Promise.all([
         desdeCero || !this.resumenes() ? this.nominaService.listarResumenes() : this.resumenes()!,
@@ -255,12 +276,18 @@ export class LiquidacionesOficialesContainer {
       ]);
       if (carga !== this.carga) return;
       this.resumenes.set(resumenes);
-      const pedida = ubicacion?.idNomina ?? parametros['nominaPeriodoId'] ?? null;
+      // Al actualizar la lista, un enlace ya abierto sigue en su nómina.
+      const pedida =
+        ubicacion?.idNomina ??
+        parametros['nominaPeriodoId'] ??
+        (enlace && enlace === this.enlaceAbierto ? (this.nomina()?.id ?? null) : null);
       const nomina = elegirNomina(this.nominas(), {
         idNomina: pedida,
-        periodo: parametros['periodo'] ?? this.periodoActivo.periodoYm(),
+        periodo: this.mesPedido(),
       });
       const misma = nomina?.id === this.nomina()?.id;
+      // Un enlace a otra nómina también cambia el mes de todo el ERP.
+      if (nomina) this.periodoActivo.setPeriodoYm(nomina.periodo);
       this.nomina.set(nomina);
       if (!nomina) {
         this.limpiarNomina();
@@ -301,14 +328,19 @@ export class LiquidacionesOficialesContainer {
   private limpiarNomina(): void {
     this.liquidacionesNomina.set([]);
     this.trabajadores.set([]);
+    this.pagosAnteriores.set(new Map());
     this.idVersion.set(null);
     this.historial.set(null);
   }
 
   private async cargarVersion(id: number | null, carga: number): Promise<void> {
     const trabajadores = id == null ? [] : await this.service.listarTrabajadoresLiquidacion(id);
+    const versiones = this.liquidacionesNomina();
+    const version = versiones.find((v) => v.idLiquidacionPeriodo === id)?.version ?? 0;
+    const pagos = await this.service.listarPagosAnteriores(trabajadores, version, versiones);
     if (carga !== this.carga) return;
     this.idVersion.set(id);
+    this.pagosAnteriores.set(pagos);
     this.trabajadores.set(trabajadores);
     this.historial.set(null);
   }
@@ -348,6 +380,17 @@ export class LiquidacionesOficialesContainer {
   cambiarNomina(id: string): void {
     const nomina = this.nominas().find((item) => item.id === id);
     if (nomina) this.irANomina(nomina);
+  }
+
+  /** Quita la nómina del enlace anterior y, como en las demás pantallas, no suma pasos a «atrás». */
+  irAlMes(periodo: string): void {
+    void this.router.navigate([RUTA], { queryParams: { periodo }, replaceUrl: true });
+  }
+
+  seguirDesdeVacio(): void {
+    const mes = this.vacio()?.mes;
+    if (mes) this.irAlMes(mes);
+    else this.irANominas();
   }
 
   irANominas(): void {
@@ -609,6 +652,7 @@ export class LiquidacionesOficialesContainer {
       this.mostrarError(mensajeErrorParaUsuario(error, accion));
     } finally {
       this.ocupado.set(false);
+      this.cambiosMes.avisar();
     }
   }
 
@@ -621,23 +665,14 @@ export class LiquidacionesOficialesContainer {
   // --- Cabecera -------------------------------------------------------------
 
   private contextoShell(): ShellPageContext {
-    const nomina = this.nomina();
-    const vecinas = nominasVecinas(this.nominas(), nomina?.periodo ?? '');
-    const ir = (destino: NominaPeriodoResumen | null) =>
-      destino ? () => this.irANomina(destino) : null;
+    const mes = mesDeTrabajo(this.periodoActivo, this.ocupado(), (ym) => this.irAlMes(ym));
     return {
       breadcrumbs: [
         { label: 'Proceso del mes', path: RUTA_NOMINAS },
         { label: 'Liquidaciones' },
-        ...(nomina ? [{ label: this.etiquetaMes() }] : []),
+        { label: mes.etiqueta },
       ],
-      mes: nomina
-        ? {
-            etiqueta: this.etiquetaMes(),
-            anterior: ir(vecinas.anterior),
-            siguiente: ir(vecinas.siguiente),
-          }
-        : undefined,
+      mes,
       iconos: this.iconosShell(),
       aviso: this.avisoShell(),
     };

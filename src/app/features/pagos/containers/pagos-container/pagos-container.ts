@@ -13,6 +13,9 @@ import {
   mensajeErrorAccion,
   mensajeErrorParaUsuario,
 } from '../../../../core/errors/erp-supabase-user-message';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
@@ -39,6 +42,7 @@ import {
   esperaResultado,
   filasArchivoPago,
   filasPago,
+  pagosDeOtrosMeses,
   plural,
   sePuedeEnviar,
 } from '../../presenters/pagos-vista.presenter';
@@ -69,6 +73,8 @@ const SIN_DATOS: DatosPagos = { pendientes: [], archivos: [], cuentas: [] };
 export class PagosContainer implements OnInit {
   private readonly servicio = inject(PagosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
 
   readonly hoy = hoyEnSantiago(new Date());
   readonly datos = signal<DatosPagos>(SIN_DATOS);
@@ -91,7 +97,13 @@ export class PagosContainer implements OnInit {
     () => this.permisos.permisosModulos().empleados.editar,
   );
   readonly puedeVerFicha = computed(() => this.permisos.permisosModulos().empleados.ver);
-  readonly pagos = computed(() => filasPago(this.datos().pendientes));
+  private readonly pendientesDelMes = computed(() =>
+    this.datos().pendientes.filter((p) => p.periodo === this.periodoActivo.periodoYm()),
+  );
+  readonly otrosMeses = computed(() =>
+    pagosDeOtrosMeses(this.datos().pendientes, this.periodoActivo.periodoYm()),
+  );
+  readonly pagos = computed(() => filasPago(this.pendientesDelMes()));
   readonly archivos = computed(() => filasArchivoPago(this.datos().archivos));
   readonly pago = computed(() => {
     const panel = this.panel();
@@ -124,6 +136,12 @@ export class PagosContainer implements OnInit {
     await this.permisos.asegurarPermisosPerfil();
     await this.leer();
     this.cargando.set(false);
+  }
+
+  irAlMes(periodo: string): void {
+    if (this.guardando()) return;
+    this.panel.set(null);
+    this.periodoActivo.setPeriodoYm(periodo);
   }
 
   enviable(id: string): boolean {
@@ -280,14 +298,24 @@ export class PagosContainer implements OnInit {
       return false;
     } finally {
       this.guardando.set(false);
+      this.cambiosMes.avisar();
     }
   }
 
   private contextoShell(): ShellPageContext {
-    const breadcrumbs = [{ label: 'Proceso del mes' }, { label: 'Pagos' }];
-    if (this.cargando() || this.errorCarga()) return { breadcrumbs };
-    const { pendientes, archivos } = this.datos();
-    const { aviso, archivo, listos } = avisoPagos(pendientes, archivos, this.puedeFiniquitos());
+    const mes = mesDeTrabajo(this.periodoActivo, this.guardando(), (ym) => this.irAlMes(ym));
+    const breadcrumbs = [
+      { label: 'Proceso del mes', path: '/remuneraciones/nominas' },
+      { label: 'Pagos' },
+      { label: mes.etiqueta },
+    ];
+    if (this.cargando() || this.errorCarga()) return { breadcrumbs, mes };
+    const { aviso, archivo, listos } = avisoPagos(
+      this.pendientesDelMes(),
+      this.datos().archivos,
+      this.puedeFiniquitos(),
+      this.otrosMeses().reduce((suma, otro) => suma + otro.cantidad, 0),
+    );
     let accion: { label: string; ejecutar: () => void } | undefined;
     if (this.puedeEditar() && archivo) {
       accion = esperaResultado(archivo.fecha, this.hoy)
@@ -299,6 +327,6 @@ export class PagosContainer implements OnInit {
         ejecutar: () => this.crear(listos.map((p) => p.id)),
       };
     }
-    return { breadcrumbs, aviso: { ...aviso, ...(accion ? { accion } : {}) } };
+    return { breadcrumbs, mes, aviso: { ...aviso, ...(accion ? { accion } : {}) } };
   }
 }

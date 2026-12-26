@@ -44,7 +44,7 @@ const COLUMNAS: DataGridColumn<LiquidacionFila>[] = [
     type: 'number',
     width: '150px',
     ayuda: 'Primero se autoriza y después se registra el pago.',
-    format: (_, fila) => fila.estadoTexto,
+    format: (_, fila) => [fila.estadoTexto, fila.notaEstado].filter(Boolean).join('. '),
   },
   {
     id: 'pagadaEl',
@@ -111,7 +111,7 @@ export function filtrosLiquidaciones(
     {
       id: 'estado',
       label: 'Estado',
-      field: 'estado',
+      field: 'estadoVisible',
       type: 'select',
       emptyLabel: 'Todos',
       options: Object.entries(ETIQUETAS_ESTADO_LIQUIDACION).map(([value, label]) => ({

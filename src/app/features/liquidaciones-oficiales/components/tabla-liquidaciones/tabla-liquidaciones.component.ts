@@ -26,6 +26,7 @@ import {
   liquidacionesDeVista,
   plural,
   totalLiquido,
+  type MesSinLiquidaciones,
 } from '../../presenters/liquidaciones-vista.presenter';
 import { COLUMNAS_LIQUIDACIONES, filtrosLiquidaciones } from './columnas-liquidaciones';
 
@@ -74,8 +75,8 @@ export class TablaLiquidacionesComponent {
   readonly cargando = input(false);
   readonly mensajeError = input('');
   readonly puedeEscribir = input(false);
-  /** Texto cuando todavía no hay ninguna liquidación en la empresa. */
-  readonly vacio = input<{ titulo: string; descripcion: string } | null>(null);
+  /** Por qué el mes no tiene nada que mostrar y a dónde lleva el botón. */
+  readonly vacio = input<MesSinLiquidaciones | null>(null);
   /** Nóminas del mes que se ve; el selector aparece solo si hay más de una. */
   readonly nominas = input<readonly NominaDelMes[]>([]);
   readonly idNomina = input<string | null>(null);
@@ -83,7 +84,7 @@ export class TablaLiquidacionesComponent {
   readonly vistaCambia = output<VistaLiquidaciones>();
   readonly nominaCambia = output<string>();
   readonly recargar = output<void>();
-  readonly irANominas = output<void>();
+  readonly seguir = output<void>();
   readonly ver = output<LiquidacionFila>();
   readonly pedir = output<PedidoLiquidaciones>();
 
@@ -95,7 +96,7 @@ export class TablaLiquidacionesComponent {
   readonly visibles = computed(() => liquidacionesDeVista(this.filas(), this.vista()));
   readonly filtros = computed(() => filtrosLiquidaciones(this.filas()));
   readonly pestanas = computed((): GridPestana<VistaLiquidaciones>[] => {
-    const pagadas = this.filas().filter((fila) => fila.pagada).length;
+    const pagadas = this.filas().filter((fila) => fila.saldada).length;
     return [
       { id: 'todas', label: 'Todas', count: this.filas().length },
       { id: 'por-pagar', label: 'Por pagar', count: this.filas().length - pagadas },
@@ -122,7 +123,7 @@ export class TablaLiquidacionesComponent {
 
   readonly accionesSeleccion = (filas: LiquidacionFila[]): DataGridBulkActionOption[] => {
     const autorizar = filas.filter((fila) => fila.estado === 'autorizar').length;
-    const pagar = filas.filter((fila) => fila.estado === 'pagar').length;
+    const pagar = filas.filter((fila) => fila.estado === 'pagar' && !fila.saldada).length;
     const opcion = (id: string, label: string): DataGridBulkActionOption => ({
       id,
       label,
@@ -139,7 +140,7 @@ export class TablaLiquidacionesComponent {
   };
 
   tono(fila: LiquidacionFila): EstadoTono {
-    return TONOS[fila.estado];
+    return TONOS[fila.estadoVisible];
   }
 
   siguiente(fila: LiquidacionFila) {
@@ -151,7 +152,11 @@ export class TablaLiquidacionesComponent {
     const estado = { autorizar: 'autorizar', registrar_pago: 'pagar' }[action];
     this.pedir.emit({
       accion: action as PedidoLiquidaciones['accion'],
-      filas: estado ? rows.filter((fila) => fila.estado === estado) : rows,
+      filas: estado
+        ? rows.filter(
+            (fila) => fila.estado === estado && !(action === 'registrar_pago' && fila.saldada),
+          )
+        : rows,
     });
   }
 

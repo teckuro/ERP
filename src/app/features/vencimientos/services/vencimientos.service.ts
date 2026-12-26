@@ -2,14 +2,15 @@ import { inject, Injectable } from '@angular/core';
 
 import { sumarDias } from '../../../shared/dominio/feriados';
 import { LicenciasMedicasService } from '../../licencias-medicas/services/licencias-medicas.service';
-import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/data-access/liquidaciones-oficiales.repository';
-import { presentarLiquidaciones } from '../../liquidaciones-oficiales/presenters/liquidaciones-vista.presenter';
-import { LiquidacionesOficialesService } from '../../liquidaciones-oficiales/services/liquidaciones-oficiales.service';
 import { LreExportService } from '../../lre/services/lre-export.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
 import { PreviredExportService } from '../../previred/services/previred-export.service';
-import { nominaPrincipalDelMes } from '../../resumen/rules/resumen-checklist-mes.rules';
+import { nominaLegalDelMes } from '../../proceso-mes/rules/avance-mes.rules';
+import {
+  LiquidacionesMesService,
+  type LiquidacionVigente,
+} from '../../proceso-mes/services/liquidaciones-mes.service';
 import {
   filasSaldo,
   hoyEnSantiago,
@@ -45,29 +46,25 @@ export interface CargaVencimientos {
   todoFallo: boolean;
 }
 
+/** Meses hacia atrás que se muestran completos, también lo ya hecho. */
 const MESES_DECLARACION = 3;
+const MESES_SUELDOS = 1;
+/** Más atrás solo se muestra lo que sigue pendiente; el tope limita las consultas. */
+const MESES_ATRASO = 12;
 
-type LiquidacionVigente = ReturnType<LiquidacionesOficialesRepository['obtenerLiquidacionPeriodo']>;
-type PedirLiquidacion = (nomina: NominaPeriodoResumen) => LiquidacionVigente;
+type PedirLiquidacion = (nomina: NominaPeriodoResumen) => Promise<LiquidacionVigente>;
 
-/** Nómina legal de cada mes, sin las anuladas. */
-function nominaLegal(
-  nominas: readonly NominaPeriodoResumen[],
-  periodo: string,
-): NominaPeriodoResumen | null {
-  return nominaPrincipalDelMes(
-    nominas.filter((n) => n.naturaleza === 'liquidacion_legal'),
-    periodo,
+const mesesHasta = (hoy: string): string[] =>
+  Array.from({ length: MESES_ATRASO + 1 }, (_, i) =>
+    moverPeriodo(hoy.slice(0, 7), i - MESES_ATRASO),
   );
-}
 
 @Injectable({ providedIn: 'root' })
 export class VencimientosService {
   private readonly repository = inject(VencimientosRepository);
   private readonly recordatorios = inject(RecordatoriosRepository);
   private readonly nominas = inject(NominaPeriodoService);
-  private readonly liquidacionesRepository = inject(LiquidacionesOficialesRepository);
-  private readonly liquidaciones = inject(LiquidacionesOficialesService);
+  private readonly liquidaciones = inject(LiquidacionesMesService);
   private readonly previred = inject(PreviredExportService);
   private readonly libro = inject(LreExportService);
   private readonly vacaciones = inject(VacacionesService);
@@ -94,10 +91,10 @@ export class VencimientosService {
     // Declaraciones y sueldos usan la misma lista de nóminas y liquidaciones.
     let resumenes: Promise<NominaPeriodoResumen[]> | undefined;
     const listarNominas = () => (resumenes ??= this.nominas.listarResumenes());
-    const porNomina = new Map<string, LiquidacionVigente>();
+    const porNomina = new Map<string, Promise<LiquidacionVigente>>();
     const liquidacion = (nomina: NominaPeriodoResumen) => {
       let pedida = porNomina.get(nomina.id);
-      if (!pedida) porNomina.set(nomina.id, (pedida = this.liquidacionDe(nomina)));
+      if (!pedida) porNomina.set(nomina.id, (pedida = this.liquidaciones.vigente(nomina)));
       return pedida;
     };
 
@@ -147,24 +144,14 @@ export class VencimientosService {
     return this.recordatorios.eliminar(id);
   }
 
-  /** La liquidación vigente de esa nómina, como en Declaraciones. */
-  private liquidacionDe(nomina: NominaPeriodoResumen): LiquidacionVigente {
-    const idCalculo = nomina.evidenciaCalculo?.idCalculoPeriodo;
-    return idCalculo
-      ? this.liquidacionesRepository.obtenerLiquidacionPeriodo(nomina.periodo, idCalculo)
-      : Promise.resolve(null);
-  }
-
   private async declaraciones(
     hoy: string,
     nominas: readonly NominaPeriodoResumen[],
     liquidacionDe: PedirLiquidacion,
   ): Promise<DeclaracionMes[]> {
-    const meses = Array.from({ length: MESES_DECLARACION + 1 }, (_, i) =>
-      moverPeriodo(hoy.slice(0, 7), i - MESES_DECLARACION),
-    );
-    const pedidas = meses.map(async (periodo): Promise<DeclaracionMes | null> => {
-      const nomina = nominaLegal(nominas, periodo);
+    const reciente = moverPeriodo(hoy.slice(0, 7), -MESES_DECLARACION);
+    const pedidas = mesesHasta(hoy).map(async (periodo): Promise<DeclaracionMes | null> => {
+      const nomina = nominaLegalDelMes(nominas, periodo);
       if (!nomina) return null;
       const liquidacion = await liquidacionDe(nomina);
       if (!liquidacion) {
@@ -192,7 +179,9 @@ export class VencimientosService {
         libroEnviado: libro.envio !== null,
       };
     });
-    return (await Promise.all(pedidas)).filter((mes) => mes !== null);
+    return (await Promise.all(pedidas))
+      .filter((mes) => mes !== null)
+      .filter((mes) => mes.periodo >= reciente || !mes.previredEnviado || !mes.libroEnviado);
   }
 
   private async sueldos(
@@ -201,24 +190,22 @@ export class VencimientosService {
     liquidacionDe: PedirLiquidacion,
   ): Promise<SueldosMes[]> {
     const actual = hoy.slice(0, 7);
-    const pedidas = [moverPeriodo(actual, -1), actual].map(
-      async (periodo): Promise<SueldosMes | null> => {
-        const nomina = nominaLegal(nominas, periodo);
-        // Un mes anterior sin nómina no se reclama: puede ser previo al uso del sistema.
-        if (!nomina) return periodo === actual ? { periodo, nomina: null, pagados: false } : null;
-        const liquidacion = await liquidacionDe(nomina);
-        const trabajadores = liquidacion
-          ? await this.liquidaciones.listarTrabajadoresLiquidacion(liquidacion.idLiquidacionPeriodo)
-          : [];
-        const filas = presentarLiquidaciones(trabajadores, new Map());
-        return {
-          periodo,
-          nomina: { id: nomina.id, estado: nomina.estado, fechaPago: nomina.fechaPago ?? null },
-          pagados: filas.length > 0 && filas.every((fila) => fila.pagada),
-        };
-      },
-    );
-    return (await Promise.all(pedidas)).filter((mes) => mes !== null);
+    const reciente = moverPeriodo(actual, -MESES_SUELDOS);
+    const pedidas = mesesHasta(hoy).map(async (periodo): Promise<SueldosMes | null> => {
+      const nomina = nominaLegalDelMes(nominas, periodo);
+      // Un mes anterior sin nómina no se reclama: puede ser previo al uso del sistema.
+      if (!nomina) return periodo === actual ? { periodo, nomina: null, pagados: false } : null;
+      const liquidacion = await liquidacionDe(nomina);
+      const filas = liquidacion ? await this.liquidaciones.filas(nomina, liquidacion) : [];
+      return {
+        periodo,
+        nomina: { id: nomina.id, estado: nomina.estado, fechaPago: nomina.fechaPago ?? null },
+        pagados: filas.length > 0 && filas.every((fila) => fila.saldada),
+      };
+    });
+    return (await Promise.all(pedidas))
+      .filter((mes) => mes !== null)
+      .filter((mes) => mes.periodo >= reciente || !mes.pagados);
   }
 
   private async vacacionesPendientes(hoy: string): Promise<VacacionesPendientes[]> {

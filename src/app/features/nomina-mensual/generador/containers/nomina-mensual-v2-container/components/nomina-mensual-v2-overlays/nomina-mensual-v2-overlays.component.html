@@ -1,10 +1,29 @@
-<app-nomina-mensual-v2-modal-acceso-base-parametros
-  [modal]="orquestador.modalAccesoBaseParametros()"
-  (confirmar)="confirmarRecargaBaseParametros.emit()"
-  (cerrar)="cerrarModalAccesoBaseParametros()"
-/>
-
-@if (orquestador.modalTablaDiferenciasParametrosBase(); as modalTabla) {
+<!-- Una sola ventana a la vez: la siguiente reemplaza a la anterior, nunca queda encima. -->
+@if (orquestador.modalActualizarParametrosBase()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="md"
+    title="Actualizar configuración"
+    message="Se reemplazará la configuración guardada por los parámetros actuales. Si ya calculó la nómina, tendrá que calcularla de nuevo."
+    primaryLabel="Actualizar y continuar"
+    secondaryLabel="Cancelar"
+    (action)="confirmarActualizarBaseYContinuar.emit()"
+    (secondary)="cerrarModalActualizarBase()"
+  ></app-message-box>
+} @else if (orquestador.modalDiferenciasParametrosBase(); as modalDiff) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="md"
+    title="Hay cambios en los parámetros"
+    [message]="mensajeDiferencias()"
+    [sections]="seccionesTablaDiferencias(modalDiff.diferencias)"
+    [actions]="accionesDiferencias()"
+    (actionSelect)="elegirEnDiferencias($event)"
+    (dismiss)="cerrarModalDiferenciasBase()"
+  ></app-message-box>
+} @else if (orquestador.modalTablaDiferenciasParametrosBase(); as modalTabla) {
   <app-message-box
     variant="info"
     mode="modal"
@@ -15,39 +34,7 @@
     primaryLabel="Entendido"
     (action)="cerrarModalTablaDiferencias()"
   ></app-message-box>
-}
-
-@if (orquestador.modalActualizarParametrosBase(); as modalActualizar) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="md"
-    title="Actualizar configuración"
-    message="Se reemplazará la configuración guardada por los parámetros actuales del mantenedor."
-    primaryLabel="Actualizar y continuar"
-    secondaryLabel="Cancelar"
-    (action)="confirmarActualizarBaseYContinuar.emit()"
-    (secondary)="cerrarModalActualizarBase()"
-  ></app-message-box>
-}
-
-@if (orquestador.modalDiferenciasParametrosBase(); as modalDiff) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="md"
-    title="Hay cambios en los parámetros"
-    message="Elija si mantiene la configuración guardada o la actualiza con los valores actuales."
-    primaryLabel="Mantener configuración"
-    [secondaryLabel]="permisosRecargaBase().puedeActualizarBaseEnDiferencias ? 'Actualizar' : ''"
-    tertiaryLabel="Ver cambios"
-    (action)="confirmarMantenerBaseYContinuar.emit()"
-    (secondary)="solicitarActualizarBase.emit()"
-    (tertiary)="orquestador.modalTablaDiferenciasParametrosBase.set({ diferencias: modalDiff.diferencias })"
-  ></app-message-box>
-}
-
-@if (orquestador.modalPrepararNomina(); as modalPreparar) {
+} @else if (orquestador.modalPrepararNomina(); as modalPreparar) {
   <app-message-box
     variant="decision"
     mode="modal"
@@ -60,9 +47,7 @@
     (action)="confirmarGuardarBaseYContinuar.emit()"
     (secondary)="cerrarModalPrepararNomina()"
   ></app-message-box>
-}
-
-@if (orquestador.modalAvanceParametros(); as modalAvance) {
+} @else if (orquestador.modalAvanceParametros(); as modalAvance) {
   @switch (modalAvance.tipo) {
     @case ('bloqueo') {
       <app-message-box
@@ -73,9 +58,7 @@
         message="Complete los datos del mes antes de continuar."
         [sections]="seccionesMsgBoxBloqueoParametros(modalAvance.pendientes)"
         primaryLabel="Entendido"
-        secondaryLabel="Ver pendientes"
         (action)="cerrarModalAvanceParametros()"
-        (secondary)="irAPendientesParametros.emit()"
       ></app-message-box>
     }
     @case ('revision') {

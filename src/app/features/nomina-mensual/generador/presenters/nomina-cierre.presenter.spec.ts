@@ -5,7 +5,13 @@ import {
   type NominaPeriodo,
   type ResumenValidacionNomina,
 } from '../../models/nomina-periodo.models';
-import { accionCierre, requisitosCierre, type DatosCierre } from './nomina-cierre.presenter';
+import {
+  accionCierre,
+  presentarDiferenciasCierre,
+  requisitosCierre,
+  textoDiferenciasCierre,
+  type DatosCierre,
+} from './nomina-cierre.presenter';
 
 function datos(
   nomina: Partial<NominaPeriodo> = {},
@@ -63,6 +69,16 @@ describe('requisitosCierre', () => {
     expect(requisitos.at(-1)?.detalle).toBe('2 liquidaciones');
   });
 
+  it('reabierta y aprobada otra vez, las liquidaciones anteriores no cuentan', () => {
+    const d = datos({ estado: 'aprobada' }, { conLiquidacion: 2 });
+    expect(requisito(d, 'liquidaciones')).toMatchObject({
+      cumplido: false,
+      detalle: 'Las que hay son del cálculo anterior',
+    });
+    expect(accionCierre(d)).toBe('liquidaciones');
+    expect(requisito(datos({}, { conLiquidacion: 2 }), 'liquidaciones')?.cumplido).toBe(false);
+  });
+
   it('en borrador dice qué falta en cada uno', () => {
     const d = datos({ estado: 'borrador', trabajadorIds: [], evidenciaCalculo: undefined });
     expect(requisito(d, 'parametros')).toMatchObject({
@@ -116,5 +132,52 @@ describe('accionCierre', () => {
   it('sin cálculo vigente no propone nada: depende del paso Cálculo', () => {
     const d = datos({ evidenciaCalculo: { versionCalculo: 2, calculoVigente: false } });
     expect(accionCierre(d)).toBeNull();
+  });
+});
+
+describe('diferencias con el servidor', () => {
+  const verificacion = {
+    nominaPeriodoId: 'np-1',
+    idCalculoPeriodo: 10,
+    coincide: false,
+    trabajadoresComparados: 80,
+    trabajadoresConDiferencia: 60,
+    verificadoAt: '2026-12-02T00:00:00Z',
+  };
+
+  it('resume el líquido por persona y admite otros cambios', () => {
+    const vista = presentarDiferenciasCierre(
+      {
+        ...verificacion,
+        diferencias: [
+          { idPersona: 1, campo: 'totalHaberes', guardado: 900, servidor: 700 },
+          { idPersona: 1, campo: 'liquidoAPago', guardado: 800, servidor: 600 },
+          { idPersona: 2, campo: 'cotizacionSis', guardado: 10, servidor: 12 },
+        ],
+      },
+      [{ idPersona: 1, rut: '1-9', nombre: 'Ana Prueba' }],
+    );
+    expect(vista.personas).toBe(60);
+    expect(vista.filas).toEqual([
+      {
+        idPersona: 1,
+        nombre: 'Ana Prueba',
+        detalle: 'Líquido $800, el servidor obtiene $600',
+        diferencia: '-$200',
+      },
+      {
+        idPersona: 2,
+        nombre: 'Trabajador 2',
+        detalle: 'Cambian otros datos del cálculo',
+        diferencia: '',
+      },
+    ]);
+  });
+
+  it('explica cómo corregir según el estado', () => {
+    expect(textoDiferenciasCierre('calculada')).toContain('recalcule antes de aprobar');
+    expect(textoDiferenciasCierre('aprobada')).toContain('confirmar la Dotación');
+    expect(textoDiferenciasCierre('liquidada')).toContain('cierre la nómina, reábrala');
+    expect(textoDiferenciasCierre('cerrada')).toContain('reabra la nómina');
   });
 });

@@ -1,4 +1,5 @@
 import type { LiquidacionAccionUiEstado } from '../rules/liquidaciones-acciones-ui.rules';
+import type { PagoAnterior } from '../rules/pago-anterior.rules';
 import type { LiquidacionTrabajador } from './liquidacion-oficial.model';
 
 export type VistaLiquidaciones = 'todas' | 'por-pagar' | 'pagadas';
@@ -19,6 +20,16 @@ export interface LiquidacionFila {
   estadoRevision: LiquidacionAccionUiEstado;
   /** Tiene el pago registrado, aunque después se haya pedido rectificarla. */
   pagada: boolean;
+  /** Pago hecho con una versión anterior, si esta todavía no tiene el suyo. */
+  pagoAnterior: PagoAnterior | null;
+  /** No queda nada por pagar: pagada, o ya pagada con una versión anterior. */
+  saldada: boolean;
+  /** Líquido menos lo ya pagado. */
+  porPagar: number;
+  /** Estado que se muestra y se filtra: `pagada` también si está saldada. */
+  estadoVisible: EstadoLiquidacionVista;
+  /** Línea bajo el estado o vacío. */
+  notaEstado: string;
   /** Fecha ISO o vacío. */
   pagadaEl: string;
   haberes: number;
