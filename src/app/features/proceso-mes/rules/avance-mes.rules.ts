@@ -220,12 +220,12 @@ function etapaNomina(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): 
   const calculada = nomina.estado === 'calculada' || nomina.estado === 'validada';
   return abierta({
     estado: 'pendiente',
-    nota: calculada ? 'Falta aprobar' : `En ${nombrePaso}`,
+    nota: calculada ? 'Falta cerrar' : `En ${nombrePaso}`,
     titulo: calculada
-      ? `Aprobar la nómina de ${e.etiquetaMes}`
+      ? `Cerrar la nómina de ${e.etiquetaMes}`
       : `Continuar la nómina de ${e.etiquetaMes}`,
     detalle: calculada
-      ? 'Está calculada. Falta validarla y aprobarla en Cierre.'
+      ? 'Está calculada. Revísela y ciérrela en Cierre.'
       : `Sigue el paso ${nombrePaso}.`,
     accion: `Continuar en ${nombrePaso}`,
   });
@@ -244,13 +244,13 @@ function etapaLiquidaciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | 
       estado: 'pendiente',
       nota: 'Por generar',
       titulo: 'Generar las liquidaciones',
-      detalle: 'Se generan en el paso Cierre de la nómina.',
-      accion: 'Generar liquidaciones',
+      detalle: 'Se generan al cerrar la nómina.',
+      accion: 'Ir al cierre',
       ruta: `${RUTAS.nomina}/${nomina.id}`,
     });
   }
   if (!nomina || !ESTADOS_LIQUIDADA.has(nomina.estado)) {
-    return enEspera(id, 'Se generan al aprobar la nómina.');
+    return enEspera(id, 'Se generan al cerrar la nómina.');
   }
   if (!e.liquidaciones?.generadas) {
     return sinDatos(id, 'No se pudieron consultar las liquidaciones.');

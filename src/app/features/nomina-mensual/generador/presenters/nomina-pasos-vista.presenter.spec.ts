@@ -63,9 +63,9 @@ describe('construirPasosNomina', () => {
   });
 
   it.each([
-    ['calculada', 'pendiente: Falta validar'],
-    ['validada', 'pendiente: Falta aprobar'],
-    ['aprobada', 'pendiente: Falta liquidar'],
+    ['calculada', 'pendiente: Falta cerrar'],
+    ['validada', 'pendiente: Falta cerrar'],
+    ['aprobada', 'pendiente: Falta cerrar'],
     ['liquidada', 'pendiente: Falta cerrar'],
     ['cerrada', 'listo: Nómina cerrada'],
     ['reabierta', 'pendiente: Espera el cálculo'],

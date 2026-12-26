@@ -128,7 +128,7 @@ describe('construirAvanceMes', () => {
       nota: 'En Dotación',
       pantalla: '/remuneraciones/nominas/nom-1',
     });
-    expect(etapaDe(conNomina('calculada'), 'nomina').nota).toBe('Falta aprobar');
+    expect(etapaDe(conNomina('calculada'), 'nomina').nota).toBe('Falta cerrar');
     const conErrores = entrada({
       nominas: [nomina({ estado: 'calculada', totalIncidenciasCriticas: 2 })],
     });

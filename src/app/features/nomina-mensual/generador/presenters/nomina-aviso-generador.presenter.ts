@@ -11,9 +11,9 @@ const FALTA_POR_ESTADO: Readonly<Record<EstadoNomina, string | null>> = {
   borrador: 'Falta confirmar los parámetros',
   dotacion_generada: 'Falta confirmar la dotación',
   en_revision: 'Falta calcular la nómina',
-  calculada: 'Falta validar la nómina',
-  validada: 'Falta aprobar la nómina',
-  aprobada: 'Falta generar las liquidaciones',
+  calculada: 'Falta cerrar la nómina',
+  validada: 'Falta cerrar la nómina',
+  aprobada: 'Falta cerrar la nómina',
   liquidada: 'Falta cerrar la nómina',
   reabierta: 'Falta calcular la nómina de nuevo',
   cerrada: null,
@@ -37,7 +37,7 @@ export function construirAvisoGenerador(
       contexto,
       titulo:
         criticas > 0
-          ? `${contar(criticas, 'observación impide', 'observaciones impiden')} aprobar la nómina`
+          ? `${contar(criticas, 'observación impide', 'observaciones impiden')} cerrar la nómina`
           : contar(advertencias, 'advertencia por decidir', 'advertencias por decidir'),
       cantidad: criticas + advertencias,
     };

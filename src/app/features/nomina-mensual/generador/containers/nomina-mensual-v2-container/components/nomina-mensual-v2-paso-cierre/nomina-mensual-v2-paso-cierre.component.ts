@@ -43,10 +43,15 @@ import {
 } from '../../../../../rules/nomina-validacion-incidencias.rules';
 import {
   accionCierre,
+  accionEtapaFallida,
+  confirmacionCierre,
   hayDiferenciasServidor,
+  observacionesPendientes,
   presentarDiferenciasCierre,
   requisitosCierre,
+  textoCierreInterrumpido,
   textoDiferenciasCierre,
+  textoEtapaEnCurso,
   type DatosCierre,
   type DiferenciasCierre,
 } from '../../../../presenters/nomina-cierre.presenter';
@@ -73,6 +78,10 @@ import {
   esLiquidacionesSoloLectura,
   puedeRegenerarLiquidacionesInternas,
 } from '../../../../../rules/nomina-liquidaciones-internas-ui.rules';
+import {
+  etapasPendientesCierre,
+  type EtapaCierreNomina,
+} from '../../../../../rules/nomina-cierre-etapas.rules';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
 type FiltroSeveridadIncidencia = 'todas' | 'critica' | 'advertencia';
 
@@ -129,13 +138,18 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   readonly diferencias = signal<DiferenciasCierre | null>(null);
   readonly cargando = signal(false);
   readonly ejecutando = signal(false);
+  private readonly etapaEnCurso = signal<EtapaCierreNomina | null>(null);
+  /** Qué se está haciendo mientras la pantalla está bloqueada. */
+  readonly progreso = computed(() => {
+    const etapa = this.etapaEnCurso();
+    return etapa ? textoEtapaEnCurso(etapa) : null;
+  });
   readonly error = signal<string | null>(null);
   readonly mensaje = signal<string | null>(null);
   readonly motivoCierre = signal('');
   readonly motivoReapertura = signal('');
   readonly mostrarReabrir = signal(false);
   readonly confirmarCierreVisible = signal(false);
-  readonly confirmarAprobacionVisible = signal(false);
   readonly confirmarGeneracionLiquidacionesVisible = signal(false);
   readonly filtroSeveridad = signal<FiltroSeveridadIncidencia>('todas');
   readonly busquedaIncidencia = signal('');
@@ -168,12 +182,14 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     const datos = this.datosCierre();
     return datos ? requisitosCierre(datos) : [];
   });
+  /** Los que hay que tener antes; lo que hace la propia acción de cerrar no se cuenta. */
+  private readonly previos = computed(() => this.requisitos().filter((r) => !r.alCerrar));
   readonly tituloRequisitos = computed(() => {
-    const requisitos = this.requisitos();
-    return `Requisitos, ${requisitos.filter((r) => r.cumplido).length} de ${requisitos.length}`;
+    const previos = this.previos();
+    return `Requisitos, ${previos.filter((r) => r.cumplido).length} de ${previos.length}`;
   });
-  private readonly pendientes = computed(() => 
-    this.requisitos().filter((r) => !r.cumplido && !r.soloAviso),
+  private readonly pendientes = computed(() =>
+    this.previos().filter((r) => !r.cumplido && !r.soloAviso),
   );
 
   readonly todoCumplido = computed(
@@ -182,24 +198,13 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   readonly textoDiferencias = computed(() =>
     textoDiferenciasCierre(this.nomina()?.estado ?? 'borrador'),
   );
-  /** Se repite al aprobar y al cerrar: es la última oportunidad de verlo. */
-  private readonly avisoDiferencias = computed(() => {
-    const diferencias = this.diferencias();
-    return diferencias
-      ? `El servidor obtuvo otros montos en ${contar(diferencias.personas, 'persona', 'personas')}. Revíselos antes de seguir. `
-      : '';
+  /** Quien no puede cerrar deja la nómina aprobada y con sus liquidaciones. */
+  private readonly destino = computed(() => (this.puedeCerrar() ? 'cerrada' : 'liquidada'));
+  readonly confirmacion = computed(() => {
+    const datos = this.datosCierre();
+    return datos ? confirmacionCierre(datos, this.destino()) : null;
   });
-  readonly mensajeCierre = computed(
-    () =>
-      `${this.avisoDiferencias()}Quedará bloqueada. Para cambiar algo después deberá rectificarla o reabrirla.`,
-  );
   readonly cerrada = computed(() => this.nomina()?.estado === 'cerrada');
-  readonly puedeAprobar = computed(
-    () =>
-      this.capabilities.puedeAprobarNomina()
-      && this.nomina()?.estado === 'validada'
-      && !this.calculoNoVigente(),
-  );
   readonly puedeCerrar = this.capabilities.puedeCerrarNomina;
   readonly puedeConsolidar = this.capabilities.puedeConsolidarNomina;
   readonly puedeGenerarLiquidaciones = this.capabilities.puedeGenerarLiquidaciones;
@@ -281,13 +286,6 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     this.cerrada() || !this.esMensualConsolidadora() ? [] : this.consolidaciones(),
   );
 
-  readonly mensajeAprobacion = computed(() => {
-    const n = this.nomina();
-    if (!n) return '';
-    const personas = contar(n.trabajadorIds.length, 'persona', 'personas');
-    return `${this.avisoDiferencias()}Líquido por ${formatearClp(n.totalLiquido)} a ${personas}. Después podrá generar las liquidaciones.`;
-  });
-
   readonly resumenReaperturaSections = computed(() => {
     const liquidos = this.liquidaciones().filter((l) => l.activo);
     const version = this.versionCalculo();
@@ -318,58 +316,58 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     ];
   });
 
-  /** Lo que hay que hacer antes de cerrar; sin nada pendiente, la cabecera ofrece cerrar. */
+  /** Resolver, conciliar o completar el cierre, que valida, aprueba, genera y cierra de una vez. */
   accionPropia(): AccionPaso | null {
     const datos = this.datosCierre();
     if (!datos || this.cargando()) return null;
-    const sinPermiso = (puede: boolean, verbo: string) =>
-      puede ? null : `Su perfil no puede ${verbo} nóminas.`;
     switch (accionCierre(datos)) {
-      case 'resolver': {
-        const { resumen } = datos;
-        const pendientes =
-          (resumen.conIncidenciasCriticas ?? 0) +
-          (resumen.advertenciasPendientes ?? resumen.conAdvertencias ?? 0);
+      case 'resolver':
         return {
           id: 'resolver',
-          etiqueta: `Resolver ${contar(pendientes, 'observación', 'observaciones')}`,
+          etiqueta: `Resolver ${contar(observacionesPendientes(datos), 'observación', 'observaciones')}`,
           ejecutar: () =>
             this.listaIncidencias()?.nativeElement.scrollIntoView({ behavior: 'smooth' }),
         };
-      }
       case 'conciliar':
         return {
           id: 'conciliar',
           etiqueta: `Conciliar ${contar(this.consolidaciones().length, 'pago', 'pagos')}`,
-          bloqueada: sinPermiso(this.puedeConsolidar(), 'conciliar'),
+          bloqueada: this.puedeConsolidar() ? null : 'Su perfil no puede conciliar nóminas.',
           ejecutar: () => this.aplicarConsolidaciones(),
         };
-      case 'validar':
+      case 'cerrar': {
+        const diagnostico = this.puedeContinuar();
         return {
-          id: 'validar',
-          etiqueta: 'Validar nómina',
-          bloqueada: sinPermiso(this.capabilities.puedeValidarNomina(), 'validar'),
-          ejecutar: () => this.validarNomina(),
+          id: 'cerrar',
+          etiqueta: this.etiquetaCierre(),
+          bloqueada: diagnostico.ok ? null : diagnostico.razon,
+          ejecutar: () => this.solicitarCierre(),
         };
-      case 'aprobar':
-        return {
-          id: 'aprobar',
-          etiqueta: 'Aprobar nómina',
-          bloqueada: sinPermiso(this.puedeAprobar(), 'aprobar'),
-          ejecutar: () => this.solicitarAprobacion(),
-        };
-      case 'liquidaciones':
-        return {
-          id: 'liquidaciones',
-          etiqueta: 'Generar liquidaciones',
-          bloqueada: this.puedeGenerarLiquidaciones()
-            ? null
-            : 'Su perfil no puede generar liquidaciones.',
-          ejecutar: () => this.solicitarGeneracionLiquidaciones(),
-        };
+      }
       case null:
         return null;
     }
+  }
+
+  private etiquetaCierre(): string {
+    return this.nomina()?.estado === 'liquidada'
+      ? 'Cerrar nómina'
+      : (this.confirmacion()?.titulo ?? 'Cerrar nómina');
+  }
+
+  /** Se revisa todo el camino antes de partir, para no detenerse a la mitad por un permiso. */
+  private permisoFaltante(): string | null {
+    const estado = this.nomina()?.estado;
+    const etapas = (estado && etapasPendientesCierre(estado, this.destino())) || [];
+    if (!etapas.length) return 'El cierre requiere rol de administración de remuneraciones.';
+    const permisos: Record<EtapaCierreNomina, [puede: () => boolean, accion: string]> = {
+      validar: [this.capabilities.puedeValidarNomina, 'validar nóminas'],
+      aprobar: [this.capabilities.puedeAprobarNomina, 'aprobar nóminas'],
+      liquidaciones: [this.puedeGenerarLiquidaciones, 'generar liquidaciones'],
+      cerrar: [this.puedeCerrar, 'cerrar nóminas'],
+    };
+    const falta = etapas.find((etapa) => !permisos[etapa][0]());
+    return falta ? `Su perfil no puede ${permisos[falta][1]}.` : null;
   }
 
   constructor() {
@@ -448,25 +446,6 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     if (trabajadorId) this.verEnDotacionSolicitado.emit(trabajadorId);
   }
 
-  async validarNomina(): Promise<void> {
-    const id = this.nominaPeriodoId();
-    if (!id || this.ejecutando()) return;
-    this.ejecutando.set(true);
-    this.error.set(null);
-    try {
-      await this.servicio.validarNomina(id);
-      this.mensaje.set('Nómina validada. Ya puede aprobarla.');
-      await this.cargar(id);
-      this.nominaCabeceraCambiada.emit({
-        trazabilidad: { tipo: 'validacion', motivo: 'Nómina validada sin incidencias pendientes.' },
-      });
-    } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'validar la nómina'));
-    } finally {
-      this.ejecutando.set(false);
-    }
-  }
-
   tonoIncidencia(inc: IncidenciaNomina): 'critico' | 'pendiente' | 'listo' {
     if (incidenciaCriticaPendiente(inc)) return 'critico';
     return advertenciaPendiente(inc) ? 'pendiente' : 'listo';
@@ -515,7 +494,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         (await this.servicio.obtenerResumenValidacionNomina(id)).puedeValidar;
       if (valida) {
         await this.servicio.validarNomina(id);
-        this.mensaje.set('Incidencias resueltas. Ya puede aprobar la nómina.');
+        this.mensaje.set('Incidencias resueltas.');
       }
       await this.cargar(id);
       this.nominaCabeceraCambiada.emit(
@@ -528,28 +507,6 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     } finally {
       this.procesandoDecision.set(null);
     }
-  }
-
-  async aprobarNomina(): Promise<void> {
-    const id = this.nominaPeriodoId();
-    if (!id) return;
-    this.confirmarAprobacionVisible.set(false);
-    this.ejecutando.set(true);
-    this.error.set(null);
-    try {
-      await this.servicio.aprobarNomina(id);
-      this.mensaje.set('Nómina aprobada. Ya puede generar las liquidaciones.');
-      await this.cargar(id);
-      this.nominaCabeceraCambiada.emit({ trazabilidad: { tipo: 'aprobacion', motivo: 'Nómina aprobada.' } });
-    } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'aprobar la nómina'));
-    } finally {
-      this.ejecutando.set(false);
-    }
-  }
-
-  solicitarAprobacion(): void {
-    if (this.puedeAprobar()) this.confirmarAprobacionVisible.set(true);
   }
 
   async aplicarConsolidaciones(): Promise<void> {
@@ -614,44 +571,61 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     });
   }
 
-  async cerrarNomina(): Promise<void> {
+  /** Una sola confirmación: valida, aprueba, genera las liquidaciones y cierra. */
+  async completarCierre(): Promise<void> {
     const id = this.nominaPeriodoId();
-    if (!id || !this.todoCumplido()) return;
+    const nomina = this.nomina();
+    if (!id || !nomina || this.ejecutando() || !this.puedeContinuar().ok) return;
+    const destino = this.destino();
+    const boton = this.etiquetaCierre();
+    const motivo = this.motivoCierre().trim();
     this.confirmarCierreVisible.set(false);
     this.ejecutando.set(true);
     this.error.set(null);
+    let fallo: string | null = null;
     try {
-      await this.servicio.cerrarNomina(id, { motivo: this.motivoCierre().trim() || undefined });
-      this.mensaje.set('Nómina cerrada.');
-      const refrescada = await this.servicio.obtenerNomina(id);
-      this.nomina.set(refrescada);
-      this.nominaCabeceraCambiada.emit({
-        registrarPasoCompletado: 'closure',
-        trazabilidad: {
-          tipo: 'cierre',
-          motivo: this.motivoCierre().trim() || 'Nómina cerrada operativamente.',
-        },
+      await this.servicio.completarCierre(id, {
+        destino,
+        idCalculoConfirmado: nomina.evidenciaCalculo?.idCalculoPeriodo ?? null,
+        motivo: motivo || undefined,
+        alIniciarEtapa: (etapa) => this.etapaEnCurso.set(etapa),
       });
     } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'cerrar la nómina'));
+      fallo = mensajeErrorAccion(error, accionEtapaFallida(this.etapaEnCurso()));
+    }
+    try {
+      // Con falla pudo quedar una parte hecha, o todo si solo se perdió la respuesta.
+      await this.cargar(id);
+      const actual = this.error() ? nomina.estado : (this.nomina()?.estado ?? nomina.estado);
+      if (fallo && actual !== destino) {
+        this.error.set(`${fallo}${textoCierreInterrumpido(nomina.estado, actual, boton)}`);
+        this.nominaCabeceraCambiada.emit({});
+        return;
+      }
+      this.mensaje.set(
+        destino === 'cerrada' ? 'Nómina cerrada.' : 'Nómina aprobada y liquidaciones generadas.',
+      );
+      this.nominaCabeceraCambiada.emit(
+        destino === 'cerrada'
+          ? {
+              registrarPasoCompletado: 'closure',
+              trazabilidad: { tipo: 'cierre', motivo: motivo || 'Nómina cerrada operativamente.' },
+            }
+          : { trazabilidad: { tipo: 'liquidaciones', motivo: 'Liquidaciones generadas.' } },
+      );
     } finally {
+      this.etapaEnCurso.set(null);
       this.ejecutando.set(false);
     }
   }
 
   solicitarCierre(): void {
-    if (this.todoCumplido()) this.confirmarCierreVisible.set(true);
+    if (this.puedeContinuar().ok) this.confirmarCierreVisible.set(true);
   }
 
   puedeContinuar(): ResultadoAvancePaso {
     if (this.cerrada()) {
       return { ok: false, razon: 'La nómina ya está cerrada.' };
-    }
-    if (!this.puedeCerrar()) {
-      return {
-        ok: false,
-        razon: 'El cierre requiere rol de administración de remuneraciones.',
-      };
     }
     if (this.ejecutando()) {
       return { ok: false, razon: 'Cierre en curso.' };
@@ -666,6 +640,8 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         razon: falta ? `Falta un requisito: ${falta.titulo.toLowerCase()}.` : 'Faltan requisitos.',
       };
     }
+    const sinPermiso = this.permisoFaltante();
+    if (sinPermiso) return { ok: false, razon: sinPermiso };
     return { ok: true };
   }
 

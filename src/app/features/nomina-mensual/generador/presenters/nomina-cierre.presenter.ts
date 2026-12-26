@@ -7,6 +7,12 @@ import type {
 } from '../../models/calculo-servidor-verificacion.models';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { NominaPeriodo, ResumenValidacionNomina } from '../../models/nomina-periodo.models';
+import {
+  etapasPendientesCierre,
+  type DestinoCierreNomina,
+  type EtapaCierreNomina,
+} from '../../rules/nomina-cierre-etapas.rules';
+import { incidenciaCriticaPendiente } from '../../rules/nomina-validacion-incidencias.rules';
 import { contar } from './nomina-pasos-vista.presenter';
 
 export interface DatosCierre {
@@ -33,9 +39,11 @@ export interface RequisitoCierre {
   detalle: string;
   /** Hay que revisarlo, pero no impide cerrar. */
   soloAviso?: boolean;
+  /** No es un requisito previo: lo hace la misma acción de cerrar. */
+  alCerrar?: boolean;
 }
 
-export type AccionCierre = 'resolver' | 'conciliar' | 'validar' | 'aprobar' | 'liquidaciones';
+export type AccionCierre = 'resolver' | 'conciliar' | 'cerrar';
 
 const VALIDADAS: readonly string[] = ['validada', 'aprobada', 'liquidada', 'cerrada'];
 const APROBADAS: readonly string[] = ['aprobada', 'liquidada', 'cerrada'];
@@ -46,7 +54,11 @@ function incidenciasPendientes({ resumen }: DatosCierre): {
   advertencias: number;
 } {
   return {
-    criticas: resumen.conIncidenciasCriticas ?? 0,
+    // `conIncidenciasCriticas` cuenta personas: una crítica de la nómina completa no suma ahí.
+    criticas: Math.max(
+      resumen.conIncidenciasCriticas ?? 0,
+      resumen.incidenciasCriticas.filter(incidenciaCriticaPendiente).length,
+    ),
     advertencias: resumen.advertenciasPendientes ?? resumen.conAdvertencias ?? 0,
   };
 }
@@ -118,7 +130,7 @@ export function textoDiferenciasCierre(estado: NominaPeriodo['estado']): string 
     case 'aprobada':
       return 'Vuelva a confirmar la Dotación y recalcule antes de generar las liquidaciones.';
     default:
-      return 'Vuelva al paso Cálculo y recalcule antes de aprobar.';
+      return 'Vuelva al paso Cálculo y recalcule antes de cerrar.';
   }
 }
 
@@ -174,7 +186,8 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
       id: 'incidencias',
       titulo: 'Incidencias resueltas',
       cumplido:
-        VALIDADAS.includes(nomina.estado) || (resumen.puedeValidar === true && sinIncidencias),
+        criticas === 0 &&
+        (VALIDADAS.includes(nomina.estado) || (resumen.puedeValidar === true && sinIncidencias)),
       detalle: sinIncidencias
         ? 'Sin pendientes'
         : `${[
@@ -203,38 +216,113 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
       id: 'aprobacion',
       titulo: 'Aprobación registrada',
       cumplido: aprobada,
-      detalle: aprobada
-        ? 'Aprobada'
-        : nomina.estado === 'validada'
-          ? 'Lista para aprobar'
-          : 'Se habilita al validar',
+      alCerrar: !aprobada,
+      detalle: aprobada ? 'Aprobada' : 'Queda a nombre de quien cierra',
     },
     {
       id: 'liquidaciones',
       titulo: 'Liquidaciones generadas',
       cumplido: alDia,
+      alCerrar: !alDia,
       detalle: alDia
         ? contar(conLiquidacion ?? 0, 'liquidación', 'liquidaciones')
-        : !aprobada
-          ? 'Se habilita al aprobar'
-          : conLiquidacion !== null
-            ? 'Las que hay son del cálculo anterior'
-            : 'Listas para generar',
+        : conLiquidacion !== null
+          ? 'Las que hay son del cálculo anterior: se generan de nuevo'
+          : 'Se genera una por persona',
     },
   );
   return requisitos;
 }
 
-/** Lo que corresponde hacer antes de cerrar. `null`: nada, o depende de otro paso. */
+/** Cuántas observaciones hay que decidir antes de cerrar. */
+export function observacionesPendientes(datos: DatosCierre): number {
+  const { criticas, advertencias } = incidenciasPendientes(datos);
+  return criticas + advertencias;
+}
+
+/** Lo que corresponde hacer ahora. `null`: nada, o depende de otro paso. */
 export function accionCierre(datos: DatosCierre): AccionCierre | null {
   const { nomina, porConciliar } = datos;
   if (nomina.estado === 'cerrada' || nomina.estado === 'anulada' || !calculoGuardado(datos)) {
     return null;
   }
-  const { criticas, advertencias } = incidenciasPendientes(datos);
-  if (nomina.estado === 'calculada' && criticas + advertencias > 0) return 'resolver';
-  if ((porConciliar ?? 0) > 0) return 'conciliar';
-  if (nomina.estado === 'calculada') return 'validar';
-  if (nomina.estado === 'validada') return 'aprobar';
-  return !liquidacionesAlDia(datos) && APROBADAS.includes(nomina.estado) ? 'liquidaciones' : null;
+  if (!etapasPendientesCierre(nomina.estado, 'cerrada')) return null;
+  // El servidor exige las advertencias decididas al validar, y las críticas también al cerrar.
+  const { criticas } = incidenciasPendientes(datos);
+  const porValidar = nomina.estado === 'calculada' && observacionesPendientes(datos) > 0;
+  if (criticas > 0 || porValidar) return 'resolver';
+  return (porConciliar ?? 0) > 0 ? 'conciliar' : 'cerrar';
+}
+
+export interface ConfirmacionCierre {
+  /** También es la etiqueta del botón. */
+  titulo: string;
+  mensaje: string;
+  /** Lo que hace la acción, en orden. */
+  pasos: string[];
+  consecuencia: string;
+}
+
+/** Lo que se confirma una sola vez, según lo que falte y hasta dónde llega quien confirma. */
+export function confirmacionCierre(
+  { nomina, diferencias }: DatosCierre,
+  destino: DestinoCierreNomina,
+): ConfirmacionCierre {
+  const etapas = etapasPendientesCierre(nomina.estado, destino) ?? [];
+  const personas = nomina.trabajadorIds.length;
+  const cierra = destino === 'cerrada';
+  const aviso = diferencias
+    ? `El servidor obtuvo otros montos en ${contar(diferencias.personas, 'persona', 'personas')}. Revíselos antes de seguir. `
+    : '';
+  const pasos: Partial<Record<EtapaCierreNomina, string>> = {
+    aprobar: 'Se aprueba el cálculo a su nombre.',
+    liquidaciones: 'Se generan las liquidaciones de todas las personas.',
+    cerrar: 'La nómina queda bloqueada.',
+  };
+  return {
+    titulo: cierra
+      ? 'Cerrar nómina'
+      : etapas.includes('aprobar')
+        ? 'Aprobar y generar liquidaciones'
+        : 'Generar liquidaciones',
+    mensaje: `${aviso}${formatearPeriodo(nomina.periodo)}: líquido por ${formatearClp(nomina.totalLiquido)} a ${contar(personas, 'persona', 'personas')}.`,
+    pasos: etapas.flatMap((etapa) => pasos[etapa] ?? []),
+    consecuencia: cierra
+      ? 'Para cambiar algo después deberá rectificarla o reabrirla.'
+      : 'La cierra alguien de administración de remuneraciones.',
+  };
+}
+
+const EN_CURSO: Record<EtapaCierreNomina, string> = {
+  validar: 'Validando la nómina…',
+  aprobar: 'Aprobando la nómina…',
+  liquidaciones: 'Generando las liquidaciones…',
+  cerrar: 'Cerrando la nómina…',
+};
+const ACCION_FALLIDA: Record<EtapaCierreNomina, string> = {
+  validar: 'validar la nómina',
+  aprobar: 'aprobar la nómina',
+  liquidaciones: 'generar las liquidaciones',
+  cerrar: 'cerrar la nómina',
+};
+
+export const textoEtapaEnCurso = (etapa: EtapaCierreNomina): string => EN_CURSO[etapa];
+export const accionEtapaFallida = (etapa: EtapaCierreNomina | null): string =>
+  ACCION_FALLIDA[etapa ?? 'cerrar'];
+
+/** Qué alcanzó a quedar hecho cuando el cierre se detuvo a medio camino. */
+export function textoCierreInterrumpido(
+  inicial: NominaPeriodo['estado'],
+  actual: NominaPeriodo['estado'],
+  boton: string,
+): string {
+  if (inicial === actual) return '';
+  const hecho: Partial<Record<NominaPeriodo['estado'], string>> = {
+    validada: 'validada',
+    aprobada: 'aprobada, sin liquidaciones nuevas',
+    liquidada: 'aprobada y con sus liquidaciones generadas, pero sin cerrar',
+  };
+  return hecho[actual]
+    ? ` La nómina quedó ${hecho[actual]}. Al presionar «${boton}» sigue desde ahí.`
+    : '';
 }
