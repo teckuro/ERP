@@ -523,7 +523,7 @@
             </button>
           </div>
         } @else if (filteredRows.length > 0 || loading) {
-          <div class="data-grid-table-region" [class.is-loading]="loading">
+          <div class="data-grid-table-region" [class.is-loading]="loading" [class.is-updating]="actualizando" [attr.aria-busy]="actualizando || null">
             @if (loading) {
               <span class="sr-only" role="status" aria-live="polite">{{ loadingLabel }}</span>
             }
@@ -1028,6 +1028,7 @@
           [valores]="filterValues"
           [opciones]="opcionesPanel"
           [analisis]="serverSide ? null : analisis"
+          [cuentasServidor]="resumenServidor?.cuentas ?? null"
           [coincide]="coincideFila"
           [fechaMaxima]="fechaMaxima"
           [total]="totalRegistros"

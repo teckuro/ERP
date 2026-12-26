@@ -5,6 +5,7 @@ import {
   EmpleadoRutDuplicadoError,
   EmpleadosRepository,
 } from '../data-access/empleados.repository';
+import { EmpleadosListadoRepository } from '../data-access/empleados-listado.repository';
 import { EmpleadoFormCatalogos } from '../models/empleado-catalogos.model';
 import {
   EmpleadoFichaDetalle,
@@ -12,13 +13,13 @@ import {
   EstadoFueraDeNomina,
   NominaDePersona,
 } from '../models/empleado-listado.model';
+import type { ConsultaEmpleados, PaginaEmpleados } from '../models/empleado-listado-pagina.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
 import {
   mapFichaGuardadaToPayload,
   type CatalogosFichaPayload,
 } from '../mappers/empleado-ficha-payload.mapper';
-import { datosFichaListado } from '../mappers/empleado-listado-ficha.mapper';
 import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
 import type { PendienteFicha } from '../rules/empleado-pendientes-ficha.rules';
 import { aptitudRegistradaDesactualizada } from '../rules/empleado-completitud-ficha.rules';
@@ -45,6 +46,14 @@ interface LecturaFichas {
   catalogos: CatalogosFichaPayload;
 }
 
+const TODAS_LAS_PERSONAS: ConsultaEmpleados = {
+  vista: 'todos',
+  filtros: {},
+  orden: { columnId: 'nombre', direction: 'asc' },
+  pagina: 1,
+  porPagina: null,
+};
+
 /** Resultado de activar desde la grilla. */
 export interface ResultadoActivacion {
   /** Quedaron activas y aptas para la nómina. */
@@ -62,6 +71,9 @@ export class EmpleadosService {
   private readonly catalogosService = inject(EmpleadosCatalogosService);
   private readonly writeService = inject(EmpleadosWriteService);
   private readonly empleadosRepository = inject(EmpleadosRepository);
+  private readonly listadoRepository = inject(EmpleadosListadoRepository);
+  /** Ya se intentaron corregir: un perfil sin permiso no lo repite en cada página. */
+  private desactualizadasRevisadas: ReadonlySet<number> = new Set();
   private sincronizacion: {
     periodoYm: string;
     promesa: Promise<RevisionAptitudRegistrada>;
@@ -76,28 +88,33 @@ export class EmpleadosService {
   }
 
   /**
-   * Listado con la completitud de cada ficha, calculada con la misma regla y los mismos datos que
-   * la pantalla de la ficha (REQ-020). De paso corrige el registro de aptitud que quedó desactualizado.
+   * Una página del listado, buscada, filtrada y ordenada en la base (EMP-03), con lo que le falta
+   * a cada ficha. De paso corrige el registro de aptitud que quedó desactualizado.
    */
-  async listarConCompletitud(periodoYm: string): Promise<EmpleadoListado[]> {
-    const empleados = await this.empleadosRepository.listar();
-    const lectura = await this.leerFichas(empleados);
-    const evaluaciones = await this.evaluarLectura(lectura, periodoYm, true);
-    const datos = new Map(
-      lectura.fichas.map((ficha) => [
-        ficha.id,
-        datosFichaListado(ficha, lectura.catalogos, evaluaciones.get(ficha.id)),
-      ]),
-    );
-
+  async listarPagina(consulta: ConsultaEmpleados, periodoYm: string): Promise<PaginaEmpleados> {
+    const pagina = await this.listadoRepository.listar(consulta, periodoYm);
     // No bloquea el listado: la aptitud que muestra sale de la regla, no del registro.
-    this.corregirAptitudDesactualizada(empleados, evaluaciones).catch(() => undefined);
+    this.corregirDesactualizadas(pagina.desactualizadas, periodoYm).catch(() => undefined);
+    return pagina;
+  }
 
-    return empleados.map((empleado) => ({
-      ...empleado,
-      ...datos.get(empleado.id),
-      completitud: evaluaciones.get(empleado.id)?.completitud,
-    }));
+  /** Todas las personas con lo que le falta a cada ficha (REQ-020), de la más nueva a la más antigua. */
+  async listarConCompletitud(periodoYm: string): Promise<EmpleadoListado[]> {
+    const { filas } = await this.listarPagina(TODAS_LAS_PERSONAS, periodoYm);
+    return [...filas].sort((a, b) => b.id - a.id);
+  }
+
+  /** La base avisa cuáles; antes de escribir se confirman con la regla de la aplicación. */
+  private async corregirDesactualizadas(ids: readonly number[], periodoYm: string): Promise<void> {
+    const nuevas = new Set(ids.filter((id) => !this.desactualizadasRevisadas.has(id)));
+    this.desactualizadasRevisadas = new Set(ids);
+    if (nuevas.size === 0) {
+      return;
+    }
+    const { filas } = await this.listadoRepository.listar(TODAS_LAS_PERSONAS, periodoYm);
+    const dudosas = filas.filter(({ id }) => nuevas.has(id));
+    const evaluaciones = await this.evaluarFichas(dudosas, periodoYm, true);
+    await this.corregirAptitudDesactualizada(dudosas, evaluaciones);
   }
 
   /**

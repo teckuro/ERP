@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { mapPersonaFactorToEmpleado } from '../mappers/empleado-listado.mapper';
 import type { EmpleadoListado } from '../models/empleado-listado.model';
+import { PAGINA_VACIA } from '../models/empleado-listado-pagina.model';
 import {
   capitalizarTextoEmpleado,
   crearAccionesMasivasEstadoEmpleado,
@@ -15,6 +16,8 @@ import {
   fichaPideAccion,
   formatearSueldoListado,
   pendienteListado,
+  rangosSugeridos,
+  resumenParaGrilla,
   tonoEstadoListado,
   totalSueldosListado,
   vistasConCantidad,
@@ -47,46 +50,42 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(columnas.some((c) => c.id === 'avance')).toBe(true);
   });
 
-  it('crearFiltrosGridTablaEmpleados busca por nombre o RUT y filtra por estado y ficha', () => {
-    const filtros = crearFiltrosGridTablaEmpleados();
-    const buscar = filtros.find((f) => f.id === 'busqueda')!.predicate!;
-    const ana = { nombre: 'Ana María Ríos', rut: '11.000.003-1' } as never;
-    expect(buscar(ana, 'rios ana')).toBe(true);
-    expect(buscar(ana, '11000003')).toBe(true);
-    expect(buscar(ana, '11.000.003-1')).toBe(true);
-    expect(buscar(ana, 'soto')).toBe(false);
-    expect(buscar(ana, '  ')).toBe(true);
-    expect(filtros.some((f) => f.id === 'estado')).toBe(true);
-    expect(filtros.some((f) => f.id === 'situacionFicha')).toBe(true);
+  it('las opciones de cada filtro salen de las personas de la pestaña, en orden', () => {
+    const opciones = { cargo: { 'Operario 10': 1, 'Operario 2': 0, Ágil: 3 } };
+    const filtros = crearFiltrosGridTablaEmpleados({ opciones });
+    const deFiltro = (id: string) => filtros.find((f) => f.id === id)?.options;
+    expect(deFiltro('cargo')).toEqual(['Ágil', 'Operario 2', 'Operario 10']);
+    expect(deFiltro('salud')).toEqual([]);
   });
 
-  it('filtro situacionFicha incompletas usa predicate', () => {
+  it('pide contar los rangos sugeridos, en el mismo orden en que se ofrecen', () => {
+    const filtros = crearFiltrosGridTablaEmpleados();
+    const rangos = rangosSugeridos(filtros);
+    expect(Object.keys(rangos).sort()).toEqual(['fechaIngreso', 'sueldoBase']);
+    expect(rangos['sueldoBase']).toHaveLength(
+      filtros.find(({ id }) => id === 'sueldoBase')!.rangos!.length,
+    );
+  });
+
+  it('una pestaña sin nadie no es lo mismo que un filtro sin nadie', () => {
+    const pagina = {
+      ...PAGINA_VACIA,
+      vistas: { activos: 4, alta: 0, todos: 4 },
+      sueldos: { CLP: 900000 },
+    };
+    expect(resumenParaGrilla(pagina, 'activos', false).sinFilas).toBe(false);
+    expect(resumenParaGrilla(pagina, 'alta', true)).toMatchObject({
+      sinFilas: true,
+      actualizando: true,
+      totales: { sueldoBase: '$900.000' },
+    });
+  });
+
+  it('un enlace con filtro abre con ese filtro puesto', () => {
     const filtro = crearFiltrosGridTablaEmpleados({ filtroInicial: 'incompletas' }).find(
       (f) => f.id === 'situacionFicha',
     );
     expect(filtro?.initialValue).toEqual(['incompletas']);
-    expect(
-      filtro?.predicate?.(
-        {
-          estado: 'activo',
-          estadoFicha: 'INCOMPLETO',
-          aptoParaRemuneraciones: false,
-          pasoAltaAvanzada: null,
-        } as never,
-        'incompletas',
-      ),
-    ).toBe(true);
-    expect(
-      filtro?.predicate?.(
-        {
-          estado: 'activo',
-          estadoFicha: 'VALIDO',
-          aptoParaRemuneraciones: true,
-          pasoAltaAvanzada: null,
-        } as never,
-        'incompletas',
-      ),
-    ).toBe(false);
   });
 
   describe('Pendientes', () => {
@@ -101,10 +100,9 @@ describe('tabla-empleados-listado.presenter', () => {
     const afp = { id: 'afp', texto: 'Falta la AFP' };
     const cuenta = { id: 'cuenta', texto: 'Falta la cuenta bancaria' };
     const personas = [persona([cuenta, afp]), persona([cuenta]), persona([], true)];
-    const filtro = crearFiltrosGridTablaEmpleados({ empleados: personas }).find(
+    const filtro = crearFiltrosGridTablaEmpleados({ pendientes: { afp: 1, cuenta: 2 } }).find(
       ({ id }) => id === 'situacionFicha',
     )!;
-    const cumplen = (...valor: string[]) => personas.map((p) => filtro.predicate!(p, valor));
 
     it('ofrece la situación de la ficha y los datos que faltan, primero el más repetido', () => {
       expect(filtro.options).toEqual([
@@ -114,12 +112,6 @@ describe('tabla-empleados-listado.presenter', () => {
         { value: 'cuenta', label: 'Falta la cuenta bancaria' },
         { value: 'afp', label: 'Falta la AFP' },
       ]);
-    });
-
-    it('basta con cumplir una de las opciones elegidas', () => {
-      expect(cumplen('afp')).toEqual([true, false, false]);
-      expect(cumplen('afp', 'aptas')).toEqual([true, false, true]);
-      expect(cumplen('incompletas')).toEqual([true, true, false]);
     });
 
     it('la fila nombra lo primero que falta y el detalle, todo', () => {
@@ -142,15 +134,6 @@ describe('tabla-empleados-listado.presenter', () => {
       'Previsión',
       'Pago',
     ]);
-  });
-
-  it('el rango de sueldo no mezcla UF con pesos ni cuenta a quien no tiene sueldo', () => {
-    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'sueldoBase')!;
-    const cumple = (sueldoBase: number, monedaContrato: string | null) =>
-      filtro.predicate!({ sueldoBase, monedaContrato } as never, { from: '', to: '600000' });
-    expect([cumple(600000, null), cumple(600001, 'CLP'), cumple(35, 'UF'), cumple(0, null)]).toEqual(
-      [true, false, false, false],
-    );
   });
 
   it('departamento y centro de costo son datos distintos en la lista, el filtro y el archivo', () => {
@@ -249,10 +232,8 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(formatearSueldoListado(empleado(900000, null))).toBe('$900.000');
     expect(formatearSueldoListado(empleado(35.5, 'UF'))).toBe('UF 35,5');
     expect(formatearSueldoListado(empleado(0, 'CLP'))).toBe('—');
-    expect(totalSueldosListado([])).toBe('$0');
-    expect(
-      totalSueldosListado([empleado(35.5, 'UF'), empleado(900000, 'CLP'), empleado(100000, null)]),
-    ).toBe('$1.000.000 + UF 35,5');
+    expect(totalSueldosListado({})).toBe('$0');
+    expect(totalSueldosListado({ UF: 35.5, CLP: 1000000 })).toBe('$1.000.000 + UF 35,5');
   });
 
   it('cada vista cuenta a sus personas y un inactivo queda fuera de la nómina', () => {
@@ -260,7 +241,8 @@ describe('tabla-empleados-listado.presenter', () => {
       ({ estado, pasoAltaAvanzada, estadoFicha: 'VALIDO', aptoParaRemuneraciones: true }) as never;
     const personas = [persona('activo'), persona('inactivo'), persona('borrador', 2)];
 
-    expect(vistasConCantidad(personas).map((vista) => vista.count)).toEqual([1, 1, 3]);
+    const cantidades = vistasConCantidad({ activos: 1, alta: 1, todos: 3 });
+    expect(cantidades.map(({ count }) => count)).toEqual([1, 1, 3]);
     expect(etiquetaAptitudListado(personas[1])).toBe('Fuera de nómina');
     expect(etiquetaAptitudListado(personas[2])).toBe('Paso 3 de 10');
     expect([personas[0], personas[1], personas[2]].map(tonoEstadoListado)).toEqual([
@@ -285,7 +267,7 @@ describe('tabla-empleados-listado.presenter', () => {
     expect(filtro?.field).toBe('fechaIngresoIso');
   });
 
-  it('una ficha completa sin validar se destaca y se puede filtrar', () => {
+  it('una ficha completa sin validar se destaca', () => {
     const porValidar = {
       estado: 'activo',
       estadoFicha: 'INCOMPLETO',
@@ -293,16 +275,9 @@ describe('tabla-empleados-listado.presenter', () => {
       pasoAltaAvanzada: null,
       completitud: { completa: true, participaEnNomina: true, bloquesPendientes: [] },
     } as unknown as EmpleadoListado;
-    const conDatosPendientes = {
-      ...porValidar,
-      completitud: { ...porValidar.completitud!, completa: false },
-    };
-    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'situacionFicha');
 
     expect(etiquetaAptitudListado(porValidar)).toBe('Por validar');
     expect(fichaPideAccion(porValidar)).toBe(true);
-    expect(filtro?.predicate?.(porValidar, 'por_validar')).toBe(true);
-    expect(filtro?.predicate?.(conDatosPendientes, 'por_validar')).toBe(false);
   });
 
   it('etiquetas y formato', () => {

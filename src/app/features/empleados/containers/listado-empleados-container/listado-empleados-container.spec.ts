@@ -8,6 +8,7 @@ import { Subject } from 'rxjs';
 
 import type { DataGridBulkActionEvent } from '../../../../shared/components/ui/data-grid';
 import type { EmpleadoListado, NominaDePersona } from '../../models/empleado-listado.model';
+import { PAGINA_VACIA, type PaginaEmpleados } from '../../models/empleado-listado-pagina.model';
 import { EmpleadosService } from '../../services/empleados.service';
 import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
@@ -35,6 +36,20 @@ describe('ListadoEmpleadosContainer', () => {
   const activar = vi.fn();
   const sinDatosTermino = vi.fn();
   const listarNominas = vi.fn();
+  const listarPagina = vi.fn();
+
+  const pagina = (
+    filas: EmpleadoListado[],
+    over: Partial<PaginaEmpleados> = {},
+  ): PaginaEmpleados => ({
+    ...PAGINA_VACIA,
+    filas,
+    total: filas.length,
+    ids: filas.map(({ id }) => id),
+    vistas: { activos: filas.length, alta: 0, todos: filas.length },
+    ...over,
+  });
+  const terminar = () => new Promise((listo) => setTimeout(listo));
 
   const masiva = (value: string, rows: EmpleadoListado[]): DataGridBulkActionEvent<EmpleadoListado> => ({
     action: 'cambio',
@@ -52,6 +67,8 @@ describe('ListadoEmpleadosContainer', () => {
       sinNomina: [],
       fichasIncompletas: [],
     }));
+    localStorage.clear();
+    listarPagina.mockReset().mockResolvedValue(pagina([]));
     listarNominas.mockReset().mockResolvedValue(new Map());
     sinDatosTermino.mockReset().mockResolvedValue([]);
 
@@ -64,7 +81,7 @@ describe('ListadoEmpleadosContainer', () => {
         {
           provide: EmpleadosService,
           useValue: {
-            listarConCompletitud: async () => [],
+            listarPagina,
             actualizarEstadoPersonas: actualizar,
             activarPersonas: activar,
             sinDatosDeTermino: sinDatosTermino,
@@ -168,7 +185,6 @@ describe('ListadoEmpleadosContainer', () => {
 
   it('activar exige la ficha completa y deja aptas a las activadas', async () => {
     const tomas = { ...marta, id: 5, nombre: 'Tomás Leiva' } as EmpleadoListado;
-    component.empleados.set([ana, marta, tomas]);
     activar.mockResolvedValue({ aptas: [3], sinNomina: [], fichasIncompletas: [5] });
 
     await component.manejarAccionMasiva(masiva('activo', [ana, marta, tomas]));
@@ -177,32 +193,137 @@ describe('ListadoEmpleadosContainer', () => {
     expect(actualizar).not.toHaveBeenCalled();
     expect(component.omitidos().fichasIncompletas).toEqual(['Tomás Leiva']);
     expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'partial', processed: 2, total: 3 });
-    expect(component.empleados().find((empleado) => empleado.id === 3)).toMatchObject({
-      estado: 'activo',
-      estadoFicha: 'VALIDO',
-      aptoParaRemuneraciones: true,
+  });
+
+  describe('lectura de la lista', () => {
+    const consulta = (page: number) => ({
+      page,
+      pageSize: 25,
+      filterValues: { cargo: ['Analista'] },
+      orden: { columnId: 'cargo', direction: 'desc' as const },
+    });
+    const pedidas = () => listarPagina.mock.calls.map(([pedida]) => pedida);
+    // Con llaves: si `beforeEach` devuelve la función, Vitest la llama al terminar la prueba.
+    beforeEach(() => {
+      listarPagina.mockClear();
+    });
+
+    it('al abrir pide una sola página de activos, por nombre', async () => {
+      listarPagina.mockClear();
+      const otra = TestBed.createComponent(ListadoEmpleadosContainer);
+      await otra.whenStable();
+      await terminar();
+      expect(pedidas()).toHaveLength(1);
+      expect(pedidas()[0]).toMatchObject({
+        vista: 'activos',
+        pagina: 1,
+        orden: { columnId: 'nombre', direction: 'asc' },
+      });
+      expect(otra.componentInstance.cargando()).toBe(false);
+    });
+
+    it('cambiar de pestaña y volver a la primera página piden una sola vez', async () => {
+      component.alCambiarConsulta(consulta(1));
+      component.cambiarVista('alta');
+      expect(component.actualizando()).toBe(true);
+      await terminar();
+
+      expect(pedidas()).toEqual([
+        expect.objectContaining({
+          vista: 'alta',
+          filtros: { cargo: ['Analista'] },
+          orden: { columnId: 'cargo', direction: 'desc' },
+          pagina: 1,
+          porPagina: 25,
+        }),
+      ]);
+      expect(component.actualizando()).toBe(false);
+    });
+
+    it('una respuesta atrasada no pisa a la última', async () => {
+      let responderPrimera!: (valor: PaginaEmpleados) => void;
+      listarPagina.mockImplementationOnce(
+        () => new Promise((listo) => (responderPrimera = listo)),
+      );
+      component.alCambiarConsulta(consulta(1));
+      await terminar();
+      listarPagina.mockResolvedValue(pagina([luis]));
+      component.alCambiarConsulta(consulta(2));
+      await terminar();
+      responderPrimera(pagina([ana]));
+      await terminar();
+
+      expect(component.pagina().ids).toEqual([2]);
+      expect(component.actualizando()).toBe(false);
+    });
+
+    it('si la página dejó de existir muestra la última que queda', async () => {
+      listarPagina
+        .mockResolvedValueOnce(pagina([], { total: 30 }))
+        .mockResolvedValueOnce(pagina([ana], { total: 30 }));
+      component.alCambiarConsulta(consulta(3));
+      await terminar();
+
+      expect(pedidas().map((pedida) => pedida.pagina)).toEqual([3, 2]);
+      expect(component.pagina().ids).toEqual([1]);
+    });
+
+    it('si falla lo dice, y «Reintentar» repite la misma consulta', async () => {
+      listarPagina.mockRejectedValueOnce(new Error('Failed to fetch'));
+      component.alCambiarConsulta(consulta(2));
+      await terminar();
+      expect(component.mensajeError()).toBeTruthy();
+      expect(component.actualizando()).toBe(false);
+
+      listarPagina.mockResolvedValue(pagina([ana]));
+      await component.cargarEmpleados();
+      expect(component.mensajeError()).toBeNull();
+      expect(pedidas()[1]).toEqual(pedidas()[0]);
+    });
+
+    it('el estado de todo el resultado cambia solo a quienes se veían al pedirlo', async () => {
+      listarPagina.mockResolvedValue(pagina([ana], { ids: [1, 2], total: 2 }));
+      component.alCambiarConsulta(consulta(1));
+      await terminar();
+      const nueva = { ...luis, id: 9, nombre: 'Persona nueva' } as EmpleadoListado;
+      listarPagina.mockResolvedValue(pagina([ana, luis, nueva]));
+
+      await component.manejarAccionMasiva({ ...masiva('inactivo', [ana]), scope: 'all-filtered' });
+
+      expect(pedidas()[1]).toMatchObject({ pagina: 1, porPagina: null, vista: 'activos' });
+      expect(actualizar).toHaveBeenCalledWith([1, 2], 'inactivo');
+      expect(component.resultadoAccionMasiva()).toMatchObject({ processed: 2, total: 2 });
+    });
+
+    it('si no puede leer a todos no cambia a nadie', async () => {
+      listarPagina.mockRejectedValue(new Error('Failed to fetch'));
+      await component.manejarAccionMasiva({ ...masiva('inactivo', [ana]), scope: 'all-filtered' });
+
+      expect(actualizar).not.toHaveBeenCalled();
+      expect(component.resultadoAccionMasiva()).toMatchObject({ status: 'error', processed: 0 });
+    });
+
+    it('si no puede leer todo para descargar, avisa', async () => {
+      listarPagina.mockRejectedValue(new Error('Failed to fetch'));
+      expect(await component.leerTodas()).toBeNull();
+      expect(component.errorDescarga()).toBeTruthy();
+      expect(component.descargando()).toBe(false);
+    });
+
+    it('después de cambiar un estado vuelve a leer la lista', async () => {
+      await component.manejarAccionMasiva(masiva('inactivo', [ana]));
+      await terminar();
+      expect(listarPagina).toHaveBeenCalledOnce();
     });
   });
 
-  it('pestañas: Activos, En alta y Todos (E5)', () => {
-    component.empleados.set([ana, marta, pedro]);
-
-    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([1]);
-    component.vista.set('alta');
-    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([4]);
-    component.vista.set('todos');
-    expect(component.empleadosVisibles().map((e) => e.id)).toEqual([1, 3, 4]);
-  });
-
   it('reactivar desde el menú usa la activación con la regla de aptitud (E7)', async () => {
-    component.empleados.set([marta]);
     component.empleadoPorReactivar.set(marta);
 
     await component.confirmarReactivar();
 
     expect(activar).toHaveBeenCalledWith([marta], expect.any(String));
     expect(component.empleadoPorReactivar()).toBeNull();
-    expect(component.empleados()[0].estado).toBe('activo');
   });
 
   it('una acción sin estado conocido no escribe nada', async () => {
@@ -251,7 +372,7 @@ describe('ListadoEmpleadosContainer', () => {
     }
 
     it('la ficha avanza por el resultado de la lista, en su orden', () => {
-      component.filasVisibles.set([pedro, ana, luis]);
+      component.pagina.set(pagina([pedro, ana, luis]));
       const { empleadoId, vecinos } = abrirFicha(false, 1);
       TestBed.tick();
       expect(vecinos()).toEqual({ posicion: 2, total: 3, anterior: 4, siguiente: 2 });
@@ -262,7 +383,7 @@ describe('ListadoEmpleadosContainer', () => {
       expect(vecinos()).toEqual({ posicion: 3, total: 3, anterior: 1, siguiente: null });
 
       // Quien sale del resultado (se desactivó) conserva a sus vecinos para seguir recorriendo.
-      component.filasVisibles.set([pedro, ana]);
+      component.pagina.set(pagina([pedro, ana]));
       TestBed.tick();
       expect(vecinos()).toEqual({ posicion: 3, total: 3, anterior: 1, siguiente: null });
 
@@ -289,7 +410,7 @@ describe('ListadoEmpleadosContainer', () => {
       component.cargando.set(true);
       const { vecinos } = abrirFicha(false, 1);
       component.cargando.set(false);
-      component.filasVisibles.set([ana, luis]);
+      component.pagina.set(pagina([ana, luis]));
       TestBed.tick();
       expect(vecinos()).toBeNull();
       expect(component.idAbierto()).toBe(1);
@@ -306,15 +427,17 @@ describe('ListadoEmpleadosContainer', () => {
       expect(component.empleadoPorReactivar()).toBe(marta);
     });
 
-    it('al cerrar vuelve a leer el listado solo si la ficha guardó algo', () => {
-      const cargar = vi.spyOn(component, 'cargarEmpleados').mockResolvedValue();
+    it('al cerrar vuelve a leer el listado solo si la ficha guardó algo', async () => {
+      listarPagina.mockClear();
       abrirFicha(false);
       component.alCerrarFicha();
-      expect(cargar).not.toHaveBeenCalled();
+      await terminar();
+      expect(listarPagina).not.toHaveBeenCalled();
 
       abrirFicha(true);
       component.alCerrarFicha();
-      expect(cargar).toHaveBeenCalledOnce();
+      await terminar();
+      expect(listarPagina).toHaveBeenCalledOnce();
     });
   });
 });

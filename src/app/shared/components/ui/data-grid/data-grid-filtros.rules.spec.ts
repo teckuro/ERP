@@ -14,6 +14,7 @@ import {
   errorDeRango,
   etiquetasPuestas,
   filtroAQuitar,
+  vuelvenAlQuitar,
   filtroPuesto,
   opcionesDe,
   opcionesOrden,
@@ -133,12 +134,12 @@ describe('qué filtro quitar', () => {
   it('propone el que devuelve más filas', () => {
     const analisis = analizar({ cargo: ['Contadora'], depto: ['Logística'] });
     expect(analisis.visibles).toEqual([]);
-    expect(filtroAQuitar(analisis)).toEqual({ id: 'cargo', vuelven: 3 });
+    expect(filtroAQuitar(vuelvenAlQuitar(analisis))).toEqual({ id: 'cargo', vuelven: 3 });
   });
 
   it('nada si quitar uno solo no alcanza', () => {
     const analisis = analizar({ cargo: ['X'], depto: ['Y'] });
-    expect(filtroAQuitar(analisis)).toBeNull();
+    expect(filtroAQuitar(vuelvenAlQuitar(analisis))).toBeNull();
     expect(analisis.sinFiltros).toBe(5);
   });
 });

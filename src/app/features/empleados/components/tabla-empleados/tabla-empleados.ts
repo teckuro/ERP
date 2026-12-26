@@ -6,6 +6,7 @@ import {
   OnInit,
   Output,
   SimpleChanges,
+  ViewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -21,6 +22,11 @@ import {
 
 import type { EmpleadoListado } from '../../models/empleado-listado.model';
 import {
+  PAGINA_VACIA,
+  type PaginaEmpleados,
+  type VistaListadoEmpleados,
+} from '../../models/empleado-listado-pagina.model';
+import {
   AccionesFilaComponent,
   DataGridBulkActionEvent,
   DataGridBulkActionResult,
@@ -28,6 +34,7 @@ import {
   DataGridComponent,
   DataGridContextoVacio,
   DataGridExportEvent,
+  DataGridServerQuery,
   EstadoFilaComponent,
   GridPestana,
   GridPestanasComponent,
@@ -53,8 +60,8 @@ import {
   formatearSueldoListado,
   ingresoEnTexto,
   pendienteListado,
+  resumenParaGrilla,
   tonoEstadoListado,
-  type VistaListadoEmpleados,
 } from '../../utils/tabla-empleados-listado.presenter';
 import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
 
@@ -77,10 +84,12 @@ export const CLAVE_PREFERENCIAS = 'empleados.data-grid.v3';
   styleUrl: './tabla-empleados.css',
 })
 export class TablaEmpleadosComponent implements OnInit, OnChanges {
-  /** Las personas de la pestaña abierta. */
-  @Input() empleados: EmpleadoListado[] = [];
-  /** Todas las de la empresa: permite decir qué hay en las otras pestañas. */
-  @Input() todos: readonly EmpleadoListado[] = [];
+  /** La página a la vista y las cantidades de todo el resultado. */
+  @Input() pagina: PaginaEmpleados = PAGINA_VACIA;
+  /** Se está pidiendo otra página; la actual sigue a la vista. */
+  @Input() actualizando = false;
+  /** Lee todas las filas del resultado, para descargarlas. `null` si no se pudo. */
+  @Input() leerTodas: () => Promise<EmpleadoListado[] | null> = async () => this.pagina.filas;
   /** Persona con la ficha abierta, para marcar su fila. */
   @Input() idAbierto: number | null = null;
   @Input() maxItems = 50;
@@ -105,8 +114,10 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
   /** Pide reactivar un empleado inactivo desde su fila (REQ-052). */
   @Output() readonly reactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
-  /** Filas del resultado, filtradas y ordenadas, de todas las páginas. */
-  @Output() readonly filasVisiblesChange = new EventEmitter<EmpleadoListado[]>();
+  /** Página, orden o filtros que pide la grilla. También la primera vez, con lo que recordaba. */
+  @Output() readonly consultaChange = new EventEmitter<DataGridServerQuery>();
+
+  @ViewChild(DataGridComponent) private readonly grilla?: DataGridComponent<EmpleadoListado>;
 
   readonly alDiaIcon = Check;
   readonly faltaIcon = CircleAlert;
@@ -125,6 +136,7 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
   readonly sustantivo = { uno: 'persona', varios: 'personas', ninguno: 'Nadie' };
   filters = crearFiltrosGridTablaEmpleados();
   vacioInicial = vacioSinEmpleados(true);
+  resumen = resumenParaGrilla(PAGINA_VACIA, 'activos', false);
 
   ngOnInit(): void {
     // Quien llega con un filtro desde otra pantalla debe ver eso, no lo que filtró la última vez.
@@ -134,11 +146,15 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['todos'] || changes['filtroSituacionFicha']) {
+    if (changes['pagina'] || changes['filtroSituacionFicha']) {
       this.filters = crearFiltrosGridTablaEmpleados({
         filtroInicial: this.filtroSituacionFicha,
-        empleados: this.todos,
+        pendientes: this.pagina.pendientes,
+        opciones: this.pagina.opciones,
       });
+    }
+    if (changes['pagina'] || changes['actualizando']) {
+      this.resumen = resumenParaGrilla(this.pagina, this.vista, this.actualizando);
     }
     if (changes['puedeEditar']) {
       this.vacioInicial = vacioSinEmpleados(this.puedeEditar);
@@ -149,8 +165,7 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
   readonly casoVacio = (contexto: DataGridContextoVacio) =>
     casoSinEmpleados(
       {
-        todos: this.todos,
-        enVista: this.empleados,
+        pagina: this.pagina,
         vista: this.vista,
         opcionesPendientes: this.opcionesPendientes(),
       },
@@ -164,11 +179,14 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
     }
     const vista = vistaDeAccion(accion);
     if (vista) {
-      this.vistaChange.emit(vista);
+      this.cambiarVista(vista);
     }
   }
 
+  /** Otra pestaña es otro resultado: se empieza por su primera página. */
   cambiarVista(vista: string): void {
+    this.grilla?.clearSelection();
+    this.grilla?.firstPage();
     this.vistaChange.emit(vista as VistaListadoEmpleados);
   }
 
@@ -183,9 +201,11 @@ export class TablaEmpleadosComponent implements OnInit, OnChanges {
     this.createEmpleado.emit();
   }
 
-  exportEmpleados(event: DataGridExportEvent<EmpleadoListado>): void {
+  async exportEmpleados(event: DataGridExportEvent<EmpleadoListado>): Promise<void> {
+    const filas = event.scope === 'filtered' ? await this.leerTodas() : event.rows;
+    if (!filas) return;
     const columnas = event.columns.map(({ id }) => id);
-    const csv = filasArchivoEmpleados(event.rows, columnas)
+    const csv = filasArchivoEmpleados(filas, columnas)
       .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(';'))
       .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

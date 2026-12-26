@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 
+import { EmpleadosListadoRepository } from '../data-access/empleados-listado.repository';
 import { EmpleadosRepository } from '../data-access/empleados.repository';
+import { PAGINA_VACIA } from '../models/empleado-listado-pagina.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
 import { EmpleadosService } from './empleados.service';
@@ -17,7 +19,10 @@ describe('EmpleadosService', () => {
     activarPersonas: ReturnType<typeof vi.fn>;
   };
 
+  const listarPagina = vi.fn();
+
   beforeEach(() => {
+    listarPagina.mockReset();
     repository = {
       validarFichaParaRemuneraciones: vi.fn(),
       listar: vi.fn(),
@@ -40,6 +45,7 @@ describe('EmpleadosService', () => {
       providers: [
         { provide: SUPABASE_CLIENT, useValue: {} },
         { provide: EmpleadosRepository, useValue: repository },
+        { provide: EmpleadosListadoRepository, useValue: { listar: listarPagina } },
       ],
     });
     service = TestBed.inject(EmpleadosService);
@@ -49,7 +55,7 @@ describe('EmpleadosService', () => {
     expect(service).toBeTruthy();
   });
 
-  describe('listarConCompletitud (REQ-020)', () => {
+  describe('evaluación de las fichas (REQ-020)', () => {
     const resumen = {
       id: 1,
       estado: 'activo',
@@ -118,42 +124,22 @@ describe('EmpleadosService', () => {
       },
     });
 
+    const pendientes = async () => (await service.pendientesDeFichas([1], '2026-11')).get(1);
+    const bloques = async () => [...new Set((await pendientes())?.map(({ bloque }) => bloque))];
+
     it('evalúa cada ficha con los datos guardados (Fonasa sin moneda de plan es en pesos)', async () => {
       repository.listar.mockResolvedValue([resumen]);
       repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
 
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
-      expect(empleado.completitud).toMatchObject({ porcentaje: 100, completa: true });
+      expect(await pendientes()).toEqual([]);
       expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
     });
 
-    it('pasa al listado lo que ya leyó para evaluar, sin pedir nada más', async () => {
-      const sinCuenta = ficha({}, {}, { horasSemanales: 40 });
-      sinCuenta.valoresGuardados.bancario.numeroCuenta = '';
-      repository.listar.mockResolvedValue([resumen]);
-      repository.obtenerFichasDetalle.mockResolvedValue([sinCuenta]);
-
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
-      expect(empleado).toMatchObject({
-        tipoContrato: 'Indefinido',
-        jornada: '40 horas en 5 días',
-        regimenPrevisional: 'AFP',
-        pendientes: [{ id: 'cuenta', texto: 'Falta la cuenta bancaria' }],
-      });
-      expect(repository.listar).toHaveBeenCalledOnce();
-      expect(repository.obtenerFichasDetalle).toHaveBeenCalledOnce();
-      expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
-    });
-
-    it('sin comuna: 80 % y falta General', async () => {
+    it('sin comuna falta General', async () => {
       repository.listar.mockResolvedValue([resumen]);
       repository.obtenerFichasDetalle.mockResolvedValue([ficha({ idComuna: null })]);
 
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
-      expect(empleado.completitud).toMatchObject({ porcentaje: 80, bloquesPendientes: ['general'] });
+      expect(await bloques()).toEqual(['general']);
     });
 
     it.each([
@@ -166,9 +152,7 @@ describe('EmpleadosService', () => {
       repository.listar.mockResolvedValue([resumen]);
       repository.obtenerFichasDetalle.mockResolvedValue([ficha(contacto, personales, contrato)]);
 
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
-      expect(empleado.completitud?.bloquesPendientes).toEqual([bloque]);
+      expect(await bloques()).toEqual([bloque]);
     });
 
     it('consulta el perfil del período solo si ingresó siendo menor', async () => {
@@ -177,10 +161,8 @@ describe('EmpleadosService', () => {
         ficha({}, { fechaNacimiento: '2008-03-02' }),
       ]);
 
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
+      expect(await bloques()).toEqual(['laboral']);
       expect(repository.obtenerPerfilLaboralPersona).toHaveBeenCalledWith(1, '2026-11');
-      expect(empleado.completitud?.bloquesPendientes).toEqual(['laboral']);
     });
 
     describe('si el perfil de quien ingresó siendo menor no se puede leer', () => {
@@ -192,11 +174,8 @@ describe('EmpleadosService', () => {
         repository.obtenerPerfilLaboralPersona.mockRejectedValue(new Error('sin red'));
       });
 
-      it('el listado no la da por no apta ni cambia su registro', async () => {
-        const [empleado] = await service.listarConCompletitud('2026-11');
-
-        expect(empleado).toMatchObject({ aptoParaRemuneraciones: true });
-        expect(empleado.completitud).toBeUndefined();
+      it('no se evalúa ni cambia su registro', async () => {
+        expect(await pendientes()).toBeUndefined();
         expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
       });
 
@@ -206,13 +185,67 @@ describe('EmpleadosService', () => {
       });
     });
 
-    it('baja el registro de aptitud si la ficha ya no cumple la regla', async () => {
-      repository.listar.mockResolvedValue([resumen]);
-      repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+    describe('listarPagina (EMP-03)', () => {
+      const consulta = {
+        vista: 'activos',
+        filtros: {},
+        orden: { columnId: 'nombre', direction: 'asc' },
+        pagina: 1,
+        porPagina: 25,
+      } as const;
+      const conDesactualizadas = (...desactualizadas: number[]) =>
+        listarPagina.mockResolvedValue({ ...PAGINA_VACIA, filas: [resumen], desactualizadas });
+      const terminar = () => new Promise((listo) => setTimeout(listo));
 
-      await service.listarConCompletitud('2026-11');
+      it('sin nada que corregir hace una sola consulta', async () => {
+        conDesactualizadas();
+        const pagina = await service.listarPagina(consulta, '2026-11');
+        await terminar();
 
-      expect(repository.marcarFichasNoAptas).toHaveBeenCalledWith([1]);
+        expect(pagina.filas).toEqual([resumen]);
+        expect(listarPagina).toHaveBeenCalledExactlyOnceWith(consulta, '2026-11');
+        expect(repository.obtenerFichasDetalle).not.toHaveBeenCalled();
+      });
+
+      it('baja el registro de quien ya no cumple y no lo repite en cada página', async () => {
+        conDesactualizadas(1);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha({}, {}, { horasSemanales: 44 })]);
+        await service.listarPagina(consulta, '2026-11');
+        await terminar();
+        await service.listarPagina(consulta, '2026-11');
+        await terminar();
+
+        expect(repository.marcarFichasNoAptas).toHaveBeenCalledExactlyOnceWith([1]);
+      });
+
+      it('no escribe si la regla de la aplicación dice que está al día', async () => {
+        conDesactualizadas(1);
+        repository.obtenerFichasDetalle.mockResolvedValue([ficha()]);
+        await service.listarPagina(consulta, '2026-11');
+        await terminar();
+
+        expect(repository.obtenerFichasDetalle).toHaveBeenCalledOnce();
+        expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
+      });
+
+      it('si la corrección falla, la lista se muestra igual', async () => {
+        conDesactualizadas(1);
+        repository.obtenerFichasDetalle.mockRejectedValue(new Error('sin red'));
+
+        await expect(service.listarPagina(consulta, '2026-11')).resolves.toBeDefined();
+        await terminar();
+      });
+
+      it('listarConCompletitud trae a todas, de la más nueva a la más antigua', async () => {
+        listarPagina.mockResolvedValue({
+          ...PAGINA_VACIA,
+          filas: [resumen, { ...resumen, id: 3 }, { ...resumen, id: 2 }],
+        });
+        const empleados = await service.listarConCompletitud('2026-11');
+
+        expect(empleados.map(({ id }) => id)).toEqual([3, 2, 1]);
+        expect(listarPagina.mock.calls[0][0]).toMatchObject({ vista: 'todos', porPagina: null });
+      });
     });
 
     describe('sincronizarAptitudRegistrada (E1)', () => {
@@ -371,15 +404,6 @@ describe('EmpleadosService', () => {
         expect(resultado.fichasIncompletas).toEqual([4]);
         expect(repository.activarPersonas).toHaveBeenCalledWith([], []);
       });
-    });
-
-    it('sin ficha legible no inventa un porcentaje', async () => {
-      repository.listar.mockResolvedValue([resumen]);
-      repository.obtenerFichasDetalle.mockResolvedValue([]);
-
-      const [empleado] = await service.listarConCompletitud('2026-11');
-
-      expect(empleado.completitud).toBeUndefined();
     });
   });
 

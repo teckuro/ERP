@@ -2,11 +2,13 @@
   <div class="listado-grid-shell">
     <app-tabla-empleados
       [vistas]="vistas()"
-      [(vista)]="vista"
-      [empleados]="empleadosVisibles()"
-      [todos]="empleados()"
+      [vista]="vista()"
+      (vistaChange)="cambiarVista($event)"
+      [pagina]="pagina()"
+      [actualizando]="actualizando()"
+      [leerTodas]="leerTodas"
+      (consultaChange)="alCambiarConsulta($event)"
       [idAbierto]="idAbierto()"
-      (filasVisiblesChange)="filasVisibles.set($event)"
       [loading]="cargando()"
       [mensajeError]="mensajeError() ?? ''"
       [bulkActionLoading]="cargandoAccionMasiva()"
@@ -74,6 +76,26 @@
       primaryLabel="Entendido"
       (action)="cerrarOmitidos()"
       (dismiss)="cerrarOmitidos()"
+    />
+  }
+
+  @if (errorDescarga(); as error) {
+    <app-message-box
+      variant="error"
+      mode="modal"
+      title="No se pudo descargar"
+      [message]="error"
+      primaryLabel="Entendido"
+      (action)="errorDescarga.set(null)"
+      (dismiss)="errorDescarga.set(null)"
+    />
+  }
+
+  @if (descargando()) {
+    <app-workspace-loading
+      scope="viewport"
+      title="Preparando el archivo"
+      message="Reuniendo todas las filas del resultado."
     />
   }
 

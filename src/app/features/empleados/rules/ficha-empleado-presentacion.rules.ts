@@ -36,7 +36,7 @@ export const ETIQUETAS_TAB_FICHA_EMPLEADO: Record<ClaveTabFichaEmpleado, string>
 };
 
 export interface BuildFaltantesDedupInput {
-  evaluacion: EvaluacionCompletitudEmpleado;
+  evaluacion: Pick<EvaluacionCompletitudEmpleado, 'pendientes'>;
   textoPendiente: (pendiente: PendienteFicha) => string;
   maximoElementos?: number;
 }

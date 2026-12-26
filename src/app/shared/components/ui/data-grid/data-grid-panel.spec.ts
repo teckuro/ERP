@@ -2,7 +2,12 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { DataGridComponent } from './data-grid.component';
-import type { DataGridColumn, DataGridFilter } from './data-grid.types';
+import type {
+  DataGridColumn,
+  DataGridFilter,
+  DataGridResumenServidor,
+  DataGridServerQuery,
+} from './data-grid.types';
 
 interface Persona {
   id: number;
@@ -416,5 +421,103 @@ describe('Modo servidor', () => {
     const partes = [...uno('.data-grid-bar')!.children].map((e) => e.className);
     expect(partes[0]).toContain('data-grid-bar__tools');
     expect(partes[1]).toContain('data-grid-bar__lead');
+  });
+});
+
+describe('Modo servidor con resumen', () => {
+  const trackBy = (_: number, fila: Persona) => fila.id;
+  const resumen = (over: Partial<DataGridResumenServidor> = {}): DataGridResumenServidor => ({
+    claves: personas.map(({ id }) => id),
+    cuentas: { cargo: { Chofer: 700 } },
+    fueraSoloPor: {},
+    sinFiltros: 30,
+    sinFilas: false,
+    totales: { sueldo: '$99' },
+    actualizando: false,
+    ...over,
+  });
+  /** Como la pantalla real: al pedir otra página llegan solo sus filas. */
+  function crearPaginada(entradas: Record<string, unknown> = {}): DataGridServerQuery[] {
+    crear({
+      serverSide: true,
+      totalRowCount: 30,
+      rows: personas.slice(0, 10),
+      maxItems: 10,
+      selectable: true,
+      trackBy,
+      resumenServidor: resumen(),
+      filters: [{ ...filtros[1], options: CARGOS }],
+      columns: columnas.map((c) => (c.id === 'sueldo' ? { ...c, total: () => 'local' } : c)),
+      ...entradas,
+    });
+    const consultas: DataGridServerQuery[] = [];
+    fixture.componentInstance.serverQueryChange.subscribe((c) => consultas.push(c));
+    return consultas;
+  }
+  function poner(entradas: Record<string, unknown>): void {
+    for (const [clave, valor] of Object.entries(entradas)) {
+      fixture.componentRef.setInput(clave, valor);
+    }
+    fixture.detectChanges();
+  }
+  const elegir = (fila: Persona) =>
+    fixture.componentInstance.toggleRowSelection(fila, {
+      target: { checked: true },
+    } as unknown as Event);
+  const elegidos = () => fixture.componentInstance.selectedRows.map(({ id }) => id);
+
+  it('muestra las cantidades y los totales que contó el servidor', () => {
+    crearPaginada();
+    expect(host().textContent).toContain('$99');
+    expect(host().textContent).not.toContain('local');
+    pulsar(boton('Filtros'));
+    expect(opcion('Chofer').textContent).toContain('700');
+  });
+
+  it('ordenar pide el orden al servidor desde la primera página', () => {
+    const consultas = crearPaginada();
+    fixture.componentInstance.goToPage(2);
+    fixture.componentInstance.toggleSort(fixture.componentInstance.visibleColumns[1]);
+    expect(consultas.at(-1)).toMatchObject({
+      page: 1,
+      orden: { columnId: 'cargo', direction: 'asc' },
+    });
+  });
+
+  it('la selección sigue entre páginas y suelta a quien salió del resultado', () => {
+    crearPaginada();
+    elegir(personas[0]);
+    fixture.componentInstance.goToPage(2);
+    poner({ rows: personas.slice(10, 20) });
+    elegir(personas[10]);
+    expect(elegidos()).toEqual([1, 11]);
+
+    poner({ resumenServidor: resumen({ claves: [11, 12] }) });
+    expect(elegidos()).toEqual([11]);
+  });
+
+  it('va a la página de la fila abierta aunque aún no haya llegado', () => {
+    const consultas = crearPaginada();
+    poner({ filaAbierta: 25 });
+    expect(consultas.at(-1)?.page).toBe(3);
+    poner({ rows: personas.slice(20) });
+    expect(uno('tr[data-fila-abierta]')!.textContent).toContain('Persona 25');
+  });
+
+  it('sin filas propone quitar el filtro que devuelve más', () => {
+    crearPaginada({
+      rows: [],
+      totalRowCount: 0,
+      resumenServidor: resumen({ claves: [], fueraSoloPor: { cargo: 12 } }),
+    });
+    fixture.componentInstance.filterValues = { cargo: ['Chofer'] };
+    pintar();
+    expect(recuadro()).toContain('12');
+  });
+
+  it('mientras llega la página conserva las filas y avisa que está ocupada', () => {
+    crearPaginada({ resumenServidor: resumen({ actualizando: true }) });
+    expect(uno('[aria-busy="true"]')).not.toBeNull();
+    expect(host().textContent).toContain('Persona 01');
   });
 });

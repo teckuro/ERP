@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import type { EmpleadoListado } from '../models/empleado-listado.model';
+import { PAGINA_VACIA, type PaginaEmpleados } from '../models/empleado-listado-pagina.model';
 import {
   casoSinEmpleados,
   vacioSinEmpleados,
@@ -8,27 +8,13 @@ import {
   type SituacionListado,
 } from './empleados-sin-datos.presenter';
 
-const persona = (over: Partial<EmpleadoListado>) =>
-  ({
-    id: 1,
-    rut: '11.111.111-1',
-    nombre: 'Ana Rojas',
-    estado: 'activo',
-    estadoFicha: 'VALIDO',
-    aptoParaRemuneraciones: true,
-    pasoAltaAvanzada: null,
-    ...over,
-  }) as EmpleadoListado;
-const alDia = persona({});
-const enAlta = persona({
-  id: 2,
-  rut: '22.222.222-2',
-  nombre: 'Luis Soto',
-  estado: 'en_proceso',
-  estadoFicha: 'INCOMPLETO',
-  aptoParaRemuneraciones: false,
-  pendientes: [{ id: 'afp', texto: 'Falta la AFP' }],
+/** Una persona al día entre los activos y otra en alta, sin la AFP. */
+const pagina = (over: Partial<PaginaEmpleados> = {}): PaginaEmpleados => ({
+  ...PAGINA_VACIA,
+  vistas: { activos: 1, alta: 1, todos: 2 },
+  ...over,
 });
+const vacia = (vistas: PaginaEmpleados['vistas']) => ({ pagina: pagina({ vistas }) });
 
 function caso(
   situacion: Partial<SituacionListado>,
@@ -38,8 +24,7 @@ function caso(
   const filtrosPuestos = contexto.filtrosPuestos ?? (pendientes.length ? 1 : 0);
   return casoSinEmpleados(
     {
-      todos: [alDia, enAlta],
-      enVista: [alDia],
+      pagina: pagina(),
       vista: 'activos',
       opcionesPendientes: [{ value: 'afp', label: 'Falta la AFP' }],
       ...situacion,
@@ -55,18 +40,18 @@ describe('empleados sin datos', () => {
   it('sin nadie en la empresa, «Agregar empleado» es solo para quien puede editar', () => {
     expect(vacioSinEmpleados(true).accion?.label).toBe('Agregar empleado');
     expect(vacioSinEmpleados(false).accion).toBeUndefined();
-    expect(caso({ todos: [], enVista: [] })).toBeNull();
+    expect(caso(vacia({ activos: 0, alta: 0, todos: 0 }))).toBeNull();
   });
 
   it('una pestaña vacía lleva a Todos', () => {
-    const resultado = caso({ todos: [alDia], enVista: [], vista: 'alta' });
+    const resultado = caso({ ...vacia({ activos: 1, alta: 0, todos: 1 }), vista: 'alta' });
     expect(resultado?.titulo).toBe('Nadie en alta');
     expect(vistaDeAccion(resultado!.accion!.id)).toBe('todos');
     expect(vistaDeAccion('agregar')).toBeNull();
   });
 
   it('dice si la persona buscada está en otra pestaña y lleva allí', () => {
-    const resultado = caso({}, { busqueda: 'soto' });
+    const resultado = caso({ pagina: pagina({ busquedaEnTodos: 1 }) }, { busqueda: 'soto' });
     expect(texto(resultado)).toContain('No está entre los activos');
     expect(texto(resultado)).toContain('1 persona');
     expect(vistaDeAccion(resultado!.accion!.id)).toBe('todos');
@@ -77,16 +62,24 @@ describe('empleados sin datos', () => {
   });
 
   it('si la oculta un filtro responde la grilla', () => {
-    expect(caso({}, { busqueda: 'ana', pendientes: ['incompletas'] })).toBeNull();
+    expect(
+      caso(
+        { pagina: pagina({ sinFiltros: 1, busquedaEnTodos: 1 }) },
+        { busqueda: 'ana', pendientes: ['incompletas'] },
+      ),
+    ).toBeNull();
   });
 
   it('nadie con pendientes es una buena noticia', () => {
-    const resultado = caso({ todos: [alDia] }, { pendientes: ['incompletas'] });
+    const resultado = caso({}, { pendientes: ['incompletas'] });
     expect(resultado).toMatchObject({ titulo: 'Nadie tiene pendientes', tono: 'bien' });
   });
 
   it('no lo celebra sin decir que quedan pendientes en otra pestaña', () => {
-    const resultado = caso({}, { pendientes: ['afp'] });
+    const resultado = caso(
+      { pagina: pagina({ situacionEnTodos: 1, situacionEnAlta: 1 }) },
+      { pendientes: ['afp'] },
+    );
     expect(resultado?.titulo).toBe('Nadie con «Falta la AFP»');
     expect(vistaDeAccion(resultado!.accion!.id)).toBe('alta');
   });

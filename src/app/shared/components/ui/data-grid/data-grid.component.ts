@@ -74,6 +74,7 @@ import {
   opcionesOrden,
   recordar,
   textoFiltro,
+  vuelvenAlQuitar,
 } from './data-grid-filtros.rules';
 import { DataGridHojaOrdenComponent } from './data-grid-hoja-orden.component';
 import { DataGridPanelFiltrosComponent } from './data-grid-panel-filtros.component';
@@ -102,6 +103,7 @@ import type {
   DataGridSortDirection,
   DataGridSustantivo,
   DataGridToolbarLayout,
+  DataGridResumenServidor,
   DataGridServerQuery,
 } from './data-grid.types';
 export * from './data-grid.types';
@@ -263,6 +265,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   @Input() totalRowCount = 0;
   /** En modo servidor: los `total` de las columnas ya cuentan todas las filas, no solo la página. */
   @Input() totalesCompletos = false;
+  /**
+   * Opt-in (solo `serverSide`): lo que el servidor contó de todo el resultado. Activa el orden por
+   * columna, las cantidades del panel, los totales y la selección entre páginas.
+   */
+  @Input() resumenServidor: DataGridResumenServidor | null = null;
   @Input() mensajeError = '';
   @Input() hoverRows = true;
   @Input() bulkActionLoading = false;
@@ -367,6 +374,11 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
   private visibleColumnIds = new Set<string>();
   private selectedRowKeys = new Set<unknown>();
+  /** Con `resumenServidor`: las filas elegidas, también las de otras páginas. */
+  private readonly filasElegidas = new Map<unknown, T>();
+  private ultimoCasoVacio: DataGridCasoVacio | null = null;
+  /** La fila abierta está en una página que todavía no llega. */
+  private filaAbiertaPorVer = false;
   private expandedRowKeys = new Set<unknown>();
   private noticeTimeoutId = 0;
   private filtroTimeoutId = 0;
@@ -474,12 +486,21 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
       }
     }
 
-    if (changes['rows'] || changes['maxItems'] || changes['filters'] || changes['totalRowCount']) {
+    if (
+      changes['rows'] ||
+      changes['maxItems'] ||
+      changes['filters'] ||
+      changes['totalRowCount'] ||
+      changes['resumenServidor']
+    ) {
       if (changes['filters']) {
         this.applyInitialFilterValues();
       }
       this.clampCurrentPage();
       this.pruneSelection();
+      if (changes['rows'] && this.filaAbiertaPorVer) {
+        this.mostrarFilaAbierta();
+      }
     }
 
     if (changes['filaAbierta'] && this.filaAbierta != null) {
@@ -551,11 +572,14 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
   /** Hay columnas con total y se tienen todas las filas para sumarlas. */
   get muestraTotales(): boolean {
-    return (!this.serverSide || this.totalesCompletos) && !this.loading && this.visibleColumns.some((column) => !!column.total);
+    return (!this.serverSide || this.totalesCompletos || !!this.resumenServidor) && !this.loading && this.visibleColumns.some((column) => !!column.total);
   }
 
   totalColumna(column: DataGridColumn<T>): string {
-    return column.total ? column.total(this.filteredRows) : '';
+    if (!column.total) return '';
+    return this.resumenServidor
+      ? (this.resumenServidor.totales[column.id] ?? '')
+      : column.total(this.filteredRows);
   }
 
   /** Con más de dos acciones, una lista ocupa menos que una fila de botones. */
@@ -701,7 +725,14 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
     return columns.length > 0 ? columns : this.columns.filter((column) => Boolean(column.field));
   }
 
+  get actualizando(): boolean {
+    return !this.loading && !!this.resumenServidor?.actualizando;
+  }
+
   get selectedRows(): T[] {
+    if (this.resumenServidor) {
+      return [...this.selectedRowKeys].flatMap((key) => this.filasElegidas.get(key) ?? []);
+    }
     return this.rows.filter(
       (row, index) =>
         !this.isRowSelectionDisabledFor(row) &&
@@ -896,10 +927,22 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
   /** Va a la página de la fila abierta y la deja a la vista, sin mover el foco. */
   private llevarAFilaAbierta(): void {
-    if (this.serverSide) return;
-    const indice = this.sortedRows.findIndex((row) => this.rowKey(row) === this.filaAbierta);
+    if (this.serverSide && !this.resumenServidor) return;
+    const indice = this.resumenServidor
+      ? this.resumenServidor.claves.indexOf(this.filaAbierta)
+      : this.sortedRows.findIndex((row) => this.rowKey(row) === this.filaAbierta);
     if (indice < 0) return;
     this.goToPage(Math.floor(indice / this.pageSize) + 1);
+    this.filaAbiertaPorVer =
+      this.serverSide && !this.rows.some((row) => this.rowKey(row) === this.filaAbierta);
+    this.mostrarFilaAbierta();
+  }
+
+  private mostrarFilaAbierta(): void {
+    if (this.filaAbiertaPorVer) {
+      if (!this.rows.some((row) => this.rowKey(row) === this.filaAbierta)) return;
+      this.filaAbiertaPorVer = false;
+    }
     afterNextRender(
       () => {
         const filas = this.host.querySelectorAll<HTMLElement>('[data-fila-abierta]');
@@ -945,6 +988,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
     if (checked) {
       this.selectedRowKeys.add(key);
+      this.filasElegidas.set(key, row);
     } else {
       this.selectedRowKeys.delete(key);
       this.bulkScopeAllFiltered = false;
@@ -959,6 +1003,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
       if (checked) {
         this.selectedRowKeys.add(key);
+        this.filasElegidas.set(key, row);
       } else {
         this.selectedRowKeys.delete(key);
       }
@@ -970,6 +1015,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
 
   clearSelection(): void {
     this.selectedRowKeys.clear();
+    this.filasElegidas.clear();
     this.bulkScopeAllFiltered = false;
     this.accionMasivaElegida = '';
   }
@@ -1710,6 +1756,13 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
       page: this.currentPage,
       pageSize: this.pageSize,
       filterValues: { ...this.filterValues },
+      ...(this.resumenServidor
+        ? {
+            orden: this.sortColumnId
+              ? { columnId: this.sortColumnId, direction: this.sortDirection }
+              : null,
+          }
+        : {}),
     });
   }
 
@@ -1843,6 +1896,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
     this.currentPage = 1;
     this.pageInput = '1';
     this.persistPreferences();
+    if (this.resumenServidor) this.emitServerQueryChange();
   }
 
   sortIcon(column: DataGridColumn<T>) {
@@ -2237,6 +2291,10 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   }
 
   private pruneSelection(): void {
+    if (this.resumenServidor) {
+      this.conservarSeleccionDelResultado(this.resumenServidor.claves);
+      return;
+    }
     const availableKeys = new Set(this.rows.map((row, index) => this.rowKey(row, index)));
     this.selectedRowKeys = new Set(
       [...this.selectedRowKeys].filter((key) => {
@@ -2272,6 +2330,20 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
         visibleColumnIds: [...this.visibleColumnIds],
       }),
     );
+  }
+
+  /** Queda elegido quien sigue en el resultado, esté o no en esta página, con sus datos al día. */
+  private conservarSeleccionDelResultado(claves: readonly unknown[]): void {
+    if (this.selectedRowKeys.size === 0) return;
+    const resultado = new Set(claves);
+    this.selectedRowKeys = new Set([...this.selectedRowKeys].filter((key) => resultado.has(key)));
+    for (const key of [...this.filasElegidas.keys()]) {
+      if (!this.selectedRowKeys.has(key)) this.filasElegidas.delete(key);
+    }
+    this.rows.forEach((row, i) => {
+      const key = this.rowKey(row, i);
+      if (this.selectedRowKeys.has(key)) this.filasElegidas.set(key, row);
+    });
   }
 
   private restorePreferences(): void {
@@ -2400,20 +2472,36 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   }
 
   private get sinFilas(): boolean {
+    if (this.resumenServidor) return this.resumenServidor.sinFilas;
     return this.serverSide ? this.totalRowCount === 0 && !this.hasActiveFilters : this.rows.length === 0;
   }
 
   get casoVacio(): DataGridCasoVacio | null {
     if (!this.panelFiltros || this.loading) return null;
     if (!this.mensajeError && this.filteredRows.length > 0) return null;
-    const analisis = this.serverSide ? null : this.analisis;
+    // Mientras llega la respuesta, el recuadro sigue hablando de lo que se ve.
+    if (this.actualizando && !this.mensajeError) return this.ultimoCasoVacio;
+    this.ultimoCasoVacio = this.resolverCasoVacio();
+    return this.ultimoCasoVacio;
+  }
+
+  /** Filas que vuelven al quitar cada filtro; `null` si no se sabe. */
+  private get vuelven(): Readonly<Record<string, number>> | null {
+    if (this.serverSide) return this.resumenServidor?.fueraSoloPor ?? null;
+    return vuelvenAlQuitar(this.analisis);
+  }
+
+  private resolverCasoVacio(): DataGridCasoVacio {
+    const vuelven = this.vuelven;
     return casoSinDatos({
       nombre: this.sustantivo,
       error: this.mensajeError,
       busqueda: this.textoBusqueda,
       puestos: this.etiquetas,
-      quitar: analisis && filtroAQuitar(analisis),
-      sinFiltros: analisis && analisis.sinFiltros,
+      quitar: vuelven && filtroAQuitar(vuelven),
+      sinFiltros: this.serverSide
+        ? (this.resumenServidor?.sinFiltros ?? null)
+        : this.analisis.sinFiltros,
       propio: this.mensajeError ? null : this.pedirCasoPropio(),
       inicial: this.vacioInicial ?? { titulo: this.emptyTitle, texto: this.emptyDescription },
       sinFilas: this.sinFilas,
@@ -2442,7 +2530,8 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   }
 
   get columnasOrdenables(): DataGridColumn<T>[] {
-    return this.serverSide ? [] : this.visibleColumns.filter((column) => this.isSortable(column));
+    if (this.serverSide && !this.resumenServidor) return [];
+    return this.visibleColumns.filter((column) => this.isSortable(column));
   }
 
   get opcionesDeOrden(): OpcionOrden[] {
@@ -2458,6 +2547,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
     this.currentPage = 1;
     this.pageInput = '1';
     this.persistPreferences();
+    if (this.resumenServidor) this.emitServerQueryChange();
     this.volverArriba();
   }
 
@@ -2518,7 +2608,7 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
         this.campoBusqueda?.enfocar();
         break;
       case ACCION_GRILLA.quitarFiltro: {
-        const filtro = filtroAQuitar(this.analisis);
+        const filtro = filtroAQuitar(this.vuelven ?? {});
         if (filtro) this.quitarFiltro(filtro.id);
         this.enfocarLuego();
         break;
