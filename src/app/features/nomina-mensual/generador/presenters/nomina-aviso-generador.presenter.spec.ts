@@ -58,7 +58,7 @@ describe('construirAvisoGenerador', () => {
       titulo: 'Hay que recalcular la nómina',
       detalle: 'Cambió un parámetro.',
     });
-    expect(construirAvisoGenerador(calculada, 0)?.titulo).toBe('Falta validar la nómina');
+    expect(construirAvisoGenerador(calculada, 0)?.titulo).toBe('Falta cerrar la nómina');
   });
 
   it('cuenta los movimientos por cargar mientras se pueden cargar', () => {
