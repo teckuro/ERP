@@ -16,7 +16,7 @@ import { MessageBoxComponent } from '../shared/components/ui/feedback/message-bo
         mode="modal"
         width="sm"
         title="¿Descartar lo que escribió?"
-        message="Si sale ahora, no se guarda."
+        message="Los cambios que no haya guardado se perderán."
         primaryLabel="Descartar"
         secondaryLabel="Seguir editando"
         initialFocus="secondary"
