@@ -178,9 +178,10 @@ export function opcionesDe<T>(
 export function conElegidas(
   opciones: readonly OpcionFiltro[],
   elegidas: readonly string[],
+  nombre: (valor: string) => string = (valor) => valor,
 ): readonly OpcionFiltro[] {
   const faltan = elegidas.filter((valor) => !opciones.some((o) => o.value === valor));
-  return [...faltan.map((valor) => ({ value: valor, label: valor })), ...opciones];
+  return [...faltan.map((valor) => ({ value: valor, label: nombre(valor) })), ...opciones];
 }
 
 /** Clave de un rango sugerido en las cantidades. */
@@ -257,7 +258,7 @@ export function textoFiltro<T>(
   const [primero, ...resto] = comoLista(valor);
   if (!primero) return '';
   if (filter.type === 'date') return fechaCorta(primero);
-  const nombre = opciones.find((o) => o.value === primero)?.label ?? primero;
+  const nombre = opciones.find((o) => o.value === primero)?.label ?? filter.nombreOpcion?.(primero) ?? primero;
   if (!resto.length) return nombre;
   return corto ? `${nombre} +${resto.length}` : `${nombre} y ${resto.length} más`;
 }

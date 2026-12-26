@@ -125,6 +125,7 @@ describe('opciones elegidas que ya no están en las filas', () => {
   it('se agregan al principio, sin repetir las que sí están', () => {
     const opciones = [{ value: 'a', label: 'A' }];
     expect(conElegidas(opciones, ['a', 'z']).map((o) => o.value)).toEqual(['z', 'a']);
+    expect(conElegidas(opciones, ['z'], () => 'Falta la zeta')[0].label).toBe('Falta la zeta');
   });
 });
 

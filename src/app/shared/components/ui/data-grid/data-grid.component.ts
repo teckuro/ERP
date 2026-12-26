@@ -2243,6 +2243,15 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
         return row != null && !this.isRowSelectionDisabledFor(row);
       }),
     );
+    // Con el panel de filtros, quien deja de cumplirlos al recargar sale también de la selección:
+    // una acción de grupo no debe alcanzar a quien no se ve.
+    if (this.panelFiltros && !this.serverSide && this.selectedRowKeys.size > 0) {
+      const visibles = new Set(this.filteredRows);
+      const claves = new Set(
+        this.rows.flatMap((row, i) => (visibles.has(row) ? [this.rowKey(row, i)] : [])),
+      );
+      this.selectedRowKeys = new Set([...this.selectedRowKeys].filter((key) => claves.has(key)));
+    }
     this.pruneExpansion();
   }
 

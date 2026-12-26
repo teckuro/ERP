@@ -170,7 +170,7 @@ export async function abrirVistaListado(
 
 /** Búsqueda de la grilla: nombre o RUT (contiene). Filtra al dejar de escribir. */
 export async function applyRutContainsFilter(page: Page, rutDigits: string): Promise<void> {
-  await page.getByPlaceholder('Buscar por nombre o RUT').fill(rutDigits);
+  await page.getByPlaceholder('Nombre o RUT').fill(rutDigits);
   await page.waitForLoadState('networkidle');
 }
 

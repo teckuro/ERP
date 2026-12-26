@@ -148,6 +148,17 @@
   }
 }
 
+/* Aquí el menú sigue abierto y las columnas quedan justas: sin esto, Acciones tapa el sueldo. */
+@media (min-width: 1025px) and (max-width: 1060px) {
+  :host ::ng-deep .data-grid-table-view.data-grid-table-view--scroll {
+    min-width: 100%;
+  }
+
+  :host ::ng-deep .data-grid-table-view :is(.data-grid-head-cell, .data-grid-body-cell) {
+    padding-inline: 8px;
+  }
+}
+
 /*
  * Celular: el nombre usa toda la línea; debajo, RUT y cargo a la izquierda y sueldo a la derecha.
  * Lo que falta o el estado va en una tercera línea solo si lo hay. Desactivar y Reactivar están en
@@ -186,7 +197,6 @@
     grid-column: 1 / -1;
     font-size: 15px;
     line-height: 20px;
-    white-space: nowrap;
   }
 
   /* Toda la fila abre la ficha, menos la casilla. */

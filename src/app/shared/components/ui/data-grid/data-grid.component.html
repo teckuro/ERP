@@ -42,7 +42,7 @@
       </ng-template>
 
       @if (muestraBarra) {
-        <div class="data-grid-bar" [class.data-grid-bar--panel]="panelFiltros" [attr.data-grid-filtros-zona]="panelFiltros ? '' : null">
+        <ng-template #vistasBarra>
           <div class="data-grid-bar__lead" [class.data-grid-bar__lead--pestanas]="filtroPestanas || pestanasProyectadas">
             @if (filtroPestanas; as vistas) {
               <div class="data-grid-tabs" role="group" [attr.aria-label]="vistas.label">
@@ -73,7 +73,11 @@
             }
             <ng-content select="[erpGridPestanas]" />
           </div>
-
+        </ng-template>
+        <div class="data-grid-bar" [class.data-grid-bar--panel]="panelFiltros" [attr.data-grid-filtros-zona]="panelFiltros ? '' : null">
+          @if (!panelFiltros) {
+            <ng-container [ngTemplateOutlet]="vistasBarra" />
+          }
           <div class="data-grid-bar__tools">
             @if (filtroBusqueda; as busqueda) {
               <app-grid-busqueda
@@ -243,6 +247,10 @@
               </div>
             }
           </div>
+          <!-- Con el panel, buscar va primero también para el teclado. -->
+          @if (panelFiltros) {
+            <ng-container [ngTemplateOutlet]="vistasBarra" />
+          }
           @if (panelFiltros && filtrosPanel.length > 0) {
             <app-grid-botones-filtros
               [principales]="botonesPrincipales"

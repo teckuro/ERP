@@ -191,6 +191,11 @@ export const TEXTOS_ARREGLO: Readonly<Record<ArregloFicha, TextoPendiente>> = {
   jornada: { titulo: 'Falta completar la jornada', corto: 'completar la jornada' },
 };
 
+/** Título de un pendiente por su id, aunque ya nadie lo tenga. */
+export function tituloPendiente(id: string): string {
+  return (TEXTOS_ARREGLO[id as ArregloFicha] ?? TEXTOS[id])?.titulo ?? 'Otro dato pendiente';
+}
+
 /** El estado se ve en la cabecera y el alta se retoma desde el pie: no son datos de una pestaña. */
 const FUERA_DE_LAS_PESTANAS: ReadonlySet<string> = new Set([
   'alta.basica',

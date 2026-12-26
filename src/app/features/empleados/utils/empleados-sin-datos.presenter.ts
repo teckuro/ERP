@@ -5,6 +5,7 @@ import type {
 } from '../../../shared/components/ui/data-grid';
 import { ACCION_GRILLA } from '../../../shared/components/ui/data-grid/data-grid-filtros.rules';
 import type { EmpleadoListado } from '../models/empleado-listado.model';
+import { tituloPendiente } from '../rules/pendiente-ficha-lugar.rules';
 import {
   coincideNombreORut,
   cumplePendientes,
@@ -113,7 +114,8 @@ function sinPendientes(
   opciones: SituacionListado['opcionesPendientes'],
 ): DataGridCasoVacio {
   const uno = elegidos.length === 1 && elegidos[0] !== 'incompletas' ? elegidos[0] : null;
-  const nombre = opciones.find(({ value }) => value === uno)?.label ?? uno;
+  const nombre =
+    opciones.find(({ value }) => value === uno)?.label ?? (uno && tituloPendiente(uno));
   const titulo = uno ? `Nadie con «${nombre}»` : 'Nadie tiene pendientes';
 
   const conPendientes = todos.filter((empleado) => cumplePendientes(empleado, [...elegidos]));

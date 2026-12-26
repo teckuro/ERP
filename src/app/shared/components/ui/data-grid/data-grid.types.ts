@@ -50,6 +50,8 @@ export interface DataGridFilter<T = unknown> {
   presentacion?: 'pestanas';
   /** Título bajo el que se agrupa en el panel de filtros. Ej.: «Trabajo». */
   tema?: string;
+  /** Texto de una opción elegida que ya no está en `options` (p. ej. un filtro guardado). */
+  nombreOpcion?: (valor: string) => string;
   /** Rangos listos para elegir en el panel (`date-range` y `number-range`). */
   rangos?: DataGridRangoSugerido[];
   /** Cómo se escribe un `number-range`. Por defecto, `monto` («$600.000»). */

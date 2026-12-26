@@ -390,4 +390,31 @@ describe('Modo servidor', () => {
     expect(recuadro()).toContain('Nadie cumple este filtro');
     expect(recuadro()).not.toContain('vuelve');
   });
+
+  it('quien deja de cumplir el filtro al recargar sale de la selección', () => {
+    crear({ selectable: true, trackBy: (_: number, fila: Persona) => fila.id });
+    const grilla = fixture.componentInstance;
+    grilla.filterValues = { cargo: ['Chofer'] };
+    pintar();
+    grilla.togglePageSelection({ target: { checked: true } } as unknown as Event);
+    const antes = grilla.selectedRows.length;
+    expect(antes).toBeGreaterThan(1);
+
+    const corregido = grilla.selectedRows[0].id;
+    fixture.componentRef.setInput(
+      'rows',
+      personas.map((p) => (p.id === corregido ? { ...p, cargo: 'Contadora' } : p)),
+    );
+    pintar();
+
+    expect(grilla.selectedRows).toHaveLength(antes - 1);
+    expect(grilla.selectedRows.map(({ id }) => id)).not.toContain(corregido);
+  });
+
+  it('la búsqueda va antes que las vistas y los filtros para el teclado', () => {
+    crear({ title: 'Personas' });
+    const partes = [...uno('.data-grid-bar')!.children].map((e) => e.className);
+    expect(partes[0]).toContain('data-grid-bar__tools');
+    expect(partes[1]).toContain('data-grid-bar__lead');
+  });
 });

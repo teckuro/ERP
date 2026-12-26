@@ -1582,7 +1582,6 @@
 
       .data-grid-bar--panel .data-grid-bar__tools {
         flex: 1 0 100%;
-        order: -1;
         margin: 0;
       }
 
@@ -1628,6 +1627,10 @@
           height: 44px;
         }
 
+        :host(.data-grid-host--panel) .data-grid-primary-action {
+          height: 44px;
+        }
+
         :host(.data-grid-host--panel) .data-grid-tab,
         :host(.data-grid-host--panel) ::ng-deep app-grid-pestanas .pestana {
           min-height: 44px;
@@ -1645,6 +1648,7 @@
         /* La búsqueda queda fija; vistas, lista y paginación bajan juntas. */
         :host(.data-grid-host--panel) > app-card {
           overflow-y: auto;
+          scroll-padding: 56px 0 58px;
         }
 
         .data-grid-bar--panel {
@@ -1701,6 +1705,22 @@
         :host(.data-grid-host--panel) .data-grid-scroll {
           flex: 1 0 auto;
           overflow: visible;
+        }
+      }
+
+      /* Celular horizontal: todo baja junto; con títulos y total fijos no cabría ninguna fila. */
+      @media (min-width: 768px) and (max-height: 480px) {
+        :host(.data-grid-host--panel) > app-card {
+          overflow-y: auto;
+        }
+
+        :host(.data-grid-host--panel) .data-grid-scroll {
+          flex: none;
+          overflow: visible;
+        }
+
+        :host(.data-grid-host--panel) .data-grid-total td {
+          position: static;
         }
       }
 

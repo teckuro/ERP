@@ -261,9 +261,28 @@ describe('ListadoEmpleadosContainer', () => {
       TestBed.tick();
       expect(vecinos()).toEqual({ posicion: 3, total: 3, anterior: 1, siguiente: null });
 
-      component.filasVisibles.set([pedro]);
+      // Quien sale del resultado (se desactivó) conserva a sus vecinos para seguir recorriendo.
+      component.filasVisibles.set([pedro, ana]);
+      TestBed.tick();
+      expect(vecinos()).toEqual({ posicion: 3, total: 3, anterior: 1, siguiente: null });
+
+      // Otra persona que nunca estuvo en el resultado no tiene a quién seguir.
+      empleadoId.set(99);
       TestBed.tick();
       expect(vecinos()).toBeNull();
+    });
+
+    it('el resultado de una persona no se muestra en la ficha de otra', async () => {
+      const { empleadoId, mostrarResultado } = abrirFicha(false, 1);
+      const accion = component.manejarAccionMasiva({
+        action: 'deactivate',
+        value: 'inactivo',
+        rows: [ana],
+      });
+      empleadoId.set(2);
+      await accion;
+      expect(component.resultadoAccionMasiva()).not.toBeNull();
+      expect(mostrarResultado).not.toHaveBeenCalled();
     });
 
     it('con un enlace directo no hay anterior ni siguiente, aunque la lista cargue después', () => {

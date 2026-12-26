@@ -353,7 +353,7 @@ export class DataGridPanelFiltrosComponent<T> implements AfterViewInit, OnDestro
 
   private vistaOpciones(f: DataGridFilter<T>, buscado: string) {
     const elegidas = comoLista(this.valores()[f.id]);
-    return conElegidas(this.opciones().get(f.id) ?? [], elegidas)
+    return conElegidas(this.opciones().get(f.id) ?? [], elegidas, f.nombreOpcion)
       .filter((opcion) => !buscado || normalizar(opcion.label).includes(buscado))
       .map(({ value, label }) => {
         const n = this.cuentas()(f).get(value) ?? 0;

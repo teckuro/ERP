@@ -16,6 +16,7 @@ import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentaci
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearClp } from '../../../shared/dominio/moneda';
 import { altaPendiente } from '../rules/empleado-cambio-estado-masivo.rules';
+import { tituloPendiente } from '../rules/pendiente-ficha-lugar.rules';
 
 /** Pestañas del listado (E5). «En alta» reúne borradores y fichas en proceso. */
 export type VistaListadoEmpleados = 'activos' | 'alta' | 'todos';
@@ -499,7 +500,7 @@ export function crearFiltrosGridTablaEmpleados({
       field: 'nombre',
       type: 'text',
       operator: 'contains',
-      placeholder: 'Buscar por nombre o RUT',
+      placeholder: 'Nombre o RUT',
       predicate: (row, value) => coincideNombreORut(row, String(value)),
     },
     {
@@ -511,6 +512,7 @@ export function crearFiltrosGridTablaEmpleados({
       ayuda: 'Lo que falta para que la persona entre a la nómina.',
       initialValue: filtroInicial ? [filtroInicial] : undefined,
       options: [...SITUACIONES, ...datosPendientes(empleados)],
+      nombreOpcion: tituloPendiente,
       predicate: cumplePendientes,
     },
     {

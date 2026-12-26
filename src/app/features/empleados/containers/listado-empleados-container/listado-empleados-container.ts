@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, linkedSignal, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
@@ -30,7 +30,7 @@ import {
   separarParaCambioEstado,
   type OmitidosCambioEstado,
 } from '../../rules/empleado-cambio-estado-masivo.rules';
-import { vecinosDe } from '../../rules/vecinos-ficha.rules';
+import { vecinosDe, type VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import {
   VISTAS_LISTADO_EMPLEADOS,
   empleadoEnVista,
@@ -45,6 +45,11 @@ const SIN_OMITIDOS: OmitidosCambioEstado = {
   sinDatosTermino: [],
   enNominasSinCerrar: [],
 };
+
+interface Recorrido {
+  id: number | null;
+  vecinos: VecinosFicha | null;
+}
 
 @Component({
   selector: 'app-listado-empleados',
@@ -104,9 +109,22 @@ export class ListadoEmpleadosContainer implements OnInit {
   /** Con un enlace directo no hay un listado que recorrer: la ficha se abre antes que él. */
   private readonly abiertaDesdeListado = signal(false);
   readonly idAbierto = computed(() => this.ficha()?.empleadoId() ?? null);
-  private readonly vecinos = computed(() =>
-    this.abiertaDesdeListado() ? vecinosDe(this.filasVisibles(), this.idAbierto()) : null,
-  );
+  /**
+   * Quien sale del resultado con la ficha abierta (se desactivó, se completó lo que faltaba)
+   * conserva a sus vecinos, para seguir con la persona siguiente.
+   */
+  private readonly recorrido = linkedSignal<Recorrido, Recorrido>({
+    source: () => {
+      const id = this.idAbierto();
+      const desdeListado = this.abiertaDesdeListado();
+      return { id, vecinos: desdeListado ? vecinosDe(this.filasVisibles(), id) : null };
+    },
+    computation: (actual, previo) =>
+      actual.vecinos === null && previo?.value.id === actual.id
+        ? previo.value
+        : actual,
+  });
+  private readonly vecinos = computed(() => this.recorrido().vecinos);
   /** Evita dos revisiones en paralelo si se hace doble clic en «Desactivar». */
   readonly revisandoDesactivar = signal(false);
 
@@ -177,6 +195,7 @@ export class ListadoEmpleadosContainer implements OnInit {
       return;
     }
     const total = event.rows.length;
+    const idFicha = this.idAbierto();
     const destino = estadoMasivoDesdeValor(event.value);
     this.resultadoAccionMasiva.set(null);
     this.omitidos.set(SIN_OMITIDOS);
@@ -267,7 +286,8 @@ export class ListadoEmpleadosContainer implements OnInit {
 
     const resultado = this.resultadoAccionMasiva();
     const ficha = this.ficha();
-    if (ficha && resultado) {
+    // Mientras se guardaba pudo pasar a otra persona: el resultado no es de ella.
+    if (ficha && resultado && this.idAbierto() === idFicha) {
       await ficha.mostrarResultado(resultado.message ?? '', resultado.status === 'error');
     }
   }

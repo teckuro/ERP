@@ -392,8 +392,9 @@ export class FichaEmpleadoContainer implements OnInit {
 
   /** Resultado de activar o desactivar, que hace el listado. */
   async mostrarResultado(texto: string, error: boolean): Promise<void> {
+    const id = this.empleadoId();
     await this.cargar();
-    this.aviso.set({ texto, error });
+    if (this.empleadoId() === id) this.aviso.set({ texto, error });
   }
 
   elegirPestana(pestana: PestanaFicha, despues?: () => void): void {

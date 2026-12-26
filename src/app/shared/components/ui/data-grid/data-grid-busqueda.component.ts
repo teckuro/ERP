@@ -69,7 +69,8 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
     }
 
     input:focus {
-      box-shadow: 0 0 0 3px #bcd0e8;
+      outline: 2px solid #1f4e8c;
+      outline-offset: 2px;
     }
 
     .lupa,
