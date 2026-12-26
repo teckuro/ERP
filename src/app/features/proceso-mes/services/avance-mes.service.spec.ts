@@ -24,7 +24,7 @@ const exportaciones = (envio: object | null, tablaDesplegada = true) => ({
 });
 
 describe('AvanceMesService', () => {
-  const parametros = { cargar: vi.fn() };
+  const parametros = { cargarEstado: vi.fn() };
   const novedades = { listarNovedadesPeriodo: vi.fn() };
   const licencias = { listar: vi.fn() };
   const nominas = { listarResumenes: vi.fn() };
@@ -43,7 +43,7 @@ describe('AvanceMesService', () => {
     usuario.set({ id: 'ana' });
     errorCarga.set(false);
     modulos.set(Object.fromEntries(MODULOS.map((m) => [m, { ver: true }])));
-    parametros.cargar.mockResolvedValue(crearVista());
+    parametros.cargarEstado.mockResolvedValue(crearVista());
     novedades.listarNovedadesPeriodo.mockResolvedValue([
       { estado: 'aprobada' },
       { estado: 'pendiente_revision' },

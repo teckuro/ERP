@@ -8,6 +8,7 @@ import {
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -126,6 +127,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private tokenInicializacionPeriodo = 0;
   private ultimoPeriodoInicializado: string | null = null;
   private ultimoNominaIdCargado: string | null = null;
+  private idRehidratando: string | null = null;
 
   readonly currentStep = signal<PayrollStepId>('parameters');
   readonly nominaPeriodoId = signal<string | null>(null);
@@ -208,6 +210,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly pasoVisitadoRehidratado = signal(false);
   readonly rehidratacionError = signal<string | null>(null);
 
+  /** Hasta saber en qué paso abre no se monta ninguno: cargaría Parámetros para descartarlo. */
+  readonly pasoListoParaMontar = computed(
+    () => !this.nominaPeriodoId() || this.pasoVisitadoRehidratado(),
+  );
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
 
@@ -342,11 +348,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     // que reacciona a los signals leídos por `computeShellContext()`.
     effect(() => {
       const periodo = this.periodoTrabajo();
-      void this.inicializarSesionPeriodo(periodo);
+      untracked(() => void this.inicializarSesionPeriodo(periodo));
     });
 
-    // Rehidratación del último paso visitado: corre una sola vez por id de
-    // nómina. Al limpiarse el id (salida del generador o cambio de nómina),
+    // Rehidratación del paso de apertura: corre una sola vez por id de
+    // nómina, con la cabecera que ya se cargó. Al limpiarse el id (salida del generador o cambio de nómina),
     // se reinicia el flag para que la próxima entrada vuelva a rehidratar.
     effect(() => {
       const id = this.nominaPeriodoId();
@@ -355,8 +361,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         this.preparacionInicialActiva.set(false);
         return;
       }
-      if (this.pasoVisitadoRehidratado()) return;
-      void this.aplicarRehidratacionPasoVisitado(id);
+      const nomina = this.nominaCargada();
+      if (nomina?.id !== id || this.pasoVisitadoRehidratado()) return;
+      if (this.idRehidratando === id) return;
+      this.idRehidratando = id;
+      untracked(() => void this.aplicarRehidratacionPasoVisitado(nomina));
     }, { allowSignalWrites: true });
 
     effect(() => {
@@ -410,12 +419,12 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     });
   }
 
-  private async aplicarRehidratacionPasoVisitado(nominaPeriodoId: string): Promise<void> {
+  private async aplicarRehidratacionPasoVisitado(nomina: NominaPeriodo): Promise<void> {
     this.rehidratacionError.set(null);
     try {
       this.sincronizarHandoffDesdeQueryParams(this.route.snapshot.queryParamMap);
-      const periodo = this.periodoActivo.periodoYm();
-      const sesion = await this.sesionService.resolverEstadoSesion(periodo, nominaPeriodoId);
+      const sesion = await this.sesionService.resolverEstadoSesion(nomina.periodo, nomina);
+      if (this.nominaPeriodoId() !== nomina.id) return;
       // Si el handoff desde el Administrador (F05) trae paso explícito, lo
       // respetamos: el usuario acaba de crear y debe aterrizar ahí. Si no,
       // la nómina abre en el paso que corresponde a su estado (G2).
@@ -434,12 +443,16 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         this.orquestador.pasoActual.set(pasoTarget);
       }
     } catch (error) {
+      if (this.nominaPeriodoId() !== nomina.id) return;
       console.warn('[Nómina V2] Rehidratación de paso visitado falló', error);
       this.rehidratacionError.set(
         'No fue posible reanudar el último paso visitado. Revise el avance desde Parámetros o vuelva al administrador.',
       );
     } finally {
-      this.pasoVisitadoRehidratado.set(true);
+      if (this.nominaPeriodoId() === nomina.id) {
+        this.idRehidratando = null;
+        this.pasoVisitadoRehidratado.set(true);
+      }
     }
   }
 
@@ -470,6 +483,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       }
       if (id !== this.ultimoNominaIdCargado) {
         this.ultimoNominaIdCargado = id;
+        this.idRehidratando = null;
+        this.pasoVisitadoRehidratado.set(false);
         this.nominaCargada.set(null);
         this.nominaCargaEstado.set('loading');
         this.preparacionInicialActiva.set(true);
@@ -601,13 +616,22 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     void this.cargarAuditoria();
   }
 
+  cerrarPanel(): void {
+    this.panel.set(null);
+    this.orquestador.ocultarTrazabilidad();
+  }
+
   async cargarAuditoria(): Promise<void> {
     const id = this.nominaPeriodoId();
     if (!id) return;
     this.auditoria.set(null);
     this.errorAuditoria.set(null);
     try {
-      this.auditoria.set(await this.nominaPeriodoService.listarEventosAuditoria(id));
+      const [auditoria] = await Promise.all([
+        this.nominaPeriodoService.listarEventosAuditoria(id),
+        this.orquestador.mostrarTrazabilidad(),
+      ]);
+      this.auditoria.set(auditoria);
     } catch (error) {
       this.errorAuditoria.set(mensajeErrorParaUsuario(error, 'cargar el historial de la nómina'));
     }
@@ -654,9 +678,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     const cambioPeriodo = this.ultimoPeriodoInicializado !== periodo;
     this.ultimoPeriodoInicializado = periodo;
 
-    // Cuando hay nómina cargada, el effect de rehidratación se encarga del
-    // `currentStep` (puede aplicar `pasoSegunEstado` además del
-    // `pasoInicial`). Si no hay nómina, mantenemos el comportamiento
+    // Cuando hay nómina, el effect de rehidratación se encarga del
+    // `currentStep` y del estado de parámetros. Si no hay nómina, mantenemos el comportamiento
     // histórico de arrancar en `parameters` y luego ajustar al `pasoInicial`
     // según el estado de parámetros.
     const sinNomina = !this.nominaPeriodoId();
@@ -668,8 +691,9 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       }
       this.orquestador.reiniciarPorCambioPeriodo(periodo);
     }
+    if (!sinNomina) return;
     try {
-      const sesion = await this.sesionService.resolverEstadoSesion(periodo, this.nominaPeriodoId());
+      const sesion = await this.sesionService.resolverEstadoSesion(periodo);
       if (token !== this.tokenInicializacionPeriodo) return;
       this.orquestador.estadoParametrosBase.set(sesion.estadoBase);
       if (sesion.contextoTrazabilidad) {
@@ -678,20 +702,17 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       if (sesion.origenBase && sesion.idCalculoPeriodoBase) {
         this.orquestador.registrarOrigenBaseAlAvanzar(sesion.origenBase, sesion.idCalculoPeriodoBase);
       }
-      if (cambioPeriodo && sinNomina) {
+      if (cambioPeriodo) {
         this.currentStep.set(sesion.pasoInicial);
         this.orquestador.pasoActual.set(sesion.pasoInicial);
       }
     } catch (error) {
       if (token !== this.tokenInicializacionPeriodo) return;
       console.error('[Nómina V2] No fue posible restaurar la sesión del período', error);
-      if (cambioPeriodo && sinNomina) {
+      if (cambioPeriodo) {
         this.currentStep.set('parameters');
         this.orquestador.pasoActual.set('parameters');
       }
-    } finally {
-      if (token !== this.tokenInicializacionPeriodo) return;
-      await this.orquestador.recomputarTrazabilidad(false);
     }
   }
 

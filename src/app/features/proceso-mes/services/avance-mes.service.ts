@@ -116,7 +116,9 @@ export class AvanceMesService {
     const nominas = leer(ver.nominas.ver, () => this.nominas.listarResumenes());
     const legal = nominas.then((lista) => lista && nominaLegalDelMes(lista, periodo));
     const [parametros, movimientos, licenciasPorRevisar, resumenes, salidas] = await Promise.all([
-      leer(ver.parametros.ver, async () => parametrosDelMes(await this.parametros.cargar(periodo))),
+      leer(ver.parametros.ver, async () =>
+        parametrosDelMes(await this.parametros.cargarEstado(periodo)),
+      ),
       leer(ver.movimientos.ver, async () => {
         const vigentes = (await this.novedades.listarNovedadesPeriodo(periodo)).filter(
           ({ estado }) => estado !== 'anulada' && estado !== 'rechazada',

@@ -55,6 +55,7 @@
       }
 
       <div class="paso">
+        @if (pasoListoParaMontar()) {
           @switch (currentStep()) {
             @case ('parameters') {
               <app-nomina-mensual-v2-paso-parametros
@@ -102,6 +103,7 @@
               />
             }
           }
+        }
       </div>
 
       <app-nomina-mensual-v2-overlays
@@ -122,7 +124,7 @@
             [trazabilidad]="orquestador.eventosTrazabilidad()"
             [idParametros]="idParametrosGuardados()"
             (reintentar)="cargarAuditoria()"
-            (cerrar)="panel.set(null)"
+            (cerrar)="cerrarPanel()"
           />
         }
       }

@@ -65,6 +65,7 @@ export class NominaMensualV2OrquestadorPort {
   private readonly eventosLocales = signal<EventoTrazabilidadNomina[]>([]);
   private trazabilidadService: NominaMensualV2TrazabilidadService | null = null;
   private tokenRecomputarTrazabilidad = 0;
+  private trazabilidadVisible = false;
 
   readonly parametrosPreparados = computed(
     () =>
@@ -167,8 +168,18 @@ export class NominaMensualV2OrquestadorPort {
     this.establecerAyudaAvance(null);
   }
 
+  /** Los registros de cada paso solo se ven en su panel: se leen al abrirlo. */
+  async mostrarTrazabilidad(): Promise<void> {
+    this.trazabilidadVisible = true;
+    await this.recomputarTrazabilidad();
+  }
+
+  ocultarTrazabilidad(): void {
+    this.trazabilidadVisible = false;
+  }
+
   async recomputarTrazabilidad(incluirMockSiVacio = false): Promise<RecomputarTrazabilidadResult | null> {
-    if (!this.trazabilidadService) return null;
+    if (!this.trazabilidadService || !this.trazabilidadVisible) return null;
     const token = ++this.tokenRecomputarTrazabilidad;
     const result = await this.trazabilidadService.recomputar(
       {

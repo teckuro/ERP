@@ -56,6 +56,20 @@ describe('DatosEmpresaParametrosService', () => {
     expect(vista.empresa?.idEmpresa).toBe(7);
   });
 
+  it('para saber si el mes está listo no pide el mes anterior ni la empresa', async () => {
+    parametros.listar.mockResolvedValue([parametroOficial({ periodo: '2026-05' })]);
+    parametros.listarCatalogos.mockResolvedValue(catalogosCompletos());
+    parametros.obtenerPeriodoRemuneracion.mockResolvedValue({ estado: 'cerrado' });
+
+    const estado = await service.cargarEstado('2026-05');
+
+    expect(estado.actual.oficial?.periodo).toBe('2026-05');
+    expect(estado.periodoRemuneracion?.estado).toBe('cerrado');
+    expect(parametros.listar.mock.calls).toEqual([[{ periodo: '2026-05' }]]);
+    expect(parametros.obtenerUltimaClienteConfigHastaPeriodo).not.toHaveBeenCalled();
+    expect(empresas.obtenerPorId).not.toHaveBeenCalled();
+  });
+
   it('guarda primero en la empresa, que es donde lee el cálculo, y después confirma el mes', async () => {
     await service.confirmar(crearVista(), DATOS, true);
     expect(empresas.cambiarReglasCalculo).toHaveBeenCalledWith(1, {

@@ -5,6 +5,7 @@ import { desplazarPeriodo } from '../../../shared/dominio/periodo';
 import { EmpresasService } from '../../empresas/services/empresas.service';
 import type {
   DatosEmpresaMes,
+  EstadoParametrosMes,
   ParametrosMes,
   ParametrosVista,
 } from '../models/parametros-vista.model';
@@ -19,14 +20,22 @@ export class DatosEmpresaParametrosService {
   private readonly empresaActiva = inject(EmpresaActivaService);
 
   async cargar(periodo: string): Promise<ParametrosVista> {
-    const [actual, anterior, ultimaConfig, periodoRemuneracion, empresa] = await Promise.all([
-      this.cargarMes(periodo),
+    const [estado, anterior, ultimaConfig, empresa] = await Promise.all([
+      this.cargarEstado(periodo),
       this.cargarMes(desplazarPeriodo(periodo, -1)),
       this.parametros.obtenerUltimaClienteConfigHastaPeriodo(periodo),
-      this.parametros.obtenerPeriodoRemuneracion(periodo),
       this.cargarEmpresa(),
     ]);
-    return { actual, anterior, ultimaConfig, periodoRemuneracion, empresa };
+    return { ...estado, anterior, ultimaConfig, empresa };
+  }
+
+  /** Solo lo que dice si el mes está listo, sin el mes anterior ni la empresa. */
+  async cargarEstado(periodo: string): Promise<EstadoParametrosMes> {
+    const [actual, periodoRemuneracion] = await Promise.all([
+      this.cargarMes(periodo),
+      this.parametros.obtenerPeriodoRemuneracion(periodo),
+    ]);
+    return { actual, periodoRemuneracion };
   }
 
   private async cargarMes(periodo: string): Promise<ParametrosMes> {
