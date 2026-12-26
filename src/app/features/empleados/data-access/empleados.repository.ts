@@ -1827,7 +1827,7 @@ export class EmpleadosRepository {
   private construirFichaDetalle(
     resumen: EmpleadoListado,
     filas: FilasFichaEmpleado,
-    historial: EmpleadoFichaDetalle['historial'],
+    historial: EmpleadoFichaDetalle['historial'] | null,
   ): EmpleadoFichaDetalle {
     const sinDefaultsLecturaBorrador = resumen.pasoAltaAvanzada !== null;
     const mapear = (opciones: OpcionesLecturaFicha): EmpleadoFichaDetalle['formValue'] =>
@@ -1850,7 +1850,8 @@ export class EmpleadosRepository {
     return {
       ...resumen,
       idContrato: filas.contrato?.id_contrato ?? null,
-      historial,
+      historial: historial ?? [],
+      ...(historial === null ? { historialConError: true } : {}),
       formValue: mapear({ sinDefaultsLecturaBorrador }),
       valoresGuardados: mapear({ sinDefaultsLecturaBorrador: true, soloGuardado: true }),
     };
@@ -2127,7 +2128,8 @@ export class EmpleadosRepository {
     };
   }
 
-  private async obtenerHistorialFicha(personaId: number): Promise<EmpleadoHistorialCambio[]> {
+  /** `null` si no se pudo leer: la ficha se muestra igual y lo avisa en su pestaña. */
+  private async obtenerHistorialFicha(personaId: number): Promise<EmpleadoHistorialCambio[] | null> {
     const { data, error } = await this.supabase
       .from('empleado_historial')
       .select(
@@ -2138,7 +2140,7 @@ export class EmpleadosRepository {
       .limit(100);
 
     if (error) {
-      return [];
+      return null;
     }
 
     return (data ?? []).map((row) => this.mapHistorialCambio(row));

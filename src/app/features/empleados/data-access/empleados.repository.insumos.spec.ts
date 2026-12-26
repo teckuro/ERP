@@ -243,6 +243,32 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(Number(bancario['idBanco'])).toBeGreaterThan(0);
   });
 
+  it('un historial que no se pudo leer no se confunde con uno sin cambios', async () => {
+    const tablas = {
+      vw_persona_factores: [FILAS.vw_persona_factores],
+      persona: [FILAS.persona],
+      contrato: [FILAS.contrato],
+    };
+    const cliente = crearSupabaseFalso(tablas);
+    const conFalla = {
+      ...cliente,
+      from: (tabla: string) => {
+        const builder = cliente.from(tabla);
+        if (tabla === 'empleado_historial') {
+          builder['then'] = (ok: (v: unknown) => unknown) =>
+            Promise.resolve({ data: null, error: { message: 'sin red' } }).then(ok);
+        }
+        return builder;
+      },
+    };
+
+    const sinCambios = await crearRepositorio(cliente).obtenerPorId(2);
+    const ilegible = await crearRepositorio(conFalla).obtenerPorId(2);
+
+    expect(sinCambios?.historialConError).toBeUndefined();
+    expect(ilegible).toMatchObject({ historial: [], historialConError: true });
+  });
+
   it('valoresGuardados conserva los vacíos que el formulario rellena (REQ-020)', async () => {
     const repository = crearRepositorio(
       crearSupabaseFalso({

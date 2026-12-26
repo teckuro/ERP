@@ -71,7 +71,7 @@ export class EmpleadosService {
    */
   async listarConCompletitud(periodoYm: string): Promise<EmpleadoListado[]> {
     const empleados = await this.empleadosRepository.listar();
-    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm, true);
 
     // No bloquea el listado: la aptitud que muestra sale de la regla, no del registro.
     this.corregirAptitudDesactualizada(empleados, evaluaciones).catch(() => undefined);
@@ -181,9 +181,15 @@ export class EmpleadosService {
     return { desactualizadas, corregidas };
   }
 
+  /**
+   * El perfil del período decide el resultado de quienes ingresaron siendo menores. Si no se puede
+   * leer, evaluar sin él daría por no apta a una persona que hoy es adulta: falla, o con
+   * `omitirIlegibles` deja a esa persona sin evaluar y su registro queda como está.
+   */
   private async evaluarFichas(
     empleados: readonly EmpleadoListado[],
     periodoYm: string,
+    omitirIlegibles = false,
   ): Promise<Map<number, EvaluacionCompletitudEmpleado>> {
     const [fichas, catalogos] = await Promise.all([
       this.empleadosRepository.obtenerFichasDetalle(empleados),
@@ -194,16 +200,24 @@ export class EmpleadosService {
       fichas.map(async (ficha) => {
         const payload = mapFichaGuardadaToPayload(ficha, catalogos);
         const esMenor = snapshotValidacionDesdePayload(payload).perfilLaboralMenorEdad === true;
+        let perfilLaboralRpc: PerfilLaboralPersona | null = null;
+        if (esMenor) {
+          try {
+            perfilLaboralRpc = await this.obtenerPerfilLaboralPersona(ficha.id, periodoYm);
+          } catch (error: unknown) {
+            if (omitirIlegibles) return null;
+            throw error;
+          }
+        }
         const evaluacion = evaluarCompletitudYAptitudEmpleado({
           payload,
           pasoAltaAvanzada: ficha.pasoAltaAvanzada,
-          // El perfil del período solo cambia el resultado de quienes ingresaron siendo menores.
-          perfilLaboralRpc: esMenor ? await this.perfilLaboralOpcional(ficha.id, periodoYm) : null,
+          perfilLaboralRpc,
         });
         return [ficha.id, evaluacion] as const;
       }),
     );
-    return new Map(evaluadas);
+    return new Map(evaluadas.filter((evaluada) => evaluada !== null));
   }
 
   /** Datos obligatorios que faltan en cada ficha, con la regla única. No escribe. */
@@ -214,7 +228,7 @@ export class EmpleadosService {
     if (idsPersona.length === 0) return new Map();
     const ids = new Set(idsPersona);
     const empleados = (await this.empleadosRepository.listar()).filter(({ id }) => ids.has(id));
-    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm, true);
     return new Map(
       [...evaluaciones].map(([id, evaluacion]) => [
         id,
@@ -241,18 +255,6 @@ export class EmpleadosService {
     periodoYm: string,
   ): Promise<PerfilLaboralPersona | null> {
     return this.empleadosRepository.obtenerPerfilLaboralPersona(idPersona, periodoYm);
-  }
-
-  /** Igual que en la ficha: si el perfil no se puede leer, se evalúa sin él. */
-  private async perfilLaboralOpcional(
-    idPersona: number,
-    periodoYm: string,
-  ): Promise<PerfilLaboralPersona | null> {
-    try {
-      return await this.obtenerPerfilLaboralPersona(idPersona, periodoYm);
-    } catch {
-      return null;
-    }
   }
 
   guardarSeccionFicha(

@@ -96,7 +96,7 @@ describe('TablaEmpleadosComponent', () => {
 
     expect(component.labelEstadoVisual(e)).toBe('Activo');
     expect(component.pendingLabel(e)).toBe('Completa');
-    expect(component.fichaPideDatos(e)).toBe(false);
+    expect(component.fichaPideAccion(e)).toBe(false);
   });
 
   it('la acción principal es Continuar alta o Ver ficha segun paso avanzado', () => {
@@ -118,6 +118,18 @@ describe('TablaEmpleadosComponent', () => {
     );
     expect(enlace?.textContent?.trim()).toBe('Ana Rojas');
     expect(enlace?.getAttribute('href')).toBe('/empleados/7');
+  });
+
+  it('cargo y departamento largos pasan a otra línea para no tapar el sueldo', async () => {
+    fixture.componentRef.setInput('empleados', [
+      fila({ cargo: 'Asistente administrativa', departamento: 'Administración y finanzas' }),
+    ]);
+    await fixture.whenStable();
+    const textos = [
+      ...(fixture.nativeElement as HTMLElement).querySelectorAll('td.empleado-texto-completo'),
+    ].map((celda) => celda.textContent?.trim());
+
+    expect(textos).toEqual(['Asistente administrativa', 'Administración y finanzas']);
   });
 
   it('las acciones son íconos por fila y el perfil de consulta solo puede ver', async () => {
@@ -185,7 +197,7 @@ describe('TablaEmpleadosComponent', () => {
 
     expect(component.labelEstadoVisual(e)).toBe('Activo');
     expect(component.pendingLabel(e)).toBe('Faltan datos');
-    expect(component.fichaPideDatos(e)).toBe(true);
+    expect(component.fichaPideAccion(e)).toBe(true);
   });
 
   it('deja filtros persistidos como borrador cuando no hay empleados', async () => {

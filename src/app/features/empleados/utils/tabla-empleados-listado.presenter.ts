@@ -74,19 +74,6 @@ export function capitalizarTextoEmpleado(value: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-export function formatearFechaIngresoListado(value: string): string {
-  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  const date = match
-    ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]))
-    : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return formatearFecha(date);
-}
-
 const MENSAJE_FUERA_DE_NOMINA =
   'Quedarán fuera de la nómina hasta que se activen otra vez. Se omiten quienes estén en una nómina sin cerrar, quienes tengan el alta sin terminar y quienes ya estén en este estado.';
 
@@ -255,9 +242,12 @@ export function etiquetaAptitudListado(empleado: EmpleadoListado): string {
   }
 }
 
-/** La ficha pide algo a la persona: se resalta en la grilla. */
-export function fichaPideDatos(empleado: EmpleadoListado): boolean {
-  return empleado.pasoAltaAvanzada === null && etiquetaAptitudListado(empleado) === 'Faltan datos';
+/** La ficha pide algo a la persona (completarla o validarla): se resalta en la grilla. */
+export function fichaPideAccion(empleado: EmpleadoListado): boolean {
+  return (
+    empleado.pasoAltaAvanzada === null &&
+    ['Faltan datos', 'Por validar'].includes(etiquetaAptitudListado(empleado))
+  );
 }
 
 /** Etiqueta con los bloques que faltan, con los mismos nombres que usa la ficha. */
@@ -278,7 +268,7 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       field: 'nombre',
       type: 'text',
       width: '17%',
-      minWidth: '190px',
+      minWidth: '210px',
       hideable: false,
       priorityResponsive: 'primary',
       filterable: false,
@@ -300,7 +290,8 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       field: 'cargo',
       type: 'text',
       width: '13%',
-      minWidth: '140px',
+      minWidth: '124px',
+      cellClass: 'empleado-texto-completo',
       priorityResponsive: 'tertiary',
       format: (value) => datoODash(capitalizarTextoEmpleado(String(value ?? ''))),
       filterable: true,
@@ -312,7 +303,8 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
       field: 'departamento',
       type: 'text',
       width: '14%',
-      minWidth: '170px',
+      minWidth: '130px',
+      cellClass: 'empleado-texto-completo',
       ayuda: 'Centro de costo donde trabaja. Agrupa el costo de la nómina.',
       priorityResponsive: 'tertiary',
       format: (value) => datoODash(String(value ?? '')),
@@ -322,12 +314,12 @@ export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListad
     {
       id: 'fechaIngreso',
       header: 'Ingreso',
-      field: 'fechaIngreso',
+      field: 'fechaIngresoIso',
       type: 'date',
       width: '112px',
       cellClass: 'whitespace-nowrap',
       priorityResponsive: 'tertiary',
-      format: (value) => datoODash(formatearFechaIngresoListado(String(value ?? ''))),
+      format: (value) => formatearFecha(value as string | null | undefined),
       filterable: true,
       showFilterWhenHidden: true,
     },
@@ -435,6 +427,7 @@ export function crearFiltrosGridTablaEmpleados(
       initialValue: filtroInicial ?? undefined,
       options: [
         { label: 'Lista para la nómina', value: 'aptas' },
+        { label: 'Por validar', value: 'por_validar' },
         { label: 'Con datos pendientes', value: 'incompletas' },
       ],
       predicate: (row, value) => {
@@ -443,6 +436,9 @@ export function crearFiltrosGridTablaEmpleados(
         }
         if (value === 'aptas') {
           return esEmpleadoApto(row);
+        }
+        if (value === 'por_validar') {
+          return aptitudEmpleado(row) === 'por_validar';
         }
         return true;
       },
@@ -458,7 +454,7 @@ export function crearFiltrosGridTablaEmpleados(
     {
       id: 'fechaIngreso',
       label: 'Ingreso',
-      field: 'fechaIngreso',
+      field: 'fechaIngresoIso',
       type: 'date-range',
       operator: 'between',
     },

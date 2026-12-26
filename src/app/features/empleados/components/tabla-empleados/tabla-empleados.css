@@ -26,12 +26,20 @@
 
 .empleado-nombre {
   display: block;
-  overflow: hidden;
   color: #172033;
   font-weight: 600;
+  overflow-wrap: anywhere;
   text-decoration: none;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+}
+
+/*
+ * Cargo y departamento largos pasan a otra línea. En una sola, el texto más largo ensancha la
+ * tabla y el sueldo queda tapado por las acciones.
+ */
+:host ::ng-deep .empleado-texto-completo > span {
+  overflow: visible;
+  overflow-wrap: break-word;
+  white-space: normal;
 }
 
 .empleado-nombre:hover,
@@ -60,10 +68,6 @@
 }
 
 @media (max-width: 767px) {
-  .empleado-nombre {
-    white-space: normal;
-  }
-
   .empleado-rut {
     display: none;
   }

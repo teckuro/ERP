@@ -24,7 +24,7 @@ import {
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoListado,
-  fichaPideDatos,
+  fichaPideAccion,
   tonoEstadoListado,
   trabajoEnTexto,
   type VistaListadoEmpleados,
@@ -155,7 +155,7 @@ export class TablaEmpleadosComponent implements OnInit {
 
   pendingLabel = etiquetaAptitudListado;
   pendingTitle = detalleAptitudListado;
-  fichaPideDatos = fichaPideDatos;
+  fichaPideAccion = fichaPideAccion;
   labelEstadoVisual = etiquetaEstadoListado;
   tonoEstado: (empleado: EmpleadoListado) => EstadoTono = tonoEstadoListado;
   trabajoEnTexto = trabajoEnTexto;

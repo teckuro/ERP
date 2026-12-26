@@ -26,6 +26,8 @@ export interface EmpleadoListado {
   cargo: string;
   departamento: string;
   fechaIngreso: string;
+  /** `aaaa-mm-dd`, para ordenar y filtrar: `fechaIngreso` es solo el texto a la vista. */
+  fechaIngresoIso?: string | null;
   sueldoBase: number;
   /** Código de moneda del contrato (CLP, UF, …). */
   monedaContrato: string | null;
@@ -55,6 +57,8 @@ export interface ValoresFichaEmpleado {
 
 export interface EmpleadoFichaDetalle extends EmpleadoListado {
   historial: EmpleadoHistorialCambio[];
+  /** El historial no se pudo leer: no es lo mismo que no tener cambios. */
+  historialConError?: boolean;
   /** Para el formulario: los datos vacíos traen un valor por defecto. */
   formValue: ValoresFichaEmpleado;
   /** Para evaluar la ficha: los datos vacíos siguen vacíos (REQ-020). */

@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import { mapPersonaFactorToEmpleado } from '../mappers/empleado-listado.mapper';
+import type { EmpleadoListado } from '../models/empleado-listado.model';
 import {
   capitalizarTextoEmpleado,
   crearAccionesMasivasEstadoEmpleado,
@@ -8,7 +10,7 @@ import {
   detalleAptitudListado,
   etiquetaAptitudListado,
   etiquetaEstadoEmpleado,
-  formatearFechaIngresoListado,
+  fichaPideAccion,
   formatearSueldoListado,
   tonoEstadoListado,
   totalSueldosListado,
@@ -134,9 +136,43 @@ describe('tabla-empleados-listado.presenter', () => {
     ]);
   });
 
+  it('el ingreso se muestra como día-mes y se ordena y filtra por la fecha', () => {
+    const columna = crearColumnasGridTablaEmpleados().find(({ id }) => id === 'fechaIngreso');
+    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'fechaIngreso');
+    const empleado = mapPersonaFactorToEmpleado(
+      { id_persona: 1, fingreso: '2024-05-01' } as Parameters<typeof mapPersonaFactorToEmpleado>[0],
+      new Map(),
+    );
+    const valor = empleado[columna!.field!];
+
+    expect(valor).toBe('2024-05-01');
+    expect(columna?.format?.(valor, empleado, 0)).toBe('01-05-2024');
+    expect(columna?.format?.(null, empleado, 0)).toBe('—');
+    expect(filtro?.field).toBe('fechaIngresoIso');
+  });
+
+  it('una ficha completa sin validar se destaca y se puede filtrar', () => {
+    const porValidar = {
+      estado: 'activo',
+      estadoFicha: 'INCOMPLETO',
+      aptoParaRemuneraciones: false,
+      pasoAltaAvanzada: null,
+      completitud: { completa: true, participaEnNomina: true, bloquesPendientes: [] },
+    } as unknown as EmpleadoListado;
+    const conDatosPendientes = {
+      ...porValidar,
+      completitud: { ...porValidar.completitud!, completa: false },
+    };
+    const filtro = crearFiltrosGridTablaEmpleados().find(({ id }) => id === 'situacionFicha');
+
+    expect(etiquetaAptitudListado(porValidar)).toBe('Por validar');
+    expect(fichaPideAccion(porValidar)).toBe(true);
+    expect(filtro?.predicate?.(porValidar, 'por_validar')).toBe(true);
+    expect(filtro?.predicate?.(conDatosPendientes, 'por_validar')).toBe(false);
+  });
+
   it('etiquetas y formato', () => {
     expect(etiquetaEstadoEmpleado('activo')).toBe('Activo');
-    expect(formatearFechaIngresoListado('01/05/2024')).toBe('01-05-2024');
     expect(crearAccionesMasivasEstadoEmpleado().length).toBeGreaterThan(3);
   });
 });

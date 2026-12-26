@@ -53,6 +53,7 @@ export function mapPersonaFactorToEmpleado(
       (typeof row.id_contrato === 'number' ? departamentos.get(row.id_contrato) : null) ??
       'Sin centro de costo',
     fechaIngreso: row.fingreso ? formatDate(row.fingreso) : 'Sin fecha',
+    fechaIngresoIso: row.fingreso?.slice(0, 10) ?? null,
     sueldoBase: row.base ?? 0,
     monedaContrato,
     estado:
