@@ -159,12 +159,22 @@ describe('indiceUltimoPasoCompletado desde evidencia (AG-NAV-02)', () => {
     expect(indiceUltimoPasoCompletado(n)).toBe(2);
   });
 
-  it('borrador + maximoPasoCompletado parameters marca Parámetros como completed', () => {
+  it('en borrador los parámetros siguen por confirmar, aunque haya un máximo guardado', () => {
     const n = crearNomina({
       ...nominaConEstado('borrador'),
       maximoPasoCompletado: 'parameters',
     });
-    expect(indiceUltimoPasoCompletado(n)).toBe(0);
+    expect(indiceUltimoPasoCompletado(n)).toBe(-1);
+  });
+
+  it('abrir Dotación no la da por confirmada', () => {
+    expect(pasoExcluidoAutoPersistenciaCompletado('dotacion')).toBe(true);
+    // Nóminas que ya guardaron ese avance solo por abrir el paso.
+    const n = crearNomina({
+      ...nominaConEstado('dotacion_generada'),
+      maximoPasoCompletado: 'dotacion',
+    });
+    expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('parameters'));
   });
 
   it('reabierta no revive closure aunque maximoPasoCompletado histórico sea closure', () => {

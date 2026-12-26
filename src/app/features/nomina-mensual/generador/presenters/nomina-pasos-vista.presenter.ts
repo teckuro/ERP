@@ -36,6 +36,8 @@ export interface EntradaPasosNomina {
   avanceBloqueado?: boolean;
   /** `null`: todavía no se sabe. */
   movimientosPendientes?: number | null;
+  /** Por qué el cálculo vigente quedó antiguo; `null` si sigue al día. */
+  motivoRecalcular?: string | null;
 }
 
 type Situacion = Pick<PasoNominaVista, 'detalle' | 'marca'>;
@@ -54,9 +56,11 @@ export function construirPasosNomina(entrada: EntradaPasosNomina): PasoNominaVis
       deshabilitado: noAccesible || (entrada.avanceBloqueado === true && indice > indiceActual),
       ayuda: noAccesible
         ? tooltipPasoNoAccesible(id)
-        : id === 'calculation' && esCalculoNoVigente(entrada.nomina?.evidenciaCalculo)
-          ? MENSAJE_CALCULO_NO_VIGENTE
-          : null,
+        : id !== 'calculation'
+          ? null
+          : esCalculoNoVigente(entrada.nomina?.evidenciaCalculo)
+            ? MENSAJE_CALCULO_NO_VIGENTE
+            : (entrada.motivoRecalcular ?? null),
     };
   });
 }
@@ -64,7 +68,7 @@ export function construirPasosNomina(entrada: EntradaPasosNomina): PasoNominaVis
 function situacionPaso(
   id: PayrollStepId,
   indice: number,
-  { nomina, movimientosPendientes }: EntradaPasosNomina,
+  { nomina, movimientosPendientes, motivoRecalcular }: EntradaPasosNomina,
 ): Situacion {
   const completo = indice <= indiceUltimoPasoCompletado(nomina);
   const segunAvance = (listo: string, falta: string): Situacion =>
@@ -94,7 +98,7 @@ function situacionPaso(
     }
     case 'calculation': {
       const evidencia = nomina?.evidenciaCalculo;
-      if (esCalculoNoVigente(evidencia)) {
+      if (motivoRecalcular || esCalculoNoVigente(evidencia)) {
         return { detalle: 'Hay que recalcular', marca: 'atencion' };
       }
       return evidencia?.calculoVigente && evidencia.versionCalculo > 0

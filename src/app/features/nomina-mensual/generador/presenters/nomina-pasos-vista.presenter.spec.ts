@@ -62,6 +62,23 @@ describe('construirPasosNomina', () => {
     expect(pasos[4].detalle).toBe('Espera el cálculo');
   });
 
+  it('marca Cálculo si cambiaron los parámetros con que se hizo', () => {
+    const pasos = construirPasosNomina({
+      nomina: nomina({
+        estado: 'calculada',
+        evidenciaCalculo: { versionCalculo: 1, calculoVigente: true },
+      }),
+      pasoActual: 'closure',
+      indiceMaximoAccesible: 4,
+      motivoRecalcular: 'Cambió un parámetro.',
+    });
+    expect(pasos[3]).toMatchObject({
+      detalle: 'Hay que recalcular',
+      marca: 'atencion',
+      ayuda: 'Cambió un parámetro.',
+    });
+  });
+
   it.each([
     ['calculada', 'pendiente: Falta validar'],
     ['validada', 'pendiente: Falta aprobar'],

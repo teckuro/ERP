@@ -22,6 +22,7 @@ export class NominaMensualV2StepperComponent {
   /** Con `null` (cargando) ningún paso se da por hecho. */
   readonly nomina = input<NominaPeriodo | null>(null);
   readonly movimientosPendientes = input<number | null>(null);
+  readonly motivoRecalcular = input<string | null>(null);
   /** El paso actual está guardando: se puede volver, pero no avanzar. */
   readonly avanceDesdePasoActualBloqueado = input(false);
   /** Último paso que se puede abrir según el estado de la nómina. */
@@ -37,6 +38,7 @@ export class NominaMensualV2StepperComponent {
       indiceMaximoAccesible: this.indiceMaximoAccesible(),
       avanceBloqueado: this.avanceDesdePasoActualBloqueado(),
       movimientosPendientes: this.movimientosPendientes(),
+      motivoRecalcular: this.motivoRecalcular(),
     }),
   );
 

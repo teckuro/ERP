@@ -20,12 +20,14 @@ import {
 import type { NominaParametrosContext } from '../models/nomina-parametros-context.models';
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 import type {
+  DiferenciaParametroBase,
   EstadoBaseParametrosPeriodoView,
   OrigenBaseParametrosAlAvanzar,
   RamaAccionPreparacionParametros,
   VistaPreviaParametrosBase,
 } from '../models/nomina-parametros-base.models';
 import {
+  cambiosDesdeCalculo,
   compararParametrosCongelados,
   resolverOrigenTrasAccionDiferencias,
   resolverRamaAccionPreparacion,
@@ -52,6 +54,18 @@ export class NominaParametrosBaseService {
   ): Promise<EstadoBaseParametrosPeriodoView> {
     const periodo = resolverPeriodoConsultaParametros(context);
     return this.obtenerEstadoBaseInterno(periodo, context.idEmpresa, context.nominaPeriodoId);
+  }
+
+  /** Parámetros del mes que cambiaron después de hacer ese cálculo. Vacío: sigue al día. */
+  async listarCambiosDesdeCalculo(
+    periodo: string,
+    idCalculoPeriodo: number,
+  ): Promise<DiferenciaParametroBase[]> {
+    const [delCalculo, actuales] = await Promise.all([
+      this.snapshotRepository.listarParametrosSnapshot(idCalculoPeriodo),
+      this.cargarParametrosCongeladosActuales(periodo),
+    ]);
+    return cambiosDesdeCalculo(delCalculo, actuales);
   }
 
   resolverRamaAccionPreparacion(

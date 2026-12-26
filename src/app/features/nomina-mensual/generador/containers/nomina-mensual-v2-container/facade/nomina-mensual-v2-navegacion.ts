@@ -35,9 +35,9 @@ export type ResultadoAvancePaso = { ok: true } | { ok: false; razon: string };
 export const RAZON_CIERRE_MODAL_PENDIENTE =
   'Revise el resumen y confirme el cierre en el diálogo.';
 
-/** Pasos cuyo “completo” exige acción terminal confirmada (no auto-persistir al visitar). */
+/** Pasos cuyo “completo” exige que alguien los confirme (no auto-persistir al visitar). */
 export function pasoExcluidoAutoPersistenciaCompletado(paso: PayrollStepId): boolean {
-  return paso === 'closure';
+  return paso === 'dotacion' || paso === 'closure';
 }
 
 export const MENSAJE_CALCULO_NO_VIGENTE =
@@ -182,21 +182,18 @@ export function indiceUltimoPasoCompletado(nomina: NominaPeriodo | null): number
   if (!nomina) return -1;
   if (nomina.estado === 'anulada') return -1;
 
-  const porEstado = indiceUltimoPasoCompletadoPorEstado(nomina.estado);
-  const indicePersistido =
-    nomina.maximoPasoCompletado != null
-      ? ORDEN_PASOS_NOMINA.indexOf(nomina.maximoPasoCompletado)
-      : -1;
-  const porPersistido = indicePersistido >= 0 ? indicePersistido : -1;
-  const merged = Math.max(porEstado, porPersistido);
-
-  // Reabierta: el cierre vuelve a pendiente aunque exista un máximo histórico.
-  if (nomina.estado === 'reabierta') {
-    return Math.min(merged, porEstado);
-  }
-
-  return merged;
+  return indiceUltimoPasoCompletadoCabecera(nomina.estado, nomina.maximoPasoCompletado);
 }
+
+/**
+ * Estados que ya dicen exactamente qué se confirmó: sin confirmar los parámetros, sin confirmar
+ * la dotación, y el cierre deshecho. Un máximo guardado de antes no los adelanta.
+ */
+const ESTADOS_SIN_MAXIMO_PERSISTIDO: ReadonlySet<EstadoNomina> = new Set([
+  'borrador',
+  'dotacion_generada',
+  'reabierta',
+]);
 
 /**
  * Variante por `estado` para callers que sólo tienen el resumen (sin segmentos
@@ -298,9 +295,8 @@ export function indiceUltimoPasoCompletadoCabecera(
 ): number {
   if (!estado || estado === 'anulada') return -1;
   const porEstado = indiceUltimoPasoCompletadoPorEstado(estado);
-  const porPersistido = maximoPasoCompletado ? ORDEN_PASOS_NOMINA.indexOf(maximoPasoCompletado) : -1;
-  const merged = Math.max(porEstado, porPersistido);
-  return estado === 'reabierta' ? Math.min(merged, porEstado) : merged;
+  if (ESTADOS_SIN_MAXIMO_PERSISTIDO.has(estado) || !maximoPasoCompletado) return porEstado;
+  return Math.max(porEstado, ORDEN_PASOS_NOMINA.indexOf(maximoPasoCompletado));
 }
 
 /**

@@ -99,6 +99,21 @@ export function compararParametrosCongelados(
   };
 }
 
+/**
+ * Parámetros que cambiaron desde que se hizo el cálculo. Solo compara los que el cálculo guardó:
+ * uno agregado después al sistema no significa que alguien lo haya cambiado.
+ */
+export function cambiosDesdeCalculo(
+  delCalculo: readonly NominaCalculoParametroSnapshot[],
+  actuales: readonly NominaCalculoParametroSnapshot[],
+): DiferenciaParametroBase[] {
+  const guardados = new Set(delCalculo.map(claveParametro));
+  return compararParametrosCongelados(
+    delCalculo,
+    actuales.filter((parametro) => guardados.has(claveParametro(parametro))),
+  ).diferencias;
+}
+
 export function resolverOrigenTrasAccionDiferencias(
   accion: 'mantener' | 'actualizar',
 ): OrigenBaseParametrosAlAvanzar {
