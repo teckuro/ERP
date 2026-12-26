@@ -22,7 +22,7 @@ describe('construirAvisoGenerador', () => {
     expect(construirAvisoGenerador(nomina({ estado: 'anulada' }), 2)).toBeNull();
   });
 
-  it('pone primero las observaciones que impiden aprobar', () => {
+  it('pone primero las observaciones que impiden cerrar', () => {
     const aviso = construirAvisoGenerador(
       nomina({
         estado: 'calculada',
@@ -35,7 +35,7 @@ describe('construirAvisoGenerador', () => {
       5,
     );
     expect(aviso).toMatchObject({
-      titulo: '1 observación impide aprobar la nómina',
+      titulo: '1 observación impide cerrar la nómina',
       cantidad: 2,
     });
   });
@@ -67,7 +67,7 @@ describe('construirAvisoGenerador', () => {
       cantidad: 3,
     });
     expect(construirAvisoGenerador(nomina({ estado: 'aprobada' }), 3)?.titulo).toBe(
-      'Falta generar las liquidaciones',
+      'Falta cerrar la nómina',
     );
   });
 });

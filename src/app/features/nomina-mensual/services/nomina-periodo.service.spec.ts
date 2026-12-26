@@ -7,6 +7,7 @@ import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
 import { NominaPeriodoRepository } from '../data-access/nomina-periodo.repository';
 import { NominaConsolidacionRepository } from '../data-access/nomina-consolidacion.repository';
 import type {
+  EstadoNomina,
   IncidenciaNomina,
   NominaPeriodo,
   NominaPeriodoResumen,
@@ -427,6 +428,69 @@ describe('NominaPeriodoService', () => {
     const service = configurar({ repo });
     await service.cerrarNomina('nom-1', { motivo: 'cierre regular' });
     expect(repo.cerrarNominaRpc).toHaveBeenCalledWith('nom-1', 'cierre regular');
+  });
+
+  describe('completarCierre', () => {
+    const evidenciaCalculo = { idCalculoPeriodo: 44, versionCalculo: 1, calculoVigente: true };
+    const opciones = { destino: 'cerrada', idCalculoConfirmado: 44 } as const;
+
+    /** Servicio con las cuatro etapas espiadas: cada una anota su nombre al ejecutarse. */
+    function preparar(estado: EstadoNomina, permisos = permisosMock()) {
+      repo.obtenerNominaCompleta.mockResolvedValue(nomina({ estado, evidenciaCalculo }));
+      const service = configurar({ repo, permisos });
+      const hechas: string[] = [];
+      const anotar = (etapa: string) => async () => void hechas.push(etapa);
+      vi.spyOn(service, 'validarNomina').mockImplementation(anotar('validar'));
+      vi.spyOn(service, 'aprobarNomina').mockImplementation(anotar('aprobar'));
+      const generar = vi.spyOn(service, 'generarLiquidacionesNomina');
+      generar.mockImplementation(anotar('liquidaciones') as never);
+      const cerrar = vi.spyOn(service, 'cerrarNomina').mockImplementation(anotar('cerrar'));
+      return { service, hechas, generar, cerrar };
+    }
+
+    it('desde calculada hace las cuatro etapas en orden y avisa cada una', async () => {
+      const { service, hechas, cerrar } = preparar('calculada');
+      const alIniciarEtapa = vi.fn();
+      await service.completarCierre('nom-1', { ...opciones, motivo: 'fin', alIniciarEtapa });
+      expect(hechas).toEqual(['validar', 'aprobar', 'liquidaciones', 'cerrar']);
+      expect(alIniciarEtapa.mock.calls.flat()).toEqual(hechas);
+      expect(cerrar).toHaveBeenCalledWith('nom-1', { motivo: 'fin' });
+    });
+
+    it('retoma desde lo que ya quedó hecho', async () => {
+      const { service, hechas } = preparar('aprobada');
+      await service.completarCierre('nom-1', opciones);
+      expect(hechas).toEqual(['liquidaciones', 'cerrar']);
+    });
+
+    it('si una etapa falla, no sigue con las otras', async () => {
+      const { service, hechas, generar } = preparar('calculada');
+      generar.mockRejectedValue(new Error('red'));
+      await expect(service.completarCierre('nom-1', opciones)).rejects.toThrow('red');
+      expect(hechas).toEqual(['validar', 'aprobar']);
+    });
+
+    it('no toca nada si se recalculó después de confirmar', async () => {
+      const { service, hechas } = preparar('calculada');
+      await expect(
+        service.completarCierre('nom-1', { ...opciones, idCalculoConfirmado: 43 }),
+      ).rejects.toThrow('se recalculó');
+      expect(hechas).toEqual([]);
+    });
+
+    it('no toca nada si la nómina no está calculada', async () => {
+      const { service, hechas } = preparar('en_revision');
+      await expect(service.completarCierre('nom-1', opciones)).rejects.toThrow('calculada');
+      expect(hechas).toEqual([]);
+    });
+
+    it('sin permiso de administración no aprueba para después no poder cerrar', async () => {
+      const { service, hechas } = preparar('calculada', permisosMock({ admin: false }));
+      await expect(service.completarCierre('nom-1', opciones)).rejects.toThrow('sin permiso admin');
+      expect(hechas).toEqual([]);
+      await service.completarCierre('nom-1', { ...opciones, destino: 'liquidada' });
+      expect(hechas).toEqual(['validar', 'aprobar', 'liquidaciones']);
+    });
   });
 
   it('eliminarNomina delega en repo.eliminarNomina', async () => {

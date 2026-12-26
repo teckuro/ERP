@@ -24,6 +24,11 @@ import { ErpPermisosRemuneracionesService } from '../../../core/auth/erp-permiso
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { NominaPeriodoRepository, type PersonaResumenRow } from '../data-access/nomina-periodo.repository';
 import { NominaConsolidacionRepository } from '../data-access/nomina-consolidacion.repository';
+import {
+  etapasPendientesCierre,
+  type DestinoCierreNomina,
+  type EtapaCierreNomina,
+} from '../rules/nomina-cierre-etapas.rules';
 import type {
   DetalleTrabajadorNomina,
   DotacionResumenNomina,
@@ -99,6 +104,14 @@ export interface CrearNominaPayload {
 
 export interface CerrarNominaPayload {
   motivo?: string;
+}
+
+export interface CompletarCierrePayload {
+  destino: DestinoCierreNomina;
+  /** Cálculo que se mostró al confirmar: si ya no es el vigente, no se sigue. */
+  idCalculoConfirmado: number | null;
+  motivo?: string;
+  alIniciarEtapa?: (etapa: EtapaCierreNomina) => void;
 }
 
 export interface ReabrirNominaPayload {
@@ -256,6 +269,41 @@ export class NominaPeriodoService {
       );
     }
     await this.repo.cerrarNominaRpc(nominaPeriodoId, payload.motivo);
+  }
+
+  /**
+   * Valida, aprueba, genera las liquidaciones y cierra en una sola acción. Cada etapa usa su
+   * RPC, con sus validaciones y su auditoría. Si una falla, la nómina queda en la última etapa
+   * completada y volver a llamar sigue desde ahí.
+   */
+  async completarCierre(nominaPeriodoId: string, payload: CompletarCierrePayload): Promise<void> {
+    if (payload.destino === 'cerrada') this.permisosRemuneraciones.exigirPermisoAdminNomina();
+    this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
+
+    const nomina = await this.exigirNomina(nominaPeriodoId);
+    const etapas = etapasPendientesCierre(nomina.estado, payload.destino);
+    if (!etapas) throw new Error('La nómina debe estar calculada.');
+    if ((nomina.evidenciaCalculo?.idCalculoPeriodo ?? null) !== payload.idCalculoConfirmado) {
+      throw new Error('La nómina se recalculó mientras la revisaba. Revise los montos nuevos.');
+    }
+
+    for (const etapa of etapas) {
+      payload.alIniciarEtapa?.(etapa);
+      switch (etapa) {
+        case 'validar':
+          await this.validarNomina(nominaPeriodoId);
+          break;
+        case 'aprobar':
+          await this.aprobarNomina(nominaPeriodoId);
+          break;
+        case 'liquidaciones':
+          await this.generarLiquidacionesNomina(nominaPeriodoId);
+          break;
+        case 'cerrar':
+          await this.cerrarNomina(nominaPeriodoId, { motivo: payload.motivo });
+          break;
+      }
+    }
   }
 
   /** F14: transiciona validada → aprobada vía RPC server-side. */

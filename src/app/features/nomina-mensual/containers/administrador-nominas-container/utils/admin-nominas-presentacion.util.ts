@@ -223,9 +223,8 @@ export interface SiguienteAccionFila {
 
 /**
  * Siguiente acción concreta según el estado de la nómina. `proximoPaso` solo
- * dice en qué paso del Generador se trabaja; dentro de Cierre hay tres
- * acciones distintas (aprobar, generar liquidaciones, cerrar) y la bandeja
- * debe nombrar la que falta.
+ * dice en qué paso del Generador se trabaja; desde una nómina calculada, una
+ * sola acción aprueba, genera las liquidaciones y cierra.
  */
 export function siguienteAccionFila(
   fila: Pick<NominaPeriodoResumen, 'estado' | 'proximoPaso' | 'evidenciaCalculo'>,
@@ -236,11 +235,9 @@ export function siguienteAccionFila(
     case 'calculada':
       return calculoNoVigente
         ? { label: 'Recalcular nómina', icono: 'calculator' }
-        : { label: 'Validar y aprobar', icono: 'shield-check' };
+        : { label: 'Cerrar nómina', icono: 'lock' };
     case 'validada':
-      return { label: 'Aprobar nómina', icono: 'file-check' };
     case 'aprobada':
-      return { label: 'Generar liquidaciones', icono: 'receipt' };
     case 'liquidada':
       return { label: 'Cerrar nómina', icono: 'lock' };
     case 'cerrada':

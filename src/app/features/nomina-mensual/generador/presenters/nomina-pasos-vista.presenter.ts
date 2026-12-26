@@ -116,17 +116,15 @@ function situacionCierre(nomina: NominaPeriodo | null): Situacion {
     case 'cerrada':
       return { detalle: 'Nómina cerrada', marca: 'listo' };
     case 'liquidada':
-      return pendiente('Falta cerrar');
     case 'aprobada':
-      return pendiente('Falta liquidar');
     case 'validada':
-      return pendiente('Falta aprobar');
+      return pendiente('Falta cerrar');
     case 'calculada': {
       if (esCalculoNoVigente(nomina.evidenciaCalculo)) return pendiente('Espera el cálculo');
       const faltan = contarPendientes(nomina);
       return faltan > 0
         ? { detalle: `Falta resolver ${faltan}`, marca: 'atencion' }
-        : pendiente('Falta validar');
+        : pendiente('Falta cerrar');
     }
     default:
       return pendiente('Espera el cálculo');

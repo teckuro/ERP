@@ -386,7 +386,7 @@ export function obtenerEtiquetaAccionPrincipal(paso: PayrollStepId): string {
     case 'movements':
       return 'Confirmar movimientos';
     case 'calculation':
-      return 'Validar nómina';
+      return 'Ir al cierre';
     case 'closure':
       return 'Cerrar nómina';
   }

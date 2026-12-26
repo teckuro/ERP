@@ -81,7 +81,7 @@ describe('nomina-mensual-v2-navegacion (F3 fusion — 5 pasos)', () => {
 
   it('expone copy navegacional del CTA en pasos puente (Movimientos y Cálculo)', () => {
     expect(obtenerEtiquetaAccionPrincipal('movements')).toBe('Confirmar movimientos');
-    expect(obtenerEtiquetaAccionPrincipal('calculation')).toBe('Validar nómina');
+    expect(obtenerEtiquetaAccionPrincipal('calculation')).toBe('Ir al cierre');
   });
 
   it('detecta retroceso al paso Parametros desde Dotación', () => {

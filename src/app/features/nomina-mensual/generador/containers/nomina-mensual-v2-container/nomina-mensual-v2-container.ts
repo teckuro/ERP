@@ -186,7 +186,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       case 'calculation':
         return { titulo: 'Calculando nómina', mensaje: 'Espere mientras se calculan y verifican las remuneraciones.' };
       case 'closure':
-        return { titulo: 'Procesando cierre', mensaje: 'Espere mientras se completa la acción de cierre.' };
+        return {
+          titulo: this.pasoCierre()?.progreso() ?? 'Procesando cierre',
+          mensaje: 'Espere sin cerrar esta ventana.',
+        };
       default:
         return null;
     }
@@ -287,7 +290,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     const nomina = this.nominaCargada();
     const pendientes = contarPendientes(nomina);
     if (pendientes > 0) return `Resolver ${contar(pendientes, 'observación', 'observaciones')}`;
-    return nomina?.estado === 'calculada' ? obtenerEtiquetaAccionPrincipal(paso) : 'Ir al cierre';
+    return obtenerEtiquetaAccionPrincipal(paso);
   });
 
   readonly parametrosPasoOcupado = computed(() => {
