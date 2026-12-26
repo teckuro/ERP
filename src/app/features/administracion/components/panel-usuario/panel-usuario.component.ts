@@ -65,7 +65,7 @@ export class PanelUsuarioComponent {
   readonly cambiarAcceso = output<boolean>();
   readonly cerrar = output<void>();
 
-  readonly formulario = linkedSignal((): Formulario => {
+  private readonly inicial = computed((): Formulario => {
     const usuario = this.usuario()?.usuario;
     return {
       nombre: usuario?.nombre ?? '',
@@ -74,6 +74,11 @@ export class PanelUsuarioComponent {
       password: usuario ? '' : generarPasswordTemporal(),
     };
   });
+  readonly formulario = linkedSignal(() => this.inicial());
+  /** Ya creado, lo escrito quedó guardado. */
+  readonly conCambios = computed(
+    () => !this.creado() && JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly errores = signal<Partial<Record<Campo, string>>>({});
   readonly confirmando = signal(false);
   readonly copia = signal('Copiar');

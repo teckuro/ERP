@@ -128,7 +128,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Es un componente de presentación: recibe `input()` y emite `output()`. El container decide y guarda.
 - Estructura: título, cuerpo con scroll y pie fijo con secundaria y primaria.
 - Accesibilidad según [A-6](reglas.md#a--accesibilidad); capa 1200 según [Tokens](tokens.md#capas-z-index).
-- El fondo no cierra si hay cambios sin guardar.
+- Con cambios sin guardar, el fondo pregunta antes de cerrar (F-13).
 - El error de guardado se muestra **dentro** del diálogo, sin cerrarlo ni perder lo escrito.
 
 ## Estados

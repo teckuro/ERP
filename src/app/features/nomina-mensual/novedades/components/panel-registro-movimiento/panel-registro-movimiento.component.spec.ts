@@ -1,5 +1,6 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 
+import { CambiosSinGuardarService } from '../../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import type { FormularioMovimiento } from '../../models/movimiento-vista.model';
 import { presentarPersonas } from '../../presenters/movimientos-vista.presenter';
 import { conceptoFicticio, empleadoFicticio } from '../../testing/movimientos.fixtures';
@@ -87,14 +88,14 @@ describe('PanelRegistroMovimientoComponent', () => {
 
   it('cierra directo si no se escribió nada y pregunta si hay datos', async () => {
     await escribir('#mov-monto', '1000');
-    fixture.componentInstance.salir('cerrar');
-    await estable();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    await tocar('.panel-lateral__x');
     expect(cerrado).toBe(false);
-    expect(host().textContent).toContain('¿Descartar lo que escribió?');
+    expect(cambios.pregunta()).not.toBeNull();
 
     await escribir('#mov-monto', '');
-    fixture.componentInstance.confirmarSalida.set(null);
-    fixture.componentInstance.salir('cerrar');
+    cambios.seguirEditando();
+    await tocar('.panel-lateral__x');
     expect(cerrado).toBe(true);
   });
 });

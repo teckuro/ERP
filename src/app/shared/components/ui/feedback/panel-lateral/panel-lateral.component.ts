@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { ArrowLeftIcon, LucideAngularModule, XIcon } from 'lucide-angular';
 
+import { CambiosSinGuardarService } from '../../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { retenerFoco } from '../trampa-foco.util';
 
 let siguienteId = 0;
@@ -28,7 +29,7 @@ let siguienteId = 0;
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:keydown.escape)': 'alPulsarEscape($event)' },
   template: `
-    <div class="panel-lateral__fondo" (click)="cerrar.emit()"></div>
+    <div class="panel-lateral__fondo" (click)="pedirCerrar()"></div>
     <section
       #panel
       class="panel-lateral"
@@ -45,7 +46,7 @@ let siguienteId = 0;
             class="panel-lateral__x panel-lateral__volver"
             aria-label="Volver"
             title="Volver"
-            (click)="volver.emit()"
+            (click)="pedirVolver()"
           >
             <lucide-icon [img]="flecha" [size]="18" aria-hidden="true" />
           </button>
@@ -61,7 +62,7 @@ let siguienteId = 0;
           class="panel-lateral__x"
           aria-label="Cerrar"
           title="Cerrar"
-          (click)="cerrar.emit()"
+          (click)="pedirCerrar()"
         >
           <lucide-icon [img]="equis" [size]="18" aria-hidden="true" />
         </button>
@@ -80,6 +81,10 @@ export class PanelLateralComponent implements AfterViewInit, OnDestroy {
   readonly amplio = input(false);
   /** Flecha a la izquierda del título, cuando el panel se abrió desde otro panel. */
   readonly conVolver = input(false);
+  /** Hay algo escrito sin guardar: cerrar, volver o salir de la pantalla pregunta antes. */
+  readonly conCambios = input(false);
+  /** Guardando: no se puede cerrar ni volver. */
+  readonly ocupado = input(false);
   readonly cerrar = output<void>();
   readonly volver = output<void>();
 
@@ -87,10 +92,28 @@ export class PanelLateralComponent implements AfterViewInit, OnDestroy {
   readonly flecha = ArrowLeftIcon;
   readonly idTitulo = `erp-panel-lateral-${siguienteId++}`;
 
+  private readonly cambios = inject(CambiosSinGuardarService);
   private readonly documento = inject(DOCUMENT);
   private readonly panel = viewChild.required<ElementRef<HTMLElement>>('panel');
   private origen: HTMLElement | null = null;
   private soltarFoco?: () => void;
+
+  constructor() {
+    this.cambios.registrar(() => this.conCambios());
+  }
+
+  /** También para el «Cancelar» del pie: `#panel` y `panel.pedirCerrar()`. */
+  pedirCerrar(): void {
+    this.salir(() => this.cerrar.emit());
+  }
+
+  pedirVolver(): void {
+    this.salir(() => this.volver.emit());
+  }
+
+  private salir(accion: () => void): void {
+    if (!this.ocupado()) this.cambios.antesDePerder(this.conCambios(), accion);
+  }
 
   ngAfterViewInit(): void {
     this.origen = this.documento.activeElement as HTMLElement | null;
@@ -112,6 +135,6 @@ export class PanelLateralComponent implements AfterViewInit, OnDestroy {
     const encima = this.documento.activeElement?.closest('[aria-modal="true"]');
     if (evento.defaultPrevented || (encima && encima !== this.panel().nativeElement)) return;
     evento.preventDefault();
-    this.cerrar.emit();
+    this.pedirCerrar();
   }
 }

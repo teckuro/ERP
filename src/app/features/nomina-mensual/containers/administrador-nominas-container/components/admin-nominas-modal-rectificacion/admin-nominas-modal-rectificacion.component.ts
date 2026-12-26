@@ -15,6 +15,7 @@ import { LucideAngularModule } from 'lucide-angular';
 
 import { MessageBoxComponent } from '../../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { WorkspaceLoadingComponent } from '../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { CambiosSinGuardarService } from '../../../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../../../services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../../models/nomina-periodo.models';
@@ -41,6 +42,7 @@ export interface RectificacionCreadaEvento {
 })
 export class AdminNominasModalRectificacionComponent {
   private readonly servicio = inject(NominaPeriodoService);
+  private readonly cambios = inject(CambiosSinGuardarService);
 
   readonly nominaOrigen = input.required<NominaPeriodoResumen>();
 
@@ -49,6 +51,8 @@ export class AdminNominasModalRectificacionComponent {
 
   readonly motivo = signal('');
   readonly seleccionados = signal<Set<number>>(new Set());
+  /** Al abrir, la selección viene propuesta: solo cuenta lo que cambia la persona. */
+  private readonly tocado = signal(false);
   readonly preview = signal<RectificacionPreview | null>(null);
   readonly cargandoPreview = signal(false);
   readonly confirmando = signal(false);
@@ -72,6 +76,7 @@ export class AdminNominasModalRectificacionComponent {
   });
 
   constructor() {
+    this.cambios.registrar(() => this.tocado());
     effect(() => {
       const origen = this.nominaOrigen();
       void this.recargarPreview(origen.id, []);
@@ -86,7 +91,7 @@ export class AdminNominasModalRectificacionComponent {
 
   cerrarModal(): void {
     if (this.confirmando()) return;
-    this.cerrar.emit();
+    this.cambios.antesDePerder(this.tocado(), () => this.cerrar.emit());
   }
 
   cerrarError(): void {
@@ -94,6 +99,7 @@ export class AdminNominasModalRectificacionComponent {
   }
 
   toggleTrabajador(idPersona: number, checked: boolean): void {
+    this.tocado.set(true);
     this.seleccionados.update((set) => {
       const next = new Set(set);
       if (checked) next.add(idPersona);
@@ -104,6 +110,7 @@ export class AdminNominasModalRectificacionComponent {
   }
 
   onMotivoInput(value: string): void {
+    this.tocado.set(true);
     this.motivo.set(value);
     void this.recargarPreview(this.nominaOrigen().id, [...this.seleccionados()]);
   }

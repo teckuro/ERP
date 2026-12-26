@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
@@ -152,18 +153,16 @@ describe('AdministracionContainer', () => {
     pantalla.cambiarFormato({ textoPie: 'Felices fiestas' });
     pantalla.cambiarVista('perfiles');
     expect(pantalla.vista()).toBe('formato');
-    pantalla.seguirEditando();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    cambios.seguirEditando();
     expect(pantalla.config().textoPie).toBe('Felices fiestas');
-
-    const salir = pantalla.puedeSalir();
-    pantalla.seguirEditando();
-    expect(await salir).toBe(false);
+    expect(cambios.hayCambios()).toBe(true);
 
     pantalla.cambiarVista('perfiles');
-    pantalla.descartar();
+    cambios.descartar();
     expect(pantalla.vista()).toBe('perfiles');
     expect(pantalla.formatoModificado()).toBe(false);
-    expect(pantalla.puedeSalir()).toBe(true);
+    expect(cambios.hayCambios()).toBe(false);
   });
 
   it('si falla guardar el formato, conserva lo escrito', async () => {

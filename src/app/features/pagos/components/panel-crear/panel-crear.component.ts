@@ -82,6 +82,13 @@ export class PanelCrearArchivoComponent implements OnInit {
   readonly tipo = signal<number | null>(null);
   readonly numero = signal('');
   readonly erroresCuenta = signal<ErroresCuenta>({});
+  readonly conCambios = computed(
+    () =>
+      this.fecha() !== this.hoy() ||
+      this.glosa() !== glosaSugerida(this.pagos()) ||
+      (this.agregando() &&
+        (this.banco() !== null || this.tipo() !== null || !!this.numero().trim())),
+  );
 
   readonly largoGlosa = LARGO_GLOSA;
   readonly clp = formatearClp;

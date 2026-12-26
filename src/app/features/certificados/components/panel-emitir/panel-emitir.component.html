@@ -1,7 +1,9 @@
 <app-panel-lateral
   titulo="Emitir certificado"
   subtitulo="Se llena con los datos de la ficha"
-  (cerrar)="salir()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
 >
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
@@ -110,18 +112,3 @@
     </button>
   </div>
 </app-panel-lateral>
-
-@if (descartando()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar lo que escribió?"
-    message="Si cierra ahora, no se guarda."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir escribiendo"
-    (action)="cerrar.emit()"
-    (secondary)="descartando.set(false)"
-    (dismiss)="descartando.set(false)"
-  />
-}

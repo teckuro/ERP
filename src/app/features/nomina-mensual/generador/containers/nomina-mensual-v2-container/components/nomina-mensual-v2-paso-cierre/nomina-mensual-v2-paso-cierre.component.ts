@@ -1,3 +1,4 @@
+import { CambiosSinGuardarService } from '../../../../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabase-user-message';
 /**
  * Paso Cierre del generador: qué falta para cerrar, las incidencias por decidir y las
@@ -373,6 +374,10 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   }
 
   constructor() {
+    inject(CambiosSinGuardarService).registrar(() => {
+      const incidencia = this.justificando();
+      return incidencia !== null && !!this.justificaciones()[incidencia]?.trim();
+    });
     effect(() => {
       const id = this.nominaPeriodoId();
       if (id) void this.cargar(id);

@@ -56,7 +56,7 @@ export class PanelDatosComponent {
 
   private readonly idContrato = computed(() => this.persona().idContrato);
   /** Solo se reinicia al cambiar de persona: una recarga no borra lo escrito. */
-  readonly formulario = linkedSignal<number, Formulario>({
+  private readonly inicial = linkedSignal<number, Formulario>({
     source: this.idContrato,
     computation: () => {
       const { datos } = untracked(this.persona);
@@ -72,6 +72,10 @@ export class PanelDatosComponent {
       };
     },
   });
+  readonly formulario = linkedSignal(() => this.inicial());
+  readonly conCambios = computed(
+    () => JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly errores = linkedSignal<number, Errores>({
     source: this.idContrato,
     computation: () => ({}),

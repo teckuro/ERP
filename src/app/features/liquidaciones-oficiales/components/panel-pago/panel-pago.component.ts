@@ -23,6 +23,8 @@ import {
   type LiquidacionFormaPago,
 } from '../../rules/liquidaciones-pago.rules';
 
+const FORMA_INICIAL: LiquidacionFormaPago = 'transferencia';
+
 /** Deja constancia de un pago ya hecho, para una o varias personas. */
 @Component({
   selector: 'app-panel-pago',
@@ -49,8 +51,11 @@ export class PanelPagoComponent {
   readonly cerrar = output<void>();
 
   readonly formas = FORMAS_PAGO_LIQUIDACION;
-  readonly forma = signal<LiquidacionFormaPago>('transferencia');
+  readonly forma = signal<LiquidacionFormaPago>(FORMA_INICIAL);
   readonly fecha = linkedSignal(() => this.hoy());
+  readonly conCambios = computed(
+    () => this.forma() !== FORMA_INICIAL || this.fecha() !== this.hoy(),
+  );
   readonly intentado = signal(false);
   readonly pesos = formatearClp;
   readonly total = computed(() => formatearClp(totalLiquido(this.filas())));

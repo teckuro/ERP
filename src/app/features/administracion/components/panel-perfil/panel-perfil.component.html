@@ -1,7 +1,9 @@
 <app-panel-lateral
   [titulo]="perfil()?.nombre ?? 'Nuevo perfil'"
   [subtitulo]="subtitulo()"
-  (cerrar)="!guardando() && cerrar.emit()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
 >
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>

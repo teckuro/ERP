@@ -2,6 +2,7 @@ import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -198,8 +199,8 @@ describe('HaberesDescuentosContainer', () => {
     await esperar();
     el().querySelector<HTMLButtonElement>('.panel-lateral__x')!.click();
     await esperar();
-    expect(el().textContent).toContain('¿Descartar lo que escribió?');
-    conTexto('Descartar', 'app-message-box')!.click();
+    expect(el().querySelector('app-panel-lateral')).not.toBeNull();
+    TestBed.inject(CambiosSinGuardarService).descartar();
     await esperar();
     expect(el().querySelector('app-panel-lateral')).toBeNull();
   });

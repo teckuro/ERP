@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 
-import type { ListadoEmpresasContainer } from './containers/listado-empresas-container/listado-empresas-container';
+import { cambiosSinGuardarGuard } from '../../core/cambios-sin-guardar/cambios-sin-guardar.guard';
 
 export const empresasRoutes: Routes = [
   {
@@ -11,8 +11,9 @@ export const empresasRoutes: Routes = [
       import('./containers/listado-empresas-container/listado-empresas-container').then(
         (m) => m.ListadoEmpresasContainer,
       ),
-    // Salir de Empresas con cambios sin guardar pide confirmación (F-13).
-    canDeactivate: [(componente: ListadoEmpresasContainer) => componente.puedeSalir()],
+    canDeactivate: [cambiosSinGuardarGuard],
+    // La ficha va en `?empresa=`: así también pregunta el «Atrás» del navegador.
+    runGuardsAndResolvers: 'paramsOrQueryParamsChange',
   },
   // Las empresas se crean con un script (guias/crear-empresa.md), no desde la app.
   { path: 'nueva', pathMatch: 'full', redirectTo: '' },

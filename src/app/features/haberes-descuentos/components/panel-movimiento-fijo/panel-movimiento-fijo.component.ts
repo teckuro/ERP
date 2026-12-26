@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -43,13 +42,7 @@ import {
 /** Registrar, editar o consultar un movimiento fijo de una persona. */
 @Component({
   selector: 'app-panel-movimiento-fijo',
-  imports: [
-    CalendarInputComponent,
-    FormsModule,
-    MessageBoxComponent,
-    PanelLateralComponent,
-    SearchSelectComponent,
-  ],
+  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',
@@ -85,12 +78,14 @@ export class PanelMovimientoFijoComponent {
   });
   readonly formulario = linkedSignal(() => this.inicial());
   readonly intento = signal(false);
-  readonly descartando = signal(false);
 
   readonly editable = computed(() => {
     const movimiento = this.movimiento();
     return this.puedeEditar() && (!movimiento || esOperativa(movimiento));
   });
+  readonly conCambios = computed(
+    () => this.editable() && JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly titulo = computed(
     () => this.movimiento()?.nombreConcepto ?? 'Registrar movimiento fijo',
   );
@@ -173,12 +168,5 @@ export class PanelMovimientoFijoComponent {
     if (this.guardando()) return;
     this.intento.set(true);
     if (!Object.keys(this.errores()).length) this.guardar.emit(this.formulario());
-  }
-
-  salir(): void {
-    if (this.guardando()) return;
-    const cambio = JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial());
-    if (this.editable() && cambio) this.descartando.set(true);
-    else this.cerrar.emit();
   }
 }

@@ -1,7 +1,9 @@
 <app-panel-lateral
   [titulo]="titulo()"
   [subtitulo]="subtitulo()"
-  (cerrar)="!guardando() && cerrar.emit()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
 >
   @let error = errores();
   @if (mensajeError()) {

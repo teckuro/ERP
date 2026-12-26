@@ -3,8 +3,10 @@
   [subtitulo]="subtitulo()"
   [amplio]="true"
   [conVolver]="!!finiquito()"
-  (volver)="salir('volver')"
-  (cerrar)="salir('cerrar')"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
 >
   @let error = errores();
   @let f = form();
@@ -323,18 +325,3 @@
     </button>
   </div>
 </app-panel-lateral>
-
-@if (descartando()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar lo que escribió?"
-    message="Si cierra ahora, no se guarda."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir escribiendo"
-    (action)="descartar()"
-    (secondary)="descartando.set(null)"
-    (dismiss)="descartando.set(null)"
-  />
-}

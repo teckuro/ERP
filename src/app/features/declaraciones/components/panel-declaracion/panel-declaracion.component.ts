@@ -87,6 +87,7 @@ export class PanelDeclaracionComponent {
     source: this.editable,
     computation: () => null,
   });
+  readonly conCambios = computed(() => !!this.comuna() || this.codigo() !== null);
   readonly intentado = linkedSignal<unknown, boolean>({
     source: this.editable,
     computation: () => false,
