@@ -39,6 +39,7 @@ export type AccionCierre = 'resolver' | 'conciliar' | 'validar' | 'aprobar' | 'l
 
 const VALIDADAS: readonly string[] = ['validada', 'aprobada', 'liquidada', 'cerrada'];
 const APROBADAS: readonly string[] = ['aprobada', 'liquidada', 'cerrada'];
+const LIQUIDADAS: readonly string[] = ['liquidada', 'cerrada'];
 
 function incidenciasPendientes({ resumen }: DatosCierre): {
   criticas: number;
@@ -48,6 +49,14 @@ function incidenciasPendientes({ resumen }: DatosCierre): {
     criticas: resumen.conIncidenciasCriticas ?? 0,
     advertencias: resumen.advertenciasPendientes ?? resumen.conAdvertencias ?? 0,
   };
+}
+
+/**
+ * Tras reabrir y recalcular quedan liquidaciones del cálculo anterior: solo valen si la nómina
+ * está liquidada, que es como queda al generarlas.
+ */
+function liquidacionesAlDia({ nomina, conLiquidacion }: DatosCierre): boolean {
+  return conLiquidacion !== null && LIQUIDADAS.includes(nomina.estado);
 }
 
 function calculoGuardado({ nomina }: DatosCierre): boolean {
@@ -118,6 +127,7 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
   const { criticas, advertencias } = incidenciasPendientes(datos);
   const sinIncidencias = criticas + advertencias === 0;
   const calculada = calculoGuardado(datos);
+  const alDia = liquidacionesAlDia(datos);
   const aprobada = APROBADAS.includes(nomina.estado);
   const mes = formatearPeriodo(nomina.periodo).split(' ')[0].toLowerCase();
   const personas = nomina.trabajadorIds.length;
@@ -202,13 +212,14 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
     {
       id: 'liquidaciones',
       titulo: 'Liquidaciones generadas',
-      cumplido: conLiquidacion !== null,
-      detalle:
-        conLiquidacion !== null
-          ? contar(conLiquidacion, 'liquidación', 'liquidaciones')
-          : aprobada
-            ? 'Listas para generar'
-            : 'Se habilita al aprobar',
+      cumplido: alDia,
+      detalle: alDia
+        ? contar(conLiquidacion ?? 0, 'liquidación', 'liquidaciones')
+        : !aprobada
+          ? 'Se habilita al aprobar'
+          : conLiquidacion !== null
+            ? 'Las que hay son del cálculo anterior'
+            : 'Listas para generar',
     },
   );
   return requisitos;
@@ -216,7 +227,7 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
 
 /** Lo que corresponde hacer antes de cerrar. `null`: nada, o depende de otro paso. */
 export function accionCierre(datos: DatosCierre): AccionCierre | null {
-  const { nomina, porConciliar, conLiquidacion } = datos;
+  const { nomina, porConciliar } = datos;
   if (nomina.estado === 'cerrada' || nomina.estado === 'anulada' || !calculoGuardado(datos)) {
     return null;
   }
@@ -225,5 +236,5 @@ export function accionCierre(datos: DatosCierre): AccionCierre | null {
   if ((porConciliar ?? 0) > 0) return 'conciliar';
   if (nomina.estado === 'calculada') return 'validar';
   if (nomina.estado === 'validada') return 'aprobar';
-  return conLiquidacion === null && APROBADAS.includes(nomina.estado) ? 'liquidaciones' : null;
+  return !liquidacionesAlDia(datos) && APROBADAS.includes(nomina.estado) ? 'liquidaciones' : null;
 }
