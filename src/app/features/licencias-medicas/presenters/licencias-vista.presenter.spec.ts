@@ -17,7 +17,7 @@ import {
 const filas = (...licencias: Partial<LicenciaMedica>[]) =>
   presentarLicencias(
     licencias.map((datos, i) => licenciaFicticia({ idLicencia: i + 1, ...datos })),
-    new Map([[1, { departamento: 'Ventas' }]]),
+    new Map([[1, { departamentoEmpresa: 'Ventas' }]]),
   );
 const VINCULADA = { estado: 'vinculada_nomina' } as const;
 

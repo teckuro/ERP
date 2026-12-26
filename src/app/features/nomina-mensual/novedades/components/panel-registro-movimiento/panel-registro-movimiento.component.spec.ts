@@ -8,7 +8,7 @@ import { PanelRegistroMovimientoComponent } from './panel-registro-movimiento.co
 const PERSONAS = presentarPersonas([
   empleadoFicticio(),
   empleadoFicticio({ id: 2, nombre: 'Ana Prueba Soto', rut: '22.222.222-2' }),
-  empleadoFicticio({ id: 3, nombre: 'Luis Ejemplo Díaz', departamento: 'Ventas' }),
+  empleadoFicticio({ id: 3, nombre: 'Luis Ejemplo Díaz', departamentoEmpresa: 'Ventas' }),
 ]);
 
 describe('PanelRegistroMovimientoComponent', () => {

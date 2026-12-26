@@ -104,7 +104,7 @@ type Carga<Datos, Registro> =
 
 type CargaPrevired = Carga<PreviredBorradorCargaResult, PreviredExportacionRegistro>;
 type CargaLibro = Carga<LreBorradorExport, LreExportacionRegistro>;
-type EmpleadoResumen = Pick<EmpleadoListado, 'departamento' | 'rut'>;
+type EmpleadoResumen = Pick<EmpleadoListado, 'departamentoEmpresa' | 'rut'>;
 type PanelAbierto = { tipo: 'persona'; id: number } | { tipo: 'envio' };
 
 const RUTA = '/remuneraciones/declaraciones';

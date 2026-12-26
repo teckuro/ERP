@@ -59,7 +59,7 @@ describe('vacaciones.mapper', () => {
     expect(persona).toMatchObject({
       nombre: 'Ana Prueba',
       rut: '11.111.111-1',
-      area: 'Sin centro de costo',
+      area: 'Sin departamento',
     });
   });
 

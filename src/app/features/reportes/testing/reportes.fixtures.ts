@@ -23,7 +23,9 @@ export function empleadoFicticio(datos: Partial<EmpleadoListado> = {}): Empleado
   return {
     id: 1,
     idContrato: 10,
-    departamento: 'Bodega',
+    // `departamento` es el nombre del centro de costo.
+    departamento: 'CC Norte',
+    departamentoEmpresa: 'Bodega',
     sueldoBase: 900_000,
     monedaContrato: 'CLP',
     ...datos,

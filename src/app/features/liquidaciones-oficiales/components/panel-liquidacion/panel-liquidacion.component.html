@@ -1,6 +1,6 @@
 <app-panel-lateral
   [titulo]="fila().nombre"
-  [subtitulo]="fila().departamento"
+  [subtitulo]="fila().centroCosto"
   (cerrar)="cerrar.emit()"
 >
   <app-grid-pestanas
@@ -55,8 +55,8 @@
               <dd>{{ fila().rut }}</dd>
             </div>
             <div>
-              <dt>Departamento</dt>
-              <dd>{{ fila().departamento }}</dd>
+              <dt>Centro de costo</dt>
+              <dd>{{ fila().centroCosto }}</dd>
             </div>
             @if (dias() !== null) {
               <div>

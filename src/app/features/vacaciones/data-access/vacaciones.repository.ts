@@ -88,19 +88,18 @@ export class VacacionesRepository {
     return data;
   }
 
-  /** Área de cada contrato: su centro de costo más reciente, como en Empleados. */
+  /** Departamento de cada contrato, como en Empleados; quien no tiene, no viene. */
   async listarAreas(idsContrato: readonly number[]): Promise<Map<number, string>> {
     const areas = new Map<number, string>();
     for (let i = 0; i < idsContrato.length; i += IDS_POR_BLOQUE) {
       const { data, error } = await this.supabase
-        .from('contrato_centro_costo')
-        .select('id_contrato, centro_costo(nombre)')
-        .in('id_contrato', idsContrato.slice(i, i + IDS_POR_BLOQUE))
-        .order('id_contrato_centro_costo', { ascending: false });
-      lanzarSiErrorSupabase(error, 'cargar las áreas');
+        .from('contrato')
+        .select('id_contrato, departamento_empresa(nombre)')
+        .in('id_contrato', idsContrato.slice(i, i + IDS_POR_BLOQUE));
+      lanzarSiErrorSupabase(error, 'cargar los departamentos');
       for (const fila of data ?? []) {
-        const nombre = fila.centro_costo?.nombre;
-        if (nombre && !areas.has(fila.id_contrato)) areas.set(fila.id_contrato, nombre);
+        const nombre = fila.departamento_empresa?.nombre?.trim();
+        if (nombre) areas.set(fila.id_contrato, nombre);
       }
     }
     return areas;

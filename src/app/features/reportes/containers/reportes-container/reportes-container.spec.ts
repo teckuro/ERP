@@ -117,7 +117,7 @@ describe('ReportesContainer', () => {
     expect(shell().mes?.etiqueta).toBe('Noviembre 2026');
     expect(shell().mes?.siguiente).toBeNull();
     expect(shell().breadcrumbs[1]).toEqual({ label: 'Reportes', path: '/reportes' });
-    expect(container.filas()[0].area).toBe('Bodega');
+    expect(container.filas()[0].area).toBe('CC Norte');
   });
 
   it('las flechas cambian el mes en la dirección', async () => {
@@ -162,11 +162,11 @@ describe('ReportesContainer', () => {
     expect(container.filas()).toHaveLength(1);
   });
 
-  it('si fallan los departamentos muestra el resto y avisa', async () => {
+  it('si fallan los centros de costo muestra el resto y avisa', async () => {
     servicio.empleados.mockRejectedValue(new Error('x'));
     const container = await crear({ reporte: 'remuneraciones' });
     expect(container.filas()[0].area).toBe('Sin centro de costo');
-    expect(nota()).toBe('No se pudieron leer los departamentos.');
+    expect(nota()).toBe('No se pudieron leer los centros de costo.');
   });
 
   it('ausencias sin ver licencias: solo vacaciones y sin aviso', async () => {
@@ -212,7 +212,7 @@ describe('ReportesContainer', () => {
     expect(servicio.liquidacionesDelMes).toHaveBeenCalledWith(expect.anything(), '2026-11', false);
   });
 
-  it('sin ver empleados no muestra departamentos ni su filtro', async () => {
+  it('sin ver empleados no muestra centros de costo ni su filtro', async () => {
     servicio.liquidacionesDelMes.mockResolvedValue(
       mes([liquidacionFicticia({ centroCosto: 'Taller' })]),
     );

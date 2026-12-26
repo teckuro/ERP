@@ -2,7 +2,7 @@ import type { ShellAviso } from '../../../layout/shell-page-context.service';
 import { textoBusqueda } from '../../../shared/dominio/busqueda';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearClp } from '../../../shared/dominio/moneda';
-import type { EmpleadoListado } from '../../empleados/models/empleado-listado.model';
+import { SIN_DEPARTAMENTO, type EmpleadoListado } from '../../empleados/models/empleado-listado.model';
 import type { SeccionCorregibleFicha } from '../../empleados/rules/enlace-completar-ficha.rules';
 import type {
   LreBorradorExport,
@@ -44,7 +44,7 @@ const ORDEN_ESTADO: Readonly<Record<EstadoDeclaracionFila, number>> = {
   listo: 2,
 };
 
-type Empleados = ReadonlyMap<number, Pick<EmpleadoListado, 'departamento' | 'rut'>>;
+type Empleados = ReadonlyMap<number, Pick<EmpleadoListado, 'departamentoEmpresa' | 'rut'>>;
 type DatosFila = Pick<DeclaracionFila, 'estado' | 'correcciones' | 'dias'> &
   Partial<DeclaracionFila>;
 
@@ -63,7 +63,7 @@ function crearFila(
     idPersona: trabajador.idPersona,
     nombre: trabajador.nombreTrabajador,
     rut,
-    departamento: empleado?.departamento || 'Sin departamento',
+    departamento: empleado?.departamentoEmpresa || SIN_DEPARTAMENTO,
     estadoTexto: ETIQUETAS_ESTADO_DECLARACION[datos.estado],
     ordenEstado: ORDEN_ESTADO[datos.estado],
     haberes: 0,

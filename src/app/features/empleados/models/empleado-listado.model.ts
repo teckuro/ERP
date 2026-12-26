@@ -37,6 +37,8 @@ export interface DatosFichaListado {
   pendientes?: readonly PendienteListado[];
 }
 
+export const SIN_DEPARTAMENTO = 'Sin departamento';
+
 export interface EmpleadoListado extends DatosFichaListado {
   id: number;
   idContrato: number | null;
@@ -49,8 +51,8 @@ export interface EmpleadoListado extends DatosFichaListado {
   ordenNombre?: string;
   cargo: string;
   /**
-   * Nombre del CENTRO DE COSTO, pese a su nombre: así lo usan Movimientos, Declaraciones,
-   * Liquidaciones y Reportes. El departamento de la ficha es `departamentoEmpresa`.
+   * Nombre del CENTRO DE COSTO, pese a su nombre: así lo usan Liquidaciones y Reportes.
+   * El departamento de la ficha es `departamentoEmpresa`.
    */
   departamento: string;
   /** Departamento del contrato, o «Sin departamento». Los insumos de nómina no lo traen. */

@@ -86,7 +86,8 @@ function presentarFila(
     id: liquidacion.idLiquidacionTrabajador,
     nombre: liquidacion.nombreTrabajador,
     rut,
-    departamento: liquidacion.centroCosto || empleado?.departamento || 'Sin departamento',
+    // En el listado de empleados, `departamento` es el nombre del centro de costo.
+    centroCosto: liquidacion.centroCosto || empleado?.departamento || 'Sin centro de costo',
     cargo: liquidacion.cargo || empleado?.cargo || '—',
     estado,
     estadoTexto: yaPagada ? 'Ya pagada' : ETIQUETAS_ESTADO_LIQUIDACION[estado],

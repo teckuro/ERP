@@ -4,8 +4,8 @@ import type { IdReporte, ReporteCatalogo } from '../models/reportes.model';
 const REPORTES: readonly ReporteCatalogo[] = [
   {
     id: 'costo-departamento',
-    nombre: 'Costo por departamento',
-    descripcion: 'Cuánto cuesta cada área, con los aportes de la empresa',
+    nombre: 'Costo por centro de costo',
+    descripcion: 'Cuánto cuesta cada centro, con los aportes de la empresa',
     mensual: true,
   },
   {
@@ -36,7 +36,7 @@ const REPORTES: readonly ReporteCatalogo[] = [
 
 function puedeVer(id: IdReporte, permisos: PermisosPorModulo): boolean {
   const { empleados, licencias, liquidaciones } = permisos;
-  // El área sale de la ficha y la valorización usa el sueldo: piden ver empleados.
+  // El centro de costo sale de la ficha y la valorización usa el sueldo: piden ver empleados.
   if (id === 'vacaciones' || id === 'costo-departamento') {
     return empleados.ver && liquidaciones.ver;
   }

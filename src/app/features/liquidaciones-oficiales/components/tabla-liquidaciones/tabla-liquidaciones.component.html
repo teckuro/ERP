@@ -62,7 +62,7 @@
     <button type="button" class="nombre" title="Ver liquidación" (click)="ver.emit(fila)">
       {{ fila.nombre }}
     </button>
-    <span class="area">{{ fila.departamento }}</span>
+    <span class="area">{{ fila.centroCosto }}</span>
   </ng-template>
   <ng-template appDataGridCell="estado" let-fila>
     <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>

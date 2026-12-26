@@ -1,25 +1,27 @@
 import type { EmpleadoListado } from '../../empleados/models/empleado-listado.model';
 import type { LicenciaMedica } from '../../licencias-medicas/models/licencia-medica.model';
-import {
-  SIN_CENTRO_DE_COSTO,
-  type DatosVacaciones,
-} from '../../vacaciones/models/vacaciones.model';
+import type { DatosVacaciones } from '../../vacaciones/models/vacaciones.model';
 import {
   feriadosDePersona,
   filasSaldo,
   saldoDe,
 } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { redondearDias, sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
-import type { FilaReporte, RemuneracionPersona } from '../models/reportes.model';
+import {
+  SIN_CENTRO_DE_COSTO,
+  type FilaReporte,
+  type RemuneracionPersona,
+} from '../models/reportes.model';
 import { diasCorridosPorPagar, valorFeriado } from '../rules/vacaciones-por-pagar.rules';
 
 const porNombre = (a: FilaReporte, b: FilaReporte): number =>
   a.nombre.localeCompare(b.nombre, 'es');
 
-/** id de persona → departamento de la ficha; sin dato, no se incluye. */
-export function departamentosPorPersona(
-  empleados: readonly EmpleadoListado[],
-): Map<number, string> {
+/**
+ * id de persona → centro de costo de la ficha; sin dato, no se incluye. En el listado de
+ * empleados ese nombre viene en `departamento`.
+ */
+export function centrosCostoPorPersona(empleados: readonly EmpleadoListado[]): Map<number, string> {
   // Con varios contratos manda el que partió más tarde.
   const enOrden = [...empleados].sort(
     (a, b) =>
@@ -28,9 +30,7 @@ export function departamentosPorPersona(
   );
   const vigentes = new Map(enOrden.map((e) => [e.id, e.departamento]));
   return new Map(
-    [...vigentes].filter(
-      ([, departamento]) => departamento && departamento !== SIN_CENTRO_DE_COSTO,
-    ),
+    [...vigentes].filter(([, centroCosto]) => centroCosto && centroCosto !== SIN_CENTRO_DE_COSTO),
   );
 }
 
@@ -50,7 +50,7 @@ export function filasRemuneraciones(personas: readonly RemuneracionPersona[]): F
     .sort(porNombre);
 }
 
-export function filasCostoDepartamento(personas: readonly RemuneracionPersona[]): FilaReporte[] {
+export function filasCostoCentro(personas: readonly RemuneracionPersona[]): FilaReporte[] {
   const areas = new Map<
     string,
     Required<Pick<FilaReporte, 'trabajadores' | 'haberes' | 'aportes'>>
@@ -129,7 +129,7 @@ export function vacacionesPorPagar(
       return {
         id: String(saldo.id),
         nombre: saldo.nombre,
-        area: saldo.area,
+        area: empleado?.departamento ?? SIN_CENTRO_DE_COSTO,
         idPersona: empleado?.id ?? null,
         dias,
         corridos,
@@ -156,11 +156,13 @@ const diasEntre = (desde: string, hasta: string): number =>
 export function filasAusencias(
   vacaciones: DatosVacaciones | null,
   licencias: readonly LicenciaMedica[] | null,
-  departamentos: ReadonlyMap<number, string>,
+  empleados: readonly EmpleadoListado[],
   hoy: string,
 ): FilaReporte[] {
   const limite = sumarMeses(hoy, -12);
   const personas = new Map(vacaciones?.personas.map((p) => [p.idContrato, p]));
+  const centrosCosto = centrosCostoPorPersona(empleados);
+  const centroPorContrato = new Map(empleados.map((e) => [e.idContrato, e.departamento]));
   const filas: FilaReporte[] = [];
   for (const solicitud of vacaciones?.solicitudes ?? []) {
     const persona = personas.get(solicitud.idContrato);
@@ -168,7 +170,7 @@ export function filasAusencias(
     filas.push({
       id: `v${solicitud.id}`,
       nombre: persona.nombre,
-      area: persona.area,
+      area: centroPorContrato.get(solicitud.idContrato),
       motivo: 'Vacaciones',
       desde: solicitud.desde,
       hasta: solicitud.hasta,
@@ -181,7 +183,7 @@ export function filasAusencias(
     filas.push({
       id: `l${licencia.idLicencia}`,
       nombre: licencia.nombreTrabajador ?? 'Sin nombre',
-      area: idPersona === null ? undefined : departamentos.get(idPersona),
+      area: idPersona === null ? undefined : centrosCosto.get(idPersona),
       idPersona,
       motivo: 'Licencia médica',
       desde: fechaInicio,
