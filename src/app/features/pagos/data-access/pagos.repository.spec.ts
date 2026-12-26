@@ -69,6 +69,25 @@ describe('PagosRepository', () => {
     await expect(repository.contenido(3)).rejects.toThrow(/solo consulta/i);
   });
 
+  it('busca las liquidaciones vigentes de nóminas que aún no se liquidan otra vez', async () => {
+    const consulta = {
+      ...paginado({ data: [{ id_liquidacion_trabajador: 9 }], error: null }),
+      select: () => consulta,
+      eq: vi.fn(() => consulta),
+      not: vi.fn(() => consulta),
+      order: () => consulta,
+      range: () => consulta,
+    };
+    from.mockReturnValue(consulta);
+    await expect(repository.listarEnCorreccion()).resolves.toEqual([9]);
+    expect(consulta.eq).toHaveBeenCalledWith('nomina_liquidacion_periodo.activo', true);
+    expect(consulta.not).toHaveBeenCalledWith(
+      'nomina_liquidacion_periodo.nomina_periodo.estado',
+      'in',
+      '(liquidada,cerrada,anulada)',
+    );
+  });
+
   it('solo ofrece tipos de cuenta activos', async () => {
     const eq = vi.fn(() => ({ order: () => Promise.resolve({ data: [], error: null }) }));
     from.mockReturnValue({ select: () => ({ eq }) });

@@ -193,6 +193,21 @@ describe('PagosContainer', () => {
     expect(boton('crear-desde-pago')).toBeNull();
   });
 
+  it('un pago de una nómina reabierta no se ofrece y manda a Nóminas', async () => {
+    servicio.cargar.mockResolvedValue(
+      datosFicticios({ pendientes: [pagoFicticio({ estado: 'en_correccion' })] }),
+    );
+    const container = await crear();
+    container.verPago('liquidacion-1');
+    await esperar();
+    expect(el().textContent).toContain('se reabrió y el monto puede cambiar');
+    expect(boton('ir-nominas')!.getAttribute('href')).toBe('/remuneraciones/nominas');
+    expect(boton('crear-desde-pago')).toBeNull();
+    container.crear(['liquidacion-1']);
+    await esperar();
+    expect(boton('guardar-archivo')).toBeNull();
+  });
+
   it('un pago sin cuenta lleva a la ficha', async () => {
     servicio.cargar.mockResolvedValue(
       datosFicticios({ pendientes: [pagoFicticio({ estado: 'sin_cuenta' })] }),

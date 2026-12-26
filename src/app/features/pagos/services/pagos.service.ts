@@ -29,12 +29,14 @@ export class PagosService {
   private readonly repository = inject(PagosRepository);
 
   async cargar(): Promise<DatosPagos> {
-    const [pendientes, archivos, cuentas, rechazados] = await Promise.all([
+    const [pendientes, archivos, cuentas, rechazados, idsEnCorreccion] = await Promise.all([
       this.repository.listarPendientes(),
       this.repository.listarArchivos(),
       this.repository.listarCuentas(),
       this.repository.listarRechazados(),
+      this.repository.listarEnCorreccion(),
     ]);
+    const enCorreccion = new Set(idsEnCorreccion);
     const nombres = new Map(
       cuentas.map((c) => [
         c.id_cuenta_empresa,
@@ -55,7 +57,10 @@ export class PagosService {
         tipoCuenta: p.tipo_cuenta,
         cuentaFinal: p.cuenta_final,
         monto: Number(p.monto),
-        estado: p.estado as EstadoPago,
+        estado:
+          p.origen === 'liquidacion' && enCorreccion.has(p.id_origen)
+            ? 'en_correccion'
+            : (p.estado as EstadoPago),
         motivoRechazo: p.motivo_rechazo,
         anticipo: Number(p.anticipo ?? 0),
       })),

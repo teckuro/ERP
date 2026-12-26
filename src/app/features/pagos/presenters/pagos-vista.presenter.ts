@@ -25,10 +25,11 @@ export const MOTIVOS_RECHAZO = [
 export const ESTADOS_PAGO: Readonly<
   Record<EstadoPago, { texto: string; tono: EstadoTono; orden: number }>
 > = {
-  por_autorizar: { texto: 'Falta autorizar', tono: 'pendiente', orden: 0 },
-  rechazado: { texto: 'Rechazado por el banco', tono: 'pendiente', orden: 1 },
-  sin_cuenta: { texto: 'Sin cuenta bancaria', tono: 'pendiente', orden: 2 },
-  listo: { texto: 'Listo para enviar', tono: 'curso', orden: 3 },
+  en_correccion: { texto: 'Nómina reabierta', tono: 'pendiente', orden: 0 },
+  por_autorizar: { texto: 'Falta autorizar', tono: 'pendiente', orden: 1 },
+  rechazado: { texto: 'Rechazado por el banco', tono: 'pendiente', orden: 2 },
+  sin_cuenta: { texto: 'Sin cuenta bancaria', tono: 'pendiente', orden: 3 },
+  listo: { texto: 'Listo para enviar', tono: 'curso', orden: 4 },
 };
 
 export const ESTADOS_ARCHIVO: Readonly<
