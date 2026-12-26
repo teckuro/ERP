@@ -1,192 +1,148 @@
-<aside class="adm-panel" aria-labelledby="adm-panel-titulo">
-  <header class="adm-panel__header">
-    <div class="adm-panel__identidad">
-      <h2 id="adm-panel-titulo">{{ titulo() }}</h2>
-      <p class="adm-panel__empresa">{{ nomina().empresaNombre }}</p>
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="nomina().empresaNombre"
+  (cerrar)="cerrar.emit()"
+>
+  <app-grid-pestanas
+    pestanas
+    aria-label="Secciones del detalle"
+    [opciones]="tabs"
+    [activa]="tab()"
+    (elegir)="tabChange.emit($any($event))"
+  />
+
+  @if (tab() === 'resumen') {
+    <div class="estado">
+      <app-estado-fila [tono]="tono()">{{ estado().label }}</app-estado-fila>
+      @if (rango()) {
+        <span>{{ rango() }}</span>
+      }
+      @if (meta()) {
+        <span>{{ meta() }}</span>
+      }
     </div>
-    <button
-      type="button"
-      class="adm-panel__icon-btn"
-      title="Cerrar detalle"
-      aria-label="Cerrar detalle"
-      (click)="cerrar.emit()"
-    >
-      <lucide-icon name="x" aria-hidden="true"></lucide-icon>
-    </button>
-  </header>
+    <p class="nota">
+      Siguiente acción: <strong>{{ siguiente().label }}</strong>
+    </p>
 
-  <div class="adm-panel__estado">
-    <span class="adm-panel__chip" [class]="'adm-panel__chip--' + estado().variant">
-      <span class="adm-panel__chip-dot" aria-hidden="true"></span>
-      {{ estado().label }}
-    </span>
-    @if (rango()) {
-      <span class="adm-panel__muted">{{ rango() }}</span>
-    }
-    @if (meta()) {
-      <span class="adm-panel__muted">{{ meta() }}</span>
-    }
-  </div>
+    <section class="bloque">
+      <h3>Totales</h3>
+      <dl>
+        @for (d of totales(); track d.id) {
+          <div class="par" [class.par--total]="d.destacado">
+            <dt>{{ d.label }}</dt>
+            <dd class="sin-cortar">{{ d.valor }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
 
-  <p class="adm-panel__siguiente">
-    <lucide-icon [name]="siguiente().icono" aria-hidden="true"></lucide-icon>
-    <span><span class="adm-panel__muted">Siguiente acción:</span> {{ siguiente().label }}</span>
-  </p>
-
-  <div class="adm-panel__tabs" role="tablist" aria-label="Secciones del detalle">
-    @for (t of tabs; track t.id) {
-      <button
-        type="button"
-        role="tab"
-        class="adm-panel__tab"
-        [class.is-active]="tab() === t.id"
-        [attr.aria-selected]="tab() === t.id"
-        (click)="tabChange.emit(t.id)"
-      >{{ t.label }}</button>
-    }
-  </div>
-
-  <div class="adm-panel__body">
-    @if (tab() === 'resumen') {
-      <section aria-labelledby="adm-panel-totales">
-        <h3 id="adm-panel-totales" class="adm-panel__seccion">Totales</h3>
-        <dl class="adm-panel__datos">
-          @for (d of totales(); track d.id) {
-            <div [class.is-strong]="d.destacado">
+    @if (fechas().length > 0) {
+      <section class="bloque">
+        <h3>Trazabilidad</h3>
+        <dl>
+          @for (d of fechas(); track d.id) {
+            <div class="par">
               <dt>{{ d.label }}</dt>
-              <dd>{{ d.valor }}</dd>
+              <dd class="sin-cortar">{{ d.valor }}</dd>
             </div>
           }
         </dl>
       </section>
+    }
 
-      @if (fechas().length > 0) {
-        <section aria-labelledby="adm-panel-fechas">
-          <h3 id="adm-panel-fechas" class="adm-panel__seccion">Trazabilidad</h3>
-          <dl class="adm-panel__datos">
-            @for (d of fechas(); track d.id) {
-              <div>
-                <dt>{{ d.label }}</dt>
-                <dd>{{ d.valor }}</dd>
-              </div>
-            }
-          </dl>
-        </section>
-      }
-
-      @if (esRectificacion() && comparativa().length > 0) {
-        <section aria-labelledby="adm-panel-rect">
-          <h3 id="adm-panel-rect" class="adm-panel__seccion">Comparación con el original</h3>
-          <dl class="adm-panel__datos">
-            @for (col of comparativa(); track col.id) {
-              <div [class.is-strong]="col.destacada">
-                <dt>{{ col.label }}</dt>
-                <dd>{{ col.liquido }}</dd>
-              </div>
-            }
-          </dl>
-        </section>
-      }
-
-      <section aria-labelledby="adm-panel-obs">
-        <h3 id="adm-panel-obs" class="adm-panel__seccion">Observaciones</h3>
-        @if (cargandoResumen()) {
-          <p class="adm-panel__cargando" role="status">Cargando observaciones…</p>
-        } @else if (errorResumen(); as error) {
-          <div class="adm-panel__aviso" role="alert">
-            <span>{{ error }}</span>
-            <button type="button" class="adm-panel__link" (click)="reintentar.emit()">Reintentar</button>
-          </div>
-        } @else if (observaciones().length === 0) {
-          <app-estado-vacio
-            class="estado-vacio--compacto"
-            titulo="Sin observaciones"
-          >La nómina no tiene incidencias ni advertencias pendientes.</app-estado-vacio>
-        } @else {
-          <ul class="adm-panel__obs">
-            @for (obs of observaciones(); track obs.id) {
-              <li [class]="'adm-panel__obs-item adm-panel__obs-item--' + obs.tono">
-                <lucide-icon [name]="obs.icono" aria-hidden="true"></lucide-icon>
-                <span>{{ obs.mensaje }}</span>
-              </li>
-            }
-          </ul>
-        }
+    @if (esRectificacion() && comparativa().length > 0) {
+      <section class="bloque">
+        <h3>Comparación con el original</h3>
+        <dl>
+          @for (col of comparativa(); track col.id) {
+            <div class="par" [class.par--total]="col.destacada">
+              <dt>{{ col.label }}</dt>
+              <dd class="sin-cortar">{{ col.liquido }}</dd>
+            </div>
+          }
+        </dl>
       </section>
-    } @else {
-      @if (cargandoHistorial()) {
-        <p class="adm-panel__cargando" role="status">Cargando historial…</p>
-      } @else if (errorHistorial(); as error) {
-        <div class="adm-panel__aviso" role="alert">
+    }
+
+    <section class="bloque">
+      <h3>Observaciones</h3>
+      @if (cargandoResumen()) {
+        <p class="texto" role="status">Cargando observaciones…</p>
+      } @else if (errorResumen(); as error) {
+        <div class="nota nota--error" role="alert">
           <span>{{ error }}</span>
-          <button type="button" class="adm-panel__link" (click)="reintentar.emit()">Reintentar</button>
+          <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
         </div>
-      } @else if (historial().length === 0) {
-        <app-estado-vacio
-          class="estado-vacio--compacto"
-          titulo="Sin eventos registrados"
-        >Los movimientos aparecerán al crear o cambiar el estado de la nómina.</app-estado-vacio>
+      } @else if (observaciones().length === 0) {
+        <p class="texto">La nómina no tiene incidencias ni advertencias pendientes.</p>
       } @else {
-        <ol class="adm-panel__historial" aria-label="Historial administrativo">
-          @for (ev of historial(); track ev.id) {
-            <li class="adm-panel__evento">
-              <span class="adm-panel__evento-icono" aria-hidden="true">
-                <lucide-icon [name]="ev.icono"></lucide-icon>
-              </span>
-              <div class="adm-panel__evento-cuerpo">
-                <span class="adm-panel__evento-accion">{{ ev.accion }}</span>
-                <span class="adm-panel__muted" [title]="ev.fechaLarga">{{ ev.fechaCorta }} · {{ ev.usuario }}</span>
-                @if (ev.motivo) {
-                  <span class="adm-panel__evento-motivo">{{ ev.motivo }}</span>
-                }
-              </div>
+        <ul>
+          @for (obs of observaciones(); track obs.id) {
+            <li class="observacion" [class.observacion--critica]="obs.tono === 'danger'">
+              <lucide-icon [name]="obs.icono" [size]="16" aria-hidden="true" />
+              <span>{{ obs.mensaje }}</span>
             </li>
           }
-        </ol>
+        </ul>
       }
+    </section>
+  } @else if (cargandoHistorial()) {
+    <p class="texto" role="status">Cargando historial…</p>
+  } @else if (errorHistorial(); as error) {
+    <div class="nota nota--error" role="alert">
+      <span>{{ error }}</span>
+      <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+    </div>
+  } @else if (historial().length === 0) {
+    <app-estado-vacio class="estado-vacio--compacto" titulo="Sin eventos registrados"
+      >Los movimientos aparecerán al crear o cambiar el estado de la nómina.</app-estado-vacio
+    >
+  } @else {
+    <ul aria-label="Historial administrativo">
+      @for (ev of historial(); track ev.id) {
+        <li class="par">
+          <span>
+            {{ ev.accion }}
+            <small>{{ ev.usuario }}</small>
+            @if (ev.motivo) {
+              <small>{{ ev.motivo }}</small>
+            }
+          </span>
+          <span class="sin-cortar" [title]="ev.fechaLarga">{{ ev.fechaCorta }}</span>
+        </li>
+      }
+    </ul>
+  }
+
+  <div pie class="pie">
+    <button type="button" class="boton boton--principal boton--ancho" (click)="abrir.emit()">
+      {{ etiquetaAbrir() }}
+    </button>
+    @if (puedeVerLiquidaciones()) {
+      <button
+        type="button"
+        class="boton"
+        [disabled]="liquidacionesDeshabilitadas()"
+        [title]="liquidacionesDeshabilitadas() ? 'Sin cálculo vigente para ver liquidaciones' : ''"
+        (click)="verLiquidaciones.emit()"
+      >
+        Ver liquidaciones
+      </button>
+    }
+    @if (puedeRectificar()) {
+      <button type="button" class="boton" (click)="rectificar.emit()">Crear rectificación</button>
+    }
+    @if (puedeConsultarOriginal()) {
+      <button type="button" class="boton" (click)="consultarOriginal.emit()">
+        Ver cierre original
+      </button>
+    }
+    @if (puedeReabrir()) {
+      <button type="button" class="boton" (click)="reabrir.emit()">Reabrir</button>
+    }
+    @if (puedeEliminar()) {
+      <button type="button" class="boton boton--peligro" (click)="eliminar.emit()">Eliminar</button>
     }
   </div>
-
-  <footer class="adm-panel__footer">
-    @if (hayAccionesSecundarias()) {
-      <div class="adm-panel__secundarias">
-        @if (puedeVerLiquidaciones()) {
-          <button
-            type="button"
-            class="adm-panel__icon-btn"
-            [disabled]="liquidacionesDeshabilitadas()"
-            [title]="liquidacionesDeshabilitadas() ? 'Sin cálculo vigente para ver liquidaciones' : 'Ver liquidaciones'"
-            aria-label="Ver liquidaciones"
-            (click)="verLiquidaciones.emit()"
-          >
-            <lucide-icon name="receipt" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-        @if (puedeRectificar()) {
-          <button type="button" class="adm-panel__icon-btn" title="Crear rectificación" aria-label="Crear rectificación" (click)="rectificar.emit()">
-            <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-        @if (puedeConsultarOriginal()) {
-          <button type="button" class="adm-panel__icon-btn" title="Consultar cierre original" aria-label="Consultar cierre original" (click)="consultarOriginal.emit()">
-            <lucide-icon name="lock" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-        @if (puedeReabrir()) {
-          <button type="button" class="adm-panel__icon-btn" title="Reabrir nómina" aria-label="Reabrir nómina" (click)="reabrir.emit()">
-            <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-        @if (puedeEliminar()) {
-          <button type="button" class="adm-panel__icon-btn adm-panel__icon-btn--danger" title="Eliminar nómina" aria-label="Eliminar nómina" (click)="eliminar.emit()">
-            <lucide-icon name="trash-2" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-      </div>
-    }
-    <button type="button" class="adm-panel__primario" (click)="abrir.emit()">
-      {{ etiquetaAbrir() }}
-      <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
-    </button>
-  </footer>
-</aside>
+</app-panel-lateral>

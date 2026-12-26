@@ -247,12 +247,12 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
 
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.querySelector('app-admin-nominas-panel-nomina')).not.toBeNull();
-    expect(raiz.querySelector('.adm-nom__workspace--con-detalle')).not.toBeNull();
+    expect(raiz.querySelector('app-panel-lateral [role="dialog"]')).not.toBeNull();
     expect(servicio.listarEventosAuditoria).toHaveBeenCalledWith('nom-1');
 
     cmp.panelTab.set('historial');
     fixture.detectChanges();
-    expect(raiz.querySelector('.adm-panel__tab.is-active')?.textContent).toContain('Historial');
+    expect(raiz.querySelector('app-panel-lateral [aria-pressed="true"]')?.textContent).toContain('Historial');
 
     cmp.cerrarPanel();
     fixture.detectChanges();

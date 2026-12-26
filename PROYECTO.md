@@ -41,7 +41,7 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 | Datos y permisos                           | `guias/consultas-supabase.md`                            |
 | Seguridad y pruebas                        | `.claude/rules/seguridad.md`, `.claude/rules/testing.md` |
 
-**Pantallas de referencia** (diseño aprobado): Empleados, Nóminas, Liquidaciones, Pagos y Vacaciones. **No copiar** Haberes y descuentos (`/remuneraciones/haberes-descuentos`) ni el Asistente (`/preguntor`): aún no tienen el diseño nuevo.
+**Pantallas de referencia** (diseño aprobado): Empleados, Nóminas, Liquidaciones, Pagos y Vacaciones. **No copiar** el Asistente (`/preguntor`): aún no tiene el diseño nuevo.
 
 ## Qué no se toca sin el OK del dueño
 

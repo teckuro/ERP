@@ -12,7 +12,6 @@
     />
   }
 
-  <div class="adm-nom__workspace" [class.adm-nom__workspace--con-detalle]="nominaSeleccionada() != null">
   <div class="adm-nom__grid-shell" aria-labelledby="adm-nom-grid-title">
     <h2 id="adm-nom-grid-title" class="sr-only">Listado de nóminas</h2>
 
@@ -210,7 +209,6 @@
 
   @if (nominaSeleccionada(); as nomina) {
     <app-admin-nominas-panel-nomina
-      class="adm-nom__panel"
       [nomina]="nomina"
       [tab]="panelTab()"
       [resumen]="resumenSeleccionado()"
@@ -239,7 +237,6 @@
       (eliminar)="solicitarAccion('eliminar', nomina)"
     />
   }
-  </div>
 </section>
 
 @if (modalNuevaAbierto()) {

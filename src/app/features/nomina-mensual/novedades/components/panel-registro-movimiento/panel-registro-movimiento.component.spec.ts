@@ -3,10 +3,7 @@ import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import type { FormularioMovimiento } from '../../models/movimiento-vista.model';
 import { presentarPersonas } from '../../presenters/movimientos-vista.presenter';
 import { conceptoFicticio, empleadoFicticio } from '../../testing/movimientos.fixtures';
-import {
-  leerNumero,
-  PanelRegistroMovimientoComponent,
-} from './panel-registro-movimiento.component';
+import { PanelRegistroMovimientoComponent } from './panel-registro-movimiento.component';
 
 const PERSONAS = presentarPersonas([
   empleadoFicticio(),
@@ -99,16 +96,5 @@ describe('PanelRegistroMovimientoComponent', () => {
     fixture.componentInstance.confirmarSalida.set(null);
     fixture.componentInstance.salir('cerrar');
     expect(cerrado).toBe(true);
-  });
-});
-
-describe('leerNumero', () => {
-  it.each([
-    ['80.000', 80_000],
-    ['1,5', 1.5],
-    ['1.234.567', 1_234_567],
-    ['', null],
-  ])('lee %s como se escribe en Chile', (texto, numero) => {
-    expect(leerNumero(texto)).toBe(numero);
   });
 });

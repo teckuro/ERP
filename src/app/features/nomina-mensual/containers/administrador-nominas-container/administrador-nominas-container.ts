@@ -395,6 +395,8 @@ export class AdministradorNominasContainer {
 
   abrirRectificacion(fila: NominaPeriodoResumen): void {
     if (!this.puedeCrearRectificacionFila(fila)) return;
+    // Una sola ventana a la vez.
+    this.cerrarPanel();
     this.rectificacionOrigen.set(fila);
   }
 

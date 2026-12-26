@@ -20,6 +20,7 @@ import {
 } from '../../../../../core/services/periodo-activo.service';
 import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { normalizarTexto } from '../../../../../shared/dominio/busqueda';
+import { leerNumero, numeroEditable } from '../../../../../shared/dominio/numero';
 import { PanelLateralComponent } from '../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -385,17 +386,4 @@ function coincide(persona: PersonaMovimientos, texto: string): boolean {
     normalizarTexto(`${persona.nombre} ${persona.departamento}`).includes(texto) ||
     (/^\d[\dk]*$/.test(soloRut) && rut.includes(soloRut))
   );
-}
-
-/** «84.500» son miles y «1,5» decimales, como se escribe en Chile. */
-export function leerNumero(texto: string): number | null {
-  const limpio = texto.replace(/[$\s]/g, '');
-  if (!limpio) return null;
-  const sinMiles = /^\d{1,3}(\.\d{3})+(,\d+)?$/.test(limpio) ? limpio.replace(/\./g, '') : limpio;
-  const valor = Number(sinMiles.replace(',', '.'));
-  return Number.isFinite(valor) ? valor : null;
-}
-
-function numeroEditable(valor: number | null): string {
-  return valor == null ? '' : String(valor).replace('.', ',');
 }
