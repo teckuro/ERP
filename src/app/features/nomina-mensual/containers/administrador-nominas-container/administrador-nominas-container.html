@@ -281,12 +281,15 @@
           [disabled]="ejecutandoAccion()"
           aria-required="true"
         ></textarea>
+        @if (errorAccion(); as error) {
+          <span class="adm-nom__motivo-error" role="alert">{{ error }}</span>
+        }
       </label>
     }
   </app-message-box>
 }
 
-@if (errorAccion(); as error) {
+@if (!accionPendiente() && errorAccion(); as error) {
   <app-message-box
     mode="modal"
     variant="danger"

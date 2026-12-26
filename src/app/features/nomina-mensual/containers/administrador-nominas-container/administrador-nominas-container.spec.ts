@@ -521,6 +521,10 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     await cmp.confirmarAccion();
 
     expect(cmp.errorAccion()).toBe('Indique el motivo de la acción.');
+    fixture.detectChanges();
+    const ventanas = fixture.nativeElement.querySelectorAll('app-message-box');
+    expect(ventanas).toHaveLength(1);
+    expect(ventanas[0].querySelector('[role="alert"]')?.textContent).toContain('Indique el motivo');
     expect(servicio.reabrirNomina).not.toHaveBeenCalled();
     expect(cmp.accionPendiente()).not.toBeNull();
 

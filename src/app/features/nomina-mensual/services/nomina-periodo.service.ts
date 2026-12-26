@@ -1502,7 +1502,7 @@ export class NominaPeriodoService {
 
   async registrarEventoAuditoria(
     evento: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>,
-  ): Promise<EventoAuditoriaNomina> {
+  ): Promise<void> {
     return this.repo.registrarEventoAuditoria(evento);
   }
 

@@ -33,6 +33,7 @@ describe('presenter de pagos', () => {
   it('solo envía lo listo o rechazado, y finiquitos con permiso de Empleados', () => {
     expect(sePuedeEnviar(pagoFicticio({ estado: 'rechazado' }), false)).toBe(true);
     expect(sePuedeEnviar(pagoFicticio({ estado: 'sin_cuenta' }), true)).toBe(false);
+    expect(sePuedeEnviar(pagoFicticio({ estado: 'en_correccion' }), true)).toBe(false);
     expect(sePuedeEnviar(pagoFicticio({ origen: 'finiquito' }), false)).toBe(false);
   });
 
