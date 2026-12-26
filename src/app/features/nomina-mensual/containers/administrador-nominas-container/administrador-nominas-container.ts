@@ -22,6 +22,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import type { MessageBoxAction } from '../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
@@ -147,6 +148,10 @@ export class AdministradorNominasContainer {
   readonly nominaSeleccionada = signal<NominaPeriodoResumen | null>(null);
   readonly cargando = signal(false);
   readonly errorCarga = signal<string | null>(null);
+  /** Como acción propia, la X cierra el aviso en vez de reintentar y volver a abrirlo. */
+  readonly accionesErrorCarga: MessageBoxAction[] = [
+    { label: 'Reintentar', value: 'reintentar', role: 'primary' },
+  ];
   readonly accionPendiente = signal<AccionAdministrativaPendiente | null>(null);
   readonly motivoAccion = signal('');
   readonly ejecutandoAccion = signal(false);

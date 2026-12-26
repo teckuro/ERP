@@ -68,7 +68,10 @@ import {
         --erp-shell-nav-width: ${SHELL_NAV_WIDTH_PX}px;
         --erp-shell-header-height: ${SHELL_HEADER_HEIGHT_PX}px;
         min-height: 100vh;
+        min-height: 100dvh;
         height: 100vh;
+        /* En celular 100vh incluye la barra del navegador: la página corría y tapaba la franja. */
+        height: 100dvh;
         overflow: hidden;
         background: #f4f6f9;
         color: #172033;
@@ -81,6 +84,7 @@ import {
       .erp-shell-main {
         margin-left: var(--erp-shell-nav-width);
         height: 100vh;
+        height: 100dvh;
         overflow: hidden;
         padding-top: ${SHELL_HEADER_HEIGHT_PX}px;
         display: flex;

@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 
 import {
   ayudaAvanceParametrosConBase,
-  evaluarIntentoRecargaBase,
+  debeConfirmarParametrosAlSalir,
+  parametrosYaNoCambian,
   resolverAccionPrincipalShellParametros,
   resolverPermisosRecargaBase,
+  vuelveABorradorTrasParametros,
 } from './nomina-parametros-base-acceso.rules';
 
 describe('nomina-parametros-base-acceso.rules', () => {
@@ -38,35 +40,33 @@ describe('nomina-parametros-base-acceso.rules', () => {
     ).toBe('Revisar y continuar');
   });
 
-  it('evalúa bloqueo de recarga para no admin con base', () => {
-    const result = evaluarIntentoRecargaBase({
-      hayBaseGuardada: true,
-      esAdmin: false,
-      periodoEtiqueta: 'Mayo 2026',
-    });
-    expect(result).toEqual({ accion: 'bloquear', modal: { tipo: 'sinPermiso' } });
+  it('no pregunta al salir de Parámetros si ya se confirmaron, si solo consulta o si está liquidada', () => {
+    const abierta = { estado: 'borrador', yaConfirmados: false, puedeEscribir: true } as const;
+    expect(debeConfirmarParametrosAlSalir(abierta)).toBe(true);
+    expect(debeConfirmarParametrosAlSalir({ ...abierta, yaConfirmados: true })).toBe(false);
+    expect(debeConfirmarParametrosAlSalir({ ...abierta, puedeEscribir: false })).toBe(false);
+    expect(debeConfirmarParametrosAlSalir({ ...abierta, estado: 'liquidada' })).toBe(false);
   });
 
-  it('evalúa confirmación de recarga para admin con base', () => {
-    const result = evaluarIntentoRecargaBase({
-      hayBaseGuardada: true,
-      esAdmin: true,
-      periodoEtiqueta: 'Mayo 2026',
-    });
-    expect(result).toEqual({
-      accion: 'confirmar',
-      modal: { tipo: 'confirmarRecargaBase', periodoEtiqueta: 'Mayo 2026' },
-    });
+  it.each(['liquidada', 'cerrada', 'anulada'] as const)(
+    'una nómina %s no cambia sus parámetros ni vuelve a borrador',
+    (estado) => {
+      expect(parametrosYaNoCambian(estado)).toBe(true);
+      expect(vuelveABorradorTrasParametros(estado, 'actualizadaExplicitamente')).toBe(false);
+    },
+  );
+
+  it('mantener los parámetros no deshace el cálculo ni la aprobación', () => {
+    expect(vuelveABorradorTrasParametros('aprobada', 'existenteMantenidaConDiferencias')).toBe(
+      false,
+    );
+    expect(vuelveABorradorTrasParametros('calculada', 'existenteSinDiferencias')).toBe(false);
+    expect(vuelveABorradorTrasParametros('calculada', null)).toBe(false);
   });
 
-  it('permite recarga sin base guardada', () => {
-    expect(
-      evaluarIntentoRecargaBase({
-        hayBaseGuardada: false,
-        esAdmin: false,
-        periodoEtiqueta: 'Mayo 2026',
-      }).accion,
-    ).toBe('permitir');
+  it('guardar o actualizar parámetros en una nómina abierta la deja en borrador', () => {
+    expect(vuelveABorradorTrasParametros('borrador', 'recienGuardada')).toBe(true);
+    expect(vuelveABorradorTrasParametros('calculada', 'actualizadaExplicitamente')).toBe(true);
   });
 
   it('ayuda con base preparada orienta a continuar', () => {

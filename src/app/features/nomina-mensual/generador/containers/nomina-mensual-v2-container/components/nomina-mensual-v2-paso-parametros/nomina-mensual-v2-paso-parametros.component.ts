@@ -86,7 +86,6 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   private tokenCargaPeriodo = 0;
   readonly iconoListo = Check;
   readonly iconoAbrir = ChevronRight;
-  private accionPendienteTrasConfirmacionAdmin: (() => void) | null = null;
 
   readonly nominaPeriodoId = input<string | null>(null);
   readonly periodoNomina = input<string | null>(null);
@@ -95,6 +94,8 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   readonly empresaIdNomina = input<string | null>(null);
   readonly tipoNomina = input<TipoNomina>('mensual');
   readonly preparacionExterna = input(false);
+  /** Nómina con sus liquidaciones emitidas: los parámetros solo se miran. */
+  readonly soloLectura = input(false);
 
   readonly contextoParametros = computed((): NominaParametrosContext | null => {
     const id = this.nominaPeriodoId();
@@ -239,6 +240,10 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
         this.orquestador.establecerAyudaAvance(null);
         return;
       }
+      if (this.soloLectura()) {
+        this.orquestador.establecerAyudaAvance(null);
+        return;
+      }
       if (this.hayBaseParametrosGuardada()) {
         this.orquestador.establecerAyudaAvance(
           ayudaAvanceParametrosConBase({
@@ -306,11 +311,6 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
 
   cerrarModalAvanceParametros(): void {
     this.orquestador.modalAvanceParametros.set(null);
-  }
-
-  irAPendientesParametros(): void {
-    this.orquestador.modalAvanceParametros.set(null);
-    this.abrirModalPendientesParametros('preparacion');
   }
 
   abrirTablaDiferencias(): void {
@@ -388,28 +388,14 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   }
 
   solicitarActualizarBase(): void {
-    if (this.interceptarRecargaBaseGuardada(() => this.abrirModalActualizarBaseDesdeDiferencias())) {
-      return;
-    }
+    if (!this.permisosRecargaBase().puedeActualizarBaseEnDiferencias) return;
     this.abrirModalActualizarBaseDesdeDiferencias();
   }
 
   async confirmarActualizarBaseYContinuar(): Promise<void> {
     const modal = this.orquestador.modalActualizarParametrosBase();
-    if (!modal) return;
+    if (!modal || !this.permisosRecargaBase().puedeActualizarBaseEnDiferencias) return;
     await this.ejecutarConfirmarActualizarBase(modal.resumen);
-  }
-
-  confirmarRecargaBaseParametrosAdmin(): void {
-    const accion = this.accionPendienteTrasConfirmacionAdmin;
-    this.accionPendienteTrasConfirmacionAdmin = null;
-    this.orquestador.modalAccesoBaseParametros.set(null);
-    accion?.();
-  }
-
-  cerrarModalAccesoBaseParametros(): void {
-    this.accionPendienteTrasConfirmacionAdmin = null;
-    this.orquestador.modalAccesoBaseParametros.set(null);
   }
 
   private async ejecutarConfirmarActualizarBase(resumen: NominaParametrosResumen): Promise<void> {
@@ -448,6 +434,10 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
   }
 
   async prepararNomina(): Promise<void> {
+    if (this.soloLectura()) {
+      this.avanceSolicitado.emit('dotacion');
+      return;
+    }
     await this.ejecutarPrepararNomina();
   }
 
@@ -533,25 +523,6 @@ export class NominaMensualV2PasoParametrosComponent implements OnInit {
     if (!modal) return;
     this.orquestador.modalDiferenciasParametrosBase.set(null);
     this.orquestador.modalActualizarParametrosBase.set({ resumen: modal.resumen });
-  }
-
-  private interceptarRecargaBaseGuardada(accion: () => void): boolean {
-    const contexto = this.contextoParametros();
-    const evaluacion = this.accesoBaseService.evaluarIntentoRecarga(
-      this.hayBaseParametrosGuardada(),
-      contexto?.periodo ?? this.periodoActivo.periodoYm(),
-    );
-    if (!this.accesoBaseService.debeInterceptarRecarga(evaluacion)) {
-      return false;
-    }
-    const modal = this.accesoBaseService.modalParaEvaluacion(evaluacion);
-    if (modal) {
-      if (evaluacion.accion === 'confirmar') {
-        this.accionPendienteTrasConfirmacionAdmin = accion;
-      }
-      this.orquestador.modalAccesoBaseParametros.set(modal);
-    }
-    return true;
   }
 
   private async ejecutarGuardadoBase(

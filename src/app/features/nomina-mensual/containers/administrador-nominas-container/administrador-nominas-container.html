@@ -6,8 +6,8 @@
       eyebrow="Error de carga"
       title="No se pudo cargar"
       [message]="error"
-      primaryLabel="Reintentar"
-      (action)="cargarResumenes()"
+      [actions]="accionesErrorCarga"
+      (actionSelect)="cargarResumenes()"
       (dismiss)="errorCarga.set(null)"
     />
   }

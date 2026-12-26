@@ -63,6 +63,11 @@ import { NominaMensualV2SesionService } from '../../services/nomina-mensual-v2-s
 import { NominaParametrosBaseAccesoService } from '../../services/nomina-parametros-base-acceso.service';
 import { NominaMensualV2OrquestadorPort } from './facade/nomina-mensual-v2-orquestador.port';
 import {
+  debeConfirmarParametrosAlSalir,
+  parametrosYaNoCambian,
+  vuelveABorradorTrasParametros,
+} from '../../rules/nomina-parametros-base-acceso.rules';
+import {
   NominaPanelRegistroComponent,
   type VistaPanelRegistro,
 } from './components/nomina-panel-registro/nomina-panel-registro.component';
@@ -111,6 +116,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
 
   /** false = perfil de solo consulta: recorre los pasos sin acciones que modifiquen la nómina. */
   readonly puedeEscribirNomina = computed(() => this.permisosRemuneraciones.puedeEscribirNomina());
+  readonly parametrosSoloLectura = computed(() => parametrosYaNoCambian(this.nominaCargada()?.estado));
 
   private readonly pasoParametros = viewChild(NominaMensualV2PasoParametrosComponent);
   private readonly pasoDotacion = viewChild(NominaMensualV2PasoDotacionComponent);
@@ -712,7 +718,16 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       this.avisarRevisionPasoAnterior(destinoPaso);
       return;
     }
-    if (this.currentStep() === 'parameters' && esAvanceHaciaAdelante(this.currentStep(), destinoPaso)) {
+    const nomina = this.nominaCargada();
+    if (
+      this.currentStep() === 'parameters'
+      && esAvanceHaciaAdelante(this.currentStep(), destinoPaso)
+      && debeConfirmarParametrosAlSalir({
+        estado: nomina?.estado,
+        yaConfirmados: nomina?.maximoPasoCompletado != null,
+        puedeEscribir: this.puedeEscribirNomina(),
+      })
+    ) {
       void this.ejecutarAccionPrincipalPasoActual();
       return;
     }
@@ -739,6 +754,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   }
 
   private async persistirAvanceDesdeParametros(destinoPaso: PayrollStepId): Promise<void> {
+    if (this.parametrosSoloLectura()) {
+      this.irAPaso(destinoPaso);
+      return;
+    }
     await this.persistirCabeceraTrasParametros();
     await this.marcarPasoCompletadoYRefrescarNomina('parameters');
     this.orquestador.registrarEventoTrazabilidad(
@@ -755,6 +774,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private async persistirCabeceraTrasParametros(): Promise<void> {
     const nominaId = this.nominaPeriodoId();
     if (!nominaId) return;
+    const origen = this.orquestador.origenBaseParametrosAlAvanzar();
+    if (!vuelveABorradorTrasParametros(this.nominaCargada()?.estado, origen)) return;
     try {
       await this.nominaPeriodoService.guardarParametrosNomina(nominaId, { estado: 'borrador' });
     } catch (error) {
@@ -780,18 +801,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
 
   confirmarActualizarBaseYContinuar(): void {
     void this.pasoParametros()?.confirmarActualizarBaseYContinuar();
-  }
-
-  irAPendientesParametros(): void {
-    this.pasoParametros()?.irAPendientesParametros();
-  }
-
-  confirmarRecargaBaseParametros(): void {
-    this.pasoParametros()?.confirmarRecargaBaseParametrosAdmin();
-  }
-
-  cerrarModalAccesoBaseParametros(): void {
-    this.pasoParametros()?.cerrarModalAccesoBaseParametros();
   }
 
   /**
@@ -825,9 +834,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     const parametrosValidando = paso === 'parameters' && (this.pasoParametros()?.parametrosValidando() ?? false);
     const parametrosLoading = paso === 'parameters' && (this.pasoParametros()?.parametrosLoading() ?? false);
     const hayBaseGuardada = !!this.orquestador.estadoParametrosBase()?.idCalculoPeriodoBase;
-    const hayDiferencias =
+    const hayDiferencias = !this.parametrosSoloLectura() && (
       this.orquestador.estadoParametrosBase()?.comparacion?.hayDiferencias === true
-      || this.orquestador.estadoParametrosBase()?.estado === 'conDiferencias';
+      || this.orquestador.estadoParametrosBase()?.estado === 'conDiferencias'
+    );
     const accionParametros = paso === 'parameters'
       ? this.accesoBaseService.resolverAccionShellParametros({
           hayBaseGuardada,
