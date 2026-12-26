@@ -135,7 +135,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   /**
    * Mes con el que trabaja el generador (F3): el de la nómina abierta. Mientras
    * carga, el período global del shell. Abrir una nómina deja el ERP en su mes,
-   * para que la franja y las demás pantallas sigan con ella; cambiar el global
+   * para que las demás pantallas sigan con ella; cambiar el global
    * no mueve la nómina abierta.
    */
   readonly periodoTrabajo = computed(

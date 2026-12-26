@@ -23,8 +23,8 @@ const MODULO_ETAPA: Record<IdEtapaMes, string> = {
 };
 
 /**
- * Lista «Pendiente hoy»: las etapas del mes que se pueden trabajar ahora, con el mismo estado
- * de la franja. Movimientos y licencias van aparte, porque se resuelven en pantallas distintas;
+ * Lista «Pendiente hoy»: las etapas del mes que se pueden trabajar ahora, con su estado
+ * del avance. Movimientos y licencias van aparte, porque se resuelven en pantallas distintas;
  * las fichas no son una etapa, pero frenan la nómina.
  */
 export function construirPendientesHoy(

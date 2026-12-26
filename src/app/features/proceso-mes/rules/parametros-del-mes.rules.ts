@@ -22,7 +22,7 @@ export function parametrosDelMes(vista: EstadoParametrosMes): ParametrosDelMes {
     }),
   });
   const listos = !aviso.cantidad;
-  // El contexto es «Mayo 2026, falta confirmar»: la franja ya dice el mes.
+  // El contexto es «Mayo 2026, falta confirmar»: la cabecera ya dice el mes.
   const nota = listos ? 'listos' : aviso.contexto.split(', ')[1];
   return {
     listos,

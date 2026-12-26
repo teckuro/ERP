@@ -6,7 +6,7 @@ import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-pe
 import type { AvanceMes, EntradaAvanceMes, EtapaMes, IdEtapaMes } from '../models/avance-mes.model';
 
 /**
- * Avance del mes: una sola cuenta para la franja, Resumen y sus pendientes. Las reglas son
+ * Avance del mes: una sola cuenta para Resumen y sus pendientes. Las reglas son
  * puras; el servicio entrega los datos ya consultados y `null` nunca se lee como «listo».
  */
 
@@ -29,10 +29,6 @@ const RUTAS: Record<IdEtapaMes, string> = {
   pagos: '/pagos',
   declaraciones: '/remuneraciones/declaraciones',
 };
-
-export const ORDEN_ETAPAS_MES = Object.keys(NOMBRES) as readonly IdEtapaMes[];
-
-export const nombreEtapaMes = (id: IdEtapaMes): string => NOMBRES[id];
 
 /**
  * Nómina que sigue el avance: la mensual ordinaria del período que no esté

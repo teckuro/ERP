@@ -1,9 +1,7 @@
-import { Component, computed, HostListener, inject, signal } from '@angular/core';
+import { Component, HostListener, inject, signal } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
-import { FranjaMesComponent } from '../features/proceso-mes/components/franja-mes/franja-mes.component';
-import { etapaDeRuta } from '../features/proceso-mes/rules/etapa-ruta.rules';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
@@ -18,7 +16,7 @@ import {
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent, FranjaMesComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent],
   template: `
     <div
       class="erp-shell-layout"
@@ -47,14 +45,6 @@ import {
             <span>No se pudo consultar su perfil de acceso. Recargue la página para intentarlo de nuevo.</span>
           </p>
         }
-        @if (etapaMes(); as etapa) {
-          @defer (on immediate) {
-            <app-franja-mes [etapa]="etapa"></app-franja-mes>
-          } @placeholder {
-            <div class="erp-shell-hueco-mes"></div>
-          }
-        }
-        <!-- El aviso llega después que la pantalla: va debajo para no mover la franja del mes. -->
         <app-shell-aviso-franja></app-shell-aviso-franja>
         <div class="app-outlet-scroll erp-shell-scroll">
           <router-outlet></router-outlet>
@@ -133,15 +123,6 @@ import {
         font-weight: 600;
       }
 
-      /* Reserva el alto de la franja del mes mientras se descarga. */
-      .erp-shell-hueco-mes {
-        flex: none;
-        height: 59px;
-        box-sizing: border-box;
-        border-bottom: 1px solid #d5dbe3;
-        background: #ffffff;
-      }
-
       .erp-shell-scroll {
         display: flex;
         flex-direction: column;
@@ -205,10 +186,6 @@ import {
         .erp-modo-consulta {
           padding-inline: 16px;
         }
-
-        .erp-shell-hueco-mes {
-          height: 45px;
-        }
       }
     `,
   ],
@@ -225,8 +202,6 @@ export class LayoutShellComponent {
   readonly ambiente = getEtiquetaAmbiente();
 
   private readonly rutaActual = signal(this.router.url.split(/[?#]/)[0]);
-  /** Etapa del proceso del mes; `null` en las pantallas que no llevan la franja. */
-  readonly etapaMes = computed(() => etapaDeRuta(this.rutaActual()));
 
   constructor() {
     void this.permisos.asegurarPermisosPerfil();

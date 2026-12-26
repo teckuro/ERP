@@ -135,7 +135,7 @@ describe('construirAvanceMes', () => {
     expect(etapaDe(conErrores, 'nomina').nota).toBe('2 errores');
   });
 
-  it('aprobada: se generan las liquidaciones desde la nómina, pero la franja abre su pantalla', () => {
+  it('aprobada: se generan las liquidaciones desde la nómina, pero la etapa abre su pantalla', () => {
     expect(etapaDe(conNomina('aprobada'), 'liquidaciones')).toMatchObject({
       nota: 'Por generar',
       ruta: '/remuneraciones/nominas/nom-1',
