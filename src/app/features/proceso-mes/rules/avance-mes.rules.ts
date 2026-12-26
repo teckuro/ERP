@@ -143,7 +143,7 @@ function etapaMovimientos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | nu
       ruta: soloLicencias ? '/licencias-medicas' : RUTAS.movimientos,
     });
   }
-  if (licencias === null) {
+  if (licencias === null && !e.sinVerLicencias) {
     return sinDatos('movimientos', 'No se pudieron consultar las licencias médicas.');
   }
   // Un mes sin partir no tiene nada por autorizar, pero tampoco está listo.
@@ -160,7 +160,9 @@ function etapaMovimientos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | nu
     estado: 'lista',
     nota: registrados === 0 ? 'Sin registros' : 'Listos',
     titulo: 'Movimientos',
-    detalle: 'Sin movimientos ni licencias por revisar.',
+    detalle: e.sinVerLicencias
+      ? 'Sin movimientos por autorizar. Su perfil no ve las licencias médicas.'
+      : 'Sin movimientos ni licencias por revisar.',
     accion: 'Ver movimientos',
   });
 }
@@ -233,9 +235,14 @@ function etapaNomina(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): 
   });
 }
 
+const motivoSinNominas = (e: EntradaAvanceMes): string =>
+  e.sinAcceso.includes('nomina')
+    ? 'Depende de la nómina, que su perfil no ve.'
+    : 'No se pudieron consultar las nóminas.';
+
 function etapaLiquidaciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): EtapaMes {
   const id = 'liquidaciones';
-  if (!e.nominas) return sinDatos(id, 'No se pudieron consultar las nóminas.');
+  if (!e.nominas) return sinDatos(id, motivoSinNominas(e));
   if (nomina?.estado === 'aprobada') {
     return etapa(id, {
       estado: 'pendiente',
@@ -252,13 +259,22 @@ function etapaLiquidaciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | 
   if (!e.liquidaciones?.generadas) {
     return sinDatos(id, 'No se pudieron consultar las liquidaciones.');
   }
-  const { generadas, porAutorizar } = e.liquidaciones;
+  const { generadas, porAutorizar, porRectificar } = e.liquidaciones;
   if (porAutorizar > 0) {
     return etapa(id, {
       estado: 'pendiente',
       nota: `${porAutorizar} por autorizar`,
       titulo: 'Autorizar las liquidaciones',
       detalle: `${porAutorizar} de ${generadas} por autorizar antes de pagar.`,
+      accion: 'Ir a Liquidaciones',
+    });
+  }
+  if (porRectificar > 0) {
+    return etapa(id, {
+      estado: 'pendiente',
+      nota: `${porRectificar} por rectificar`,
+      titulo: 'Rectificar las liquidaciones',
+      detalle: `${porRectificar} de ${generadas} con una rectificación pedida.`,
       accion: 'Ir a Liquidaciones',
     });
   }
@@ -272,12 +288,12 @@ function etapaLiquidaciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | 
 }
 
 function etapaPagos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): EtapaMes {
-  if (!e.nominas) return sinDatos('pagos', 'No se pudieron consultar las nóminas.');
+  if (!e.nominas) return sinDatos('pagos', motivoSinNominas(e));
   if (!nomina || !ESTADOS_LIQUIDADA.has(nomina.estado)) {
     return enEspera('pagos', 'Se paga después de generar las liquidaciones.');
   }
   if (!e.liquidaciones?.generadas) return sinDatos('pagos', 'No se pudieron consultar los pagos.');
-  const { generadas, porAutorizar, porPagar } = e.liquidaciones;
+  const { generadas, porAutorizar, porRectificar, porPagar } = e.liquidaciones;
   if (porPagar > 0) {
     return etapa('pagos', {
       estado: 'pendiente',
@@ -285,7 +301,7 @@ function etapaPagos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): E
       titulo: `Pagar los sueldos de ${e.etiquetaMes}`,
       detalle: `${porPagar} de ${generadas} sin pago registrado.`,
       accion: 'Ir a Pagos',
-      dependeDeOtra: porPagar <= porAutorizar,
+      dependeDeOtra: porPagar <= porAutorizar + porRectificar,
     });
   }
   return etapa('pagos', {
@@ -299,7 +315,7 @@ function etapaPagos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): E
 
 function etapaDeclaraciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): EtapaMes {
   const id = 'declaraciones';
-  if (!e.nominas) return sinDatos(id, 'No se pudieron consultar las nóminas.');
+  if (!e.nominas) return sinDatos(id, motivoSinNominas(e));
   if (!nomina || !ESTADOS_LIQUIDADA.has(nomina.estado)) {
     return enEspera(id, 'Se preparan después de generar las liquidaciones.');
   }

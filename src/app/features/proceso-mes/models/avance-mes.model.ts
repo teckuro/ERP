@@ -51,6 +51,8 @@ export interface ParametrosDelMes {
 export interface LiquidacionesDelMes {
   generadas: number;
   porAutorizar: number;
+  /** Con una rectificación pedida: se resuelven en la nómina, no autorizando. */
+  porRectificar: number;
   /** Personas con algo por pagar; lo pagado con una versión anterior no cuenta. */
   porPagar: number;
 }
@@ -66,4 +68,6 @@ export interface EntradaAvanceMes {
   liquidaciones: LiquidacionesDelMes | null;
   declaraciones: { previred: boolean; libro: boolean } | null;
   sinAcceso: readonly IdEtapaMes[];
+  /** El perfil no ve licencias: no frena la etapa, pero se dice. */
+  sinVerLicencias?: boolean;
 }

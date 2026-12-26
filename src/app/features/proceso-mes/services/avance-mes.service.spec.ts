@@ -32,6 +32,7 @@ describe('AvanceMesService', () => {
   const previred = { obtenerExportaciones: vi.fn() };
   const libro = { obtenerExportaciones: vi.fn() };
   const usuario = signal({ id: 'ana' });
+  const errorCarga = signal(false);
   const modulos = signal<Record<string, { ver: boolean }>>({});
   let servicio: AvanceMesService;
   let periodo: PeriodoActivoService;
@@ -40,6 +41,7 @@ describe('AvanceMesService', () => {
     vi.resetAllMocks();
     localStorage.clear();
     usuario.set({ id: 'ana' });
+    errorCarga.set(false);
     modulos.set(Object.fromEntries(MODULOS.map((m) => [m, { ver: true }])));
     parametros.cargar.mockResolvedValue(crearVista());
     novedades.listarNovedadesPeriodo.mockResolvedValue([
@@ -70,7 +72,11 @@ describe('AvanceMesService', () => {
         { provide: AuthService, useValue: { currentUser: usuario } },
         {
           provide: ErpPermisosRemuneracionesService,
-          useValue: { asegurarPermisosPerfil: () => Promise.resolve(), permisosModulos: modulos },
+          useValue: {
+            asegurarPermisosPerfil: () => Promise.resolve(),
+            permisosModulos: modulos,
+            errorCarga,
+          },
         },
         { provide: DatosEmpresaParametrosService, useValue: parametros },
         { provide: NovedadesMensualesService, useValue: novedades },
@@ -125,6 +131,27 @@ describe('AvanceMesService', () => {
     periodo.setPeriodoYm('2026-06');
     await Promise.all([mayo, servicio.asegurar()]);
     expect(nota('nomina')).toBe('Por crear');
+  });
+
+  it('ir a otro mes y volver antes de que responda conserva el avance', async () => {
+    await servicio.asegurar();
+    periodo.setPeriodoYm('2026-06');
+    const junio = servicio.asegurar();
+    periodo.setPeriodoYm('2026-05');
+    await Promise.all([junio, servicio.asegurar()]);
+    expect(nota('nomina')).toBe('Falta cerrar');
+  });
+
+  it('si no se pudo leer el perfil no dice «Sin acceso» y lo reintenta', async () => {
+    const conPermisos = modulos();
+    errorCarga.set(true);
+    modulos.set(Object.fromEntries(MODULOS.map((m) => [m, { ver: false }])));
+    await servicio.asegurar();
+    expect(nota('pagos')).toBe('Sin datos');
+    errorCarga.set(false);
+    modulos.set(conPermisos);
+    await servicio.asegurar();
+    expect(nota('pagos')).toBe('Faltan 2 de 3');
   });
 
   it('si una fuente falla, solo esa etapa queda sin datos y se reintenta', async () => {

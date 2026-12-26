@@ -47,7 +47,6 @@ import {
             <span>No se pudo consultar su perfil de acceso. Recargue la página para intentarlo de nuevo.</span>
           </p>
         }
-        <app-shell-aviso-franja></app-shell-aviso-franja>
         @if (etapaMes(); as etapa) {
           @defer (on immediate) {
             <app-franja-mes [etapa]="etapa"></app-franja-mes>
@@ -55,6 +54,8 @@ import {
             <div class="erp-shell-hueco-mes"></div>
           }
         }
+        <!-- El aviso llega después que la pantalla: va debajo para no mover la franja del mes. -->
+        <app-shell-aviso-franja></app-shell-aviso-franja>
         <div class="app-outlet-scroll erp-shell-scroll">
           <router-outlet></router-outlet>
         </div>
@@ -133,7 +134,7 @@ import {
         flex: none;
         height: 59px;
         box-sizing: border-box;
-        border-bottom: 1px solid #dde3eb;
+        border-bottom: 1px solid #d5dbe3;
         background: #ffffff;
       }
 

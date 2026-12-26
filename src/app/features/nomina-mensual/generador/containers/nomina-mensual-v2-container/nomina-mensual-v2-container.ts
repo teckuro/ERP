@@ -553,6 +553,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.nominaCargaEstado.set('loading');
     try {
       const nomina = await this.nominaPeriodoService.obtenerNomina(nominaPeriodoId);
+      // Se salió o se abrió otra nómina mientras cargaba: esta ya no decide el mes.
+      if (this.destroyRef.destroyed || this.nominaPeriodoId() !== nominaPeriodoId) return;
       if (!nomina) {
         this.nominaCargada.set(null);
         this.nominaCargaEstado.set('not_found');

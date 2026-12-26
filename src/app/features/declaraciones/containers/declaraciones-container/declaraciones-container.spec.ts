@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
@@ -187,7 +188,11 @@ describe('DeclaracionesContainer', () => {
     await seguir('Registrar envío');
     const envio = { folio: '123', fecha: '2026-12-10' };
     libro.obtenerExportaciones.mockResolvedValue({ ...SIN_ENVIO, archivo: {}, envio });
+    const cambios = TestBed.inject(CambiosMesService);
+    const antes = cambios.version();
     await pantalla.registrarEnvio(envio);
+    // La franja del mes vuelve a contar.
+    expect(cambios.version()).toBe(antes + 1);
     await estable();
     expect(libro.registrarEnvio).toHaveBeenCalledWith(expect.anything(), envio);
     expect(pantalla.panel()).toBeNull();

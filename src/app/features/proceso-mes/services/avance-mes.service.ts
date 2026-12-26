@@ -73,7 +73,11 @@ export class AvanceMesService {
       actual.version === version &&
       !actual.incompleta &&
       Date.now() - actual.en < vigenciaMs;
-    if (sirve) return Promise.resolve();
+    if (sirve) {
+      // Se volvió a este mes antes de que respondiera otro: esa respuesta ya no debe reemplazarlo.
+      this.enCurso = null;
+      return Promise.resolve();
+    }
     if (this.enCurso?.clave === clave && this.enCurso.version === version) {
       return this.enCurso.promesa;
     }
@@ -105,6 +109,9 @@ export class AvanceMesService {
     };
 
     await leer(true, () => this.permisos.asegurarPermisosPerfil());
+    // Sin el perfil no se sabe qué puede ver: queda sin datos, no «Sin acceso», y se reintenta.
+    const perfilFallo = this.permisos.errorCarga();
+    if (perfilFallo) incompleta = true;
     const ver = this.permisos.permisosModulos();
     const nominas = leer(ver.nominas.ver, () => this.nominas.listarResumenes());
     const legal = nominas.then((lista) => lista && nominaLegalDelMes(lista, periodo));
@@ -133,7 +140,7 @@ export class AvanceMesService {
       ),
     ]);
 
-    const sinAcceso: IdEtapaMes[] = [
+    const sinVer: IdEtapaMes[] = [
       ...(ver.parametros.ver ? [] : (['parametros'] as const)),
       ...(ver.movimientos.ver ? [] : (['movimientos'] as const)),
       ...(ver.nominas.ver ? [] : (['nomina'] as const)),
@@ -147,7 +154,8 @@ export class AvanceMesService {
       licenciasPorRevisar,
       nominas: resumenes,
       ...salidas,
-      sinAcceso,
+      sinAcceso: perfilFallo ? [] : sinVer,
+      sinVerLicencias: !perfilFallo && !ver.licencias.ver,
     });
     return { avance, incompleta };
   }
@@ -166,7 +174,8 @@ export class AvanceMesService {
         const pendientes = filas.filter((fila) => !fila.saldada);
         return {
           generadas: filas.length,
-          porAutorizar: pendientes.filter(({ estado }) => estado !== 'pagar').length,
+          porAutorizar: pendientes.filter(({ estado }) => estado === 'autorizar').length,
+          porRectificar: pendientes.filter(({ estado }) => estado === 'rectificar').length,
           porPagar: pendientes.length,
         };
       }),

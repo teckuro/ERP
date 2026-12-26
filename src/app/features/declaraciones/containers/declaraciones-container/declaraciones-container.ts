@@ -570,7 +570,6 @@ export class DeclaracionesContainer {
       );
     } finally {
       this.ocupado.set(false);
-      this.cambiosMes.avisar();
     }
   }
 
@@ -616,6 +615,7 @@ export class DeclaracionesContainer {
       this.errorPanel.set(mensajeErrorParaUsuario(error, accion));
     } finally {
       this.ocupado.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

@@ -68,7 +68,7 @@ describe('construirAvanceMes', () => {
 
   it('con sueldos por autorizar, pagos y declaraciones pendientes', () => {
     const e = conNomina('liquidada', {
-      liquidaciones: { generadas: 3, porAutorizar: 1, porPagar: 1 },
+      liquidaciones: { generadas: 3, porAutorizar: 1, porRectificar: 0, porPagar: 1 },
       declaraciones: { previred: false, libro: false },
     });
     expect(resumen(e).slice(2)).toEqual([
@@ -84,14 +84,14 @@ describe('construirAvanceMes', () => {
 
   it('pagar es tarea propia si hay alguien autorizado sin pago', () => {
     const e = conNomina('liquidada', {
-      liquidaciones: { generadas: 5, porAutorizar: 1, porPagar: 3 },
+      liquidaciones: { generadas: 5, porAutorizar: 1, porRectificar: 0, porPagar: 3 },
     });
     expect(etapaDe(e, 'pagos')).toMatchObject({ nota: 'Faltan 3 de 5', dependeDeOtra: false });
   });
 
   it('pagado y declarado, sigue cerrar la nómina', () => {
     const datos = {
-      liquidaciones: { generadas: 1, porAutorizar: 0, porPagar: 0 },
+      liquidaciones: { generadas: 1, porAutorizar: 0, porRectificar: 0, porPagar: 0 },
       declaraciones: { previred: true, libro: true },
     };
     const avance = construirAvanceMes(conNomina('liquidada', datos));
@@ -108,7 +108,7 @@ describe('construirAvanceMes', () => {
     const con = (previred: boolean, libro: boolean) =>
       etapaDe(
         conNomina('cerrada', {
-          liquidaciones: { generadas: 1, porAutorizar: 0, porPagar: 0 },
+          liquidaciones: { generadas: 1, porAutorizar: 0, porRectificar: 0, porPagar: 0 },
           declaraciones: { previred, libro },
         }),
         'declaraciones',
@@ -145,7 +145,7 @@ describe('construirAvanceMes', () => {
 
   it('una nómina reabierta deja en espera pagos y declaraciones', () => {
     const e = conNomina('reabierta', {
-      liquidaciones: { generadas: 3, porAutorizar: 0, porPagar: 0 },
+      liquidaciones: { generadas: 3, porAutorizar: 0, porRectificar: 0, porPagar: 0 },
     });
     expect(etapaDe(e, 'pagos').estado).toBe('espera');
   });
@@ -183,6 +183,24 @@ describe('construirAvanceMes', () => {
     expect(avance.siguiente).toBeNull();
     expect(etapaDe(entrada({ licenciasPorRevisar: null }), 'movimientos').estado).toBe('sin-datos');
     expect(etapaDe(conNomina('liquidada'), 'pagos').estado).toBe('sin-datos');
+  });
+
+  it('no ver licencias o nóminas no se confunde con una falla', () => {
+    const sinLicencias = entrada({ licenciasPorRevisar: null, sinVerLicencias: true });
+    expect(etapaDe(sinLicencias, 'movimientos')).toMatchObject({
+      estado: 'lista',
+      detalle: 'Sin movimientos por autorizar. Su perfil no ve las licencias médicas.',
+    });
+    const sinNominas = entrada({ nominas: null, sinAcceso: ['nomina'] });
+    expect(etapaDe(sinNominas, 'pagos').detalle).toBe('Depende de la nómina, que su perfil no ve.');
+  });
+
+  it('una rectificación pedida no se ofrece como autorización', () => {
+    const e = conNomina('liquidada', {
+      liquidaciones: { generadas: 2, porAutorizar: 0, porRectificar: 1, porPagar: 1 },
+    });
+    expect(etapaDe(e, 'liquidaciones').nota).toBe('1 por rectificar');
+    expect(etapaDe(e, 'pagos').dependeDeOtra).toBe(true);
   });
 
   it('sin permiso para ver el módulo lo dice y no ofrece la tarea', () => {
