@@ -187,6 +187,18 @@ describe('NominaParametrosBaseService', () => {
       'actualizadaExplicitamente',
       context,
     );
-    expect(invalidar).toHaveBeenCalledWith('np-1');
+    expect(invalidar).toHaveBeenCalledWith('np-1', true);
+
+    // Sin base anterior también puede haber un cálculo hecho con otros parámetros.
+    guardarSnapshotParametrosBase.mockResolvedValue({
+      snapshot: { idCalculoPeriodo: 9, fechaGeneracion: '2026-05-30T12:00:00.000Z' },
+      reemplazoAnterior: false,
+    });
+    await service.guardarSnapshotParametrosBase(
+      { ...resumenMinimo(), nominaPeriodoId: 'np-1' },
+      'recienGuardada',
+      context,
+    );
+    expect(invalidar).toHaveBeenLastCalledWith('np-1', false);
   });
 });

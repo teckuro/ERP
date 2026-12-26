@@ -320,6 +320,43 @@ describe('NominaPeriodoService', () => {
     repo = repoMock();
   });
 
+  describe('parámetros confirmados', () => {
+    it('una nómina en borrador pasa a dotación', async () => {
+      repo.obtenerNominaCompleta.mockResolvedValue(nomina({ estado: 'borrador' }));
+      await configurar({ repo }).registrarParametrosConfirmados('nom-1');
+      expect(repo.transicionarEstado).toHaveBeenCalledWith(
+        'nom-1',
+        expect.objectContaining({ estadoEsperado: 'borrador', estadoDestino: 'dotacion_generada' }),
+      );
+    });
+
+    it.each(['dotacion_generada', 'en_revision', 'aprobada', 'reabierta'] as const)(
+      'una nómina %s no retrocede',
+      async (estado) => {
+        repo.obtenerNominaCompleta.mockResolvedValue(nomina({ estado }));
+        await configurar({ repo }).registrarParametrosConfirmados('nom-1');
+        expect(repo.transicionarEstado).not.toHaveBeenCalled();
+      },
+    );
+
+    it('el perfil de solo consulta no puede registrarlos', async () => {
+      const service = configurar({ repo, permisos: permisosMock({ escribir: false }) });
+      await expect(service.registrarParametrosConfirmados('nom-1')).rejects.toThrow('solo lectura');
+      expect(repo.transicionarEstado).not.toHaveBeenCalled();
+    });
+
+    it('reemplazarlos pide el permiso de recarga; confirmarlos la primera vez, no', async () => {
+      repo.obtenerNominaCompleta.mockResolvedValue(nomina({ estado: 'dotacion_generada' }));
+      const service = configurar({ repo, permisos: permisosMock({ admin: false }) });
+      await expect(
+        service.invalidarCalculoPorActualizacionParametros('nom-1', true),
+      ).rejects.toThrow('sin permiso recarga');
+      await expect(
+        service.invalidarCalculoPorActualizacionParametros('nom-1', false),
+      ).resolves.toBeUndefined();
+    });
+  });
+
   it('listarResumenes retorna lista del repo cuando hay empresa activa', async () => {
     const resumen: NominaPeriodoResumen = crearNominaResumen({
       id: 'nom-1',

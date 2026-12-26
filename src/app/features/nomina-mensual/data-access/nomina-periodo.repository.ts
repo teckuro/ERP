@@ -324,19 +324,6 @@ export class NominaPeriodoRepository {
     lanzarSiErrorSupabase(error, 'guardar los totales de la nómina');
   }
 
-  async actualizarParametros(
-    id: string,
-    cambios: { fechaPago?: string | null; estado?: EstadoNomina },
-  ): Promise<void> {
-    const update: NominaPeriodoUpdate = {};
-    if (cambios.fechaPago !== undefined) update.fecha_pago = cambios.fechaPago;
-    if (cambios.estado !== undefined) update.estado = cambios.estado;
-    if (Object.keys(update).length === 0) return;
-
-    const { error } = await this.supabase.from('nomina_periodo').update(update).eq('id', id);
-    lanzarSiErrorSupabase(error, 'guardar los parámetros de la nómina');
-  }
-
   /** RUT y nombre de las personas indicadas (para etiquetas de trabajadores en la nómina). */
   async listarPersonasResumidas(idsPersona: number[]): Promise<PersonaResumenRow[]> {
     if (idsPersona.length === 0) return [];

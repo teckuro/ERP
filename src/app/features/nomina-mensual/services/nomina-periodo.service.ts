@@ -236,12 +236,11 @@ export class NominaPeriodoService {
     return this.repo.confirmarRectificacion(request);
   }
 
-  async guardarParametrosNomina(
-    nominaPeriodoId: string,
-    cambios: { fechaPago?: string | null; estado?: EstadoNomina },
-  ): Promise<void> {
+  /** «Borrador» significa parámetros sin confirmar: al confirmarlos sigue la dotación. */
+  async registrarParametrosConfirmados(nominaPeriodoId: string): Promise<void> {
     this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
-    await this.repo.actualizarParametros(nominaPeriodoId, cambios);
+    const nomina = await this.exigirNomina(nominaPeriodoId);
+    if (nomina.estado === 'borrador') await this.transicionar(nomina, 'dotacion_generada');
   }
 
   async cerrarNomina(nominaPeriodoId: string, payload: CerrarNominaPayload = {}): Promise<void> {
@@ -341,9 +340,16 @@ export class NominaPeriodoService {
     );
   }
 
-  /** F06: recalcular parámetros invalida cálculo posterior de la nómina. */
-  async invalidarCalculoPorActualizacionParametros(nominaPeriodoId: string): Promise<void> {
-    this.permisosRemuneraciones.exigirPermisoRecargaParametrosBase();
+  /**
+   * F06: guardar parámetros invalida el cálculo posterior de la nómina. Reemplazar los ya
+   * guardados pide el permiso de recarga; confirmarlos por primera vez, el de escritura.
+   */
+  async invalidarCalculoPorActualizacionParametros(
+    nominaPeriodoId: string,
+    reemplazaAnterior: boolean,
+  ): Promise<void> {
+    if (reemplazaAnterior) this.permisosRemuneraciones.exigirPermisoRecargaParametrosBase();
+    else this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
     await this.invalidarCalculoPorCambio(nominaPeriodoId, 'Parámetros de la nómina actualizados.');
   }
 

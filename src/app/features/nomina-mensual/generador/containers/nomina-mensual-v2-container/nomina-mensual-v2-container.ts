@@ -66,7 +66,6 @@ import { NominaMensualV2OrquestadorPort } from './facade/nomina-mensual-v2-orque
 import {
   debeConfirmarParametrosAlSalir,
   parametrosYaNoCambian,
-  vuelveABorradorTrasParametros,
 } from '../../rules/nomina-parametros-base-acceso.rules';
 import {
   NominaPanelRegistroComponent,
@@ -779,7 +778,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       this.irAPaso(destinoPaso);
       return;
     }
-    await this.persistirCabeceraTrasParametros();
+    if (!(await this.registrarParametrosConfirmados())) return;
     await this.marcarPasoCompletadoYRefrescarNomina('parameters');
     this.orquestador.registrarEventoTrazabilidad(
       this.trazabilidadService.crearEventoLocal({
@@ -792,15 +791,19 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.irAPaso(destinoPaso);
   }
 
-  private async persistirCabeceraTrasParametros(): Promise<void> {
+  /** `false`: no se pudo guardar el avance; se queda en Parámetros y lo dice. */
+  private async registrarParametrosConfirmados(): Promise<boolean> {
     const nominaId = this.nominaPeriodoId();
-    if (!nominaId) return;
-    const origen = this.orquestador.origenBaseParametrosAlAvanzar();
-    if (!vuelveABorradorTrasParametros(this.nominaCargada()?.estado, origen)) return;
+    if (!nominaId || !this.orquestador.parametrosPreparados()) return true;
     try {
-      await this.nominaPeriodoService.guardarParametrosNomina(nominaId, { estado: 'borrador' });
+      await this.nominaPeriodoService.registrarParametrosConfirmados(nominaId);
+      return true;
     } catch (error) {
-      console.error('[Nómina V2] No fue posible persistir cabecera tras parámetros', error);
+      this.orquestador.establecerAyudaAvance(
+        mensajeErrorParaUsuario(error, 'guardar el avance de la nómina'),
+        'bloqueo',
+      );
+      return false;
     }
   }
 
