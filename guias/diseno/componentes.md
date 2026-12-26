@@ -6,23 +6,25 @@ Qué componente usar, desde dónde importarlo y qué evitar. Viven en `src/app/s
 
 ## Cuál usar
 
-| Necesito | Usar | Archivos que lo usan |
+Archivos de `features/`, `pages/` y `layout/` que lo usan, medidos el 25-12-2026.
+
+| Necesito | Usar | Archivos |
 |----------|------|------|
-| Listar registros con filtros, orden o paginación | `app-data-grid` | 29 |
-| Confirmar, avisar o informar un error | `app-message-box` | 39 |
-| Ver un registro sin salir del listado | `app-panel-lateral` | 2 |
-| Confirmar en una línea algo que salió bien | `app-aviso-breve` | 1 |
-| Decir que no hay datos, fuera de una grilla | `app-estado-vacio` | 9 |
-| Mostrar una carga | `app-workspace-loading` | 23 |
-| Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 16 |
+| Listar registros con filtros, orden o paginación | `app-data-grid` | 27 |
+| Confirmar, avisar o informar un error | `app-message-box` | 38 |
+| Ver un registro sin salir del listado | `app-panel-lateral` | 43 |
+| Confirmar en una línea algo que salió bien | `app-aviso-breve` | 17 |
+| Decir que no hay datos, fuera de una grilla | `app-estado-vacio` | 3 |
+| Mostrar una carga | `app-workspace-loading` | 8 |
+| Elegir de un catálogo (más de 5 opciones) | `app-search-select` | 17 |
 | Elegir entre 5 opciones o menos | `<select>` nativo | — |
-| Fecha | `app-calendar-input` | 8 |
+| Fecha | `app-calendar-input` | 16 |
 | Mes de remuneración | `app-periodo-mensual-input` | 1 |
-| Ayuda de un campo | `app-field-help-tip` | 5 |
-| Explicar un control | `app-tooltip` | 3 |
-| Botón fuera de una grilla | `app-button` | 4 |
-| Agrupar una entidad con identidad propia | `app-card` | 9 |
-| Estado en una celda de grilla | `app-estado-fila` | 2 |
+| Ayuda de un campo | `app-field-help-tip` | 3 |
+| Explicar un control | `app-tooltip` | 1 |
+| Botón fuera de una grilla | `app-button` | 2 |
+| Agrupar una entidad con identidad propia | `app-card` | 8 |
+| Estado en una celda de grilla | `app-estado-fila` | 22 |
 | Estado breve fuera de una grilla | `app-badge` | 1 |
 
 Sin uso hoy fuera de `shared/` (no adoptar sin acordarlo): `app-page-frame`, `app-page-title`, `app-record-breadcrumb`, `app-record-editor-header`, `app-tabbar`, `app-tabbar-folder`, `app-tabs`, `app-stepper`.
@@ -241,7 +243,7 @@ Campo nativo:
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
 - Formularios reactivos (`FormBuilder`). Los selectores compartidos implementan `ControlValueAccessor`: funcionan con `formControlName`.
-- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 760 px.
+- Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 767 px.
 - No estirar los campos al 100 % del ancho: respetar los anchos de [Tokens](tokens.md#medidas).
 - No cambiar un `formControlName` en un cambio visual: el guardado depende de él.
 
