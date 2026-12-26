@@ -430,7 +430,12 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
 
   const regimen = prevision.tipoRegimenPrevisional;
   const tramo = catalogos.tramosCarga.find(({ value }) => value === contrato.idTramoCarga);
-  const plan = montoConMoneda(prevision.valorPlan, prevision.idMonedaPlan, catalogos.monedas);
+  const salud = catalogos.entidadesSalud.find(({ value }) => value === prevision.idSalud);
+  // Fonasa no tiene plan ni adicional GES, aunque la base guarde un monto.
+  const esFonasa = /fonasa/i.test(`${salud?.tipo ?? ''} ${salud?.label ?? ''}`);
+  const plan = esFonasa
+    ? ''
+    : montoConMoneda(prevision.valorPlan, prevision.idMonedaPlan, catalogos.monedas);
 
   return [
     grupo('Cotizaciones', [
@@ -484,7 +489,7 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
             ),
             opcional(
               'Adicional GES',
-              prevision.adicionalAugeGes
+              prevision.adicionalAugeGes && !esFonasa
                 ? `${prevision.adicionalAugeGes.toLocaleString('es-CL')} UF`
                 : '',
               '',
