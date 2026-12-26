@@ -62,6 +62,87 @@ describe('filasParametros', () => {
     expect(buscar(vista, 'Antigua')).toBeUndefined();
   });
 
+  describe('aportes de la reforma (Ley 21.735)', () => {
+    // Tasas de Previred: julio, agosto y septiembre de 2026.
+    const vistaReforma = (
+      actual: string,
+      sis: number | null,
+      anterior: string,
+      sisAntes: number,
+    ) => {
+      const vista = crearVista();
+      const [base] = vista.actual.catalogos.reformaPrevisional;
+      const reformaPrevisional = [
+        {
+          ...base,
+          vigenciaInicio: '2025-08-01',
+          vigenciaFin: '2026-07-31',
+          aporteEmpleadorTotal: 1,
+          cotizacionRentabilidadProtegida: 0,
+          seguroSocialSisCev: 0.9,
+          fappSeguroSocial: 0.9,
+        },
+        {
+          ...base,
+          vigenciaInicio: '2026-08-01',
+          vigenciaFin: '2027-07-31',
+          aporteEmpleadorTotal: 3.5,
+          cotizacionRentabilidadProtegida: 0.9,
+          seguroSocialSisCev: 2.5,
+          fappSeguroSocial: 3.4,
+        },
+      ];
+      vista.actual = {
+        ...vista.actual,
+        periodo: actual,
+        oficial: parametroOficial({ sis }),
+        catalogos: { ...vista.actual.catalogos, reformaPrevisional },
+      };
+      vista.anterior = {
+        ...vista.anterior,
+        periodo: anterior,
+        oficial: parametroOficial({ sis: sisAntes }),
+        catalogos: { ...vista.anterior.catalogos, reformaPrevisional },
+      };
+      return vista;
+    };
+    const leer = (vista: ParametrosVista, nombre: string) => {
+      const encontrada = buscar(vista, nombre);
+      return (
+        encontrada && [corta(encontrada.anterior), corta(encontrada.actual), encontrada.estado]
+      );
+    };
+    const CEV = 'Expectativa de vida, paga la empresa';
+    const CRP = 'Rentabilidad protegida, paga la empresa';
+    const TOTAL = 'Total del aporte por la reforma';
+
+    it('en agosto de 2026 descuenta el SIS y marca el aporte que parte', () => {
+      const vista = vistaReforma('2026-08', 2, '2026-07', 2);
+      expect(leer(vista, CEV)).toEqual(['0,9 %', '0,5 %', 'cambio']);
+      expect(leer(vista, CRP)).toEqual(['0 %', '0,9 %', 'cambio']);
+      expect(leer(vista, TOTAL)).toEqual(['1 %', '3,5 %', 'cambio']);
+      expect(buscar(vista, TOTAL)?.detalle).toContain('incluido el SIS');
+    });
+
+    it('cuando cambia el SIS, la expectativa de vida cambia con él', () => {
+      const vista = vistaReforma('2026-09', 1.78, '2026-08', 2);
+      expect(leer(vista, CEV)).toEqual(['0,5 %', '0,72 %', 'cambio']);
+    });
+
+    it('antes de agosto de 2026 no resta el SIS ni muestra aportes en cero', () => {
+      const vista = vistaReforma('2026-07', 2, '2026-06', 1.62);
+      expect(leer(vista, CEV)).toEqual(['0,9 %', '0,9 %', 'igual']);
+      expect(leer(vista, CRP)).toBeUndefined();
+      expect(buscar(vista, TOTAL)?.detalle).toContain('aparte del SIS');
+    });
+
+    it('sin SIS no inventa la expectativa de vida: el dato que falta es el SIS', () => {
+      const vista = vistaReforma('2026-09', null, '2026-08', 2);
+      expect(leer(vista, CEV)).toBeUndefined();
+      expect(buscar(vista, 'SIS, paga la empresa')?.estado).toBe('falta');
+    });
+  });
+
   it('lee los tramos del impuesto en UTM, con su rebaja (art. 43 N° 1, Ley de la Renta)', () => {
     const vista = crearVista();
     const tramo = { id: 1, vigenciaInicio: '2026-05-01', vigenciaFin: null };
