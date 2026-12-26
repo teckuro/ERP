@@ -1,10 +1,11 @@
 @AGENTS.md
+@PROYECTO.md
 
 # ERP de remuneraciones (Chile): guía para Claude Code
 
-Sistema de remuneraciones para empresas chilenas: empleados, contratos, novedades mensuales, nómina, liquidaciones oficiales, licencias médicas, Libro de Remuneraciones Electrónico (LRE) y archivo Previred. Maneja datos personales y de remuneraciones: la seguridad y la exactitud de los cálculos están por sobre la velocidad.
+Maneja datos personales y de remuneraciones: la seguridad y la exactitud de los cálculos están por sobre la velocidad.
 
-`AGENTS.md` (importado arriba) manda en ramas, ambientes, producción y backlog. Este archivo agrega el stack, los comandos y el flujo de trabajo. Las reglas por tema están en `.claude/rules/` y las guías largas en `guias/`.
+`AGENTS.md` (importado arriba) manda en ramas, ambientes, producción y backlog. `PROYECTO.md` dice qué es, quién lo usa y qué decidió el dueño. Este archivo agrega el stack, los comandos y el flujo de trabajo. Las reglas por tema están en `.claude/rules/` y las guías largas en `guias/`.
 
 ## Stack
 
@@ -78,7 +79,7 @@ guias/           documentación versionada (arquitectura, código, diseño)
 2. **Plan antes de cambios grandes.** Si el cambio toca más de un módulo, el esquema, permisos o cálculos de remuneraciones, proponer un plan corto y esperar el OK.
 3. **Cambios pequeños** y con el patrón que ya usa el módulo. Nada de refactors ni reformateos fuera del alcance.
 4. **Pruebas con cada cambio de lógica**, incluidos casos de error y permisos (`.claude/rules/testing.md`).
-5. **Antes de dar algo por terminado:** `npm run typecheck`, los specs del módulo y `npm run lint:texto` si cambió texto visible. Informar qué se corrió y el resultado real.
+5. **Antes de dar algo por terminado:** `npm run typecheck`, los specs del módulo `npm run lint:texto` si cambió texto visible y capturas en los tres tamaños si cambió algo visual. Informar qué se corrió y el resultado real.
 6. **Secretos:** nunca leer, mostrar ni editar `.env*` reales, llaves, certificados ni credenciales (los bloquean `permissions.deny` y un hook). Las plantillas `*.example` sí.
 7. **Pedir confirmación antes de:** aplicar migraciones o scripts que escriben en una base (`db:*`, `apply:*`, `seed:*`, `repair:*`), hacer commit o push, e instalar, actualizar o quitar dependencias. `.claude/settings.json` ya pide confirmación para esos comandos; igual se anuncian antes.
 8. **Producción:** solo lectura, y solo si el usuario lo pide (ver `AGENTS.md`).
@@ -88,4 +89,6 @@ guias/           documentación versionada (arquitectura, código, diseño)
 - `.claude/settings.json`: permisos (deny/ask/allow para Bash y PowerShell), bypass deshabilitado y hooks. Ajustes personales en `.claude/settings.local.json` (no se versiona).
 - `.claude/hooks/proteger-archivos.mjs`: bloquea secretos y archivos protegidos (lockfiles, `.git`, `node_modules`, `vendor`, config generada).
 - `.claude/hooks/formatear.mjs`: Prettier tras editar, solo en archivos nuevos o ya formateados.
+- `.claude/agents/`: `maquetador`, `constructor-interfaz`, `revisor-css`, `revisor-uso` y `revisor-codigo`. La skill `equipo-interfaz` dice cómo repartirles el trabajo. Son generales: no nombran el ERP y toman lo propio de `PROYECTO.md`. Un dato del ERP va en la ficha o en `guias/`, nunca en el agente.
+- En las sesiones en la nube, los permisos y hooks de `settings.json` no se aplican: las reglas de secretos y de confirmación se cumplen igual, por disciplina.
 - `.claude/rules/`: `seguridad.md` y `testing.md` siempre; `angular.md`, `ux-ui.md` y `backend-supabase.md` según la ruta del archivo.
