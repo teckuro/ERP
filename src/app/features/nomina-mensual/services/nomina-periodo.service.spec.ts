@@ -498,6 +498,29 @@ describe('NominaPeriodoService', () => {
     );
   });
 
+  it('registrarCalculo no repite la vuelta a "en_revision" que ya hizo la base al guardar (NOM-REC-01)', async () => {
+    repo.obtenerNominaCompleta.mockResolvedValueOnce(nomina({ estado: 'en_revision' }));
+    const service = configurar({ repo });
+
+    await service.registrarCalculo('nom-1', {
+      idCalculoPeriodo: 90,
+      totalTrabajadores: 2,
+      totalHaberes: 200,
+      totalDescuentos: 50,
+      totalLiquido: 150,
+    });
+
+    expect(repo.transicionarEstado).toHaveBeenCalledTimes(1);
+    expect(repo.transicionarEstado).toHaveBeenCalledWith(
+      'nom-1',
+      expect.objectContaining({
+        estadoEsperado: 'en_revision',
+        estadoDestino: 'calculada',
+        idCalculoPeriodo: 90,
+      }),
+    );
+  });
+
   it('registrarCalculo permite calcular directo desde "reabierta" sin pasos intermedios', async () => {
     repo.obtenerNominaCompleta.mockResolvedValueOnce(nomina({ estado: 'reabierta' }));
     const service = configurar({ repo });
