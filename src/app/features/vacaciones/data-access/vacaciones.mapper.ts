@@ -1,7 +1,7 @@
+import { SIN_DEPARTAMENTO } from '../../empleados/models/empleado-listado.model';
 import type { Database, Tables } from '../../../core/models/database.types';
 import { formatRut } from '../../../shared/dominio/rut';
 import {
-  SIN_CENTRO_DE_COSTO,
   type CambioDatos,
   type DatosContratoVacaciones,
   type FeriadoEmpresa,
@@ -84,7 +84,7 @@ export function mapPersona(
     idContrato: row.id_contrato,
     nombre: nombre || 'Sin nombre',
     rut: persona?.rut ? formatRut(persona.rut, persona.dv ?? '') : 'Sin RUT',
-    area: area ?? SIN_CENTRO_DE_COSTO,
+    area: area ?? SIN_DEPARTAMENTO,
     idSucursal: row.id_sucursal,
     fechaInicio: row.fecha_inicio,
     fechaTermino: row.fecha_termino,

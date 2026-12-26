@@ -89,7 +89,7 @@ const fecha = (id: 'desde' | 'hasta', header: string): Columna => ({
 
 export const COLUMNAS_REPORTE: Readonly<Record<IdReporte, Columna[]>> = {
   'costo-departamento': [
-    nombre('Departamento', '200px'),
+    nombre('Centro de costo', '200px'),
     numero('trabajadores', 'Trabajadores', '132px', {
       total: (filas) => String(sumar(filas, 'trabajadores')),
     }),
@@ -226,7 +226,7 @@ export function filtrosReporte(
   if (areas.size) {
     filtros.push({
       id: 'area',
-      label: 'Departamento',
+      label: 'Centro de costo',
       field: 'area',
       type: 'select',
       emptyLabel: 'Todos',
@@ -237,7 +237,7 @@ export function filtrosReporte(
   return filtros;
 }
 
-/** El departamento va bajo el nombre en pantalla; en el archivo, en su propia columna. */
+/** El centro de costo va bajo el nombre en pantalla; en el archivo, en su propia columna. */
 export function filasCsv(filas: readonly FilaReporte[], columnas: readonly Columna[]): string[][] {
   const conArea = filas.some((f) => f.area);
   const conDatos = columnas.filter((c) => c.field);
@@ -246,7 +246,7 @@ export function filasCsv(filas: readonly FilaReporte[], columnas: readonly Colum
   return [
     insertar(
       conDatos.map((c) => c.header),
-      'Departamento',
+      'Centro de costo',
     ),
     ...filas.map((fila, indice) => {
       const celdas = conDatos.map((c) => {

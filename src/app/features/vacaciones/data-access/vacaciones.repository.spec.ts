@@ -38,6 +38,17 @@ describe('VacacionesRepository', () => {
     expect(pasos).toContainEqual(['range', [0, 999]]);
   });
 
+  it('el área es el departamento del contrato, no el centro de costo', async () => {
+    const { cadena } = consulta([
+      { id_contrato: 10, departamento_empresa: { nombre: ' Bodega ' } },
+      { id_contrato: 11, departamento_empresa: null },
+    ]);
+    const from = vi.fn().mockReturnValue(cadena);
+    const areas = await crear({ from }).listarAreas([10, 11]);
+    expect(from).toHaveBeenCalledWith('contrato');
+    expect([...areas]).toEqual([[10, 'Bodega']]);
+  });
+
   it('con un contrato filtra cada lectura por él', async () => {
     const { cadena, pasos } = consulta([]);
     const rpc = vi.fn().mockReturnValue(cadena);

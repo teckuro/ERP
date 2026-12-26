@@ -6,7 +6,10 @@ import {
 import { textoBusqueda } from '../../../../shared/dominio/busqueda';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import { formatearClp } from '../../../../shared/dominio/moneda';
-import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
+import {
+  SIN_DEPARTAMENTO,
+  type EmpleadoListado,
+} from '../../../empleados/models/empleado-listado.model';
 import {
   normalizarTipoValorHd,
   type ConceptoListado,
@@ -77,7 +80,7 @@ function presentarPersona(empleado: EmpleadoListado): PersonaMovimientos {
     nombre: empleado.nombre,
     rut: empleado.rut,
     cargo: empleado.cargo || 'Sin cargo',
-    departamento: empleado.departamento || 'Sin departamento',
+    departamento: empleado.departamentoEmpresa || SIN_DEPARTAMENTO,
     contrato: !empleado.idContrato
       ? 'Sin contrato vigente'
       : empleado.fechaIngreso
@@ -132,7 +135,7 @@ function presentarNovedad(
       tipo: esAusencia ? 'ausencia' : 'mes',
       idPersona: novedad.idPersona,
       persona: nombrePersona(empleado),
-      departamento: empleado?.departamento ?? '',
+      departamento: empleado?.departamentoEmpresa ?? '',
       nombre,
       detalle: esAusencia ? rangoAusencia(novedad) : detalleDelMes(novedad),
       descuenta,
@@ -165,7 +168,7 @@ function presentarAsignacion(
       tipo: 'repite',
       idPersona: asignacion.idPersona,
       persona: nombrePersona(empleado),
-      departamento: empleado?.departamento ?? '',
+      departamento: empleado?.departamentoEmpresa ?? '',
       nombre: asignacion.nombreConcepto,
       detalle: duracionAsignacion(asignacion, fuentes.periodo, descuenta),
       descuenta,

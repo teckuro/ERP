@@ -3,6 +3,7 @@ import {
   EmpleadoEstado,
   EmpleadoEstadoFicha,
   EmpleadoListado,
+  SIN_DEPARTAMENTO,
 } from '../models/empleado-listado.model';
 import { formatRut } from '../../../shared/dominio/rut';
 
@@ -11,8 +12,6 @@ export { formatRut };
 type PersonaEstadoDb = Enums<'tipo_estado_persona_enum'>;
 type EstadoFichaDb = Enums<'tipo_estado_ficha_enum'>;
 type PersonaFactorRow = Tables<'vw_persona_factores'>;
-
-export const SIN_DEPARTAMENTO = 'Sin departamento';
 
 export type PersonaFactorEmpleadoRow = Pick<
   PersonaFactorRow,

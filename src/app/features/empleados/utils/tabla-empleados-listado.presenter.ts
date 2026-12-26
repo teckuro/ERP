@@ -1,4 +1,3 @@
-import { SIN_DEPARTAMENTO } from '../mappers/empleado-listado.mapper';
 import type {
   DataGridBulkActionOption,
   DataGridColumn,
@@ -7,7 +6,11 @@ import type {
   EstadoTono,
 } from '../../../shared/components/ui/data-grid';
 import { coincideRangoNumerico } from '../../../shared/components/ui/data-grid/data-grid-filtros.rules';
-import type { EmpleadoEstado, EmpleadoListado } from '../models/empleado-listado.model';
+import {
+  SIN_DEPARTAMENTO,
+  type EmpleadoEstado,
+  type EmpleadoListado,
+} from '../models/empleado-listado.model';
 import {
   aptitudEmpleado,
   esEmpleadoApto,

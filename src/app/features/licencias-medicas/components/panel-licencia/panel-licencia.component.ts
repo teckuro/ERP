@@ -155,7 +155,7 @@ export class PanelLicenciaComponent {
   );
   readonly notaPersona = computed(() => {
     const persona = this.persona();
-    return persona ? [persona.rut, persona.departamento].filter(Boolean).join(', ') : '';
+    return persona ? [persona.rut, persona.departamentoEmpresa].filter(Boolean).join(', ') : '';
   });
   readonly notaDias = computed(() => {
     const { desde, hasta } = this.formulario();

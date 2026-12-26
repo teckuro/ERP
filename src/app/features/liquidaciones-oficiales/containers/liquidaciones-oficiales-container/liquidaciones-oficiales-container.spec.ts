@@ -417,7 +417,7 @@ describe('LiquidacionesOficialesContainer', () => {
     empleados.listar.mockRejectedValue(new Error('red'));
     await crear();
     expect(texto()).toContain('Ana Prueba');
-    expect(texto()).toContain('Sin departamento');
+    expect(texto()).toContain('Sin centro de costo');
   });
 
   it('descarta la respuesta de un mes que ya no se está viendo', async () => {

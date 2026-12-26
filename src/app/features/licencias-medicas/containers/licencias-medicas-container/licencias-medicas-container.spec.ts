@@ -56,7 +56,7 @@ describe('LicenciasMedicasContainer', () => {
         id: 1,
         nombre: 'Ana Prueba Rojas',
         rut: '11.111.111-1',
-        departamento: 'Ventas',
+        departamentoEmpresa: 'Ventas',
         idContrato: 10,
       },
     ]);
