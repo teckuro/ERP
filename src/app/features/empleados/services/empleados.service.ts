@@ -261,15 +261,17 @@ export class EmpleadosService {
     personaId: number,
     seccion: 'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago',
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
-    return this.empleadosRepository.guardarSeccionFicha(personaId, seccion, payload);
+    return this.empleadosRepository.guardarSeccionFicha(personaId, seccion, payload, periodoYm);
   }
 
   validarFichaParaRemuneraciones(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
-    return this.empleadosRepository.validarFichaParaRemuneraciones(personaId, payload);
+    return this.empleadosRepository.validarFichaParaRemuneraciones(personaId, payload, periodoYm);
   }
 
   actualizarEstadoPersonas(ids: number[], estado: EstadoFueraDeNomina): Promise<number[]> {

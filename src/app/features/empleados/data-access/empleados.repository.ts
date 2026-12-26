@@ -20,6 +20,7 @@ import {
 import type { RelacionLaboral } from '../models/empleado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
+import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
 import {
   mapPerfilLaboralRpcRow,
   type PerfilLaboralRpcRow,
@@ -616,6 +617,7 @@ export class EmpleadosRepository {
     personaId: number,
     seccion: 'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago',
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
     const contratoId =
       seccion === 'laboral' || seccion === 'remuneracion' || seccion === 'prevision'
@@ -624,6 +626,10 @@ export class EmpleadosRepository {
 
     if (seccion === 'general') {
       await this.actualizarPersonaDesdePayload(personaId, payload);
+    }
+
+    if (seccion === 'laboral') {
+      await this.actualizarCargasDesdePayload(personaId, payload);
     }
 
     if (seccion === 'laboral' || seccion === 'remuneracion') {
@@ -653,13 +659,14 @@ export class EmpleadosRepository {
       await this.upsertCuentaBancariaDesdePayload(personaId, payload);
     }
 
-    await this.recalcularEstadoFicha(personaId, payload);
+    await this.recalcularEstadoFicha(personaId, payload, periodoYm);
     return this.obtenerPorId(personaId);
   }
 
   async validarFichaParaRemuneraciones(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
     if (payload.relacionLaboral === 'HONORARIOS') {
       throw buildRepositoryError(
@@ -692,6 +699,7 @@ export class EmpleadosRepository {
       },
       pasoAltaAvanzada:
         typeof persona.paso_alta_avanzada === 'number' ? persona.paso_alta_avanzada : null,
+      perfilLaboralRpc: await this.perfilSiIngresoMenor(personaId, payload, periodoYm),
     });
 
     if (!evaluacion.aptoParaRemuneraciones) {
@@ -2445,6 +2453,21 @@ export class EmpleadosRepository {
     }
   }
 
+  /** Las cargas viven en `persona`, pero se editan junto con el contrato. */
+  private async actualizarCargasDesdePayload(
+    personaId: number,
+    payload: CrearEmpleadoPayload,
+  ): Promise<void> {
+    const { error } = await this.supabase
+      .from('persona')
+      .update({ id_tramo_carga: payload.idTramoCarga, cargas: payload.cargas })
+      .eq('id_persona', personaId);
+
+    if (error) {
+      throw buildRepositoryError('No fue posible guardar las cargas familiares.', error.message);
+    }
+  }
+
   private async actualizarContratoDesdePayload(
     contratoId: number,
     payload: CrearEmpleadoPayload,
@@ -2745,14 +2768,32 @@ export class EmpleadosRepository {
     }
   }
 
+  /** Quien ingresó siendo menor puede ser adulto en el período: lo dice su perfil, no el ingreso. */
+  private async perfilSiIngresoMenor(
+    personaId: number,
+    payload: CrearEmpleadoPayload,
+    periodoYm: string | null,
+  ): Promise<PerfilLaboralPersona | null> {
+    if (!periodoYm || snapshotValidacionDesdePayload(payload).perfilLaboralMenorEdad !== true) {
+      return null;
+    }
+    return this.obtenerPerfilLaboralPersona(personaId, periodoYm);
+  }
+
   private async recalcularEstadoFicha(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null,
   ): Promise<void> {
     const pasos = await this.fetchPasosAltaAvanzada([personaId]);
+    // Los datos ya se guardaron: si el perfil no se puede leer, se evalúa sin él (falla cerrado).
+    const perfilLaboralRpc = await this.perfilSiIngresoMenor(personaId, payload, periodoYm).catch(
+      () => null,
+    );
     const evaluacion = evaluarCompletitudYAptitudEmpleado({
       payload,
       pasoAltaAvanzada: pasos.get(personaId) ?? null,
+      perfilLaboralRpc,
     });
 
     if (payload.relacionLaboral === 'HONORARIOS') {

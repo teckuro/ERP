@@ -368,8 +368,8 @@ describe('EmpleadosService', () => {
     const payload = { estado: 'activo' } as CrearEmpleadoPayload;
     repository.validarFichaParaRemuneraciones.mockResolvedValue(null);
 
-    await service.validarFichaParaRemuneraciones(7, payload);
+    await service.validarFichaParaRemuneraciones(7, payload, '2026-11');
 
-    expect(repository.validarFichaParaRemuneraciones).toHaveBeenCalledWith(7, payload);
+    expect(repository.validarFichaParaRemuneraciones).toHaveBeenCalledWith(7, payload, '2026-11');
   });
 });

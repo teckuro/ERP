@@ -106,6 +106,12 @@ export interface PestanaConPendientes {
       }
     }
 
+    @media (max-width: 767px) {
+      :host {
+        padding: 0 16px;
+      }
+    }
+
     /* «Pago y contacto» baja a dos líneas y el número sube a la esquina. */
     @media (max-width: 479px) {
       :host,

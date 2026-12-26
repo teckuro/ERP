@@ -125,6 +125,10 @@ p {
   line-height: 24px;
 }
 
+.ficha__tambien .con-coma::after {
+  content: ',\20';
+}
+
 .ficha__tambien button {
   border: 0;
   background: transparent;
@@ -285,6 +289,33 @@ p {
 
   .ficha__tambien button {
     min-height: 44px;
+  }
+}
+
+/* Celular horizontal o zoom de 200 %: la cabecera se desplaza con los datos en vez de taparlos. */
+@media (max-height: 520px) {
+  :host ::ng-deep .ficha .panel-lateral {
+    overflow-y: auto;
+  }
+
+  :host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera {
+    position: sticky;
+    align-self: flex-end;
+    height: 0;
+  }
+
+  :host ::ng-deep .ficha .panel-lateral__cuerpo {
+    flex: none;
+    overflow: visible;
+  }
+
+  :host ::ng-deep .ficha .panel-lateral__pie {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    margin-top: auto;
+    background: #ffffff;
+    padding-block: 6px;
   }
 }
 

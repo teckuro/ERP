@@ -76,16 +76,13 @@
           <p class="ficha__tambien" data-testid="ficha-falta-en-otras">
             {{ otras.inicio }}
             @for (pendiente of otras.lista; track pendiente.id) {
-              <span>
+              <span [class.con-coma]="$index < $count - 2">
                 @if ($last && !$first) {
                   y
                 }
                 <button type="button" (click)="irAlPendiente(pendiente)">
                   {{ pendiente.corto }}
                 </button>
-                @if ($index < $count - 2) {
-                  ,
-                }
               </span>
             }
           </p>

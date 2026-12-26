@@ -24,6 +24,15 @@ describe('arreglo-rapido-ficha.rules', () => {
     expect(sePuedeArreglarEnElLugar('jornada', formulario, guardado)).toBe(true);
   });
 
+  it('la jornada no se ofrece con más de una condición especial guardada', () => {
+    const { formulario, guardado } = ficha();
+    guardado.perfilLaboral['pensionado'] = true;
+    expect(sePuedeArreglarEnElLugar('jornada', formulario, guardado)).toBe(true);
+    guardado.perfilLaboral['discapacidad'] = true;
+    expect(sePuedeArreglarEnElLugar('jornada', formulario, guardado)).toBe(false);
+    expect(sePuedeArreglarEnElLugar('afp', formulario, guardado)).toBe(true);
+  });
+
   it('no se ofrece si guardaría un valor por defecto que nadie vio', () => {
     const { formulario, guardado } = ficha();
     guardado.contrato['fechaContrato'] = '';

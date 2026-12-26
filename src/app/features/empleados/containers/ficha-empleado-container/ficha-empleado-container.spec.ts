@@ -17,6 +17,8 @@ import { EmpleadosService } from '../../services/empleados.service';
 import { fichaDePrueba } from '../../testing/ficha-empleado.fixture';
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
 
+const PERIODO = expect.stringMatching(/^\d{4}-\d{2}$/);
+
 describe('FichaEmpleadoContainer', () => {
   const servicio = {
     obtenerPorId: vi.fn(),
@@ -453,7 +455,12 @@ describe('FichaEmpleadoContainer', () => {
       await enviar();
 
       expect(servicio.guardarSeccionFicha.mock.calls).toEqual([
-        [1, 'laboral', expect.objectContaining({ horasSemanales: 42, sueldoBase: 900000 })],
+        [
+          1,
+          'laboral',
+          expect.objectContaining({ horasSemanales: 42, sueldoBase: 900000 }),
+          PERIODO,
+        ],
       ]);
       expect(ficha.arreglo()).toBeNull();
       expect(recuadros()).toHaveLength(0);
@@ -539,6 +546,20 @@ describe('FichaEmpleadoContainer', () => {
     });
   });
 
+  describe('cuenta temporal del alta', () => {
+    it('no queda en el formulario como si fuera una cuenta verdadera', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.bancario['numeroCuenta'] = 'DRAFT-98765';
+      persona.valoresGuardados.bancario['numeroCuenta'] = 'DRAFT-98765';
+      await abrir(persona);
+
+      ficha.editar();
+
+      expect(ficha.form.controls.bancario.controls.numeroCuenta.value).toBe('');
+      expect(ficha.form.dirty).toBe(false);
+    });
+  });
+
   describe('edición', () => {
     const contrato = () => ficha.form.controls.contrato.controls;
     const personales = () => ficha.form.controls.datosPersonales.controls;
@@ -564,6 +585,7 @@ describe('FichaEmpleadoContainer', () => {
         1,
         'laboral',
         expect.objectContaining({ cargo: 'Jefa' }),
+        PERIODO,
       );
       expect(ficha.editando()).toBe(false);
       expect(ficha.huboCambios()).toBe(true);
@@ -649,7 +671,12 @@ describe('FichaEmpleadoContainer', () => {
       ficha.guardar();
       await ver();
 
-      expect(servicio.guardarSeccionFicha).toHaveBeenCalledWith(1, 'general', expect.anything());
+      expect(servicio.guardarSeccionFicha).toHaveBeenCalledWith(
+        1,
+        'general',
+        expect.anything(),
+        PERIODO,
+      );
     });
 
     it('si falla la segunda sección dice que se guardó una parte y no pierde lo escrito', async () => {
@@ -727,6 +754,7 @@ describe('FichaEmpleadoContainer', () => {
       expect(servicio.validarFichaParaRemuneraciones).toHaveBeenCalledWith(
         1,
         expect.objectContaining({ cargo: 'Analista', sueldoBase: 900000, numeroCuenta: '123456' }),
+        PERIODO,
       );
       expect(ficha.empleado()?.aptoParaRemuneraciones).toBe(true);
       expect(host().querySelector('[data-testid="ficha-validar"]')).toBeNull();

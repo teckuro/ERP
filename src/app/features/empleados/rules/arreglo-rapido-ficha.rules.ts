@@ -32,6 +32,17 @@ const CON_VALOR_POR_DEFECTO: Readonly<Partial<Record<GrupoFicha, readonly string
   ],
 };
 
+const CONDICIONES = [
+  'pensionado',
+  'pensionadoInvalidezParcial',
+  'pensionadoInvalidezTotal',
+  'exentoCotizacionPension',
+  'trabajadorAdolescenteProtegido',
+  'autorizacionMenorRegistrada',
+  'tecnicoExtranjeroExento',
+  'discapacidad',
+] as const;
+
 /**
  * Guardar escribe la sección completa, también lo que el arreglo no muestra. Solo se ofrece si lo
  * demás quedaría igual a lo guardado: un valor por defecto que nadie vio se corrige en la edición.
@@ -41,6 +52,11 @@ export function sePuedeArreglarEnElLugar(
   formulario: ValoresFichaEmpleado,
   guardado: ValoresFichaEmpleado,
 ): boolean {
+  // El contrato se guarda junto con las condiciones especiales, que quedarían todas con la vigencia
+  // y el respaldo de la primera.
+  if (arreglo === 'jornada' && CONDICIONES.filter((c) => guardado.perfilLaboral[c]).length > 1) {
+    return false;
+  }
   const campos = CAMPOS_ARREGLO[arreglo];
   const grupo = campos[0].split('.')[0] as GrupoFicha;
   const ajenos = Object.keys(formulario[grupo]).filter(

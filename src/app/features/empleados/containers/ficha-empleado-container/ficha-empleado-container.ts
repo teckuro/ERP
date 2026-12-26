@@ -42,6 +42,7 @@ import type { EmpleadoFormGroup } from '../../models/empleado-form.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import type { PerfilLaboralPersona } from '../../models/empleado-perfil-laboral-rpc.model';
 import { CAMPOS_ARREGLO, sePuedeArreglarEnElLugar } from '../../rules/arreglo-rapido-ficha.rules';
+import { esCuentaBorrador } from '../../rules/empleado-ficha-validacion.rules';
 import { resolverAptitudFicha } from '../../rules/empleado-completitud-ficha.rules';
 import { textoPendienteFicha } from '../../rules/empleado-pendientes-ficha.rules';
 import { leerContextoCompletarFicha } from '../../rules/enlace-completar-ficha.rules';
@@ -499,6 +500,7 @@ export class FichaEmpleadoContainer implements OnInit {
       const actualizado = await this.empleadosService.validarFichaParaRemuneraciones(
         empleado.id,
         mapFichaGuardadaToPayload(empleado, this.catalogos()),
+        this.periodoActivo.periodoYm(),
       );
       if (actualizado) this.mostrar(actualizado);
       this.huboCambios.set(true);
@@ -532,6 +534,7 @@ export class FichaEmpleadoContainer implements OnInit {
           this.empleadoId,
           seccion,
           payload,
+          this.periodoActivo.periodoYm(),
         );
         this.huboCambios.set(true);
         this.gruposDe(seccion).forEach((grupo) => grupo.markAsPristine());
@@ -637,6 +640,11 @@ export class FichaEmpleadoContainer implements OnInit {
     const empleado = this.empleado();
     if (!empleado) return;
     this.form.patchValue(empleado.formValue);
+    // El campo solo admite dígitos: «DRAFT-98765», el número temporal del alta, quedaría como una
+    // cuenta verdadera.
+    if (esCuentaBorrador(empleado.valoresGuardados.bancario['numeroCuenta'] as string | null)) {
+      this.form.controls.bancario.controls.numeroCuenta.setValue('');
+    }
     this.form.markAsPristine();
     this.form.markAsUntouched();
   }

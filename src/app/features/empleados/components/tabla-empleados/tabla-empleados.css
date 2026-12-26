@@ -38,7 +38,7 @@
  */
 :host ::ng-deep .empleado-texto-completo > span {
   overflow: visible;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
   white-space: normal;
 }
 
