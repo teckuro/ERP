@@ -1,9 +1,8 @@
-﻿import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   evaluarDiagnosticoFichaEmpleado,
   snapshotValidacionDesdePayload,
 } from './empleado-diagnostico.rules';
-import { fichaSaveTargetForTab, FICHA_EMPLEADO_TABS } from '../models/ficha-empleado-tabs.config';
 
 describe('empleado-diagnostico.rules', () => {
   it('reexporta evaluarDiagnosticoFichaEmpleado', () => {
@@ -97,17 +96,5 @@ describe('empleado-diagnostico.rules', () => {
     );
     const diagnostico = evaluarDiagnosticoFichaEmpleado(snapshot);
     expect(diagnostico).toHaveProperty('aptoParaRemuneraciones');
-  });
-});
-
-describe('ficha-empleado-tabs.config', () => {
-  it('expone 7 tabs en orden de etiquetas', () => {
-    expect(FICHA_EMPLEADO_TABS).toHaveLength(7);
-    expect(FICHA_EMPLEADO_TABS[0]?.id).toBe('general');
-  });
-
-  it('saveTarget solo en tabs operativas', () => {
-    expect(fichaSaveTargetForTab('general')).toBe('general');
-    expect(fichaSaveTargetForTab('historial')).toBeNull();
   });
 });

@@ -2,15 +2,19 @@ import { Injectable } from '@angular/core';
 
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
-import type { GuardarLicenciaMedicaInput, LicenciaMedica } from '../models/licencia-medica.model';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
+import type {
+  GuardarLicenciaMedicaInput,
+  LicenciaMedica,
+  LicenciaMedicaIngresoCorreo,
+  NovedadDeLicencia,
+} from '../models/licencia-medica.model';
 import {
   mapGuardarLicenciaToRpc,
   mapRowToLicenciaIngreso,
   mapRowToLicenciaMedica,
-  type LicenciaIngresoRow,
   type LicenciaMedicaRow,
 } from './licencias-medicas.mapper';
-import type { LicenciaMedicaIngresoCorreo } from '../models/licencia-medica.model';
 
 const SELECT_LICENCIA = `
   id_licencia,
@@ -44,7 +48,10 @@ export class LicenciasMedicasRepository {
     estado?: string | null;
     desde?: string | null;
     hasta?: string | null;
+    /** Solo las que terminan desde esa fecha, leídas por páginas. */
+    terminaDesde?: string | null;
   }): Promise<LicenciaMedica[]> {
+    if (filtros?.terminaDesde) return this.listarVigentesDesde(filtros.terminaDesde);
     const { data, error } = await this.supabase.rpc('listar_licencias_medicas', {
       p_estado: filtros?.estado ?? undefined,
       p_desde: filtros?.desde ?? undefined,
@@ -71,6 +78,20 @@ export class LicenciasMedicasRepository {
     }
 
     return (enriched ?? []).map((row) => mapRowToLicenciaMedica(row as LicenciaMedicaRow));
+  }
+
+  private async listarVigentesDesde(fecha: string): Promise<LicenciaMedica[]> {
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('licencia_medica')
+        .select(SELECT_LICENCIA)
+        .gte('fecha_termino', fecha)
+        .order('fecha_creacion', { ascending: false })
+        .order('id_licencia', { ascending: false })
+        .range(desde, hasta),
+    );
+    if (error) lanzarErrorSupabaseRepositorio(error, 'cargar licencias médicas');
+    return data.map((row) => mapRowToLicenciaMedica(row as LicenciaMedicaRow));
   }
 
   async obtener(idLicencia: number): Promise<LicenciaMedica | null> {
@@ -135,40 +156,41 @@ export class LicenciasMedicasRepository {
     return actualizada;
   }
 
-  async rechazar(idLicencia: number, observacion?: string | null): Promise<LicenciaMedica> {
-    return this.guardar({
-      idLicencia,
-      estado: 'rechazada',
-      observacion: observacion ?? undefined,
-    });
-  }
-
   async obtenerIngreso(idIngreso: number): Promise<LicenciaMedicaIngresoCorreo | null> {
     const { data, error } = await this.supabase
       .from('licencia_medica_ingreso_correo')
-      .select('*')
+      .select('id_ingreso, remitente, asunto, cuerpo_texto, recibido_en')
       .eq('id_ingreso', idIngreso)
       .maybeSingle();
 
     if (error) {
       lanzarErrorSupabaseRepositorio(error, 'consultar el ingreso por correo');
     }
-    return data ? mapRowToLicenciaIngreso(data as LicenciaIngresoRow) : null;
+    return data ? mapRowToLicenciaIngreso(data) : null;
   }
 
-  async listarNovedadesPorLicencia(idLicencia: number): Promise<Array<{ periodo: string; idNovedad: number }>> {
+  /** Movimientos que siguen contando: los anulados quedan solo como historial. */
+  async listarNovedadesVigentes(idLicencia: number): Promise<NovedadDeLicencia[]> {
     const { data, error } = await this.supabase
       .from('novedad_remuneracion_periodo')
-      .select('id_novedad_remuneracion_periodo, periodo')
-      .eq('id_licencia', idLicencia);
+      .select(
+        'id_novedad_remuneracion_periodo, periodo, id_persona, cantidad, fecha_evento, codigo_motivo_ausencia, estado',
+      )
+      .eq('id_licencia', idLicencia)
+      .neq('estado', 'anulada');
 
     if (error) {
       lanzarErrorSupabaseRepositorio(error, 'listar movimientos vinculados');
     }
 
     return (data ?? []).map((row) => ({
-      idNovedad: row.id_novedad_remuneracion_periodo as number,
+      idNovedad: row.id_novedad_remuneracion_periodo,
       periodo: String(row.periodo).trim(),
+      idPersona: row.id_persona,
+      cantidad: row.cantidad == null ? null : Number(row.cantidad),
+      fechaEvento: row.fecha_evento,
+      codigoMotivoAusencia: row.codigo_motivo_ausencia,
+      estado: row.estado,
     }));
   }
 }

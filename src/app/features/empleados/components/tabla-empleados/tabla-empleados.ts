@@ -1,68 +1,98 @@
-import { CommonModule } from '@angular/common';
 import {
   Component,
   EventEmitter,
-  HostListener,
   Input,
-  OnDestroy,
+  OnChanges,
   OnInit,
   Output,
+  SimpleChanges,
   ViewChild,
-  inject,
 } from '@angular/core';
-import { Router, NavigationStart, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import {
-  ArrowRight,
+  Check,
+  ChevronRight,
+  CircleAlert,
   Eye,
-  LoaderCircle,
-  MoreVertical,
-  Plus,
-  PowerOff,
-  RotateCcw,
+  Pencil,
+  UserMinus,
+  UserPlus,
 } from 'lucide-angular/src/icons';
 
-import { EmpleadoEstado, EmpleadoListado } from '../../models/empleado-listado.model';
+import type { EmpleadoListado } from '../../models/empleado-listado.model';
 import {
-  aptitudEmpleado,
-  fichaRequiereAtencion,
-} from '../../rules/empleado-completitud-ficha.rules';
+  PAGINA_VACIA,
+  type PaginaEmpleados,
+  type VistaListadoEmpleados,
+} from '../../models/empleado-listado-pagina.model';
 import {
-  DataGridCellDirective,
+  AccionesFilaComponent,
   DataGridBulkActionEvent,
   DataGridBulkActionResult,
+  DataGridCellDirective,
   DataGridComponent,
+  DataGridContextoVacio,
   DataGridExportEvent,
+  DataGridServerQuery,
+  EstadoFilaComponent,
+  GridPestana,
+  GridPestanasComponent,
+  type EstadoTono,
 } from '../../../../shared/components/ui/data-grid';
 import {
-  capitalizarTextoEmpleado,
+  ACCION_AGREGAR,
+  casoSinEmpleados,
+  vacioSinEmpleados,
+  vistaDeAccion,
+} from '../../utils/empleados-sin-datos.presenter';
+import {
+  cargoEnTexto,
   crearAccionesMasivasEstadoEmpleado,
   crearColumnasGridTablaEmpleados,
   crearFiltrosGridTablaEmpleados,
+  departamentoEnTexto,
   detalleAptitudListado,
   etiquetaAptitudListado,
-  etiquetaEstadoEmpleado,
+  etiquetaEstadoListado,
+  fichaPideAccion,
+  filasArchivoEmpleados,
+  formatearSueldoListado,
+  ingresoEnTexto,
+  pendienteListado,
+  resumenParaGrilla,
+  tonoEstadoListado,
 } from '../../utils/tabla-empleados-listado.presenter';
 import { altaPendiente } from '../../rules/empleado-cambio-estado-masivo.rules';
+
+/** `v3`: cambiaron las columnas y los filtros; lo guardado antes ya no calza. */
+export const CLAVE_PREFERENCIAS = 'empleados.data-grid.v3';
 
 @Component({
   selector: 'app-tabla-empleados',
   standalone: true,
   imports: [
-    CommonModule,
-    RouterLink,
-    LucideAngularModule,
+    AccionesFilaComponent,
     DataGridCellDirective,
     DataGridComponent,
+    EstadoFilaComponent,
+    GridPestanasComponent,
+    LucideAngularModule,
+    RouterLink,
   ],
   templateUrl: './tabla-empleados.html',
   styleUrl: './tabla-empleados.css',
 })
-export class TablaEmpleadosComponent implements OnInit, OnDestroy {
-  private readonly router = inject(Router);
-
-  @Input() empleados: EmpleadoListado[] = [];
-  @Input() maxItems = 10;
+export class TablaEmpleadosComponent implements OnInit, OnChanges {
+  /** La página a la vista y las cantidades de todo el resultado. */
+  @Input() pagina: PaginaEmpleados = PAGINA_VACIA;
+  /** Se está pidiendo otra página; la actual sigue a la vista. */
+  @Input() actualizando = false;
+  /** Lee todas las filas del resultado, para descargarlas. `null` si no se pudo. */
+  @Input() leerTodas: () => Promise<EmpleadoListado[] | null> = async () => this.pagina.filas;
+  /** Persona con la ficha abierta, para marcar su fila. */
+  @Input() idAbierto: number | null = null;
+  @Input() maxItems = 50;
   @Input() loading = false;
   @Input() mensajeError = '';
   @Input() bulkActionLoading = false;
@@ -72,75 +102,92 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   @Input() filtroSituacionFicha: 'incompletas' | 'aptas' | null = null;
   /** false = perfil de solo consulta: oculta crear, acciones masivas y desactivar. */
   @Input() puedeEditar = true;
+  /** Pestañas del listado con su cantidad; las filas ya vienen filtradas por la pestaña activa. */
+  @Input() vistas: readonly GridPestana<VistaListadoEmpleados>[] = [];
+  @Input() vista: VistaListadoEmpleados = 'activos';
+  @Output() readonly vistaChange = new EventEmitter<VistaListadoEmpleados>();
   @Output() readonly refresh = new EventEmitter<void>();
   @Output() readonly bulkAction = new EventEmitter<DataGridBulkActionEvent<EmpleadoListado>>();
   @Output() readonly createEmpleado = new EventEmitter<void>();
-  /** Pide desactivar un empleado desde el menú de su fila (el contenedor confirma y guarda). */
+  /** Pide desactivar un empleado desde su fila (el contenedor confirma y guarda). */
   @Output() readonly desactivarEmpleado = new EventEmitter<EmpleadoListado>();
-  /** Pide reactivar un empleado inactivo desde el menú de su fila (REQ-052). */
+  /** Pide reactivar un empleado inactivo desde su fila (REQ-052). */
   @Output() readonly reactivarEmpleado = new EventEmitter<EmpleadoListado>();
 
+  /** Página, orden o filtros que pide la grilla. También la primera vez, con lo que recordaba. */
+  @Output() readonly consultaChange = new EventEmitter<DataGridServerQuery>();
+
+  @ViewChild(DataGridComponent) private readonly grilla?: DataGridComponent<EmpleadoListado>;
+
+  readonly alDiaIcon = Check;
+  readonly faltaIcon = CircleAlert;
+  readonly flechaIcon = ChevronRight;
   readonly eyeIcon = Eye;
-  readonly loaderIcon = LoaderCircle;
-  readonly moreIcon = MoreVertical;
-  readonly plusIcon = Plus;
-  readonly powerOffIcon = PowerOff;
-  readonly reactivarIcon = RotateCcw;
-  readonly rowActionIcon = ArrowRight;
-  openActionMenuId: number | null = null;
-  actionMenuPosition: { top: number; left: number } | null = null;
-
-  private gridScrollListenerTarget: HTMLElement | null = null;
-  private readonly onGridScrollClose = (): void => this.closeActionMenu();
-
-  @ViewChild(DataGridComponent)
-  private readonly dataGrid?: DataGridComponent<EmpleadoListado>;
+  readonly continuarIcon = Pencil;
+  readonly desactivarIcon = UserMinus;
+  readonly reactivarIcon = UserPlus;
 
   readonly pageSizeOptions = [10, 20, 30, 50];
 
   readonly bulkStateActions = crearAccionesMasivasEstadoEmpleado();
   readonly columns = crearColumnasGridTablaEmpleados();
-  filters: ReturnType<typeof crearFiltrosGridTablaEmpleados> = crearFiltrosGridTablaEmpleados();
+  readonly clavePreferencias = CLAVE_PREFERENCIAS;
+  readonly ordenInicial = { columnId: 'nombre', direction: 'asc' } as const;
+  readonly sustantivo = { uno: 'persona', varios: 'personas', ninguno: 'Nadie' };
+  filters = crearFiltrosGridTablaEmpleados();
+  vacioInicial = vacioSinEmpleados(true);
+  resumen = resumenParaGrilla(PAGINA_VACIA, 'activos', false);
 
   ngOnInit(): void {
-    this.filters = crearFiltrosGridTablaEmpleados({
-      filtroInicial: this.filtroSituacionFicha,
-    });
+    // Quien llega con un filtro desde otra pantalla debe ver eso, no lo que filtró la última vez.
+    if (this.filtroSituacionFicha) {
+      olvidarFiltrosGuardados();
+    }
   }
 
-  @HostListener('document:click', ['$event'])
-  closeActionMenuOnOutsideClick(event: MouseEvent): void {
-    const target = event.target;
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['pagina'] || changes['filtroSituacionFicha']) {
+      this.filters = crearFiltrosGridTablaEmpleados({
+        filtroInicial: this.filtroSituacionFicha,
+        pendientes: this.pagina.pendientes,
+        opciones: this.pagina.opciones,
+      });
+    }
+    if (changes['pagina'] || changes['actualizando']) {
+      this.resumen = resumenParaGrilla(this.pagina, this.vista, this.actualizando);
+    }
+    if (changes['puedeEditar']) {
+      this.vacioInicial = vacioSinEmpleados(this.puedeEditar);
+    }
+  }
 
-    if (target instanceof Element && target.closest('[data-employee-action-menu]')) {
+  /** Lo que la grilla no sabe cuando no queda nadie: a quién hay en las otras pestañas. */
+  readonly casoVacio = (contexto: DataGridContextoVacio) =>
+    casoSinEmpleados(
+      {
+        pagina: this.pagina,
+        vista: this.vista,
+        opcionesPendientes: this.opcionesPendientes(),
+      },
+      contexto,
+    );
+
+  resolverVacio(accion: string): void {
+    if (accion === ACCION_AGREGAR) {
+      this.onCrearEmpleado();
       return;
     }
-
-    this.closeActionMenu();
-  }
-
-  @HostListener('document:keydown.escape')
-  closeMenusOnEscape(): void {
-    this.closeActionMenu();
-  }
-
-  @HostListener('window:resize')
-  closeActionMenuOnResize(): void {
-    if (this.openActionMenuId !== null) {
-      this.closeActionMenu();
+    const vista = vistaDeAccion(accion);
+    if (vista) {
+      this.cambiarVista(vista);
     }
   }
 
-  constructor() {
-    this.router.events.subscribe((event) => {
-      if (event instanceof NavigationStart) {
-        this.closeActionMenu();
-      }
-    });
-  }
-
-  ngOnDestroy(): void {
-    this.unbindGridScrollCloseListener();
+  /** Otra pestaña es otro resultado: se empieza por su primera página. */
+  cambiarVista(vista: string): void {
+    this.grilla?.clearSelection();
+    this.grilla?.firstPage();
+    this.vistaChange.emit(vista as VistaListadoEmpleados);
   }
 
   trackByEmpleadoId(_index: number, empleado: EmpleadoListado): number {
@@ -154,28 +201,11 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     this.createEmpleado.emit();
   }
 
-  toggleFiltros(): void {
-    if (!this.dataGrid) {
-      return;
-    }
-
-    this.dataGrid.showFilters = !this.dataGrid.showFilters;
-  }
-
-  exportarListado(): void {
-    this.dataGrid?.exportFilteredRows();
-  }
-
-  exportEmpleados(event: DataGridExportEvent<EmpleadoListado>): void {
-    const exportColumns = event.columns.filter((column) => Boolean(column.field));
-    const headers = exportColumns.map((column) => column.header);
-    const rows = event.rows.map((empleado, index) =>
-      exportColumns.map((column) => {
-        const value = column.field ? empleado[column.field] : '';
-        return String(column.format ? column.format(value, empleado, index) : (value ?? ''));
-      }),
-    );
-    const csv = [headers, ...rows]
+  async exportEmpleados(event: DataGridExportEvent<EmpleadoListado>): Promise<void> {
+    const filas = event.scope === 'filtered' ? await this.leerTodas() : event.rows;
+    if (!filas) return;
+    const columnas = event.columns.map(({ id }) => id);
+    const csv = filasArchivoEmpleados(filas, columnas)
       .map((row) => row.map((value) => `"${value.replace(/"/g, '""')}"`).join(';'))
       .join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
@@ -188,47 +218,6 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     URL.revokeObjectURL(url);
   }
 
-  openActionMenuEmpleado(): EmpleadoListado | null {
-    if (this.openActionMenuId === null) {
-      return null;
-    }
-
-    return this.empleados.find((empleado) => empleado.id === this.openActionMenuId) ?? null;
-  }
-
-  toggleActionMenu(empleadoId: number, event: MouseEvent): void {
-    event.stopPropagation();
-
-    if (this.openActionMenuId === empleadoId) {
-      this.closeActionMenu();
-      return;
-    }
-
-    const trigger = event.currentTarget;
-
-    if (!(trigger instanceof HTMLElement)) {
-      return;
-    }
-
-    const rect = trigger.getBoundingClientRect();
-    const menuWidthPx = 224;
-    const viewportPaddingPx = 8;
-    const gapPx = 4;
-    let left = rect.right - menuWidthPx;
-
-    left = Math.max(
-      viewportPaddingPx,
-      Math.min(left, window.innerWidth - menuWidthPx - viewportPaddingPx),
-    );
-
-    this.actionMenuPosition = {
-      top: rect.bottom + gapPx,
-      left,
-    };
-    this.openActionMenuId = empleadoId;
-    this.bindGridScrollCloseListener();
-  }
-
   /** «Desactivar» no se ofrece a quien ya está inactivo ni a quien tiene el alta sin terminar. */
   puedeDesactivar(empleado: EmpleadoListado): boolean {
     return this.puedeEditar && empleado.estado !== 'inactivo' && !altaPendiente(empleado);
@@ -237,82 +226,6 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
   /** «Reactivar» solo para Inactivos (REQ-052). */
   puedeReactivar(empleado: EmpleadoListado): boolean {
     return this.puedeEditar && empleado.estado === 'inactivo' && !altaPendiente(empleado);
-  }
-
-  solicitarReactivar(empleado: EmpleadoListado): void {
-    this.closeActionMenu();
-    this.reactivarEmpleado.emit(empleado);
-  }
-
-  solicitarDesactivar(empleado: EmpleadoListado): void {
-    this.closeActionMenu();
-    this.desactivarEmpleado.emit(empleado);
-  }
-
-  closeActionMenu(): void {
-    this.openActionMenuId = null;
-    this.actionMenuPosition = null;
-    this.unbindGridScrollCloseListener();
-  }
-
-  private bindGridScrollCloseListener(): void {
-    this.unbindGridScrollCloseListener();
-    this.gridScrollListenerTarget = document.querySelector(
-      'app-tabla-empleados app-data-grid.empleados-grid-shell .data-grid-scroll',
-    );
-
-    this.gridScrollListenerTarget?.addEventListener('scroll', this.onGridScrollClose, {
-      passive: true,
-    });
-  }
-
-  private unbindGridScrollCloseListener(): void {
-    this.gridScrollListenerTarget?.removeEventListener('scroll', this.onGridScrollClose);
-    this.gridScrollListenerTarget = null;
-  }
-
-  isDefaultDepartamento(departamento: string): boolean {
-    return this.normalize(departamento) === 'sin centro de costo';
-  }
-
-  estadoBadgeClass(estado: EmpleadoEstado): string {
-    switch (estado) {
-      case 'borrador':
-      case 'en_proceso':
-        return 'border-blue-200 bg-blue-100 text-blue-700';
-      case 'activo':
-        return 'border-green-200 bg-green-100 text-green-700';
-      case 'suspendido':
-        return 'border-yellow-200 bg-yellow-100 text-yellow-700';
-      case 'inactivo':
-        return 'border-neutral-300 bg-neutral-200 text-neutral-600';
-      case 'desvinculado':
-        return 'border-red-200 bg-red-100 text-red-700';
-      case 'bloqueado':
-        return 'border-neutral-300 bg-neutral-100 text-neutral-700';
-      default:
-        return 'border-blue-200 bg-blue-100 text-blue-700';
-    }
-  }
-
-  estadoVisualBadgeClass(empleado: EmpleadoListado): string {
-    if (empleado.pasoAltaAvanzada !== null) {
-      return this.estadoBadgeClass('borrador');
-    }
-
-    if (this.isEstadoOperativoCerrado(empleado.estado)) {
-      return this.estadoBadgeClass(empleado.estado);
-    }
-
-    if (empleado.estado === 'activo' && fichaRequiereAtencion(empleado)) {
-      return 'border-yellow-200 bg-yellow-100 text-yellow-700';
-    }
-
-    if (empleado.estadoFicha === 'INCOMPLETO') {
-      return this.estadoBadgeClass('en_proceso');
-    }
-
-    return this.estadoBadgeClass(empleado.estado);
   }
 
   primaryActionLink(empleado: EmpleadoListado): (string | number)[] {
@@ -329,79 +242,30 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
     return {};
   }
 
-  rowPrimaryActionLabel(empleado: EmpleadoListado): string {
-    if (empleado.pasoAltaAvanzada !== null) {
-      return 'Continuar alta';
-    }
-
-    if (this.isEstadoOperativoCerrado(empleado.estado)) {
-      return 'Ver ficha';
-    }
-
-    if (empleado.estado === 'activo') {
-      return fichaRequiereAtencion(empleado) ? 'Revisar pendientes' : 'Ver ficha';
-    }
-
-    if (empleado.estadoFicha === 'INCOMPLETO') {
-      return 'Completar ficha';
-    }
-
-    return 'Ver ficha';
-  }
-
-  /** Etiqueta del popover de acciones (solo Ver ficha o Continuar alta). */
+  /** «Continuar alta» si quedó un borrador; si no, «Ver ficha». */
   menuPrimaryActionLabel(empleado: EmpleadoListado): string {
     return empleado.pasoAltaAvanzada !== null ? 'Continuar alta' : 'Ver ficha';
   }
 
-  menuPrimaryActionIcon(empleado: EmpleadoListado) {
-    return empleado.pasoAltaAvanzada !== null ? this.rowActionIcon : this.eyeIcon;
+  pendingLabel = etiquetaAptitudListado;
+  pendingTitle = detalleAptitudListado;
+  fichaPideAccion = fichaPideAccion;
+  labelEstadoVisual = etiquetaEstadoListado;
+  tonoEstado: (empleado: EmpleadoListado) => EstadoTono = tonoEstadoListado;
+  pendiente = pendienteListado;
+  cargo = cargoEnTexto;
+  departamento = departamentoEnTexto;
+  ingreso = ingresoEnTexto;
+  sueldo = formatearSueldoListado;
+
+  alDia(empleado: EmpleadoListado): boolean {
+    return etiquetaAptitudListado(empleado) === 'Al día';
   }
 
-  /** `null` si la ficha no se evaluó. */
-  completionValue(empleado: EmpleadoListado): number | null {
-    return empleado.completitud?.porcentaje ?? null;
+  private opcionesPendientes(): { value: string; label: string }[] {
+    const opciones = this.filters.find(({ id }) => id === 'situacionFicha')?.options ?? [];
+    return opciones.flatMap((opcion) => (typeof opcion === 'string' ? [] : [opcion]));
   }
-
-  pendingLabel(empleado: EmpleadoListado): string {
-    return etiquetaAptitudListado(empleado);
-  }
-
-  pendingTitle(empleado: EmpleadoListado): string {
-    return detalleAptitudListado(empleado);
-  }
-
-  labelEstadoVisual(empleado: EmpleadoListado): string {
-    if (empleado.pasoAltaAvanzada !== null) {
-      return 'Borrador';
-    }
-
-    if (this.isEstadoOperativoCerrado(empleado.estado)) {
-      return etiquetaEstadoEmpleado(empleado.estado);
-    }
-
-    if (empleado.estado === 'activo') {
-      switch (aptitudEmpleado(empleado)) {
-        case 'apta':
-          return 'Activo / Apto';
-        case 'por_validar':
-          return 'Activo / Por validar';
-        case 'no_aplica':
-          return 'Activo';
-        case 'no_apta':
-          return 'Activo / No apto';
-      }
-    }
-
-    if (empleado.estadoFicha === 'INCOMPLETO') {
-      return 'En proceso';
-    }
-
-    return etiquetaEstadoEmpleado(empleado.estado);
-  }
-
-  labelEstado = etiquetaEstadoEmpleado;
-  capitalize = capitalizarTextoEmpleado;
 
   private exportFileName(event: DataGridExportEvent<EmpleadoListado>): string {
     const suffixByScope: Record<DataGridExportEvent<EmpleadoListado>['scope'], string> = {
@@ -413,16 +277,15 @@ export class TablaEmpleadosComponent implements OnInit, OnDestroy {
 
     return `empleados_${suffixByScope[event.scope]}_${columnSuffix}.csv`;
   }
+}
 
-  private normalize(value: string): string {
-    return value
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .trim();
-  }
-
-  private isEstadoOperativoCerrado(estado: EmpleadoEstado): boolean {
-    return ['suspendido', 'inactivo', 'desvinculado', 'bloqueado'].includes(estado);
+function olvidarFiltrosGuardados(): void {
+  const guardado = localStorage.getItem(CLAVE_PREFERENCIAS);
+  if (!guardado) return;
+  try {
+    const { filterValues: _filtros, ...resto } = JSON.parse(guardado) as Record<string, unknown>;
+    localStorage.setItem(CLAVE_PREFERENCIAS, JSON.stringify(resto));
+  } catch {
+    localStorage.removeItem(CLAVE_PREFERENCIAS);
   }
 }

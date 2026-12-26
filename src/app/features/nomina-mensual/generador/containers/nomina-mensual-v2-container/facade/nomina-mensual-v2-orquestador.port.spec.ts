@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
+import type { NominaMensualV2TrazabilidadService } from '../../../services/nomina-mensual-v2-trazabilidad.service';
 import { NominaMensualV2OrquestadorPort } from './nomina-mensual-v2-orquestador.port';
 
 describe('NominaMensualV2OrquestadorPort', () => {
@@ -91,5 +92,24 @@ describe('NominaMensualV2OrquestadorPort', () => {
 
     expect(orquestador.eventosTrazabilidad()).toHaveLength(1);
     expect(orquestador.contextoTrazabilidad()?.parametrosResumen?.seccionesListas).toBe(1);
+  });
+
+  it('lee los registros de cada paso solo mientras su panel está abierto', async () => {
+    const orquestador = new NominaMensualV2OrquestadorPort();
+    const recomputar = vi.fn().mockResolvedValue({ eventos: [], auditoriaPorPaso: {} });
+    orquestador.vincularTrazabilidadService({
+      recomputar,
+    } as unknown as NominaMensualV2TrazabilidadService);
+
+    await orquestador.recomputarTrazabilidad();
+    expect(recomputar).not.toHaveBeenCalled();
+
+    await orquestador.mostrarTrazabilidad();
+    await orquestador.recomputarTrazabilidad();
+    expect(recomputar).toHaveBeenCalledTimes(2);
+
+    orquestador.ocultarTrazabilidad();
+    await orquestador.recomputarTrazabilidad();
+    expect(recomputar).toHaveBeenCalledTimes(2);
   });
 });

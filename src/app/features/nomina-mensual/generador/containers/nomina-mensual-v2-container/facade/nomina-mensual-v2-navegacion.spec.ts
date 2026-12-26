@@ -14,7 +14,6 @@ import {
   indiceUltimoPasoCompletado,
   indiceUltimoPasoCompletadoCabecera,
   indiceUltimoPasoCompletadoPorEstado,
-  obtenerEstadoPaso,
   obtenerEtiquetaAccionPrincipal,
   obtenerEtiquetaBrevePaso,
   obtenerTituloPaso,
@@ -81,8 +80,8 @@ describe('nomina-mensual-v2-navegacion (F3 fusion — 5 pasos)', () => {
   });
 
   it('expone copy navegacional del CTA en pasos puente (Movimientos y Cálculo)', () => {
-    expect(obtenerEtiquetaAccionPrincipal('movements')).toBe('Continuar al cálculo');
-    expect(obtenerEtiquetaAccionPrincipal('calculation')).toBe('Continuar al cierre');
+    expect(obtenerEtiquetaAccionPrincipal('movements')).toBe('Confirmar movimientos');
+    expect(obtenerEtiquetaAccionPrincipal('calculation')).toBe('Ir al cierre');
   });
 
   it('detecta retroceso al paso Parametros desde Dotación', () => {
@@ -102,88 +101,54 @@ describe('nomina-mensual-v2-navegacion (F3 fusion — 5 pasos)', () => {
   });
 });
 
-describe('indiceUltimoPasoCompletado / obtenerEstadoPaso desde evidencia (AG-NAV-02)', () => {
-  it('sin nómina cargada, sólo el paso activo queda active; el resto pending', () => {
+describe('indiceUltimoPasoCompletado desde evidencia (AG-NAV-02)', () => {
+  it('sin nómina cargada, ningún paso queda completed', () => {
     expect(indiceUltimoPasoCompletado(null)).toBe(-1);
-    expect(obtenerEstadoPaso('parameters', 'parameters', null)).toBe('active');
-    expect(obtenerEstadoPaso('dotacion', 'parameters', null)).toBe('pending');
-    expect(obtenerEstadoPaso('closure', 'parameters', null)).toBe('pending');
   });
 
   it('estado borrador: ningún paso queda completed', () => {
     const n = nominaConEstado('borrador');
     expect(indiceUltimoPasoCompletado(n)).toBe(-1);
-    expect(obtenerEstadoPaso('parameters', 'parameters', n)).toBe('active');
-    expect(obtenerEstadoPaso('dotacion', 'parameters', n)).toBe('pending');
   });
 
   it('estado dotacion_generada: parameters queda completed, resto pending', () => {
     const n = nominaConEstado('dotacion_generada');
     expect(indiceUltimoPasoCompletado(n)).toBe(0);
-    expect(obtenerEstadoPaso('parameters', 'dotacion', n)).toBe('completed');
-    expect(obtenerEstadoPaso('dotacion', 'dotacion', n)).toBe('active');
-    expect(obtenerEstadoPaso('movements', 'dotacion', n)).toBe('pending');
   });
 
   it('estado en_revision: parameters y dotacion completed', () => {
     const n = nominaConEstado('en_revision');
     expect(indiceUltimoPasoCompletado(n)).toBe(1);
-    expect(obtenerEstadoPaso('parameters', 'movements', n)).toBe('completed');
-    expect(obtenerEstadoPaso('dotacion', 'movements', n)).toBe('completed');
-    expect(obtenerEstadoPaso('movements', 'movements', n)).toBe('active');
-    expect(obtenerEstadoPaso('calculation', 'movements', n)).toBe('pending');
   });
 
   it('estado calculada con cálculo vigente: calculation queda completed', () => {
     const n = nominaConEstado('calculada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('movements', 'closure', n)).toBe('completed');
-    expect(obtenerEstadoPaso('calculation', 'closure', n)).toBe('completed');
   });
 
   it('estado validada con cálculo vigente: calculation queda completed (F13)', () => {
     const n = nominaConEstado('validada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('calculation', 'closure', n)).toBe('completed');
-    expect(obtenerEstadoPaso('closure', 'closure', n)).toBe('active');
-  });
-
-  it('estado validada con cálculo NO vigente: calculation queda warning (CAL-INV-05)', () => {
-    const n = nominaConEstado('validada', false);
-    expect(obtenerEstadoPaso('calculation', 'closure', n)).toBe('warning');
   });
 
   it('estado aprobada: calculation queda completed, closure active', () => {
     const n = nominaConEstado('aprobada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('calculation', 'closure', n)).toBe('completed');
-    expect(obtenerEstadoPaso('closure', 'closure', n)).toBe('active');
   });
 
   it('estado liquidada: calculation queda completed y closure pendiente', () => {
     const n = nominaConEstado('liquidada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('calculation', 'closure', n)).toBe('completed');
-    expect(obtenerEstadoPaso('closure', 'parameters', n)).toBe('pending');
   });
 
   it('estado cerrada: todos los pasos quedan completed', () => {
     const n = nominaConEstado('cerrada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('closure'));
-    for (const stepId of ORDEN_PASOS_NOMINA) {
-      if (stepId === 'closure') {
-        expect(obtenerEstadoPaso(stepId, 'closure', n)).toBe('active');
-      } else {
-        expect(obtenerEstadoPaso(stepId, 'closure', n)).toBe('completed');
-      }
-    }
   });
 
   it('estado reabierta: closure vuelve a pending (cierre deshecho)', () => {
     const n = nominaConEstado('reabierta', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('calculation', 'parameters', n)).toBe('completed');
-    expect(obtenerEstadoPaso('closure', 'parameters', n)).toBe('pending');
   });
 
   it('maximoPasoCompletado eleva el índice cuando el estado aún no refleja el avance UI', () => {
@@ -192,17 +157,24 @@ describe('indiceUltimoPasoCompletado / obtenerEstadoPaso desde evidencia (AG-NAV
       maximoPasoCompletado: 'movements',
     });
     expect(indiceUltimoPasoCompletado(n)).toBe(2);
-    expect(obtenerEstadoPaso('movements', 'calculation', n)).toBe('completed');
-    expect(obtenerEstadoPaso('calculation', 'calculation', n)).toBe('active');
   });
 
-  it('borrador + maximoPasoCompletado parameters marca Parámetros como completed', () => {
+  it('en borrador los parámetros siguen por confirmar, aunque haya un máximo guardado', () => {
     const n = crearNomina({
       ...nominaConEstado('borrador'),
       maximoPasoCompletado: 'parameters',
     });
-    expect(indiceUltimoPasoCompletado(n)).toBe(0);
-    expect(obtenerEstadoPaso('parameters', 'dotacion', n)).toBe('completed');
+    expect(indiceUltimoPasoCompletado(n)).toBe(-1);
+  });
+
+  it('abrir Dotación no la da por confirmada', () => {
+    expect(pasoExcluidoAutoPersistenciaCompletado('dotacion')).toBe(true);
+    // Nóminas que ya guardaron ese avance solo por abrir el paso.
+    const n = crearNomina({
+      ...nominaConEstado('dotacion_generada'),
+      maximoPasoCompletado: 'dotacion',
+    });
+    expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('parameters'));
   });
 
   it('reabierta no revive closure aunque maximoPasoCompletado histórico sea closure', () => {
@@ -211,19 +183,11 @@ describe('indiceUltimoPasoCompletado / obtenerEstadoPaso desde evidencia (AG-NAV
       maximoPasoCompletado: 'closure',
     });
     expect(indiceUltimoPasoCompletado(n)).toBe(ORDEN_PASOS_NOMINA.indexOf('calculation'));
-    expect(obtenerEstadoPaso('closure', 'parameters', n)).toBe('pending');
   });
 
   it('estado anulada: ningún paso queda completed', () => {
     const n = nominaConEstado('anulada', true);
     expect(indiceUltimoPasoCompletado(n)).toBe(-1);
-    for (const stepId of ORDEN_PASOS_NOMINA) {
-      if (stepId === 'parameters') {
-        expect(obtenerEstadoPaso(stepId, 'parameters', n)).toBe('active');
-      } else {
-        expect(obtenerEstadoPaso(stepId, 'parameters', n)).toBe('pending');
-      }
-    }
   });
 });
 

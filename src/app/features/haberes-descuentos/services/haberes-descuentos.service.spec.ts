@@ -119,6 +119,7 @@ describe('HaberesDescuentosService', () => {
     crearAsignacion: ReturnType<typeof vi.fn>;
     actualizarAsignacion: ReturnType<typeof vi.fn>;
     contratoPerteneceAPersona: ReturnType<typeof vi.fn>;
+    asignarCodigoLre: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -135,6 +136,7 @@ describe('HaberesDescuentosService', () => {
       crearAsignacion: vi.fn().mockResolvedValue(undefined),
       actualizarAsignacion: vi.fn().mockResolvedValue(undefined),
       contratoPerteneceAPersona: vi.fn().mockResolvedValue(true),
+      asignarCodigoLre: vi.fn().mockResolvedValue(true),
     };
 
     TestBed.configureTestingModule({
@@ -198,7 +200,7 @@ describe('HaberesDescuentosService', () => {
       'Futura',
       'Vencida',
       'Cerrada',
-      'Invalida',
+      'Inválida',
     ]);
   });
 
@@ -483,5 +485,13 @@ describe('HaberesDescuentosService', () => {
       expect(out[0].intersectaPeriodo).toBe(true);
       expect(out[1].intersectaPeriodo).toBe(false);
     });
+  });
+
+  it('asignar el código del Libro avisa si el perfil no puede editar conceptos', async () => {
+    await service.asignarCodigoLre(9, 41);
+    expect(repository.asignarCodigoLre).toHaveBeenCalledWith(9, 41);
+
+    repository.asignarCodigoLre.mockResolvedValue(false);
+    await expect(service.asignarCodigoLre(9, 41)).rejects.toThrow('no puede editar conceptos');
   });
 });

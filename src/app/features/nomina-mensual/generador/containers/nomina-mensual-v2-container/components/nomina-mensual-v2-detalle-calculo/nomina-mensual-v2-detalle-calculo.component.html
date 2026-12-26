@@ -1,14 +1,20 @@
-@for (bloque of bloques(); track bloque.titulo) {
-  <section class="det-calc">
-    <h4 class="det-calc__titulo">{{ bloque.titulo }}</h4>
-    @for (linea of bloque.lineas; track linea.id) {
-      <p class="det-calc__linea" [class.is-total]="linea.esTotal">
-        <span class="det-calc__concepto">{{ linea.concepto }}</span>
-        <span class="det-calc__nota">{{ linea.nota }}</span>
-        <span class="det-calc__monto">{{ linea.monto }}</span>
-      </p>
-    } @empty {
-      <app-estado-vacio class="estado-vacio--compacto" titulo="Sin registros este período" kicker="" />
+@for (bloque of bloques(); track $index) {
+  <section>
+    @if (bloque.titulo) {
+      <h3>{{ bloque.titulo }}</h3>
     }
+    <dl>
+      @for (linea of bloque.lineas; track $index) {
+        <div [class.total]="linea.esTotal" [class.liquido]="linea.esTotal && !bloque.titulo">
+          <dt>
+            {{ linea.concepto }}
+            @if (linea.nota) {
+              <small>{{ linea.nota }}</small>
+            }
+          </dt>
+          <dd>{{ linea.monto }}</dd>
+        </div>
+      }
+    </dl>
   </section>
 }

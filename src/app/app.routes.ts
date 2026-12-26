@@ -5,6 +5,7 @@ import { authChildGuard } from './core/auth/auth.guard';
 import {
   crearModuloPermisoGuard,
 } from './core/auth/remuneraciones-permisos.guard';
+import type { AdministracionContainer } from './features/administracion/containers/administracion-container/administracion-container';
 import { LayoutShellComponent } from './layout/layout-shell.component';
 
 export const routes: Routes = [
@@ -173,17 +174,38 @@ export const routes: Routes = [
             redirectTo: 'liquidaciones',
           },
           {
+            // La liquidación de una persona se abre como panel sobre el listado.
             path: 'liquidaciones/:id',
-            canActivate: [crearModuloPermisoGuard('liquidaciones')],
-            loadComponent: () =>
-              import('./pages/detalle-liquidacion.page').then((m) => m.DetalleLiquidacionPage),
+            redirectTo: ({ params }) =>
+              inject(Router).createUrlTree(['/remuneraciones/liquidaciones'], {
+                queryParams: { liquidacion: params['id'] },
+              }),
           },
         ],
+      },
+      {
+        path: 'pagos',
+        canActivate: [crearModuloPermisoGuard('liquidaciones')],
+        loadComponent: () => import('./pages/pagos.page').then((m) => m.PagosPage),
+      },
+      {
+        path: 'vacaciones',
+        canActivate: [crearModuloPermisoGuard('empleados')],
+        loadComponent: () => import('./pages/vacaciones.page').then((m) => m.VacacionesPage),
       },
       {
         path: 'licencias-medicas',
         canActivate: [crearModuloPermisoGuard('licencias')],
         loadComponent: () => import('./pages/licencias-medicas.page').then((m) => m.LicenciasMedicasPage),
+      },
+      {
+        path: 'finiquitos',
+        canActivate: [crearModuloPermisoGuard('empleados')],
+        loadComponent: () => import('./pages/finiquitos.page').then((m) => m.FiniquitosPage),
+      },
+      {
+        path: 'vencimientos',
+        loadComponent: () => import('./pages/vencimientos.page').then((m) => m.VencimientosPage),
       },
       {
         path: 'reportes',
@@ -203,7 +225,11 @@ export const routes: Routes = [
       {
         path: 'administracion',
         canActivate: [adminSistemaGuard],
-        loadComponent: () => import('./pages/administracion.page').then((m) => m.AdministracionPage),
+        loadComponent: () =>
+          import(
+            './features/administracion/containers/administracion-container/administracion-container'
+          ).then((m) => m.AdministracionContainer),
+        canDeactivate: [(componente: AdministracionContainer) => componente.puedeSalir()],
       },
       {
         path: 'empresas',

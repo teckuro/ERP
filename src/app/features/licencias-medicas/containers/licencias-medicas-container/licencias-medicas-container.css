@@ -1,50 +1,21 @@
 :host {
   display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
-  min-height: 0;
   height: 100%;
-  overflow: hidden;
-  box-sizing: border-box;
-}
-
-.lm-page {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-  background: #fff;
-}
-
-.lm-grid-shell {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-.lm-link {
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: #1f4e8c;
-  font-size: inherit;
-  cursor: pointer;
-  text-align: left;
-}
+/* En el celular se baja la página: el listado no cabe junto a los días de reposo. */
+@media (max-width: 767px) {
+  :host {
+    overflow-y: auto;
+  }
 
-.lm-link:hover {
-  text-decoration: underline;
-}
-
-:host ::ng-deep .lm-grid-card.erp-fullscreen-grid-card {
-  border: 0 !important;
+  app-tabla-licencias {
+    flex: 0 0 100%;
+  }
 }

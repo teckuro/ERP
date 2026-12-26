@@ -40,6 +40,7 @@ test.describe('empleados — borrador (UI, sin persistencia)', () => {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(desborde).toBeLessThanOrEqual(2);
+    await page.locator('#empleado-nombres').fill('Test');
     await expect(accionPrincipal(page)).toBeVisible();
   });
 });

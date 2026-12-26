@@ -1,4 +1,3 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,19 +11,17 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { ChartPie } from 'lucide-angular/src/icons';
-import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
+import { ChevronRight } from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { formatearClp } from '../../../../shared/dominio/moneda';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { LicenciasMedicasService } from '../../../licencias-medicas/services/licencias-medicas.service';
-import { LiquidacionesOficialesService } from '../../../liquidaciones-oficiales/services/liquidaciones-oficiales.service';
-import { LreExportService } from '../../../lre/services/lre-export.service';
-import { PreviredExportService } from '../../../previred/services/previred-export.service';
 import type { LicenciaMedica } from '../../../licencias-medicas/models/licencia-medica.model';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
@@ -32,62 +29,43 @@ import { NovedadesMensualesService } from '../../../nomina-mensual/novedades/ser
 import type { NovedadMensual } from '../../../nomina-mensual/novedades/models/novedad-mensual.model';
 import { ParametrosGeneralesService } from '../../../parametros-generales/services/parametros-generales.service';
 import type { ParametroGeneral } from '../../../parametros-generales/models/parametro-general.model';
+import { AvanceMesService } from '../../../proceso-mes/services/avance-mes.service';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import {
-  contarEmpleadosActivos,
-  contarEmpleadosAptos,
-  contarFichasIncompletas,
-  contarMovimientosRevision,
   construirResumenOperativo,
   formatearValorEconomico,
   formatearValorKpi,
   periodoAnteriorYm,
-  type ResumenEconomicoFormato,
-  type ResumenKpiTone,
   type ResumenParametrosEconomicos,
 } from '../../rules/resumen-operativo.rules';
+import { construirBarrasCosto, construirDetalleCostoMes } from '../../rules/resumen-costo-mes.rules';
 import {
-  construirChecklistMes,
-  contarLicenciasDelPeriodo,
-  etiquetaEstadoPasoChecklist,
-  nominaPrincipalDelMes,
-  type EstadoPasoChecklist,
-} from '../../rules/resumen-checklist-mes.rules';
-
-const ICONO_ESTADO_CHECKLIST: Record<EstadoPasoChecklist, string> = {
-  listo: 'check-circle-2',
-  pendiente: 'circle-dot',
-  revisar: 'alert-triangle',
-  bloqueado: 'lock',
-  'sin-datos': 'circle-dashed',
-};
+  construirPendientesHoy,
+  pendientesMesesAnteriores,
+} from '../../rules/resumen-pendientes.rules';
 
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
   imports: [
-    CommonModule,
     RouterLink,
     LucideAngularModule,
     WorkspaceLoadingComponent,
     MessageBoxComponent,
-    EstadoVacioComponent,
   ],
   templateUrl: './resumen-container.html',
   styleUrl: './resumen-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResumenContainer implements OnInit {
-  readonly iconoComposicion = ChartPie;
+  readonly iconoIr = ChevronRight;
   private readonly router = inject(Router);
   readonly periodoActivo = inject(PeriodoActivoService);
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly empleadosService = inject(EmpleadosService);
   private readonly licenciasService = inject(LicenciasMedicasService);
-  private readonly liquidacionesService = inject(LiquidacionesOficialesService);
-  private readonly lreService = inject(LreExportService);
-  private readonly previredService = inject(PreviredExportService);
+  private readonly avanceMes = inject(AvanceMesService);
   private readonly novedadesService = inject(NovedadesMensualesService);
   private readonly parametrosService = inject(ParametrosGeneralesService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
@@ -102,11 +80,12 @@ export class ResumenContainer implements OnInit {
   readonly novedades = signal<NovedadMensual[] | null>(null);
   readonly parametros = signal<ResumenParametrosEconomicos | null>(null);
   readonly parametrosAnterior = signal<ResumenParametrosEconomicos | null>(null);
-  /** Período del registro de parámetros vigente (puede ser de un mes anterior). */
-  readonly parametrosPeriodo = signal<string | null>(null);
-  readonly declaraciones = signal<{ lre: boolean; previred: boolean } | null>(null);
   readonly ultimaActualizacion = signal('');
 
+  /** Mes que se mira en el gráfico; sin elegir, el período activo. */
+  readonly mesElegido = signal<string | null>(null);
+
+  readonly formatearClp = formatearClp;
   readonly formatearValorKpi = formatearValorKpi;
   readonly formatearValorEconomico = formatearValorEconomico;
 
@@ -135,85 +114,62 @@ export class ResumenContainer implements OnInit {
   );
 
   /** G1 · Qué falta para cerrar el mes activo. */
-  readonly checklist = computed(() => {
-    const empleados = this.empleados();
-    const novedades = this.novedades();
-    const licencias = this.licenciasPendientes();
-    const parametrosPeriodo = this.parametrosPeriodo();
-    const economicos = this.snapshot().economicos;
-    return construirChecklistMes({
-      periodoYm: this.periodoActivo.periodoYm(),
-      etiquetaMes: this.periodoActivo.etiqueta().toLowerCase(),
-      nominas: this.nominas(),
-      parametros: parametrosPeriodo
-        ? {
-            periodo: parametrosPeriodo,
-            faltantes: economicos
-              .filter((item) => item.id !== 'dolar' && !item.disponible)
-              .map((item) => item.label),
-          }
-        : null,
-      empleados: empleados
-        ? {
-            activos: contarEmpleadosActivos(empleados),
-            aptos: contarEmpleadosAptos(empleados),
-            incompletas: contarFichasIncompletas(empleados),
-          }
-        : null,
-      licenciasPendientes: licencias
-        ? contarLicenciasDelPeriodo(licencias, this.periodoActivo.periodoYm())
-        : null,
-      movimientosRevision: novedades ? contarMovimientosRevision(novedades) : null,
-      declaraciones: this.declaraciones(),
-    });
+  readonly avance = this.avanceMes.avance;
+  readonly pendientes = computed(() => {
+    const avance = this.avance();
+    return [
+      ...pendientesMesesAnteriores(this.nominas() ?? [], this.periodoActivo.periodoYm()),
+      ...(avance ? construirPendientesHoy(avance, this.snapshot().atencion) : []),
+    ];
+  });
+  readonly barras = computed(() =>
+    construirBarrasCosto(this.snapshot().evolucion, this.nominas() ?? []),
+  );
+  /** Costo del período activo. */
+  readonly detalle = computed(() =>
+    construirDetalleCostoMes(this.nominas() ?? [], this.periodoActivo.periodoYm()),
+  );
+  /** Costo del mes elegido en el gráfico. */
+  readonly detalleMes = computed(() => {
+    const elegido = this.mesElegido();
+    return elegido ? construirDetalleCostoMes(this.nominas() ?? [], elegido) : this.detalle();
   });
 
-  readonly etiquetaEstadoPaso = etiquetaEstadoPasoChecklist;
+  readonly kpisPersonas = computed(() =>
+    this.snapshot()
+      .kpis.filter((kpi) => kpi.id === 'empleados-activos' || kpi.id === 'aptos-nomina')
+      .map((kpi) => {
+        const url = this.router.parseUrl(kpi.ruta);
+        return { ...kpi, ruta: kpi.ruta.split('?')[0], queryParams: url.queryParams };
+      }),
+  );
 
-  iconoEstadoPaso(estado: EstadoPasoChecklist): string {
-    return ICONO_ESTADO_CHECKLIST[estado];
-  }
+  readonly textoSinPendientes = computed(() =>
+    this.avance()?.etapas.every((etapa) => etapa.estado !== 'sin-datos') !== true
+      ? 'No se pudieron consultar todas las etapas del mes.'
+      : 'No quedan pendientes.',
+  );
 
-  readonly costoLabel = computed(() => {
-    const costo = this.snapshot().kpis.find((kpi) => kpi.id === 'costo-esperado');
-    return formatearValorKpi(costo?.value ?? 0, 'clp-entero');
-  });
-
-  readonly chartVista = computed(() => construirVistaGrafico(this.snapshot().evolucion));
-
-  readonly donutStyle = computed(() => {
-    const comp = this.snapshot().composicion;
-    const liquido = comp.segmentos.find((s) => s.id === 'liquido');
-    const descuentos = comp.segmentos.find((s) => s.id === 'descuentos');
-    if (!comp.hayDatos || !liquido || !descuentos) {
-      return { background: '#e2e8f0' };
+  private readonly aviso = computed((): ShellAviso | null | undefined => {
+    if (this.loading()) {
+      return undefined;
     }
-    const hastaLiquido = liquido.porcentaje;
+    const siguiente = this.avance()?.siguiente;
+    if (!siguiente) {
+      return null;
+    }
     return {
-      background: `conic-gradient(${liquido.color} 0 ${hastaLiquido}%, ${descuentos.color} ${hastaLiquido}% 100%)`,
+      contexto: this.periodoActivo.etiqueta(),
+      titulo: siguiente.titulo,
+      detalle: siguiente.detalle,
+      cantidad: this.pendientes().length || undefined,
+      accion: {
+        label: siguiente.accion,
+        ejecutar: () =>
+          void this.router.navigate([siguiente.ruta], { queryParams: siguiente.queryParams }),
+      },
     };
   });
-
-  readonly notaEvolucion = computed(() => {
-    const evo = this.snapshot().evolucion;
-    const ultimo = evo.puntos[evo.puntos.length - 1];
-    if (!ultimo) {
-      return 'Sin períodos para comparar.';
-    }
-    if (!evo.hayDatos) {
-      return 'Sin costo registrado en los últimos meses ($0).';
-    }
-    if (evo.variacionPct == null) {
-      return `Costo del período: ${formatearValorKpi(ultimo.valorActual, 'clp-entero')}. Sin base del año anterior.`;
-    }
-    const signo = evo.variacionPct > 0 ? 'mayor' : evo.variacionPct < 0 ? 'menor' : 'igual';
-    const abs = Math.abs(evo.variacionPct).toFixed(1).replace('.', ',');
-    if (evo.variacionPct === 0) {
-      return `El costo de ${this.periodoActivo.etiqueta()} es igual al mismo período de ${evo.anioAnterior}.`;
-    }
-    return `El costo de ${this.periodoActivo.etiqueta()} es ${abs}% ${signo} que el mismo período de ${evo.anioAnterior}.`;
-  });
-
 
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
@@ -224,6 +180,7 @@ export class ResumenContainer implements OnInit {
         return;
       }
       untracked(() => {
+        this.mesElegido.set(null);
         void this.cargar();
       });
     });
@@ -235,49 +192,21 @@ export class ResumenContainer implements OnInit {
     });
   }
 
-  claseKpi(tone: ResumenKpiTone): string {
-    return `res-kpi res-kpi--${tone}`;
-  }
-
-  claseEconomico(tone: ResumenKpiTone, disponible: boolean): string {
-    return `res-eco res-eco--${tone}${disponible ? '' : ' is-missing'}`;
-  }
-
-  iconoTendencia(tendencia: 'up' | 'down' | 'flat' | 'unknown'): string {
-    if (tendencia === 'up') {
-      return 'trending-up';
-    }
-    if (tendencia === 'down') {
-      return 'trending-down';
-    }
-    return 'minus-circle';
-  }
-
-  formatearEconomico(value: number | null, formato: ResumenEconomicoFormato): string {
-    return formatearValorEconomico(value ?? 0, formato);
-  }
-
-  formatearMonto(value: number): string {
-    return formatearValorKpi(value, 'clp-entero');
-  }
-
-  ir(ruta: string): void {
-    void this.router.navigateByUrl(ruta);
-  }
-
-  actualizarResumen(): void {
-    void this.cargar();
-  }
-
   private computeShellContext(): ShellPageContext {
     return {
-      breadcrumbs: [{ label: 'Resumen' }],
-      pageTitle: 'Resumen',
+      breadcrumbs: [
+        { label: 'Inicio' },
+        { label: 'Resumen' },
+      ],
+      pageTitle: this.periodoActivo.etiqueta(),
+      mes: mesDeTrabajo(this.periodoActivo),
+      aviso: this.aviso(),
       pageSubtitle: 'Estado del período y tareas pendientes del mes.',
     };
   }
 
-  private async cargar(): Promise<void> {
+  /** `desdeCero` vuelve a consultar también el avance del mes, aunque sea reciente. */
+  async cargar(desdeCero = false): Promise<void> {
     this.loading.set(true);
     this.erroresCarga.set([]);
     const periodo = this.periodoActivo.periodoYm();
@@ -299,6 +228,7 @@ export class ResumenContainer implements OnInit {
         siVe(ver.movimientos.ver, () => this.novedadesService.listarNovedadesPeriodo(periodo)),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodo),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodoPrev),
+        this.avanceMes.asegurar(desdeCero ? 0 : undefined),
       ]);
 
     const errores: string[] = [];
@@ -326,14 +256,6 @@ export class ResumenContainer implements OnInit {
     this.parametros.set(
       parametrosR.status === 'fulfilled' ? mapearParametrosEconomicos(parametrosR.value) : null,
     );
-    this.parametrosPeriodo.set(
-      parametrosR.status === 'fulfilled' ? (parametrosR.value?.periodo ?? '').slice(0, 7) : null,
-    );
-    this.declaraciones.set(
-      nominasR.status === 'fulfilled' && nominasR.value && ver.liquidaciones.ver
-        ? await this.consultarDeclaraciones(periodo, nominasR.value)
-        : null,
-    );
 
     let previos: ResumenParametrosEconomicos | null =
       parametrosPrevR.status === 'fulfilled'
@@ -357,41 +279,6 @@ export class ResumenContainer implements OnInit {
     this.parametrosAnterior.set(previos);
     this.ultimaActualizacion.set(formatearMarcaTiempo(new Date()));
     this.loading.set(false);
-  }
-
-  /**
-   * LRE y Previred solo se consultan cuando la nómina del mes ya tiene
-   * liquidaciones; antes el paso está bloqueado y no hace falta ir a la base.
-   */
-  private async consultarDeclaraciones(
-    periodo: string,
-    nominas: NominaPeriodoResumen[],
-  ): Promise<{ lre: boolean; previred: boolean } | null> {
-    const nomina = nominaPrincipalDelMes(nominas, periodo);
-    if (!nomina || (nomina.estado !== 'liquidada' && nomina.estado !== 'cerrada')) {
-      return null;
-    }
-    try {
-      const liquidacion = await this.liquidacionesService.obtenerLiquidacionPeriodo(periodo);
-      if (!liquidacion) {
-        return { lre: false, previred: false };
-      }
-      const [lre, previred] = await Promise.all([
-        this.lreService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
-        this.previredService.obtenerUltimaExportacion(liquidacion.idLiquidacionPeriodo),
-      ]);
-      // Sin la tabla de historial no se puede saber si se descargó: sin datos.
-      if (!lre.tablaDesplegada || !previred.tablaDesplegada) {
-        return null;
-      }
-      return { lre: lre.registro != null, previred: previred.registro != null };
-    } catch {
-      return null;
-    }
-  }
-
-  reintentarCarga(): void {
-    void this.cargar();
   }
 }
 
@@ -418,95 +305,4 @@ function formatearMarcaTiempo(fecha: Date): string {
     hour: '2-digit',
     minute: '2-digit',
   }).format(fecha);
-}
-
-interface ResumenChartVista {
-  maxLabel: string;
-  midLabel: string;
-  pointsActual: string;
-  pointsAnterior: string;
-  areaActual: string;
-  dots: { x: number; y: number; title: string }[];
-  dotsPrev: { x: number; y: number; title: string }[];
-  labels: { x: number; text: string }[];
-  gridY: number[];
-}
-
-function construirVistaGrafico(evolucion: {
-  puntos: {
-    etiquetaMes: string;
-    valorActual: number;
-    valorAnterior: number;
-    periodoYm: string;
-  }[];
-  maxValor: number;
-  anioActual: number;
-  anioAnterior: number;
-}): ResumenChartVista {
-  const left = 58;
-  const right = 700;
-  const top = 18;
-  const bottom = 228;
-  const n = Math.max(evolucion.puntos.length, 1);
-  const span = right - left;
-  const step = n > 1 ? span / (n - 1) : 0;
-  const max = Math.max(evolucion.maxValor, 1);
-
-  const yOf = (valor: number) => bottom - (valor / max) * (bottom - top);
-  const xOf = (i: number) => left + i * step;
-
-  const coordsActual = evolucion.puntos.map((p, i) => ({ x: xOf(i), y: yOf(p.valorActual) }));
-  const coordsAnterior = evolucion.puntos.map((p, i) => ({
-    x: xOf(i),
-    y: yOf(p.valorAnterior),
-  }));
-
-  const pointsActual = coordsActual.map((c) => `${c.x},${c.y}`).join(' ');
-  const pointsAnterior = coordsAnterior.map((c) => `${c.x},${c.y}`).join(' ');
-
-  const areaActual =
-    coordsActual.length > 0
-      ? [
-          `M ${coordsActual[0].x} ${bottom}`,
-          ...coordsActual.map((c) => `L ${c.x} ${c.y}`),
-          `L ${coordsActual[coordsActual.length - 1].x} ${bottom}`,
-          'Z',
-        ].join(' ')
-      : '';
-
-  const dots = evolucion.puntos.map((p, i) => ({
-    x: coordsActual[i].x,
-    y: coordsActual[i].y,
-    title: `${p.etiquetaMes} ${p.periodoYm.slice(0, 4)}: ${formatearValorKpi(p.valorActual, 'clp-entero')} · año anterior: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
-  }));
-  const dotsPrev = evolucion.puntos.map((p, i) => ({
-    x: coordsAnterior[i].x,
-    y: coordsAnterior[i].y,
-    title: `${p.etiquetaMes} ${Number(p.periodoYm.slice(0, 4)) - 1}: ${formatearValorKpi(p.valorAnterior, 'clp-entero')}`,
-  }));
-  const labels = evolucion.puntos.map((p, i) => ({ x: xOf(i), text: p.etiquetaMes }));
-  const gridY = [top, (top + bottom) / 2, bottom];
-
-  return {
-    maxLabel: formatearEje(max),
-    midLabel: formatearEje(max / 2),
-    pointsActual,
-    pointsAnterior,
-    areaActual,
-    dots,
-    dotsPrev,
-    labels,
-    gridY,
-  };
-}
-
-function formatearEje(valor: number): string {
-  if (valor >= 1_000_000) {
-    const m = valor / 1_000_000;
-    return `$${m % 1 === 0 ? m.toFixed(0) : m.toFixed(1)}M`;
-  }
-  if (valor >= 1_000) {
-    return `$${Math.round(valor / 1000)}k`;
-  }
-  return `$${Math.round(valor)}`;
 }

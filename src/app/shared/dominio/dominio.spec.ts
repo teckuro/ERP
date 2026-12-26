@@ -1,4 +1,4 @@
-import { formatearFecha, formatearFechaHora } from './fecha';
+import { fechaLocalIso, formatearFecha, formatearFechaHora } from './fecha';
 import { formatearClp, formatearClpDecimal } from './moneda';
 import { esPeriodoRemuneracionValido, formatearPeriodo } from './periodo';
 
@@ -7,12 +7,19 @@ describe('esPeriodoRemuneracionValido', () => {
     expect(esPeriodoRemuneracionValido(periodo)).toBe(true);
   });
 
-  it.each([null, undefined, '', '2026-00', '2026-13', '2026-1', '1999-12', '2101-01', '2026-11-01'])(
-    'rechaza %s',
-    (periodo) => {
-      expect(esPeriodoRemuneracionValido(periodo)).toBe(false);
-    },
-  );
+  it.each([
+    null,
+    undefined,
+    '',
+    '2026-00',
+    '2026-13',
+    '2026-1',
+    '1999-12',
+    '2101-01',
+    '2026-11-01',
+  ])('rechaza %s', (periodo) => {
+    expect(esPeriodoRemuneracionValido(periodo)).toBe(false);
+  });
 });
 
 describe('formatearClp', () => {
@@ -65,5 +72,11 @@ describe('formatearFechaHora', () => {
 
   it('una fecha sin hora se muestra sin hora', () => {
     expect(formatearFechaHora('2026-06-04')).toBe('04-06-2026');
+  });
+});
+
+describe('fechaLocalIso', () => {
+  it('usa el día local, también de noche', () => {
+    expect(fechaLocalIso(new Date(2026, 0, 5, 23, 59))).toBe('2026-01-05');
   });
 });

@@ -10,6 +10,13 @@ Cada regla tiene un código para citarla en revisiones («esto incumple V-3») y
 | **C** Corregir | Se corrige en el mismo cambio, o se explica por qué no. |
 | **S** Sugerida | Mejora la calidad; no detiene el cambio. |
 
+### Fijas y preferidas
+
+- **Fijas:** todas las de Accesibilidad (A) y todas las de nivel **B**. Protegen a las personas, los datos o el cumplimiento de la ley. No se negocian en un cambio.
+- **Preferidas:** el resto. Son la mejor decisión de hoy, no un techo. Si una estorba a una tarea concreta, se propone cambiarla con un antes y un después, y decide el dueño del proyecto. Si acepta, esta guía se actualiza en el mismo cambio. Nadie se la salta en silencio.
+
+La guía también se equivoca: si contradice a una pantalla aprobada, **gana la pantalla** y se corrige la guía.
+
 Temas: [A Accesibilidad](#a--accesibilidad) · [F Formularios](#f--formularios) · [I Interacción](#i--interacción) · [N Navegación](#n--navegación) · [V Visual](#v--visual) · [M Movimiento](#m--movimiento) · [D Datos y gráficos](#d--datos-y-gráficos) · [R Adaptación y rendimiento](#r--adaptación-y-rendimiento) · [T Textos](#t--textos)
 
 Si una regla choca con `docs/codex/` o `.cursor/` (documentación local), **gana esta guía**: ver [Diferencias conocidas](#diferencias-conocidas). Las reglas se contrastaron con el catálogo [UI UX Pro Max](ui-ux-pro-max.md).
@@ -24,7 +31,7 @@ Referencia: WCAG 2.2, nivel AA.
 
 | Código | Nivel | Regla |
 |--------|-------|-------|
-| A-1 | B | Contraste de texto de 4,5:1 o más. `#94a3b8` y `#9ca3af` (2,5:1 sobre blanco) solo en íconos decorativos o campos deshabilitados. Texto secundario: `--bitacora-muted` (5,0:1). |
+| A-1 | B | Contraste de texto de 4,5:1 o más. `#94a3b8` y `#9ca3af` (2,5:1 sobre blanco) solo en íconos decorativos o campos deshabilitados. Texto secundario: `#4d596b` (7,1:1). |
 | A-2 | B | El color nunca es la única señal: el estado lleva texto, y el punto o ícono es `aria-hidden="true"`. |
 | A-3 | B | Todo campo tiene un label visible y asociado. El placeholder no reemplaza al label. |
 | A-4 | B | Botón solo con ícono: `type="button"`, `aria-label` y `title`. |
@@ -72,7 +79,7 @@ Referencia: WCAG 2.2, nivel AA.
 | I-7 | C | Una acción de proceso bloqueada (calcular, cerrar, exportar) puede estar deshabilitada, con **el motivo visible** y cómo resolverlo. Un tooltip solo no basta: un botón deshabilitado no recibe foco. En formularios rige F-3. |
 | I-8 | B | Las acciones de escritura se ocultan sin permiso (`*erpPuedeEscribir="'<modulo>'"`), no se muestran deshabilitadas. |
 | I-9 | C | Todo control resuelve sus estados: normal, hover, foco, presionado, deshabilitado y cargando (ver [Estados de un control](componentes.md#estados-de-un-control)). |
-| I-10 | C | Por fila de grilla, como máximo dos acciones visibles; el resto va en un menú «Más». |
+| I-10 | C | Acciones de fila con `app-acciones-fila`: solo íconos, cada uno siempre en el mismo lugar (con un hueco si no aplica), ver primero y eliminar al final. |
 | I-11 | C | Lo que aparece con hover también aparece con foco. Nada importante depende solo del hover. |
 | I-12 | C | Una acción que termina bien lo dice: mensaje breve o cambio visible en el dato. |
 | I-13 | C | Una acción masiva informa cuántos se procesaron, cuántos no y por qué. |
@@ -84,7 +91,7 @@ Referencia: WCAG 2.2, nivel AA.
 |--------|-------|-------|
 | N-1 | C | Cada pantalla y cada registro abierto tienen URL propia. La pestaña o el período que se quiera compartir va en `queryParams`. |
 | N-2 | C | Volver a un listado conserva filtros, página y posición. |
-| N-3 | C | Un modal no reemplaza a una pantalla: si tiene pasos, secciones o se quiere compartir, es una ruta. |
+| N-3 | C | Un modal no reemplaza a una pantalla: si tiene pasos, secciones o se quiere compartir, es una ruta. Un `app-panel-lateral` con dirección propia (`/empleados/:id`) cumple. |
 | N-4 | B | Todo modal, drawer y paso tiene una salida visible (Cerrar, Volver, Cancelar). |
 | N-5 | C | La ubicación actual se marca con más que color, y con `aria-current` (el menú ya lo hace). |
 | N-6 | S | Si un destino no está disponible, se explica por qué. Excepción: sin permiso, se oculta (I-8). |
@@ -93,15 +100,15 @@ Referencia: WCAG 2.2, nivel AA.
 
 | Código | Nivel | Regla | Motivo |
 |--------|-------|-------|--------|
-| V-1 | B | No modificar `src/styles.css` ni `src/styles/*` sin pedido explícito. Los estilos van en el CSS del componente. | Son globales: afectan a todas las pantallas. |
-| V-2 | C | Colores por token. En el `:host` del container se declaran tokens del módulo que apuntan a los globales: `--xx-border: var(--bitacora-border);`. El resto del CSS usa `var(--xx-…)`. | Hay 194 colores hex distintos en `src/app`. |
+| V-1 | B | No modificar `src/styles.css` ni `src/styles/*` sin pedido explícito. Los estilos van en el CSS del componente. Si el mismo arreglo hace falta en **dos o más pantallas**, no se copia: se propone el cambio común en [Mejoras globales](mejoras-globales.md) y se pide el OK. | Son globales: afectan a todas las pantallas. Copiar el arreglo es lo que las separó. |
+| V-2 | C | Colores por token. En el `:host` del container se declaran tokens del módulo que apuntan a los globales: `--xx-primary: var(--erp-primary);`. El resto del CSS usa `var(--xx-…)`. | Hay 188 colores hex distintos en `src/app`. |
 | V-3 | B | Todo `var()` debe resolver: token definido en `src/styles.css`, en el propio `:host`, o con valor de respaldo. | Sin definición ni respaldo, el navegador descarta la declaración completa. |
 | V-4 | C | El azul (`--erp-primary`) es solo para la acción principal, el foco y los enlaces de acción. | Si todo es azul, nada es principal. |
 | V-5 | C | Verde = listo, ámbar = revisar, rojo = bloqueo o error. Siempre junto a un texto. | Ver A-2. |
 | V-6 | C | Sin gradientes, sombras decorativas ni barras laterales gruesas (`border-left: 3px…`). Sombra solo en lo flotante, con las [dos elevaciones](tokens.md#elevación). | Ruido visual sin función. |
 | V-7 | C | Una card solo si el bloque tiene identidad, estado o acción propios. Nunca card dentro de card. | El marco no reemplaza a la jerarquía. |
-| V-8 | C | Tamaños, pesos, radios, espacios, duraciones y breakpoints de la escala de [Tokens](tokens.md). | Hay 103 valores de `font-size` distintos. |
-| V-9 | C | No usar clases `blue-*` de Tailwind (`bg-blue-600`, `text-blue-600`) ni `bg-primary`. | `@theme` redefine `blue-600` como `#1e3a8a` y `--primary` es casi negro: ninguno es el azul del sistema (`#2563eb`). |
+| V-8 | C | Tamaños, pesos, radios, espacios, duraciones y breakpoints de la escala de [Tokens](tokens.md). | Hay 54 valores de `font-size` distintos en el CSS. |
+| V-9 | C | No usar clases `blue-*` de Tailwind (`bg-blue-600`, `text-blue-600`) ni `bg-primary`. | `@theme` redefine `blue-600` como `#1e3a8a` y `--primary` es casi negro: ninguno es el azul del sistema (`#1f4e8c`). |
 | V-10 | C | No usar `dark:` ni diseñar modo oscuro. | Ninguna parte de la app activa la clase `.dark`. |
 | V-11 | C | `::ng-deep` solo bajo `:host` y solo para ajustar `app-data-grid` en el patrón de listado. Sin `ViewEncapsulation.None` en componentes nuevos. | Filtra estilos a otras pantallas. |
 | V-12 | B | El CSS de un componente se mantiene bajo 20 kB; a los 32 kB falla `npm run build`. Se divide el componente; no se mueve CSS a global ni se sube el límite. | Budget `anyComponentStyle` de `angular.json`. |
@@ -140,7 +147,7 @@ Referencia: WCAG 2.2, nivel AA.
 
 | Código | Nivel | Regla |
 |--------|-------|-------|
-| R-1 | C | Se diseña para 1366 px. A 1024 px funciona completo; a 640 px se puede consultar. Nunca scroll horizontal de página. |
+| R-1 | C | Se diseña para 1366 px. A 1024 px funciona completo; en celular (390 px) se consulta y se resuelven las tareas simples. Nunca scroll horizontal de página ni columnas tapadas. |
 | R-2 | C | Con zoom de 200 % no se pierde ni se tapa texto: sin alturas fijas en contenedores con texto. |
 | R-3 | C | `100dvh`, no `100vh`. |
 | R-4 | C | Lo que llega después reserva su espacio: el contenido no salta. |
@@ -180,6 +187,8 @@ Los montos no se abrevian («1,2 M»): se muestran completos. Los archivos de ex
 
 ## Antes de cerrar un cambio visual
 
+**Se mira.** Saque capturas en PC (1366 × 768), tableta (768 × 1024) y celular (390 × 844) con `scripts/capturas.mjs` y ábralas. Póngalas al lado de dos pantallas de referencia de [`PROYECTO.md`](../../PROYECTO.md) y pregunte: ¿hay algo tapado o cortado?, ¿parece del mismo sistema?, ¿se ve primero lo que importa? Leer el texto de la página no reemplaza esto. Si no pudo sacarlas, dígalo al entregar.
+
 En este orden: los primeros bloques son los que más daño hacen si fallan.
 
 **Se puede usar**
@@ -217,7 +226,7 @@ git grep -nE "window\.(alert|confirm)\(" -- "src/app"
 
 ## Diferencias conocidas
 
-Medición sobre `008be11` (29-11-2026). El código manda; la tabla explica qué seguir.
+Medición sobre `008be11` (29-11-2026), con neutros y azul revisados sobre `acb28a0` (25-12-2026). El código manda; la tabla explica qué seguir.
 
 | Tema | Documentación local | Código | Regla vigente |
 |------|---------------------|--------|---------------|
@@ -226,6 +235,7 @@ Medición sobre `008be11` (29-11-2026). El código manda; la tabla explica qué 
 | Botones | «Fuente de verdad: `ui/button.component.ts`» | Es una copia idéntica de `ui/primitives/button.component.ts` | Importar de `primitives/` |
 | MessageBox | «Acento lateral por estado»; variantes `error` / `confirm` | Ambas variantes están `@deprecated` | `danger` / `decision` |
 | Carpeta `store/` | «Señales en store» | Solo `.gitkeep` | Signals en el container o en un facade |
-| Neutros | `#E5E7EB`, `#F8FAFC` | `app-data-grid` usa neutros cálidos, los de `--bitacora-*` | V-2 |
+| Neutros | `#E5E7EB`, `#F8FAFC` | `app-data-grid` y los paneles usan grises fríos propios | [Tokens](tokens.md#color) |
+| Azul | `#2563EB` | `#1f4e8c` desde el 07-12-2026 | [Tokens](tokens.md#color) |
 
 Los incumplimientos actuales y los cambios que necesitan aprobación están en [Mejoras globales](mejoras-globales.md).

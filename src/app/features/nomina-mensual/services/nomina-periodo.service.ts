@@ -24,6 +24,11 @@ import { ErpPermisosRemuneracionesService } from '../../../core/auth/erp-permiso
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { NominaPeriodoRepository, type PersonaResumenRow } from '../data-access/nomina-periodo.repository';
 import { NominaConsolidacionRepository } from '../data-access/nomina-consolidacion.repository';
+import {
+  etapasPendientesCierre,
+  type DestinoCierreNomina,
+  type EtapaCierreNomina,
+} from '../rules/nomina-cierre-etapas.rules';
 import type {
   DetalleTrabajadorNomina,
   DotacionResumenNomina,
@@ -99,6 +104,14 @@ export interface CrearNominaPayload {
 
 export interface CerrarNominaPayload {
   motivo?: string;
+}
+
+export interface CompletarCierrePayload {
+  destino: DestinoCierreNomina;
+  /** Cálculo que se mostró al confirmar: si ya no es el vigente, no se sigue. */
+  idCalculoConfirmado: number | null;
+  motivo?: string;
+  alIniciarEtapa?: (etapa: EtapaCierreNomina) => void;
 }
 
 export interface ReabrirNominaPayload {
@@ -236,12 +249,11 @@ export class NominaPeriodoService {
     return this.repo.confirmarRectificacion(request);
   }
 
-  async guardarParametrosNomina(
-    nominaPeriodoId: string,
-    cambios: { fechaPago?: string | null; estado?: EstadoNomina },
-  ): Promise<void> {
+  /** «Borrador» significa parámetros sin confirmar: al confirmarlos sigue la dotación. */
+  async registrarParametrosConfirmados(nominaPeriodoId: string): Promise<void> {
     this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
-    await this.repo.actualizarParametros(nominaPeriodoId, cambios);
+    const nomina = await this.exigirNomina(nominaPeriodoId);
+    if (nomina.estado === 'borrador') await this.transicionar(nomina, 'dotacion_generada');
   }
 
   async cerrarNomina(nominaPeriodoId: string, payload: CerrarNominaPayload = {}): Promise<void> {
@@ -257,6 +269,41 @@ export class NominaPeriodoService {
       );
     }
     await this.repo.cerrarNominaRpc(nominaPeriodoId, payload.motivo);
+  }
+
+  /**
+   * Valida, aprueba, genera las liquidaciones y cierra en una sola acción. Cada etapa usa su
+   * RPC, con sus validaciones y su auditoría. Si una falla, la nómina queda en la última etapa
+   * completada y volver a llamar sigue desde ahí.
+   */
+  async completarCierre(nominaPeriodoId: string, payload: CompletarCierrePayload): Promise<void> {
+    if (payload.destino === 'cerrada') this.permisosRemuneraciones.exigirPermisoAdminNomina();
+    this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
+
+    const nomina = await this.exigirNomina(nominaPeriodoId);
+    const etapas = etapasPendientesCierre(nomina.estado, payload.destino);
+    if (!etapas) throw new Error('La nómina debe estar calculada.');
+    if ((nomina.evidenciaCalculo?.idCalculoPeriodo ?? null) !== payload.idCalculoConfirmado) {
+      throw new Error('La nómina se recalculó mientras la revisaba. Revise los montos nuevos.');
+    }
+
+    for (const etapa of etapas) {
+      payload.alIniciarEtapa?.(etapa);
+      switch (etapa) {
+        case 'validar':
+          await this.validarNomina(nominaPeriodoId);
+          break;
+        case 'aprobar':
+          await this.aprobarNomina(nominaPeriodoId);
+          break;
+        case 'liquidaciones':
+          await this.generarLiquidacionesNomina(nominaPeriodoId);
+          break;
+        case 'cerrar':
+          await this.cerrarNomina(nominaPeriodoId, { motivo: payload.motivo });
+          break;
+      }
+    }
   }
 
   /** F14: transiciona validada → aprobada vía RPC server-side. */
@@ -341,9 +388,16 @@ export class NominaPeriodoService {
     );
   }
 
-  /** F06: recalcular parámetros invalida cálculo posterior de la nómina. */
-  async invalidarCalculoPorActualizacionParametros(nominaPeriodoId: string): Promise<void> {
-    this.permisosRemuneraciones.exigirPermisoRecargaParametrosBase();
+  /**
+   * F06: guardar parámetros invalida el cálculo posterior de la nómina. Reemplazar los ya
+   * guardados pide el permiso de recarga; confirmarlos por primera vez, el de escritura.
+   */
+  async invalidarCalculoPorActualizacionParametros(
+    nominaPeriodoId: string,
+    reemplazaAnterior: boolean,
+  ): Promise<void> {
+    if (reemplazaAnterior) this.permisosRemuneraciones.exigirPermisoRecargaParametrosBase();
+    else this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
     await this.invalidarCalculoPorCambio(nominaPeriodoId, 'Parámetros de la nómina actualizados.');
   }
 
@@ -1124,10 +1178,7 @@ export class NominaPeriodoService {
   ): Promise<ResumenValidacionNomina> {
     await this.repo.sincronizarIncidenciasNomina(nominaPeriodoId);
 
-    const [nomina, movimientos] = await Promise.all([
-      this.repo.obtenerNominaCompleta(nominaPeriodoId),
-      this.repo.listarMovimientos(nominaPeriodoId),
-    ]);
+    const nomina = await this.repo.obtenerNominaCompleta(nominaPeriodoId);
 
     if (!nomina) {
       return {
@@ -1145,7 +1196,7 @@ export class NominaPeriodoService {
     }
 
     const trabajadoresConMovimientos = new Set(
-      movimientos
+      nomina.movimientos
         .filter((m) => m.origen === 'manual' || m.estado === 'omitido')
         .map((m) => m.trabajadorId),
     );
@@ -1502,7 +1553,7 @@ export class NominaPeriodoService {
 
   async registrarEventoAuditoria(
     evento: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>,
-  ): Promise<EventoAuditoriaNomina> {
+  ): Promise<void> {
     return this.repo.registrarEventoAuditoria(evento);
   }
 
@@ -1649,6 +1700,18 @@ export class NominaPeriodoService {
   ): Promise<void> {
     this.permisosRemuneraciones.exigirPermisoEscrituraNomina();
     let nomina = await this.exigirNomina(nominaPeriodoId);
+
+    // CALC-ATOM-01: la base guarda el cálculo y lo deja vigente en la misma transacción.
+    // Lo que sigue es para una base que todavía no tiene esa migración.
+    const evidencia = nomina.evidenciaCalculo;
+    if (
+      nomina.estado === 'calculada'
+      && evidencia?.calculoVigente
+      && calculo.idCalculoPeriodo !== undefined
+      && evidencia.idCalculoPeriodo === calculo.idCalculoPeriodo
+    ) {
+      return;
+    }
 
     // Recálculo idempotente: si la nómina ya estaba calculada o validada,
     // primero la devolvemos a "en_revision" y luego transitamos a "calculada"

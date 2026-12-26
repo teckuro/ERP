@@ -201,64 +201,92 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     expect(component.tipoUiPasoAsistente(7)).toBe('pendiente');
   });
 
-  it('publica Guardar borrador en el shell durante la bitacora avanzada', async () => {
-    const { shell } = await setupFixture();
+  it('la cabecera ofrece Guardar borrador solo cuando hay algo escrito', async () => {
+    const { component, fixture, shell } = await setupFixture();
+    expect(shell.primaryAction()).toBeUndefined();
+
+    component.form.controls.datosPersonales.controls.nombres.setValue('Ana');
+    fixture.detectChanges();
 
     expect(shell.primaryAction()?.label).toBe('Guardar borrador');
+    expect(shell.primaryAction()?.tono).toBe('secundario');
     expect(shell.primaryAction()?.actionId).toBe('empleado-alta-avanzada-guardar');
   });
 
-  it('el CTA del shell guarda borrador fuera del resumen', async () => {
-    const { component, shell } = await setupFixture();
-    const guardarSpy = vi.spyOn(component, 'onGuardarBorrador').mockResolvedValue();
-
-    shell.invokePrimaryAction();
-
-    expect(guardarSpy).toHaveBeenCalled();
-  });
-
-  it('en resumen dependiente el CTA del shell finaliza alta', async () => {
+  it('el botón de la cabecera guarda el borrador, también en el resumen', async () => {
     const { component, fixture, shell } = await setupFixture();
-    const submitSpy = vi.spyOn(component, 'enviarFormulario').mockResolvedValue();
-
+    const guardar = vi.spyOn(component, 'onGuardarBorrador').mockResolvedValue(true);
+    component.form.controls.datosPersonales.controls.nombres.setValue('Ana');
     component.seleccionarPasoAsistente(component.indicePasoResumenAsistente());
     fixture.detectChanges();
+
     shell.invokePrimaryAction();
 
-    expect(shell.primaryAction()?.label).toBe('Finalizar alta');
-    expect(submitSpy).toHaveBeenCalled();
+    expect(guardar).toHaveBeenCalled();
   });
 
-  it('en resumen de honorarios el CTA del shell finaliza honorarios', async () => {
+  it('la cabecera dice en qué paso va el alta', async () => {
     const { component, fixture, shell } = await setupFixture();
-    const submitSpy = vi.spyOn(component, 'enviarFormulario').mockResolvedValue();
+    component.seleccionarPasoAsistente(5);
+    fixture.detectChanges();
 
+    expect(shell.nota()).toBe('Paso 6 de 10');
+  });
+
+  it('en el resumen con pendientes el botón lleva al primer dato que falta', async () => {
+    const { component, fixture } = await setupFixture();
+    const enviar = vi.spyOn(component, 'enviarFormulario').mockResolvedValue();
+    component.seleccionarPasoAsistente(component.indicePasoResumenAsistente());
+    fixture.detectChanges();
+    const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
+      '[data-testid="empleado-alta-finalizar"]',
+    );
+
+    expect(boton?.textContent?.trim()).toBe('Completar lo que falta');
+    boton?.click();
+
+    expect(component.pasoWizardActivo()).toBe(0);
+    expect(enviar).not.toHaveBeenCalled();
+  });
+
+  it('en el resumen sin pendientes el botón finaliza el alta', async () => {
+    const { component } = await setupFixture();
+    const enviar = vi.spyOn(component, 'enviarFormulario').mockResolvedValue();
+    vi.spyOn(component, 'pendientesAlta').mockReturnValue({ pasos: [], revisiones: [] });
+
+    expect(component.etiquetaAccionFinalAsistente()).toBe('Finalizar alta');
     component.form.controls.contrato.controls.relacionLaboral.setValue('HONORARIOS');
-    component.seleccionarPasoAsistente(component.indicePasoResumenAsistente());
-    fixture.detectChanges();
-    shell.invokePrimaryAction();
+    expect(component.etiquetaAccionFinalAsistente()).toBe('Finalizar honorarios');
+    component.finalizarOCompletar();
 
-    expect(shell.primaryAction()?.label).toBe('Finalizar honorarios');
-    expect(submitSpy).toHaveBeenCalled();
+    expect(enviar).toHaveBeenCalled();
   });
 
   it('modo=basico en URL se normaliza a creación avanzada (fuera de producto)', async () => {
-    const { component, shell } = await setupFixture({ modo: 'basico' });
+    const { component } = await setupFixture({ modo: 'basico' });
 
     expect(component.modo()).toBe('avanzado');
-    expect(shell.primaryAction()?.actionId).toBe('empleado-alta-avanzada-guardar');
   });
 
-  it('no renderiza acciones locales duplicadas en la cabecera avanzada ni en resumen', async () => {
-    const { component, fixture } = await setupFixture();
-    const host = fixture.nativeElement as HTMLElement;
+  it('cerrar sin cambios vuelve al listado', async () => {
+    const { component } = await setupFixture();
 
-    expect(host.querySelector('[data-testid="guardar-borrador-avanzado"]')).toBeNull();
+    component.cerrarAlta();
 
-    component.seleccionarPasoAsistente(component.indicePasoResumenAsistente());
-    fixture.detectChanges();
+    expect(component.modalAccionAvanzada()).toBeNull();
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalled();
+  });
 
-    expect(host.querySelector('[data-testid="finalizar-alta"]')).toBeNull();
+  it('cerrar con cambios pregunta antes y no pierde lo escrito', async () => {
+    const { component } = await setupFixture();
+    component.form.controls.datosPersonales.controls.nombres.setValue('Ana');
+    component.form.markAsDirty();
+
+    component.cerrarAlta();
+
+    expect(component.modalAccionAvanzada()).not.toBeNull();
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+    expect(component.form.controls.datosPersonales.controls.nombres.value).toBe('Ana');
   });
 
   it('Siguiente con bloqueos: primario enfoca el primer fieldItem del modal', async () => {
@@ -348,10 +376,10 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     const modal = component.modalAccionAvanzada();
     expect(modal?.kind).toBe('draft-invalid');
     expect(modal?.title).toBe('No se puede guardar el borrador');
-    expect(modal?.sections?.length).toBe(3);
+    expect(modal?.sections?.length).toBe(1);
     expect(modal?.fieldItems?.length).toBeGreaterThan(0);
     expect(modal?.fieldItems?.[0]?.controlPath).toBe('datosPersonales.rut');
-    expect(modal?.message).toContain('RUT');
+    expect(modal?.sections?.[0]?.items?.[0]).toMatch(/RUT/);
     expect(component.mensajeError()).toBeNull();
   });
 
@@ -449,16 +477,6 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
 
     expect(component.modalAccionAvanzada()?.kind).toBe('finish-invalid');
     expect(component.modalAccionAvanzada()?.primaryAction).toBe('focus-first-blocking');
-  });
-
-  it('Boleta de honorarios usa accion final propia en el resumen', async () => {
-    const component = await setup();
-
-    expect(component.etiquetaAccionFinalAsistente()).toBe('Finalizar alta');
-
-    component.form.controls.contrato.controls.relacionLaboral.setValue('HONORARIOS');
-
-    expect(component.etiquetaAccionFinalAsistente()).toBe('Finalizar honorarios');
   });
 
   it('Confirmar honorarios mueve una etapa no aplicable al siguiente paso util', async () => {
@@ -707,7 +725,7 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
   });
 });
 
-describe('FormEmpleadoComponent - consola bitácora pendientes', () => {
+describe('FormEmpleadoComponent - pendientes y recorrido', () => {
   beforeEach(() => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
   });
@@ -753,55 +771,26 @@ describe('FormEmpleadoComponent - consola bitácora pendientes', () => {
     return { fixture, component };
   }
 
-  it('altaBitacoraConsoleVm une faltantes de expediente y registros pendientes', async () => {
+  it('pendientesAlta agrupa por paso los datos que faltan y separa las revisiones legales', async () => {
     const { component } = await setupAvanzado();
     component.form.patchValue({
-      contrato: {
-        cargo: 'Sin cargo',
-        sueldoBase: 0,
-        horasSemanales: 45,
-        diasSemanales: 5,
-        idMoneda: 1,
-      },
+      contrato: { cargo: 'Sin cargo', sueldoBase: 0, horasSemanales: 45, diasSemanales: 5, idMoneda: 1 },
     } as never);
 
-    const vm = component.altaBitacoraConsoleVm();
+    const { pasos, revisiones } = component.pendientesAlta();
 
-    expect(vm.visible).toBe(true);
-    expect(vm.totalVisible).toBeGreaterThan(0);
-    expect(vm.faltantes.length).toBeGreaterThan(0);
-    expect(vm.registrosPendientes.length).toBeGreaterThan(0);
-    expect(vm.revisionesNormativas.length).toBeGreaterThan(0);
+    expect(pasos[0]).toMatchObject({ stepIndex: 0, label: 'Datos personales' });
+    expect(pasos.every((paso) => paso.datos.length > 0)).toBe(true);
+    expect(revisiones.length).toBeGreaterThan(0);
   });
 
-  it('altaBitacoraConsoleVm expande por defecto en paso resumen con pendientes', async () => {
-    const { component } = await setupAvanzado();
-    component.form.patchValue({
-      contrato: {
-        cargo: 'Sin cargo',
-        sueldoBase: 0,
-        horasSemanales: 45,
-        diasSemanales: 5,
-        idMoneda: 1,
-      },
-    } as never);
-
-    component.seleccionarPasoAsistente(component.indicePasoResumenAsistente());
-    const vm = component.altaBitacoraConsoleVm();
-
-    expect(vm.expandedByDefault).toBe(true);
-  });
-
-  it('el mapa muestra un solo estado por paso y no repite la cabecera', async () => {
+  it('el recorrido muestra los 10 pasos y no marca faltantes antes de tiempo', async () => {
     const { fixture } = await setupAvanzado();
     fixture.detectChanges();
     const host = fixture.nativeElement as HTMLElement;
-    const pasos = [...host.querySelectorAll('.advanced-wizard-map__item')];
 
-    expect(pasos).toHaveLength(10);
-    expect(pasos.every((paso) => paso.querySelectorAll('.advanced-wizard-map__state').length === 1)).toBe(true);
-    expect(host.textContent).not.toContain('Alta del trabajador');
-    expect(host.querySelector('[role="progressbar"]')?.getAttribute('aria-valuenow')).toBe('10');
+    expect(host.querySelectorAll('.advanced-wizard-map__item')).toHaveLength(10);
+    expect(host.querySelector('.advanced-wizard-map')?.textContent).not.toContain('Faltan datos');
   });
 
   it('al cambiar de paso enfoca el primer campo, no el botón de ayuda', async () => {
@@ -821,17 +810,15 @@ describe('FormEmpleadoComponent - consola bitácora pendientes', () => {
     expect(activo.classList.contains('erp-field-help-tip__trigger')).toBe(false);
   });
 
-  it('la línea de avance distingue el paso con errores sin depender del color', async () => {
+  it('el recorrido dice con texto qué paso quedó con datos pendientes', async () => {
     const { fixture, component } = await setupAvanzado();
     component.pasosAsistenteIntentados.set(new Set([0]));
     component.seleccionarPasoAsistente(1);
     fixture.detectChanges();
-    const pasos = (fixture.nativeElement as HTMLElement).querySelectorAll('.paso-alta');
+    const pasos = (fixture.nativeElement as HTMLElement).querySelectorAll('.advanced-wizard-map__item');
 
-    expect(pasos).toHaveLength(10);
-    expect(pasos[0].querySelector('.paso-alta__marca')?.textContent?.trim()).toBe('!');
-    expect(pasos[0].getAttribute('aria-label')).toBe('Datos personales: Revisar');
+    expect(pasos[0].querySelector('.advanced-wizard-map__state')?.textContent).toBe('Faltan datos');
+    expect(pasos[0].getAttribute('aria-label')).toBe('Datos personales: Faltan datos');
     expect(pasos[1].getAttribute('aria-current')).toBe('step');
-    expect(pasos[5].querySelector('.paso-alta__marca')?.textContent?.trim()).toBe('6');
   });
 });

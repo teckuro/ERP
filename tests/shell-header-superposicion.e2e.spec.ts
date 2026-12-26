@@ -15,7 +15,6 @@ const credencialesPresentes = Boolean(EMAIL) && Boolean(PASSWORD);
 /** Bloques de la cabecera, en orden visual de izquierda a derecha. */
 const BLOQUES = [
   '.erp-shell-header__breadcrumb',
-  '.erp-shell-header__title',
   '.erp-shell-header__cta',
   '.erp-shell-header__panel-btn',
 ];
@@ -24,7 +23,7 @@ async function abrirGenerador(page: Page): Promise<void> {
   await page.goto(`/login?returnUrl=${encodeURIComponent('/remuneraciones/nominas')}`);
   await page.locator('#login-email').fill(EMAIL);
   await page.locator('#login-password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
 
   await page
@@ -75,7 +74,7 @@ test.describe('Cabecera del generador sin superposiciones (F6)', () => {
 
   test('a 1440 px y en móvil (375 px)', async ({ page }) => {
     await abrirGenerador(page);
-    const titulo = page.locator('.erp-shell-header__title h1');
+    const titulo = page.locator('h1.erp-shell-header__title');
     const rutaActual = page.locator('.erp-shell-header__breadcrumb');
 
     await test.step('1440 px: ruta y título visibles, sin pisarse', async () => {
@@ -83,16 +82,16 @@ test.describe('Cabecera del generador sin superposiciones (F6)', () => {
       await expect(titulo).toBeVisible();
       await expect(rutaActual).toBeVisible();
       await expect.poll(() => buscarSuperposiciones(page)).toEqual([]);
-      // La ruta no repite el título centrado.
-      await expect(page.locator('.erp-shell-header__crumb-item--duplicate')).toBeHidden();
+      // El título es el último nivel de la ruta y aparece una sola vez.
+      await expect(rutaActual.locator('h1')).toHaveCount(1);
     });
 
-    await test.step('375 px: título visible, sin ruta ni scroll horizontal', async () => {
+    await test.step('375 px: título y nivel anterior visibles, sin scroll horizontal', async () => {
       await page.setViewportSize({ width: 375, height: 812 });
       // El menú queda como franja de íconos y su botón del borde sigue a mano.
       await expect(page.getByRole('button', { name: 'Expandir menú lateral' })).toBeVisible();
       await expect(titulo).toBeVisible();
-      await expect(rutaActual).toBeHidden();
+      await expect(page.locator('.erp-shell-header__crumb-item--parent')).toBeVisible();
       await expect.poll(() => buscarSuperposiciones(page)).toEqual([]);
       const desborde = await page.evaluate(
         () => document.documentElement.scrollWidth - document.documentElement.clientWidth,

@@ -1,0 +1,108 @@
+<app-data-grid
+  title="Liquidaciones"
+  [primaryActionLabel]="vacio()?.boton ?? ''"
+  [primaryActionCrea]="false"
+  (primaryAction)="seguir.emit()"
+  [columns]="columnas"
+  [rows]="visibles()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando las liquidaciones…"
+  [mensajeError]="mensajeError()"
+  [selectable]="visibles().length > 0"
+  selectionLabel="liquidaciones"
+  [accionesSeleccion]="accionesSeleccion"
+  [resumenSeleccion]="resumenSeleccion"
+  (bulkAction)="aplicarSeleccion($event)"
+  [trackBy]="porId"
+  persistenceKey="liquidaciones.v2"
+  className="liquidaciones-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="textoVacio().titulo"
+  [emptyDescription]="textoVacio().descripcion"
+  emptyTitleWhenFiltered="Ninguna liquidación coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Liquidaciones según su pago"
+    [opciones]="pestanas()"
+    [activa]="vista()"
+    [deshabilitado]="cargando()"
+    (elegir)="vistaCambia.emit($any($event))"
+  />
+  @if (nominas().length > 1) {
+    <select
+      erpGridHerramientas
+      class="nomina"
+      aria-label="Nómina del mes"
+      title="Nómina del mes"
+      data-testid="elegir-nomina"
+      [disabled]="cargando()"
+      (change)="nominaCambia.emit($any($event.target).value)"
+    >
+      @for (nomina of nominas(); track nomina.id) {
+        <option [value]="nomina.id" [selected]="nomina.id === idNomina()">
+          {{ nomina.etiqueta }}
+        </option>
+      }
+    </select>
+  }
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver liquidación" (click)="ver.emit(fila)">
+      {{ fila.nombre }}
+    </button>
+    <span class="area">{{ fila.centroCosto }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+    @if (fila.notaEstado) {
+      <span class="area" data-testid="pago-anterior">{{ fila.notaEstado }}</span>
+    }
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver liquidación"
+        [attr.aria-label]="'Ver la liquidación de ' + fila.nombre"
+        data-testid="ver-liquidacion"
+        (click)="ver.emit(fila)"
+      >
+        <lucide-icon [img]="ojo" />
+      </button>
+      @if (siguiente(fila); as paso) {
+        <button
+          type="button"
+          [title]="paso.titulo"
+          [attr.aria-label]="paso.titulo + ', ' + fila.nombre"
+          [attr.data-testid]="'fila-' + paso.accion"
+          (click)="pedir.emit({ accion: paso.accion, filas: [fila] })"
+        >
+          <lucide-icon [img]="paso.icono" />
+        </button>
+      } @else if (puedeEscribir()) {
+        <span class="hueco"></span>
+      }
+      <button
+        type="button"
+        title="Imprimir o guardar en PDF"
+        [attr.aria-label]="'Imprimir la liquidación de ' + fila.nombre"
+        data-testid="fila-imprimir"
+        (click)="pedir.emit({ accion: 'imprimir', filas: [fila] })"
+      >
+        <lucide-icon [img]="impresora" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

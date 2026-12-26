@@ -1,0 +1,30 @@
+<h2>{{ frase() }}</h2>
+@if (barras().length > 0) {
+  <div class="tira" [style.--dias]="dias().length">
+    <div class="fila fila--dias" aria-hidden="true">
+      <span class="nombre"></span>
+      @for (dia of dias(); track dia) {
+        <span [class.hoy]="dia === diaHoy()">{{ dia }}</span>
+      }
+    </div>
+    @for (barra of barras(); track barra.id) {
+      <button
+        type="button"
+        class="fila"
+        title="Ver licencia"
+        data-testid="barra-licencia"
+        [attr.aria-label]="descripcion(barra)"
+        (click)="abrir.emit(barra.id)"
+      >
+        <span class="nombre">{{ barra.nombre }}</span>
+        <span
+          class="barra"
+          [class.barra--revisar]="barra.porRevisar"
+          [style.grid-column]="columna(barra)"
+        >
+          {{ barra.texto }}
+        </span>
+      </button>
+    }
+  </div>
+}

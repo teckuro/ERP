@@ -1,0 +1,106 @@
+/* Pasos del generador con una grilla que ocupa todo el alto. */
+:host,
+:host ::ng-deep app-data-grid.paso-grid,
+:host ::ng-deep app-data-grid.paso-grid > app-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:host ::ng-deep app-data-grid.paso-grid > app-card {
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+:host ::ng-deep app-data-grid.paso-grid > app-card > div:first-child {
+  border-bottom: 0;
+}
+
+.aviso-paso {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  margin: 0;
+  background: #fbf0d9;
+  padding: 8px 28px;
+  color: #6b4409;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.aviso-paso--error {
+  background: #f9e9e7;
+  color: #8c2626;
+}
+
+.aviso-paso--info {
+  background: #eaf1f8;
+  color: #1d4066;
+}
+
+.aviso-paso :is(button, a) {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.nombre {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.nombre:is(:hover, :focus-visible) {
+  color: #1f4e8c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.sub,
+.en-movil {
+  color: #4d596b;
+  font-size: 0.867rem;
+  font-weight: 400;
+  line-height: 1.38;
+}
+
+.sub {
+  display: block;
+}
+
+.en-movil {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .aviso-paso {
+    padding-inline: 16px;
+  }
+
+  .en-movil {
+    display: block;
+  }
+}

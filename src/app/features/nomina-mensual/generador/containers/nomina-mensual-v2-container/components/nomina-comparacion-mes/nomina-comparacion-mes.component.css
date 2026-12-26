@@ -1,0 +1,161 @@
+:host {
+  display: block;
+  color: #172033;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+dl,
+dd,
+p,
+ul,
+h3 {
+  margin: 0;
+  padding: 0;
+}
+
+ul {
+  list-style: none;
+}
+
+small,
+dt {
+  color: #4d596b;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+[data-tono='suma'] {
+  color: #1f4e8c;
+}
+
+[data-tono='descuenta'] {
+  color: #9c5223;
+}
+
+.cifras {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px 12px;
+  margin: calc(var(--panel-margen-superior, 0px) * -1) -24px 0;
+  background: #eaf1f8;
+  padding: 14px 24px;
+}
+
+.cifras dd {
+  font-size: 16px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 22px;
+}
+
+.cifras small {
+  display: block;
+  color: inherit;
+  font-weight: 500;
+}
+
+.frase {
+  padding: 18px 0 4px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.grupo {
+  padding-top: 18px;
+}
+
+.grupo h3 {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid #98a3b3;
+  padding-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.grupo h3 span {
+  color: #4d596b;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+
+.linea__texto {
+  min-width: 0;
+}
+
+.linea__nombre {
+  font-weight: 500;
+}
+
+.linea small {
+  display: block;
+}
+
+.linea__monto {
+  flex: none;
+  max-width: 50%;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.linea__monto strong,
+.total strong {
+  font-weight: 600;
+}
+
+.marca-cambio {
+  margin-left: 4px;
+  border: 1px solid #b9c8da;
+  border-radius: 4px;
+  padding: 0 5px;
+  color: #1f4e8c;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 8px;
+  padding-top: 10px;
+  font-weight: 600;
+}
+
+.total strong {
+  border-bottom: 3px double currentcolor;
+  font-variant-numeric: tabular-nums;
+}
+
+.enlace {
+  margin-top: 16px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1f4e8c;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.enlace:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #1f4e8c;
+  outline-offset: 2px;
+}

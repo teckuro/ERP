@@ -4,10 +4,13 @@ La documentación operativa del proyecto (`docs/`, `.cursor/`) es **local** y no
 
 Antes de cambiar código:
 
-1. Confirmar alcance con el usuario (pantalla/módulo concreto).
-2. Preferir diff mínimo y patrones ya usados en el módulo tocado.
-3. No commitear secretos (`.env`, `app-config.json` con claves, service role).
-4. No tocar estilos globales ni SQL de producción sin pedirlo explícitamente.
+1. Leer [`PROYECTO.md`](PROYECTO.md): quién lo usa, pantallas de referencia, qué no se toca y decisiones del dueño.
+2. Confirmar alcance con el usuario (pantalla/módulo concreto).
+3. Preferir diff mínimo y patrones ya usados en el módulo tocado.
+4. No commitear secretos (`.env`, `app-config.json` con claves, service role).
+5. No tocar estilos globales ni SQL de producción sin pedirlo explícitamente.
+
+`docs/codex/` y `.cursor/` (sistema «NOIA») describen un diseño anterior. Si contradicen a `PROYECTO.md` o a `guias/`, no se siguen.
 
 ## Cursor Cloud / entorno local
 
@@ -19,16 +22,16 @@ ERP remuneraciones Chile: Angular 21 standalone + Supabase alojado. No requiere 
 
 - Config runtime: `public/app-config.json` (gitignored). Si no existe, copiar desde `public/app-config.example.json`.
 - Typecheck: `npm run typecheck` (app y specs). `npx tsc --noEmit` a secas no revisa ningún archivo: el `tsconfig.json` raíz solo tiene `references`.
-- Unit: `npm test` · E2E/visual: según scripts `test:e2e:*` / `test:visual` del `package.json`
-- Build dev: `npx ng build --configuration development` · prod: `npm run build` (puede fallar por budgets CSS)
+- Unit: `npx ng test --watch=false` · E2E/visual: según scripts `test:e2e:*` / `test:visual` del `package.json`
+- Build dev: `npx ng build --configuration development` · prod: `npm run build` (pasa con advertencias de tamaño)
 - Node.js 22+ (Angular 21). Desactivar analytics CLI: `npx ng analytics disable --global`
 
 ## Trabajo por backlog (ahorro de contexto)
 
-- El backlog vivo está en `docs/backlog.md` (local). Lee **solo el ítem pedido** y los archivos que indica. No leas los PDFs de `docs/` ni explores el repo completo.
-- Los archivos de más de 1000 líneas (`form-empleado.ts`, `novedades-mensuales-container.ts`, `empleados.repository.ts`, `parametros-workspace.orquestador.ts`, `data-grid.component.ts`, `database.types.ts`) se leen por rangos (`grep -n` + offset), nunca enteros.
-- Verifica de la forma más barata posible: `npm run typecheck` y luego `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`. La suite completa y el navegador, solo al cerrar el bloque, leyendo texto (no capturas).
-- Al terminar, marca el ítem en `docs/backlog.md` y responde en 3 líneas (qué cambió, cómo se verificó, qué falta).
+- El backlog está en `docs/backlog.md`, que existe solo en el computador del dueño. En la nube no está: se trabaja con el pedido del hilo y la memoria del proyecto. Lee **solo el ítem pedido** y los archivos que indica. No leas los PDFs de `docs/` ni explores el repo completo.
+- Los archivos de más de 1000 líneas (`form-empleado.ts`, `novedades-mensuales-container.ts`, `empleados.repository.ts`, `data-grid.component.ts`, `database.types.ts`) se leen por rangos (`grep -n` + offset), nunca enteros.
+- Verifica de la forma más barata posible: `npm run typecheck` y luego `npx ng test --watch=false --include='**/<modulo>/**/*.spec.ts'`. La suite completa y el navegador, solo al cerrar el bloque. Si cambió algo visible, el cierre incluye mirar capturas en PC, tableta y celular (`scripts/capturas.mjs`).
+- Al terminar, marca el ítem en `docs/backlog.md` si lo tienes y responde en 3 líneas (qué cambió, cómo se verificó, qué falta).
 
 ## Ramas y despliegues
 

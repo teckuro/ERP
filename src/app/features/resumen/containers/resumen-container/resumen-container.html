@@ -1,299 +1,155 @@
-<section class="res-page" aria-label="Resumen operativo">
-  <div class="res-body">
-    @if (loading()) {
-      <app-workspace-loading
-        scope="shell"
-        title="Cargando resumen"
-        message="Estamos consultando el estado del período y sus pendientes operativos."
+<section class="res" aria-label="Resumen operativo">
+  @if (loading()) {
+    <app-workspace-loading
+      scope="shell"
+      title="Cargando resumen"
+      message="Estamos consultando el estado del período y sus pendientes operativos."
+    />
+  } @else {
+    @if (mensajeErrorCarga(); as errorCarga) {
+      <app-message-box
+        class="res-error"
+        variant="warning"
+        mode="inline"
+        title="Carga parcial del resumen"
+        [message]="errorCarga"
+        primaryLabel="Reintentar"
+        (action)="cargar(true)"
       />
-    } @else {
-      <div class="res-scroll">
-        @if (mensajeErrorCarga(); as errorCarga) {
-          <app-message-box
-            variant="warning"
-            mode="inline"
-            title="Carga parcial del resumen"
-            [message]="errorCarga"
-            primaryLabel="Reintentar"
-            (action)="reintentarCarga()"
-          />
-        }
+    }
 
-        <div class="res-head">
-          @if (checklist().siguiente; as siguiente) {
-            <section
-              class="res-action"
-              [class.res-action--primary]="siguiente.estado !== 'revisar'"
-              aria-label="Siguiente paso del mes"
-            >
-              <span class="res-action__icon" aria-hidden="true">
-                <lucide-icon [name]="iconoEstadoPaso(siguiente.estado)"></lucide-icon>
-              </span>
-              <div class="res-action__copy">
-                <h2 class="res-action__title">
-                  <span class="res-action__eyebrow">Siguiente paso:</span>
-                  {{ siguiente.titulo }}
-                </h2>
-                <p class="res-action__detail">{{ siguiente.detalle }}</p>
-              </div>
-              <a
-                class="res-action__cta"
-                [routerLink]="siguiente.ruta"
-                [queryParams]="siguiente.queryParams ?? null"
-              >
-                {{ siguiente.accion }}
-                <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
-              </a>
-            </section>
-          } @else {
-            <section class="res-action res-action--primary res-action--listo" aria-label="Siguiente paso del mes">
-              <span class="res-action__icon" aria-hidden="true">
-                <lucide-icon name="check-circle-2"></lucide-icon>
-              </span>
-              <div class="res-action__copy">
-                <h2 class="res-action__title">{{ periodoActivo.etiqueta() }} está cerrado</h2>
-                <p class="res-action__detail">Todos los pasos del mes están listos.</p>
-              </div>
-            </section>
-          }
-        </div>
-
-        <section class="res-kpis" aria-label="Datos clave del período">
-          @for (kpi of snapshot().kpis; track kpi.id) {
-            <button type="button" [class]="claseKpi(kpi.tone)" (click)="ir(kpi.ruta)">
-              <span class="res-kpi__top">
-                <small>{{ kpi.label }}</small>
-                <span class="res-kpi__icon" aria-hidden="true">
-                  <lucide-icon [name]="kpi.icon"></lucide-icon>
-                </span>
-              </span>
-              <strong>{{ formatearValorKpi(kpi.value, kpi.formato ?? 'entero') }}</strong>
-              @if (kpi.hint) {
-                <span class="res-kpi__hint">{{ kpi.hint }}</span>
+    <div class="res-cuerpo">
+      <div class="res-principal">
+        <section class="res-costo" aria-labelledby="res-costo-titulo">
+          <h2 id="res-costo-titulo" aria-live="polite">
+            {{ nominas() ? detalleMes().titular : 'No hay datos de nóminas para mostrar el costo' }}
+          </h2>
+          @if (snapshot().evolucion.hayDatos) {
+            <div class="res-barras">
+              @for (barra of barras(); track barra.periodoYm) {
+                <button
+                  type="button"
+                  class="res-barra"
+                  [class.res-barra--abierto]="barra.abierto"
+                  [attr.aria-pressed]="barra.periodoYm === detalleMes().periodoYm"
+                  [attr.aria-label]="barra.descripcion"
+                  [title]="barra.descripcion"
+                  (click)="mesElegido.set(barra.periodoYm)"
+                >
+                  <span class="res-barra__area">
+                    <span class="res-barra__monto">{{ barra.monto }}</span>
+                    <span class="res-barra__alto" [style.height.%]="barra.altoPct"></span>
+                  </span>
+                  <span class="res-barra__mes">
+                    <span class="res-barra__largo">{{ barra.etiqueta }}</span>
+                    <span class="res-barra__corto">{{ barra.inicial }}</span>
+                  </span>
+                </button>
               }
-              @if (kpi.progreso != null && kpi.progreso > 0) {
-                <span class="res-kpi__bar" aria-hidden="true">
-                  <i [style.width.%]="kpi.progreso * 100"></i>
-                </span>
-              }
-            </button>
+            </div>
+          } @else if (nominas()) {
+            <p class="res-nota">
+              El gráfico aparece cuando se calcule una nómina de los últimos 12 meses.
+            </p>
           }
         </section>
 
-        <div class="res-work">
-          <div class="res-work__main">
-            <article class="res-panel res-chart" aria-label="Evolución del costo">
-              <header class="res-panel__head">
-                <h2>Evolución del costo</h2>
-                <div class="res-chart__legend" aria-hidden="true">
-                  <span class="res-chart__leg res-chart__leg--now">Últimos 12 meses</span>
-                  @if (snapshot().evolucion.hayDatosAnterior) {
-                    <span class="res-chart__leg res-chart__leg--prev">Año anterior</span>
-                  }
-                </div>
-              </header>
-              @if (!snapshot().evolucion.hayDatos) {
-                <app-estado-vacio
-                  class="res-estado-vacio"
-                  titulo="Aún no hay costo de remuneraciones"
-                  kicker=""
-                  iconoNombre="trending-up"
-                >
-                  El gráfico aparece cuando se liquide una nómina de los últimos 12 meses.
-                </app-estado-vacio>
-              } @else {
-              <div class="res-chart__body">
-                <svg
-                  class="res-chart__svg"
-                  viewBox="0 0 720 268"
-                  preserveAspectRatio="xMidYMid meet"
-                  role="img"
-                  aria-label="Evolución del costo de remuneraciones"
-                >
-                  <defs>
-                    <linearGradient id="resChartFill" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="0%" stop-color="#1f4e8c" stop-opacity="0.28" />
-                      <stop offset="100%" stop-color="#1f4e8c" stop-opacity="0.02" />
-                    </linearGradient>
-                  </defs>
-                  <g class="res-chart__grid" stroke="#e8ecf1" stroke-width="1">
-                    @for (y of chartVista().gridY; track y) {
-                      <line x1="58" [attr.y1]="y" x2="700" [attr.y2]="y" />
-                    }
-                  </g>
-                  <g class="res-chart__axis" fill="#94a3b8" font-size="12">
-                    <text x="8" [attr.y]="chartVista().gridY[0] + 4">{{ chartVista().maxLabel }}</text>
-                    <text x="8" [attr.y]="chartVista().gridY[1] + 4">{{ chartVista().midLabel }}</text>
-                    <text x="22" [attr.y]="chartVista().gridY[2] + 4">$0</text>
-                    @for (label of chartVista().labels; track label.text) {
-                      <text [attr.x]="label.x" y="254" text-anchor="middle">{{ label.text }}</text>
-                    }
-                  </g>
-                  <path
-                    class="res-chart__area"
-                    [attr.d]="chartVista().areaActual"
-                    fill="url(#resChartFill)"
-                  />
-                  @if (snapshot().evolucion.hayDatosAnterior) {
-                  <polyline
-                    class="res-chart__line res-chart__line--prev"
-                    fill="none"
-                    stroke="#b5c4d8"
-                    stroke-width="2.25"
-                    stroke-dasharray="5 5"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    [attr.points]="chartVista().pointsAnterior"
-                  />
-                  }
-                  <polyline
-                    class="res-chart__line res-chart__line--now"
-                    fill="none"
-                    stroke="#1f4e8c"
-                    stroke-width="3"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                    [attr.points]="chartVista().pointsActual"
-                  />
-                  @if (snapshot().evolucion.hayDatosAnterior) {
-                  <g class="res-chart__dots res-chart__dots--prev" fill="#b5c4d8">
-                    @for (dot of chartVista().dotsPrev; track $index) {
-                      <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="3">
-                        <title>{{ dot.title }}</title>
-                      </circle>
-                    }
-                  </g>
-                  }
-                  <g class="res-chart__dots res-chart__dots--now" fill="#1f4e8c" stroke="#fff" stroke-width="1.5">
-                    @for (dot of chartVista().dots; track $index) {
-                      <circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="4.5">
-                        <title>{{ dot.title }}</title>
-                      </circle>
-                    }
-                  </g>
-                </svg>
-              </div>
-              <p class="res-panel__foot">{{ notaEvolucion() }}</p>
+        <section class="res-pendientes" aria-labelledby="res-pendientes-titulo">
+          <h2 id="res-pendientes-titulo">Pendiente hoy</h2>
+          @if (pendientes().length) {
+            <ul>
+              @for (item of pendientes(); track item.id) {
+                <li>
+                  <a [routerLink]="item.ruta" [queryParams]="item.queryParams ?? null">
+                    <span class="res-pendientes__que">
+                      <strong>{{ item.titulo }}</strong>
+                      <small>{{ item.modulo }}</small>
+                    </span>
+                    <span class="res-pendientes__detalle">{{ item.detalle }}</span>
+                    <lucide-icon [img]="iconoIr" aria-hidden="true"></lucide-icon>
+                  </a>
+                </li>
               }
-            </article>
-
-            <article class="res-panel res-compose" aria-label="Composición e indicadores">
-              <div class="res-compose__split">
-                <div class="res-compose__block">
-                  <header class="res-panel__head">
-                    <h2>Composición del costo</h2>
-                  </header>
-                  @if (!snapshot().composicion.hayDatos) {
-                    <app-estado-vacio
-                      class="estado-vacio--compacto"
-                      titulo="Sin costo en el período"
-                      kicker=""
-                      [icono]="iconoComposicion"
-                    >
-                      La composición se muestra cuando la nómina del período tenga liquidaciones.
-                    </app-estado-vacio>
-                  } @else {
-                  <div class="res-compose__body">
-                    <div class="res-donut" aria-hidden="true">
-                      <div class="res-donut__ring" [ngStyle]="donutStyle()"></div>
-                      <div class="res-donut__center">
-                        <small>Haberes</small>
-                        <strong>{{ costoLabel() }}</strong>
-                      </div>
-                    </div>
-                    <ul class="res-compose__legend">
-                      @for (seg of snapshot().composicion.segmentos; track seg.id) {
-                        <li>
-                          <span class="res-compose__swatch" [style.background]="seg.color"></span>
-                          <span>{{ seg.label }}</span>
-                          <strong>{{ formatearMonto(seg.monto) }} · {{ seg.porcentaje }}%</strong>
-                        </li>
-                      }
-                    </ul>
-                  </div>
-                  }
-                </div>
-
-                <div class="res-compose__block res-compose__block--eco" aria-label="Indicadores económicos">
-                  <header class="res-panel__head">
-                    <h2>Indicadores</h2>
-                    <button type="button" class="res-panel__link" (click)="ir('/parametros')">
-                      Parámetros
-                    </button>
-                  </header>
-                  <div class="res-eco-panel__grid">
-                    @for (eco of snapshot().economicos; track eco.id) {
-                      <button
-                        type="button"
-                        [class]="claseEconomico(eco.tone, eco.disponible)"
-                        [title]="eco.detalle || eco.label"
-                        (click)="ir(eco.ruta)"
-                      >
-                        <small>{{ eco.label }}</small>
-                        <strong>{{ formatearEconomico(eco.value, eco.formato) }}</strong>
-                        <span class="res-eco__delta" [class]="'res-eco__delta--' + eco.tendencia">
-                          @if (eco.disponible && eco.tendencia !== 'unknown' && eco.tendencia !== 'flat') {
-                            <lucide-icon [name]="iconoTendencia(eco.tendencia)" aria-hidden="true"></lucide-icon>
-                          }
-                          {{ eco.variacionLabel }}
-                        </span>
-                      </button>
-                    }
-                  </div>
-                </div>
-              </div>
-            </article>
-          </div>
-
-          <aside class="res-work__side" aria-label="Operación del período">
-            <section class="res-panel res-check" aria-labelledby="res-check-titulo">
-              <header class="res-panel__head">
-                <div>
-                  <h2 id="res-check-titulo">Checklist de {{ periodoActivo.etiqueta() }}</h2>
-                  <p>{{ checklist().listos }} de {{ checklist().total }} pasos listos</p>
-                </div>
-              </header>
-              <ol class="res-check__lista">
-                @for (paso of checklist().pasos; track paso.id) {
-                  <li>
-                    <a
-                      [class]="'res-check__item res-check__item--' + paso.estado"
-                      [routerLink]="paso.ruta"
-                      [queryParams]="paso.queryParams ?? null"
-                      [attr.aria-current]="paso.id === checklist().siguiente?.id ? 'step' : null"
-                    >
-                      <lucide-icon
-                        class="res-check__icono"
-                        [name]="iconoEstadoPaso(paso.estado)"
-                        aria-hidden="true"
-                      ></lucide-icon>
-                      <span class="res-check__copy">
-                        <strong>{{ paso.titulo }}</strong>
-                        <small>{{ paso.detalle }}</small>
-                      </span>
-                      <span class="res-check__estado">{{ etiquetaEstadoPaso(paso.estado) }}</span>
-                    </a>
-                  </li>
-                }
-              </ol>
-            </section>
-
-          </aside>
-        </div>
-
-        <footer class="res-footer">
-          <button
-            type="button"
-            class="res-footer__refresh"
-            (click)="actualizarResumen()"
-            aria-label="Actualizar resumen"
-          >
-            <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
-            Actualizado {{ ultimaActualizacion() }}
-          </button>
-        </footer>
+            </ul>
+          } @else {
+            <p class="res-pendientes__vacio">{{ textoSinPendientes() }}</p>
+          }
+        </section>
       </div>
-    }
-  </div>
 
+      <aside class="res-lado" aria-label="Detalle del mes">
+        <section>
+          <h2>Costo de {{ detalleMes().mes }}</h2>
+          <p class="res-nota">{{ nominas() ? detalleMes().estadoTexto : 'Sin datos' }}</p>
+          @if (detalleMes().total > 0) {
+            <dl>
+              @for (segmento of detalleMes().segmentos; track segmento.id) {
+                <div>
+                  <dt>{{ segmento.label }}</dt>
+                  <dd>{{ formatearClp(segmento.monto) }}</dd>
+                </div>
+              }
+              <div class="res-lado__total">
+                <dt>Total haberes</dt>
+                <dd>{{ formatearClp(detalleMes().total) }}</dd>
+              </div>
+            </dl>
+            @if (detalleMes().notaAnual; as nota) {
+              <p class="res-nota res-lado__anual">{{ nota }}</p>
+            }
+          }
+        </section>
+
+        <section>
+          <h2>Personas</h2>
+          <dl>
+            @for (kpi of kpisPersonas(); track kpi.id) {
+              <div>
+                <dt>
+                  <a [routerLink]="kpi.ruta" [queryParams]="kpi.queryParams">{{ kpi.label }}</a>
+                </dt>
+                <dd>{{ formatearValorKpi(kpi.value) }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <section>
+          <h2>Indicadores de {{ detalle().mes }}</h2>
+          <dl>
+            @for (eco of snapshot().economicos; track eco.id) {
+              <div>
+                <dt>
+                  {{ eco.label }}
+                  @if (eco.disponible && eco.variacionPct) {
+                    <small title="Variación respecto del mes anterior">{{
+                      eco.variacionLabel
+                    }}</small>
+                  }
+                </dt>
+                <dd>
+                  {{
+                    eco.disponible
+                      ? '$' + formatearValorEconomico(eco.value, eco.formato)
+                      : 'Sin valor'
+                  }}
+                </dd>
+              </div>
+            }
+          </dl>
+          <a class="res-lado__enlace" routerLink="/parametros">Ver parámetros</a>
+        </section>
+
+        <button
+          type="button"
+          class="res-lado__actualizar"
+          title="Actualizar resumen"
+          (click)="cargar(true)"
+        >
+          <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
+          Actualizado {{ ultimaActualizacion() }}
+        </button>
+      </aside>
+    </div>
+  }
 </section>

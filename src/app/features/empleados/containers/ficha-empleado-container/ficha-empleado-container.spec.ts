@@ -1,721 +1,885 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { ActivatedRoute } from '@angular/router';
-import { provideRouter } from '@angular/router';
+import {
+  ActivatedRoute,
+  Router,
+  convertToParamMap,
+  provideRouter,
+  type ParamMap,
+  type Params,
+} from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { VacacionesService } from '../../../vacaciones/services/vacaciones.service';
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
-import { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
+import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
 import { EmpleadosService } from '../../services/empleados.service';
-import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
-import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { fichaDePrueba } from '../../testing/ficha-empleado.fixture';
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
 
-function empleado(over: Partial<EmpleadoFichaDetalle> = {}): EmpleadoFichaDetalle {
-  const ficha = {
-    id: 1,
-    idContrato: 10,
-    rut: '11.111.111-1',
-    nombre: 'Ana Perez',
-    cargo: 'Analista',
-    departamento: 'Administracion',
-    fechaIngreso: '01/01/2026',
-    sueldoBase: 900000,
-    monedaContrato: null,
-    estado: 'activo',
-    estadoFicha: 'INCOMPLETO',
-    aptoParaRemuneraciones: false,
-    pasoAltaAvanzada: null,
-    historial: [],
-    formValue: {
-      datosPersonales: {
-        rut: '11111111-1',
-        nombres: 'Ana',
-        apellidoPaterno: 'Perez',
-        apellidoMaterno: '',
-        fechaNacimiento: '1990-01-01',
-        sexo: 'F',
-        pasaporte: '',
-        idPais: 1,
-        estadoCivil: 'SOLTERO',
-      },
-      contacto: {
-        email: 'ana@example.com',
-        telefono: '912345678',
-        direccion: 'Calle Uno',
-        numeroDireccion: '123',
-        departamentoDireccion: '',
-        observacionesDireccion: '',
-        idComuna: 1,
-      },
-      contrato: {
-        relacionLaboral: 'CONTRATO',
-        idSucursal: 1,
-        idDepartamentoEmpresa: 1,
-        idCentroCosto: 1,
-        cargo: 'Analista',
-        fechaContrato: '2026-01-01',
-        tipoContrato: 'INDEFINIDO',
-        idTipoTrabajador: 1,
-        idTipoJornada: 1,
-        seguroCesantia: true,
-        excluidoLimiteJornada: false,
-        causalExclusionJornada: null,
-        justificacionExclusionJornada: '',
-        casaParticularModalidad: null,
-        casaParticularLabores: '',
-        casaParticularDomicilioEspecifico: '',
-        casaParticularAsistenciaCuidado: false,
-        casaParticularRegistroDtEstado: null,
-        casaParticularRegistroDtFecha: '',
-        casaParticularRegistroDtFolio: '',
-        fechaIngreso: '2026-01-01',
-        fechaTermino: '',
-        sueldoBase: 900000,
-        idMoneda: 1,
-        sueldoVariable: false,
-        horasSemanales: 42,
-        diasSemanales: 5,
-        distribucionJornada: '',
-        tiempoColacionMinutos: null,
-        tipoGratificacion: 'LEGAL_ART_50',
-        gratificacionProporcional: false,
-        semanaCorridaActiva: false,
-        semanaCorridaDiasLaborables: [],
-        zonaExtremaActiva: false,
-        zonaExtremaTerritorio: '',
-        zonaExtremaPorcentaje: null,
-        estado: 'activo',
-        cargas: 0,
-        idTramoCarga: null,
-      },
-      perfilLaboral: {
-        pensionado: false,
-        pensionadoInvalidezParcial: false,
-        pensionadoInvalidezTotal: false,
-        exentoCotizacionPension: false,
-        trabajadorAdolescenteProtegido: false,
-        autorizacionMenorRegistrada: false,
-        tecnicoExtranjeroExento: false,
-        discapacidad: false,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: '',
-        respaldoRegistrado: false,
-        observacion: '',
-      },
-      previsionSalud: {
-        tipoRegimenPrevisional: 'AFP',
-        idAfp: 1,
-        idMonedaCuenta2: null,
-        valorCuenta2: null,
-        idEntidadPrevisionalIps: null,
-        idExCajaPrevisional: null,
-        idRegimenExCaja: null,
-        nombreExCaja: '',
-        regimenExCaja: '',
-        tasaExCaja: null,
-        idSalud: 1,
-        tipoSalud: 'ISAPRE',
-        idMonedaPlan: 1,
-        valorPlan: 4.2,
-        adicionalAugeGes: 0,
-        tieneApv: false,
-        idInstitucionApv: null,
-        idMonedaApv: null,
-        montoApv: null,
-        idFormaPagoApv: null,
-        depositoConvenidoApvi: null,
-      },
-      bancario: {
-        idBanco: 1,
-        idTipoCuentaBancaria: 1,
-        numeroCuenta: '123456',
-      },
-    },
-    ...over,
-  } as EmpleadoFichaDetalle;
-
-  // La ficha evalúa lo guardado; aquí es lo mismo que muestra el formulario.
-  return { ...ficha, valoresGuardados: over.valoresGuardados ?? ficha.formValue };
-}
+const PERIODO = expect.stringMatching(/^\d{4}-\d{2}$/);
 
 describe('FichaEmpleadoContainer', () => {
-  let component: FichaEmpleadoContainer;
-  let fixture: ComponentFixture<FichaEmpleadoContainer>;
-  let empleadosServiceMock: {
-    obtenerPorId: ReturnType<typeof vi.fn>;
-    guardarSeccionFicha: ReturnType<typeof vi.fn>;
-    validarFichaParaRemuneraciones: ReturnType<typeof vi.fn>;
+  const servicio = {
+    obtenerPorId: vi.fn(),
+    guardarSeccionFicha: vi.fn(),
+    validarFichaParaRemuneraciones: vi.fn(),
+    obtenerPerfilLaboralPersona: vi.fn(),
   };
-  let shellContext: ShellPageContextService;
+  const vacaciones = { cargarPersona: vi.fn() };
+  const catalogos = vi.fn();
+  /** Lo que cambia al ir de una persona a otra: la ruta reutiliza el panel. */
+  let ruta: BehaviorSubject<ParamMap>;
+  let fixture: ComponentFixture<FichaEmpleadoContainer>;
+  let ficha: FichaEmpleadoContainer;
 
-  beforeEach(async () => {
-    empleadosServiceMock = {
-      obtenerPorId: vi.fn().mockResolvedValue(null),
-      guardarSeccionFicha: vi.fn().mockResolvedValue(null),
-      validarFichaParaRemuneraciones: vi.fn().mockResolvedValue(null),
-    };
+  const host = () => fixture.nativeElement as HTMLElement;
+  const texto = () => host().textContent ?? '';
+  const boton = (nombre: string) =>
+    [...host().querySelectorAll('button')].find((b) => b.textContent?.trim() === nombre);
+  const recuadros = () => [
+    ...host().querySelectorAll<HTMLElement>('[data-testid="ficha-pendiente"]'),
+  ];
+  const enOtras = () => host().querySelector<HTMLElement>('[data-testid="ficha-falta-en-otras"]');
+  const limpio = (e: Element | null | undefined) =>
+    (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
+  const ver = async () => {
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+  };
 
+  async function abrir(
+    persona: EmpleadoFichaDetalle | null,
+    { params = {}, soloConsulta = false }: { params?: Params; soloConsulta?: boolean } = {},
+  ): Promise<void> {
+    servicio.obtenerPorId.mockResolvedValue(persona);
+    ruta = new BehaviorSubject(convertToParamMap({ id: '1' }));
     await TestBed.configureTestingModule({
       imports: [FichaEmpleadoContainer],
       providers: [
         provideRouter([]),
+        provideErpPermisosStub({ soloConsulta }),
+        { provide: EmpleadosService, useValue: servicio },
+        { provide: VacacionesService, useValue: vacaciones },
         {
           provide: ActivatedRoute,
-          useValue: { snapshot: { paramMap: { get: () => '1' } } },
-        },
-        {
-          provide: EmpleadosService,
-          useValue: empleadosServiceMock,
-        },
-        {
-          provide: ErpPermisosRemuneracionesService,
           useValue: {
-            permisosModulos: () => ({
-              empleados: { ver: true, editar: true },
-            }),
+            paramMap: ruta,
+            snapshot: {
+              paramMap: convertToParamMap({ id: '1' }),
+              queryParamMap: convertToParamMap(params),
+            },
           },
         },
         {
           provide: EmpleadosCatalogosService,
           useValue: {
-            obtenerFormulario: async () => ({
-              ...EMPTY_EMPLEADO_FORM_CATALOGOS,
-              tiposRegimenPrevisional: [
-                { value: 'AFP', label: 'AFP' },
-                { value: 'IPS', label: 'IPS' },
-                { value: 'NINGUNA', label: 'Sin previsión' },
-              ],
-              regimenesPrevisionales: [
-                { value: 1, label: 'AFP' },
-                { value: 2, label: 'IPS' },
-              ],
-            }),
+            obtenerFormulario: catalogos,
           },
         },
       ],
     }).compileComponents();
-
     fixture = TestBed.createComponent(FichaEmpleadoContainer);
-    component = fixture.componentInstance;
-    shellContext = TestBed.inject(ShellPageContextService);
-    component.catalogos.set({
+    ficha = fixture.componentInstance;
+    await fixture.whenStable();
+    await ver();
+  }
+
+  beforeEach(() => {
+    HTMLElement.prototype.scrollIntoView = vi.fn();
+    Object.values(servicio).forEach((fn) => fn.mockReset());
+    vacaciones.cargarPersona.mockReset();
+    catalogos.mockReset().mockResolvedValue({
       ...EMPTY_EMPLEADO_FORM_CATALOGOS,
       tiposRegimenPrevisional: [
         { value: 'AFP', label: 'AFP' },
         { value: 'IPS', label: 'IPS' },
-        { value: 'NINGUNA', label: 'Sin previsión' },
       ],
-      regimenesPrevisionales: [
-        { value: 1, label: 'AFP' },
-        { value: 2, label: 'IPS' },
-      ],
+      regimenesPrevisionales: [{ value: 1, label: 'AFP' }],
+    });
+    servicio.obtenerPerfilLaboralPersona.mockResolvedValue(null);
+  });
+
+  describe('lectura', () => {
+    it('muestra a la persona, sus pestañas y los datos de trabajo', async () => {
+      await abrir(fichaDePrueba());
+
+      expect(host().querySelector('[role="dialog"]')?.textContent).toContain('Ana Pérez');
+      expect([...host().querySelectorAll('.pestana')].map((p) => p.textContent?.trim())).toEqual([
+        'Trabajo',
+        'Previsión',
+        'Pago y contacto',
+        'Vacaciones',
+        'Historial',
+      ]);
+      expect(texto()).toContain('42 horas en 5 días');
+      expect(texto()).toContain('Indefinido');
+    });
+
+    it('sueldo y contrato se ven una vez y salen de la cabecera al editar', async () => {
+      await abrir(fichaDePrueba());
+      expect(texto().split('$900.000')).toHaveLength(2);
+      expect(texto().split('Indefinido')).toHaveLength(2);
+      expect(limpio(host().querySelector('[data-testid="ficha-estado"]'))).toBe('Por validar');
+
+      ficha.editar();
+      await ver();
+      expect(host().querySelector('[data-testid="ficha-resumen"]')).toBeNull();
+    });
+
+    it('deja las acciones en el pie fijo del panel, al leer y al editar', async () => {
+      await abrir(fichaDePrueba());
+      const pie = () => limpio(host().querySelector('.panel-lateral__pie'));
+      expect(pie()).toContain('Editar');
+
+      ficha.editar();
+      await ver();
+      expect(pie()).toContain('Guardar');
+      expect(pie()).toContain('Cancelar');
+    });
+
+    it('ofrece terminar el contrato y lleva a Finiquitos', async () => {
+      await abrir(fichaDePrueba());
+
+      const acceso = host().querySelector<HTMLAnchorElement>('[data-testid="ficha-finiquito"]');
+      expect(acceso?.textContent).toContain('Terminar contrato');
+      expect(acceso?.getAttribute('href')).toMatch(/^\/finiquitos\?contrato=\d+$/);
+    });
+
+    it('ofrece emitir un certificado solo a quien puede escribir', async () => {
+      await abrir(fichaDePrueba());
+      const enlace = () => host().querySelector('[data-testid="ficha-certificado"]');
+      expect(enlace()?.getAttribute('href')).toMatch(
+        /^\/reportes\?pestana=certificados&emitir=\d+$/,
+      );
+      TestBed.resetTestingModule();
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+      expect(enlace()).toBeNull();
+    });
+
+    it('sin permiso de edición no ofrece terminar un contrato vigente', async () => {
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+
+      expect(host().querySelector('[data-testid="ficha-finiquito"]')).toBeNull();
+    });
+
+    it('si no existe lo dice y permite reintentar', async () => {
+      await abrir(null);
+
+      expect(host().querySelector('[role="alert"]')?.textContent).toContain(
+        'No se encontró la ficha',
+      );
+      expect(boton('Reintentar')).toBeDefined();
+      expect(boton('Editar')).toBeUndefined();
+    });
+
+    it('un error de carga se traduce y no muestra el detalle técnico', async () => {
+      servicio.obtenerPorId.mockRejectedValueOnce({
+        message: 'permission denied for table persona',
+        code: '42501',
+      });
+      await abrir(null);
+      servicio.obtenerPorId.mockRejectedValueOnce({
+        message: 'permission denied for table persona',
+        code: '42501',
+      });
+      await ficha.cargar();
+      await ver();
+
+      expect(ficha.mensajeError()).not.toBe('');
+      expect(texto()).not.toContain('permission denied');
+    });
+
+    it('sin cambios en el historial lo explica', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('historial');
+      await ver();
+
+      expect(texto()).toContain('Sin cambios registrados');
+      expect(boton('Editar')).toBeUndefined();
+    });
+
+    it('si el historial no se pudo leer lo dice y permite reintentar', async () => {
+      await abrir(fichaDePrueba({ historialConError: true }));
+      ficha.elegirPestana('historial');
+      await ver();
+
+      expect(texto()).toContain('No se pudo cargar el historial');
+      expect(texto()).not.toContain('Sin cambios registrados');
+      servicio.obtenerPorId.mockResolvedValue(
+        fichaDePrueba({
+          historial: [
+            {
+              id: 1,
+              idPersona: 1,
+              idContrato: null,
+              seccion: 'laboral',
+              evento: 'Cargo',
+              tablaOrigen: 'contrato',
+              idRegistro: 1,
+              operacion: 'UPDATE',
+              camposModificados: [],
+              usuario: 'Usuario de prueba',
+              fecha: '01-02-2026',
+              detalle: 'De Asistente a Analista',
+            },
+          ],
+        }),
+      );
+      boton('Reintentar')?.click();
+      await ver();
+
+      expect(ficha.pestana()).toBe('historial');
+      expect(texto()).toContain('De Asistente a Analista');
+      expect(texto()).not.toContain('No se pudo cargar el historial');
+    });
+
+    it('con permiso de solo consulta no ofrece acciones de escritura', async () => {
+      const persona = fichaDePrueba();
+      persona.valoresGuardados.contacto['idComuna'] = null;
+      await abrir(persona, { soloConsulta: true });
+      ficha.elegirPestana('pago-contacto');
+      await ver();
+
+      expect(recuadros().map((r) => limpio(r.querySelector('dt')))).toEqual([
+        'Falta la comuna del domicilio',
+      ]);
+      expect(
+        host().querySelectorAll('.ficha__pie, [data-testid="ficha-pendiente"] button'),
+      ).toHaveLength(0);
+      ficha.corregir(ficha.pendientes()[0]);
+      expect(ficha.arreglo()).toBeNull();
+      ficha.editar();
+      expect(ficha.editando()).toBe(false);
     });
   });
 
-  it('muestra bloqueos principales desde el helper central', () => {
-    const employee = empleado();
-    employee.formValue.contrato['sueldoBase'] = 0;
-    employee.formValue.bancario['numeroCuenta'] = 'DRAFT-123';
-    component['patchFormFromEmployee'](employee);
+  describe('vacaciones', () => {
+    it('se cargan solo al abrir la pestaña, sin edición, y su error no bloquea la ficha', async () => {
+      vacaciones.cargarPersona.mockRejectedValue(new Error('No se pudo cargar los trabajadores.'));
+      await abrir(fichaDePrueba());
+      expect(vacaciones.cargarPersona).not.toHaveBeenCalled();
 
-    expect(component.pendingItemsEvaluados(employee)).toContain('Ingrese un sueldo base válido.');
-    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplace la cuenta bancaria temporal.');
-    expect(component.fichaEstadoPanel(employee).remuneracionesLabel).toBe('No apta para remuneraciones');
-  });
+      ficha.elegirPestana('vacaciones');
+      await ver();
+      await vi.waitFor(() => expect(vacaciones.cargarPersona).toHaveBeenCalledTimes(1));
+      await ver();
 
-  it('cada pendiente aparece en su bloque y con su propio dato (REQ-020)', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    employee.formValue.contacto['idComuna'] = null;
-    employee.formValue.contrato['horasSemanales'] = 45;
-    employee.formValue.previsionSalud['tipoRegimenPrevisional'] = null;
-    component['patchFormFromEmployee'](employee);
+      expect(texto()).toContain('No se pudo cargar los trabajadores.');
+      expect(boton('Editar')).toBeUndefined();
+      ficha.editar();
+      expect(ficha.editando()).toBe(false);
 
-    expect(
-      component.fichaEstadoPanel(employee).faltantes.map((f) => [f.etiquetaBloque, f.mensaje]),
-    ).toEqual([
-      ['General', 'Seleccione la comuna del domicilio.'],
-      ['Laboral', 'La jornada supera 42 horas semanales, el máximo desde el 26-04-2026.'],
-      ['Previsión y salud', 'Seleccione AFP o IPS.'],
-    ]);
-  });
-
-  it('un dato vacío no se da por completo aunque el formulario lo rellene (REQ-020)', () => {
-    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO', aptoParaRemuneraciones: true });
-    employee.valoresGuardados = {
-      ...employee.formValue,
-      datosPersonales: { ...employee.formValue.datosPersonales, sexo: null },
-      contrato: { ...employee.formValue.contrato, fechaContrato: '', tipoContrato: null },
-    };
-    component['patchFormFromEmployee'](employee);
-
-    const panel = component.fichaEstadoPanel(employee);
-    expect(panel.remuneracionesLabel).toBe('No apta para remuneraciones');
-    expect(panel.faltantes.map((f) => f.mensaje)).toEqual([
-      'Seleccione el sexo registral.',
-      'Seleccione el tipo de contrato.',
-      'Ingrese la fecha del contrato.',
-    ]);
-  });
-
-  it('honorarios activo y completo no figura con pendientes (REQ-020)', () => {
-    const employee = empleado({ estado: 'activo', estadoFicha: 'VALIDO' });
-    employee.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
-    component['patchFormFromEmployee'](employee);
-
-    const panel = component.fichaEstadoPanel(employee);
-    expect(panel.visorLabel).toBe('No aplica');
-    expect(panel.remuneracionesLabel).toBe('No aplica a nómina (honorarios)');
-    expect(panel.etiquetaAccionPrincipalEvaluada).toBe('Ver datos / Editar ficha');
-    expect(panel.puedeValidarRemuneraciones).toBe(false);
-  });
-
-  it('honorarios sin monto bruto no pide un RUT válido (REQ-020)', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    employee.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
-    employee.formValue.contrato['sueldoBase'] = 0;
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.pendingItemsEvaluados(employee)).toEqual(['Ingrese el monto bruto de honorarios.']);
-  });
-
-  it('con cambios sin guardar pide confirmación en un MessageBox antes de cambiar de pestaña (I-3)', () => {
-    component['patchFormFromEmployee'](empleado());
-    (component as unknown as { hasCurrentSectionChanges: () => boolean }).hasCurrentSectionChanges = () => true;
-    const tabInicial = component.tabActivo();
-
-    expect(component.selectTab('pago')).toBe(false);
-    expect(component.tabActivo()).toBe(tabInicial);
-    expect(component.confirmacionDescarte()?.mensaje).toMatch(/cambios sin guardar/i);
-
-    component.confirmarDescarte();
-    expect(component.confirmacionDescarte()).toBeNull();
-    expect(component.tabActivo()).toBe('pago');
-  });
-
-  it('cuenta DRAFT se muestra como pendiente visual en ficha', () => {
-    const employee = empleado();
-    employee.formValue.bancario['numeroCuenta'] = 'DRAFT-XYZ';
-    component['patchFormFromEmployee'](employee);
-    component.selectTab('pago');
-
-    const cuenta = component
-      .detailItems(employee)
-      .find((item) => item.label === 'Número de cuenta');
-
-    expect(cuenta?.value).toBe('Cuenta bancaria pendiente');
-  });
-
-  it('ficha completa no apta muestra Validar para remuneraciones', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(true);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Validar para remuneraciones');
-    expect(component.fichaEstadoPanel(employee).remuneracionesLabel).toBe('Pendiente de validación');
-  });
-
-  it('ficha con bloqueos no muestra validar y mantiene pendientes', () => {
-    const employee = empleado();
-    employee.formValue.bancario['numeroCuenta'] = 'DRAFT-XYZ';
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Revisar pendientes');
-    expect(component.pendingItemsEvaluados(employee)).toContain('Reemplace la cuenta bancaria temporal.');
-  });
-
-  it('ficha sin correo bloquea validacion de remuneraciones', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    employee.formValue.contacto['email'] = '';
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.estadoTab('general', employee)).toBe('warning');
-    expect(
-      component.pendingItemsEvaluados(employee).some((item) => item.toLowerCase().includes('correo')),
-    ).toBe(true);
-  });
-
-  it('borrador con paso_alta_avanzada no muestra validar y mantiene Continuar alta', () => {
-    const employee = empleado({
-      estado: 'borrador',
-      estadoFicha: 'INCOMPLETO',
-      pasoAltaAvanzada: 3,
+      ficha.elegirPestana('trabajo');
+      await ver();
+      expect(texto()).toContain('42 horas en 5 días');
     });
-    component['patchFormFromEmployee'](employee);
 
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Continuar alta');
+    it('no aparece en contratos de honorarios', async () => {
+      const persona = fichaDePrueba();
+      persona.valoresGuardados = {
+        ...persona.formValue,
+        contrato: { ...persona.formValue.contrato, relacionLaboral: 'HONORARIOS' },
+      };
+      await abrir(persona);
+
+      expect(ficha.pestanas().map(({ id }) => id)).not.toContain('vacaciones');
+    });
   });
 
-  it('validar ficha exitosa actualiza la ficha recargada desde servicio', async () => {
-    const current = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    const updated = empleado({
-      estado: 'activo',
-      estadoFicha: 'VALIDO',
-      aptoParaRemuneraciones: true,
+  describe('lo que falta para la nómina', () => {
+    it('cada pestaña cuenta lo suyo y muestra solo sus datos (REQ-020)', async () => {
+      const persona = fichaDePrueba({ estado: 'en_proceso' });
+      persona.formValue.contacto['idComuna'] = null;
+      persona.formValue.contrato['horasSemanales'] = 45;
+      persona.formValue.previsionSalud['tipoRegimenPrevisional'] = null;
+      await abrir(persona);
+
+      expect(ficha.pestanas().map(({ id, count }) => [id, count])).toEqual([
+        ['trabajo', 1],
+        ['prevision', 1],
+        ['pago-contacto', 1],
+        ['vacaciones', undefined],
+        ['historial', undefined],
+      ]);
+      // Abre en el primero, y cada uno se lee una sola vez.
+      expect(ficha.pestana()).toBe('pago-contacto');
+      expect(recuadros().map((r) => limpio(r.querySelector('dt')))).toEqual([
+        'Falta la comuna del domicilio',
+      ]);
+      expect(limpio(enOtras())).toBe('También falta ajustar la jornada y el régimen previsional');
+      expect(texto().split('comuna del domicilio')).toHaveLength(2);
+
+      enOtras()?.querySelector('button')?.click();
+      await ver();
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(recuadros().map(limpio)[0]).toContain(
+        'La jornada supera el máximo Hoy: 45 horas en 5 días. El máximo es 42 horas a la semana desde el 26-04-2026.',
+      );
+      expect(document.activeElement).toBe(recuadros()[0].querySelector('button'));
     });
-    empleadosServiceMock.validarFichaParaRemuneraciones.mockResolvedValue(updated);
-    component.empleado.set(current);
-    component['patchFormFromEmployee'](current);
 
-    await component.validarFichaParaRemuneraciones();
+    it('sin nada en la pestaña abierta, la línea dice «Falta»', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.contacto['idComuna'] = null;
+      await abrir(persona);
+      ficha.elegirPestana('historial');
+      await ver();
 
-    expect(empleadosServiceMock.validarFichaParaRemuneraciones).toHaveBeenCalledWith(
-      1,
-      expect.objectContaining({
+      expect(limpio(enOtras())).toBe('Falta la comuna del domicilio');
+      expect(recuadros()).toHaveLength(0);
+    });
+
+    it('un dato vacío no se da por completo aunque el formulario lo rellene (REQ-020)', async () => {
+      const persona = fichaDePrueba({
         estado: 'activo',
-        cargo: 'Analista',
-        sueldoBase: 900000,
-        numeroCuenta: '123456',
-      }),
-    );
-    expect(component.empleado()?.estadoFicha).toBe('VALIDO');
-    expect(component.empleado()?.aptoParaRemuneraciones).toBe(true);
-    expect(component.empleado()?.estado).toBe('activo');
+        estadoFicha: 'VALIDO',
+        aptoParaRemuneraciones: true,
+      });
+      persona.valoresGuardados = {
+        ...persona.formValue,
+        datosPersonales: { ...persona.formValue.datosPersonales, sexo: null },
+        contrato: { ...persona.formValue.contrato, fechaContrato: '', tipoContrato: null },
+      };
+      await abrir(persona);
+
+      expect(ficha.faltantes().map((f) => f.mensaje)).toEqual([
+        'Seleccione el sexo registral.',
+        'Seleccione el tipo de contrato.',
+        'Ingrese la fecha del contrato.',
+      ]);
+    });
+
+    it('honorarios completo no figura con pendientes ni pide validarse (REQ-020)', async () => {
+      const persona = fichaDePrueba({ estado: 'activo', estadoFicha: 'VALIDO' });
+      persona.formValue.contrato['relacionLaboral'] = 'HONORARIOS';
+      await abrir(persona);
+
+      expect(ficha.faltantes()).toEqual([]);
+      expect(ficha.puedeValidar()).toBe(false);
+      expect(texto()).toContain('Monto bruto');
+      expect(texto()).toContain('Fuera de la nómina');
+    });
+
+    it('elegir un dato abre su pestaña en edición', async () => {
+      const persona = fichaDePrueba({ estado: 'en_proceso' });
+      persona.formValue.contrato['cargo'] = 'Sin cargo';
+      await abrir(persona);
+
+      recuadros()[0].querySelector('button')?.click();
+      await ver();
+
+      expect(ficha.editando()).toBe(true);
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(boton('Guardar')).toBeDefined();
+      expect(document.activeElement?.id).toBe('empleado-cargo');
+    });
+
+    it('un alta sin terminar ofrece continuarla en vez de la lista', async () => {
+      const persona = fichaDePrueba({ estado: 'borrador', pasoAltaAvanzada: 3 });
+      persona.formValue.contrato['cargo'] = 'Sin cargo';
+      await abrir(persona);
+
+      expect(recuadros()).toHaveLength(0);
+      expect(enOtras()).toBeNull();
+      expect(limpio(host().querySelector('[data-testid="ficha-estado"]'))).toBe('En alta');
+      expect(host().querySelector('.ficha__pie a')?.textContent?.trim()).toBe('Continuar alta');
+      expect(boton('Desactivar')).toBeUndefined();
+      expect(ficha.puedeValidar()).toBe(false);
+    });
   });
 
-  it('validar con DRAFT bloquea y no llama servicio', async () => {
-    const employee = empleado();
-    employee.formValue.bancario['numeroCuenta'] = 'DRAFT-XYZ';
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
+  describe('abierta desde una nómina', () => {
+    const nominaId = '3f2b8c1e-0000-4000-8000-0123456789ab';
+    const conPendiente = () => {
+      const persona = fichaDePrueba({ estado: 'en_proceso' });
+      persona.formValue.contacto['idComuna'] = null;
+      return persona;
+    };
+    const volver = () => host().querySelector<HTMLAnchorElement>('.ficha__nota a');
 
-    await component.validarFichaParaRemuneraciones();
+    it('abre la sección pedida y ofrece volver al paso Cálculo', async () => {
+      await abrir(conPendiente(), { params: { desdeNomina: nominaId, seccion: 'prevision' } });
 
-    expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Reemplace la cuenta bancaria temporal.');
+      expect(ficha.pestana()).toBe('prevision');
+      expect(volver()?.getAttribute('href')).toBe(
+        `/remuneraciones/nominas/${nominaId}?paso=calculation`,
+      );
+    });
+
+    it('sin sección abre el primer dato pendiente', async () => {
+      await abrir(conPendiente(), { params: { desdeNomina: nominaId } });
+      expect(ficha.pestana()).toBe('pago-contacto');
+    });
+
+    it('en una visita normal no muestra el enlace', async () => {
+      await abrir(conPendiente(), { params: { seccion: 'pago' } });
+      expect(volver()).toBeNull();
+      expect(ficha.pestana()).toBe('pago-contacto');
+    });
+
+    it('un aviso que no bloquea no cambia la pestaña inicial', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.contacto['telefono'] = '';
+      await abrir(persona);
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(limpio(enOtras())).toBe('Falta el teléfono');
+    });
   });
 
-  it('validar con Sin cargo bloquea', async () => {
-    const employee = empleado();
-    employee.formValue.contrato['cargo'] = 'Sin cargo';
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
+  describe('arreglo rápido', () => {
+    const conJornada = (horas: number) => {
+      const persona = fichaDePrueba();
+      persona.formValue.contrato['horasSemanales'] = horas;
+      return persona;
+    };
+    const horas = () => host().querySelector<HTMLInputElement>('#arreglo-horas')!;
+    const enviar = async () => {
+      host()
+        .querySelector('[data-testid="ficha-arreglo"]')
+        ?.dispatchEvent(new Event('submit', { cancelable: true }));
+      await ver();
+    };
+    const escribirHoras = async (valor: string) => {
+      horas().value = valor;
+      horas().dispatchEvent(new Event('input'));
+      await ver();
+    };
+    async function abrirArreglo(): Promise<void> {
+      await abrir(conJornada(45));
+      recuadros()[0].querySelector('button')?.click();
+      await ver();
+    }
 
-    await component.validarFichaParaRemuneraciones();
+    it('se abre en el lugar, guarda por el mismo camino y pasa a lo que sigue', async () => {
+      await abrirArreglo();
+      expect(ficha.editando()).toBe(false);
+      expect(document.activeElement).toBe(horas());
 
-    expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Defina un cargo real.');
+      await escribirHoras('42');
+      servicio.guardarSeccionFicha.mockResolvedValue(fichaDePrueba());
+      await enviar();
+
+      expect(servicio.guardarSeccionFicha.mock.calls).toEqual([
+        [
+          1,
+          'laboral',
+          expect.objectContaining({ horasSemanales: 42, sueldoBase: 900000 }),
+          PERIODO,
+        ],
+      ]);
+      expect(ficha.arreglo()).toBeNull();
+      expect(recuadros()).toHaveLength(0);
+      expect(texto()).toContain('Ficha actualizada.');
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('ficha-validar');
+    });
+
+    it('si el guardado falla, avisa en el recuadro y conserva lo escrito', async () => {
+      await abrirArreglo();
+      await escribirHoras('40');
+      servicio.guardarSeccionFicha.mockRejectedValue({
+        message: 'permission denied',
+        code: '42501',
+      });
+      await enviar();
+
+      expect(horas().value).toBe('40');
+      expect(recuadros()[0].querySelector('[role="alert"]')?.textContent).toBeTruthy();
+      expect(texto()).not.toContain('permission denied');
+      expect(host().querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(ficha.guardando()).toBe(false);
+    });
+
+    it('no guarda un valor que deja el mismo pendiente', async () => {
+      await abrirArreglo();
+      await escribirHoras('44');
+      await enviar();
+
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+      expect(recuadros()[0].textContent).toContain('supera 42 horas semanales');
+      await escribirHoras('');
+      await enviar();
+      expect(recuadros()[0].textContent).toContain('Ingrese al menos 1 hora.');
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+    });
+
+    it('a medias, cancelar o cambiar de pestaña pregunta antes', async () => {
+      await abrirArreglo();
+      await escribirHoras('40');
+
+      ficha.cancelarArreglo();
+      expect(ficha.confirmacion()?.titulo).toBe('Hay cambios sin guardar');
+      ficha.cancelarConfirmacion();
+      ficha.elegirPestana('prevision');
+      expect(ficha.pestana()).toBe('trabajo');
+      ficha.confirmar();
+      await ver();
+
+      expect(ficha.pestana()).toBe('prevision');
+      expect(ficha.arreglo()).toBeNull();
+      expect(ficha.form.controls.contrato.controls.horasSemanales.value).toBe(45);
+    });
+
+    it('si guardar escribiría un dato que no se ve, abre la edición completa', async () => {
+      const persona = conJornada(45);
+      persona.valoresGuardados = {
+        ...persona.formValue,
+        contrato: { ...persona.formValue.contrato, fechaContrato: '' },
+      };
+      await abrir(persona);
+      ficha.corregir(ficha.pendientes().find(({ arreglo }) => arreglo === 'jornada')!);
+      await ver();
+
+      expect(ficha.arreglo()).toBeNull();
+      expect(ficha.editando()).toBe(true);
+    });
+
+    it.each([
+      ['afp', 'previsionSalud', 'idAfp', '#arreglo-afp'],
+      ['salud', 'previsionSalud', 'idSalud', '#empleado-salud'],
+      ['cuenta', 'bancario', 'idBanco', '#empleado-banco'],
+    ] as const)('%s muestra sus campos', async (arreglo, grupo, campo, selector) => {
+      const persona = fichaDePrueba();
+      persona.formValue[grupo][campo] = null;
+      await abrir(persona);
+      ficha.corregir(ficha.pendientes().find((p) => p.arreglo === arreglo)!);
+      await ver();
+
+      expect(host().querySelector(selector)).not.toBeNull();
+      await enviar();
+      expect(ficha.aviso()?.error).toBe(true);
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+    });
   });
 
-  it('validar con sueldo base 0 bloquea', async () => {
-    const employee = empleado();
-    employee.formValue.contrato['sueldoBase'] = 0;
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
+  describe('cuenta temporal del alta', () => {
+    it('no queda en el formulario como si fuera una cuenta verdadera', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.bancario['numeroCuenta'] = 'DRAFT-98765';
+      persona.valoresGuardados.bancario['numeroCuenta'] = 'DRAFT-98765';
+      await abrir(persona);
 
-    await component.validarFichaParaRemuneraciones();
+      ficha.editar();
 
-    expect(empleadosServiceMock.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
-    expect(component.validationBlockingItems()).toContain('Ingrese un sueldo base válido.');
+      expect(ficha.form.controls.bancario.controls.numeroCuenta.value).toBe('');
+      expect(ficha.form.dirty).toBe(false);
+    });
   });
 
-  it('ficha con Sin prevision bloquea validar y recomienda Prevision y salud', () => {
-    const employee = empleado();
-    component.evaluacionEmpleado = vi.fn().mockReturnValue({
-      estadoFicha: 'INCOMPLETO',
-      aptoParaRemuneraciones: false,
-      bloqueos: [
-        'La opción "Sin previsión" no habilita cálculo de nómina. Seleccione AFP o IPS antes de validar para remuneraciones.',
+  describe('edición', () => {
+    const contrato = () => ficha.form.controls.contrato.controls;
+    const personales = () => ficha.form.controls.datosPersonales.controls;
+    const escribir = (
+      control: { setValue(v: unknown): void; markAsDirty(): void },
+      valor: unknown,
+    ) => {
+      control.setValue(valor);
+      control.markAsDirty();
+    };
+
+    it('guarda solo la sección modificada y vuelve a la lectura', async () => {
+      await abrir(fichaDePrueba());
+      servicio.guardarSeccionFicha.mockResolvedValue(fichaDePrueba({ cargo: 'Jefa' }));
+      ficha.editar();
+      escribir(contrato().cargo, 'Jefa');
+
+      ficha.guardar();
+      await ver();
+
+      expect(servicio.guardarSeccionFicha).toHaveBeenCalledTimes(1);
+      expect(servicio.guardarSeccionFicha).toHaveBeenCalledWith(
+        1,
+        'laboral',
+        expect.objectContaining({ cargo: 'Jefa' }),
+        PERIODO,
+      );
+      expect(ficha.editando()).toBe(false);
+      expect(ficha.huboCambios()).toBe(true);
+      expect(ficha.aviso()).toEqual({ texto: 'Ficha actualizada.', error: false });
+    });
+
+    it('el panel es más ancho solo mientras se edita', async () => {
+      await abrir(fichaDePrueba());
+      const amplio = () => host().querySelector('.panel-lateral--amplio') !== null;
+      expect(amplio()).toBe(false);
+      ficha.editar();
+      await ver();
+      expect(amplio()).toBe(true);
+      ficha.cancelar();
+      await ver();
+      expect(amplio()).toBe(false);
+    });
+
+    it('cuenta los cambios sin guardar', async () => {
+      await abrir(fichaDePrueba());
+      const cambios = () => limpio(host().querySelector('[data-testid="ficha-cambios"]'));
+      ficha.editar();
+      await ver();
+      expect(cambios()).toBe('');
+      escribir(contrato().cargo, 'Jefa');
+      await ver();
+      expect(cambios()).toBe('1 cambio sin guardar');
+      escribir(contrato().horasSemanales, 40);
+      await ver();
+      expect(cambios()).toBe('2 cambios sin guardar');
+    });
+
+    it('ir a otra pantalla con cambios pregunta antes (F-13)', async () => {
+      await abrir(fichaDePrueba());
+      expect(ficha.puedeSalir()).toBe(true);
+      ficha.editar();
+      escribir(contrato().cargo, 'Jefa');
+
+      const seguir = ficha.puedeSalir();
+      ficha.cancelarConfirmacion();
+      await expect(seguir).resolves.toBe(false);
+      expect(contrato().cargo.value).toBe('Jefa');
+
+      const salir = ficha.puedeSalir();
+      ficha.confirmar();
+      await expect(salir).resolves.toBe(true);
+    });
+
+    it('sin cambios no llama al servicio', async () => {
+      await abrir(fichaDePrueba());
+      ficha.editar();
+      ficha.guardar();
+
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+      expect(ficha.editando()).toBe(false);
+    });
+
+    it('un dato que se dejó inválido impide guardar y conserva lo escrito', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('pago-contacto');
+      ficha.editar();
+      escribir(personales().nombres, '');
+
+      ficha.guardar();
+
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+      expect(ficha.aviso()).toEqual({
+        texto: 'Revise los datos marcados para guardar.',
+        error: true,
+      });
+      expect(ficha.editando()).toBe(true);
+    });
+
+    it('un dato que ya venía mal no impide guardar los demás', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.datosPersonales['nombres'] = '';
+      await abrir(persona);
+      servicio.guardarSeccionFicha.mockResolvedValue(persona);
+      ficha.elegirPestana('pago-contacto');
+      ficha.editar();
+      escribir(ficha.form.controls.contacto.controls.direccion, 'Calle Dos');
+
+      ficha.guardar();
+      await ver();
+
+      expect(servicio.guardarSeccionFicha).toHaveBeenCalledWith(
+        1,
+        'general',
+        expect.anything(),
+        PERIODO,
+      );
+    });
+
+    it('si falla la segunda sección dice que se guardó una parte y no pierde lo escrito', async () => {
+      await abrir(fichaDePrueba());
+      servicio.guardarSeccionFicha
+        .mockResolvedValueOnce(fichaDePrueba())
+        .mockRejectedValueOnce({ message: 'permission denied', code: '42501' });
+      ficha.elegirPestana('pago-contacto');
+      ficha.editar();
+      escribir(ficha.form.controls.contacto.controls.direccion, 'Calle Dos');
+      escribir(ficha.form.controls.bancario.controls.numeroCuenta, '99887766');
+
+      ficha.guardar();
+      await ver();
+
+      expect(servicio.guardarSeccionFicha.mock.calls.map(([, seccion]) => seccion)).toEqual([
+        'general',
+        'pago',
+      ]);
+      expect(ficha.aviso()?.error).toBe(true);
+      expect(ficha.aviso()?.texto).toMatch(/^Se guardó solo una parte de la ficha\./);
+      expect(ficha.aviso()?.texto).not.toContain('permission denied');
+      expect(ficha.editando()).toBe(true);
+      expect(ficha.form.controls.bancario.controls.numeroCuenta.value).toBe('99887766');
+    });
+
+    it('pasar a honorarios pide confirmación antes de guardar', async () => {
+      await abrir(fichaDePrueba());
+      servicio.guardarSeccionFicha.mockResolvedValue(fichaDePrueba());
+      ficha.editar();
+      escribir(contrato().relacionLaboral, 'HONORARIOS');
+
+      ficha.guardar();
+
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+      expect(ficha.confirmacion()?.titulo).toBe('Cambiar a boleta de honorarios');
+      ficha.confirmar();
+      await ver();
+      expect(servicio.guardarSeccionFicha).toHaveBeenCalled();
+    });
+
+    it('cambiar de pestaña o cerrar con cambios sin guardar pregunta antes (I-3)', async () => {
+      await abrir(fichaDePrueba());
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      ficha.editar();
+      escribir(contrato().cargo, 'Jefa');
+
+      ficha.elegirPestana('prevision');
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(ficha.confirmacion()?.titulo).toBe('Hay cambios sin guardar');
+      ficha.confirmacion.set(null);
+
+      ficha.cerrar();
+      expect(navegar).not.toHaveBeenCalled();
+      expect(contrato().cargo.value).toBe('Jefa');
+
+      ficha.confirmar();
+      expect(navegar).toHaveBeenCalledWith(['/empleados']);
+      expect(contrato().cargo.value).toBe('Analista');
+    });
+  });
+
+  describe('persona anterior y siguiente', () => {
+    const boton = (cual: 'anterior' | 'siguiente') =>
+      host().querySelector<HTMLButtonElement>(`[data-testid="ficha-${cual}"]`);
+    const irA = async (id: number) => {
+      ruta.next(convertToParamMap({ id: String(id) }));
+      await ver();
+      await ver();
+    };
+
+    it('con un enlace directo no aparecen; desde el listado dicen el lugar y llevan a la otra', async () => {
+      await abrir(fichaDePrueba());
+      expect(boton('siguiente')).toBeNull();
+      expect(host().querySelector('[data-testid="ficha-posicion"]')).toBeNull();
+
+      ficha.vecinos.set({ posicion: 1, total: 2787, anterior: null, siguiente: 7 });
+      await ver();
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      expect(limpio(host().querySelector('[data-testid="ficha-posicion"]'))).toContain(
+        '1 de 2.787',
+      );
+      expect(boton('anterior')!.getAttribute('aria-disabled')).toBe('true');
+      boton('anterior')!.click();
+      expect(navegar).not.toHaveBeenCalled();
+      boton('siguiente')!.click();
+      expect(navegar).toHaveBeenCalledWith(['/empleados', 7]);
+    });
+
+    it('también las usa quien solo puede consultar', async () => {
+      await abrir(fichaDePrueba(), { soloConsulta: true });
+      ficha.vecinos.set({ posicion: 2, total: 3, anterior: 5, siguiente: 7 });
+      await ver();
+      expect(boton('anterior')).not.toBeNull();
+      expect(host().querySelector('[data-testid="ficha-editar"]')).toBeNull();
+    });
+
+    it('al cambiar muestra a la otra persona desde el principio y no repite los catálogos', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('historial');
+      servicio.obtenerPorId.mockResolvedValue(fichaDePrueba({ id: 7, nombre: 'Luis Soto' }));
+      await irA(7);
+
+      expect(servicio.obtenerPorId).toHaveBeenLastCalledWith(7);
+      expect(ficha.empleado()?.id).toBe(7);
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(ficha.editando()).toBe(false);
+      expect(catalogos).toHaveBeenCalledOnce();
+    });
+
+    it('la respuesta atrasada de una persona no tapa a la que se está viendo', async () => {
+      await abrir(fichaDePrueba());
+      let responder!: (persona: EmpleadoFichaDetalle) => void;
+      servicio.obtenerPorId.mockReturnValueOnce(new Promise((listo) => (responder = listo)));
+      ruta.next(convertToParamMap({ id: '7' }));
+      servicio.obtenerPorId.mockResolvedValue(fichaDePrueba({ id: 8 }));
+      await irA(8);
+      responder(fichaDePrueba({ id: 7 }));
+      await ver();
+
+      expect(ficha.empleado()?.id).toBe(8);
+      expect(ficha.cargando()).toBe(false);
+    });
+
+    it('si la otra ficha no se puede leer lo dice, sin dejar los datos de la anterior', async () => {
+      await abrir(fichaDePrueba());
+      servicio.obtenerPorId.mockRejectedValue(new Error('Failed to fetch'));
+      await irA(7);
+
+      expect(ficha.empleado()).toBeNull();
+      expect(ficha.mensajeError()).not.toBe('');
+      expect(texto()).not.toContain('Ana Pérez');
+    });
+
+    it('no se mueve mientras guarda', async () => {
+      await abrir(fichaDePrueba());
+      const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+      ficha.guardando.set(true);
+      ficha.irA(7);
+      expect(navegar).not.toHaveBeenCalled();
+      expect(ficha.puedeSalir()).toBe(false);
+    });
+  });
+
+  describe('validar para la nómina', () => {
+    it('una ficha completa se valida tras confirmar', async () => {
+      await abrir(fichaDePrueba({ estado: 'en_proceso' }));
+      servicio.validarFichaParaRemuneraciones.mockResolvedValue(
+        fichaDePrueba({ estado: 'activo', estadoFicha: 'VALIDO', aptoParaRemuneraciones: true }),
+      );
+
+      host().querySelector<HTMLButtonElement>('[data-testid="ficha-validar"]')?.click();
+      expect(servicio.validarFichaParaRemuneraciones).not.toHaveBeenCalled();
+      ficha.confirmar();
+      await ver();
+
+      expect(servicio.validarFichaParaRemuneraciones).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ cargo: 'Analista', sueldoBase: 900000, numeroCuenta: '123456' }),
+        PERIODO,
+      );
+      expect(ficha.empleado()?.aptoParaRemuneraciones).toBe(true);
+      expect(host().querySelector('[data-testid="ficha-validar"]')).toBeNull();
+    });
+
+    it.each([
+      [
+        'cuenta temporal',
+        'bancario',
+        'numeroCuenta',
+        'DRAFT-XYZ',
+        'Reemplace la cuenta bancaria temporal.',
       ],
-      advertencias: [],
-      defaultsTecnicosDetectados: [],
-      seccionesPendientes: ['previsión y salud'],
-      completitud: {
-        porcentaje: 80,
-        bloquesCompletos: 4,
-        totalBloques: 5,
-        completa: false,
-        bloquesPendientes: ['prevision'],
-        participaEnNomina: true,
-      },
-      pendientes: [
-        { id: 'prevision.regime', bloque: 'prevision', mensaje: 'Sin previsión', obligatorio: true },
-      ],
+      ['Sin cargo', 'contrato', 'cargo', 'Sin cargo', 'Defina un cargo real.'],
+      ['sueldo 0', 'contrato', 'sueldoBase', 0, 'Ingrese un sueldo base válido.'],
+    ] as const)('con %s no se puede validar', async (_caso, grupo, campo, valor, mensaje) => {
+      const persona = fichaDePrueba({ estado: 'en_proceso' });
+      persona.formValue[grupo][campo] = valor;
+      await abrir(persona);
+
+      expect(ficha.puedeValidar()).toBe(false);
+      expect(ficha.faltantes().map((f) => f.mensaje)).toContain(mensaje);
     });
 
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.pendingItemsEvaluados(employee).length).toBeGreaterThan(0);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Revisar pendientes');
-    component.selectRecommendedTab(employee);
-    expect(component.tabActivo()).toBe('prevision');
-  });
+    it('si el servicio falla avisa y la ficha sigue sin validar', async () => {
+      await abrir(fichaDePrueba({ estado: 'en_proceso' }));
+      servicio.validarFichaParaRemuneraciones.mockRejectedValue(new Error('Failed to fetch'));
 
-  it('borrador basico sin paso no muestra validar', () => {
-    const employee = empleado({
-      estado: 'borrador',
-      estadoFicha: 'INCOMPLETO',
-      pasoAltaAvanzada: null,
+      ficha.pedirValidacion();
+      ficha.confirmar();
+      await ver();
+
+      expect(ficha.aviso()?.error).toBe(true);
+      expect(ficha.empleado()?.aptoParaRemuneraciones).toBe(false);
+      expect(ficha.validando()).toBe(false);
     });
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toBe('Completar ficha');
-  });
-
-  it('ya apta no muestra validar', () => {
-    const employee = empleado({
-      estadoFicha: 'VALIDO',
-      aptoParaRemuneraciones: true,
-    });
-    component['patchFormFromEmployee'](employee);
-
-    expect(component.puedeValidarRemuneraciones(employee)).toBe(false);
-    expect(component.etiquetaAccionPrincipalEvaluada(employee)).toContain('Ver datos');
-  });
-
-  it('publica breadcrumbs y chip de estado en el shell sin CTA duplicado', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    fixture.detectChanges();
-
-    expect(shellContext.breadcrumbs()).toEqual([
-      { label: 'Empleados', path: '/empleados' },
-      { label: 'Ana Perez' },
-    ]);
-    expect(shellContext.statusChip()).toEqual({
-      label: 'En proceso',
-      tone: 'warning',
-    });
-    expect(shellContext.primaryAction()).toBeUndefined();
-  });
-
-  it('ejecuta la accion principal desde el panel de diagnostico', async () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    const openSpy = vi.spyOn(component, 'openPayrollValidationConfirm');
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const cta = fixture.nativeElement.querySelector(
-      '.employee-record-status__cta',
-    ) as HTMLButtonElement;
-    expect(cta?.textContent?.trim()).toBe('Validar para remuneraciones');
-    cta?.click();
-    await fixture.whenStable();
-
-    expect(openSpy).toHaveBeenCalled();
-  });
-
-  it('renderiza avatar con iniciales del colaborador', () => {
-    const employee = empleado({ nombre: 'Ana Maria Perez' });
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const avatar = fixture.nativeElement.querySelector(
-      '.employee-record-header__avatar',
-    ) as HTMLElement;
-
-    expect(component.employeeInitials(employee)).toBe('AM');
-    expect(avatar?.textContent?.trim()).toBe('AM');
-  });
-
-  it('marca el bloque activo en el tabbar del expediente', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const tablist = fixture.nativeElement.querySelector(
-      '[role="tablist"]',
-    ) as HTMLElement;
-    const active = fixture.nativeElement.querySelector(
-      '.employee-record-tabbar__tab--active',
-    ) as HTMLButtonElement;
-
-    expect(tablist?.getAttribute('aria-label')).toContain('Expediente');
-    expect(active?.textContent).toContain('General');
-    expect(active?.getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('cambia el bloque central al pulsar una pestaña del expediente', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const pago = [...fixture.nativeElement.querySelectorAll('.employee-record-tabbar__tab')].find(
-      (el: Element) => el.textContent?.includes('Pago'),
-    ) as HTMLButtonElement;
-    pago?.click();
-    fixture.detectChanges();
-
-    expect(component.tabActivo()).toBe('pago');
-    expect(
-      fixture.nativeElement.querySelector('.employee-record-block__title')?.textContent?.trim(),
-    ).toBe('Pago');
-  });
-
-  it('no renderiza acciones primarias duplicadas en la cabecera local', () => {
-    const employee = empleado({ estado: 'en_proceso', estadoFicha: 'INCOMPLETO' });
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-
-    expect(host.querySelector('.file-sheet-actions')).toBeNull();
-    expect(host.querySelector('.section-head__action')).toBeNull();
-    expect(host.querySelector('.file-toolbar-button--primary')).toBeNull();
-  });
-
-  it('mantiene estado de ficha y completitud coherente en el panel de diagnostico', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-    const estado = component.fichaEstadoPanel(employee);
-    const progress = host.querySelector(
-      '.employee-record-status__progress',
-    ) as HTMLElement;
-
-    expect(host.querySelector('.employee-record-status__title')?.textContent?.trim()).toBe(
-      'Diagnóstico operativo',
-    );
-    expect(host.querySelector('.employee-record-status__completion')?.textContent).toContain(
-      'de 5 bloques operativos',
-    );
-    expect(host.querySelector('.employee-record-status__pct')?.textContent?.trim()).toBe(
-      `${estado.porcentajeAvance}%`,
-    );
-    expect(progress.getAttribute('aria-valuenow')).toBe(String(estado.porcentajeAvance));
-    expect(estado.porcentajeAvance).toBe(
-      Math.round((estado.bloquesOperativosCompletos / estado.totalBloquesOperativos) * 100),
-    );
-  });
-
-  it('no muestra impacto operativo y si motivo principal en el panel', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-
-    expect(host.textContent).not.toContain('Impacto operativo');
-    expect(host.textContent).not.toContain('Editar bloque actual');
-    expect(host.querySelector('.employee-record-status__motivo')).toBeTruthy();
-    expect(host.textContent).toContain('Motivo principal');
-  });
-
-  it('muestra tabbar horizontal del expediente', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-    const tablist = host.querySelector('.employee-record-tabbar__list') as HTMLElement;
-
-    expect(host.querySelector('.employee-record-tabbar__title')?.textContent?.trim()).toBe(
-      'Expediente',
-    );
-    expect(host.querySelector('.employee-record-tabbar__count')?.textContent).toContain('bloques');
-    expect(host.querySelector('[role="tablist"]')).toBeTruthy();
-    expect(getComputedStyle(tablist).display).toBe('flex');
-    expect(host.querySelector('.employee-record-rail')).toBeNull();
-  });
-
-  it('deduplica faltantes criticos en el panel', () => {
-    const employee = empleado();
-    employee.formValue.bancario['numeroCuenta'] = 'DRAFT-XYZ';
-    component['patchFormFromEmployee'](employee);
-    const faltantes = component.fichaEstadoPanel(employee).faltantes;
-    const keys = faltantes.map((i) => `${i.claveBloque}:${i.mensaje}`);
-
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it('abre modal de edicion con titulo y acciones al editar un bloque', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    const firstBlockId = component.detailBlocks(employee)[0]?.id;
-    component.startEditing(firstBlockId ?? null);
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-    const modal = host.querySelector('.ficha-edit-modal') as HTMLElement;
-
-    expect(modal).toBeTruthy();
-    expect(modal.querySelector('#ficha-edit-modal-title')?.textContent?.trim()).toBe(
-      'Identificación legal',
-    );
-    expect(modal.querySelector('.ficha-edit-modal__hint')?.textContent).toContain(
-      'Los cambios se aplicarán',
-    );
-    expect(modal.querySelector('.ficha-edit-modal__actions')?.textContent).toContain('Guardar');
-    expect(modal.querySelector('.ficha-edit-modal__actions')?.textContent).toContain('Cancelar');
-    expect(modal.querySelector('.ficha-edit-modal__foot')).toBeNull();
-    expect(host.querySelector('.detail-block--editorial.is-editing')).toBeNull();
-    expect(host.querySelector('.ficha-registro-tab')).toBeTruthy();
-  });
-
-  it('expone contacto al editar el bloque base en bloquesVisibles', () => {
-    expect(component.editVisibleBlocks('base')).toEqual(['base', 'contacto']);
-  });
-
-  it('muestra email y telefono al editar Informacion personal y contacto', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    component.startEditing('base');
-    fixture.detectChanges();
-
-    const host = fixture.nativeElement as HTMLElement;
-
-    expect(host.querySelector('.ficha-edit-modal #empleado-email')).toBeTruthy();
-    expect(host.querySelector('.ficha-edit-modal #empleado-telefono')).toBeTruthy();
-  });
-
-  it('muestra marcador accesible de campo obligatorio al editar identificacion', () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    component.startEditing('identificacion');
-    fixture.detectChanges();
-
-    const triggers = [
-      ...fixture.nativeElement.querySelectorAll(
-        '.ficha-edit-modal .erp-field-help-tip__trigger--required',
-      ),
-    ] as HTMLButtonElement[];
-
-    expect(triggers.length).toBeGreaterThan(0);
-    expect(triggers.some((el) => el.getAttribute('aria-label') === 'Campo obligatorio')).toBe(true);
-  });
-
-  it('usa el titulo del bloque en el msgbox de guardado parcial', async () => {
-    const employee = empleado();
-    component.empleado.set(employee);
-    component['patchFormFromEmployee'](employee);
-    component.isLoading.set(false);
-    component.startEditing('identificacion');
-    fixture.detectChanges();
-
-    await component.saveSection();
-    fixture.detectChanges();
-
-    expect(component.tituloExitoSeccion()).toBe('Identificación legal');
-    expect(component.mensajeExitoSeccion()).toContain(
-      'Las demás secciones de la ficha no se modificaron.',
-    );
   });
 });
-

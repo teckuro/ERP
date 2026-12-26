@@ -16,7 +16,13 @@ import type {
   DataGridFilterValue,
 } from '../../../../shared/components/ui/data-grid/data-grid.types';
 import type {
+  EstadoTono,
+  GridPestana,
+} from '../../../../shared/components/ui/data-grid/data-grid-piezas';
+import { formatearClp } from '../../../../shared/dominio/moneda';
+import type {
   DotacionResumenNomina,
+  DetalleTrabajadorNomina,
   EstadoTrabajadorNomina,
   FilaTrabajadorNominaResumen,
   FiltroRapidoDotacion,
@@ -132,7 +138,7 @@ export function listaEstadosDotacion(): ReadonlyArray<FilaTrabajadorNominaResume
 }
 
 /** Clave de persistencia local de la grilla del paso Dotación. */
-export const PERSISTENCIA_GRILLA_DOTACION = 'nomina-v2-dotacion-grid-v1';
+export const PERSISTENCIA_GRILLA_DOTACION = 'nomina-v2-dotacion-grid-v2';
 
 /**
  * Columnas declarativas para `app-data-grid` en el paso Dotación.
@@ -155,57 +161,29 @@ export const COLUMNAS_DOTACION: DataGridColumn<FilaTrabajadorNominaResumen>[] = 
     filterable: false,
   },
   {
-    id: 'rut',
-    header: 'RUT',
-    field: 'rut',
-    type: 'text',
-    width: '7rem',
-    minWidth: '6rem',
-    priorityResponsive: 'secondary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'cargo',
-    header: 'Cargo',
-    field: 'cargo',
-    type: 'text',
-    minWidth: '9rem',
-    priorityResponsive: 'tertiary',
-    sortable: true,
-    filterable: false,
-  },
-  {
     id: 'estado',
     header: 'Estado',
     field: 'estado',
     type: 'text',
-    width: '10rem',
-    minWidth: '8rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
+    width: '13rem',
+    minWidth: '10rem',
     priorityResponsive: 'secondary',
     sortable: true,
     filterable: false,
   },
   {
-    id: 'totalIncidenciasCriticas',
-    header: 'Incid.',
-    field: 'totalIncidenciasCriticas',
-    type: 'number',
-    width: '6rem',
-    minWidth: '5rem',
-    align: 'right',
-    headerClass: 'text-right',
-    cellClass: 'text-right',
-    priorityResponsive: 'tertiary',
-    sortable: true,
+    id: 'observaciones',
+    header: 'Observaciones',
+    type: 'text',
+    minWidth: '10rem',
+    format: (_valor, fila) => etiquetaObservaciones(fila),
+    priorityResponsive: 'secondary',
+    sortable: false,
     filterable: false,
   },
   {
     id: 'totalMovimientos',
-    header: 'Movs.',
+    header: 'Movimientos',
     field: 'totalMovimientos',
     type: 'number',
     width: '6rem',
@@ -270,14 +248,14 @@ export function FILTROS_DOTACION(
     },
     {
       id: 'incidencias',
-      label: 'Incidencias',
+      label: 'Observaciones',
       field: 'totalIncidenciasCriticas',
       type: 'select',
       operator: 'equals',
       emptyLabel: 'Todas',
       options: [
-        { label: 'Con incidencias', value: 'con' },
-        { label: 'Sin incidencias', value: 'sin' },
+        { label: 'Con observaciones', value: 'con' },
+        { label: 'Sin observaciones', value: 'sin' },
       ],
       predicate: (fila, value) => {
         const total = fila.totalIncidenciasCriticas + fila.totalAdvertencias;
@@ -304,4 +282,96 @@ export function FILTROS_DOTACION(
       },
     },
   ];
+}
+
+export type PestanaDotacion = 'todos' | 'observaciones';
+
+export function pestanasDotacion(resumen: DotacionResumenNomina): GridPestana[] {
+  return [
+    { id: 'todos', label: 'Todos', count: resumen.total },
+    {
+      id: 'observaciones',
+      label: 'Con observaciones',
+      count: resumen.conAdvertencias + resumen.conCriticos + resumen.bloqueados,
+    },
+  ];
+}
+
+/** Los filtros de la grilla más lo que pide la pestaña. */
+export function filtroDePestana(
+  pestana: PestanaDotacion,
+  filtro: FiltroRapidoDotacion,
+): FiltroRapidoDotacion {
+  return pestana === 'observaciones' ? { ...filtro, conIncidencias: true } : filtro;
+}
+
+export function tonoEstadoDotacion(estado: EstadoTrabajadorNomina): EstadoTono {
+  if (estado === 'listo') return 'listo';
+  return estado === 'advertencia' ? 'pendiente' : 'critico';
+}
+
+export function etiquetaObservaciones(
+  fila: Pick<FilaTrabajadorNominaResumen, 'totalIncidenciasCriticas' | 'totalAdvertencias'>,
+): string {
+  const { totalIncidenciasCriticas: criticas, totalAdvertencias: advertencias } = fila;
+  return (
+    [
+      criticas > 0 ? `${criticas} ${criticas === 1 ? 'crítica' : 'críticas'}` : '',
+      advertencias > 0
+        ? `${advertencias} ${advertencias === 1 ? 'advertencia' : 'advertencias'}`
+        : '',
+    ]
+      .filter(Boolean)
+      .join(' y ') || '—'
+  );
+}
+
+const SEVERIDAD = {
+  critica: 'Impide aprobar la nómina',
+  advertencia: 'Advertencia por decidir',
+  informativa: 'Solo para saber',
+} as const;
+const ESTADO_MOVIMIENTO: Readonly<Record<string, string>> = {
+  aplicado: 'Cargado a la nómina',
+  pendiente: 'Por cargar',
+  omitido: 'Omitido este mes',
+  anulado: 'Anulado',
+};
+
+export interface DetalleTrabajadorVista {
+  observaciones: Array<{ id: string; texto: string; severidad: string }>;
+  movimientos: Array<{
+    id: string;
+    texto: string;
+    estado: string;
+    monto: string;
+    efecto: 'suma' | 'descuenta' | '';
+  }>;
+}
+
+export function detalleTrabajadorVista(detalle: DetalleTrabajadorNomina): DetalleTrabajadorVista {
+  return {
+    observaciones: detalle.incidencias.map((incidencia) => ({
+      id: incidencia.id,
+      texto: incidencia.mensaje,
+      severidad: SEVERIDAD[incidencia.severidad],
+    })),
+    movimientos: detalle.movimientos.map((movimiento) => ({
+      id: movimiento.id,
+      texto: movimiento.glosa || enPalabras(movimiento.tipo),
+      estado: ESTADO_MOVIMIENTO[movimiento.estado] ?? enPalabras(movimiento.estado),
+      monto: movimiento.monto == null ? '' : formatearClp(movimiento.monto),
+      efecto:
+        movimiento.categoria === 'haber'
+          ? 'suma'
+          : movimiento.categoria === 'descuento'
+            ? 'descuenta'
+            : '',
+    })),
+  };
+}
+
+function enPalabras(codigo: string): string {
+  const texto = codigo.replace(/_/g, ' ').toLowerCase().trim();
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
 }

@@ -4,7 +4,7 @@ export type DataGridColumnAlign = 'left' | 'center' | 'right';
 export type DataGridColumnType = 'text' | 'number' | 'date';
 export type DataGridSortDirection = 'asc' | 'desc';
 export type DataGridBulkAction = 'activate' | 'deactivate' | 'change-status' | string;
-export type DataGridFilterType = 'select' | 'text' | 'date' | 'date-range';
+export type DataGridFilterType = 'select' | 'text' | 'date' | 'date-range' | 'multiple' | 'number-range';
 export type DataGridTextOperator = 'contains' | 'startsWith' | 'endsWith' | 'equals';
 export type DataGridSelectOperator = 'equals';
 export type DataGridDateOperator = 'on' | 'before' | 'after' | 'between';
@@ -20,7 +20,16 @@ export interface DataGridDateRangeValue {
   to?: string;
 }
 
-export type DataGridFilterValue = string | DataGridDateRangeValue;
+/**
+ * `multiple` guarda una lista; `date-range` y `number-range`, un rango. Los montos van en el
+ * rango como texto sin puntos (`{ from: '600000' }`).
+ */
+export type DataGridFilterValue = string | string[] | DataGridDateRangeValue;
+
+/** Rango listo para elegir. Ej.: «Durante 2026», «Hasta $600.000». */
+export interface DataGridRangoSugerido extends DataGridDateRangeValue {
+  label: string;
+}
 
 export interface DataGridFilter<T = unknown> {
   id: string;
@@ -34,7 +43,19 @@ export interface DataGridFilter<T = unknown> {
   matchMode?: DataGridFilterMatchMode;
   emptyLabel?: string;
   placeholder?: string;
-  options?: Array<string | { label: string; value: string }>;
+  options?: Array<string | { label: string; value: string; count?: number }>;
+  /** Explicación breve del filtro, en un «?» junto a la etiqueta. */
+  ayuda?: string;
+  /** `pestanas`: se muestra como pestañas en la barra de la grilla, no en el panel de filtros. */
+  presentacion?: 'pestanas';
+  /** Título bajo el que se agrupa en el panel de filtros. Ej.: «Trabajo». */
+  tema?: string;
+  /** Texto de una opción elegida que ya no está en `options` (p. ej. un filtro guardado). */
+  nombreOpcion?: (valor: string) => string;
+  /** Rangos listos para elegir en el panel (`date-range` y `number-range`). */
+  rangos?: DataGridRangoSugerido[];
+  /** Cómo se escribe un `number-range`. Por defecto, `monto` («$600.000»). */
+  formato?: 'monto' | 'numero';
   /** Para filtros fecha (date / date-range): límite inferior inclusivo (ISO yyyy-mm-dd). */
   min?: string;
   /** Para filtros fecha (date / date-range): límite superior inclusivo (ISO yyyy-mm-dd). */
@@ -91,6 +112,17 @@ export interface DataGridColumn<T = unknown> {
   headerClass?: string;
   cellClass?: string;
   widthClass?: string;
+  /** Explicación breve del dato, en un «?» junto al título. */
+  ayuda?: string;
+  /** Columna del monto principal: fondo celeste, como una columna contable. */
+  destacada?: boolean;
+  /** En la tarjeta móvil se muestra solo el valor: para textos que se entienden sin su título. */
+  sinTituloEnMovil?: boolean;
+  /**
+   * Total de la columna, en una fila fija al pie de la tabla. Recibe todas las filas del
+   * filtro, no solo la página. En modo servidor no se muestra: la grilla tiene solo una página.
+   */
+  total?: (rows: T[]) => string;
   priorityResponsive?: 'primary' | 'secondary' | 'tertiary' | number;
   format?: (value: unknown, row: T, index: number) => string | number;
   /**
@@ -155,5 +187,62 @@ export interface DataGridBulkActionOption {
 export interface DataGridServerQuery {
   page: number;
   pageSize: number;
+  filterValues: Record<string, DataGridFilterValue>;
+  /** Solo con `resumenServidor`; `null` si la grilla no tiene un orden elegido. */
+  orden?: { columnId: string; direction: DataGridSortDirection } | null;
+}
+
+/**
+ * Lo que el servidor sabe de las filas que no vienen en la página. Con él, una grilla en modo
+ * servidor ordena, cuenta las opciones del panel, suma y conserva la selección entre páginas.
+ */
+export interface DataGridResumenServidor {
+  /** Clave (`trackBy`) de todas las filas del resultado, en su orden. */
+  claves: readonly unknown[];
+  /** Por filtro y opción (o `claveRango`), cuántas filas trae con los demás filtros puestos. */
+  cuentas: Readonly<Record<string, Readonly<Record<string, number>>>>;
+  /** Por filtro, cuántas filas vuelven si se quita solo ese. */
+  fueraSoloPor: Readonly<Record<string, number>>;
+  /** Cumplen la búsqueda, sin contar los filtros del panel. */
+  sinFiltros: number;
+  /** No hay ninguna fila, con o sin filtros. */
+  sinFilas: boolean;
+  /** Total de cada columna, ya escrito. */
+  totales: Readonly<Record<string, string>>;
+  /** Se está pidiendo otra página: la que está a la vista sigue ahí hasta que llegue. */
+  actualizando: boolean;
+}
+
+/** Cómo se nombran las filas en los textos de la grilla. */
+export interface DataGridSustantivo {
+  uno: string;
+  varios: string;
+  /** Inicio de los textos sin resultados: «Nadie», «Ninguna nómina». */
+  ninguno: string;
+}
+
+/** Texto con partes destacadas: `['Hay ', { fuerte: '3 personas' }, ' en Todos.']`. */
+export type DataGridTexto = string | readonly (string | { fuerte: string })[];
+
+export interface DataGridAccionVacio {
+  id: string;
+  label: string;
+}
+
+/** Contenido del recuadro que aparece cuando no hay filas. */
+export interface DataGridCasoVacio {
+  icono?: 'vacio' | 'busqueda' | 'filtros' | 'error' | 'listo';
+  /** `bien` (verde): no queda nada pendiente. `aviso` (ámbar): algo falló. */
+  tono?: 'normal' | 'bien' | 'aviso';
+  titulo: string;
+  texto: DataGridTexto;
+  accion?: DataGridAccionVacio;
+  enlace?: DataGridAccionVacio;
+}
+
+/** Lo que la pantalla necesita saber para entregar un caso propio. */
+export interface DataGridContextoVacio {
+  busqueda: string;
+  filtrosPuestos: number;
   filterValues: Record<string, DataGridFilterValue>;
 }

@@ -216,13 +216,13 @@ describe('NominaPlantillaCicloRepository', () => {
 
     await expect(
       repo.crearVersion({ plantillaId: 'plant-1' }),
-    ).rejects.toThrow(/No se pudo crearVersionPlantilla\./);
+    ).rejects.toThrow(/No se pudo guardar la plantilla de nómina\./);
   });
 
   it('listar lanza si supabase devuelve error', async () => {
     const builder = makeBuilder({ data: null, error: { message: 'rls denied' } });
     const repo = configurar(builder);
 
-    await expect(repo.listar()).rejects.toThrow(/No se pudo listarPlantillasCiclo\./);
+    await expect(repo.listar()).rejects.toThrow(/No se pudo consultar las plantillas de nómina\./);
   });
 });

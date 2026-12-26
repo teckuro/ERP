@@ -12,6 +12,8 @@ import { NominaPeriodoCalculoAdapterService } from '../../services/nomina-period
 import { NominaMensualCapabilitiesService } from '../../services/nomina-mensual-capabilities.service';
 import { NominaFeatureGatesService } from '../../services/nomina-feature-gates.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { AdministradorNominasContainer } from './administrador-nominas-container';
 import { ADMIN_NOMINAS_LUCIDE_ICONS } from './lucide/admin-nominas-lucide.icons';
@@ -134,13 +136,39 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     const cmp = fixture.componentInstance;
     await cmp.cargarResumenes();
     const filtroVista = cmp.filtros().find((filtro) => filtro.id === 'vistaOperativa');
-    expect(filtroVista?.initialValue).toBe('requiere-accion');
+    expect(filtroVista?.initialValue).toBe('todas');
     expect(cmp.resumenesOrdenados()).toHaveLength(cmp.resumenes().length);
 
     fixture.detectChanges();
     const grid = fixture.debugElement.query(By.directive(DataGridComponent))
       .componentInstance as DataGridComponent<NominaPeriodoResumen>;
-    expect(grid.draftFilterValues['vistaOperativa']).toBe('requiere-accion');
+    expect(grid.draftFilterValues['vistaOperativa']).toBe('todas');
+  });
+
+  it('destaca el mes elegido sin esconder los demás, y lo sigue al cambiarlo', async () => {
+    servicio.listarResumenes.mockReset().mockResolvedValue([
+      resumenMock({ id: 'jun', periodo: '2026-06' }),
+      resumenMock({ id: 'may', periodo: '2026-05' }),
+    ]);
+    configurar({ servicio });
+    TestBed.inject(PeriodoActivoService).setPeriodoYm('2026-06');
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await fixture.componentInstance.cargarResumenes();
+    fixture.detectChanges();
+    const raiz = fixture.nativeElement as HTMLElement;
+    const elegidos = () =>
+      Array.from(raiz.querySelectorAll('table [data-testid="mes-elegido"]')).map((marca) =>
+        marca.previousElementSibling?.textContent?.trim(),
+      );
+    expect(raiz.querySelectorAll('table .adm-nom__cell-periodo')).toHaveLength(2);
+    expect(elegidos()).toEqual(['Junio 2026']);
+
+    const cabecera = TestBed.inject(ShellPageContextService);
+    expect(cabecera.context().breadcrumbs?.at(-1)?.label).toBe('Junio 2026');
+    cabecera.mes()?.anterior?.();
+    fixture.detectChanges();
+    expect(elegidos()).toEqual(['Mayo 2026']);
+    localStorage.clear();
   });
 
   it.each([
@@ -179,10 +207,32 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
 
     const raiz = fixture.nativeElement as HTMLElement;
     const titulos = Array.from(raiz.querySelector('.adm-nom__row-actions')!.querySelectorAll('button')).map((b) => b.getAttribute('title'));
-    expect(titulos).toEqual(['Abrir nómina', 'Ver detalle e historial', 'Sin cálculo vigente para ver liquidaciones']);
+    expect(titulos).toEqual(['Ver detalle e historial', 'Abrir nómina', 'Sin cálculo vigente para ver liquidaciones']);
     expect(raiz.querySelector('.adm-nom__next-step-label')?.textContent).toContain('Cerrar nómina');
     expect(raiz.querySelector('.adm-nom__en-curso')).toBeNull();
     expect(raiz.querySelector('.adm-nom__menu')).toBeNull();
+  });
+
+  it('cada fila reserva cuatro lugares de acción, con «Ver» primero y eliminar o reabrir al final', async () => {
+    servicio.listarResumenes.mockReset().mockResolvedValue([
+      resumenMock({ id: 'borrador' }),
+      resumenMock({ id: 'liq', estado: 'liquidada', totalIncidenciasCriticas: 0 }),
+    ]);
+    configurar({ servicio });
+    const fixture = TestBed.createComponent(AdministradorNominasContainer);
+    await fixture.componentInstance.cargarResumenes();
+    fixture.detectChanges();
+
+    const filas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody .adm-nom__row-actions')];
+    expect(filas).toHaveLength(2);
+    expect(filas.map((fila) => fila.querySelectorAll('[data-peligro]').length).sort()).toEqual([0, 1]);
+    for (const fila of filas) {
+      const lugares = [...fila.children];
+      expect(lugares).toHaveLength(4);
+      expect(lugares[0].getAttribute('title')).toMatch(/^Ver/);
+      const peligro = fila.querySelector('[data-peligro]');
+      if (peligro) expect(peligro).toBe(lugares[3]);
+    }
   });
 
   it('el detalle se abre en un panel lateral con resumen e historial', async () => {
@@ -197,12 +247,12 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
 
     const raiz = fixture.nativeElement as HTMLElement;
     expect(raiz.querySelector('app-admin-nominas-panel-nomina')).not.toBeNull();
-    expect(raiz.querySelector('.adm-nom__workspace--con-detalle')).not.toBeNull();
+    expect(raiz.querySelector('app-panel-lateral [role="dialog"]')).not.toBeNull();
     expect(servicio.listarEventosAuditoria).toHaveBeenCalledWith('nom-1');
 
     cmp.panelTab.set('historial');
     fixture.detectChanges();
-    expect(raiz.querySelector('.adm-panel__tab.is-active')?.textContent).toContain('Historial');
+    expect(raiz.querySelector('app-panel-lateral [aria-pressed="true"]')?.textContent).toContain('Historial');
 
     cmp.cerrarPanel();
     fixture.detectChanges();
@@ -228,6 +278,19 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
       [],
       expect.objectContaining({ queryParams: { nueva: null }, replaceUrl: true }),
     );
+  });
+
+  it('?nueva=1&periodo=aaaa-mm propone ese período; uno inválido se ignora', () => {
+    configurar({ servicio, queryParams: { nueva: '1', periodo: '2026-12' } });
+    const valido = TestBed.createComponent(AdministradorNominasContainer).componentInstance;
+    expect(valido.periodoEnlace()).toBe('2026-12');
+    valido.cerrarNuevaNomina();
+    expect(valido.periodoEnlace()).toBeNull();
+
+    TestBed.resetTestingModule();
+    configurar({ servicio, queryParams: { nueva: '1', periodo: '2026-13' } });
+    const invalido = TestBed.createComponent(AdministradorNominasContainer).componentInstance;
+    expect(invalido.periodoEnlace()).toBeNull();
   });
 
   it('H2 — ?rectificar=<id> abre la rectificación de esa nómina cerrada y limpia el parámetro', async () => {
@@ -458,6 +521,10 @@ describe('AdministradorNominasContainer (smoke F3c)', () => {
     await cmp.confirmarAccion();
 
     expect(cmp.errorAccion()).toBe('Indique el motivo de la acción.');
+    fixture.detectChanges();
+    const ventanas = fixture.nativeElement.querySelectorAll('app-message-box');
+    expect(ventanas).toHaveLength(1);
+    expect(ventanas[0].querySelector('[role="alert"]')?.textContent).toContain('Indique el motivo');
     expect(servicio.reabrirNomina).not.toHaveBeenCalled();
     expect(cmp.accionPendiente()).not.toBeNull();
 

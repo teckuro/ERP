@@ -1,0 +1,53 @@
+app-hojas-impresion {
+  display: none;
+}
+
+@media print {
+  html,
+  body.imprimiendo-liquidaciones {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.imprimiendo-liquidaciones > :not(app-hojas-impresion) {
+    display: none !important;
+  }
+
+  body.imprimiendo-liquidaciones > app-hojas-impresion {
+    display: block;
+  }
+
+  app-hojas-impresion app-liquidacion-documento-sheet {
+    display: block;
+    break-after: page;
+  }
+
+  app-hojas-impresion app-liquidacion-documento-sheet:last-child {
+    break-after: auto;
+  }
+
+  app-hojas-impresion .erp-doc-sheet {
+    max-width: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  app-hojas-impresion
+    :is(.erp-doc-sheet__detalle, .erp-doc-sheet__complemento, .erp-doc-sheet__firmas) {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  app-hojas-impresion .erp-doc-sheet__resultado {
+    grid-template-columns: 1fr 1fr 1.3fr;
+  }
+
+  app-hojas-impresion :is(.erp-doc-sheet__foot, .erp-doc-sheet__resultado) {
+    break-inside: avoid;
+  }
+}

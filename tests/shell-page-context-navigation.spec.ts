@@ -17,10 +17,10 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 
-const TITULO_SELECTOR = '.erp-shell-header__title h1';
+const TITULO_SELECTOR = 'h1.erp-shell-header__title';
 const CTA_SELECTOR = '.erp-shell-header__cta';
 const TITLE_BLOCK_SELECTOR = '.erp-shell-header__title';
-const BREADCRUMB_CURRENT_SELECTOR = '.erp-shell-header__crumb--current';
+const BREADCRUMB_CURRENT_SELECTOR = '.erp-shell-header__crumb-item--current';
 
 const EMAIL = process.env['E2E_SUPABASE_AUTH_EMAIL'] ?? '';
 const PASSWORD = process.env['E2E_SUPABASE_AUTH_PASSWORD'] ?? '';
@@ -28,10 +28,10 @@ const credencialesPresentes = Boolean(EMAIL) && Boolean(PASSWORD);
 
 async function loginViaUi(page: Page, returnUrl = '/empleados'): Promise<void> {
   await page.goto(`/login?returnUrl=${encodeURIComponent(returnUrl)}`);
-  await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
   await page.locator('#login-email').fill(EMAIL);
   await page.locator('#login-password').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 60_000 });
 }
 
@@ -78,9 +78,9 @@ test.describe('Shell - contexto sin residuo al navegar', () => {
 
     await gotoYEstabilizar(page, '/empleados');
 
-    // Empleados no publica pageTitle ni CTA; el bloque de título no debe
-    // mantenerse con texto del Admin.
-    expect(await leerTitulo(page)).toBeNull();
+    // Empleados no publica pageTitle ni CTA: el título es su propia miga, no el
+    // texto del Admin.
+    expect(await leerTitulo(page)).toBe('Empleados');
     expect(await leerCtaLabel(page)).toBeNull();
     await expect(page.locator(BREADCRUMB_CURRENT_SELECTOR)).toHaveText('Empleados');
   });
@@ -91,15 +91,15 @@ test.describe('Shell - contexto sin residuo al navegar', () => {
 
     await gotoYEstabilizar(page, '/parametros');
 
-    // Parámetros sólo registra breadcrumbs; no debe haber pageTitle residual.
-    expect(await leerTitulo(page)).toBeNull();
+    // Parámetros sólo registra breadcrumbs; el título es su propia miga.
+    expect(await leerTitulo(page)).toBe('Parámetros');
     expect(await leerCtaLabel(page)).toBeNull();
     await expect(page.locator(BREADCRUMB_CURRENT_SELECTOR)).toHaveText('Parámetros');
   });
 
   test('cadena Empleados -> Admin -> Parámetros -> Reportes mantiene coherencia del header', async ({ page }) => {
     await gotoYEstabilizar(page, '/empleados');
-    expect(await leerTitulo(page)).toBeNull();
+    expect(await leerTitulo(page)).toBe('Empleados');
     expect(await leerCtaLabel(page)).toBeNull();
     await expect(page.locator(BREADCRUMB_CURRENT_SELECTOR)).toHaveText('Empleados');
 
@@ -108,13 +108,13 @@ test.describe('Shell - contexto sin residuo al navegar', () => {
     expect((await leerCtaLabel(page))?.toLowerCase()).toContain('nueva nómina');
 
     await gotoYEstabilizar(page, '/parametros');
-    expect(await leerTitulo(page)).toBeNull();
+    expect(await leerTitulo(page)).toBe('Parámetros');
     // Parámetros sólo publica breadcrumbs; el CTA del Admin debe haber sido limpiado.
     expect(await leerCtaLabel(page)).toBeNull();
     await expect(page.locator(BREADCRUMB_CURRENT_SELECTOR)).toHaveText('Parámetros');
 
     await gotoYEstabilizar(page, '/reportes');
-    expect(await leerTitulo(page)).toBeNull();
+    expect(await leerTitulo(page)).toBe('Reportes');
     // Reportes publica su propio CTA "Ver liquidaciones" (no debe quedar
     // "Nueva nómina" del Admin ni residuo de Parámetros).
     const ctaReportes = (await leerCtaLabel(page))?.toLowerCase() ?? '';
@@ -134,9 +134,8 @@ test.describe('Shell - contexto sin residuo al navegar', () => {
     await expect(page.locator(TITLE_BLOCK_SELECTOR)).toBeVisible();
     await expect(page.locator(TITULO_SELECTOR)).toBeVisible();
 
-    // Y al irnos a una ruta sin título, el bloque desaparece (no se queda con
-    // texto residual; el @if del template hace esto explícito).
+    // Y al irnos a una ruta sin título, queda su propia miga (sin texto residual).
     await gotoYEstabilizar(page, '/empleados');
-    await expect(page.locator(TITULO_SELECTOR)).toHaveCount(0);
+    await expect(page.locator(TITULO_SELECTOR)).toHaveText('Empleados');
   });
 });

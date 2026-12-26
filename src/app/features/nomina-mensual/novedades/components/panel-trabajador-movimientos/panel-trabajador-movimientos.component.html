@@ -1,0 +1,70 @@
+<app-panel-lateral
+  [titulo]="persona().nombre"
+  [subtitulo]="persona().departamento"
+  (cerrar)="cerrar.emit()"
+>
+  @if (rutaNomina(); as ruta) {
+    <p class="nota">
+      Revise los movimientos para seguir con la nómina.
+      <a [href]="ruta" (click)="$event.preventDefault(); volverANomina.emit()"
+        >Volver a la nómina</a
+      >
+    </p>
+  }
+  @if (persona().fichaIncompleta) {
+    <p class="nota nota--alerta">
+      Mientras la ficha esté incompleta, no entra a la nómina.
+      <a [routerLink]="['/empleados', persona().idPersona]">Completar ficha</a>
+    </p>
+  }
+
+  @if (vigentes().length > 0) {
+    <section class="bloque">
+      <h3>{{ titulo() }}</h3>
+      @for (movimiento of vigentes(); track movimiento.clave) {
+        <button type="button" class="fila" (click)="abrir.emit(movimiento)">
+          <span class="fila__texto">
+            <strong>{{ movimiento.nombre }}</strong>
+            <small>{{ movimiento.detalle }}</small>
+            @if (movimiento.estado === 'autorizar') {
+              <span class="fila__marca">Falta autorizar</span>
+            }
+          </span>
+          <span
+            class="fila__monto"
+            [class.suma]="movimiento.dias === null && !movimiento.descuenta"
+            [class.descuenta]="movimiento.dias === null && movimiento.descuenta"
+            >{{ montoODias(movimiento) }}</span
+          >
+          <lucide-icon [img]="flecha" [size]="17" aria-hidden="true" />
+        </button>
+      }
+    </section>
+  } @else {
+    <p class="texto">No tiene movimientos en {{ mes() }}. Se le paga el sueldo normal.</p>
+  }
+
+  @if (anulados().length > 0) {
+    <details>
+      <summary>Anulados ({{ anulados().length }})</summary>
+      @for (movimiento of anulados(); track movimiento.clave) {
+        <button type="button" class="fila" (click)="abrir.emit(movimiento)">
+          <span class="fila__texto">
+            {{ movimiento.nombre }}
+            <small>{{ movimiento.detalle }}</small>
+          </span>
+          <span class="sin-cortar">{{ montoODias(movimiento) }}</span>
+          <lucide-icon [img]="flecha" [size]="17" aria-hidden="true" />
+        </button>
+      }
+    </details>
+  }
+
+  @if (puedeRegistrar()) {
+    <div pie class="pie">
+      <button type="button" class="boton boton--principal" (click)="registrar.emit()">
+        Registrar movimiento
+      </button>
+    </div>
+  }
+</app-panel-lateral>

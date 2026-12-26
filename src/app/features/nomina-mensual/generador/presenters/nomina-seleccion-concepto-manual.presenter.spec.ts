@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   construirItemsPickerConceptoManual,
-  filtrarItemsPickerConceptoManual,
+  opcionDeConcepto,
 } from './nomina-seleccion-concepto-manual.presenter';
 
 describe('nomina-seleccion-concepto-manual.presenter', () => {
@@ -36,11 +36,11 @@ describe('nomina-seleccion-concepto-manual.presenter', () => {
     );
   });
 
-  it('filtrarItemsPickerConceptoManual respeta categoría y búsqueda', () => {
-    const items = construirItemsPickerConceptoManual([
+  it('describe cada opción con su categoría y código, sin inventar código a las ausencias', () => {
+    const opciones = construirItemsPickerConceptoManual([
       {
         idConcepto: 1,
-        codigo: 'BONO',
+        codigo: 'C104',
         nombre: 'Bono productividad',
         tipo: 'HABER',
         naturaleza: null,
@@ -48,13 +48,13 @@ describe('nomina-seleccion-concepto-manual.presenter', () => {
         tributable: true,
         codigoLre: null,
       },
-    ]);
+    ]).map(opcionDeConcepto);
 
-    const haberes = filtrarItemsPickerConceptoManual(items, '', 'haber');
-    expect(haberes.every((item) => item.categoria === 'haber')).toBe(true);
-
-    const busqueda = filtrarItemsPickerConceptoManual(items, 'productividad', 'todos');
-    expect(busqueda).toHaveLength(1);
-    expect(busqueda[0]?.nombre).toContain('productividad');
+    expect(opciones).toContainEqual({
+      value: 'cat:1',
+      label: 'Bono productividad',
+      description: 'Haber, código C104',
+    });
+    expect(opciones.find((o) => o.value === 'op:AUSENCIA')?.description).not.toContain('código');
   });
 });

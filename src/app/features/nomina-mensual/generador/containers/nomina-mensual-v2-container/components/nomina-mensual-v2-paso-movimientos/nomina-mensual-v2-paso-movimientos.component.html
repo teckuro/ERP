@@ -1,352 +1,227 @@
-<section class="paso-mov" aria-labelledby="paso-mov-title">
-  <app-nomina-paso-marco
-    titulo="Movimientos del período"
-    tituloId="paso-mov-title"
-    resumenEtiqueta="Resumen de movimientos"
-    [metricas]="metricas()"
+<app-data-grid
+  title="Movimientos"
+  [columns]="columnasGrilla()"
+  [rows]="filasTrabajadores()"
+  [filters]="filtrosGrilla()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [serverSide]="true"
+  [totalRowCount]="totalFiltrado()"
+  [totalesCompletos]="totalesCompletos()"
+  [maxItems]="pageSize()"
+  (serverQueryChange)="manejarConsultaServidor($event)"
+  [persistenceKey]="persistenciaGrilla"
+  [trackBy]="trackByTrabajador"
+  [loading]="loading() && !preparacionExterna()"
+  loadingLabel="Cargando los movimientos…"
+  [mensajeError]="errorCarga() ?? ''"
+  gridHeight="100%"
+  className="paso-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [primaryActionLabel]="puedeEditarNominas() ? 'Agregar movimiento' : ''"
+  [primaryActionDisabled]="!nominaPeriodoId() || aplicando()"
+  (primaryAction)="nominaPeriodoId() && !aplicando() && abrirModalManual()"
+  (refresh)="cargar()"
+  (retry)="cargar()"
+  emptyTitle="Aún no hay movimientos en esta nómina"
+  emptyDescription="Los que se registran en Movimientos llegan solos. También puede agregar uno aquí."
+  emptyTitleWhenFiltered="Ninguna persona coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Vistas de los movimientos"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="loading()"
+    (elegir)="elegirPestana($any($event))"
+  />
+  <ng-template appDataGridCell="trabajador" let-fila>
+    <button type="button" class="nombre" title="Ver movimientos" (click)="abrirDetalle(fila)">
+      {{ fila.nombre }}
+    </button>
+    <span class="sub">{{ fila.cargo || fila.rut }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="haberes" let-fila>{{
+    fila.totalHaberes > 0 ? formatearClp(fila.totalHaberes) : '—'
+  }}</ng-template>
+  <ng-template appDataGridCell="descuentos" let-fila>{{
+    fila.totalDescuentos > 0 ? formatearClp(fila.totalDescuentos) : '—'
+  }}</ng-template>
+  <ng-template appDataGridCell="ausencias" let-fila>{{ fila.cuentaAusencias || '—' }}</ng-template>
+  <ng-template appDataGridCell="informativos" let-fila>{{
+    fila.cuentaInformativos || '—'
+  }}</ng-template>
+  <ng-template appDataGridCell="carga" let-fila>
+    @let carga = cargaDeFila(fila);
+    <app-estado-fila [tono]="carga.tono">{{ carga.texto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver movimientos"
+        [attr.aria-label]="'Ver los movimientos de ' + fila.nombre"
+        data-testid="ver-movimientos"
+        (click)="abrirDetalle(fila)"
+      >
+        <lucide-icon [img]="iconoVer" />
+      </button>
+      @if (puedeEditarNominas()) {
+        @if (fila.cuentaPendientes > 0) {
+          <button
+            type="button"
+            title="Cargar sus pendientes"
+            [attr.aria-label]="'Cargar los pendientes de ' + fila.nombre"
+            data-testid="cargar-pendientes"
+            [disabled]="estaCargandoTrabajador(fila.trabajadorId)"
+            (click)="cargarPendientesDeTrabajador(fila.trabajadorId)"
+          >
+            <lucide-icon [img]="iconoCargar" />
+          </button>
+        } @else {
+          <span class="hueco"></span>
+        }
+        <button
+          type="button"
+          title="Agregar movimiento"
+          [attr.aria-label]="'Agregar un movimiento a ' + fila.nombre"
+          data-testid="agregar-a-trabajador"
+          (click)="abrirModalManual(fila.trabajadorId)"
+        >
+          <lucide-icon [img]="iconoAgregar" />
+        </button>
+      }
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>
+
+@if (modalManualAbierto()) {
+  <app-panel-lateral
+    titulo="Agregar movimiento"
+    [subtitulo]="trabajadorPreseleccionadoModal()?.nombre ?? 'Solo para esta nómina'"
+    (cerrar)="cerrarModalManual()"
   >
-    <app-button
-      *erpPuedeEscribir="'nominas'"
-      pasoAcciones
-      size="sm"
-      [variant]="hayPendientesGlobales() ? 'primary' : 'secondary'"
-      [attr.title]="hayPendientesGlobales() ? 'Carga los movimientos pendientes sin duplicar los ya aplicados.' : null"
-      [disabled]="aplicando() || !nominaPeriodoId() || !hayPendientesGlobales()"
-      (click)="hayPendientesGlobales() && !aplicando() && cargarPendientesGlobales()"
-    >
-      @if (aplicando()) {
-        Cargando…
-      } @else if (hayPendientesGlobales()) {
-        Cargar pendientes ({{ statsGlobales().totalPendientes }})
-      } @else {
-        Sin pendientes por cargar
-      }
-    </app-button>
-
-    <div class="paso-mov__grid-wrapper">
-      <app-data-grid
-        [columns]="columnasGrilla"
-        [rows]="filasTrabajadores()"
-        [filters]="filtrosGrilla()"
-        [filtersEnabled]="true"
-        [filtersCollapsible]="false"
-        [filterChipsDisplay]="'always'"
-        [serverSide]="true"
-        [totalRowCount]="totalFiltrado()"
-        [maxItems]="pageSize()"
-        (serverQueryChange)="manejarConsultaServidor($event)"
-        [persistenceKey]="persistenciaGrilla"
-        [trackBy]="trackByTrabajador"
-        [loading]="loading() && !preparacionExterna()"
-        loadingLabel="Cargando movimientos…"
-        [gridHeight]="'100%'"
-        className="paso-mov__data-grid"
-        cardClassName="paso-mov__data-grid-card"
-        toolbarLayout="operativa"
-        [primaryActionLabel]="puedeEditarNominas() ? 'Agregar movimiento' : ''"
-        primaryActionTooltip="Agregue un haber, descuento o ausencia a cualquier trabajador."
-        [primaryActionDisabled]="!nominaPeriodoId() || aplicando()"
-        (primaryAction)="nominaPeriodoId() && !aplicando() && abrirModalManual()"
-        emptyTitle="Aún no hay trabajadores con movimientos visibles"
-        emptyDescription="Defina la dotación o agregue un movimiento manual."
-        emptyTitleWhenFiltered="Sin trabajadores que coincidan con el filtro"
-        emptyDescriptionWhenFiltered="Ajuste los filtros para ver más trabajadores con movimientos."
-      >
-        <ng-template appDataGridCell="trabajador" let-fila="row">
-          <div class="paso-mov__cell-trabajador">
-            <div class="paso-mov__cell-trabajador-line">
-              <strong class="paso-mov__cell-trabajador-nombre">{{ fila.nombre }}</strong>
-              @if (fila.cuentaPendientes > 0) {
-                <span
-                  class="paso-mov__chip-pendiente"
-                  [attr.title]="fila.cuentaPendientes + ' movimientos configurados aún no se han cargado a la nómina'"
-                >
-                  {{ fila.cuentaPendientes }} pendiente@if (fila.cuentaPendientes !== 1) {s}
-                </span>
-              }
-            </div>
-            <span class="paso-mov__cell-trabajador-meta">
-              <span class="paso-mov__cell-rut">{{ fila.rut }}</span>
-              @if (fila.cargo) {
-                <span aria-hidden="true">·</span>
-                <span>{{ fila.cargo }}</span>
-              }
-            </span>
+    @if (errorManual()) {
+      <p class="nota nota--error" role="alert">{{ errorManual() }}</p>
+    }
+    @let borrador = borradorManual();
+    <form id="form-movimiento" novalidate (ngSubmit)="crearMovimientoManual()">
+      <fieldset class="employee-grid" style="--columnas-campos: 1" [disabled]="aplicando()">
+        @if (!trabajadorPreseleccionadoModal()) {
+          <div class="form-field">
+            <div class="field-label-row"><span id="mov-trabajador">Trabajador</span></div>
+            <app-search-select
+              name="trabajador"
+              ariaLabel="Trabajador"
+              [placeholder]="buscandoTrabajadores() ? 'Cargando…' : 'Elija a la persona'"
+              searchPlaceholder="Nombre o RUT"
+              [options]="opcionesTrabajador()"
+              [ngModel]="borrador.trabajadorId"
+              (ngModelChange)="actualizarTrabajadorManual($event)"
+            />
           </div>
-        </ng-template>
-
-        <ng-template appDataGridCell="haberes" let-fila="row">
-          @if (fila.totalHaberes > 0) {
-            <span class="paso-mov__cell-monto is-positive">${{ fila.totalHaberes | number:'1.0-0' }}</span>
-          } @else {
-            <span class="paso-mov__cell-monto is-empty" aria-label="Sin haberes">—</span>
-          }
-        </ng-template>
-
-        <ng-template appDataGridCell="descuentos" let-fila="row">
-          @if (fila.totalDescuentos > 0) {
-            <span class="paso-mov__cell-monto is-negative">${{ fila.totalDescuentos | number:'1.0-0' }}</span>
-          } @else {
-            <span class="paso-mov__cell-monto is-empty" aria-label="Sin descuentos">—</span>
-          }
-        </ng-template>
-
-        <ng-template appDataGridCell="ausencias" let-fila="row">
-          @if (fila.cuentaAusencias > 0) {
-            <span class="paso-mov__cell-count">{{ fila.cuentaAusencias }}</span>
-          } @else {
-            <span class="paso-mov__cell-count is-empty" aria-label="Sin ausencias">—</span>
-          }
-        </ng-template>
-
-        <ng-template appDataGridCell="informativos" let-fila="row">
-          @if (fila.cuentaInformativos > 0) {
-            <span class="paso-mov__cell-count">{{ fila.cuentaInformativos }}</span>
-          } @else {
-            <span class="paso-mov__cell-count is-empty" aria-label="Sin informativos">—</span>
-          }
-        </ng-template>
-
-        <ng-template appDataGridCell="acciones" let-fila="row">
-          <div class="paso-mov__acciones-fila">
-            @if (fila.cuentaPendientes > 0) {
-              <button *erpPuedeEscribir="'nominas'"
-                type="button"
-                class="paso-mov__icono"
-                [disabled]="estaCargandoTrabajador(fila.trabajadorId)"
-                [attr.aria-busy]="estaCargandoTrabajador(fila.trabajadorId)"
-                [title]="'Cargar pendientes (' + fila.cuentaPendientes + ')'"
-                [attr.aria-label]="'Cargar pendientes (' + fila.cuentaPendientes + ') de ' + fila.nombre"
-                (click)="cargarPendientesDeTrabajador(fila.trabajadorId)"
-              >
-                <lucide-icon [img]="iconoCargar" aria-hidden="true"></lucide-icon>
-              </button>
+        }
+        <div class="form-field">
+          <div class="field-label-row"><span>Concepto</span></div>
+          <app-search-select
+            name="concepto"
+            ariaLabel="Concepto"
+            [placeholder]="cargandoConceptos() ? 'Cargando…' : 'Elija el concepto'"
+            searchPlaceholder="Nombre o código"
+            [options]="opcionesConcepto()"
+            [ngModel]="conceptoElegido()"
+            (ngModelChange)="elegirConcepto($event)"
+          />
+        </div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="mov-monto">Monto en pesos</label>
+            @if (!categoriaRequiereConcepto()) {
+              <span class="campo-opcional">(opcional)</span>
             }
-            <button
-              type="button"
-              class="paso-mov__icono"
-              title="Ver movimientos"
-              [attr.aria-label]="'Ver movimientos de ' + fila.nombre"
-              (click)="abrirDetalle(fila)"
-            >
-              <lucide-icon [img]="iconoVer" aria-hidden="true"></lucide-icon>
-            </button>
           </div>
-        </ng-template>
-      </app-data-grid>
-    </div>
-  </app-nomina-paso-marco>
-
-  @if (filaDetalle(); as fila) {
-    <app-nomina-paso-detalle
-      [titulo]="fila.nombre"
-      [subtitulo]="subtituloDetalle()"
-      (cerrar)="cerrarDetalle()"
-    >
-      @if (cargandoDetalle()) {
-        <app-workspace-loading
-          [fill]="true"
-          title="Cargando movimientos"
-          message="Estamos consultando los movimientos del trabajador seleccionado."
-        />
-      } @else {
-        <app-nomina-detalle-movimientos
-          [items]="fila.items"
-          [trabajos]="trabajos()"
-          (solicitud)="resolverSolicitudItem($event)"
-        />
-      }
-      <app-button
-        *erpPuedeEscribir="'nominas'"
-        detallePie
-        size="sm"
-        variant="secondary"
-        (click)="abrirModalManual(fila.trabajadorId)"
+          <input
+            id="mov-monto"
+            name="monto"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            class="employee-control"
+            [ngModel]="borrador.monto"
+            (ngModelChange)="actualizarMontoManual($event)"
+          />
+        </div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="mov-motivo">Motivo</label>
+            <span class="campo-opcional">(opcional)</span>
+          </div>
+          <input
+            id="mov-motivo"
+            name="motivo"
+            type="text"
+            autocomplete="off"
+            maxlength="200"
+            class="employee-control"
+            [ngModel]="borrador.glosa ?? ''"
+            (ngModelChange)="actualizarGlosaManual($event)"
+          />
+        </div>
+        <p class="texto">Se agrega solo a esta nómina y hay que calcularla de nuevo.</p>
+      </fieldset>
+    </form>
+    <div pie class="pie">
+      <button type="button" class="boton" [disabled]="aplicando()" (click)="cerrarModalManual()">
+        Cancelar
+      </button>
+      <button
+        type="submit"
+        form="form-movimiento"
+        class="boton boton--principal"
+        [disabled]="aplicando() || !puedeGuardarManual()"
       >
-        Agregar movimiento
-      </app-button>
-    </app-nomina-paso-detalle>
-  }
-</section>
+        {{ aplicando() ? 'Guardando…' : 'Agregar' }}
+      </button>
+    </div>
+  </app-panel-lateral>
+} @else if (filaDetalle(); as fila) {
+  <app-panel-lateral
+    [titulo]="fila.nombre"
+    [subtitulo]="subtituloDetalle()"
+    (cerrar)="cerrarDetalle()"
+  >
+    @if (cargandoDetalle()) {
+      <p class="texto" role="status">Cargando los movimientos…</p>
+    } @else {
+      <app-nomina-detalle-movimientos
+        [items]="fila.items"
+        [trabajos]="trabajos()"
+        (solicitud)="resolverSolicitudItem($event)"
+      />
+    }
+    @if (puedeEditarNominas()) {
+      <div pie class="pie">
+        <button type="button" class="boton" (click)="abrirModalManual(fila.trabajadorId)">
+          Agregar movimiento
+        </button>
+      </div>
+    }
+  </app-panel-lateral>
+}
 
-<!-- Modales -->
 @if (error(); as msg) {
   <app-message-box
     mode="modal"
     variant="danger"
-    width="md"
+    width="sm"
     title="No fue posible continuar"
     [message]="msg"
     primaryLabel="Entendido"
     (action)="descartarError()"
     (dismiss)="descartarError()"
-  ></app-message-box>
-}
-@if (mensaje(); as msg) {
-  <app-message-box
-    mode="modal"
-    variant="info"
-    width="md"
-    title="Aviso"
-    [message]="msg"
-    primaryLabel="Entendido"
-    (action)="descartarMensaje()"
-    (dismiss)="descartarMensaje()"
-  ></app-message-box>
-}
-
-@if (modalManualAbierto()) {
-  <div
-    class="paso-mov__modal-backdrop"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="paso-mov-modal-title"
-  >
-    <div class="paso-mov__modal">
-      <header class="paso-mov__modal-head">
-        <div>
-          <h3 id="paso-mov-modal-title" class="paso-mov__modal-title">
-            @if (trabajadorPreseleccionadoModal(); as t) {
-              Agregar movimiento manual a {{ t.nombre }}
-            } @else {
-              Agregar movimiento manual
-            }
-          </h3>
-          <p class="paso-mov__modal-subtitle">
-            Elija trabajador, concepto y categoría desde el catálogo del período, luego indique monto y glosa.
-          </p>
-        </div>
-        <button
-          type="button"
-          class="paso-mov__modal-close"
-          aria-label="Cerrar"
-          (click)="cerrarModalManual()"
-        >
-          <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
-        </button>
-      </header>
-      <form
-        class="paso-mov__modal-body"
-        (submit)="$event.preventDefault(); crearMovimientoManual()"
-      >
-        @if (trabajadorPreseleccionadoModal(); as t) {
-          <div class="paso-mov__ficha-trabajador" role="group" aria-label="Trabajador seleccionado">
-            <div class="paso-mov__ficha-trabajador-info">
-              <span class="paso-mov__ficha-trabajador-eyebrow">Trabajador</span>
-              <strong class="paso-mov__ficha-trabajador-nombre">{{ t.nombre }}</strong>
-              <span class="paso-mov__ficha-trabajador-meta">
-                <span class="paso-mov__cell-rut">{{ t.rut }}</span>
-                @if (t.cargo) {
-                  <span aria-hidden="true">·</span>
-                  <span>{{ t.cargo }}</span>
-                }
-                @if (t.centroCosto) {
-                  <span aria-hidden="true">·</span>
-                  <span>{{ t.centroCosto }}</span>
-                }
-              </span>
-            </div>
-          </div>
-        } @else {
-          <label class="paso-mov__field">
-            Buscar trabajador
-            <input
-              type="search"
-              [value]="busquedaTrabajador()"
-              placeholder="Nombre o RUT"
-              (input)="buscarTrabajadores($any($event.target).value)"
-            />
-          </label>
-          <label class="paso-mov__field">
-            Trabajador
-            <select
-              [value]="borradorManual().trabajadorId"
-              (change)="actualizarTrabajadorManual($any($event.target).value)"
-              required
-            >
-              <option value="">
-                {{ buscandoTrabajadores() ? 'Buscando…' : 'Seleccione un trabajador' }}
-              </option>
-              @for (trabajador of trabajadores(); track trabajador.trabajadorId) {
-                <option [value]="trabajador.trabajadorId">
-                  {{ trabajador.nombre }} · {{ trabajador.rut }}
-                </option>
-              }
-            </select>
-          </label>
-        }
-        <div class="paso-mov__concepto-block">
-          <span class="paso-mov__field-label">Concepto y categoría</span>
-          <button *erpPuedeEscribir="'nominas'"
-            type="button"
-            class="paso-mov__concepto-trigger"
-            (click)="abrirModalConcepto()"
-            [disabled]="aplicando()"
-          >
-            @if (resumenConceptoManual(); as resumen) {
-              <span class="paso-mov__concepto-trigger-main">{{ resumen.nombre }}</span>
-              <span class="paso-mov__concepto-trigger-pill">{{ resumen.categoriaEtiqueta }}</span>
-            } @else {
-              <span class="paso-mov__concepto-trigger-placeholder">
-                {{ cargandoConceptos() ? 'Cargando catálogo…' : 'Elegir concepto y categoría' }}
-              </span>
-            }
-          </button>
-          @if (resumenConceptoManual()) {
-            <button
-              type="button"
-              class="paso-mov__link"
-              (click)="limpiarConceptoManual()"
-              [disabled]="aplicando()"
-            >Cambiar selección</button>
-          }
-        </div>
-        <div class="paso-mov__modal-row">
-          <label class="paso-mov__field">
-            Monto
-            <input
-              type="number"
-              [value]="borradorManual().monto"
-              (input)="actualizarMontoManual($any($event.target).valueAsNumber)"
-              min="0"
-              step="1"
-            />
-          </label>
-        </div>
-        <label class="paso-mov__field">
-          Glosa
-          <input
-            type="text"
-            [value]="borradorManual().glosa ?? ''"
-            (input)="actualizarGlosaManual($any($event.target).value)"
-            placeholder="Justificación operativa"
-          />
-        </label>
-        <footer class="paso-mov__modal-actions">
-          <button
-            type="button"
-            class="paso-mov__btn is-ghost"
-            (click)="cerrarModalManual()"
-            [disabled]="aplicando()"
-          >Cancelar</button>
-          <button
-            type="submit"
-            class="paso-mov__btn is-secondary"
-            [disabled]="aplicando() || !puedeGuardarManual()"
-          >Agregar movimiento</button>
-        </footer>
-      </form>
-    </div>
-  </div>
-}
-
-@if (modalConceptoAbierto()) {
-  <app-nomina-mensual-v2-modal-seleccion-concepto
-    [conceptos]="conceptosCatalogo()"
-    [cargando]="cargandoConceptos()"
-    [seleccionActualId]="borradorManual().conceptoId ?? null"
-    [categoriaActual]="borradorManual().categoria"
-    (seleccionar)="confirmarConceptoDesdePicker($event)"
-    (cerrar)="cerrarModalConcepto()"
   />
 }
+
+<app-aviso-breve [texto]="mensaje() ?? ''" (cerrar)="descartarMensaje()" />

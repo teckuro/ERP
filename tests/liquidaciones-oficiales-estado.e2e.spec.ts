@@ -8,7 +8,7 @@ import {
 test.describe('Liquidaciones oficiales — estado revisión', () => {
   test.setTimeout(LIQUIDACIONES_E2E_TIMEOUT_MS);
 
-  test('muestra franja de acción y contadores de estado', async ({ page }) => {
+  test('muestra las pestañas y abre el detalle sin registrar una emisión', async ({ page }) => {
     try {
       await loginYAbrirLiquidaciones(page);
     } catch (error) {
@@ -18,7 +18,10 @@ test.describe('Liquidaciones oficiales — estado revisión', () => {
       throw error;
     }
 
-    await expect(page.locator('.liq-franja, .liq-estado-resumen')).toBeVisible();
-    await expect(page.getByText('Pendientes de autorizar')).toBeVisible();
+    for (const pestana of ['Todas', 'Por pagar', 'Pagadas']) {
+      await expect(page.getByRole('button', { name: new RegExp(`^${pestana}`) })).toBeVisible();
+    }
+    await page.getByTestId('ver-liquidacion').first().click();
+    await expect(page.getByText('Líquido a pagar')).toBeVisible();
   });
 });

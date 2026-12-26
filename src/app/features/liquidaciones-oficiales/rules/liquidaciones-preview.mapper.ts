@@ -67,8 +67,11 @@ function textoConcepto(concepto: LiquidacionConcepto): string {
 
 function clasificarAporteEmpleador(
   concepto: LiquidacionConcepto,
-): 'afc_empleador' | 'sis' | 'sanna' | 'mutual' | null {
+): 'afc_empleador' | 'sis' | 'sanna' | 'mutual' | 'crp' | 'cev' | 'cuenta' | null {
   const texto = textoConcepto(concepto);
+  if (/\b4158\b|rentabilidad[ _]protegida/.test(texto)) return 'crp';
+  if (/\b4159\b|expectativa[ _](de[ _])?vida/.test(texto)) return 'cev';
+  if (/\b4160\b|cuenta[ _]individual/.test(texto)) return 'cuenta';
   if (/\b4151\b|afc empleador/.test(texto)) return 'afc_empleador';
   if (/\bsis\b/.test(texto)) return 'sis';
   if (/sanna/.test(texto)) return 'sanna';
@@ -81,11 +84,17 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
   cotizacionSis: number;
   cotizacionSanna: number;
   cotizacionLey16744: number;
+  cotizacionRentabilidadProtegida: number;
+  cotizacionExpectativaVida: number;
+  cotizacionCuentaIndividualEmpleador: number;
 } {
   let cotizacionAfcEmpleador = 0;
   let cotizacionSis = 0;
   let cotizacionSanna = 0;
   let cotizacionLey16744 = 0;
+  let cotizacionRentabilidadProtegida = 0;
+  let cotizacionExpectativaVida = 0;
+  let cotizacionCuentaIndividualEmpleador = 0;
 
   for (const concepto of conceptos) {
     if (!esAporteReferenciaEmpleador(concepto) || concepto.monto === 0) continue;
@@ -94,9 +103,20 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
     else if (tipo === 'sis') cotizacionSis += concepto.monto;
     else if (tipo === 'sanna') cotizacionSanna += concepto.monto;
     else if (tipo === 'mutual') cotizacionLey16744 += concepto.monto;
+    else if (tipo === 'crp') cotizacionRentabilidadProtegida += concepto.monto;
+    else if (tipo === 'cev') cotizacionExpectativaVida += concepto.monto;
+    else if (tipo === 'cuenta') cotizacionCuentaIndividualEmpleador += concepto.monto;
   }
 
-  return { cotizacionAfcEmpleador, cotizacionSis, cotizacionSanna, cotizacionLey16744 };
+  return {
+    cotizacionAfcEmpleador,
+    cotizacionSis,
+    cotizacionSanna,
+    cotizacionLey16744,
+    cotizacionRentabilidadProtegida,
+    cotizacionExpectativaVida,
+    cotizacionCuentaIndividualEmpleador,
+  };
 }
 
 /** Metadatos del trabajador para la hoja compartida (liquidaciones oficiales). */
@@ -116,6 +136,7 @@ export function mapDocumentoExtrasDesdeLiquidacionOficial(input: {
   emision?: LiquidacionEmision | null;
   ficha?: EmpleadoFichaDetalle | null;
   configCliente?: ParametrosGeneralesClienteConfig | null;
+  idMutualEmpresa?: number | null;
   catalogos?: ParametrosGeneralesCatalogos | null;
 }): {
   trabajadorMeta: LiquidacionDocumentoTrabajadorMetaInput;
@@ -177,6 +198,9 @@ export function mapLiquidacionOficialAPreview(
     cotizacionSis: aportes.cotizacionSis,
     cotizacionSanna: aportes.cotizacionSanna,
     cotizacionLey16744: aportes.cotizacionLey16744,
+    cotizacionRentabilidadProtegida: aportes.cotizacionRentabilidadProtegida,
+    cotizacionExpectativaVida: aportes.cotizacionExpectativaVida,
+    cotizacionCuentaIndividualEmpleador: aportes.cotizacionCuentaIndividualEmpleador,
     impuestoUnico: descuentosLegales
       .filter((d) => /impuesto/i.test(d.descripcion))
       .reduce((sum, d) => sum + d.monto, 0),

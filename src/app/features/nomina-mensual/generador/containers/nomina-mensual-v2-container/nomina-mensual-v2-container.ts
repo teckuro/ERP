@@ -4,25 +4,34 @@ import {
   DestroyRef,
   OnDestroy,
   OnInit,
-  ViewEncapsulation,
   computed,
   effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
+import {
+  ArrowLeft,
+  FileOutput,
+  FilePenLine,
+  History,
+  LockOpen,
+  UserCheck,
+} from 'lucide-angular';
 
 import { bindShellPageContext } from '../../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../../layout/shell-page-context.service';
+import type { ShellIcono, ShellPageContext } from '../../../../../layout/shell-page-context.service';
+import { AvisoBreveComponent } from '../../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { WorkspaceLoadingComponent } from '../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { CambiosMesService } from '../../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../../core/services/periodo-activo.service';
 import { mensajeErrorParaUsuario } from '../../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../../services/nomina-periodo.service';
 import { NominaMensualCapabilitiesService } from '../../../services/nomina-mensual-capabilities.service';
-import type { NominaPeriodo } from '../../../models/nomina-periodo.models';
-import { payrollSteps } from '../../data/nomina-mensual-v2.steps';
+import type { EventoAuditoriaNomina, NominaPeriodo } from '../../../models/nomina-periodo.models';
 import type { PayrollStepId } from '../../../models/nomina-generador.models';
 
 import { NominaMensualV2OverlaysComponent } from './components/nomina-mensual-v2-overlays/nomina-mensual-v2-overlays.component';
@@ -35,7 +44,6 @@ import { NominaMensualV2StepperComponent } from './components/nomina-mensual-v2-
 import {
   ORDEN_PASOS_NOMINA,
   RAZON_CIERRE_MODAL_PENDIENTE,
-  RAZON_VALIDACION_MODAL_PENDIENTE,
   ejecutarAvancePaso,
   esAvanceHaciaAdelante,
   esPasoCongelado,
@@ -44,21 +52,34 @@ import {
   indiceUltimoPasoCompletadoCabecera,
   obtenerEtiquetaAccionPrincipal,
   obtenerEtiquetaBrevePaso,
-  obtenerSubtituloPaso,
   obtenerTituloPaso,
   pasoExcluidoAutoPersistenciaCompletado,
   puedeContinuarPaso,
+  type AccionPaso,
   type PasoNominaPort,
   type ResultadoAvancePaso,
 } from './facade/nomina-mensual-v2-navegacion';
 import { NominaMensualV2TrazabilidadService } from '../../services/nomina-mensual-v2-trazabilidad.service';
 import { NominaMensualV2SesionService } from '../../services/nomina-mensual-v2-sesion.service';
 import { NominaParametrosBaseAccesoService } from '../../services/nomina-parametros-base-acceso.service';
+import { NominaParametrosBaseService } from '../../services/nomina-parametros-base.service';
 import { NominaMensualV2OrquestadorPort } from './facade/nomina-mensual-v2-orquestador.port';
-import { NominaMensualV2TrazabilidadDrawerComponent } from './components/nomina-mensual-v2-trazabilidad-drawer/nomina-mensual-v2-trazabilidad-drawer.component';
-import { NominaMensualV2TrazabilidadModalComponent } from './components/nomina-mensual-v2-trazabilidad-modal/nomina-mensual-v2-trazabilidad-modal.component';
+import {
+  debeConfirmarParametrosAlSalir,
+  parametrosYaNoCambian,
+} from '../../rules/nomina-parametros-base-acceso.rules';
+import {
+  NominaPanelRegistroComponent,
+  type VistaPanelRegistro,
+} from './components/nomina-panel-registro/nomina-panel-registro.component';
+import { construirAvisoGenerador } from '../../presenters/nomina-aviso-generador.presenter';
+import { motivoRecalcularPorParametros } from '../../presenters/nomina-parametros-diferencias.presenter';
+import { contar, contarPendientes } from '../../presenters/nomina-pasos-vista.presenter';
+import type { DiferenciaParametroBase } from '../../models/nomina-parametros-base.models';
 import type { NominaCabeceraCambiadaEvent } from '../../models/nomina-cabecera-cambiada.models';
-import { construirContextoGeneradorNomina } from '../../presenters/nomina-generador-context.presenter';
+import { formatearPeriodo } from '../../../../../shared/dominio/periodo';
+import { estadoNominaToLabel } from '../../../presenters/admin-nominas.presenter';
+import { etiquetaMetaNomina } from '../../../containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-permisos-remuneraciones.service';
 
 @Component({
@@ -74,30 +95,32 @@ import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-p
     NominaMensualV2PasoCalculoComponent,
     NominaMensualV2PasoCierreComponent,
     NominaMensualV2OverlaysComponent,
-    NominaMensualV2TrazabilidadModalComponent,
-    NominaMensualV2TrazabilidadDrawerComponent,
+    NominaPanelRegistroComponent,
+    AvisoBreveComponent,
   ],
   providers: [NominaMensualV2OrquestadorPort],
   templateUrl: './nomina-mensual-v2-container.html',
   styleUrl: './nomina-mensual-v2-container.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  encapsulation: ViewEncapsulation.None,
 })
 export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly trazabilidadService = inject(NominaMensualV2TrazabilidadService);
   private readonly sesionService = inject(NominaMensualV2SesionService);
   private readonly nominaPeriodoService = inject(NominaPeriodoService);
   readonly orquestador = inject(NominaMensualV2OrquestadorPort);
   private readonly accesoBaseService = inject(NominaParametrosBaseAccesoService);
+  private readonly parametrosBaseService = inject(NominaParametrosBaseService);
   private readonly nominaCapabilities = inject(NominaMensualCapabilitiesService);
   private readonly permisosRemuneraciones = inject(ErpPermisosRemuneracionesService);
 
   /** false = perfil de solo consulta: recorre los pasos sin acciones que modifiquen la nómina. */
   readonly puedeEscribirNomina = computed(() => this.permisosRemuneraciones.puedeEscribirNomina());
+  readonly parametrosSoloLectura = computed(() => parametrosYaNoCambian(this.nominaCargada()?.estado));
 
   private readonly pasoParametros = viewChild(NominaMensualV2PasoParametrosComponent);
   private readonly pasoDotacion = viewChild(NominaMensualV2PasoDotacionComponent);
@@ -107,16 +130,17 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private tokenInicializacionPeriodo = 0;
   private ultimoPeriodoInicializado: string | null = null;
   private ultimoNominaIdCargado: string | null = null;
+  private idRehidratando: string | null = null;
 
-  readonly steps = payrollSteps;
   readonly currentStep = signal<PayrollStepId>('parameters');
   readonly nominaPeriodoId = signal<string | null>(null);
   readonly nominaCargada = signal<NominaPeriodo | null>(null);
 
   /**
    * Mes con el que trabaja el generador (F3): el de la nómina abierta. Mientras
-   * carga, el período global del shell. Abrir una nómina no cambia el período
-   * global, y cambiar el global no mueve la nómina abierta.
+   * carga, el período global del shell. Abrir una nómina deja el ERP en su mes,
+   * para que las demás pantallas sigan con ella; cambiar el global
+   * no mueve la nómina abierta.
    */
   readonly periodoTrabajo = computed(
     () => this.nominaCargada()?.periodo || this.periodoActivo.periodoYm(),
@@ -162,7 +186,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       case 'calculation':
         return { titulo: 'Calculando nómina', mensaje: 'Espere mientras se calculan y verifican las remuneraciones.' };
       case 'closure':
-        return { titulo: 'Procesando cierre', mensaje: 'Espere mientras se completa la acción de cierre.' };
+        return {
+          titulo: this.pasoCierre()?.progreso() ?? 'Procesando cierre',
+          mensaje: 'Espere sin cerrar esta ventana.',
+        };
       default:
         return null;
     }
@@ -176,10 +203,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
    * Administrador. Se completa con `?from=create&paso=...&dotacion=...` en la
    * URL y se descarta al primer cambio de paso para no ensuciar la sesión.
    */
-  readonly bannerHandoff = signal<{
-    mensaje: string;
-    tono: 'info' | 'success';
-  } | null>(null);
+  readonly bannerHandoff = signal<string | null>(null);
   private pasoForzadoCreacion: PayrollStepId | null = null;
   private handoffCreacionConsumido = false;
 
@@ -192,11 +216,82 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly pasoVisitadoRehidratado = signal(false);
   readonly rehidratacionError = signal<string | null>(null);
 
-  readonly contextoNomina = computed(() => construirContextoGeneradorNomina(this.nominaCargada()));
+  /** Hasta saber en qué paso abre no se monta ninguno: cargaría Parámetros para descartarlo. */
+  readonly pasoListoParaMontar = computed(
+    () => !this.nominaPeriodoId() || this.pasoVisitadoRehidratado(),
+  );
 
   readonly pageTitle = computed(() => obtenerTituloPaso(this.currentStep()));
-  readonly pageSubtitle = computed(() => obtenerSubtituloPaso(this.currentStep()));
-  readonly primaryActionLabel = computed(() => obtenerEtiquetaAccionPrincipal(this.currentStep()));
+
+  /** Movimientos recurrentes que faltan por cargar; `null` hasta saberlo. */
+  readonly movimientosPendientes = signal<number | null>(null);
+
+  /** Parámetros que cambiaron después del cálculo vigente, y de qué cálculo se trata. */
+  private readonly cambiosParametros = signal<{
+    idCalculo: number;
+    diferencias: readonly DiferenciaParametroBase[];
+  } | null>(null);
+  /** Cálculo vigente que un cambio de parámetros todavía puede dejar antiguo. */
+  private readonly idCalculoPorRevisar = computed(() => {
+    const nomina = this.nominaCargada();
+    const evidencia = nomina?.evidenciaCalculo;
+    if (!evidencia?.calculoVigente || parametrosYaNoCambian(nomina?.estado)) return null;
+    return evidencia.idCalculoPeriodo ?? null;
+  });
+  readonly motivoRecalcular = computed(() => {
+    const cambios = this.cambiosParametros();
+    if (!cambios?.diferencias.length || cambios.idCalculo !== this.idCalculoPorRevisar()) {
+      return null;
+    }
+    return motivoRecalcularPorParametros(cambios.diferencias);
+  });
+  /** En Cálculo y Cierre se dice arriba del paso; en los demás basta la barra de pasos. */
+  readonly avisoRecalcular = computed(() => {
+    const motivo = this.motivoRecalcular();
+    if (!motivo) return null;
+    switch (this.currentStep()) {
+      case 'calculation':
+        return `${motivo} Recalcule la nómina.`;
+      case 'closure':
+        return `${motivo} Vuelva al paso Cálculo y recalcule la nómina.`;
+      default:
+        return null;
+    }
+  });
+
+  readonly panel = signal<VistaPanelRegistro | null>(null);
+  readonly auditoria = signal<readonly EventoAuditoriaNomina[] | null>(null);
+  readonly errorAuditoria = signal<string | null>(null);
+  /** Cálculo donde quedaron guardados los parámetros confirmados de esta nómina. */
+  readonly idParametrosGuardados = computed(() => {
+    const evento = this.orquestador
+      .eventosTrazabilidad()
+      .find((e) => e.tipoEvento === 'PARAMETROS_CONGELADOS' && e.idSnapshotRelacionado);
+    return (
+      (evento ? Number(evento.idSnapshotRelacionado) : null)
+      ?? this.orquestador.idCalculoPeriodoBase()
+      ?? this.orquestador.estadoParametrosBase()?.idCalculoPeriodoBase
+      ?? null
+    );
+  });
+
+  /** Se pidió reabrir desde la cabecera: se confirma al llegar a Cierre. */
+  private readonly reaperturaPedida = signal(false);
+
+  /** Lo que hay que hacer en el paso antes de confirmarlo y seguir. */
+  readonly accionPropia = computed<AccionPaso | null>(
+    () => this.obtenerPasoActivoConComando()?.accionPropia?.() ?? null,
+  );
+
+  /** El botón principal, cuando el paso ya no tiene nada propio que hacer. */
+  readonly primaryActionLabel = computed(() => {
+    const paso = this.currentStep();
+    if (paso !== 'calculation') return obtenerEtiquetaAccionPrincipal(paso);
+    const nomina = this.nominaCargada();
+    const pendientes = contarPendientes(nomina);
+    if (pendientes > 0) return `Resolver ${contar(pendientes, 'observación', 'observaciones')}`;
+    return obtenerEtiquetaAccionPrincipal(paso);
+  });
 
   readonly parametrosPasoOcupado = computed(() => {
     if (this.currentStep() !== 'parameters') return false;
@@ -292,11 +387,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     // que reacciona a los signals leídos por `computeShellContext()`.
     effect(() => {
       const periodo = this.periodoTrabajo();
-      void this.inicializarSesionPeriodo(periodo);
+      untracked(() => void this.inicializarSesionPeriodo(periodo));
     });
 
-    // Rehidratación del último paso visitado: corre una sola vez por id de
-    // nómina. Al limpiarse el id (salida del generador o cambio de nómina),
+    // Rehidratación del paso de apertura: corre una sola vez por id de
+    // nómina, con la cabecera que ya se cargó. Al limpiarse el id (salida del generador o cambio de nómina),
     // se reinicia el flag para que la próxima entrada vuelva a rehidratar.
     effect(() => {
       const id = this.nominaPeriodoId();
@@ -305,8 +400,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         this.preparacionInicialActiva.set(false);
         return;
       }
-      if (this.pasoVisitadoRehidratado()) return;
-      void this.aplicarRehidratacionPasoVisitado(id);
+      const nomina = this.nominaCargada();
+      if (nomina?.id !== id || this.pasoVisitadoRehidratado()) return;
+      if (this.idRehidratando === id) return;
+      this.idRehidratando = id;
+      untracked(() => void this.aplicarRehidratacionPasoVisitado(nomina));
     }, { allowSignalWrites: true });
 
     effect(() => {
@@ -341,6 +439,24 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       void this.nominaPeriodoService.registrarPasoCompletado(id, paso);
     });
 
+    effect(() => {
+      const idCalculo = this.idCalculoPorRevisar();
+      if (idCalculo == null) return;
+      untracked(() => void this.revisarParametrosDelCalculo(idCalculo));
+    });
+
+    effect(() => {
+      const paso = this.pasoMovimientos();
+      if (paso && !paso.loading()) this.movimientosPendientes.set(paso.resumen().totalPendientes);
+    });
+
+    effect(() => {
+      const cierre = this.pasoCierre();
+      if (!this.reaperturaPedida() || !cierre || cierre.cargando()) return;
+      this.reaperturaPedida.set(false);
+      cierre.abrirReaperturaModal();
+    });
+
     bindShellPageContext(this.destroyRef, () => this.computeShellContext(), {
       onPrimaryAction: () => {
         void this.ejecutarAccionPrincipalPasoActual();
@@ -348,12 +464,12 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     });
   }
 
-  private async aplicarRehidratacionPasoVisitado(nominaPeriodoId: string): Promise<void> {
+  private async aplicarRehidratacionPasoVisitado(nomina: NominaPeriodo): Promise<void> {
     this.rehidratacionError.set(null);
     try {
       this.sincronizarHandoffDesdeQueryParams(this.route.snapshot.queryParamMap);
-      const periodo = this.periodoActivo.periodoYm();
-      const sesion = await this.sesionService.resolverEstadoSesion(periodo, nominaPeriodoId);
+      const sesion = await this.sesionService.resolverEstadoSesion(nomina.periodo, nomina);
+      if (this.nominaPeriodoId() !== nomina.id) return;
       // Si el handoff desde el Administrador (F05) trae paso explícito, lo
       // respetamos: el usuario acaba de crear y debe aterrizar ahí. Si no,
       // la nómina abre en el paso que corresponde a su estado (G2).
@@ -372,12 +488,16 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         this.orquestador.pasoActual.set(pasoTarget);
       }
     } catch (error) {
+      if (this.nominaPeriodoId() !== nomina.id) return;
       console.warn('[Nómina V2] Rehidratación de paso visitado falló', error);
       this.rehidratacionError.set(
         'No fue posible reanudar el último paso visitado. Revise el avance desde Parámetros o vuelva al administrador.',
       );
     } finally {
-      this.pasoVisitadoRehidratado.set(true);
+      if (this.nominaPeriodoId() === nomina.id) {
+        this.idRehidratando = null;
+        this.pasoVisitadoRehidratado.set(true);
+      }
     }
   }
 
@@ -408,6 +528,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       }
       if (id !== this.ultimoNominaIdCargado) {
         this.ultimoNominaIdCargado = id;
+        this.idRehidratando = null;
+        this.pasoVisitadoRehidratado.set(false);
         this.nominaCargada.set(null);
         this.nominaCargaEstado.set('loading');
         this.preparacionInicialActiva.set(true);
@@ -478,23 +600,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private componerBannerHandoff(
     dotacion: number,
     reutilizada: boolean,
-  ): { mensaje: string; tono: 'info' | 'success' } {
-    if (reutilizada) {
-      const cuerpo = dotacion === 1
-        ? '1 trabajador en dotación'
-        : `${dotacion} trabajadores en dotación`;
-      return {
-        mensaje: `Continuamos con la nómina existente · ${cuerpo}.`,
-        tono: 'info',
-      };
-    }
-    const cuerpo = dotacion === 1
-      ? '1 trabajador en dotación inicial'
-      : `${dotacion} trabajadores en dotación inicial`;
-    return {
-      mensaje: `Nómina creada · ${cuerpo}.`,
-      tono: 'success',
-    };
+  ): string {
+    const personas = contar(dotacion, 'persona', 'personas');
+    return reutilizada
+      ? `Sigue con la nómina que ya existía, con ${personas}`
+      : `Nómina creada con ${personas}`;
   }
 
   /**
@@ -509,13 +619,17 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.nominaCargaEstado.set('loading');
     try {
       const nomina = await this.nominaPeriodoService.obtenerNomina(nominaPeriodoId);
+      // Se salió o se abrió otra nómina mientras cargaba: esta ya no decide el mes.
+      if (this.destroyRef.destroyed || this.nominaPeriodoId() !== nominaPeriodoId) return;
       if (!nomina) {
         this.nominaCargada.set(null);
         this.nominaCargaEstado.set('not_found');
         return;
       }
       this.nominaCargada.set(nomina);
+      this.periodoActivo.setPeriodoYm(nomina.periodo);
       this.nominaCargaEstado.set('ready');
+      void this.cargarMovimientosPendientes(nominaPeriodoId);
       const contextoPrevio = this.orquestador.contextoTrazabilidad();
       this.orquestador.actualizarContextoTrazabilidad({
         ...(contextoPrevio ?? { periodo: nomina.periodo }),
@@ -527,6 +641,67 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       this.nominaCargada.set(null);
       this.nominaCargaEstado.set('error');
     }
+  }
+
+  /** Dato de apoyo de la barra de pasos: si falla, el paso queda sin el número. */
+  private async cargarMovimientosPendientes(nominaPeriodoId: string): Promise<void> {
+    this.movimientosPendientes.set(null);
+    try {
+      const resumen = await this.nominaPeriodoService.obtenerResumenMovimientos(nominaPeriodoId);
+      if (this.nominaPeriodoId() === nominaPeriodoId) {
+        this.movimientosPendientes.set(resumen.totalPendientes);
+      }
+    } catch {
+      console.warn('[Nómina V2] No fue posible contar los movimientos por cargar');
+    }
+  }
+
+  /** Dato de apoyo: si falla, la nómina se abre igual y solo falta este aviso. */
+  private async revisarParametrosDelCalculo(idCalculo: number): Promise<void> {
+    const periodo = this.nominaCargada()?.periodo;
+    if (!periodo) return;
+    try {
+      const diferencias = await this.parametrosBaseService.listarCambiosDesdeCalculo(
+        periodo,
+        idCalculo,
+      );
+      if (this.idCalculoPorRevisar() === idCalculo) {
+        this.cambiosParametros.set({ idCalculo, diferencias });
+      }
+    } catch {
+      console.warn('[Nómina V2] No fue posible comparar los parámetros con los del cálculo');
+    }
+  }
+
+  abrirPanel(vista: VistaPanelRegistro): void {
+    this.panel.set(vista);
+    void this.cargarAuditoria();
+  }
+
+  cerrarPanel(): void {
+    this.panel.set(null);
+    this.orquestador.ocultarTrazabilidad();
+  }
+
+  async cargarAuditoria(): Promise<void> {
+    const id = this.nominaPeriodoId();
+    if (!id) return;
+    this.auditoria.set(null);
+    this.errorAuditoria.set(null);
+    try {
+      const [auditoria] = await Promise.all([
+        this.nominaPeriodoService.listarEventosAuditoria(id),
+        this.orquestador.mostrarTrazabilidad(),
+      ]);
+      this.auditoria.set(auditoria);
+    } catch (error) {
+      this.errorAuditoria.set(mensajeErrorParaUsuario(error, 'cargar el historial de la nómina'));
+    }
+  }
+
+  private pedirReapertura(): void {
+    this.reaperturaPedida.set(true);
+    this.intentarIrAPaso('closure');
   }
 
   async manejarNominaCabeceraCambiada(event: NominaCabeceraCambiadaEvent = {}): Promise<void> {
@@ -565,9 +740,8 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     const cambioPeriodo = this.ultimoPeriodoInicializado !== periodo;
     this.ultimoPeriodoInicializado = periodo;
 
-    // Cuando hay nómina cargada, el effect de rehidratación se encarga del
-    // `currentStep` (puede aplicar `pasoSegunEstado` además del
-    // `pasoInicial`). Si no hay nómina, mantenemos el comportamiento
+    // Cuando hay nómina, el effect de rehidratación se encarga del
+    // `currentStep` y del estado de parámetros. Si no hay nómina, mantenemos el comportamiento
     // histórico de arrancar en `parameters` y luego ajustar al `pasoInicial`
     // según el estado de parámetros.
     const sinNomina = !this.nominaPeriodoId();
@@ -579,8 +753,9 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       }
       this.orquestador.reiniciarPorCambioPeriodo(periodo);
     }
+    if (!sinNomina) return;
     try {
-      const sesion = await this.sesionService.resolverEstadoSesion(periodo, this.nominaPeriodoId());
+      const sesion = await this.sesionService.resolverEstadoSesion(periodo);
       if (token !== this.tokenInicializacionPeriodo) return;
       this.orquestador.estadoParametrosBase.set(sesion.estadoBase);
       if (sesion.contextoTrazabilidad) {
@@ -589,20 +764,17 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       if (sesion.origenBase && sesion.idCalculoPeriodoBase) {
         this.orquestador.registrarOrigenBaseAlAvanzar(sesion.origenBase, sesion.idCalculoPeriodoBase);
       }
-      if (cambioPeriodo && sinNomina) {
+      if (cambioPeriodo) {
         this.currentStep.set(sesion.pasoInicial);
         this.orquestador.pasoActual.set(sesion.pasoInicial);
       }
     } catch (error) {
       if (token !== this.tokenInicializacionPeriodo) return;
       console.error('[Nómina V2] No fue posible restaurar la sesión del período', error);
-      if (cambioPeriodo && sinNomina) {
+      if (cambioPeriodo) {
         this.currentStep.set('parameters');
         this.orquestador.pasoActual.set('parameters');
       }
-    } finally {
-      if (token !== this.tokenInicializacionPeriodo) return;
-      await this.orquestador.recomputarTrazabilidad(false);
     }
   }
 
@@ -629,7 +801,16 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       this.avisarRevisionPasoAnterior(destinoPaso);
       return;
     }
-    if (this.currentStep() === 'parameters' && esAvanceHaciaAdelante(this.currentStep(), destinoPaso)) {
+    const nomina = this.nominaCargada();
+    if (
+      this.currentStep() === 'parameters'
+      && esAvanceHaciaAdelante(this.currentStep(), destinoPaso)
+      && debeConfirmarParametrosAlSalir({
+        estado: nomina?.estado,
+        yaConfirmados: nomina?.maximoPasoCompletado != null,
+        puedeEscribir: this.puedeEscribirNomina(),
+      })
+    ) {
       void this.ejecutarAccionPrincipalPasoActual();
       return;
     }
@@ -656,7 +837,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   }
 
   private async persistirAvanceDesdeParametros(destinoPaso: PayrollStepId): Promise<void> {
-    await this.persistirCabeceraTrasParametros();
+    if (this.parametrosSoloLectura()) {
+      this.irAPaso(destinoPaso);
+      return;
+    }
+    if (!(await this.registrarParametrosConfirmados())) return;
     await this.marcarPasoCompletadoYRefrescarNomina('parameters');
     this.orquestador.registrarEventoTrazabilidad(
       this.trazabilidadService.crearEventoLocal({
@@ -669,13 +854,19 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     this.irAPaso(destinoPaso);
   }
 
-  private async persistirCabeceraTrasParametros(): Promise<void> {
+  /** `false`: no se pudo guardar el avance; se queda en Parámetros y lo dice. */
+  private async registrarParametrosConfirmados(): Promise<boolean> {
     const nominaId = this.nominaPeriodoId();
-    if (!nominaId) return;
+    if (!nominaId || !this.orquestador.parametrosPreparados()) return true;
     try {
-      await this.nominaPeriodoService.guardarParametrosNomina(nominaId, { estado: 'borrador' });
+      await this.nominaPeriodoService.registrarParametrosConfirmados(nominaId);
+      return true;
     } catch (error) {
-      console.error('[Nómina V2] No fue posible persistir cabecera tras parámetros', error);
+      this.orquestador.establecerAyudaAvance(
+        mensajeErrorParaUsuario(error, 'guardar el avance de la nómina'),
+        'bloqueo',
+      );
+      return false;
     }
   }
 
@@ -697,18 +888,6 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
 
   confirmarActualizarBaseYContinuar(): void {
     void this.pasoParametros()?.confirmarActualizarBaseYContinuar();
-  }
-
-  irAPendientesParametros(): void {
-    this.pasoParametros()?.irAPendientesParametros();
-  }
-
-  confirmarRecargaBaseParametros(): void {
-    this.pasoParametros()?.confirmarRecargaBaseParametrosAdmin();
-  }
-
-  cerrarModalAccesoBaseParametros(): void {
-    this.pasoParametros()?.cerrarModalAccesoBaseParametros();
   }
 
   /**
@@ -742,9 +921,10 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     const parametrosValidando = paso === 'parameters' && (this.pasoParametros()?.parametrosValidando() ?? false);
     const parametrosLoading = paso === 'parameters' && (this.pasoParametros()?.parametrosLoading() ?? false);
     const hayBaseGuardada = !!this.orquestador.estadoParametrosBase()?.idCalculoPeriodoBase;
-    const hayDiferencias =
+    const hayDiferencias = !this.parametrosSoloLectura() && (
       this.orquestador.estadoParametrosBase()?.comparacion?.hayDiferencias === true
-      || this.orquestador.estadoParametrosBase()?.estado === 'conDiferencias';
+      || this.orquestador.estadoParametrosBase()?.estado === 'conDiferencias'
+    );
     const accionParametros = paso === 'parameters'
       ? this.accesoBaseService.resolverAccionShellParametros({
           hayBaseGuardada,
@@ -753,56 +933,111 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
           hayDiferencias,
         })
       : null;
-    const currentIndex = ORDEN_PASOS_NOMINA.indexOf(paso);
-    const ctxNomina = this.contextoNomina();
+    const nomina = this.nominaCargada();
 
-    // Para los pasos 2..5 (`PasoNominaPort`) el CTA queda deshabilitado con
+    // Para los pasos 2..5 (`PasoNominaPort`) el botón queda deshabilitado con
     // tooltip cuando el paso no está poblado correctamente. Parámetros
     // mantiene su rama propia (modales de acceso/diferencias) y la matriz
     // `accesoBaseService.resolverAccionShellParametros` ya define su
     // `disabled`.
+    const propia = this.accionPropia();
     const completitud = this.pasoActualCompleto();
     const nominaCargando = this.generadorPreparando();
-    const sinPermisoCierre = paso === 'closure' && !this.nominaCapabilities.puedeAccionesAdminNomina();
-    const disabledPorContenido = paso !== 'parameters' && !completitud.ok;
-    const tooltipPorContenido = sinPermisoCierre
-      ? 'El cierre requiere rol de administración de remuneraciones.'
-      : paso !== 'parameters' && !completitud.ok
-        ? (completitud.razon ?? null)
-        : null;
-    const operacionEnCurso = this.pasoOperacionEnCurso();
-    const periodoNomina = ctxNomina.items.find((item) => item.id === 'periodo')?.value ?? '';
+    const motivoBloqueo =
+      paso === 'parameters' ? null
+      : propia ? (propia.bloqueada ?? null)
+      : completitud.ok ? null
+      : completitud.razon;
 
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Nóminas', path: '/remuneraciones/nominas' },
-        ...(periodoNomina ? [{ label: `Nómina ${periodoNomina}` }] : []),
-        { label: this.pageTitle() },
       ],
-      pageTitle: this.pageTitle(),
-      pageSubtitle: this.pageSubtitle(),
-      statusChip: ctxNomina.estadoLabel
-        ? {
-            label: `${ctxNomina.estadoLabel} · Paso ${currentIndex + 1}/${ORDEN_PASOS_NOMINA.length}`,
-            tone: ctxNomina.estadoTone,
-          }
-        : {
-            label: `Paso ${currentIndex + 1} de ${ORDEN_PASOS_NOMINA.length}`,
-            tone: 'neutral',
-          },
-      primaryAction: !this.puedeEscribirNomina() ? undefined : {
-        label: accionParametros?.label ?? this.primaryActionLabel(),
-        disabled: (accionParametros?.disabled ?? false)
-          || disabledPorContenido
-          || nominaCargando
-          || sinPermisoCierre,
+      pageTitle: nomina ? formatearPeriodo(nomina.periodo) : this.pageTitle(),
+      nota: nomina
+        ? [etiquetaMetaNomina(nomina), estadoNominaToLabel(nomina.estado)].filter(Boolean).join(', ')
+        : undefined,
+      accionesEnFranja: true,
+      aviso: construirAvisoGenerador(
+        nomina,
+        this.movimientosPendientes(),
+        this.motivoRecalcular(),
+      ),
+      iconos: nomina ? this.iconosCabecera(nomina) : undefined,
+      primaryAction: !this.puedeEscribirNomina() || nomina?.estado === 'cerrada' ? undefined : {
+        label: propia?.etiqueta ?? accionParametros?.label ?? this.primaryActionLabel(),
+        disabled: (accionParametros?.disabled ?? false) || motivoBloqueo != null || nominaCargando,
         loading: nominaCargando
-          || (paso === 'parameters' ? parametrosValidando : operacionEnCurso),
-        actionId: `nomina-mensual-v2-${paso}`,
-        tooltip: tooltipPorContenido,
+          || (paso === 'parameters' ? parametrosValidando : this.pasoOperacionEnCurso()),
+        actionId: `nomina-mensual-v2-${propia?.id ?? paso}`,
+        tooltip: motivoBloqueo,
       },
     };
+  }
+
+  private iconosCabecera(nomina: NominaPeriodo): ShellIcono[] {
+    const iconos: ShellIcono[] = [
+      {
+        id: 'volver',
+        label: 'Volver a todas las nóminas',
+        icono: ArrowLeft,
+        ejecutar: () => this.volverAdministrador(),
+      },
+      {
+        id: 'detalle',
+        label: 'Ver detalle e historial',
+        icono: History,
+        ejecutar: () => this.abrirPanel('detalle'),
+      },
+      {
+        id: 'registro',
+        label: 'Ver quién hizo cada paso',
+        icono: UserCheck,
+        ejecutar: () => this.abrirPanel('pasos'),
+      },
+    ];
+    if (nomina.estado === 'liquidada' || nomina.estado === 'cerrada') {
+      iconos.push({
+        id: 'liquidaciones',
+        label: 'Ver las liquidaciones',
+        icono: FileOutput,
+        ejecutar: () => this.verLiquidaciones(nomina),
+      });
+    }
+    if (nomina.estado === 'cerrada') {
+      if (this.nominaCapabilities.puedeRectificarNomina()) {
+        iconos.push({
+          id: 'rectificar',
+          label: 'Rectificar la nómina',
+          icono: FilePenLine,
+          ejecutar: () =>
+            void this.router.navigate(['/remuneraciones/nominas'], {
+              queryParams: { rectificar: nomina.id },
+            }),
+        });
+      }
+      if (this.nominaCapabilities.puedeAccionesAdminNomina()) {
+        iconos.push({
+          id: 'reabrir',
+          label: 'Reabrir la nómina',
+          icono: LockOpen,
+          ejecutar: () => this.pedirReapertura(),
+        });
+      }
+    }
+    return iconos;
+  }
+
+  private verLiquidaciones(nomina: NominaPeriodo): void {
+    const idCalculoPeriodo = nomina.evidenciaCalculo?.idCalculoPeriodo;
+    void this.router.navigate(['/remuneraciones/liquidaciones'], {
+      queryParams: {
+        nominaPeriodoId: nomina.id,
+        periodo: nomina.periodo,
+        ...(idCalculoPeriodo != null ? { idCalculoPeriodo } : {}),
+      },
+    });
   }
 
   private pasoActivoEnCargaInicial(): boolean {
@@ -867,6 +1102,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   async ejecutarAccionPrincipalPasoActual(): Promise<void> {
     const pasoActivo = this.currentStep();
     if (esPasoCongelado(pasoActivo)) return;
+    const propia = this.accionPropia();
+    if (propia) {
+      if (!propia.bloqueada) await propia.ejecutar();
+      return;
+    }
     if (pasoActivo === 'parameters') {
       if (this.parametrosPasoOcupado()) return;
       this.orquestador.ejecutarAccionPrincipal();
@@ -876,11 +1116,9 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
       const paso = this.obtenerPasoActivoConComando();
       const { resultado } = await ejecutarAvancePaso(pasoActivo, paso);
       if (!resultado.ok) {
-        const tono = resultado.razon === RAZON_CIERRE_MODAL_PENDIENTE
-          || resultado.razon === RAZON_VALIDACION_MODAL_PENDIENTE
-          ? 'revision'
-          : 'bloqueo';
-        this.orquestador.establecerAyudaAvance(resultado.razon, tono);
+        // Con la confirmación abierta no hace falta otro aviso detrás.
+        const confirmando = resultado.razon === RAZON_CIERRE_MODAL_PENDIENTE;
+        this.orquestador.establecerAyudaAvance(confirmando ? null : resultado.razon, 'bloqueo');
         return;
       }
       this.orquestador.establecerAyudaAvance(null);
@@ -985,6 +1223,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     nominaPeriodoId: string,
     pasoCompletadoFallback?: PayrollStepId,
   ): Promise<void> {
+    this.cambiosMes.avisar();
     try {
       const nomina = await this.nominaPeriodoService.obtenerNomina(nominaPeriodoId);
       if (nomina) {

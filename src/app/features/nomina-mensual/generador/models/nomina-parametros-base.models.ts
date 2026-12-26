@@ -59,6 +59,8 @@ export interface EstadoBaseParametrosPeriodoView {
   idCalculoPeriodoBase: number | null;
   fechaBaseGuardada: string | null;
   comparacion: ResultadoComparacionParametrosBase | null;
+  /** Cómo quedó guardada la base; falta mientras no hay ninguna. */
+  origen?: OrigenBaseParametrosAlAvanzar;
 }
 
 export interface ResumenParametrosBaseMetadata {

@@ -48,6 +48,17 @@ export type ParametroResumenAcceso = {
   mantenedor: ParametrosMantenedorDestino;
 };
 
+/** Los valores del mes que se nombran en la lista de parámetros. */
+export type ParametrosResumenValores = {
+  uf: number | null;
+  utm: number | null;
+  sueldoMinimo: number | null;
+  topeAfpUf: number | null;
+  topeCesantiaUf: number | null;
+  administradoras: number;
+  tramosAsignacion: number;
+};
+
 export type NominaParametrosResumen = {
   periodo: string;
   /** Nómina dueña del resumen (F06). */
@@ -73,6 +84,7 @@ export type NominaParametrosResumen = {
   puedePreparar: boolean;
   ultimaActualizacion: string | null;
   areas: ParametroResumenArea[];
+  valores?: ParametrosResumenValores;
   bloqueosActuales: ParametroResumenBloqueo[];
   pendientesPreparacion: ParametroResumenBloqueo[];
   advertenciasNoBloqueantes: ParametroResumenBloqueo[];

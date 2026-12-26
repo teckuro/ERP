@@ -17,10 +17,14 @@ import type {
   DataGridColumn,
   DataGridFilter,
   DataGridFilterValue,
-  DataGridServerQuery,
 } from '../../../../shared/components/ui/data-grid/data-grid.types';
 import { formatearClp } from '../../../../shared/dominio/moneda';
-import type { FilaCalculoTrabajadorListado, ResumenCalculoNomina } from '../../models/nomina-periodo.models';
+import type {
+  EstadoTono,
+  GridPestana,
+} from '../../../../shared/components/ui/data-grid/data-grid-piezas';
+import { nombreConceptoCalculo } from '../../rules/nomina-comparacion-mensual.rules';
+import type { FilaCalculoTrabajadorListado } from '../../models/nomina-periodo.models';
 import type {
   LineaLiquidacionCalculada,
   LiquidacionCalculada,
@@ -28,7 +32,7 @@ import type {
 } from '../../models/proceso-mensual.model';
 
 /** Clave de persistencia local de la grilla del paso Cálculo. */
-export const PERSISTENCIA_GRILLA_CALCULO = 'nomina-v2-calculo-grid-v2';
+export const PERSISTENCIA_GRILLA_CALCULO = 'nomina-v2-calculo-grid-v3';
 
 // -----------------------------------------------------------------------------
 // Viewmodel
@@ -38,19 +42,15 @@ export const PERSISTENCIA_GRILLA_CALCULO = 'nomina-v2-calculo-grid-v2';
  * Una línea individual del desglose presentada en el detalle expandible.
  *
  * No es un `LineaLiquidacionCalculada` directo: añade `tasa`, `base` y
- * `etiquetaImponibilidad` que permiten renderizar la fórmula simplificada
+ * `etiqueta`, que permiten renderizar la fórmula simplificada
  * sin obligar al template a buscar en arrays paralelos.
  */
 export interface LineaDesgloseCalculo {
   codigo: string;
   descripcion: string;
   monto: number;
-  /**
-   * Etiqueta del comportamiento tributario/previsional para chip a la
-   * derecha: `Imponible`, `No imponible`, `Tributable`, `No tributable`.
-   * Se calcula a partir de `imponible`/`tributable` de la línea origen.
-   */
-  etiqueta: 'imponible' | 'no_imponible' | 'tributable' | 'no_tributable' | null;
+  /** «Imponible», «No imponible»… Solo en los haberes. */
+  etiqueta: string | null;
   /** Tasa aplicada (ej. 0.1144 para AFP Cuprum). Null si no aplica. */
   tasa: number | null;
   /** Base sobre la que se aplicó la tasa. Null si no aplica. */
@@ -66,6 +66,10 @@ export interface BloqueCargosEmpleador {
   sis: number;
   sanna: number;
   ley16744: number;
+  /** Aportes de la reforma previsional. La fila del listado no los trae: llegan con el detalle. */
+  rentabilidadProtegida?: number;
+  expectativaVida?: number;
+  cuentaIndividual?: number;
 }
 
 /** Estado-chip presentable al usuario (lenguaje RRHH). */
@@ -104,70 +108,16 @@ export interface FilaCalculoTrabajador {
   tieneBloqueos: boolean;
   cuentaIssues: number;
 
+  /** Diferencia de líquido con el mes anterior. `null`: no estaba. Sin definir: no se compara. */
+  cambio?: number | null;
+  /** La misma diferencia como fracción del líquido anterior. */
+  cambioRelativo?: number | null;
+
   /** Referencia inmutable a la liquidación cruda para el modal de preview. */
   origen?: LiquidacionCalculada;
   /** BKL-09: fila resumida sin desglose hasta expandir o abrir preview. */
   detalleCargado?: boolean;
   idCalculoTrabajador?: number;
-}
-
-/**
- * Stats agregadas para el aside del header (estilo Movimientos).
- *
- * Se calculan en el componente con `computed(...)` a partir del resultado del
- * motor; este presenter solo provee el tipo y un helper.
- */
-export interface StatsCalculoCabecera {
-  trabajadoresCalculados: number;
-  totalHaberes: number;
-  totalDescuentos: number;
-  totalLiquido: number;
-  conAdvertencias: number;
-  conBloqueos: number;
-}
-
-export function calcularStatsCalculo(
-  liquidaciones: readonly LiquidacionCalculada[],
-): StatsCalculoCabecera {
-  const stats: StatsCalculoCabecera = {
-    trabajadoresCalculados: 0,
-    totalHaberes: 0,
-    totalDescuentos: 0,
-    totalLiquido: 0,
-    conAdvertencias: 0,
-    conBloqueos: 0,
-  };
-  for (const liq of liquidaciones) {
-    if (liq.estado !== 'con_bloqueos') stats.trabajadoresCalculados += 1;
-    if (liq.estado === 'con_advertencias') stats.conAdvertencias += 1;
-    if (liq.estado === 'con_bloqueos') stats.conBloqueos += 1;
-    stats.totalHaberes += liq.totalHaberes;
-    stats.totalDescuentos += liq.totalDescuentos;
-    stats.totalLiquido += liq.liquidoAPago;
-  }
-  return stats;
-}
-
-/** BKL-09: stats desde cabecera persistida (sin liquidaciones en memoria). */
-export function statsDesdeResumenCalculo(resumen: ResumenCalculoNomina | null): StatsCalculoCabecera {
-  if (!resumen) {
-    return {
-      trabajadoresCalculados: 0,
-      totalHaberes: 0,
-      totalDescuentos: 0,
-      totalLiquido: 0,
-      conAdvertencias: 0,
-      conBloqueos: 0,
-    };
-  }
-  return {
-    trabajadoresCalculados: resumen.trabajadoresCalculados,
-    totalHaberes: resumen.totalHaberes,
-    totalDescuentos: resumen.totalDescuentos,
-    totalLiquido: resumen.totalLiquido,
-    conAdvertencias: resumen.conAdvertencias,
-    conBloqueos: resumen.conBloqueos,
-  };
 }
 
 export function presentarFilaCalculoListado(fila: FilaCalculoTrabajadorListado): FilaCalculoTrabajador {
@@ -205,20 +155,6 @@ export function presentarFilaCalculoListado(fila: FilaCalculoTrabajadorListado):
     detalleCargado: fila.detalleCargado,
     idCalculoTrabajador: fila.idCalculoTrabajador,
   };
-}
-
-export function filtroCalculoDesdeGrid(
-  filterValues: DataGridServerQuery['filterValues'],
-): { busqueda?: string; estado?: string } {
-  const busquedaRaw = filterValues['busqueda'];
-  const estadoRaw = filterValues['estado'];
-  const busqueda =
-    typeof busquedaRaw === 'string' && busquedaRaw.trim().length > 0
-      ? busquedaRaw.trim()
-      : undefined;
-  const estado =
-    typeof estadoRaw === 'string' && estadoRaw.length > 0 ? estadoRaw : undefined;
-  return { busqueda, estado };
 }
 
 // -----------------------------------------------------------------------------
@@ -279,6 +215,9 @@ export function presentarFilaCalculo(
       sis: liq.cotizacionSis,
       sanna: liq.cotizacionSanna,
       ley16744: liq.cotizacionLey16744,
+      rentabilidadProtegida: liq.cotizacionRentabilidadProtegida,
+      expectativaVida: liq.cotizacionExpectativaVida,
+      cuentaIndividual: liq.cotizacionCuentaIndividualEmpleador,
     },
     estado: presentarEstadoChip(liq.estado),
     tieneAdvertencias,
@@ -293,14 +232,12 @@ function mapearLineaHaber(
   imponibleDefault: boolean,
 ): LineaDesgloseCalculo {
   const imponible = linea.imponible ?? imponibleDefault;
-  const tributable = linea.tributable;
-  let etiqueta: LineaDesgloseCalculo['etiqueta'] = imponible ? 'imponible' : 'no_imponible';
-  if (tributable === false) etiqueta = 'no_tributable';
+  const tributable = linea.tributable ?? imponible;
   return {
     codigo: linea.codigo,
     descripcion: linea.descripcion,
     monto: linea.monto,
-    etiqueta,
+    etiqueta: textoImponibilidad(imponible, tributable),
     tasa: null,
     base: null,
   };
@@ -366,6 +303,11 @@ function mapearDescuentosLegales(liq: LiquidacionCalculada): LineaDesgloseCalcul
   });
 }
 
+function textoImponibilidad(imponible: boolean, tributable: boolean): string {
+  if (imponible) return tributable ? 'Imponible' : 'Imponible, no tributable';
+  return tributable ? 'No imponible, tributable' : 'No imponible';
+}
+
 function round4(v: number): number {
   return Math.round(v * 10000) / 10000;
 }
@@ -379,30 +321,11 @@ export function presentarEstadoChip(estado: MotorCalculoEstadoTrabajador): Estad
     case 'calculado_preliminar':
       return { variant: 'ok', label: 'Calculado' };
     case 'con_advertencias':
-      return { variant: 'aviso', label: 'Con advertencias' };
+      return { variant: 'aviso', label: 'Con observaciones' };
     case 'con_bloqueos':
-      return { variant: 'bloqueo', label: 'Con bloqueos' };
+      return { variant: 'bloqueo', label: 'Por corregir' };
     default: {
       const _exhaustive: never = estado;
-      return _exhaustive;
-    }
-  }
-}
-
-export function etiquetaImponibilidad(etiqueta: LineaDesgloseCalculo['etiqueta']): string | null {
-  switch (etiqueta) {
-    case 'imponible':
-      return 'Imponible';
-    case 'no_imponible':
-      return 'No imponible';
-    case 'tributable':
-      return 'Tributable';
-    case 'no_tributable':
-      return 'No tributable';
-    case null:
-      return null;
-    default: {
-      const _exhaustive: never = etiqueta;
       return _exhaustive;
     }
   }
@@ -412,111 +335,161 @@ export function etiquetaImponibilidad(etiqueta: LineaDesgloseCalculo['etiqueta']
 // Columnas y filtros para la grilla
 // -----------------------------------------------------------------------------
 
-export const COLUMNAS_GRILLA_CALCULO: DataGridColumn<FilaCalculoTrabajador>[] = [
-  {
-    id: 'trabajador',
-    header: 'Trabajador',
-    field: 'nombre',
-    type: 'text',
-    minWidth: '14rem',
+const sumar = (filas: readonly FilaCalculoTrabajador[], monto: (f: FilaCalculoTrabajador) => number) =>
+  formatearClp(filas.reduce((total, fila) => total + monto(fila), 0));
+
+/** La columna «Cambio» solo existe si hay un mes anterior con qué comparar. */
+export function columnasCalculo(
+  mesAnterior: string | null,
+  cambioTotal: { filas: number; texto: string } | null = null,
+): DataGridColumn<FilaCalculoTrabajador>[] {
+  const monto = {
+    type: 'number',
+    minWidth: '7.4rem',
+    align: 'right',
+    destacada: true,
+    sortable: true,
+  } as const;
+  const cambio: DataGridColumn<FilaCalculoTrabajador> = {
+    id: 'cambio',
+    header: 'Cambio',
+    field: 'cambio',
+    type: 'number',
+    minWidth: '7.4rem',
+    align: 'right',
     priorityResponsive: 'primary',
+    sinTituloEnMovil: true,
+    sortable: true,
+    // Aparece al terminar de leer el mes anterior: fija, para que no dependa de lo guardado.
     hideable: false,
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'afp',
-    header: 'AFP',
-    field: 'afp',
-    type: 'text',
-    width: '7rem',
-    minWidth: '6rem',
-    priorityResponsive: 'tertiary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'salud',
-    header: 'Salud',
-    field: 'salud',
-    type: 'text',
-    width: '7rem',
-    minWidth: '6rem',
-    priorityResponsive: 'tertiary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'haberes',
-    header: 'Haberes',
-    field: 'totalHaberes',
-    type: 'number',
-    width: '9rem',
-    minWidth: '8rem',
-    align: 'right',
-    headerClass: 'text-right',
-    cellClass: 'text-right',
-    priorityResponsive: 'secondary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'descuentos',
-    header: 'Descuentos',
-    field: 'totalDescuentos',
-    type: 'number',
-    width: '9rem',
-    minWidth: '8rem',
-    align: 'right',
-    headerClass: 'text-right',
-    cellClass: 'text-right',
-    priorityResponsive: 'secondary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'liquido',
-    header: 'Líquido',
-    field: 'liquidoAPago',
-    type: 'number',
-    width: '10rem',
-    minWidth: '9rem',
-    align: 'right',
-    headerClass: 'text-right',
-    cellClass: 'text-right',
-    priorityResponsive: 'primary',
-    sortable: true,
-    filterable: false,
-  },
-  {
-    id: 'estado',
-    header: 'Estado',
-    field: 'tieneAdvertencias',
-    type: 'text',
-    width: '9rem',
-    minWidth: '8rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
-    priorityResponsive: 'secondary',
-    sortable: false,
-    filterable: false,
-  },
-  {
-    id: 'acciones',
-    header: 'Acciones',
-    type: 'text',
-    width: '6rem',
-    minWidth: '6rem',
-    align: 'center',
-    headerClass: 'text-center',
-    cellClass: 'text-center',
-    priorityResponsive: 'secondary',
-    sortable: false,
-    filterable: false,
-    hideable: false,
-  },
-];
+    ayuda: `Cuánto subió o bajó el líquido respecto de ${mesAnterior}.`,
+    // Incluye a quienes salieron de la nómina, así que solo corresponde a la lista completa.
+    total: (filas) => (filas.length === cambioTotal?.filas ? cambioTotal.texto : ''),
+  };
+  return [
+    {
+      id: 'trabajador',
+      header: 'Trabajador',
+      field: 'nombre',
+      type: 'text',
+      minWidth: '13rem',
+      priorityResponsive: 'primary',
+      hideable: false,
+      sortable: true,
+    },
+    {
+      id: 'afp',
+      header: 'AFP',
+      field: 'afp',
+      type: 'text',
+      minWidth: '5.6rem',
+      priorityResponsive: 'tertiary',
+      sortable: true,
+    },
+    {
+      id: 'salud',
+      header: 'Salud',
+      field: 'salud',
+      type: 'text',
+      minWidth: '5.8rem',
+      priorityResponsive: 'tertiary',
+      sortable: true,
+    },
+    {
+      ...monto,
+      id: 'haberes',
+      header: 'Haberes',
+      field: 'totalHaberes',
+      priorityResponsive: 'tertiary',
+      ayuda: 'Todo lo que recibe antes de los descuentos.',
+      total: (filas) => sumar(filas, (f) => f.totalHaberes),
+    },
+    {
+      ...monto,
+      id: 'descuentos',
+      header: 'Descuentos',
+      field: 'totalDescuentos',
+      priorityResponsive: 'tertiary',
+      ayuda: 'AFP, salud, seguro de cesantía, impuesto y otros descuentos del trabajador.',
+      total: (filas) => sumar(filas, (f) => f.totalDescuentos),
+    },
+    {
+      ...monto,
+      id: 'liquido',
+      header: 'Líquido',
+      field: 'liquidoAPago',
+      priorityResponsive: 'primary',
+      ayuda: 'Lo que se le paga: haberes menos descuentos.',
+      total: (filas) => sumar(filas, (f) => f.liquidoAPago),
+    },
+    ...(mesAnterior ? [cambio] : []),
+    {
+      id: 'estado',
+      header: 'Estado',
+      field: 'tieneAdvertencias',
+      type: 'text',
+      minWidth: '9rem',
+      priorityResponsive: 'secondary',
+      sinTituloEnMovil: true,
+      sortable: false,
+    },
+    {
+      id: 'acciones',
+      header: 'Acciones',
+      type: 'text',
+      minWidth: mesAnterior ? '8.4rem' : '6.4rem',
+      align: 'center',
+      priorityResponsive: 'secondary',
+      sortable: false,
+      hideable: false,
+    },
+  ];
+}
+
+export type PestanaCalculo = 'todos' | 'observaciones' | 'cambios';
+
+/** Desde cuánto conviene mirar un cambio de líquido. */
+const CAMBIO_RELEVANTE = 0.1;
+
+const CONDICION_PESTANA: Readonly<
+  Record<PestanaCalculo, (fila: FilaCalculoTrabajador) => boolean>
+> = {
+  todos: () => true,
+  observaciones: (fila) => fila.tieneAdvertencias || fila.tieneBloqueos,
+  cambios: (fila) => Math.abs(fila.cambioRelativo ?? 0) > CAMBIO_RELEVANTE,
+};
+
+export function filasDePestana(
+  filas: readonly FilaCalculoTrabajador[],
+  pestana: PestanaCalculo,
+): FilaCalculoTrabajador[] {
+  return filas.filter(CONDICION_PESTANA[pestana]);
+}
+
+export function pestanasCalculo(
+  filas: readonly FilaCalculoTrabajador[],
+  conComparacion: boolean,
+): GridPestana[] {
+  const pestana = (id: PestanaCalculo, label: string): GridPestana => ({
+    id,
+    label,
+    count: filasDePestana(filas, id).length,
+  });
+  return [
+    pestana('todos', 'Todos'),
+    pestana('observaciones', 'Con observaciones'),
+    ...(conComparacion ? [pestana('cambios', 'Cambiaron más de 10 %')] : []),
+  ];
+}
+
+export function tonoEstadoCalculo(estado: EstadoCalculoChip): EstadoTono {
+  const tonos: Record<EstadoCalculoChip['variant'], EstadoTono> = {
+    ok: 'listo',
+    aviso: 'pendiente',
+    bloqueo: 'critico',
+  };
+  return tonos[estado.variant];
+}
 
 type FiltroEstadoCalculoValue = 'ok' | 'aviso' | 'bloqueo';
 
@@ -525,8 +498,8 @@ const OPCIONES_FILTRO_ESTADO_CALCULO: ReadonlyArray<{
   value: FiltroEstadoCalculoValue;
 }> = [
   { label: 'Calculado', value: 'ok' },
-  { label: 'Con advertencias', value: 'aviso' },
-  { label: 'Con bloqueos', value: 'bloqueo' },
+  { label: 'Con observaciones', value: 'aviso' },
+  { label: 'Por corregir', value: 'bloqueo' },
 ];
 
 function predicadoEstadoCalculo(
@@ -547,9 +520,7 @@ function predicadoBusquedaTrabajador(
   return tokens.every((token) => texto.includes(token));
 }
 
-export function construirFiltrosCalculo(
-  _filas: readonly FilaCalculoTrabajador[],
-): DataGridFilter<FilaCalculoTrabajador>[] {
+export function construirFiltrosCalculo(): DataGridFilter<FilaCalculoTrabajador>[] {
   return [
     {
       id: 'busqueda',
@@ -595,38 +566,55 @@ export interface BloqueDesglose {
 }
 
 export function bloquesDesgloseCalculo(fila: FilaCalculoTrabajador): BloqueDesglose[] {
-  const haberes = fila.haberes.map((l) => lineaDesglose(l, etiquetaImponibilidad(l.etiqueta) ?? ''));
-  const legales = fila.descuentosLegales.map((l) => lineaDesglose(l, notaTasa(l)));
-  const voluntarios = fila.descuentosVoluntarios.map((l) => lineaDesglose(l, ''));
-
-  const bloques: BloqueDesglose[] = [
-    { titulo: 'Haberes', lineas: [...haberes, lineaSimple('Total haberes', fila.totalHaberes, true)] },
-    { titulo: 'Descuentos legales', lineas: legales },
-    { titulo: 'Descuentos voluntarios', lineas: voluntarios },
+  const haberes = fila.haberes.map((l) => lineaDesglose(l, l.etiqueta ?? ''));
+  const descuentos = [
+    ...fila.descuentosLegales.map((l) => lineaDesglose(l, notaTasa(l))),
+    ...fila.descuentosVoluntarios.map((l) => lineaDesglose(l, '')),
+  ];
+  return [
     {
-      titulo: 'Bases legales',
+      titulo: 'Haberes',
+      lineas: [...haberes, lineaSimple('Total haberes', fila.totalHaberes, true)],
+    },
+    {
+      titulo: 'Descuentos',
+      lineas: [...descuentos, lineaSimple('Total descuentos', fila.totalDescuentos, true)],
+    },
+    { titulo: '', lineas: [lineaSimple('Líquido a pago', fila.liquidoAPago, true)] },
+    {
+      titulo: 'Bases del cálculo',
       lineas: [
-        lineaSimple('Imponible previsional', fila.bases.baseImponiblePrevisional),
-        lineaSimple('Tributable', fila.bases.baseTributable),
+        lineaSimple('Imponible para AFP y salud', fila.bases.baseImponiblePrevisional),
+        lineaSimple('Renta tributable', fila.bases.baseTributable),
       ],
     },
     {
-      titulo: 'Aportes del empleador (no afectan el líquido)',
+      titulo: 'Aportes del empleador, no afectan el líquido',
       lineas: [
-        lineaSimple('SIS', fila.cargosEmpleador.sis),
-        lineaSimple('SANNA', fila.cargosEmpleador.sanna),
+        lineaSimple('Seguro de invalidez y sobrevivencia (SIS)', fila.cargosEmpleador.sis),
+        lineaSimple('Ley SANNA', fila.cargosEmpleador.sanna),
         lineaSimple('Mutual', fila.cargosEmpleador.ley16744),
+        ...lineasReforma(fila.cargosEmpleador),
       ],
     },
   ];
-  const sinVoluntarios = voluntarios.length === 0;
-  return bloques.filter((b) => !(sinVoluntarios && b.titulo === 'Descuentos voluntarios'));
+}
+
+function lineasReforma(cargos: BloqueCargosEmpleador): LineaBloqueDesglose[] {
+  const aportes: [string, number | undefined][] = [
+    ['Rentabilidad protegida', cargos.rentabilidadProtegida],
+    ['Expectativa de vida', cargos.expectativaVida],
+    ['Cuenta individual empleador', cargos.cuentaIndividual],
+  ];
+  return aportes.flatMap(([concepto, monto]) =>
+    monto != null && monto > 0 ? [lineaSimple(concepto, monto)] : [],
+  );
 }
 
 function lineaDesglose(linea: LineaDesgloseCalculo, nota: string): LineaBloqueDesglose {
   return {
     id: linea.codigo,
-    concepto: linea.descripcion,
+    concepto: nombreConceptoCalculo(linea.codigo, linea.descripcion),
     nota,
     monto: formatearClp(linea.monto),
     esTotal: false,
@@ -640,8 +628,7 @@ function lineaSimple(concepto: string, monto: number, esTotal = false): LineaBlo
 function notaTasa(linea: LineaDesgloseCalculo): string {
   if (linea.tasa == null || linea.base == null) return '';
   const porcentaje = (linea.tasa * 100).toLocaleString('es-CL', {
-    minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return `${porcentaje} %`;
+  return `${porcentaje} % de ${formatearClp(linea.base)}`;
 }

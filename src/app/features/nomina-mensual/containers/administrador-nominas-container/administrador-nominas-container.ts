@@ -22,8 +22,13 @@ import { LucideAngularModule } from 'lucide-angular';
 import { DataGridComponent } from '../../../../shared/components/ui/data-grid/data-grid.component';
 import { DataGridCellDirective } from '../../../../shared/components/ui/data-grid/data-grid.directives';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import type { MessageBoxAction } from '../../../../shared/components/ui/feedback/message-box/message-box.types';
+import { formatearClp } from '../../../../shared/dominio/moneda';
+import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../services/nomina-periodo.service';
@@ -42,6 +47,7 @@ import {
   PERSISTENCIA_GRILLA_ADMIN,
   crearFiltrosAdminNominas,
   mensajeEmptyFiltradoAdminNominas,
+  avisoNominaPendiente,
   ordenarResumenesOperativos,
 } from '../../presenters/admin-nominas.presenter';
 import { nominaRequiereAccion } from '../../rules/nomina-periodo-state.rules';
@@ -125,6 +131,7 @@ export class AdministradorNominasContainer {
   private readonly featureGates = inject(NominaFeatureGatesService);
   private readonly authService = inject(AuthService);
   readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly resumenes = signal<NominaPeriodoResumen[]>([]);
@@ -141,6 +148,10 @@ export class AdministradorNominasContainer {
   readonly nominaSeleccionada = signal<NominaPeriodoResumen | null>(null);
   readonly cargando = signal(false);
   readonly errorCarga = signal<string | null>(null);
+  /** Como acción propia, la X cierra el aviso en vez de reintentar y volver a abrirlo. */
+  readonly accionesErrorCarga: MessageBoxAction[] = [
+    { label: 'Reintentar', value: 'reintentar', role: 'primary' },
+  ];
   readonly accionPendiente = signal<AccionAdministrativaPendiente | null>(null);
   readonly motivoAccion = signal('');
   readonly ejecutandoAccion = signal(false);
@@ -215,6 +226,21 @@ export class AdministradorNominasContainer {
   /** Texto del ícono ⓘ de la cabecera: qué se hace en esta pantalla. */
   readonly subtitulo = computed(() => 'Cree, abra y administre las nóminas de cada período.');
 
+  /** Aviso de la cabecera: la nómina más reciente que no puede avanzar. */
+  private readonly aviso = computed((): ShellAviso | null | undefined => {
+    if (this.cargando() || this.errorCarga()) return undefined;
+    const vista = avisoNominaPendiente(this.resumenesOrdenados());
+    if (!vista) return null;
+    const { nomina, ...textos } = vista;
+    return {
+      ...textos,
+      accion: { label: 'Continuar nómina', ejecutar: () => this.abrirGenerador(nomina) },
+    };
+  });
+
+  /** Mes pedido en el enlace para la nómina nueva. */
+  readonly periodoEnlace = signal<string | null>(null);
+
   constructor() {
     bindShellPageContext(this.destroyRef, () => this.computeShellContext());
     const gates = this.featureGates.cargar();
@@ -251,32 +277,40 @@ export class AdministradorNominasContainer {
 
   /**
    * `?nueva=1` (desde el checklist del Resumen, G1) abre directo el modal de
-   * nueva nómina. Se limpia el parámetro para que recargar no lo reabra.
+   * nueva nómina; `&periodo=aaaa-mm` propone ese mes. Se limpian los parámetros
+   * para que recargar no lo reabra.
    */
   private abrirNuevaDesdeEnlace(): void {
     if (this.route?.snapshot.queryParamMap.get('nueva') !== '1') return;
+    const periodo = this.route.snapshot.queryParamMap.get('periodo');
+    this.periodoEnlace.set(esPeriodoRemuneracionValido(periodo) ? periodo : null);
     this.abrirNuevaNomina();
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { nueva: null },
+      queryParams: periodo === null ? { nueva: null } : { nueva: null, periodo: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
   }
 
   private computeShellContext(): ShellPageContext {
+    const mes = mesDeTrabajo(this.periodoActivo);
     return {
       breadcrumbs: [
         { label: 'Remuneraciones', path: '/remuneraciones/nominas' },
         { label: 'Nóminas' },
+        { label: mes.etiqueta },
       ],
-      pageTitle: 'Nóminas',
+      pageTitle: mes.etiqueta,
+      mes,
+      aviso: this.aviso(),
       pageSubtitle: this.subtitulo(),
     };
   }
 
   readonly trackResumen = (_index: number, fila: NominaPeriodoResumen): string => fila.id;
 
+  formatearClp = formatearClp;
   estadoNominaToBadge = estadoNominaToBadge;
   formatearActualizada = formatearActualizada;
   formatearActualizadaCompleta = formatearActualizadaCompleta;
@@ -293,6 +327,11 @@ export class AdministradorNominasContainer {
 
   filaTieneAccion(fila: NominaPeriodoResumen, accion: Parameters<typeof evaluarAccionFila>[1]): boolean {
     return evaluarAccionFila(fila, accion, { esAdmin: this.capabilities.esAdmin() });
+  }
+
+  /** Sin cálculo vigente el total de la base es 0 o quedó de una versión anterior: no se muestra. */
+  tieneTotalCalculado(fila: NominaPeriodoResumen): boolean {
+    return !!fila.evidenciaCalculo?.idCalculoPeriodo && fila.evidenciaCalculo.calculoVigente !== false;
   }
 
   liquidacionesDeshabilitadas(fila: NominaPeriodoResumen): boolean {
@@ -350,11 +389,14 @@ export class AdministradorNominasContainer {
   }
 
   cerrarNuevaNomina(): void {
+    this.periodoEnlace.set(null);
     this.modalNuevaAbierto.set(false);
   }
 
   abrirRectificacion(fila: NominaPeriodoResumen): void {
     if (!this.puedeCrearRectificacionFila(fila)) return;
+    // Una sola ventana a la vez.
+    this.cerrarPanel();
     this.rectificacionOrigen.set(fila);
   }
 
@@ -622,6 +664,7 @@ export class AdministradorNominasContainer {
       );
     } finally {
       this.ejecutandoAccion.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

@@ -1,7 +1,8 @@
 import { Component, ViewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
+import { GridPestanasComponent } from './data-grid-piezas';
 import { DataGridComponent } from './data-grid.component';
 import { DataGridRowDetailDirective } from './data-grid.directives';
 import type { DataGridColumn, DataGridFilter } from './data-grid.types';
@@ -43,8 +44,32 @@ describe('DataGridComponent orden accesible', () => {
   });
 });
 
+describe('DataGridComponent columna Acciones fija', () => {
+  function celdasFijas(cols: DataGridColumn<TestRow>[]): { th: string[]; td: number } {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', cols);
+    fixture.componentRef.setInput('rows', rows.slice(0, 2));
+    fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    return {
+      th: [...el.querySelectorAll('thead th.data-grid-actions-cell')].map((th) => th.textContent!.trim()),
+      td: el.querySelectorAll('tbody td.data-grid-actions-cell').length,
+    };
+  }
+  const acciones: DataGridColumn<TestRow> = { id: 'acciones', header: 'Acciones', sortable: false };
+
+  it('fija la columna Acciones cuando es la última', () => {
+    expect(celdasFijas([...columns, acciones])).toEqual({ th: ['Acciones'], td: 2 });
+  });
+
+  it('no fija nada si Acciones no es la última o no existe', () => {
+    expect(celdasFijas([acciones, ...columns])).toEqual({ th: [], td: 0 });
+    expect(celdasFijas(columns)).toEqual({ th: [], td: 0 });
+  });
+});
+
 describe('DataGridComponent toolbar operativa', () => {
-  it('renderiza barra operativa y oculta footer', () => {
+  it('pagina solo en el pie: total, página y registros por página', () => {
     const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
     fixture.componentInstance.columns = columns;
     fixture.componentInstance.rows = rows;
@@ -53,10 +78,11 @@ describe('DataGridComponent toolbar operativa', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelector('.data-grid-toolbar--operativa')).not.toBeNull();
-    expect(el.textContent).toContain('Página');
-    expect(el.textContent).toContain('Registros por página');
-    expect(el.querySelector('.data-grid-footer')).toBeNull();
+    const pie = el.querySelector('.data-grid-footer')!;
+    expect(el.querySelectorAll('.data-grid-footer')).toHaveLength(1);
+    expect(pie.textContent).toContain('de 30');
+    expect(pie.querySelector('.data-grid-footer__page-input')).not.toBeNull();
+    expect(pie.querySelector('.data-grid-footer__page-size-select')).not.toBeNull();
   });
 
   it('modo default conserva footer de paginacion', () => {
@@ -250,10 +276,10 @@ describe('DataGridComponent · filas expandibles', () => {
     expect(grid.isRowExpanded(fila)).toBe(false);
   });
 
-  it('colspan del detalle considera numeración + chevron + columnas', () => {
+  it('colspan del detalle considera chevron + columnas', () => {
     const fixture = TestBed.createComponent(HostExpandableComponent);
     fixture.detectChanges();
-    expect(fixture.componentInstance.grid.rowDetailColspan).toBe(3);
+    expect(fixture.componentInstance.grid.rowDetailColspan).toBe(2);
   });
 });
 
@@ -295,7 +321,7 @@ describe('DataGridComponent · expand anclado e hint', () => {
     const grid = fixture.componentInstance.grid;
     expect(grid.expandColumnMerged).toBe(true);
     expect(grid.expandColumnDedicated).toBe(false);
-    expect(grid.rowDetailColspan).toBe(2);
+    expect(grid.rowDetailColspan).toBe(1);
   });
 
   it('expandHintDismiss emite al cerrar el callout', () => {
@@ -392,10 +418,29 @@ describe('DataGridComponent barra masiva', () => {
     fixture.detectChanges();
 
     component.toggleRowSelection(rows[0]!, { target: { checked: true } } as unknown as Event);
-    expect(component.bulkSelectionSummary).toBe('trabajador seleccionado en esta página');
+    expect(component.bulkSelectionSummary).toBe('1 trabajador seleccionado en esta página');
 
     component.toggleRowSelection(rows[1]!, { target: { checked: true } } as unknown as Event);
     expect(component.bulkSelectionSummary).toBe('2 trabajadores seleccionados en esta página');
+  });
+
+  it('adapta las acciones y el resumen a las filas seleccionadas', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<Row>);
+    const component = fixture.componentInstance;
+    component.columns = columns;
+    component.rows = rows;
+    component.selectable = true;
+    component.accionesSeleccion = (filas) => [
+      { id: 'autorizar', label: `Autorizar ${filas.length}`, skipConfirm: true },
+    ];
+    component.resumenSeleccion = (filas) => `${filas.length} elegidas`;
+    fixture.detectChanges();
+
+    component.toggleRowSelection(rows[0]!, { target: { checked: true } } as unknown as Event);
+    component.toggleRowSelection(rows[1]!, { target: { checked: true } } as unknown as Event);
+
+    expect(component.accionesMasivas.map((accion) => accion.label)).toEqual(['Autorizar 2']);
+    expect(component.bulkSelectionSummary).toBe('2 elegidas');
   });
 
   it('emite bulkAction sin confirmación cuando skipConfirm es true', () => {
@@ -589,12 +634,11 @@ describe('DataGridComponent valor mostrado en los select', () => {
     expect(select.selectedOptions[0]?.textContent?.trim()).toBe('Todas las nóminas');
   });
 
-  it.each([
-    ['operativa', 'select.data-grid-toolbar--operativa__page-size-select'],
-    ['default', '.data-grid-toolbar-control--show select'],
-  ])('registros por página muestra el tamaño inicial y el elegido (barra %s)', (toolbarLayout, selector) => {
+  const selectorPorPagina = 'select.data-grid-footer__page-size-select';
+
+  it.each(['operativa', 'default'])('registros por página muestra el tamaño inicial y el elegido (barra %s)', (toolbarLayout) => {
     const fixture = crearGrilla({ toolbarLayout, maxItems: 25, filters: [] });
-    const select = buscarSelect(fixture, selector);
+    const select = buscarSelect(fixture, selectorPorPagina);
     expect(select.value).toBe('25');
 
     select.value = '50';
@@ -608,6 +652,206 @@ describe('DataGridComponent valor mostrado en los select', () => {
     localStorage.setItem(claveVista, JSON.stringify({ pageSize: 50 }));
     const fixture = crearGrilla({ toolbarLayout: 'operativa', persistenceKey: claveVista, filters: [] });
     expect(fixture.componentInstance.pageSize).toBe(50);
-    expect(buscarSelect(fixture, 'select.data-grid-toolbar--operativa__page-size-select').value).toBe('50');
+    expect(buscarSelect(fixture, selectorPorPagina).value).toBe('50');
+  });
+});
+
+describe('DataGridComponent filtros', () => {
+  const filtro = (id: string, extra: Partial<DataGridFilter<TestRow>> = {}): DataGridFilter<TestRow> => ({
+    id,
+    field: 'name',
+    label: id,
+    type: 'text',
+    ...extra,
+  });
+
+  function crear(inputs: Record<string, unknown>): { fixture: ComponentFixture<DataGridComponent<TestRow>>; el: HTMLElement } {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    Object.entries({ columns, rows, filtersEnabled: true, maxItems: 100, ...inputs }).forEach(([nombre, valor]) =>
+      fixture.componentRef.setInput(nombre, valor),
+    );
+    fixture.detectChanges();
+    return { fixture, el: fixture.nativeElement as HTMLElement };
+  }
+
+  function refrescar(fixture: ComponentFixture<DataGridComponent<TestRow>>): void {
+    fixture.changeDetectorRef.markForCheck();
+    fixture.detectChanges();
+  }
+
+  const filas = (el: HTMLElement) => el.querySelectorAll('tbody tr').length;
+
+  afterEach(() => vi.useRealTimers());
+
+  it('filtra al dejar de escribir, sin botón Buscar', () => {
+    vi.useFakeTimers();
+    const { fixture, el } = crear({ filters: [filtro('Nombre')] });
+    expect([...el.querySelectorAll('button')].some((b) => b.textContent?.trim() === 'Buscar')).toBe(false);
+
+    const campo = el.querySelector<HTMLInputElement>('input.data-grid-filter-control')!;
+    campo.value = 'Item 30';
+    campo.dispatchEvent(new Event('input'));
+    refrescar(fixture);
+    expect(filas(el)).toBe(30);
+
+    vi.advanceTimersByTime(300);
+    refrescar(fixture);
+    expect(filas(el)).toBe(1);
+  });
+
+  it('las vistas van como pestañas con su conteo y marcan la elegida', () => {
+    const vista = filtro('vista', {
+      type: 'select',
+      presentacion: 'pestanas',
+      initialValue: '',
+      options: [
+        { label: 'Todas', value: '', count: 30 },
+        { label: 'Solo el 7', value: 'Item 7', count: 1 },
+      ],
+    });
+    const { fixture, el } = crear({ filters: [vista] });
+    const pestanas = () => [...el.querySelectorAll<HTMLButtonElement>('.data-grid-tab')];
+    expect(pestanas().map((p) => p.textContent?.replace(/\s+/g, ' ').trim())).toEqual(['Todas 30', 'Solo el 7 1']);
+    expect(el.querySelector('select.data-grid-filter-control')).toBeNull();
+
+    pestanas()[1].click();
+    refrescar(fixture);
+    expect(pestanas().map((p) => p.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(filas(el)).toBe(1);
+  });
+
+  it('la pestaña inicial no cuenta como filtro y «Limpiar» vuelve a ella', () => {
+    const vista = filtro('vista', {
+      type: 'select',
+      presentacion: 'pestanas',
+      initialValue: 'Item',
+      operator: 'contains',
+      options: [
+        { label: 'Todas', value: 'Item' },
+        { label: 'Solo el 7', value: 'Item 7' },
+      ],
+    });
+    const { fixture, el } = crear({ filters: [vista] });
+    const limpiar = () =>
+      [...el.querySelectorAll<HTMLButtonElement>('.data-grid-filter-link')].find((b) => b.textContent?.trim() === 'Limpiar');
+    const elegida = () => el.querySelector('.data-grid-tab[aria-pressed="true"]')?.textContent?.trim();
+    expect(elegida()).toBe('Todas');
+    expect(limpiar()).toBeUndefined();
+
+    el.querySelectorAll<HTMLButtonElement>('.data-grid-tab')[1].click();
+    refrescar(fixture);
+    limpiar()!.click();
+    refrescar(fixture);
+    expect(elegida()).toBe('Todas');
+  });
+
+  it('con más de cuatro filtros deja el resto tras «Más filtros»', () => {
+    const { fixture, el } = crear({
+      columns: [{ ...columns[0], filterable: false }],
+      filters: ['a', 'b', 'c', 'd', 'e', 'f'].map((id) => filtro(id)),
+    });
+    const campos = () => el.querySelectorAll('.data-grid-filter-field').length;
+    expect(campos()).toBe(4);
+
+    const enlace = el.querySelector<HTMLButtonElement>('.data-grid-filter-link')!;
+    expect(enlace.textContent).toContain('Más filtros');
+    enlace.click();
+    refrescar(fixture);
+    expect(campos()).toBe(6);
+    expect(enlace.textContent).toContain('Menos filtros');
+  });
+
+  it('destaca la columna indicada en el encabezado y en cada fila', () => {
+    const { el } = crear({ columns: [{ ...columns[0], destacada: true }], rows: rows.slice(0, 2), filters: [] });
+    expect(el.querySelectorAll('th.data-grid-destacada')).toHaveLength(1);
+    expect(el.querySelectorAll('td.data-grid-destacada')).toHaveLength(2);
+  });
+});
+
+describe('DataGridComponent total de columna', () => {
+  const conTotal: DataGridColumn<TestRow>[] = [
+    { id: 'name', header: 'Nombre', field: 'name' },
+    { id: 'id', header: 'Monto', field: 'id', total: (filas) => `$${filas.reduce((s, f) => s + f.id, 0)}` },
+  ];
+  function pie(entradas: Record<string, unknown> = {}): HTMLElement | null {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', conTotal);
+    fixture.componentRef.setInput('rows', rows);
+    Object.entries(entradas).forEach(([k, v]) => fixture.componentRef.setInput(k, v));
+    fixture.detectChanges();
+    return (fixture.nativeElement as HTMLElement).querySelector('tfoot');
+  }
+
+  it('suma todas las filas del filtro, no solo la página', () => {
+    const celdas = [...(pie()?.querySelectorAll('td') ?? [])].map((td) => td.textContent?.trim());
+    expect(celdas).toEqual(['Total de 30', '$465']);
+  });
+
+  it('no aparece sin columnas con total ni en modo servidor, donde solo hay una página', () => {
+    expect(pie({ columns })).toBeNull();
+    expect(pie({ serverSide: true, totalRowCount: 300 })).toBeNull();
+    // Si quien la usa entrega el total de todas las páginas, sí se muestra.
+    expect(pie({ serverSide: true, totalRowCount: 300, totalesCompletos: true })).not.toBeNull();
+  });
+});
+
+describe('DataGridComponent acciones masivas en lista', () => {
+  it('con más de dos acciones usa una lista y exige elegir antes de aplicar', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    fixture.componentRef.setInput('columns', columns);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('selectable', true);
+    fixture.componentRef.setInput(
+      'bulkActions',
+      ['Activo', 'Inactivo', 'Suspendido'].map((label) => ({ id: label, label, value: label })),
+    );
+    const grilla = fixture.componentInstance;
+    const pedir = vi.spyOn(grilla, 'requestBulkAction').mockImplementation(() => undefined);
+
+    expect(grilla.accionesMasivasEnLista).toBe(true);
+    grilla.aplicarAccionMasivaElegida();
+    expect(pedir).not.toHaveBeenCalled();
+
+    grilla.accionMasivaElegida = 'Inactivo';
+    grilla.aplicarAccionMasivaElegida();
+    expect(pedir).toHaveBeenCalledWith(expect.objectContaining({ id: 'Inactivo' }));
+  });
+});
+
+describe('DataGridComponent con otra lista en la misma grilla', () => {
+  it('al cambiar de clave muestra las columnas de la lista nueva', () => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    const encabezados = () =>
+      [...(fixture.nativeElement as HTMLElement).querySelectorAll('thead th')]
+        .map((th) => th.textContent?.trim())
+        .join(' ');
+    fixture.componentRef.setInput('columns', [{ id: 'a', header: 'Haberes' }]);
+    fixture.componentRef.setInput('rows', rows);
+    fixture.componentRef.setInput('persistenceKey', 'data-grid.spec.lista-a');
+    fixture.detectChanges();
+    fixture.componentRef.setInput('columns', [
+      { id: 'a', header: 'Haberes' },
+      { id: 'b', header: 'A pagar' },
+    ]);
+    fixture.componentRef.setInput('persistenceKey', 'data-grid.spec.lista-b');
+    fixture.detectChanges();
+    expect(encabezados()).toContain('A pagar');
+  });
+});
+
+describe('GridPestanasComponent', () => {
+  it('junto a la pestaña muestra la nota o la cantidad, también si es cero', () => {
+    const fixture = TestBed.createComponent(GridPestanasComponent);
+    fixture.componentRef.setInput('opciones', [
+      { id: 'a', label: 'Previred', nota: 'enviado' },
+      { id: 'b', label: 'Pagadas', count: 0 },
+      { id: 'c', label: 'Todas', nota: '' },
+    ]);
+    fixture.componentRef.setInput('activa', 'a');
+    fixture.detectChanges();
+    const notas = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map(
+      (boton) => boton.querySelector('.pestana__n')?.textContent ?? null,
+    );
+    expect(notas).toEqual(['enviado', '0', null]);
   });
 });

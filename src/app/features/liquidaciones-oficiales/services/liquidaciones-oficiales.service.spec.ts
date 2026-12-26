@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { AuthService } from '../../../core/auth/auth.service';
 import { NominaCalculoSnapshotRepository } from '../../nomina-mensual/data-access/nomina-calculo-snapshot.repository';
 import { LiquidacionesOficialesRepository } from '../data-access/liquidaciones-oficiales.repository';
+import { crearLiquidacion } from '../testing/liquidaciones.fixtures';
 import { LiquidacionesOficialesService } from './liquidaciones-oficiales.service';
 
 describe('LiquidacionesOficialesService', () => {
@@ -92,5 +93,51 @@ describe('LiquidacionesOficialesService', () => {
       idCalculoPeriodo: 15,
       periodo: '2026-04',
     }));
+  });
+
+  it('parte las selecciones grandes en lotes de 500 y suma los resultados', async () => {
+    const lote = vi.fn((ids: number[]) =>
+      Promise.resolve({ aceptadas: ids.slice(1), rechazadas: [{ id: ids[0], motivo: 'No' }] }),
+    );
+    Object.assign(liquidaciones, { actualizarEstadoRevisionLote: lote });
+    const service = TestBed.inject(LiquidacionesOficialesService);
+
+    const resultado = await service.aplicarAccionLote(
+      Array.from({ length: 501 }, (_, i) => i + 1),
+      'autorizar',
+    );
+
+    expect(lote.mock.calls.map(([ids]) => ids.length)).toEqual([500, 1]);
+    expect(resultado.aceptadas).toHaveLength(499);
+    expect(resultado.rechazadas.map((fila) => fila.id)).toEqual([1, 501]);
+  });
+
+  describe('pagos hechos con versiones anteriores', () => {
+    const versiones = [
+      { idLiquidacionPeriodo: 21, version: 1 },
+      { idLiquidacionPeriodo: 22, version: 2 },
+      { idLiquidacionPeriodo: 23, version: 3 },
+    ];
+
+    it('busca solo en las versiones anteriores a la que se ve', async () => {
+      liquidaciones.obtenerLiquidacionesTrabajadores.mockImplementation((id: number) =>
+        Promise.resolve(id === 21 ? [crearLiquidacion({ fechaPago: '2026-05-04' })] : []),
+      );
+      const service = TestBed.inject(LiquidacionesOficialesService);
+      const pagos = await service.listarPagosAnteriores([crearLiquidacion()], 2, versiones);
+      expect(liquidaciones.obtenerLiquidacionesTrabajadores.mock.calls).toEqual([[21]]);
+      expect(pagos.get(10)).toMatchObject({ version: 1, monto: 800 });
+    });
+
+    it('no consulta nada en la primera versión ni si todo está pagado', async () => {
+      const service = TestBed.inject(LiquidacionesOficialesService);
+      await service.listarPagosAnteriores([crearLiquidacion()], 1, versiones);
+      await service.listarPagosAnteriores(
+        [crearLiquidacion({ fechaPago: '2026-05-04' })],
+        3,
+        versiones,
+      );
+      expect(liquidaciones.obtenerLiquidacionesTrabajadores).not.toHaveBeenCalled();
+    });
   });
 });

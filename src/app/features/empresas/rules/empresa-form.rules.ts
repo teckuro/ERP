@@ -1,5 +1,9 @@
 import { parseRut } from '../../empleados/utils/empleado-rut';
-import type { EmpresaFormPayload, EmpresaFormValidation } from '../models/empresa.model';
+import type {
+  EmpresaFormPayload,
+  EmpresaFormValidation,
+  FaltanteEmpresa,
+} from '../models/empresa.model';
 import { comunaReconocida } from './empresa-ubicacion.rules';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -26,21 +30,28 @@ export function leerRutValido(valor: string | null | undefined): { rut: string; 
   }
 }
 
-/** Datos que faltan para declarar con esta empresa. Vacío = completa. */
-export function pendientesEmpresa(
-  datos: Pick<EmpresaFormPayload, 'comuna' | 'aplicaMutual' | 'idOrganismoMutual'>,
-): string[] {
-  const pendientes: string[] = [];
-  const comuna = datos.comuna?.trim();
-  if (!comuna) {
-    pendientes.push('Falta la comuna, que exige el Libro de remuneraciones de la DT.');
-  } else if (!comunaReconocida(comuna)) {
-    pendientes.push(`La comuna «${comuna}» no se reconoce. Elíjala de la lista.`);
-  }
-  if (datos.aplicaMutual && !datos.idOrganismoMutual) {
-    pendientes.push('Falta el organismo mutual.');
-  }
-  return pendientes;
+/**
+ * Lo que falta en la ficha. Todo empleador cotiza el seguro de accidentes del trabajo
+ * (Ley 16.744); sin mutual, lo administra el ISL. Por eso la mutual nunca es opcional.
+ */
+export function faltantesEmpresa(
+  datos: Pick<
+    EmpresaFormPayload,
+    | 'comuna'
+    | 'aplicaMutual'
+    | 'idOrganismoMutual'
+    | 'tasaAdicionalDiferenciada'
+    | 'representanteLegalNombre'
+    | 'representanteLegalRut'
+  >,
+): FaltanteEmpresa[] {
+  const faltan: FaltanteEmpresa[] = [];
+  if (!comunaReconocida(datos.comuna)) faltan.push('comuna');
+  if (!datos.aplicaMutual || !datos.idOrganismoMutual) faltan.push('mutual');
+  if (!datos.aplicaMutual || datos.tasaAdicionalDiferenciada === null) faltan.push('tasa');
+  if (!datos.representanteLegalNombre?.trim()) faltan.push('representante');
+  if (!datos.representanteLegalRut?.trim()) faltan.push('rutRepresentante');
+  return faltan;
 }
 
 export function validarEmpresaForm(
@@ -102,37 +113,6 @@ export function validarEmpresaForm(
     valido: errores.length === 0,
     errores,
     erroresCampo,
-  };
-}
-
-export function crearEmpresaFormVacio(): EmpresaFormPayload {
-  return {
-    rut: '',
-    dv: '',
-    razonSocial: '',
-    nombreFantasia: null,
-    giro: null,
-    actividadEconomica: null,
-    representanteLegalNombre: null,
-    representanteLegalRut: null,
-    representanteLegalDv: null,
-    representanteLegalEmail: null,
-    representanteLegalTelefono: null,
-    emailContacto: null,
-    telefonoContacto: null,
-    direccionLinea1: null,
-    direccionLinea2: null,
-    comuna: null,
-    ciudad: null,
-    region: null,
-    codigoPostal: null,
-    aplicaMutual: false,
-    idOrganismoMutual: null,
-    tasaAdicionalDiferenciada: null,
-    fuenteResolucionOCertificado: null,
-    vigenciaInicio: null,
-    vigenciaFin: null,
-    metodoDescuentoAusencias: 'BASE_30',
   };
 }
 

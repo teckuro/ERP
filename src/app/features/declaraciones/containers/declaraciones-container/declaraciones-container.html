@@ -1,0 +1,77 @@
+<app-tabla-declaraciones
+  [tipo]="tipo()"
+  [filas]="filas()"
+  [notas]="notas()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [vacio]="vacio()"
+  [nominas]="nominasDelMes()"
+  [idNomina]="nomina()?.id ?? null"
+  (tipoCambia)="tipoCambia.emit($event)"
+  (nominaCambia)="cambiarNomina($event)"
+  (recargar)="cargar(true)"
+  (seguir)="seguirDesdeVacio()"
+  (ver)="ver($event)"
+/>
+
+@if (filaAbierta(); as fila) {
+  <app-panel-declaracion
+    [fila]="fila"
+    [bloques]="bloques()"
+    [catalogo]="catalogo()"
+    [puede]="puedeCorregir()"
+    [guardando]="ocupado()"
+    [mensajeError]="errorPanel()"
+    (corregir)="guardarCorreccion($event)"
+    (completarFicha)="completarFicha(fila, $event)"
+    (cerrar)="cerrarPanel()"
+  />
+}
+
+@if (panel()?.tipo === 'envio') {
+  <app-panel-envio
+    [tipo]="tipo()"
+    [subtitulo]="nombre() + ', ' + etiquetaMes().toLowerCase()"
+    [desde]="nomina()?.periodo + '-01'"
+    [hoy]="hoy"
+    [envio]="envio()"
+    [guardando]="ocupado()"
+    [mensajeError]="errorPanel()"
+    (registrar)="registrarEnvio($event)"
+    (cerrar)="cerrarPanel()"
+  />
+}
+
+@if (confirmarRevision()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descargar con datos por revisar?"
+    [message]="textoRevision()"
+    primaryLabel="Descargar"
+    secondaryLabel="Cancelar"
+    (action)="descargarArchivo(true)"
+    (secondary)="confirmarRevision.set(false)"
+    (dismiss)="confirmarRevision.set(false)"
+  />
+}
+
+@if (errorAccion(); as mensaje) {
+  <app-message-box
+    variant="warning"
+    mode="modal"
+    width="sm"
+    title="Revise la descarga"
+    [message]="mensaje"
+    primaryLabel="Entendido"
+    (action)="errorAccion.set('')"
+    (dismiss)="errorAccion.set('')"
+  />
+}
+
+<app-aviso-breve
+  [texto]="avisoBreve()"
+  [elevado]="panel() !== null"
+  (cerrar)="avisoBreve.set('')"
+/>

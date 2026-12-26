@@ -1,0 +1,87 @@
+@let p = pago();
+<app-panel-lateral [titulo]="p.nombre" [subtitulo]="p.concepto" (cerrar)="cerrar.emit()">
+  @if (p.estado !== 'listo') {
+    <span class="marca">{{ p.estadoTexto }}</span>
+    <p class="texto">
+      @switch (p.estado) {
+        @case ('en_correccion') {
+          La nómina de este pago se reabrió y el monto puede cambiar. Apruébela y genere las
+          liquidaciones otra vez antes de pagar.
+        }
+        @case ('por_autorizar') {
+          Autorice la liquidación antes de pagarla.
+        }
+        @case ('sin_cuenta') {
+          Complete el banco y la cuenta en su ficha.
+        }
+        @default {
+          {{ p.motivoRechazo ?? 'El banco rechazó el pago' }}. Corrija la cuenta en su ficha antes
+          de volver a enviarlo.
+        }
+      }
+    </p>
+  }
+  @if (p.anticipo > 0) {
+    <p class="texto" data-testid="aviso-anticipo">
+      Tuvo un anticipo de {{ clp(p.anticipo) }} este mes. Compruebe que esté descontado en la
+      liquidación.
+    </p>
+  }
+  <dl>
+    <div class="par">
+      <dt>RUT</dt>
+      <dd>{{ p.rut }}</dd>
+    </div>
+    <div class="par">
+      <dt>Banco</dt>
+      <dd>{{ p.banco ?? 'Sin dato' }}</dd>
+    </div>
+    <div class="par">
+      <dt>Cuenta</dt>
+      <dd>{{ p.cuentaFinal ? p.cuentaTexto : 'Sin dato' }}</dd>
+    </div>
+    <div class="par par--total">
+      <dt>A pagar</dt>
+      <dd class="sin-cortar">{{ clp(p.monto) }}</dd>
+    </div>
+  </dl>
+
+  <div pie class="pie">
+    @if (p.estado === 'en_correccion') {
+      <a
+        class="boton boton--principal"
+        routerLink="/remuneraciones/nominas"
+        data-testid="ir-nominas"
+        >Ir a Nóminas</a
+      >
+    } @else if (p.estado === 'por_autorizar') {
+      <a
+        class="boton boton--principal"
+        routerLink="/remuneraciones/liquidaciones"
+        [queryParams]="{ liquidacion: p.idOrigen }"
+        data-testid="ir-autorizar"
+        >Ir a autorizar</a
+      >
+    } @else {
+      @if (enviable()) {
+        <button
+          type="button"
+          class="boton boton--principal"
+          data-testid="crear-desde-pago"
+          (click)="crear.emit()"
+        >
+          Crear archivo
+        </button>
+      }
+      @if (puedeVerFicha()) {
+        <a
+          class="boton"
+          [class.boton--principal]="p.estado === 'sin_cuenta'"
+          [routerLink]="['/empleados', p.idPersona]"
+          data-testid="ver-ficha"
+          >{{ p.estado === 'listo' ? 'Ver ficha' : 'Corregir ficha' }}</a
+        >
+      }
+    }
+  </div>
+</app-panel-lateral>

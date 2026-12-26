@@ -3,10 +3,12 @@ import { describe, expect, it } from 'vitest';
 import { crearNominaResumen } from '../models/nomina-periodo.models';
 import type { NominaPeriodoResumen } from '../models/nomina-periodo.models';
 import {
+  avisoNominaPendiente,
   COLUMNAS_ADMIN_NOMINAS,
   crearFiltrosAdminNominas,
   filtrarResumenes,
   mensajeEmptyFiltradoAdminNominas,
+  ordenarResumenesOperativos,
   PERSISTENCIA_GRILLA_ADMIN,
 } from './admin-nominas.presenter';
 
@@ -56,14 +58,15 @@ function muestraResumenes(): NominaPeriodoResumen[] {
 }
 
 describe('admin-nominas.presenter — columnas y filtros declarativos', () => {
-  it('Test 1 — COLUMNAS_ADMIN_NOMINAS expone 7 columnas en el orden esperado (NOIA-ADM-NOM-BANDEJA-02)', () => {
-    expect(COLUMNAS_ADMIN_NOMINAS).toHaveLength(7);
+  it('Test 1 — COLUMNAS_ADMIN_NOMINAS expone 8 columnas en el orden esperado (NOIA-ADM-NOM-BANDEJA-02)', () => {
+    expect(COLUMNAS_ADMIN_NOMINAS).toHaveLength(8);
     expect(COLUMNAS_ADMIN_NOMINAS.map((c) => c.id)).toEqual([
       'periodo',
       'empresa',
       'estado',
       'proximoPaso',
       'trabajadores',
+      'liquido',
       'actualizada',
       'acciones',
     ]);
@@ -73,7 +76,7 @@ describe('admin-nominas.presenter — columnas y filtros declarativos', () => {
     expect(acciones?.headerClass).toContain('text-center');
     expect(acciones?.headerClass).toContain('font-semibold');
     expect(acciones?.sortable).toBe(false);
-    expect(PERSISTENCIA_GRILLA_ADMIN).toBe('admin-nominas-grid-v2');
+    expect(PERSISTENCIA_GRILLA_ADMIN).toBe('admin-nominas-grid-v3');
   });
 
   it('Test 2 — crearFiltrosAdminNominas genera filtros con IDs únicos y vista operativa con 3 opciones (sin duplicado con Estado)', () => {
@@ -83,17 +86,18 @@ describe('admin-nominas.presenter — columnas y filtros declarativos', () => {
     expect(new Set(ids).size).toBe(filtros.length);
     expect(ids).toContain('busqueda');
     expect(ids[0]).toBe('vistaOperativa');
-    expect(ids).toContain('conIncidencias');
-    expect(ids).toContain('periodo');
-    expect(ids).toContain('estado');
+    expect(ids.slice(1, 5)).toEqual(['busqueda', 'filtroPeriodo', 'filtroEstado', 'conIncidencias']);
+    // Si coincidiera con una columna no filtrable, la grilla no lo mostraría.
+    expect(ids.filter((id) => COLUMNAS_ADMIN_NOMINAS.some((c) => c.id === id))).toEqual([]);
     expect(ids).toContain('tipo');
-    expect(filtros[0]?.initialValue).toBe('requiere-accion');
+    expect(filtros[0]?.initialValue).toBe('todas');
+    expect(filtros[0]?.presentacion).toBe('pestanas');
 
-    const opciones = (filtros[0]?.options ?? []) as Array<{ value: string }>;
-    expect(opciones.map((o) => o.value)).toEqual([
-      'requiere-accion',
-      'con-criticas',
-      'todas',
+    const opciones = (filtros[0]?.options ?? []) as Array<{ value: string; count?: number }>;
+    expect(opciones.map((o) => [o.value, o.count])).toEqual([
+      ['todas', 4],
+      ['requiere-accion', 3],
+      ['con-criticas', 1],
     ]);
   });
 });
@@ -119,6 +123,9 @@ describe('admin-nominas.presenter — filtrarResumenes', () => {
 
     const porPeriodo = filtrarResumenes(muestraResumenes(), { busqueda: '2026-05' });
     expect(porPeriodo).toHaveLength(2);
+
+    const porNombreDelMes = filtrarResumenes(muestraResumenes(), { busqueda: 'mayo 2026' });
+    expect(porNombreDelMes).toHaveLength(2);
   });
 
   it('Test 6 — filtro "observaciones=advertencias" excluye filas con críticas', () => {
@@ -181,5 +188,29 @@ describe('admin-nominas.presenter — filtrarResumenes', () => {
     expect(mensaje?.title).toContain('requieran acción');
     expect(mensaje?.description).toContain('2 nóminas');
     expect(mensaje?.description).toContain('Todas');
+  });
+});
+
+describe('admin-nominas.presenter — orden y aviso', () => {
+  it('ordena primero lo pendiente y, dentro de cada grupo, el período más reciente', () => {
+    const orden = ordenarResumenesOperativos([
+      crearNominaResumen({ id: 'cerrada-mayo', periodo: '2026-05', estado: 'cerrada' }),
+      crearNominaResumen({ id: 'cerrada-junio', periodo: '2026-06', estado: 'cerrada' }),
+      crearNominaResumen({ id: 'criticas-abril', periodo: '2026-04', estado: 'calculada', totalIncidenciasCriticas: 1 }),
+    ]);
+    expect(orden.map((n) => n.id)).toEqual(['criticas-abril', 'cerrada-junio', 'cerrada-mayo']);
+  });
+
+  it('avisa de la nómina abierta con críticas y dice qué impiden', () => {
+    const aviso = avisoNominaPendiente(muestraResumenes());
+    expect(aviso?.nomina.id).toBe('r-1');
+    expect(aviso?.contexto).toContain('Junio 2026');
+    expect(aviso?.titulo).toBe('2 incidencias críticas impiden cerrar la nómina');
+    expect(aviso?.cantidad).toBe(2);
+  });
+
+  it('sin críticas abiertas no hay aviso', () => {
+    expect(avisoNominaPendiente(muestraResumenes().slice(1))).toBeNull();
+    expect(avisoNominaPendiente([])).toBeNull();
   });
 });

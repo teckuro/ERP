@@ -7,6 +7,8 @@ import {
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type { ParametrosLiquidacionEjemplo } from '../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
 import type {
+  CambioAdministracion,
+  CambioRegistro,
   ConfigDocumentoLiquidacion,
   GuardarPerfilAccesoInput,
   PerfilAcceso,
@@ -14,8 +16,11 @@ import type {
 import {
   mapGuardarPerfilToRpc,
   mapParametrosEjemplo,
+  mapRowToCambio,
   mapRowToConfigDocumento,
   mapRowToPerfilAcceso,
+  mapRowToRegistro,
+  type CambioAdministracionRow,
   type ConfigDocumentoRow,
   type PerfilAccesoRow,
 } from './administracion.mapper';
@@ -48,6 +53,32 @@ export class AdministracionRepository {
     return mapRowToPerfilAcceso(data as PerfilAccesoRow);
   }
 
+  /** Del más nuevo al más antiguo. RLS solo lo entrega a un administrador del sistema. */
+  async listarCambios(limite: number): Promise<CambioAdministracion[]> {
+    const { data, error } = await this.supabase
+      .from('auditoria_administracion')
+      .select(
+        'id_auditoria, fecha, accion, id_actor, id_usuario_objetivo, id_perfil, detalle, resultado',
+      )
+      .order('fecha', { ascending: false })
+      .limit(limite);
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'cargar el historial de cambios');
+    }
+    return ((data ?? []) as CambioAdministracionRow[]).map(mapRowToCambio);
+  }
+
+  /** Del más nuevo al más antiguo. La base solo lo entrega a un administrador del sistema. */
+  async listarRegistro(limite: number): Promise<CambioRegistro[]> {
+    const { data, error } = await this.supabase.rpc('historial_cambios', { p_limite: limite });
+
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'cargar el historial de cambios');
+    }
+    return (data ?? []).map(mapRowToRegistro);
+  }
+
   async obtenerConfigDocumento(): Promise<ConfigDocumentoLiquidacion | null> {
     const { data, error } = await this.supabase.rpc('obtener_config_documento_liquidacion');
 
@@ -58,7 +89,9 @@ export class AdministracionRepository {
     return row ? mapRowToConfigDocumento(row) : null;
   }
 
-  async guardarConfigDocumento(config: ConfigDocumentoLiquidacion): Promise<ConfigDocumentoLiquidacion> {
+  async guardarConfigDocumento(
+    config: ConfigDocumentoLiquidacion,
+  ): Promise<ConfigDocumentoLiquidacion> {
     const { data, error } = await this.supabase.rpc('guardar_config_documento_liquidacion', {
       p_logo_url: config.logoUrl ?? '',
       p_mostrar_rut: config.mostrarRut,

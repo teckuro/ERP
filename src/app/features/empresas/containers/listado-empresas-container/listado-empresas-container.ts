@@ -1,223 +1,289 @@
-/**
- * Empresas: grilla y ficha en panel lateral.
- *
- * Las empresas se crean con un script (guias/crear-empresa.md); aquí se revisan
- * y editan. La empresa abierta va en `?empresa=<id>` para poder compartirla
- * (`/empresas/<id>` redirige ahí).
- */
-
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  HostListener,
-  OnInit,
   computed,
+  DestroyRef,
   inject,
   signal,
+  type OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
-import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
-import {
-  DataGridCellDirective,
-  DataGridComponent,
-} from '../../../../shared/components/ui/data-grid';
+import type { ShellAviso } from '../../../../layout/shell-page-context.service';
+import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { formatRut } from '../../../empleados/mappers/empleado-listado.mapper';
-import {
-  EmpresaPanelComponent,
-  TAB_POR_CAMPO,
-  type EmpresaPanelTab,
-} from '../../components/empresa-panel/empresa-panel.component';
-import { mapDetalleToListadoFila } from '../../mappers/empresa.mapper';
+import { PanelEmpresaComponent } from '../../components/panel-empresa/panel-empresa.component';
+import { TablaEmpresasComponent } from '../../components/tabla-empresas/tabla-empresas.component';
+import type {
+  ErroresEmpresa,
+  FormularioEmpresa,
+  PestanaEmpresa,
+} from '../../models/empresa-vista.model';
 import type {
   EmpresaDetalle,
-  EmpresaFormPayload,
-  EmpresaFormValidation,
   EmpresaListadoFila,
   OrganismoMutualCatalogo,
 } from '../../models/empresa.model';
 import {
-  crearEmpresaFormVacio,
-  mapDetalleToFormPayload,
-  pendientesEmpresa,
-  validarEmpresaForm,
-} from '../../rules/empresa-form.rules';
-import { EmpresasService } from '../../services/empresas.service';
+  avisoEmpresas,
+  presentarEmpresas,
+  textoFaltantes,
+} from '../../presenters/empresas-vista.presenter';
 import {
-  EMPRESA_GRID_COLUMNS,
-  EMPRESA_GRID_FILTERS,
-  EMPRESA_GRID_PERSISTENCE_KEY,
-} from '../../utils/empresa-grid.config';
+  datosDesdeFormulario,
+  formularioDesdeEmpresa,
+  pestanaConError,
+  pestanaPendiente,
+  validarFicha,
+} from '../../rules/empresa-ficha.rules';
+import { faltantesEmpresa } from '../../rules/empresa-form.rules';
+import { EmpresasService } from '../../services/empresas.service';
 
-type EstadoGuardado = { model: EmpresaFormPayload; rutRepresentante: string };
-
+/**
+ * Empresas: listado y ficha en un panel.
+ *
+ * Se crean con un script (guias/crear-empresa.md); aquí se revisan y completan. La que está
+ * abierta va en `?empresa=<id>`, para poder compartirla.
+ */
 @Component({
   selector: 'app-listado-empresas-container',
-  standalone: true,
   imports: [
-    CommonModule,
-    LucideAngularModule,
-    DataGridComponent,
-    DataGridCellDirective,
+    AvisoBreveComponent,
     MessageBoxComponent,
-    EmpresaPanelComponent,
+    PanelEmpresaComponent,
+    TablaEmpresasComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './listado-empresas-container.html',
   styleUrl: './listado-empresas-container.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ListadoEmpresasContainer implements OnInit {
-  private readonly empresasService = inject(EmpresasService);
+  private readonly servicio = inject(EmpresasService);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
-  private readonly route = inject(ActivatedRoute);
+  private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
-  private readonly destroyRef = inject(DestroyRef);
 
-  readonly filas = signal<EmpresaListadoFila[]>([]);
-  readonly cargando = signal(false);
-  readonly mensajeError = signal<string | null>(null);
-  readonly organismos = signal<OrganismoMutualCatalogo[]>([]);
+  private readonly filas = signal<readonly EmpresaListadoFila[]>([]);
+  private readonly trabajadores = signal<ReadonlyMap<number, number>>(new Map());
+  readonly mutuales = signal<readonly OrganismoMutualCatalogo[]>([]);
+  readonly cargando = signal(true);
+  readonly errorListado = signal('');
+  readonly ayudaAgregar = signal(false);
+  readonly avisoBreve = signal('');
 
-  readonly columns = EMPRESA_GRID_COLUMNS;
-  readonly filters = EMPRESA_GRID_FILTERS;
-  readonly persistenceKey = EMPRESA_GRID_PERSISTENCE_KEY;
-
-  // ---- Ficha abierta en el panel ----
-  readonly idSeleccionada = signal<number | null>(null);
-  readonly model = signal<EmpresaFormPayload>(crearEmpresaFormVacio());
-  readonly rutCompleto = signal('');
-  readonly rutRepresentante = signal('');
-  readonly tab = signal<EmpresaPanelTab>('identificacion');
-  readonly cargandoDetalle = signal(false);
+  readonly idAbierta = signal<number | null>(null);
+  readonly detalle = signal<EmpresaDetalle | null>(null);
+  /** `null`: la ficha se está consultando. */
+  readonly formulario = signal<FormularioEmpresa | null>(null);
+  readonly errores = signal<ErroresEmpresa>({});
+  readonly pestana = signal<PestanaEmpresa>('datos');
   readonly guardando = signal(false);
-  readonly errorCarga = signal<string | null>(null);
-  readonly errorGuardado = signal<string | null>(null);
-  readonly mensajeExito = signal<string | null>(null);
-  private readonly guardado = signal<EstadoGuardado | null>(null);
-  /** Los errores por campo se muestran recién al intentar guardar (F-1) y se recalculan al escribir (F-2). */
-  private readonly intentoGuardar = signal(false);
-  /** Acción pendiente mientras se pregunta si descartar cambios. */
+  readonly errorCarga = signal('');
+  readonly errorGuardado = signal('');
+  /** Qué hacer si acepta perder los cambios. */
   readonly confirmacion = signal<{ continuar: () => void; cancelar?: () => void } | null>(null);
+  private editarAlAbrir = false;
 
-  readonly soloConsulta = computed(() => !(this.permisos.permisosModulos()['empresas']?.editar ?? false));
-
-  readonly validacion = computed<EmpresaFormValidation | null>(() =>
-    this.intentoGuardar()
-      ? validarEmpresaForm(this.model(), this.rutCompleto(), this.rutRepresentante())
-      : null,
-  );
-
-  readonly pendientes = computed(() => (this.guardado() ? pendientesEmpresa(this.model()) : []));
-
+  readonly puedeEditar = computed(() => this.permisos.permisosModulos().empresas.editar);
+  readonly empresas = computed(() => presentarEmpresas(this.filas(), this.trabajadores()));
   readonly hayCambios = computed(() => {
-    const guardado = this.guardado();
-    if (!guardado) return false;
+    const detalle = this.detalle();
+    const formulario = this.formulario();
     return (
-      JSON.stringify(guardado.model) !== JSON.stringify(this.model()) ||
-      guardado.rutRepresentante !== this.rutRepresentante()
+      !!detalle &&
+      !!formulario &&
+      JSON.stringify(formulario) !== JSON.stringify(formularioDesdeEmpresa(detalle))
     );
   });
 
   constructor() {
-    bindShellPageContext(this.destroyRef, () => this.computeShellContext());
-    this.route.queryParamMap.pipe(takeUntilDestroyed()).subscribe((params) => {
-      const id = Number(params.get('empresa'));
-      void this.abrirEmpresa(Number.isInteger(id) && id > 0 ? id : null);
+    bindShellPageContext(inject(DestroyRef), () => ({
+      breadcrumbs: [{ label: 'Configuración' }, { label: 'Empresas' }],
+      aviso: this.avisoShell(),
+    }));
+    this.ruta.queryParamMap.pipe(takeUntilDestroyed()).subscribe((parametros) => {
+      const id = Number(parametros.get('empresa'));
+      this.idAbierta.set(Number.isInteger(id) && id > 0 ? id : null);
+      void this.cargarFicha();
     });
   }
 
   ngOnInit(): void {
     void this.cargar();
-    void this.cargarOrganismos();
+    void this.cargarMutuales();
   }
 
-  private computeShellContext(): ShellPageContext {
-    return {
-      breadcrumbs: [{ label: 'Empresas' }],
-      pageTitle: 'Empresas',
-      pageSubtitle:
-        'Datos de cada empresa que usan las remuneraciones y las declaraciones. La comuna es obligatoria para el Libro de remuneraciones.',
-    };
+  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
+    if (this.hayCambios()) evento.preventDefault();
   }
 
-  @HostListener('window:beforeunload', ['$event'])
-  avisarAntesDeCerrarPestana(event: BeforeUnloadEvent): void {
-    if (this.hayCambios()) {
-      event.preventDefault();
-      event.returnValue = '';
-    }
-  }
-
-  /** Guard de salida del módulo (F-13). */
+  /** Lo consulta la ruta antes de ir a otra pantalla (F-13). */
   puedeSalir(): boolean | Promise<boolean> {
     if (!this.hayCambios()) return true;
-    return new Promise((resolve) =>
-      this.confirmacion.set({ continuar: () => resolve(true), cancelar: () => resolve(false) }),
+    return new Promise((resolver) =>
+      this.confirmacion.set({ continuar: () => resolver(true), cancelar: () => resolver(false) }),
     );
   }
 
   async cargar(): Promise<void> {
     this.cargando.set(true);
-    this.mensajeError.set(null);
+    this.errorListado.set('');
     try {
-      this.filas.set(await this.empresasService.listar());
-    } catch (error) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(error, 'cargar el listado de empresas'));
+      const filas = await this.servicio.listar();
+      this.trabajadores.set(
+        await this.servicio.contarTrabajadores(filas.map(({ idEmpresa }) => idEmpresa)),
+      );
+      this.filas.set(filas);
+    } catch (error: unknown) {
+      this.errorListado.set(mensajeErrorParaUsuario(error, 'cargar las empresas'));
     } finally {
       this.cargando.set(false);
     }
   }
 
-  private async cargarOrganismos(): Promise<void> {
-    try {
-      this.organismos.set(await this.empresasService.listarOrganismosMutual());
-    } catch {
-      // Sin catálogo, el selector queda vacío; el error de la ficha ya lo informa si falla la base.
-      this.organismos.set([]);
-    }
+  private async cargarMutuales(): Promise<void> {
+    // Sin catálogo se puede editar el resto; al guardar la mutual se informa el error.
+    this.mutuales.set(await this.servicio.listarOrganismosMutual().catch(() => []));
   }
 
-  // ---- Selección ----
-
-  seleccionar(row: EmpresaListadoFila): void {
-    if (row.idEmpresa === this.idSeleccionada()) return;
-    this.conCambiosResueltos(() => this.navegarA(row.idEmpresa));
+  abrir(id: number, editar = false): void {
+    this.editarAlAbrir = editar;
+    this.avisoBreve.set('');
+    this.navegar(id);
   }
 
-  cerrarPanel(): void {
-    this.conCambiosResueltos(() => this.navegarA(null));
-  }
+  readonly cerrar = (): void => this.navegar(null);
 
-  private navegarA(idEmpresa: number | null): void {
+  private navegar(empresa: number | null): void {
     void this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: { empresa: idEmpresa },
+      relativeTo: this.ruta,
+      queryParams: { empresa },
       queryParamsHandling: 'merge',
     });
   }
 
-  private conCambiosResueltos(accion: () => void): void {
-    if (!this.hayCambios()) {
-      accion();
-      return;
+  async cargarFicha(): Promise<void> {
+    const id = this.idAbierta();
+    const editar = this.editarAlAbrir;
+    this.editarAlAbrir = false;
+    this.detalle.set(null);
+    this.pestana.set('datos');
+    this.errorCarga.set('');
+    this.dejarDeEditar();
+    if (id === null) return;
+    try {
+      const detalle = await this.servicio.obtenerPorId(id);
+      if (this.idAbierta() !== id) return;
+      if (!detalle) {
+        this.errorCarga.set('No se encontró la empresa o no tiene acceso a ella.');
+        return;
+      }
+      this.detalle.set(detalle);
+      if (editar) {
+        this.pestana.set(pestanaPendiente(faltantesEmpresa(detalle)) ?? 'datos');
+        this.editar();
+      }
+    } catch (error: unknown) {
+      if (this.idAbierta() === id) {
+        this.errorCarga.set(mensajeErrorParaUsuario(error, 'cargar la empresa'));
+      }
     }
-    this.confirmacion.set({ continuar: accion });
   }
 
-  descartarYContinuar(): void {
+  editar(): void {
+    const detalle = this.detalle();
+    if (!detalle || !this.puedeEditar()) return;
+    this.avisoBreve.set('');
+    this.formulario.set(formularioDesdeEmpresa(detalle));
+  }
+
+  cambiar(cambio: Partial<FormularioEmpresa>): void {
+    this.formulario.update((actual) => actual && { ...actual, ...cambio });
+    const pendientes = { ...this.errores() };
+    for (const campo of Object.keys(cambio) as (keyof FormularioEmpresa)[]) {
+      delete pendientes[campo];
+    }
+    this.errores.set(pendientes);
+  }
+
+  async guardar(): Promise<void> {
+    const detalle = this.detalle();
+    const formulario = this.formulario();
+    if (!detalle || !formulario || this.guardando()) return;
+    const rut = formatRut(detalle.rut, detalle.dv);
+    const errores = validarFicha(formulario, rut, this.pestana());
+    this.errores.set(errores);
+    this.errorGuardado.set('');
+    const conError = pestanaConError(errores, this.pestana());
+    if (conError) {
+      this.pestana.set(conError);
+      return;
+    }
+
+    this.guardando.set(true);
+    this.avisoBreve.set('');
+    try {
+      const guardada = this.hayCambios()
+        ? await this.servicio.guardar(
+            detalle.idEmpresa,
+            datosDesdeFormulario(formulario),
+            rut,
+            formulario.rutRepresentante,
+          )
+        : detalle;
+      this.detalle.set(guardada);
+      this.alGuardar(guardada);
+    } catch (error: unknown) {
+      this.errorGuardado.set(mensajeErrorParaUsuario(error, 'guardar la empresa'));
+      return;
+    } finally {
+      this.guardando.set(false);
+    }
+    void this.cargar();
+    // El nombre de la empresa se muestra en el menú.
+    if (this.empresaActiva.empresaActivaId() === detalle.idEmpresa) {
+      void this.empresaActiva.cargar();
+    }
+  }
+
+  /** Si todavía falta algo, lleva a la pestaña donde se completa. */
+  private alGuardar(guardada: EmpresaDetalle): void {
+    const faltan = faltantesEmpresa(guardada);
+    const siguiente = pestanaPendiente(faltan);
+    if (siguiente) {
+      this.pestana.set(siguiente);
+      this.formulario.set(formularioDesdeEmpresa(guardada));
+      this.avisoBreve.set(`Guardado. ${textoFaltantes(faltan)}`);
+    } else {
+      this.dejarDeEditar();
+      this.avisoBreve.set('Datos de la empresa al día');
+    }
+  }
+
+  readonly dejarDeEditar = (): void => {
+    this.formulario.set(null);
+    this.errores.set({});
+    this.errorGuardado.set('');
+  };
+
+  conCambiosResueltos(accion: () => void): void {
+    if (this.guardando()) return;
+    if (this.hayCambios()) this.confirmacion.set({ continuar: accion });
+    else accion();
+  }
+
+  descartar(): void {
     const pendiente = this.confirmacion();
     this.confirmacion.set(null);
-    this.descartarCambios();
+    this.dejarDeEditar();
     pendiente?.continuar();
   }
 
@@ -227,127 +293,17 @@ export class ListadoEmpresasContainer implements OnInit {
     pendiente?.cancelar?.();
   }
 
-  private async abrirEmpresa(idEmpresa: number | null): Promise<void> {
-    if (idEmpresa === this.idSeleccionada() && this.guardado()) return;
-    this.idSeleccionada.set(idEmpresa);
-    this.guardado.set(null);
-    this.intentoGuardar.set(false);
-    this.errorCarga.set(null);
-    this.errorGuardado.set(null);
-    this.mensajeExito.set(null);
-    this.tab.set('identificacion');
-    if (idEmpresa == null) return;
-
-    this.cargandoDetalle.set(true);
-    try {
-      const detalle = await this.empresasService.obtenerPorId(idEmpresa);
-      if (this.idSeleccionada() !== idEmpresa) return;
-      if (!detalle) {
-        this.errorCarga.set('No se encontró la empresa o no tiene acceso a ella.');
-        return;
-      }
-      this.aplicarDetalle(detalle);
-    } catch (error) {
-      if (this.idSeleccionada() !== idEmpresa) return;
-      this.errorCarga.set(mensajeErrorSupabaseParaUsuario(error, 'cargar la ficha de empresa'));
-    } finally {
-      if (this.idSeleccionada() === idEmpresa) this.cargandoDetalle.set(false);
-    }
-  }
-
-  reintentarDetalle(): void {
-    const id = this.idSeleccionada();
-    this.idSeleccionada.set(null);
-    void this.abrirEmpresa(id);
-  }
-
-  private aplicarDetalle(detalle: EmpresaDetalle): void {
-    const model = mapDetalleToFormPayload(detalle);
-    const rep = detalle.representanteLegalRut?.trim()
-      ? detalle.representanteLegalDv
-        ? formatRut(detalle.representanteLegalRut, detalle.representanteLegalDv)
-        : detalle.representanteLegalRut
-      : '';
-    this.model.set(model);
-    this.rutCompleto.set(formatRut(detalle.rut, detalle.dv));
-    this.rutRepresentante.set(rep);
-    this.guardado.set({ model: structuredClone(model), rutRepresentante: rep });
-  }
-
-  // ---- Edición ----
-
-  onModelChange(value: EmpresaFormPayload): void {
-    this.model.set(value);
-    this.mensajeExito.set(null);
-    this.errorGuardado.set(null);
-  }
-
-  onRutRepresentanteChange(value: string): void {
-    this.rutRepresentante.set(value);
-    this.mensajeExito.set(null);
-    this.errorGuardado.set(null);
-  }
-
-  descartarCambios(): void {
-    const guardado = this.guardado();
-    if (!guardado) return;
-    this.model.set(structuredClone(guardado.model));
-    this.rutRepresentante.set(guardado.rutRepresentante);
-    this.intentoGuardar.set(false);
-    this.errorGuardado.set(null);
-  }
-
-  async guardar(): Promise<void> {
-    const idEmpresa = this.idSeleccionada();
-    if (idEmpresa == null || this.guardando() || this.cargandoDetalle()) return;
-    this.intentoGuardar.set(true);
-    this.errorGuardado.set(null);
-    this.mensajeExito.set(null);
-
-    const validacion = this.validacion();
-    if (validacion && !validacion.valido) {
-      const campo = Object.keys(validacion.erroresCampo)[0] as keyof typeof TAB_POR_CAMPO | undefined;
-      const tab = campo ? TAB_POR_CAMPO[campo] : undefined;
-      if (tab) this.tab.set(tab);
-      return;
-    }
-    if (!this.hayCambios()) {
-      this.mensajeExito.set('No hay cambios que guardar.');
-      return;
-    }
-
-    this.guardando.set(true);
-    try {
-      const detalle = await this.empresasService.guardar(
-        idEmpresa,
-        this.model(),
-        this.rutCompleto(),
-        this.rutRepresentante(),
-      );
-      this.aplicarDetalle(detalle);
-      this.intentoGuardar.set(false);
-      const organismo = this.organismos().find((o) => o.idOrganismoMutual === detalle.idOrganismoMutual);
-      const fila = mapDetalleToListadoFila(detalle, organismo?.nombre ?? null);
-      this.filas.update((filas) => filas.map((f) => (f.idEmpresa === fila.idEmpresa ? fila : f)));
-      this.mensajeExito.set('Cambios guardados.');
-      if (this.empresaActiva.empresaActivaId() === idEmpresa) {
-        // El nombre de la empresa se muestra en el encabezado de la app.
-        void this.empresaActiva.cargar();
-      }
-    } catch (error) {
-      this.errorGuardado.set(mensajeErrorSupabaseParaUsuario(error, 'guardar la empresa'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  // ---- Grilla ----
-
-  tituloPendientes(row: EmpresaListadoFila): string {
-    return row.pendientes.length ? row.pendientes.join(' ') : 'Datos completos para declarar.';
-  }
-
-  trackEmpresa(_index: number, row: EmpresaListadoFila): number {
-    return row.idEmpresa;
+  private avisoShell(): ShellAviso | undefined {
+    if (this.cargando() || this.errorListado() || !this.empresas().length) return undefined;
+    const primera = this.empresas().find((empresa) => empresa.faltan.length > 0);
+    return {
+      ...avisoEmpresas(this.empresas()),
+      accion: primera
+        ? {
+            label: this.puedeEditar() ? 'Completar datos' : 'Ver qué falta',
+            ejecutar: () => this.abrir(primera.idEmpresa, this.puedeEditar()),
+          }
+        : undefined,
+    };
   }
 }

@@ -15,16 +15,19 @@ import {
   buildVistaPreviaParametrosBase,
   buildDetalleParametrosBaseCongelados,
   copyOrigenBaseAlAvanzar,
+  resolverOrigenBaseDesdeSnapshot,
 } from '../mappers/nomina-parametros-base.mapper';
 import type { NominaParametrosContext } from '../models/nomina-parametros-context.models';
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 import type {
+  DiferenciaParametroBase,
   EstadoBaseParametrosPeriodoView,
   OrigenBaseParametrosAlAvanzar,
   RamaAccionPreparacionParametros,
   VistaPreviaParametrosBase,
 } from '../models/nomina-parametros-base.models';
 import {
+  cambiosDesdeCalculo,
   compararParametrosCongelados,
   resolverOrigenTrasAccionDiferencias,
   resolverRamaAccionPreparacion,
@@ -51,6 +54,18 @@ export class NominaParametrosBaseService {
   ): Promise<EstadoBaseParametrosPeriodoView> {
     const periodo = resolverPeriodoConsultaParametros(context);
     return this.obtenerEstadoBaseInterno(periodo, context.idEmpresa, context.nominaPeriodoId);
+  }
+
+  /** Parámetros del mes que cambiaron después de hacer ese cálculo. Vacío: sigue al día. */
+  async listarCambiosDesdeCalculo(
+    periodo: string,
+    idCalculoPeriodo: number,
+  ): Promise<DiferenciaParametroBase[]> {
+    const [delCalculo, actuales] = await Promise.all([
+      this.snapshotRepository.listarParametrosSnapshot(idCalculoPeriodo),
+      this.cargarParametrosCongeladosActuales(periodo),
+    ]);
+    return cambiosDesdeCalculo(delCalculo, actuales);
   }
 
   resolverRamaAccionPreparacion(
@@ -107,8 +122,11 @@ export class NominaParametrosBaseService {
     if (!id) {
       throw new Error('No fue posible confirmar el guardado de la configuración de parámetros.');
     }
-    if (context?.nominaPeriodoId && resultado.reemplazoAnterior) {
-      await this.nominaPeriodoService.invalidarCalculoPorActualizacionParametros(context.nominaPeriodoId);
+    if (context?.nominaPeriodoId) {
+      await this.nominaPeriodoService.invalidarCalculoPorActualizacionParametros(
+        context.nominaPeriodoId,
+        resultado.reemplazoAnterior,
+      );
     }
     return { idCalculoPeriodoBase: id, fechaBaseGuardada: resultado.snapshot.fechaGeneracion };
   }
@@ -187,6 +205,7 @@ export class NominaParametrosBaseService {
       idCalculoPeriodoBase: base.idCalculoPeriodo,
       fechaBaseGuardada: base.fechaGeneracion,
       comparacion,
+      origen: resolverOrigenBaseDesdeSnapshot(base),
     };
   }
 

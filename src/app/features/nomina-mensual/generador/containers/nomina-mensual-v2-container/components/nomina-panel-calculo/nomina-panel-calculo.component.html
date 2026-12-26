@@ -1,0 +1,77 @@
+<app-panel-lateral
+  [titulo]="fila().nombre"
+  [subtitulo]="subtitulo()"
+  [amplio]="pestana() === 'liquidacion'"
+  (cerrar)="cerrar.emit()"
+>
+  <app-grid-pestanas
+    pestanas
+    aria-label="Secciones del cálculo"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    (elegir)="pestana.set($any($event))"
+  />
+  @if (cargando()) {
+    <p class="texto" role="status">Cargando el cálculo…</p>
+  } @else {
+    @switch (pestana()) {
+      @case ('desglose') {
+        @if (observaciones().length > 0) {
+          <ul class="nota nota--alerta" aria-label="Observaciones">
+            @for (observacion of observaciones(); track observacion) {
+              <li>{{ observacion }}</li>
+            }
+          </ul>
+        }
+        <app-nomina-detalle-calculo [fila]="fila()" />
+      }
+      @case ('cambio') {
+        @if (comparacion(); as vista) {
+          <app-nomina-comparacion-mes [vista]="vista" />
+        } @else {
+          <p class="texto">
+            No estaba en la nómina de {{ mesAnterior() }}, así que no hay un monto anterior con qué
+            comparar.
+          </p>
+        }
+      }
+      @case ('liquidacion') {
+        <p class="nota">Así quedará su liquidación. Aún no es oficial.</p>
+        @if (documento(); as vista) {
+          <app-liquidacion-documento-sheet [vista]="vista" [compact]="true" />
+        }
+      }
+    }
+  }
+  <div pie class="pie">
+    @if (pestana() === 'liquidacion') {
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="ver-para-imprimir"
+        [disabled]="cargando() || !documento()"
+        (click)="verParaImprimir.emit()"
+      >
+        Imprimir o guardar en PDF
+      </button>
+    } @else {
+      @if (observaciones().length > 0) {
+        <ng-container *erpPuedeEscribir="'empleados'">
+          @let enlace = enlaceFicha();
+          <a class="boton" [routerLink]="enlace.ruta" [queryParams]="enlace.queryParams"
+            >Completar ficha</a
+          >
+        </ng-container>
+      }
+      @if (mesAnterior() && pestana() === 'desglose') {
+        <button type="button" class="boton" (click)="pestana.set('cambio')">
+          ¿Por qué cambió este monto?
+        </button>
+      } @else {
+        <button type="button" class="boton" (click)="pestana.set('liquidacion')">
+          Ver liquidación
+        </button>
+      }
+    }
+  </div>
+</app-panel-lateral>

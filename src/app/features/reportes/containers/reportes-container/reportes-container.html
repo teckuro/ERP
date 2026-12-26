@@ -1,0 +1,37 @@
+@let abierto = reporte();
+@if (enCertificados()) {
+  <app-certificados-container
+    [totalReportes]="catalogo().length"
+    (pestanaCambia)="verPestana($event)"
+  />
+} @else if (abierto) {
+  @if (nota()) {
+    <p class="rep-nota" role="status">{{ nota() }}</p>
+  }
+  @for (id of [abierto.id]; track id) {
+    <app-tabla-reporte
+      [reporte]="id"
+      [titulo]="abierto.nombre"
+      [filas]="filas()"
+      [archivo]="archivo()"
+      [departamento]="departamento()"
+      [conFicha]="conFicha()"
+      [cargando]="cargando()"
+      [mensajeError]="errorCarga()"
+      [vacioTitulo]="vacio().titulo"
+      [vacioDetalle]="vacio().detalle"
+      (recargar)="cargar()"
+      (abrirDepartamento)="verDepartamento($event)"
+    />
+  }
+} @else {
+  <app-tabla-catalogo
+    [reportes]="catalogo()"
+    [cargando]="!permisosListos()"
+    [mensajeError]="errorPermisos()"
+    (abrir)="abrir($event)"
+    [pestanas]="pestanas()"
+    (pestanaCambia)="verPestana($event)"
+    (recargar)="iniciar()"
+  />
+}

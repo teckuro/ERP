@@ -1,0 +1,90 @@
+@if (pestana() === 'por-pagar' && !cargando() && !errorCarga() && otrosMeses().length) {
+  <p class="otros-meses" role="status" data-testid="otros-meses">
+    <span>También falta pagar</span>
+    @for (otro of otrosMeses(); track otro.periodo) {
+      <button type="button" title="Ver ese mes" (click)="irAlMes(otro.periodo)">
+        {{ otro.texto }}
+      </button>
+    }
+  </p>
+}
+
+<app-tabla-pagos
+  [pagos]="pagos()"
+  [archivos]="archivos()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEditar]="puedeEditar()"
+  (pestanaCambia)="pestana.set($event)"
+  (recargar)="cargar()"
+  (verPago)="verPago($event)"
+  (verArchivo)="verArchivo($event)"
+  (crear)="crear($event)"
+  (resultado)="resultado($event)"
+  (descargar)="descargar($event)"
+/>
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('pago') {
+    @if (pago(); as actual) {
+      <app-panel-pago-pendiente
+        [pago]="actual"
+        [enviable]="enviable(actual.id)"
+        [puedeVerFicha]="puedeVerFicha()"
+        (crear)="crear([actual.id])"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('crear') {
+    <app-panel-crear-archivo
+      [pagos]="porCrear().pagos"
+      [fuera]="porCrear().fuera"
+      [cuentas]="datos().cuentas"
+      [catalogos]="catalogos()"
+      [cuentaNueva]="cuentaNueva()"
+      [hoy]="hoy"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (pedirCatalogos)="leerCatalogos()"
+      (agregarCuenta)="agregarCuenta($event)"
+      (crear)="crearArchivo($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('archivo') {
+    @if (archivo(); as actual) {
+      <app-panel-archivo-pago
+        [archivo]="actual"
+        [detalle]="detalle()"
+        [errorDetalle]="errorDetalle()"
+        [hoy]="hoy"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (resultado)="resultado(actual.id)"
+        (descargar)="descargar(actual.id, $event)"
+        (anular)="anular()"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('resultado') {
+    @if (archivo(); as actual) {
+      <app-panel-resultado-pago
+        [glosa]="actual.glosa"
+        [detalle]="detalle()"
+        [errorDetalle]="errorDetalle()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (registrar)="registrarResultado($event)"
+        (volver)="verArchivo(actual.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

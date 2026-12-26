@@ -7,98 +7,6 @@ export function licenciaMedicaEstadoEsFinal(estado: string | null | undefined): 
   return estado === 'vinculada_nomina' || estado === 'rechazada';
 }
 
-export function licenciaMedicaPermiteEdicion(estado: string | null | undefined): boolean {
-  return !licenciaMedicaEstadoEsFinal(estado);
-}
-
-export function licenciaMedicaListaParaVincular(input: {
-  idPersona: number | null;
-  folio: string;
-  fechaInicio: string;
-  fechaTermino: string;
-  dias: number | null;
-}): boolean {
-  return (
-    input.idPersona != null &&
-    input.folio.trim().length > 0 &&
-    input.fechaInicio.trim().length > 0 &&
-    input.fechaTermino.trim().length > 0 &&
-    input.dias != null &&
-    input.dias > 0
-  );
-}
-
-/** Borrador manual vacío (sin folio ni trabajador ni vigencia). No debe alertar al entrar. */
-export function licenciaMedicaEsBorradorVacio(input: {
-  origen?: string | null;
-  folio?: string | null;
-  idPersona?: number | null;
-  fechaInicio?: string | null;
-  fechaTermino?: string | null;
-}): boolean {
-  if (input.origen === 'correo') {
-    return false;
-  }
-  const sinFolio = !(input.folio ?? '').trim();
-  const sinPersona = input.idPersona == null;
-  const sinVigencia = !(input.fechaInicio ?? '').trim() && !(input.fechaTermino ?? '').trim();
-  return sinFolio && sinPersona && sinVigencia;
-}
-
-/** Pendiente que sí debe pedir atención a RRHH (correo o con datos cargados). */
-export function licenciaMedicaRequiereAtencion(input: {
-  estado?: string | null;
-  origen?: string | null;
-  folio?: string | null;
-  idPersona?: number | null;
-  fechaInicio?: string | null;
-  fechaTermino?: string | null;
-}): boolean {
-  if (input.estado !== 'pendiente_revision') {
-    return false;
-  }
-  return !licenciaMedicaEsBorradorVacio(input);
-}
-
-export function pendientesRevisionLicencia(
-  input: {
-    idPersona: number | null;
-    folio: string;
-    tipo: string | null;
-    fechaInicio: string;
-    fechaTermino: string;
-    dias: number | null;
-  },
-): string[] {
-  const faltantes: string[] = [];
-  if (input.idPersona == null) {
-    faltantes.push('Trabajador');
-  }
-  if (!input.folio.trim()) {
-    faltantes.push('Folio de la licencia');
-  }
-  if (!(input.tipo ?? '').trim()) {
-    faltantes.push('Tipo de licencia');
-  }
-  if (!input.fechaInicio.trim()) {
-    faltantes.push('Inicio de vigencia');
-  }
-  if (!input.fechaTermino.trim()) {
-    faltantes.push('Término de vigencia');
-  }
-  if (input.dias == null || input.dias <= 0) {
-    faltantes.push('Días de reposo');
-  }
-  if (
-    input.fechaInicio.trim() &&
-    input.fechaTermino.trim() &&
-    input.fechaTermino.trim() < input.fechaInicio.trim()
-  ) {
-    faltantes.push('La fecha de término debe ser igual o posterior al inicio');
-  }
-  return faltantes;
-}
-
 function parseSqlDate(value: string): Date | null {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value.trim());
   if (!match) {
@@ -171,7 +79,6 @@ export function planificarNovedadesLicencia(input: {
   fechaInicio: string;
   fechaTermino: string;
   tipo: LicenciaMedicaTipo | null;
-  folio: string;
 }): NovedadLicenciaPeriodoPlan[] {
   const codigo = codigoMotivoDesdeTipoLicencia(input.tipo);
   return periodosIntersectadosLicencia(input.fechaInicio, input.fechaTermino)
@@ -201,21 +108,6 @@ export function calcularDiasLicenciaInclusive(
     return null;
   }
   return Math.floor((fin.getTime() - inicio.getTime()) / MILISEGUNDOS_POR_DIA) + 1;
-}
-
-export function etiquetaEstadoLicenciaMedica(estado: string | null | undefined): string {
-  switch (estado) {
-    case 'pendiente_revision':
-      return 'Pendiente de revisión';
-    case 'registrada':
-      return 'Registrada';
-    case 'vinculada_nomina':
-      return 'Vinculada a nómina';
-    case 'rechazada':
-      return 'Rechazada';
-    default:
-      return estado?.trim() ? estado : '—';
-  }
 }
 
 export function etiquetaTipoLicenciaMedica(tipo: string | null | undefined): string {

@@ -8,25 +8,30 @@ import type {
   LreLineaExport,
   LreTrabajadorLibro,
 } from '../models/lre-export.model';
+import { LRE_CODIGOS_REFORMA, informaReformaLre } from './lre-columnas-oficiales';
 import type { LreIdentificacionTrabajador } from './lre-identificacion.rules';
-
-function esAporteReferencia(concepto: LiquidacionConcepto): boolean {
-  return concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
-}
 
 export function mapearTrabajadorALre(input: {
   trabajador: LiquidacionTrabajador;
   conceptos: readonly LiquidacionConcepto[];
+  periodo?: string;
 }): { lineas: LreLineaExport[]; sinCodigo: number; conceptosSinCodigo: LreConceptoSinCodigo[] } {
   const lineas: LreLineaExport[] = [];
   const conceptosSinCodigo: LreConceptoSinCodigo[] = [];
   const rut = input.trabajador.rut?.trim() || '—';
 
+  const conReforma = informaReformaLre(input.periodo ?? '');
+
+  // Los aportes del empleador también van al Libro: suman en el 5410, no en los descuentos.
   for (const concepto of input.conceptos) {
-    if (concepto.monto === 0 || esAporteReferencia(concepto)) continue;
+    if (concepto.monto === 0) continue;
     const codigo = concepto.codigoLre?.trim();
+    if (codigo && !conReforma && LRE_CODIGOS_REFORMA.includes(codigo)) continue;
     if (!codigo) {
       conceptosSinCodigo.push({
+        idLiquidacionTrabajador: input.trabajador.idLiquidacionTrabajador,
+        idConcepto: concepto.idConcepto,
+        tipo: concepto.tipo,
         nombreConcepto: concepto.nombre,
         nombreTrabajador: input.trabajador.nombreTrabajador,
         rut,
@@ -64,6 +69,7 @@ function construirFilaLibro(
 ): LreTrabajadorLibro {
   return {
     idLiquidacionTrabajador: trabajador.idLiquidacionTrabajador,
+    idPersona: trabajador.idPersona,
     rut: trabajador.rut?.trim() || '—',
     nombreTrabajador: trabajador.nombreTrabajador,
     cargo: trabajador.cargo ?? null,
@@ -81,6 +87,7 @@ function construirFilaLibro(
     lineas,
     identificacion: identificacion ? Object.fromEntries(identificacion.valores) : {},
     pendientes: identificacion ? [...identificacion.pendientes] : [],
+    avisos: identificacion ? [...identificacion.avisos] : [],
   };
 }
 
@@ -102,7 +109,7 @@ export function construirBorradorLre(input: {
   const trabajadores: LreTrabajadorLibro[] = [];
   let identificacionCargada = input.trabajadores.length > 0;
   for (const fila of input.trabajadores) {
-    const r = mapearTrabajadorALre(fila);
+    const r = mapearTrabajadorALre({ ...fila, periodo: input.periodo });
     lineas.push(...r.lineas);
     conceptosSinCodigo.push(...r.conceptosSinCodigo);
     if (!fila.identificacion) identificacionCargada = false;

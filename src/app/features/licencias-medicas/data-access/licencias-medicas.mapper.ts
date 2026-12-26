@@ -17,20 +17,10 @@ export type LicenciaMedicaRow = Tables<'licencia_medica'> & {
   } | null;
 };
 
-export type LicenciaIngresoRow = {
-  id_ingreso: number;
-  id_empresa: number;
-  remitente: string;
-  asunto: string | null;
-  cuerpo_texto: string | null;
-  cuerpo_html: string | null;
-  adjuntos: unknown;
-  message_id: string | null;
-  recibido_en: string;
-  id_licencia: number | null;
-  estado: string;
-  fecha_creacion: string;
-};
+export type LicenciaIngresoRow = Pick<
+  Tables<'licencia_medica_ingreso_correo'>,
+  'id_ingreso' | 'remitente' | 'asunto' | 'cuerpo_texto' | 'recibido_en'
+>;
 
 function nombrePersona(row: LicenciaMedicaRow): string | null {
   const p = row.persona;
@@ -68,17 +58,10 @@ export function mapRowToLicenciaMedica(row: LicenciaMedicaRow): LicenciaMedica {
 export function mapRowToLicenciaIngreso(row: LicenciaIngresoRow): LicenciaMedicaIngresoCorreo {
   return {
     idIngreso: row.id_ingreso,
-    idEmpresa: row.id_empresa,
     remitente: row.remitente,
     asunto: row.asunto,
     cuerpoTexto: row.cuerpo_texto,
-    cuerpoHtml: row.cuerpo_html,
-    adjuntos: Array.isArray(row.adjuntos) ? row.adjuntos : [],
-    messageId: row.message_id,
     recibidoEn: row.recibido_en,
-    idLicencia: row.id_licencia,
-    estado: row.estado,
-    fechaCreacion: row.fecha_creacion,
   };
 }
 
@@ -95,7 +78,8 @@ export function mapGuardarLicenciaToRpc(input: GuardarLicenciaMedicaInput): Reco
     p_estado: input.estado ?? null,
     p_monto_subsidio: input.montoSubsidio ?? null,
     p_observacion: input.observacion ?? null,
-    p_origen: input.origen ?? 'manual',
+    // Al cambiar una que ya existe, la base conserva por dónde llegó.
+    p_origen: input.origen ?? (input.idLicencia ? null : 'manual'),
     p_id_ingreso: input.idIngreso ?? null,
   };
 }

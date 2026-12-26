@@ -5,12 +5,15 @@ import {
   BarChart3,
   Building2,
   CalendarCheck,
+  CalendarClock,
   CalendarDays,
   CalendarPlus,
   ClipboardList,
   FileCheck2,
   FileText,
   HeartPulse,
+  TreePalm,
+  FileSignature,
   Home,
   Landmark,
   LayoutDashboard,
@@ -58,12 +61,15 @@ describe('SidebarComponent', () => {
           BarChart3,
           Building2,
           CalendarCheck,
+          CalendarClock,
           CalendarDays,
           CalendarPlus,
           ClipboardList,
           FileCheck2,
           FileText,
           HeartPulse,
+          TreePalm,
+          FileSignature,
           Home,
           Landmark,
           LayoutDashboard,
@@ -130,15 +136,16 @@ describe('SidebarComponent', () => {
   it('usa el ancho del shell y los grupos del ciclo mensual', () => {
     const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
     expect(aside.style.width).toBe(`${SHELL_NAV_WIDTH_PX}px`);
-    const franjaUsuario = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
-    expect(getComputedStyle(franjaUsuario).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
+    // La franja de la empresa se alinea con la cabecera de la pantalla.
+    const franjaEmpresa = fixture.nativeElement.querySelector('.erp-sidebar__brand') as HTMLElement;
+    expect(getComputedStyle(franjaEmpresa).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
     const text = fixture.nativeElement.textContent as string;
     expect(text).toContain('Inicio');
     expect(text).toContain('Proceso del mes');
     expect(text).toContain('Personas');
     expect(text).toContain('Configuración');
     expect(text).toContain('Nóminas');
-    expect(text).not.toContain('Reportes');
+    expect(text).toContain('Reportes');
     expect(text).not.toContain('Trabajadores');
   });
 
@@ -171,23 +178,24 @@ describe('SidebarComponent', () => {
     expect(salir.getAttribute('aria-label')).toBe('Salir');
   });
 
-  it('Salir va junto al nombre y, plegado, al final del menú', () => {
+  it('la empresa va arriba; el usuario y Salir, al final del menú, también plegado', () => {
     const salir = () =>
       [...fixture.nativeElement.querySelectorAll('.erp-sidebar__logout')] as HTMLButtonElement[];
+    const usuario = () => fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
+    const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
+    const menu = fixture.nativeElement.querySelector('.erp-sidebar nav') as HTMLElement;
+    const vaAntes = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
     expect(salir()).toHaveLength(1);
-    expect(salir()[0].closest('.erp-sidebar__user')).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.erp-sidebar__footer')).toBeNull();
+    expect(usuario().contains(salir()[0])).toBe(true);
+    expect(vaAntes(aside.querySelector('.erp-sidebar__brand')!, menu)).toBe(true);
+    expect(vaAntes(menu, usuario())).toBe(true);
 
     TestBed.inject(ShellNavUiService).toggleNavCollapsed();
     fixture.detectChanges();
     expect(salir()).toHaveLength(1);
     expect(salir()[0].getAttribute('aria-label')).toBe('Salir');
-    expect([...salir()[0].parentElement!.children]).toEqual([salir()[0]]);
-    expect(salir()[0].closest('.erp-sidebar__footer')).toBeTruthy();
-
-    const franja = fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
-    expect(franja.getAttribute('title')).toContain('RRHH Demo');
-    expect(getComputedStyle(franja).height).toBe(`${SHELL_HEADER_HEIGHT_PX}px`);
+    expect(usuario().contains(salir()[0])).toBe(true);
+    expect(usuario().getAttribute('title')).toContain('RRHH Demo');
   });
 
   it('Administrador está en el menú solo para el administrador del sistema', () => {

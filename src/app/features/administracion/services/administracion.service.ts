@@ -13,10 +13,14 @@ import type {
   CrearUsuarioInput,
   EditarUsuarioInput,
   GuardarPerfilAccesoInput,
+  HistorialCambios,
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
 import { validarFormularioCrearUsuario, validarNombreUsuario } from '../rules/administracion.rules';
+
+/** Tope de una consulta a la base. */
+export const MAXIMO_CAMBIOS = 1000;
 
 @Injectable({ providedIn: 'root' })
 export class AdministracionService {
@@ -88,11 +92,21 @@ export class AdministracionService {
     return this.usuariosClient.reactivar(userId);
   }
 
+  async listarCambios(): Promise<HistorialCambios> {
+    const [administracion, registro] = await Promise.all([
+      this.repository.listarCambios(MAXIMO_CAMBIOS),
+      this.repository.listarRegistro(MAXIMO_CAMBIOS),
+    ]);
+    return { administracion, registro };
+  }
+
   obtenerConfigDocumento(): Promise<ConfigDocumentoLiquidacion | null> {
     return this.repository.obtenerConfigDocumento();
   }
 
-  async guardarConfigDocumento(config: ConfigDocumentoLiquidacion): Promise<ConfigDocumentoLiquidacion> {
+  async guardarConfigDocumento(
+    config: ConfigDocumentoLiquidacion,
+  ): Promise<ConfigDocumentoLiquidacion> {
     const guardada = await this.repository.guardarConfigDocumento(config);
     this.documentoLiquidacion.limpiar();
     return guardada;

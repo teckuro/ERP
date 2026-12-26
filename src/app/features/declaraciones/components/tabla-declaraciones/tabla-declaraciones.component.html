@@ -1,0 +1,77 @@
+<app-data-grid
+  [title]="nombre()"
+  [primaryActionLabel]="vacio()?.boton ?? ''"
+  [primaryActionCrea]="false"
+  (primaryAction)="seguir.emit()"
+  [columns]="columnas()"
+  [rows]="filas()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Preparando la declaración…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  [persistenceKey]="'declaraciones.' + tipo()"
+  className="declaraciones-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="textoVacio().titulo"
+  [emptyDescription]="textoVacio().descripcion"
+  emptyTitleWhenFiltered="Nadie coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Declaraciones del mes"
+    [opciones]="pestanas()"
+    [activa]="tipo()"
+    (elegir)="tipoCambia.emit($any($event))"
+  />
+  @if (nominas().length > 1) {
+    <select
+      erpGridHerramientas
+      class="nomina"
+      aria-label="Nómina del mes"
+      title="Nómina del mes"
+      data-testid="elegir-nomina"
+      [disabled]="cargando()"
+      (change)="nominaCambia.emit($any($event.target).value)"
+    >
+      @for (nomina of nominas(); track nomina.id) {
+        <option [value]="nomina.id" [selected]="nomina.id === idNomina()">
+          {{ nomina.etiqueta }}
+        </option>
+      }
+    </select>
+  }
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" [title]="titulo(fila)" (click)="ver.emit(fila)">
+      {{ fila.nombre }}
+    </button>
+    <span class="area">{{ fila.departamento }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)" [title]="titulo(fila)">{{
+      fila.estadoTexto
+    }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="titulo(fila)"
+        [attr.aria-label]="titulo(fila) + ', ' + fila.nombre"
+        data-testid="ver-declaracion"
+        (click)="ver.emit(fila)"
+      >
+        <lucide-icon [img]="fila.estado === 'corregir' ? lapiz : ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

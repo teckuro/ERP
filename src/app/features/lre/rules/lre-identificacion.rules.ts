@@ -1,5 +1,14 @@
-import { calcularDiasPagablesBase30 } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import {
+  calcularDiasCalendarioTrabajados,
+  calcularDiasPagablesBase30,
+  diasEnMes,
+} from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
 import { CAUSALES_TERMINO_LRE } from '../../empleados/catalogs/causal-termino-lre.options';
+import {
+  calcularRima,
+  resolverExclusionAportes,
+} from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
+import { informaReformaLre } from './lre-columnas-oficiales';
 import { COMUNAS_CUT_LRE } from './lre-comunas-cut';
 import { IPS_EX_CAJA_LRE } from './lre-ips-ex-caja';
 
@@ -27,11 +36,22 @@ export interface LreDatosTrabajador {
   diasLicencia: number;
   /** Días de ausencia sin goce del período: solo se usan si la liquidación no trae días trabajados. */
   diasAusencia?: number;
+  /** 1117: días hábiles de vacaciones tomados en el mes. `null`: no se pudieron leer. */
+  diasVacaciones?: number | null;
   /** 1104: código de la Tabla N°1 guardado en el contrato. */
   causalTerminoLre?: number | null;
   /** 1142: ex caja y régimen de la previsión IPS (catálogo o texto libre de la ficha). */
   exCajaNombre?: string | null;
   regimenExCajaNombre?: string | null;
+  /** 65 años y pensión: sin cotización de la reforma no hay base que informar (1122). */
+  fechaNacimiento?: string | null;
+  /** 1108 y 1109: condiciones activas del contrato. */
+  pensionado?: boolean;
+  pensionadoInvalidezParcial?: boolean;
+  pensionadoInvalidezTotal?: boolean;
+  /** 1122: renta imponible del mes anterior a la licencia y la del mes. */
+  rentaImponibleMesAnterior?: number | null;
+  baseImponible?: number;
 }
 
 /** Datos de la empresa para el período. Los códigos CCAF y mutual vienen en formato Previred. */
@@ -39,6 +59,8 @@ export interface LreDatosEmpresa {
   comuna: string | null;
   codigoCcafPrevired: string;
   codigoMutualPrevired: string;
+  /** Tope imponible AFP del período, en pesos (1122). */
+  topeImponible?: number | null;
 }
 
 export interface LreDatoPendiente {
@@ -50,7 +72,17 @@ export interface LreDatoPendiente {
 export interface LreIdentificacionTrabajador {
   valores: ReadonlyMap<string, string>;
   pendientes: readonly LreDatoPendiente[];
+  /** Datos por revisar antes de enviar: no impiden el envío. */
+  avisos: readonly string[];
 }
+
+/** 1124 de quienes ya estaban en AFP al partir el Seguro Social (Suplemento LRE, A.1.3). */
+const INICIO_SEGURO_SOCIAL = '2025-08-01';
+const AVISO_INCORPORACION = `Se informa ${fechaLre(INICIO_SEGURO_SOCIAL)} como incorporación al Seguro Social. Si este es su primer trabajo con AFP, cambie la fecha en Mi DT por la de ingreso.`;
+const AVISO_SIN_RENTA_ANTERIOR =
+  'No se conoce la renta imponible anterior a la licencia. La columna 1122 va vacía: complétela en Mi DT.';
+const AVISO_SIN_VACACIONES =
+  'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.';
 
 /** 1141: códigos AFP del LRE. 100 = no está en AFP. */
 const AFP_LRE: readonly (readonly [fragmento: string, codigo: string])[] = [
@@ -98,6 +130,20 @@ const MUTUAL_PREVIRED_A_LRE: Readonly<Record<string, string>> = {
 const COMUNA_POR_NOMBRE: ReadonlyMap<string, number> = new Map(
   COMUNAS_CUT_LRE.map(([codigo, nombre]) => [normalizar(nombre), codigo]),
 );
+
+/**
+ * 1117 por contrato a partir de `vacacion_dias_por_mes`, que entrega una fila por solicitud y mes.
+ * Se suman solo los días gozados: los suspendidos (p. ej. por licencia) no van.
+ */
+export function diasVacacionesPorContrato(
+  filas: readonly { id_contrato: number; dias: number }[],
+): Map<number, number> {
+  const dias = new Map<number, number>();
+  for (const fila of filas) {
+    dias.set(fila.id_contrato, (dias.get(fila.id_contrato) ?? 0) + Number(fila.dias));
+  }
+  return dias;
+}
 
 export function normalizar(valor: string): string {
   return valor
@@ -187,6 +233,37 @@ function terminaEnPeriodo(fechaRetiro: string | null, periodoYm: string): boolea
 }
 
 /**
+ * 1115 según el manual de la DT. Sin licencia: base 30 (o lo guardado en la liquidación). Con
+ * licencia se restan los días del total real: el mes, o el tramo si ingresó o se retiró en él.
+ */
+export function diasTrabajadosLre(input: {
+  periodo: string;
+  fechaIngreso: string | null;
+  fechaRetiro: string | null;
+  diasTrabajados: number | null;
+  diasLicencia: number;
+  diasAusencia?: number;
+}): number {
+  const anioMes = input.periodo.slice(0, 7);
+  const diasAusencia = Number(input.diasAusencia ?? 0);
+  if (input.diasLicencia > 0) {
+    const tramo = calcularDiasCalendarioTrabajados(anioMes, input.fechaIngreso, input.fechaRetiro);
+    return Math.max(0, Math.round(tramo - input.diasLicencia - diasAusencia));
+  }
+  // Liquidaciones generadas antes de guardar los días: se calculan con la regla del motor.
+  const dias =
+    input.diasTrabajados ??
+    calcularDiasPagablesBase30({
+      anioMes,
+      fechaIngreso: input.fechaIngreso,
+      fechaRetiro: input.fechaRetiro,
+      diasAusencia,
+      diasLicencia: 0,
+    });
+  return Math.min(30, Math.max(0, Math.round(dias)));
+}
+
+/**
  * Construye las columnas 11xx de un trabajador. Lo que falta en la ficha (por ejemplo, la
  * causal de término o la ex caja IPS) se informa como pendiente en vez de inventarlo.
  */
@@ -196,10 +273,14 @@ export function construirIdentificacionLre(input: {
   empresa: LreDatosEmpresa;
   /** Códigos de monto informados, para marcar APV individual o colectivo. */
   codigosConMonto?: ReadonlySet<string>;
+  /** Una rectificación o un anticipo no traen la renta del mes completo: sin base de licencia. */
+  soloDiferencias?: boolean;
 }): LreIdentificacionTrabajador {
   const { trabajador: t, empresa } = input;
   const valores = new Map<string, string>();
   const pendientes: LreDatoPendiente[] = [];
+  const avisos: string[] = [];
+  const conReforma = informaReformaLre(input.periodo);
   const pendiente = (codigo: string, campo: string, motivo: string) =>
     pendientes.push({ codigo, campo, motivo });
 
@@ -247,8 +328,16 @@ export function construirIdentificacionLre(input: {
   if (!jornada) pendiente('1107', 'Tipo de jornada', 'Falta el tipo de jornada en el contrato.');
 
   const tipoTrabajador = normalizar(t.tipoTrabajadorNombre ?? '');
-  valores.set('1108', tipoTrabajador.includes('invalidez') ? '2' : '0');
-  valores.set('1109', tipoTrabajador.includes('pensionado') && !tipoTrabajador.includes('invalidez') ? '1' : '0');
+  let invalidez = tipoTrabajador.includes('invalidez') ? '2' : '0';
+  let vejez = /(?<!no )pensionado/.test(tipoTrabajador) && invalidez === '0' ? '1' : '0';
+  if (conReforma) {
+    // Las condiciones del contrato mandan sobre el nombre del tipo de trabajador.
+    if (t.pensionadoInvalidezTotal) [invalidez, vejez] = ['2', '0'];
+    else if (t.pensionadoInvalidezParcial) [invalidez, vejez] = ['3', '0'];
+    else if (t.pensionado) vejez = '1';
+  }
+  valores.set('1108', invalidez);
+  valores.set('1109', vejez);
 
   const afp = codigoAfpLre(t);
   valores.set('1141', afp ?? '');
@@ -287,22 +376,43 @@ export function construirIdentificacionLre(input: {
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 
-  // Liquidaciones generadas antes de guardar los días: se calculan con la misma regla del motor
-  // (base 30 según ingreso y retiro, menos ausencias y licencias).
-  const diasTrabajados =
-    t.diasTrabajados ??
-    calcularDiasPagablesBase30({
-      anioMes: input.periodo.slice(0, 7),
-      fechaIngreso: t.fechaIngreso,
-      fechaRetiro: t.fechaRetiro,
-      diasAusencia: Number(t.diasAusencia ?? 0),
-      diasLicencia: Number(t.diasLicencia ?? 0),
-    });
-  valores.set('1115', String(Math.min(30, Math.max(0, Math.round(diasTrabajados)))));
-  valores.set('1116', String(Math.min(30, Math.max(0, Math.round(t.diasLicencia)))));
-  valores.set('1117', '0');
+  valores.set('1115', String(diasTrabajadosLre({ ...t, periodo: input.periodo })));
+  const diasMes = diasEnMes(input.periodo.slice(0, 7));
+  valores.set('1116', String(Math.min(diasMes, Math.max(0, Math.round(t.diasLicencia)))));
+  // Suplemento LRE, 1117: días hábiles de feriado (legal o progresivo) gozados dentro del mes.
+  valores.set('1117', String(t.diasVacaciones ?? 0));
+  if (t.diasVacaciones === null) avisos.push(AVISO_SIN_VACACIONES);
   valores.set('1118', '0');
   valores.set('1154', '');
+
+  if (conReforma) {
+    const enAfp = afp !== '100';
+    let base = '';
+    const cotiza = !resolverExclusionAportes({
+      periodo: input.periodo.slice(0, 7),
+      fechaNacimiento: t.fechaNacimiento ?? null,
+      pensionado: t.pensionado ?? null,
+      pensionadoInvalidezParcial: t.pensionadoInvalidezParcial ?? null,
+    }).reforma;
+    if (enAfp && cotiza && t.diasLicencia > 0 && !input.soloDiferencias) {
+      if (t.rentaImponibleMesAnterior) {
+        base = String(
+          calcularRima({
+            rentaMesAnterior: t.rentaImponibleMesAnterior,
+            diasLicencia: t.diasLicencia,
+            baseImponible: t.baseImponible ?? 0,
+            tope: empresa.topeImponible ?? null,
+          }),
+        );
+      } else {
+        avisos.push(AVISO_SIN_RENTA_ANTERIOR);
+      }
+    }
+    valores.set('1122', base);
+    valores.set('1123', enAfp ? '1' : '0');
+    valores.set('1124', enAfp ? fechaLre(INICIO_SEGURO_SOCIAL) : '');
+    if (enAfp && (t.fechaIngreso ?? '') >= INICIO_SEGURO_SOCIAL) avisos.push(AVISO_INCORPORACION);
+  }
 
   const codigos = input.codigosConMonto ?? new Set<string>();
   valores.set('1155', codigos.has('3155') || codigos.has('3156') ? '1' : '0');
@@ -310,7 +420,7 @@ export function construirIdentificacionLre(input: {
   valores.set('1131', '0');
   valores.set('1132', '');
 
-  return { valores, pendientes };
+  return { valores, pendientes, avisos };
 }
 
 function normalizarRutLreIdentificacion(rut: string): string {

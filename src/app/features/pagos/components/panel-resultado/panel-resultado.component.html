@@ -1,0 +1,74 @@
+<app-panel-lateral
+  titulo="Resultado del banco"
+  [subtitulo]="glosa()"
+  [conVolver]="true"
+  (volver)="!guardando() && volver.emit()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  <p class="texto">
+    Marque solo las transferencias que el banco rechazó. Las demás quedan pagadas.
+  </p>
+
+  @if (errorDetalle()) {
+    <p class="nota nota--error" role="alert">{{ errorDetalle() }}</p>
+  } @else if (detalle() === null) {
+    <p class="texto" role="status">Cargando…</p>
+  } @else {
+    <ul>
+      @for (linea of detalle(); track linea.id) {
+        <li>
+          <label class="fila">
+            <input
+              type="checkbox"
+              [disabled]="guardando()"
+              [checked]="rechazos().has(linea.id)"
+              (change)="marcar(linea.id, $any($event.target).checked)"
+            />
+            <span class="fila__texto">
+              <strong>{{ linea.nombre }}</strong>
+              <small>{{ linea.concepto }}</small>
+            </span>
+            <span class="fila__monto">{{ clp(linea.monto) }}</span>
+          </label>
+          @if (rechazos().has(linea.id)) {
+            <div class="form-field">
+              <select
+                class="employee-control"
+                [attr.aria-label]="'Motivo del rechazo de ' + linea.nombre"
+                [disabled]="guardando()"
+                (change)="motivo(linea.id, $any($event.target).value)"
+              >
+                <option value="" disabled [selected]="!rechazos().get(linea.id)">
+                  Motivo del rechazo
+                </option>
+                @for (opcion of motivos; track opcion) {
+                  <option [value]="opcion" [selected]="rechazos().get(linea.id) === opcion">
+                    {{ opcion }}
+                  </option>
+                }
+              </select>
+              <p class="field-message">
+                {{ intentado() && !rechazos().get(linea.id) ? 'Elija el motivo.' : '' }}
+              </p>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  <div pie class="pie">
+    <button
+      type="button"
+      class="boton boton--principal"
+      data-testid="guardar-resultado"
+      [disabled]="guardando() || !detalle()?.length"
+      (click)="enviar()"
+    >
+      {{ boton() }}
+    </button>
+  </div>
+</app-panel-lateral>

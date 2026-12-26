@@ -573,6 +573,61 @@ export type Database = {
         }
         Relationships: []
       }
+      certificado_trabajador: {
+        Row: {
+          id_certificado: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          destino: string | null
+          nombre: string
+          rut: string
+          dv: string
+          contenido: Json
+          emitido_el: string
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_certificado?: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          destino?: string | null
+          nombre: string
+          rut: string
+          dv: string
+          contenido: Json
+          emitido_el?: string
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_certificado?: number
+          id_empresa?: number
+          numero?: number
+          id_contrato?: number
+          id_persona?: number
+          tipo?: string
+          destino?: string | null
+          nombre?: string
+          rut?: string
+          dv?: string
+          contenido?: Json
+          emitido_el?: string
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       ciudad: {
         Row: {
           id_ciudad: number
@@ -1618,6 +1673,196 @@ export type Database = {
             referencedColumns: ["id_contrato"]
           },
         ]
+      }
+      finiquito_contrato: {
+        Row: {
+          alimentos_revisado: boolean
+          actualizado_en: string
+          aporte_cesantia: number
+          aprobado_en: string | null
+          aprobado_por: string | null
+          aprobado_por_nombre: string | null
+          aviso_anticipado: boolean
+          aviso_enviado: boolean
+          base_indemnizacion: number | null
+          base_manual: boolean
+          causal: number
+          causal_anterior: number | null
+          cotizaciones_pagadas: boolean
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+          estado: string
+          fecha_pago_prevista: string
+          firmado_ante: string | null
+          firmado_el: string | null
+          forma_pago: string | null
+          id_contrato: number
+          id_empresa: number
+          id_finiquito: number
+          id_liquidacion_trabajador: number | null
+          lineas: Json
+          liquido_ultimo_mes: number
+          motivo_anulacion: string | null
+          otro_pago: number
+          otro_pago_glosa: string | null
+          pagado_el: string | null
+          recibe: string | null
+          plazo_pago: string
+          prestamos: number
+          remuneracion_vacaciones: number | null
+          remuneracion_vacaciones_manual: boolean
+          reserva_derechos: string | null
+          saldo_vacaciones: number
+          termino: string
+          termino_anterior: string | null
+          total: number
+          total_descuentos: number
+          total_haberes: number
+          uf: number | null
+          uf_periodo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alimentos_revisado?: boolean
+          actualizado_en?: string
+          aporte_cesantia?: number
+          aprobado_en?: string | null
+          aprobado_por?: string | null
+          aprobado_por_nombre?: string | null
+          aviso_anticipado?: boolean
+          aviso_enviado?: boolean
+          base_indemnizacion?: number | null
+          base_manual?: boolean
+          causal: number
+          causal_anterior?: number | null
+          cotizaciones_pagadas?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          estado?: string
+          fecha_pago_prevista: string
+          firmado_ante?: string | null
+          firmado_el?: string | null
+          forma_pago?: string | null
+          id_contrato: number
+          id_empresa: number
+          id_finiquito?: number
+          id_liquidacion_trabajador?: number | null
+          lineas?: Json
+          liquido_ultimo_mes?: number
+          motivo_anulacion?: string | null
+          otro_pago?: number
+          otro_pago_glosa?: string | null
+          pagado_el?: string | null
+          recibe?: string | null
+          plazo_pago: string
+          prestamos?: number
+          remuneracion_vacaciones?: number | null
+          remuneracion_vacaciones_manual?: boolean
+          reserva_derechos?: string | null
+          saldo_vacaciones?: number
+          termino: string
+          termino_anterior?: string | null
+          total?: number
+          total_descuentos?: number
+          total_haberes?: number
+          uf?: number | null
+          uf_periodo?: string | null
+        }
+        Update: {
+          alimentos_revisado?: boolean
+          actualizado_en?: string
+          aporte_cesantia?: number
+          aprobado_en?: string | null
+          aprobado_por?: string | null
+          aprobado_por_nombre?: string | null
+          aviso_anticipado?: boolean
+          aviso_enviado?: boolean
+          base_indemnizacion?: number | null
+          base_manual?: boolean
+          causal?: number
+          causal_anterior?: number | null
+          cotizaciones_pagadas?: boolean
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          estado?: string
+          fecha_pago_prevista?: string
+          firmado_ante?: string | null
+          firmado_el?: string | null
+          forma_pago?: string | null
+          id_contrato?: number
+          id_empresa?: number
+          id_finiquito?: number
+          id_liquidacion_trabajador?: number | null
+          lineas?: Json
+          liquido_ultimo_mes?: number
+          motivo_anulacion?: string | null
+          otro_pago?: number
+          otro_pago_glosa?: string | null
+          pagado_el?: string | null
+          recibe?: string | null
+          plazo_pago?: string
+          prestamos?: number
+          remuneracion_vacaciones?: number | null
+          remuneracion_vacaciones_manual?: boolean
+          reserva_derechos?: string | null
+          saldo_vacaciones?: number
+          termino?: string
+          termino_anterior?: string | null
+          total?: number
+          total_descuentos?: number
+          total_haberes?: number
+          uf?: number | null
+          uf_periodo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "finiquito_contrato_id_contrato_fkey"
+            columns: ["id_contrato"]
+            isOneToOne: false
+            referencedRelation: "contrato"
+            referencedColumns: ["id_contrato"]
+          },
+        ]
+      }
+      finiquito_historial: {
+        Row: {
+          accion: string
+          creado_en: string
+          detalle: Json
+          id_contrato: number | null
+          id_empresa: number
+          id_finiquito: number | null
+          id_historial: number
+          usuario_id: string | null
+          usuario_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          creado_en?: string
+          detalle?: Json
+          id_contrato?: number | null
+          id_empresa: number
+          id_finiquito?: number | null
+          id_historial?: number
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Update: {
+          accion?: string
+          creado_en?: string
+          detalle?: Json
+          id_contrato?: number | null
+          id_empresa?: number
+          id_finiquito?: number | null
+          id_historial?: number
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Relationships: []
       }
       forma_pago_apv: {
         Row: {
@@ -4700,6 +4945,229 @@ export type Database = {
         }
         Relationships: []
       }
+      pago_archivo: {
+        Row: {
+          id_archivo: number
+          id_empresa: number
+          id_cuenta_empresa: number
+          fecha_pago: string
+          glosa: string
+          estado: string
+          total: number
+          cantidad: number
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+          conciliado_en: string | null
+          conciliado_por: string | null
+          conciliado_por_nombre: string | null
+          anulado_en: string | null
+          anulado_por: string | null
+          anulado_por_nombre: string | null
+          descargado_en: string | null
+          descargado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_archivo?: number
+          id_empresa?: number
+          id_cuenta_empresa?: number
+          fecha_pago?: string
+          glosa?: string
+          estado?: string
+          total?: number
+          cantidad?: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          conciliado_en?: string | null
+          conciliado_por?: string | null
+          conciliado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por?: string | null
+          anulado_por_nombre?: string | null
+          descargado_en?: string | null
+          descargado_por_nombre?: string | null
+        }
+        Update: {
+          id_archivo?: number
+          id_empresa?: number
+          id_cuenta_empresa?: number
+          fecha_pago?: string
+          glosa?: string
+          estado?: string
+          total?: number
+          cantidad?: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+          conciliado_en?: string | null
+          conciliado_por?: string | null
+          conciliado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por?: string | null
+          anulado_por_nombre?: string | null
+          descargado_en?: string | null
+          descargado_por_nombre?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_archivo_id_cuenta_empresa_fkey"
+            columns: ["id_cuenta_empresa"]
+            isOneToOne: false
+            referencedRelation: "pago_cuenta_empresa"
+            referencedColumns: ["id_cuenta_empresa"]
+          },
+        ]
+      }
+      pago_archivo_detalle: {
+        Row: {
+          id_detalle: number
+          id_archivo: number
+          id_empresa: number
+          origen: string
+          id_liquidacion_trabajador: number | null
+          id_finiquito: number | null
+          id_contrato: number
+          id_persona: number
+          periodo: string | null
+          grupo: string | null
+          id_pagadas: number[]
+          id_cubiertas: number[]
+          concepto: string
+          rut: string
+          dv: string
+          nombre: string
+          id_banco: number | null
+          banco_nombre: string | null
+          banco_codigo: string | null
+          tipo_cuenta: string | null
+          numero_cuenta: string
+          cuenta_final: string
+          email: string | null
+          monto: number
+          resultado: string
+          motivo_rechazo: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_detalle?: number
+          id_archivo?: number
+          id_empresa?: number
+          origen?: string
+          id_liquidacion_trabajador?: number | null
+          id_finiquito?: number | null
+          id_contrato?: number
+          id_persona?: number
+          periodo?: string | null
+          grupo?: string | null
+          id_pagadas?: number[]
+          id_cubiertas?: number[]
+          concepto?: string
+          rut?: string
+          dv?: string
+          nombre?: string
+          id_banco?: number | null
+          banco_nombre?: string | null
+          banco_codigo?: string | null
+          tipo_cuenta?: string | null
+          numero_cuenta?: string
+          cuenta_final?: string
+          email?: string | null
+          monto?: number
+          resultado?: string
+          motivo_rechazo?: string | null
+        }
+        Update: {
+          id_detalle?: number
+          id_archivo?: number
+          id_empresa?: number
+          origen?: string
+          id_liquidacion_trabajador?: number | null
+          id_finiquito?: number | null
+          id_contrato?: number
+          id_persona?: number
+          periodo?: string | null
+          grupo?: string | null
+          id_pagadas?: number[]
+          id_cubiertas?: number[]
+          concepto?: string
+          rut?: string
+          dv?: string
+          nombre?: string
+          id_banco?: number | null
+          banco_nombre?: string | null
+          banco_codigo?: string | null
+          tipo_cuenta?: string | null
+          numero_cuenta?: string
+          cuenta_final?: string
+          email?: string | null
+          monto?: number
+          resultado?: string
+          motivo_rechazo?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_archivo_detalle_id_archivo_fkey"
+            columns: ["id_archivo"]
+            isOneToOne: false
+            referencedRelation: "pago_archivo"
+            referencedColumns: ["id_archivo"]
+          },
+        ]
+      }
+      pago_cuenta_empresa: {
+        Row: {
+          id_cuenta_empresa: number
+          id_empresa: number
+          id_banco: number
+          id_tipo_cuenta_bancaria: number | null
+          numero: string
+          cuenta_final: string
+          activa: boolean
+          creado_en: string
+          creado_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_cuenta_empresa?: number
+          id_empresa?: number
+          id_banco?: number
+          id_tipo_cuenta_bancaria?: number | null
+          numero?: string
+          cuenta_final?: string
+          activa?: boolean
+          creado_en?: string
+          creado_por?: string | null
+        }
+        Update: {
+          id_cuenta_empresa?: number
+          id_empresa?: number
+          id_banco?: number
+          id_tipo_cuenta_bancaria?: number | null
+          numero?: string
+          cuenta_final?: string
+          activa?: boolean
+          creado_en?: string
+          creado_por?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pago_cuenta_empresa_id_banco_fkey"
+            columns: ["id_banco"]
+            isOneToOne: false
+            referencedRelation: "banco"
+            referencedColumns: ["id_banco"]
+          },
+          {
+            foreignKeyName: "pago_cuenta_empresa_id_tipo_cuenta_bancaria_fkey"
+            columns: ["id_tipo_cuenta_bancaria"]
+            isOneToOne: false
+            referencedRelation: "tipo_cuenta_bancaria"
+            referencedColumns: ["id_tipo_cuenta_bancaria"]
+          },
+        ]
+      }
       pais: {
         Row: {
           activo: boolean
@@ -5582,6 +6050,46 @@ export type Database = {
           },
         ]
       }
+      recordatorio: {
+        Row: {
+          id_recordatorio: number
+          id_empresa: number
+          titulo: string
+          fecha: string
+          detalle: string | null
+          listo_en: string | null
+          listo_por_nombre: string | null
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_recordatorio?: number
+          id_empresa: number
+          titulo: string
+          fecha: string
+          detalle?: string | null
+          listo_en?: string | null
+          listo_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_recordatorio?: number
+          id_empresa?: number
+          titulo?: string
+          fecha?: string
+          detalle?: string | null
+          listo_en?: string | null
+          listo_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       reforma_previsional_parametro: {
         Row: {
           aporte_empleador_total: number
@@ -6459,6 +6967,122 @@ export type Database = {
         }
         Relationships: []
       }
+      vacacion_contrato: {
+        Row: {
+          acreditado_el: string | null
+          actualizado_en: string
+          actualizado_por: string | null
+          actualizado_por_nombre: string | null
+          cuenta_desde: string | null
+          dias_anuales: number
+          id_contrato: number
+          id_empresa: number
+          meses_misma_empresa: number
+          meses_otros_empleadores: number
+          saldo_inicial_dias: number | null
+          saldo_inicial_fecha: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acreditado_el?: string | null
+          actualizado_en?: string
+          actualizado_por?: string | null
+          actualizado_por_nombre?: string | null
+          cuenta_desde?: string | null
+          dias_anuales?: number
+          id_contrato: number
+          id_empresa: number
+          meses_misma_empresa?: number
+          meses_otros_empleadores?: number
+          saldo_inicial_dias?: number | null
+          saldo_inicial_fecha?: string | null
+        }
+        Update: {
+          acreditado_el?: string | null
+          actualizado_en?: string
+          actualizado_por?: string | null
+          actualizado_por_nombre?: string | null
+          cuenta_desde?: string | null
+          dias_anuales?: number
+          id_contrato?: number
+          id_empresa?: number
+          meses_misma_empresa?: number
+          meses_otros_empleadores?: number
+          saldo_inicial_dias?: number | null
+          saldo_inicial_fecha?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vacacion_contrato_id_contrato_fkey"
+            columns: ["id_contrato"]
+            isOneToOne: true
+            referencedRelation: "contrato"
+            referencedColumns: ["id_contrato"]
+          },
+        ]
+      }
+      vacacion_feriado: {
+        Row: {
+          fecha: string
+          id_empresa: number
+          id_feriado: number
+          id_sucursal: number | null
+          nombre: string
+        }
+        ComputedFields: never
+        Insert: {
+          fecha: string
+          id_empresa: number
+          id_feriado?: number
+          id_sucursal?: number | null
+          nombre: string
+        }
+        Update: {
+          fecha?: string
+          id_empresa?: number
+          id_feriado?: number
+          id_sucursal?: number | null
+          nombre?: string
+        }
+        Relationships: []
+      }
+      vacacion_historial: {
+        Row: {
+          accion: string
+          creado_en: string
+          detalle: Json | null
+          id_contrato: number | null
+          id_empresa: number
+          id_historial: number
+          id_solicitud: number | null
+          usuario_id: string | null
+          usuario_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          accion: string
+          creado_en?: string
+          detalle?: Json | null
+          id_contrato?: number | null
+          id_empresa: number
+          id_historial?: number
+          id_solicitud?: number | null
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Update: {
+          accion?: string
+          creado_en?: string
+          detalle?: Json | null
+          id_contrato?: number | null
+          id_empresa?: number
+          id_historial?: number
+          id_solicitud?: number | null
+          usuario_id?: string | null
+          usuario_nombre?: string | null
+        }
+        Relationships: []
+      }
       vacacion_movimiento: {
         Row: {
           dias: number
@@ -6535,6 +7159,87 @@ export type Database = {
             columns: ["id_contrato"]
             isOneToOne: true
             referencedRelation: "vw_persona_factores"
+            referencedColumns: ["id_contrato"]
+          },
+        ]
+      }
+      vacacion_solicitud: {
+        Row: {
+          acuerdo_anticipo: boolean
+          cierre_colectivo: boolean
+          comentario: string | null
+          comprobante_firmado_el: string | null
+          creado_en: string
+          desde: string
+          dias_anticipo: number
+          dias_habiles: number | null
+          estado: string
+          fechas_habiles: string[]
+          hasta: string
+          id_contrato: number
+          id_empresa: number
+          id_solicitud: number
+          motivo: string | null
+          registrada_por: string | null
+          registrada_por_nombre: string | null
+          respondida_en: string | null
+          respondida_por: string | null
+          respondida_por_nombre: string | null
+          solicitada_el: string
+        }
+        ComputedFields: never
+        Insert: {
+          acuerdo_anticipo?: boolean
+          cierre_colectivo?: boolean
+          comentario?: string | null
+          comprobante_firmado_el?: string | null
+          creado_en?: string
+          desde: string
+          dias_anticipo?: number
+          dias_habiles?: never
+          estado: string
+          fechas_habiles: string[]
+          hasta: string
+          id_contrato: number
+          id_empresa: number
+          id_solicitud?: number
+          motivo?: string | null
+          registrada_por?: string | null
+          registrada_por_nombre?: string | null
+          respondida_en?: string | null
+          respondida_por?: string | null
+          respondida_por_nombre?: string | null
+          solicitada_el: string
+        }
+        Update: {
+          acuerdo_anticipo?: boolean
+          cierre_colectivo?: boolean
+          comentario?: string | null
+          comprobante_firmado_el?: string | null
+          creado_en?: string
+          desde?: string
+          dias_anticipo?: number
+          dias_habiles?: never
+          estado?: string
+          fechas_habiles?: string[]
+          hasta?: string
+          id_contrato?: number
+          id_empresa?: number
+          id_solicitud?: number
+          motivo?: string | null
+          registrada_por?: string | null
+          registrada_por_nombre?: string | null
+          respondida_en?: string | null
+          respondida_por?: string | null
+          respondida_por_nombre?: string | null
+          solicitada_el?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "vacacion_solicitud_id_contrato_fkey"
+            columns: ["id_contrato"]
+            isOneToOne: false
+            referencedRelation: "contrato"
             referencedColumns: ["id_contrato"]
           },
         ]
@@ -7234,6 +7939,15 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      certificado_emitir: {
+        Args: {
+          p_destino: string | null
+          p_dias_vacaciones: number | null
+          p_id_contrato: number
+          p_tipo: string
+        }
+        Returns: number
+      }
       confirmar_creacion_nomina: {
         Args: {
           p_codigo_ciclo?: string
@@ -7531,6 +8245,68 @@ export type Database = {
           tiene_banco: boolean
           tiene_tipo_cuenta: boolean
         }[]
+      }
+      finiquito_anular: {
+        Args: {
+          p_id: number
+          p_motivo: string
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_aprobar: {
+        Args: {
+          p_id: number
+          p_total_esperado: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_comprobar: {
+        Args: {
+          p_alimentos_revisado: boolean
+          p_aviso_enviado: boolean
+          p_cotizaciones_pagadas: boolean
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_devolver: {
+        Args: {
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_eliminar: {
+        Args: {
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_firmar: {
+        Args: {
+          p_ante: string
+          p_fecha: string
+          p_id: number
+          p_recibe?: string | null
+          p_reserva?: string
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_guardar: {
+        Args: {
+          p_datos: Json
+          p_id_contrato: number
+          p_id_finiquito: number | null
+          p_total_esperado: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
+      }
+      finiquito_pagar: {
+        Args: {
+          p_fecha: string
+          p_forma: string
+          p_id: number
+        }
+        Returns: Database["public"]["Tables"]["finiquito_contrato"]["Row"]
       }
       fn_aplicar_politica_fds: {
         Args: { p_fecha: string; p_politica: string }
@@ -8048,6 +8824,19 @@ export type Database = {
           trabajador_id: number
         }[]
       }
+      listar_empleados: {
+        Args: {
+          p_descendente?: boolean
+          p_desde?: number
+          p_filtros?: Json
+          p_limite?: number | null
+          p_orden?: string
+          p_periodo: string
+          p_rangos?: Json
+          p_vista?: string
+        }
+        Returns: Json
+      }
       listar_eventos_auditoria_nomina: {
         Args: { p_nomina_id: string }
         Returns: {
@@ -8251,6 +9040,14 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      nominas_abiertas_de_personas: {
+        Args: { p_ids: number[] }
+        Returns: {
+          estado: string
+          id_persona: number
+          periodo: string
+        }[]
+      }
       nomina_calculo_empresa: {
         Args: { p_id_calculo_periodo: number }
         Returns: number
@@ -8386,6 +9183,112 @@ export type Database = {
         }
       }
       obtener_preferencia_ui: { Args: { p_clave: string }; Returns: Json }
+      pago_archivo_anular: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      historial_cambios: {
+        Args: {
+          p_limite?: number
+        }
+        Returns: {
+          id: string
+          fecha: string
+          id_actor: string | null
+          pantalla: string
+          tabla: string
+          accion: string
+          sobre: string | null
+          antes: NonNullable<Json>
+          despues: NonNullable<Json>
+        }[]
+      }
+      liquidaciones_con_pago_previo: {
+        Args: {
+          p_ids: number[]
+        }
+        Returns: number[]
+      }
+      pago_archivo_origen: {
+        Args: {
+          p_id: number
+        }
+        Returns: {
+          banco_codigo: string
+          numero_cuenta: string
+        }[]
+      }
+      pago_archivo_contenido: {
+        Args: {
+          p_id: number
+        }
+        Returns: {
+          rut: string
+          dv: string
+          nombre: string
+          banco_codigo: string
+          banco_nombre: string
+          tipo_cuenta: string
+          numero_cuenta: string
+          monto: number
+          glosa: string
+          email: string
+        }[]
+      }
+      pago_archivo_crear: {
+        Args: {
+          p_fecha: string
+          p_glosa: string
+          p_id_cuenta: number
+          p_origenes: Json
+          p_total_esperado: number
+        }
+        Returns: number
+      }
+      pago_archivo_resultado: {
+        Args: {
+          p_id: number
+          p_rechazados: Json
+        }
+        Returns: undefined
+      }
+      pago_cuenta_guardar: {
+        Args: {
+          p_id_banco: number
+          p_id_tipo: number
+          p_numero: string
+        }
+        Returns: number
+      }
+      pago_cuenta_quitar: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      pago_pendientes: {
+        Args: never
+        Returns: {
+          origen: string
+          id_origen: number
+          id_contrato: number
+          id_persona: number
+          nombre: string
+          rut: string
+          dv: string
+          concepto: string
+          periodo: string
+          banco: string
+          tipo_cuenta: string
+          cuenta_final: string
+          monto: number
+          estado: string
+          motivo_rechazo: string
+          anticipo: number
+        }[]
+      }
       perfil_permisos_validos: { Args: { p_permisos: Json }; Returns: boolean }
       portafolio_parametros_publicos: {
         Args: Record<PropertyKey, never>
@@ -8477,6 +9380,27 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      recordatorio_crear: {
+        Args: {
+          p_detalle: string | null
+          p_fecha: string
+          p_titulo: string
+        }
+        Returns: number
+      }
+      recordatorio_eliminar: {
+        Args: {
+          p_id: number
+        }
+        Returns: undefined
+      }
+      recordatorio_marcar: {
+        Args: {
+          p_id: number
+          p_listo: boolean
+        }
+        Returns: undefined
       }
       registrar_consolidacion_calculo: {
         Args: { p_id_nomina_origen: string }
@@ -8846,6 +9770,101 @@ export type Database = {
         }
       }
       unaccent: { Args: { "": string }; Returns: string }
+      vacacion_anular: {
+        Args: {
+          p_id_solicitud: number
+          p_motivo: string
+        }
+        Returns: Database["public"]["Tables"]["vacacion_solicitud"]["Row"]
+      }
+      vacacion_dias_por_mes: {
+        Args: {
+          p_desde: string
+          p_hasta: string
+        }
+        Returns: {
+          dias: number
+          id_contrato: number
+          id_solicitud: number
+          mes: string
+          suspendidos: number
+        }[]
+      }
+      vacacion_eliminar_feriado: {
+        Args: {
+          p_id_feriado: number
+        }
+        Returns: undefined
+      }
+      vacacion_firmar_comprobante: {
+        Args: {
+          p_fecha: string
+          p_id_solicitud: number
+        }
+        Returns: Database["public"]["Tables"]["vacacion_solicitud"]["Row"]
+      }
+      vacacion_guardar_datos: {
+        Args: {
+          p_acreditado_el: string
+          p_cuenta_desde: string
+          p_dias_anuales: number
+          p_id_contrato: number
+          p_meses_misma_empresa: number
+          p_meses_otros_empleadores: number
+          p_saldo_inicial_dias: number
+          p_saldo_inicial_fecha: string
+        }
+        Returns: Database["public"]["Tables"]["vacacion_contrato"]["Row"]
+      }
+      vacacion_guardar_feriado: {
+        Args: {
+          p_fecha: string
+          p_id_sucursal?: number
+          p_nombre: string
+        }
+        Returns: Database["public"]["Tables"]["vacacion_feriado"]["Row"]
+      }
+      vacacion_registrar: {
+        Args: {
+          p_acuerdo_anticipo?: boolean
+          p_anticipos?: Json
+          p_aprobar?: boolean
+          p_cierre_colectivo?: boolean
+          p_comentario?: string
+          p_desde: string
+          p_hasta: string
+          p_ids_contrato: number[]
+        }
+        Returns: {
+          error: string
+          id_contrato: number
+          id_solicitud: number
+        }[]
+      }
+      vacacion_responder: {
+        Args: {
+          p_acuerdo_anticipo?: boolean
+          p_aprobar: boolean
+          p_dias_anticipo?: number
+          p_id_solicitud: number
+          p_motivo?: string
+        }
+        Returns: Database["public"]["Tables"]["vacacion_solicitud"]["Row"]
+      }
+      vacacion_revisar: {
+        Args: {
+          p_desde: string
+          p_hasta: string
+          p_id_solicitud?: number
+          p_ids_contrato: number[]
+        }
+        Returns: {
+          dias_habiles: number
+          fechas_habiles: string[]
+          id_contrato: number
+          otra_ausencia: boolean
+        }[]
+      }
       validar_nomina: {
         Args: { p_nomina_id: string }
         Returns: {

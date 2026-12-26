@@ -81,6 +81,9 @@ export interface LiquidacionDocumentoSheetVm {
   cotizacionSis: number;
   cotizacionSanna: number;
   cotizacionLey16744: number;
+  cotizacionRentabilidadProtegida?: number;
+  cotizacionExpectativaVida?: number;
+  cotizacionCuentaIndividualEmpleador?: number;
   liquidoAPago: number;
   liquidoEnPalabras: string;
 }
@@ -146,6 +149,9 @@ export interface LiquidacionDocumentoSheetPresentacionVm extends LiquidacionDocu
   mostrarDiasTrabajados: boolean;
   aporteSis: number | null;
   aporteSanna: number | null;
+  aporteRentabilidadProtegida: number | null;
+  aporteExpectativaVida: number | null;
+  aporteCuentaIndividual: number | null;
   aporteMutual: number | null;
   /** Suma de los aportes del empleador (informativos: no se descuentan al trabajador). */
   totalAportesEmpleador: number;

@@ -726,7 +726,7 @@ function buildItems(s: EmpleadoFichaValidacionSnapshot): EmpleadoFichaValidacion
     severity: 'error',
     blocking: true,
     label: 'Complete las horas semanales pactadas',
-    detalle: 'Ingrese una jornada semanal valida antes de activar la ficha.',
+    detalle: 'Ingrese una jornada semanal válida antes de activar la ficha.',
     controlPath: 'contrato.horasSemanales',
     category: 'Jornada',
     visible: esContratoDependiente,
@@ -1273,7 +1273,8 @@ function isNonNegativeNumber(value: number | null | undefined): boolean {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0;
 }
 
-function esCuentaBorrador(value: string | null | undefined): boolean {
+/** «DRAFT-…» es el número temporal del alta: no es una cuenta. */
+export function esCuentaBorrador(value: string | null | undefined): boolean {
   return typeof value === 'string' && value.trim().toUpperCase().startsWith('DRAFT-');
 }
 

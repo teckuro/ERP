@@ -58,6 +58,25 @@ describe('nomina-validacion-incidencias.rules', () => {
     ).toBe(true);
   });
 
+  it.each([
+    ['validada', false],
+    ['aprobada', true],
+    // Generar las liquidaciones deja la nómina «liquidada»: desde ahí también se cierra.
+    ['liquidada', true],
+    ['cerrada', false],
+  ] as const)('en estado %s, puede cerrar: %s', (estado, esperado) => {
+    const resumen = (calculoVigente: boolean) =>
+      construirResumenValidacionDesdeIncidencias({
+        totalTrabajadores: 1,
+        estado,
+        calculoVigente,
+        conMovimientosEspeciales: 0,
+        incidencias: [],
+      });
+    expect(resumen(true).puedeCerrar).toBe(esperado);
+    expect(resumen(false).puedeCerrar).toBe(false);
+  });
+
   it('construye resumen con advertencias pendientes', () => {
     const resumen = construirResumenValidacionDesdeIncidencias({
       totalTrabajadores: 3,
