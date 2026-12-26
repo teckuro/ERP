@@ -283,8 +283,6 @@ export interface AvanceDeclaracion {
 export const porCorregir = (filas: readonly DeclaracionFila[]): DeclaracionFila[] =>
   filas.filter((fila) => fila.estado === 'corregir');
 
-const PASOS = ['Datos completos', 'Archivo', 'Envío'] as const;
-
 /** En qué va la declaración, qué falta y el botón para seguir. `null`: no hay a quién declarar. */
 export function avisoDeclaracion(
   avance: AvanceDeclaracion,
@@ -292,21 +290,10 @@ export function avisoDeclaracion(
   const { tipo, filas, envio } = avance;
   if (filas.length === 0) return null;
   const nombre = NOMBRES_DECLARACION[tipo];
-  const pasos = (actual: number) =>
-    PASOS.map((label, i) => ({
-      label,
-      estado:
-        i < actual
-          ? ('listo' as const)
-          : i === actual
-            ? ('actual' as const)
-            : ('pendiente' as const),
-    }));
   if (envio) {
     return {
       contexto: `Enviado el ${formatearFecha(envio.fecha)}, folio ${envio.folio}`,
       titulo: `${nombre} enviado`,
-      pasos: pasos(PASOS.length),
     };
   }
   const contexto = textoVencimiento(avance.vence, avance.hoy);
@@ -318,7 +305,6 @@ export function avisoDeclaracion(
       titulo: 'Falta la mutual de la empresa para enviar la planilla',
       cantidad: 1,
       accion: { tipo: 'empresa', label: 'Indicar la mutual' },
-      pasos: pasos(0),
     };
   }
   // Falta en todas las personas, pero se corrige una sola vez.
@@ -328,7 +314,6 @@ export function avisoDeclaracion(
       titulo: 'Falta la comuna de la empresa para enviar el libro',
       cantidad: 1,
       accion: { tipo: 'corregir', label: 'Agregar la comuna' },
-      pasos: pasos(0),
     };
   }
   if (faltan > 0) {
@@ -338,7 +323,6 @@ export function avisoDeclaracion(
       titulo: `${faltan === 1 ? 'Falta' : 'Faltan'} ${personas} para enviar ${tipo === 'lre' ? 'el libro' : 'la planilla'}`,
       cantidad: faltan,
       accion: { tipo: 'corregir', label: `Corregir ${personas}` },
-      pasos: pasos(0),
     };
   }
   if (!avance.descargado) {
@@ -350,7 +334,6 @@ export function avisoDeclaracion(
           : 'La planilla de Previred está lista para enviar',
       cantidad: 1,
       accion: { tipo: 'descargar', label: 'Descargar archivo' },
-      pasos: pasos(1),
     };
   }
   return {
@@ -360,7 +343,6 @@ export function avisoDeclaracion(
     accion: avance.puedeRegistrar
       ? { tipo: 'registrar_envio', label: 'Registrar envío' }
       : undefined,
-    pasos: pasos(2),
   };
 }
 

@@ -25,7 +25,7 @@ test.describe('SEC-04 / SEC-11 — guards perfil consulta', () => {
     const sidebar = page.locator('.erp-sidebar');
     await expect(sidebar.getByRole('link', { name: 'Empleados' })).toBeVisible();
     await expect(sidebar.getByRole('link', { name: 'Administrador' })).toHaveCount(0);
-    await expect(page.locator('.erp-modo-consulta')).toContainText('Modo consulta');
+    await expect(page.getByTestId('cabecera-entorno')).toContainText('solo consulta');
     await expect(page.locator('app-data-grid tbody tr').first()).toBeVisible();
     await expect(page.getByRole('button', { name: /Nuevo concepto|Crear concepto/i })).toHaveCount(0);
   });

@@ -14,6 +14,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { AuthService } from '../../../../../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../../core/errors/erp-supabase-user-message';
+import { CambiosMesService } from '../../../../../core/services/cambios-mes.service';
 import {
   PeriodoActivoService,
   primerDiaSqlDesdeYm,
@@ -110,6 +111,7 @@ export class NovedadesMensualesContainer {
   private readonly auth = inject(AuthService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly parametrosRuta = toSignal<Record<string, string | undefined>>(
     inject(ActivatedRoute).queryParams,
@@ -481,6 +483,7 @@ export class NovedadesMensualesContainer {
       await tarea();
     } finally {
       this.guardando.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

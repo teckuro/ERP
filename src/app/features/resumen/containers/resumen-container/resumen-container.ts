@@ -22,9 +22,6 @@ import { formatearClp } from '../../../../shared/dominio/moneda';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { LicenciasMedicasService } from '../../../licencias-medicas/services/licencias-medicas.service';
-import { LiquidacionesOficialesService } from '../../../liquidaciones-oficiales/services/liquidaciones-oficiales.service';
-import { LreExportService } from '../../../lre/services/lre-export.service';
-import { PreviredExportService } from '../../../previred/services/previred-export.service';
 import type { LicenciaMedica } from '../../../licencias-medicas/models/licencia-medica.model';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
@@ -32,28 +29,19 @@ import { NovedadesMensualesService } from '../../../nomina-mensual/novedades/ser
 import type { NovedadMensual } from '../../../nomina-mensual/novedades/models/novedad-mensual.model';
 import { ParametrosGeneralesService } from '../../../parametros-generales/services/parametros-generales.service';
 import type { ParametroGeneral } from '../../../parametros-generales/models/parametro-general.model';
+import { AvanceMesService } from '../../../proceso-mes/services/avance-mes.service';
 import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import {
-  contarEmpleadosActivos,
-  contarEmpleadosAptos,
-  contarFichasIncompletas,
-  contarMovimientosRevision,
   construirResumenOperativo,
   formatearValorEconomico,
   formatearValorKpi,
   periodoAnteriorYm,
   type ResumenParametrosEconomicos,
 } from '../../rules/resumen-operativo.rules';
-import {
-  construirChecklistMes,
-  contarLicenciasDelPeriodo,
-  nominaPrincipalDelMes,
-} from '../../rules/resumen-checklist-mes.rules';
 import { construirBarrasCosto, construirDetalleCostoMes } from '../../rules/resumen-costo-mes.rules';
 import {
   construirPendientesHoy,
-  construirRecorridoMes,
   pendientesMesesAnteriores,
 } from '../../rules/resumen-pendientes.rules';
 
@@ -77,9 +65,7 @@ export class ResumenContainer implements OnInit {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly empleadosService = inject(EmpleadosService);
   private readonly licenciasService = inject(LicenciasMedicasService);
-  private readonly liquidacionesService = inject(LiquidacionesOficialesService);
-  private readonly lreService = inject(LreExportService);
-  private readonly previredService = inject(PreviredExportService);
+  private readonly avanceMes = inject(AvanceMesService);
   private readonly novedadesService = inject(NovedadesMensualesService);
   private readonly parametrosService = inject(ParametrosGeneralesService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
@@ -94,9 +80,6 @@ export class ResumenContainer implements OnInit {
   readonly novedades = signal<NovedadMensual[] | null>(null);
   readonly parametros = signal<ResumenParametrosEconomicos | null>(null);
   readonly parametrosAnterior = signal<ResumenParametrosEconomicos | null>(null);
-  /** Período del registro de parámetros vigente (puede ser de un mes anterior). */
-  readonly parametrosPeriodo = signal<string | null>(null);
-  readonly declaraciones = signal<{ lre: boolean; previred: boolean } | null>(null);
   readonly ultimaActualizacion = signal('');
 
   /** Mes que se mira en el gráfico; sin elegir, el período activo. */
@@ -130,45 +113,15 @@ export class ResumenContainer implements OnInit {
     }),
   );
 
-  /** G1 · Qué falta para cerrar el mes activo. */
-  readonly checklist = computed(() => {
-    const empleados = this.empleados();
-    const novedades = this.novedades();
-    const licencias = this.licenciasPendientes();
-    const parametrosPeriodo = this.parametrosPeriodo();
-    const economicos = this.snapshot().economicos;
-    return construirChecklistMes({
-      periodoYm: this.periodoActivo.periodoYm(),
-      etiquetaMes: this.periodoActivo.etiqueta().toLowerCase(),
-      nominas: this.nominas(),
-      parametros: parametrosPeriodo
-        ? {
-            periodo: parametrosPeriodo,
-            faltantes: economicos
-              .filter((item) => item.id !== 'dolar' && !item.disponible)
-              .map((item) => item.label),
-          }
-        : null,
-      empleados: empleados
-        ? {
-            activos: contarEmpleadosActivos(empleados),
-            aptos: contarEmpleadosAptos(empleados),
-            incompletas: contarFichasIncompletas(empleados),
-          }
-        : null,
-      licenciasPendientes: licencias
-        ? contarLicenciasDelPeriodo(licencias, this.periodoActivo.periodoYm())
-        : null,
-      movimientosRevision: novedades ? contarMovimientosRevision(novedades) : null,
-      declaraciones: this.declaraciones(),
-    });
+  /** G1 · Qué falta para cerrar el mes activo: la misma cuenta de la franja. */
+  readonly avance = this.avanceMes.avance;
+  readonly pendientes = computed(() => {
+    const avance = this.avance();
+    return [
+      ...pendientesMesesAnteriores(this.nominas() ?? [], this.periodoActivo.periodoYm()),
+      ...(avance ? construirPendientesHoy(avance, this.snapshot().atencion) : []),
+    ];
   });
-
-  readonly recorrido = computed(() => construirRecorridoMes(this.checklist()));
-  readonly pendientes = computed(() => [
-    ...pendientesMesesAnteriores(this.nominas() ?? [], this.periodoActivo.periodoYm()),
-    ...construirPendientesHoy(this.checklist(), this.snapshot().atencion),
-  ]);
   readonly barras = computed(() =>
     construirBarrasCosto(this.snapshot().evolucion, this.nominas() ?? []),
   );
@@ -192,8 +145,8 @@ export class ResumenContainer implements OnInit {
   );
 
   readonly textoSinPendientes = computed(() =>
-    this.checklist().pasos.some((paso) => paso.estado === 'sin-datos')
-      ? 'No se pudieron consultar todos los pasos del mes.'
+    this.avance()?.etapas.every((etapa) => etapa.estado !== 'sin-datos') !== true
+      ? 'No se pudieron consultar todas las etapas del mes.'
       : 'No quedan pendientes.',
   );
 
@@ -201,7 +154,7 @@ export class ResumenContainer implements OnInit {
     if (this.loading()) {
       return undefined;
     }
-    const siguiente = this.checklist().siguiente;
+    const siguiente = this.avance()?.siguiente;
     if (!siguiente) {
       return null;
     }
@@ -215,7 +168,6 @@ export class ResumenContainer implements OnInit {
         ejecutar: () =>
           void this.router.navigate([siguiente.ruta], { queryParams: siguiente.queryParams }),
       },
-      pasos: this.recorrido().map(({ label, estado }) => ({ label, estado })),
     };
   });
 
@@ -253,7 +205,8 @@ export class ResumenContainer implements OnInit {
     };
   }
 
-  async cargar(): Promise<void> {
+  /** `desdeCero` vuelve a consultar también el avance del mes, aunque sea reciente. */
+  async cargar(desdeCero = false): Promise<void> {
     this.loading.set(true);
     this.erroresCarga.set([]);
     const periodo = this.periodoActivo.periodoYm();
@@ -275,6 +228,7 @@ export class ResumenContainer implements OnInit {
         siVe(ver.movimientos.ver, () => this.novedadesService.listarNovedadesPeriodo(periodo)),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodo),
         this.parametrosService.obtenerUltimoHastaPeriodo(periodoPrev),
+        this.avanceMes.asegurar(desdeCero ? 0 : undefined),
       ]);
 
     const errores: string[] = [];
@@ -302,14 +256,6 @@ export class ResumenContainer implements OnInit {
     this.parametros.set(
       parametrosR.status === 'fulfilled' ? mapearParametrosEconomicos(parametrosR.value) : null,
     );
-    this.parametrosPeriodo.set(
-      parametrosR.status === 'fulfilled' ? (parametrosR.value?.periodo ?? '').slice(0, 7) : null,
-    );
-    this.declaraciones.set(
-      nominasR.status === 'fulfilled' && nominasR.value && ver.liquidaciones.ver
-        ? await this.consultarDeclaraciones(periodo, nominasR.value)
-        : null,
-    );
 
     let previos: ResumenParametrosEconomicos | null =
       parametrosPrevR.status === 'fulfilled'
@@ -333,37 +279,6 @@ export class ResumenContainer implements OnInit {
     this.parametrosAnterior.set(previos);
     this.ultimaActualizacion.set(formatearMarcaTiempo(new Date()));
     this.loading.set(false);
-  }
-
-  /**
-   * LRE y Previred solo se consultan cuando la nómina del mes ya tiene
-   * liquidaciones; antes el paso está bloqueado y no hace falta ir a la base.
-   */
-  private async consultarDeclaraciones(
-    periodo: string,
-    nominas: NominaPeriodoResumen[],
-  ): Promise<{ lre: boolean; previred: boolean } | null> {
-    const nomina = nominaPrincipalDelMes(nominas, periodo);
-    if (!nomina || (nomina.estado !== 'liquidada' && nomina.estado !== 'cerrada')) {
-      return null;
-    }
-    try {
-      const liquidacion = await this.liquidacionesService.obtenerLiquidacionPeriodo(periodo);
-      if (!liquidacion) {
-        return { lre: false, previred: false };
-      }
-      const [lre, previred] = await Promise.all([
-        this.lreService.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
-        this.previredService.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
-      ]);
-      // Sin la tabla de historial no se puede saber si se descargó: sin datos.
-      if (!lre.tablaDesplegada || !previred.tablaDesplegada) {
-        return null;
-      }
-      return { lre: lre.registro != null, previred: previred.registro != null };
-    } catch {
-      return null;
-    }
   }
 }
 

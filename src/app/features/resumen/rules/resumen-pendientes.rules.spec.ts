@@ -1,88 +1,99 @@
 import { describe, expect, it } from 'vitest';
 
-import type {
-  ChecklistMes,
-  IdPasoChecklist,
-  PasoChecklistMes,
-} from './resumen-checklist-mes.rules';
+import type { AvanceMes, EtapaMes, IdEtapaMes } from '../../proceso-mes/models/avance-mes.model';
 import type { ResumenAtencionItem } from './resumen-operativo.rules';
 import { crearNominaResumen } from '../../nomina-mensual/models/nomina-periodo.models';
-import {
-  construirPendientesHoy,
-  construirRecorridoMes,
-  pendientesMesesAnteriores,
-} from './resumen-pendientes.rules';
+import { construirPendientesHoy, pendientesMesesAnteriores } from './resumen-pendientes.rules';
 
-const IDS: IdPasoChecklist[] = [
+const IDS: IdEtapaMes[] = [
   'parametros',
-  'fichas',
   'movimientos',
   'nomina',
   'liquidaciones',
+  'pagos',
   'declaraciones',
-  'cierre',
 ];
 
-function checklist(
-  estados: Partial<Record<IdPasoChecklist, PasoChecklistMes['estado']>>,
-  siguiente: IdPasoChecklist | null = null,
-): ChecklistMes {
-  const pasos = IDS.map((id): PasoChecklistMes => ({
+function avance(datos: Partial<Record<IdEtapaMes, Partial<EtapaMes>>>): AvanceMes {
+  const etapas = IDS.map((id): EtapaMes => ({
     id,
+    nombre: id,
     titulo: `Título ${id}`,
-    estado: estados[id] ?? 'listo',
+    estado: 'lista',
+    nota: '',
     detalle: `Detalle ${id}`,
+    pantalla: `/${id}`,
     ruta: `/${id}`,
     accion: 'Ver',
+    ...datos[id],
   }));
-  return {
-    pasos,
-    listos: 0,
-    total: pasos.length,
-    siguiente: pasos.find((p) => p.id === siguiente) ?? null,
-    nomina: null,
-  };
+  return { etapas, listas: 0, siguiente: null };
 }
 
 const atencion = (id: string): ResumenAtencionItem =>
   ({ id, titulo: `Atención ${id}`, detalle: 'x', ruta: `/a-${id}` }) as ResumenAtencionItem;
 
 describe('construirPendientesHoy', () => {
-  it('lista lo que se puede trabajar, sin pasos bloqueados ni sin datos', () => {
+  it('lista lo que se puede trabajar, sin etapas en espera ni sin datos', () => {
     const lista = construirPendientesHoy(
-      checklist({
-        parametros: 'sin-datos',
-        fichas: 'revisar',
-        nomina: 'pendiente',
-        cierre: 'bloqueado',
+      avance({
+        parametros: { estado: 'sin-datos' },
+        nomina: { estado: 'pendiente' },
+        pagos: { estado: 'espera' },
       }),
       [],
     );
-    expect(lista.map((p) => p.id)).toEqual(['fichas', 'nomina']);
-    expect(lista[0].modulo).toBe('Empleados');
+    expect(lista.map((p) => [p.id, p.modulo])).toEqual([['nomina', 'Nóminas']]);
   });
 
-  it('separa movimientos y licencias, cada uno con su pantalla', () => {
-    const lista = construirPendientesHoy(checklist({ movimientos: 'pendiente' }), [
+  it('un pago que espera autorización no se repite como tarea', () => {
+    const lista = construirPendientesHoy(
+      avance({
+        liquidaciones: { estado: 'pendiente' },
+        pagos: { estado: 'pendiente', dependeDeOtra: true },
+      }),
+      [],
+    );
+    expect(lista.map((p) => p.id)).toEqual(['liquidaciones']);
+  });
+
+  it('cerrar la nómina queda al final, igual que en el aviso', () => {
+    const lista = construirPendientesHoy(
+      avance({
+        nomina: { estado: 'pendiente', alFinal: true },
+        declaraciones: { estado: 'pendiente' },
+      }),
+      [],
+    );
+    expect(lista.map((p) => p.id)).toEqual(['declaraciones', 'nomina']);
+  });
+
+  it('separa fichas, movimientos y licencias, cada uno con su pantalla', () => {
+    const fichas = { ...atencion('fichas'), ruta: '/empleados?filtro=incompletas' };
+    const lista = construirPendientesHoy(avance({ movimientos: { estado: 'pendiente' } }), [
       atencion('licencias'),
       atencion('movimientos'),
+      fichas,
     ]);
     expect(lista.map((p) => [p.modulo, p.ruta])).toEqual([
+      ['Empleados', '/empleados'],
       ['Movimientos', '/a-movimientos'],
       ['Licencias médicas', '/a-licencias'],
     ]);
+    expect(lista[0].queryParams).toEqual({ filtro: 'incompletas' });
   });
 
-  it('no repite las críticas que ya informa la nómina del mes', () => {
+  it('no repite los errores que ya informa la nómina del mes', () => {
     const criticas = [atencion('nominas-criticas')];
-    expect(construirPendientesHoy(checklist({ nomina: 'revisar' }), criticas)).toHaveLength(1);
-    expect(construirPendientesHoy(checklist({}), criticas).map((p) => p.id)).toEqual([
+    const conErrores = avance({ nomina: { estado: 'pendiente' } });
+    expect(construirPendientesHoy(conErrores, criticas)).toHaveLength(1);
+    expect(construirPendientesHoy(avance({}), criticas).map((p) => p.id)).toEqual([
       'nominas-criticas',
     ]);
   });
 
   it('con todo listo queda vacía', () => {
-    expect(construirPendientesHoy(checklist({}), [])).toEqual([]);
+    expect(construirPendientesHoy(avance({}), [])).toEqual([]);
   });
 });
 
@@ -104,25 +115,5 @@ describe('pendientesMesesAnteriores', () => {
       ['Cerrar la nómina de mayo 2026', '/remuneraciones/nominas/may'],
       ['Cerrar la nómina de junio 2026', '/remuneraciones/nominas/jun'],
     ]);
-  });
-});
-
-describe('construirRecorridoMes', () => {
-  it('marca dónde está y qué falta mirar', () => {
-    const pasos = construirRecorridoMes(
-      checklist({ fichas: 'revisar', nomina: 'pendiente', cierre: 'bloqueado' }, 'nomina'),
-    );
-    expect(pasos.map((p) => p.estado)).toEqual([
-      'listo',
-      'pendiente',
-      'listo',
-      'actual',
-      'listo',
-      'listo',
-      'pendiente',
-    ]);
-    expect(pasos[1].nota).toBe('Por revisar');
-    expect(pasos[3].nota).toBe('Está aquí');
-    expect(pasos[6].nota).toBe('');
   });
 });

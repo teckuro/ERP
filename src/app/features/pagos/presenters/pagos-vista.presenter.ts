@@ -173,8 +173,6 @@ export function notaDetalle(detalle: DetallePago): string {
     : detalle.destino;
 }
 
-const PASOS = ['Elegir pagos', 'Subir al banco', 'Registrar resultado'];
-
 export interface AvisoPagos {
   aviso: ShellAviso;
   archivo: ArchivoPago | null;
@@ -190,7 +188,6 @@ export function avisoPagos(
   const archivo = archivos.find((a) => a.estado === 'generado') ?? null;
   const listos = pendientes.filter((p) => sePuedeEnviar(p, puedeFiniquitos));
   const trabados = pendientes.length - listos.length;
-  const actual = archivo ? 1 : listos.length ? 0 : 3;
   let titulo = 'No hay pagos pendientes este mes';
   if (archivo) titulo = `Falta el resultado del banco para «${archivo.glosa}»`;
   else if (listos.length) titulo = `${formatearClp(totalDe(listos))} listos para enviar al banco`;
@@ -207,10 +204,6 @@ export function avisoPagos(
       contexto: 'Pagos por banco',
       titulo,
       detalle,
-      pasos: PASOS.map((label, i) => ({
-        label,
-        estado: i < actual ? 'listo' : i === actual ? 'actual' : 'pendiente',
-      })),
     },
   };
 }

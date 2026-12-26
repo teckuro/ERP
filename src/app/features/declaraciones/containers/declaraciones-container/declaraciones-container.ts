@@ -17,6 +17,7 @@ import { Download, FileSpreadsheet, Pencil } from 'lucide-angular';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
@@ -135,6 +136,7 @@ export class DeclaracionesContainer {
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly parametrosRuta = toSignal<Record<string, string | undefined>>(
     inject(ActivatedRoute).queryParams,
@@ -568,6 +570,7 @@ export class DeclaracionesContainer {
       );
     } finally {
       this.ocupado.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

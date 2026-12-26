@@ -25,6 +25,7 @@ import type { ShellIcono, ShellPageContext } from '../../../../../layout/shell-p
 import { AvisoBreveComponent } from '../../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { WorkspaceLoadingComponent } from '../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { CambiosMesService } from '../../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../../core/services/periodo-activo.service';
 import { mensajeErrorParaUsuario } from '../../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../../services/nomina-periodo.service';
@@ -99,6 +100,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly trazabilidadService = inject(NominaMensualV2TrazabilidadService);
   private readonly sesionService = inject(NominaMensualV2SesionService);
   private readonly nominaPeriodoService = inject(NominaPeriodoService);
@@ -125,8 +127,9 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
 
   /**
    * Mes con el que trabaja el generador (F3): el de la nómina abierta. Mientras
-   * carga, el período global del shell. Abrir una nómina no cambia el período
-   * global, y cambiar el global no mueve la nómina abierta.
+   * carga, el período global del shell. Abrir una nómina deja el ERP en su mes,
+   * para que la franja y las demás pantallas sigan con ella; cambiar el global
+   * no mueve la nómina abierta.
    */
   readonly periodoTrabajo = computed(
     () => this.nominaCargada()?.periodo || this.periodoActivo.periodoYm(),
@@ -556,6 +559,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
         return;
       }
       this.nominaCargada.set(nomina);
+      this.periodoActivo.setPeriodoYm(nomina.periodo);
       this.nominaCargaEstado.set('ready');
       void this.cargarMovimientosPendientes(nominaPeriodoId);
       const contextoPrevio = this.orquestador.contextoTrazabilidad();
@@ -1116,6 +1120,7 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
     nominaPeriodoId: string,
     pasoCompletadoFallback?: PayrollStepId,
   ): Promise<void> {
+    this.cambiosMes.avisar();
     try {
       const nomina = await this.nominaPeriodoService.obtenerNomina(nominaPeriodoId);
       if (nomina) {

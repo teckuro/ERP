@@ -27,6 +27,7 @@ import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { NominaPeriodoService } from '../../services/nomina-periodo.service';
@@ -129,6 +130,7 @@ export class AdministradorNominasContainer {
   private readonly featureGates = inject(NominaFeatureGatesService);
   private readonly authService = inject(AuthService);
   readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly resumenes = signal<NominaPeriodoResumen[]>([]);
@@ -655,6 +657,7 @@ export class AdministradorNominasContainer {
       );
     } finally {
       this.ejecutandoAccion.set(false);
+      this.cambiosMes.avisar();
     }
   }
 

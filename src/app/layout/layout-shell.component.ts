@@ -1,7 +1,9 @@
-import { Component, HostListener, inject } from '@angular/core';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { FranjaMesComponent } from '../features/proceso-mes/components/franja-mes/franja-mes.component';
+import { etapaDeRuta } from '../features/proceso-mes/rules/etapa-ruta.rules';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
@@ -16,7 +18,7 @@ import {
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent],
+  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent, FranjaMesComponent],
   template: `
     <div
       class="erp-shell-layout"
@@ -33,12 +35,7 @@ import {
       }
       <app-header></app-header>
       <main class="erp-shell-main" aria-label="Contenido operativo">
-        @if (ambiente === 'dev') {
-          <p class="erp-ambiente erp-ambiente--dev" role="status" data-testid="ambiente-dev">
-            <strong>DEV</strong>
-            <span>Base de pruebas (erp-staging). Los cambios no afectan a producción.</span>
-          </p>
-        } @else if (ambiente === 'prod-local') {
+        @if (ambiente === 'prod-local') {
           <p class="erp-ambiente erp-ambiente--prod" role="alert" data-testid="ambiente-prod-local">
             <strong>PRODUCCIÓN</strong>
             <span>Está trabajando contra la base real desde su equipo. Todo lo que guarde es definitivo.</span>
@@ -50,13 +47,14 @@ import {
             <span>No se pudo consultar su perfil de acceso. Recargue la página para intentarlo de nuevo.</span>
           </p>
         }
-        @if (modoConsulta()) {
-          <p class="erp-modo-consulta" role="status">
-            <strong>Modo consulta</strong>
-            <span>Perfil de solo lectura: puede consultar los módulos de su menú, pero no guardar cambios.</span>
-          </p>
-        }
         <app-shell-aviso-franja></app-shell-aviso-franja>
+        @if (etapaMes(); as etapa) {
+          @defer (on immediate) {
+            <app-franja-mes [etapa]="etapa"></app-franja-mes>
+          } @placeholder {
+            <div class="erp-shell-hueco-mes"></div>
+          }
+        }
         <div class="app-outlet-scroll erp-shell-scroll">
           <router-outlet></router-outlet>
         </div>
@@ -105,12 +103,6 @@ import {
         letter-spacing: 0.06em;
       }
 
-      .erp-ambiente--dev {
-        background: #e0ecff;
-        border-bottom: 1px solid #cbd6e4;
-        color: #1e3a8a;
-      }
-
       .erp-ambiente--prod {
         background: #f8ecea;
         border-bottom: 1px solid #e0bcb8;
@@ -134,6 +126,15 @@ import {
 
       .erp-modo-consulta strong {
         font-weight: 600;
+      }
+
+      /* Reserva el alto de la franja del mes mientras se descarga. */
+      .erp-shell-hueco-mes {
+        flex: none;
+        height: 59px;
+        box-sizing: border-box;
+        border-bottom: 1px solid #dde3eb;
+        background: #ffffff;
       }
 
       .erp-shell-scroll {
@@ -199,6 +200,10 @@ import {
         .erp-modo-consulta {
           padding-inline: 16px;
         }
+
+        .erp-shell-hueco-mes {
+          height: 45px;
+        }
       }
     `,
   ],
@@ -209,14 +214,14 @@ export class LayoutShellComponent {
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   readonly navUi = inject(ShellNavUiService);
 
-  /** Aviso persistente para perfiles de solo consulta (p. ej. la cuenta demo). */
-  readonly modoConsulta = this.permisos.esSoloConsulta;
   readonly errorPermisos = this.permisos.errorCarga;
 
-  /** Aviso de ambiente: DEV (base de pruebas) o PRODUCCIÓN usada desde localhost. */
+  /** Solo PRODUCCIÓN usada desde localhost va en franja; la base de pruebas, en la cabecera. */
   readonly ambiente = getEtiquetaAmbiente();
 
-  private rutaActual = this.router.url.split(/[?#]/)[0];
+  private readonly rutaActual = signal(this.router.url.split(/[?#]/)[0]);
+  /** Etapa del proceso del mes; `null` en las pantallas que no llevan la franja. */
+  readonly etapaMes = computed(() => etapaDeRuta(this.rutaActual()));
 
   constructor() {
     void this.permisos.asegurarPermisosPerfil();
@@ -230,8 +235,8 @@ export class LayoutShellComponent {
         this.navUi.closeNav();
         // Un cambio de query (p. ej. un filtro) no suelta la cabecera; cambiar de pantalla, sí.
         const ruta = event.urlAfterRedirects.split(/[?#]/)[0];
-        const mismaPantalla = ruta === this.rutaActual;
-        this.rutaActual = ruta;
+        const mismaPantalla = ruta === this.rutaActual();
+        this.rutaActual.set(ruta);
         this.shellContext.resolveNavigationTransition(event.urlAfterRedirects, mismaPantalla);
       }
     });

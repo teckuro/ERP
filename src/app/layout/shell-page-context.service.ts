@@ -17,8 +17,6 @@ export type ShellAviso = {
   /** Número junto a la campana. */
   cantidad?: number;
   accion?: { label: string; ejecutar: () => void };
-  /** Avance del mes (solo se dibuja en la franja móvil). */
-  pasos?: { label: string; estado: 'listo' | 'actual' | 'pendiente' }[];
 };
 
 /** Mes que muestra la pantalla, como último nivel de la ruta, con flechas para cambiarlo. */

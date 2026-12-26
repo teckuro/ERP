@@ -85,21 +85,12 @@ describe('avisos de la cabecera', () => {
     expect(panel()).toBeNull();
   });
 
-  it('la franja móvil muestra el aviso y dónde va el mes; sin aviso no ocupa espacio', () => {
-    publicar(
-      aviso({
-        pasos: [
-          { label: 'Parámetros', estado: 'listo' },
-          { label: 'Nómina', estado: 'actual' },
-          { label: 'Cierre', estado: 'pendiente' },
-        ],
-      }),
-    );
+  it('la franja móvil muestra el aviso; sin aviso no ocupa espacio', () => {
+    publicar(aviso());
     const fixture = TestBed.createComponent(ShellAvisoFranjaComponent);
     fixture.detectChanges();
     const el = fixture.nativeElement as HTMLElement;
-    expect(el.querySelectorAll('.franja__paso')).toHaveLength(3);
-    expect(el.textContent).toContain('Paso actual: Nómina');
+    expect(el.querySelector('.franja__titulo')?.textContent).toBe(aviso().titulo);
 
     publicar(null);
     fixture.detectChanges();

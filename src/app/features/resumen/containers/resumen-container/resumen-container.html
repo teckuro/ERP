@@ -14,36 +14,9 @@
         title="Carga parcial del resumen"
         [message]="errorCarga"
         primaryLabel="Reintentar"
-        (action)="cargar()"
+        (action)="cargar(true)"
       />
     }
-
-    <nav
-      class="res-camino"
-      [class.res-camino--en-franja]="!!checklist().siguiente"
-      [attr.aria-label]="'Avance de ' + detalle().mes"
-    >
-      <ol>
-        @for (paso of recorrido(); track paso.id) {
-          <li [attr.data-estado]="paso.estado">
-            <a
-              [routerLink]="paso.ruta"
-              [queryParams]="paso.queryParams ?? null"
-              [title]="paso.detalle"
-              [attr.aria-current]="paso.estado === 'actual' ? 'step' : null"
-            >
-              <strong>{{ paso.label }}</strong>
-              @if (paso.estado === 'listo') {
-                <span class="sr-only">Listo</span>
-              }
-              @if (paso.nota) {
-                <small>{{ paso.nota }}</small>
-              }
-            </a>
-          </li>
-        }
-      </ol>
-    </nav>
 
     <div class="res-cuerpo">
       <div class="res-principal">
@@ -171,7 +144,7 @@
           type="button"
           class="res-lado__actualizar"
           title="Actualizar resumen"
-          (click)="cargar()"
+          (click)="cargar(true)"
         >
           <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
           Actualizado {{ ultimaActualizacion() }}

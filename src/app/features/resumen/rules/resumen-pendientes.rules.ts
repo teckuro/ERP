@@ -1,11 +1,7 @@
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { nominasAnterioresAbiertas } from '../../nomina-mensual/rules/nomina-creacion-ui.rules';
-import type {
-  ChecklistMes,
-  EstadoPasoChecklist,
-  IdPasoChecklist,
-} from './resumen-checklist-mes.rules';
+import type { AvanceMes, IdEtapaMes } from '../../proceso-mes/models/avance-mes.model';
 import type { ResumenAtencionItem } from './resumen-operativo.rules';
 
 export interface PendienteHoy {
@@ -17,80 +13,68 @@ export interface PendienteHoy {
   queryParams?: Record<string, string>;
 }
 
-export interface PasoRecorridoMes {
-  id: IdPasoChecklist;
-  label: string;
-  estado: 'listo' | 'actual' | 'pendiente';
-  /** Línea bajo el nombre: dónde está o por qué hay que mirarlo. */
-  nota: string;
-  detalle: string;
-  ruta: string;
-  queryParams?: Record<string, string>;
-}
-
-const MODULO_PASO: Record<IdPasoChecklist, string> = {
+const MODULO_ETAPA: Record<IdEtapaMes, string> = {
   parametros: 'Parámetros',
-  fichas: 'Empleados',
   movimientos: 'Movimientos',
   nomina: 'Nóminas',
   liquidaciones: 'Liquidaciones',
+  pagos: 'Pagos',
   declaraciones: 'Declaraciones',
-  cierre: 'Nóminas',
-};
-
-const NOMBRE_PASO: Record<IdPasoChecklist, string> = {
-  parametros: 'Parámetros',
-  fichas: 'Fichas',
-  movimientos: 'Movimientos',
-  nomina: 'Nómina',
-  liquidaciones: 'Liquidaciones',
-  declaraciones: 'LRE y Previred',
-  cierre: 'Cierre',
-};
-
-const NOTA_ESTADO: Partial<Record<EstadoPasoChecklist, string>> = {
-  revisar: 'Por revisar',
-  'sin-datos': 'Sin datos',
 };
 
 /**
- * Lista «Pendiente hoy»: los pasos del mes que se pueden trabajar ahora. El
- * paso de movimientos se separa en movimientos y licencias, porque se
- * resuelven en pantallas distintas.
+ * Lista «Pendiente hoy»: las etapas del mes que se pueden trabajar ahora, con el mismo estado
+ * de la franja. Movimientos y licencias van aparte, porque se resuelven en pantallas distintas;
+ * las fichas no son una etapa, pero frenan la nómina.
  */
 export function construirPendientesHoy(
-  checklist: ChecklistMes,
+  avance: AvanceMes,
   atencion: readonly ResumenAtencionItem[],
 ): PendienteHoy[] {
   const deAtencion = (id: string, modulo: string): PendienteHoy[] =>
     atencion
       .filter((item) => item.id === id)
-      .map(({ titulo, detalle, ruta }) => ({ id, titulo, modulo, detalle, ruta }));
+      .map(({ titulo, detalle, ruta }) => {
+        const [pantalla, query] = ruta.split('?');
+        return {
+          id,
+          titulo,
+          modulo,
+          detalle,
+          ruta: pantalla,
+          ...(query && { queryParams: Object.fromEntries(new URLSearchParams(query)) }),
+        };
+      });
 
-  return checklist.pasos.flatMap((paso): PendienteHoy[] => {
-    if (paso.id === 'movimientos') {
+  const enOrden = [
+    ...avance.etapas.filter((etapa) => !etapa.alFinal),
+    ...avance.etapas.filter((etapa) => etapa.alFinal),
+  ];
+  return enOrden.flatMap((etapa): PendienteHoy[] => {
+    if (etapa.id === 'movimientos') {
       return [
+        ...deAtencion('fichas', 'Empleados'),
         ...deAtencion('movimientos', 'Movimientos'),
         ...deAtencion('licencias', 'Licencias médicas'),
       ];
     }
-    const propio: PendienteHoy[] =
-      paso.estado === 'pendiente' || paso.estado === 'revisar'
+    const propia: PendienteHoy[] =
+      etapa.estado === 'pendiente' && !etapa.dependeDeOtra
         ? [
             {
-              id: paso.id,
-              titulo: paso.titulo,
-              modulo: MODULO_PASO[paso.id],
-              detalle: paso.detalle,
-              ruta: paso.ruta,
-              queryParams: paso.queryParams,
+              id: etapa.id,
+              titulo: etapa.titulo,
+              modulo: MODULO_ETAPA[etapa.id],
+              detalle: etapa.detalle,
+              ruta: etapa.ruta,
+              queryParams: etapa.queryParams,
             },
           ]
         : [];
-    // La nómina del mes ya cuenta sus críticas; esto cubre las de otras nóminas del período.
-    return paso.id === 'nomina' && paso.estado !== 'revisar'
-      ? [...propio, ...deAtencion('nominas-criticas', 'Nóminas')]
-      : propio;
+    // La nómina del mes ya cuenta sus errores; esto cubre los de otras nóminas del período.
+    return etapa.id === 'nomina' && propia.length === 0
+      ? deAtencion('nominas-criticas', 'Nóminas')
+      : propia;
   });
 }
 
@@ -110,21 +94,6 @@ export function pendientesMesesAnteriores(
       modulo: 'Nóminas',
       detalle: 'Es de un mes anterior y sigue sin cerrar.',
       ruta: `/remuneraciones/nominas/${nomina.id}`,
-    };
-  });
-}
-
-export function construirRecorridoMes(checklist: ChecklistMes): PasoRecorridoMes[] {
-  return checklist.pasos.map((paso) => {
-    const actual = paso.id === checklist.siguiente?.id;
-    return {
-      id: paso.id,
-      label: NOMBRE_PASO[paso.id],
-      estado: paso.estado === 'listo' ? 'listo' : actual ? 'actual' : 'pendiente',
-      nota: actual ? 'Está aquí' : (NOTA_ESTADO[paso.estado] ?? ''),
-      detalle: paso.detalle,
-      ruta: paso.ruta,
-      queryParams: paso.queryParams,
     };
   });
 }

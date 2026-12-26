@@ -13,6 +13,7 @@ import {
   mensajeErrorAccion,
   mensajeErrorParaUsuario,
 } from '../../../../core/errors/erp-supabase-user-message';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
@@ -73,6 +74,7 @@ export class PagosContainer implements OnInit {
   private readonly servicio = inject(PagosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly cambiosMes = inject(CambiosMesService);
 
   readonly hoy = hoyEnSantiago(new Date());
   readonly datos = signal<DatosPagos>(SIN_DATOS);
@@ -296,6 +298,7 @@ export class PagosContainer implements OnInit {
       return false;
     } finally {
       this.guardando.set(false);
+      this.cambiosMes.avisar();
     }
   }
 
