@@ -8,6 +8,7 @@ import {
   type OnInit,
 } from '@angular/core';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
@@ -72,7 +73,6 @@ type PanelAbierto =
     TablaUsuariosComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './administracion-container.html',
   styleUrl: './administracion-container.css',
 })
@@ -80,6 +80,7 @@ export class AdministracionContainer implements OnInit {
   private readonly servicio = inject(AdministracionService);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly auth = inject(AuthService);
+  private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
   private readonly hoy = new Date();
 
   readonly vista = signal<VistaAdministracion>('usuarios');
@@ -111,8 +112,6 @@ export class AdministracionContainer implements OnInit {
   readonly configLista = signal(false);
   readonly errorConfig = signal('');
   readonly errorFormato = signal('');
-  /** Qué hacer si acepta perder los cambios del formato. */
-  readonly confirmacion = signal<{ continuar: () => void; cancelar?: () => void } | null>(null);
 
   readonly usuarios = computed(() =>
     presentarUsuarios(
@@ -175,6 +174,7 @@ export class AdministracionContainer implements OnInit {
   });
 
   constructor() {
+    this.cambiosSinGuardar.registrar(this.formatoModificado);
     bindShellPageContext(inject(DestroyRef), () => ({
       breadcrumbs: [{ label: 'Configuración' }, { label: 'Administrador' }],
       aviso: this.avisoShell(),
@@ -244,11 +244,11 @@ export class AdministracionContainer implements OnInit {
 
   cambiarVista(vista: VistaAdministracion): void {
     if (vista === this.vista()) return;
-    if (this.formatoModificado()) {
-      this.confirmacion.set({ continuar: () => this.mostrarVista(vista) });
-    } else {
+    const modificado = this.formatoModificado();
+    this.cambiosSinGuardar.antesDePerder(modificado, () => {
+      if (modificado) this.descartarFormato();
       this.mostrarVista(vista);
-    }
+    });
   }
 
   private mostrarVista(vista: VistaAdministracion): void {
@@ -400,31 +400,6 @@ export class AdministracionContainer implements OnInit {
   descartarFormato(): void {
     this.usarConfig(this.configGuardada());
     this.errorFormato.set('');
-  }
-
-  descartar(): void {
-    const pendiente = this.confirmacion();
-    this.confirmacion.set(null);
-    this.descartarFormato();
-    pendiente?.continuar();
-  }
-
-  seguirEditando(): void {
-    const pendiente = this.confirmacion();
-    this.confirmacion.set(null);
-    pendiente?.cancelar?.();
-  }
-
-  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
-    if (this.formatoModificado()) evento.preventDefault();
-  }
-
-  /** Lo consulta la ruta antes de ir a otra pantalla. */
-  puedeSalir(): boolean | Promise<boolean> {
-    if (!this.formatoModificado()) return true;
-    return new Promise((resolver) =>
-      this.confirmacion.set({ continuar: () => resolver(true), cancelar: () => resolver(false) }),
-    );
   }
 
   private cantidadCambios(): string | undefined {

@@ -59,6 +59,11 @@ export class PanelEnvioComponent {
   readonly folio = linkedSignal(() => this.envio()?.folio ?? '');
   readonly fecha = linkedSignal(() => this.envio()?.fecha ?? this.hoy());
   readonly intentado = signal(false);
+  readonly conCambios = computed(
+    () =>
+      this.folio() !== (this.envio()?.folio ?? '') ||
+      this.fecha() !== (this.envio()?.fecha ?? this.hoy()),
+  );
   readonly errores = computed(() =>
     validarEnvio(
       { folio: this.folio(), fecha: this.fecha() },

@@ -30,6 +30,7 @@ export class PanelResultadoPagoComponent {
 
   /** Por id de detalle: presente si fue rechazado; vacío mientras no tenga motivo. */
   readonly rechazos = signal<ReadonlyMap<number, string>>(new Map());
+  readonly conCambios = computed(() => this.rechazos().size > 0);
   readonly intentado = signal(false);
   readonly motivos = MOTIVOS_RECHAZO;
   readonly clp = formatearClp;

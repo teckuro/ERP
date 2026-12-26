@@ -4,6 +4,7 @@ import { ActivatedRoute, provideRouter, Router } from '@angular/router';
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { DocumentoLiquidacionService } from '../../../../core/services/documento-liquidacion.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
@@ -254,11 +255,12 @@ describe('FiniquitosContainer', () => {
     const formulario = fixture.debugElement.query(By.directive(PanelFormularioComponent))
       .componentInstance as PanelFormularioComponent;
     formulario.cambiar('causal', 4);
-    formulario.salir('cerrar');
     fixture.detectChanges();
-    expect(el().textContent).toContain('¿Descartar lo que escribió?');
+    el().querySelector<HTMLButtonElement>('.panel-lateral__x')!.click();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    expect(cambios.pregunta()).not.toBeNull();
     expect(container.panel()).not.toBeNull();
-    formulario.descartar();
+    cambios.descartar();
     expect(container.panel()).toBeNull();
   });
 

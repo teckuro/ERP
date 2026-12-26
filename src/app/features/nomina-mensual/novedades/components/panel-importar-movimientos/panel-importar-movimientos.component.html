@@ -1,6 +1,8 @@
 <app-panel-lateral
   titulo="Importar movimientos"
   subtitulo="Desde un archivo Excel o CSV"
+  [conCambios]="listas().length > 0"
+  [ocupado]="guardando()"
   (cerrar)="cerrar.emit()"
 >
   @if (error() || mensajeError()) {

@@ -2,8 +2,10 @@
   [titulo]="titulo()"
   [subtitulo]="subtitulo()"
   [conVolver]="conVolver()"
-  (volver)="salir('volver')"
-  (cerrar)="salir('cerrar')"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
 >
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
@@ -422,19 +424,3 @@
     </button>
   </div>
 </app-panel-lateral>
-
-@if (confirmarSalida()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar lo que escribió?"
-    message="Los datos de este movimiento no se han guardado."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir editando"
-    initialFocus="secondary"
-    (action)="descartar()"
-    (secondary)="confirmarSalida.set(null)"
-    (dismiss)="confirmarSalida.set(null)"
-  />
-}

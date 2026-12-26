@@ -1,7 +1,10 @@
 <app-panel-lateral
+  #panel
   titulo="Registrar pago"
   [subtitulo]="subtitulo()"
   [conVolver]="conVolver()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
   (volver)="volver.emit()"
   (cerrar)="cerrar.emit()"
 >
@@ -72,7 +75,7 @@
     >
       {{ filas().length > 1 ? 'Registrar ' + filas().length + ' pagos' : 'Registrar pago' }}
     </button>
-    <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+    <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
       Cancelar
     </button>
   </div>

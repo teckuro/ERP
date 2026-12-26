@@ -1,7 +1,9 @@
 <app-panel-lateral
   titulo="Feriados de la empresa"
   subtitulo="No se cuentan como días de vacaciones"
-  (cerrar)="!guardando() && cerrar.emit()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
 >
   @let datos = formulario();
   @let error = errores();

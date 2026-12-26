@@ -1,4 +1,11 @@
-<app-panel-lateral titulo="Datos de la empresa" [subtitulo]="mes()" (cerrar)="cerrar.emit()">
+<app-panel-lateral
+  #panel
+  titulo="Datos de la empresa"
+  [subtitulo]="mes()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
+>
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
   }
@@ -138,7 +145,7 @@
       >
         Guardar y confirmar
       </button>
-      <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+      <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
         Cancelar
       </button>
     }

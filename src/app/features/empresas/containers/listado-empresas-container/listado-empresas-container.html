@@ -43,21 +43,6 @@
   />
 }
 
-@if (confirmacion()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar los cambios?"
-    message="Lo que escribió en esta empresa no se ha guardado."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir editando"
-    (action)="descartar()"
-    (secondary)="seguirEditando()"
-    (dismiss)="seguirEditando()"
-  />
-}
-
 <app-aviso-breve
   [texto]="avisoBreve()"
   [elevado]="idAbierta() !== null"

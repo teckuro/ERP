@@ -50,10 +50,24 @@ export class PanelDatosEmpresaComponent {
   readonly sinCaja = SIN_CAJA;
   readonly caja = linkedSignal(() => this.datos().caja);
   readonly idMutual = linkedSignal(() => this.datos().idMutual);
-  readonly tasa = linkedSignal(() => String(this.datos().tasaAdicional).replace('.', ','));
+  private readonly tasaInicial = computed(() =>
+    String(this.datos().tasaAdicional).replace('.', ','),
+  );
+  readonly tasa = linkedSignal(() => this.tasaInicial());
   readonly ausencias = linkedSignal(() => this.datos().ausencias);
   readonly gratificacion = linkedSignal(() => this.datos().gratificacion);
   readonly intentado = signal(false);
+  readonly conCambios = computed(() => {
+    const datos = this.datos();
+    return (
+      !this.soloLectura() &&
+      (this.caja() !== datos.caja ||
+        this.idMutual() !== datos.idMutual ||
+        this.tasa() !== this.tasaInicial() ||
+        this.ausencias() !== datos.ausencias ||
+        this.gratificacion() !== datos.gratificacion)
+    );
+  });
 
   readonly opcionesCaja = computed(() =>
     this.cajas()

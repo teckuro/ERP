@@ -9,7 +9,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
@@ -37,7 +36,7 @@ interface ErroresRegistro {
 /** Registrar (o corregir) la firma o el recibo, o registrar el pago. */
 @Component({
   selector: 'app-panel-registro',
-  imports: [CalendarInputComponent, FormsModule, MessageBoxComponent, PanelLateralComponent],
+  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',
@@ -64,8 +63,8 @@ export class PanelRegistroComponent implements OnInit {
   readonly conReserva = signal(false);
   readonly reserva = signal('');
   readonly errores = signal<ErroresRegistro>({});
-  readonly descartando = signal<'volver' | 'cerrar' | null>(null);
-  private inicial = '';
+  private readonly inicial = signal('');
+  readonly conCambios = computed(() => this.estado() !== this.inicial());
 
   readonly esRecibo = computed(
     () => this.tipo() === 'firma' && esFallecimiento(this.finiquito().causal),
@@ -87,7 +86,7 @@ export class PanelRegistroComponent implements OnInit {
     this.recibe.set(corrige ? this.finiquito().recibe : '');
     this.conReserva.set(corrige && !!reserva);
     this.reserva.set(corrige ? reserva : '');
-    this.inicial = this.estado();
+    this.inicial.set(this.estado());
   }
 
   enviar(): void {
@@ -117,18 +116,6 @@ export class PanelRegistroComponent implements OnInit {
     } else {
       this.pagar.emit({ fecha, forma: this.opcion() as FormaPagoFiniquito });
     }
-  }
-
-  salir(destino: 'volver' | 'cerrar'): void {
-    if (this.guardando()) return;
-    if (this.estado() !== this.inicial) this.descartando.set(destino);
-    else this[destino].emit();
-  }
-
-  descartar(): void {
-    const destino = this.descartando();
-    this.descartando.set(null);
-    if (destino) this[destino].emit();
   }
 
   private estado(): string {
