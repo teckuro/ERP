@@ -314,6 +314,15 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
       expect(cmp.progreso()).toBeNull();
       expect(cmp.accionPropia()).toMatchObject({ etiqueta: 'Cerrar nómina', bloqueada: null });
     });
+
+    it('si se perdió la respuesta pero quedó cerrada, no informa un error', async () => {
+      const completarCierre = vi.fn().mockRejectedValue(new Error('Failed to fetch'));
+      const { cmp, servicio } = await crear('calculada', {}, { servicio: { completarCierre } });
+      servicio['obtenerNomina'].mockResolvedValue(nominaMock({ estado: 'cerrada' }));
+      await cmp.completarCierre();
+      expect(cmp.error()).toBeNull();
+      expect(cmp.mensaje()).toBe('Nómina cerrada.');
+    });
   });
 
   it('calculoNoVigente sólo se activa con versionCalculo>0 y calculoVigente=false', () => {

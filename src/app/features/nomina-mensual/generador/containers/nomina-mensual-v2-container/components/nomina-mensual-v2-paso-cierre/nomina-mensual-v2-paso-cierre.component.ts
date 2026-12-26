@@ -582,6 +582,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     this.confirmarCierreVisible.set(false);
     this.ejecutando.set(true);
     this.error.set(null);
+    let fallo: string | null = null;
     try {
       await this.servicio.completarCierre(id, {
         destino,
@@ -589,10 +590,21 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
         motivo: motivo || undefined,
         alIniciarEtapa: (etapa) => this.etapaEnCurso.set(etapa),
       });
+    } catch (error) {
+      fallo = mensajeErrorAccion(error, accionEtapaFallida(this.etapaEnCurso()));
+    }
+    try {
+      // Con falla pudo quedar una parte hecha, o todo si solo se perdió la respuesta.
+      await this.cargar(id);
+      const actual = this.error() ? nomina.estado : (this.nomina()?.estado ?? nomina.estado);
+      if (fallo && actual !== destino) {
+        this.error.set(`${fallo}${textoCierreInterrumpido(nomina.estado, actual, boton)}`);
+        this.nominaCabeceraCambiada.emit({});
+        return;
+      }
       this.mensaje.set(
         destino === 'cerrada' ? 'Nómina cerrada.' : 'Nómina aprobada y liquidaciones generadas.',
       );
-      await this.cargar(id);
       this.nominaCabeceraCambiada.emit(
         destino === 'cerrada'
           ? {
@@ -601,13 +613,6 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
             }
           : { trazabilidad: { tipo: 'liquidaciones', motivo: 'Liquidaciones generadas.' } },
       );
-    } catch (error) {
-      const fallo = mensajeErrorAccion(error, accionEtapaFallida(this.etapaEnCurso()));
-      // Pudo alcanzar a guardar una parte: se muestra cómo quedó de verdad.
-      await this.cargar(id);
-      const actual = this.error() ? nomina.estado : (this.nomina()?.estado ?? nomina.estado);
-      this.error.set(`${fallo}${textoCierreInterrumpido(nomina.estado, actual, boton)}`);
-      this.nominaCabeceraCambiada.emit({});
     } finally {
       this.etapaEnCurso.set(null);
       this.ejecutando.set(false);
