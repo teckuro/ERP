@@ -6,7 +6,6 @@ import {
   parametrosYaNoCambian,
   resolverAccionPrincipalShellParametros,
   resolverPermisosRecargaBase,
-  vuelveABorradorTrasParametros,
 } from './nomina-parametros-base-acceso.rules';
 
 describe('nomina-parametros-base-acceso.rules', () => {
@@ -49,25 +48,11 @@ describe('nomina-parametros-base-acceso.rules', () => {
   });
 
   it.each(['liquidada', 'cerrada', 'anulada'] as const)(
-    'una nómina %s no cambia sus parámetros ni vuelve a borrador',
+    'una nómina %s no cambia sus parámetros',
     (estado) => {
       expect(parametrosYaNoCambian(estado)).toBe(true);
-      expect(vuelveABorradorTrasParametros(estado, 'actualizadaExplicitamente')).toBe(false);
     },
   );
-
-  it('mantener los parámetros no deshace el cálculo ni la aprobación', () => {
-    expect(vuelveABorradorTrasParametros('aprobada', 'existenteMantenidaConDiferencias')).toBe(
-      false,
-    );
-    expect(vuelveABorradorTrasParametros('calculada', 'existenteSinDiferencias')).toBe(false);
-    expect(vuelveABorradorTrasParametros('calculada', null)).toBe(false);
-  });
-
-  it('guardar o actualizar parámetros en una nómina abierta la deja en borrador', () => {
-    expect(vuelveABorradorTrasParametros('borrador', 'recienGuardada')).toBe(true);
-    expect(vuelveABorradorTrasParametros('calculada', 'actualizadaExplicitamente')).toBe(true);
-  });
 
   it('ayuda con base preparada orienta a continuar', () => {
     expect(ayudaAvanceParametrosConBase({ esAdmin: false, hayDiferencias: false })).toContain(

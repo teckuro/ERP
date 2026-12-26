@@ -3,7 +3,6 @@ import type {
   AccionPrincipalShellParametros,
   PermisosRecargaBaseParametros,
 } from '../models/nomina-parametros-base-acceso.models';
-import type { OrigenBaseParametrosAlAvanzar } from '../models/nomina-parametros-base.models';
 
 export function resolverPermisosRecargaBase(esAdmin: boolean): PermisosRecargaBaseParametros {
   const puedeRecargarBase = esAdmin;
@@ -50,18 +49,6 @@ export function debeConfirmarParametrosAlSalir(input: {
   puedeEscribir: boolean;
 }): boolean {
   return input.puedeEscribir && !input.yaConfirmados && !parametrosYaNoCambian(input.estado);
-}
-
-/**
- * La nómina vuelve a borrador solo si se guardaron parámetros nuevos. Mantener los que ya tenía
- * no puede deshacer su cálculo ni su aprobación.
- */
-export function vuelveABorradorTrasParametros(
-  estado: EstadoNomina | null | undefined,
-  origen: OrigenBaseParametrosAlAvanzar | null,
-): boolean {
-  if (parametrosYaNoCambian(estado)) return false;
-  return origen === 'recienGuardada' || origen === 'actualizadaExplicitamente';
 }
 
 export function ayudaAvanceParametrosConBase(input: {

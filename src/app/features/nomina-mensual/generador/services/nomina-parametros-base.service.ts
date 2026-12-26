@@ -108,8 +108,11 @@ export class NominaParametrosBaseService {
     if (!id) {
       throw new Error('No fue posible confirmar el guardado de la configuración de parámetros.');
     }
-    if (context?.nominaPeriodoId && resultado.reemplazoAnterior) {
-      await this.nominaPeriodoService.invalidarCalculoPorActualizacionParametros(context.nominaPeriodoId);
+    if (context?.nominaPeriodoId) {
+      await this.nominaPeriodoService.invalidarCalculoPorActualizacionParametros(
+        context.nominaPeriodoId,
+        resultado.reemplazoAnterior,
+      );
     }
     return { idCalculoPeriodoBase: id, fechaBaseGuardada: resultado.snapshot.fechaGeneracion };
   }

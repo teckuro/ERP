@@ -40,6 +40,7 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
   const servicio = {
     obtenerNomina: vi.fn(),
     obtenerResumenMovimientos: vi.fn(),
+    registrarParametrosConfirmados: vi.fn(),
     registrarPasoVisitado: vi.fn(),
     registrarPasoCompletado: vi.fn(),
     listarEventosAuditoria: vi.fn(),
@@ -72,7 +73,13 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
         },
         { provide: NominaPeriodoService, useValue: servicio },
         { provide: NominaMensualV2SesionService, useValue: { resolverEstadoSesion } },
-        { provide: NominaMensualV2TrazabilidadService, useValue: { recomputar } },
+        {
+          provide: NominaMensualV2TrazabilidadService,
+          useValue: {
+            recomputar,
+            crearEventoLocal: vi.fn().mockReturnValue({ periodo: '2026-05' }),
+          },
+        },
         {
           provide: NominaParametrosBaseAccesoService,
           useValue: {
@@ -96,6 +103,13 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
     TestBed.overrideComponent(NominaMensualV2Container, { set: { template: '', imports: [] } });
     TestBed.inject(PeriodoActivoService).setPeriodoYm('2026-07');
   });
+
+  async function abrir(): Promise<NominaMensualV2Container> {
+    const fixture = TestBed.createComponent(NominaMensualV2Container);
+    fixture.detectChanges();
+    await vi.waitFor(() => expect(fixture.componentInstance.pasoListoParaMontar()).toBe(true));
+    return fixture.componentInstance;
+  }
 
   it('lee la nómina y su sesión una sola vez, y recién entonces monta el paso', async () => {
     const fixture = TestBed.createComponent(NominaMensualV2Container);
@@ -157,5 +171,34 @@ describe('NominaMensualV2Container: abrir una nómina', () => {
     await vi.waitFor(() => expect(fixture.componentInstance.auditoria()).toEqual([]));
 
     expect(recomputar).toHaveBeenCalledTimes(1);
+  });
+
+  it('al confirmar los parámetros guarda el avance y sigue a Dotación', async () => {
+    resolverEstadoSesion.mockResolvedValue(sesion('parameters'));
+    servicio.obtenerNomina.mockResolvedValue({ ...nomina('may', '2026-05'), estado: 'borrador' });
+    const pantalla = await abrir();
+    servicio.obtenerNomina.mockResolvedValue({
+      ...nomina('may', '2026-05'),
+      estado: 'dotacion_generada',
+    });
+
+    pantalla.manejarAvanceDesdeParametros('dotacion');
+    await vi.waitFor(() => expect(pantalla.currentStep()).toBe('dotacion'));
+
+    expect(servicio.registrarParametrosConfirmados).toHaveBeenCalledWith('may');
+    expect(pantalla.nominaCargada()?.estado).toBe('dotacion_generada');
+  });
+
+  it('si no se pudo guardar el avance, lo dice y se queda en Parámetros', async () => {
+    resolverEstadoSesion.mockResolvedValue(sesion('parameters'));
+    servicio.obtenerNomina.mockResolvedValue({ ...nomina('may', '2026-05'), estado: 'borrador' });
+    servicio.registrarParametrosConfirmados.mockRejectedValue(new Error('sin red'));
+    const pantalla = await abrir();
+
+    pantalla.manejarAvanceDesdeParametros('dotacion');
+    await vi.waitFor(() => expect(pantalla.orquestador.ayudaAvance()).not.toBeNull());
+
+    expect(pantalla.currentStep()).toBe('parameters');
+    expect(servicio.registrarPasoCompletado).not.toHaveBeenCalled();
   });
 });
