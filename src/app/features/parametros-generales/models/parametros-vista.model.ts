@@ -43,6 +43,9 @@ export interface ParametrosVista {
   empresa: EmpresaDetalle | null;
 }
 
+/** Lo que basta para saber si los parámetros del mes están listos. */
+export type EstadoParametrosMes = Pick<ParametrosVista, 'actual' | 'periodoRemuneracion'>;
+
 /** La empresa eligió expresamente que no está en una caja de compensación. */
 export const SIN_CAJA = 'ninguna';
 

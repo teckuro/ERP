@@ -15,6 +15,7 @@ import {
   buildVistaPreviaParametrosBase,
   buildDetalleParametrosBaseCongelados,
   copyOrigenBaseAlAvanzar,
+  resolverOrigenBaseDesdeSnapshot,
 } from '../mappers/nomina-parametros-base.mapper';
 import type { NominaParametrosContext } from '../models/nomina-parametros-context.models';
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
@@ -187,6 +188,7 @@ export class NominaParametrosBaseService {
       idCalculoPeriodoBase: base.idCalculoPeriodo,
       fechaBaseGuardada: base.fechaGeneracion,
       comparacion,
+      origen: resolverOrigenBaseDesdeSnapshot(base),
     };
   }
 

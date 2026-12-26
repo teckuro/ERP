@@ -1124,10 +1124,7 @@ export class NominaPeriodoService {
   ): Promise<ResumenValidacionNomina> {
     await this.repo.sincronizarIncidenciasNomina(nominaPeriodoId);
 
-    const [nomina, movimientos] = await Promise.all([
-      this.repo.obtenerNominaCompleta(nominaPeriodoId),
-      this.repo.listarMovimientos(nominaPeriodoId),
-    ]);
+    const nomina = await this.repo.obtenerNominaCompleta(nominaPeriodoId);
 
     if (!nomina) {
       return {
@@ -1145,7 +1142,7 @@ export class NominaPeriodoService {
     }
 
     const trabajadoresConMovimientos = new Set(
-      movimientos
+      nomina.movimientos
         .filter((m) => m.origen === 'manual' || m.estado === 'omitido')
         .map((m) => m.trabajadorId),
     );

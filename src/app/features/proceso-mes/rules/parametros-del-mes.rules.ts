@@ -1,10 +1,10 @@
-import type { ParametrosVista } from '../../parametros-generales/models/parametros-vista.model';
+import type { EstadoParametrosMes } from '../../parametros-generales/models/parametros-vista.model';
 import { avisoParametros } from '../../parametros-generales/presenters/parametros-vista.presenter';
 import { evaluarCompletitudParametrosMensual } from '../../parametros-generales/rules/parametros-completitud.rules';
 import type { ParametrosDelMes } from '../models/avance-mes.model';
 
 /** Los parámetros se juzgan con el mismo aviso de su pantalla, para que nunca digan otra cosa. */
-export function parametrosDelMes(vista: ParametrosVista): ParametrosDelMes {
+export function parametrosDelMes(vista: EstadoParametrosMes): ParametrosDelMes {
   const { actual, periodoRemuneracion } = vista;
   const cerrado = periodoRemuneracion?.estado === 'cerrado';
   const aviso = avisoParametros({
