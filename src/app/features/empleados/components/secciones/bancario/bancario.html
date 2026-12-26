@@ -1,6 +1,11 @@
 <section class="employee-section-shell" [formGroup]="formGroup">
   @if (esBloqueVisible('cuenta')) {
   <app-card className="employee-block">
+    @if (titulo) {
+      <div class="employee-block-head">
+        <h4>{{ titulo }}</h4>
+      </div>
+    }
     <div class="employee-grid">
     <div class="form-field">
       <div class="field-label-row">

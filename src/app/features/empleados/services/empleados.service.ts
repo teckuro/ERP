@@ -14,7 +14,11 @@ import {
 } from '../models/empleado-listado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
-import { mapFichaGuardadaToPayload } from '../mappers/empleado-ficha-payload.mapper';
+import {
+  mapFichaGuardadaToPayload,
+  type CatalogosFichaPayload,
+} from '../mappers/empleado-ficha-payload.mapper';
+import { datosFichaListado } from '../mappers/empleado-listado-ficha.mapper';
 import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
 import type { PendienteFicha } from '../rules/empleado-pendientes-ficha.rules';
 import { aptitudRegistradaDesactualizada } from '../rules/empleado-completitud-ficha.rules';
@@ -33,6 +37,12 @@ export interface RevisionAptitudRegistrada {
   desactualizadas: number[];
   /** De esas, las que quedaron corregidas en la base. */
   corregidas: number[];
+}
+
+/** Fichas y catálogos ya leídos, para evaluarlos sin consultar otra vez. */
+interface LecturaFichas {
+  fichas: EmpleadoFichaDetalle[];
+  catalogos: CatalogosFichaPayload;
 }
 
 /** Resultado de activar desde la grilla. */
@@ -71,13 +81,21 @@ export class EmpleadosService {
    */
   async listarConCompletitud(periodoYm: string): Promise<EmpleadoListado[]> {
     const empleados = await this.empleadosRepository.listar();
-    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    const lectura = await this.leerFichas(empleados);
+    const evaluaciones = await this.evaluarLectura(lectura, periodoYm, true);
+    const datos = new Map(
+      lectura.fichas.map((ficha) => [
+        ficha.id,
+        datosFichaListado(ficha, lectura.catalogos, evaluaciones.get(ficha.id)),
+      ]),
+    );
 
     // No bloquea el listado: la aptitud que muestra sale de la regla, no del registro.
     this.corregirAptitudDesactualizada(empleados, evaluaciones).catch(() => undefined);
 
     return empleados.map((empleado) => ({
       ...empleado,
+      ...datos.get(empleado.id),
       completitud: evaluaciones.get(empleado.id)?.completitud,
     }));
   }
@@ -181,29 +199,54 @@ export class EmpleadosService {
     return { desactualizadas, corregidas };
   }
 
-  private async evaluarFichas(
-    empleados: readonly EmpleadoListado[],
-    periodoYm: string,
-  ): Promise<Map<number, EvaluacionCompletitudEmpleado>> {
+  private async leerFichas(empleados: readonly EmpleadoListado[]): Promise<LecturaFichas> {
     const [fichas, catalogos] = await Promise.all([
       this.empleadosRepository.obtenerFichasDetalle(empleados),
       this.empleadosRepository.obtenerCatalogosCompletitud(),
     ]);
+    return { fichas, catalogos };
+  }
 
+  private async evaluarFichas(
+    empleados: readonly EmpleadoListado[],
+    periodoYm: string,
+    omitirIlegibles = false,
+  ): Promise<Map<number, EvaluacionCompletitudEmpleado>> {
+    return this.evaluarLectura(await this.leerFichas(empleados), periodoYm, omitirIlegibles);
+  }
+
+  /**
+   * El perfil del período decide el resultado de quienes ingresaron siendo menores. Si no se puede
+   * leer, evaluar sin él daría por no apta a una persona que hoy es adulta: falla, o con
+   * `omitirIlegibles` deja a esa persona sin evaluar y su registro queda como está.
+   */
+  private async evaluarLectura(
+    { fichas, catalogos }: LecturaFichas,
+    periodoYm: string,
+    omitirIlegibles = false,
+  ): Promise<Map<number, EvaluacionCompletitudEmpleado>> {
     const evaluadas = await Promise.all(
       fichas.map(async (ficha) => {
         const payload = mapFichaGuardadaToPayload(ficha, catalogos);
         const esMenor = snapshotValidacionDesdePayload(payload).perfilLaboralMenorEdad === true;
+        let perfilLaboralRpc: PerfilLaboralPersona | null = null;
+        if (esMenor) {
+          try {
+            perfilLaboralRpc = await this.obtenerPerfilLaboralPersona(ficha.id, periodoYm);
+          } catch (error: unknown) {
+            if (omitirIlegibles) return null;
+            throw error;
+          }
+        }
         const evaluacion = evaluarCompletitudYAptitudEmpleado({
           payload,
           pasoAltaAvanzada: ficha.pasoAltaAvanzada,
-          // El perfil del período solo cambia el resultado de quienes ingresaron siendo menores.
-          perfilLaboralRpc: esMenor ? await this.perfilLaboralOpcional(ficha.id, periodoYm) : null,
+          perfilLaboralRpc,
         });
         return [ficha.id, evaluacion] as const;
       }),
     );
-    return new Map(evaluadas);
+    return new Map(evaluadas.filter((evaluada) => evaluada !== null));
   }
 
   /** Datos obligatorios que faltan en cada ficha, con la regla única. No escribe. */
@@ -214,7 +257,7 @@ export class EmpleadosService {
     if (idsPersona.length === 0) return new Map();
     const ids = new Set(idsPersona);
     const empleados = (await this.empleadosRepository.listar()).filter(({ id }) => ids.has(id));
-    const evaluaciones = await this.evaluarFichas(empleados, periodoYm);
+    const evaluaciones = await this.evaluarFichas(empleados, periodoYm, true);
     return new Map(
       [...evaluaciones].map(([id, evaluacion]) => [
         id,
@@ -243,31 +286,21 @@ export class EmpleadosService {
     return this.empleadosRepository.obtenerPerfilLaboralPersona(idPersona, periodoYm);
   }
 
-  /** Igual que en la ficha: si el perfil no se puede leer, se evalúa sin él. */
-  private async perfilLaboralOpcional(
-    idPersona: number,
-    periodoYm: string,
-  ): Promise<PerfilLaboralPersona | null> {
-    try {
-      return await this.obtenerPerfilLaboralPersona(idPersona, periodoYm);
-    } catch {
-      return null;
-    }
-  }
-
   guardarSeccionFicha(
     personaId: number,
     seccion: 'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago',
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
-    return this.empleadosRepository.guardarSeccionFicha(personaId, seccion, payload);
+    return this.empleadosRepository.guardarSeccionFicha(personaId, seccion, payload, periodoYm);
   }
 
   validarFichaParaRemuneraciones(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
-    return this.empleadosRepository.validarFichaParaRemuneraciones(personaId, payload);
+    return this.empleadosRepository.validarFichaParaRemuneraciones(personaId, payload, periodoYm);
   }
 
   actualizarEstadoPersonas(ids: number[], estado: EstadoFueraDeNomina): Promise<number[]> {

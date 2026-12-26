@@ -48,6 +48,6 @@ describe('EmpleadosRepository.listar', () => {
     expect(empleados).toHaveLength(1001);
     expect(empleados.at(-1)?.id).toBe(1);
     expect(Math.max(...bloques)).toBeLessThanOrEqual(150);
-    expect(bloques.reduce((a, b) => a + b, 0)).toBe(3003);
+    expect(bloques.reduce((a, b) => a + b, 0)).toBe(4004); // centro de costo, departamento, moneda y paso del alta
   });
 });

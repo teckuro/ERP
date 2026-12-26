@@ -128,6 +128,25 @@ describe('EmpleadosService', () => {
       expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
     });
 
+    it('pasa al listado lo que ya leyó para evaluar, sin pedir nada más', async () => {
+      const sinCuenta = ficha({}, {}, { horasSemanales: 40 });
+      sinCuenta.valoresGuardados.bancario.numeroCuenta = '';
+      repository.listar.mockResolvedValue([resumen]);
+      repository.obtenerFichasDetalle.mockResolvedValue([sinCuenta]);
+
+      const [empleado] = await service.listarConCompletitud('2026-11');
+
+      expect(empleado).toMatchObject({
+        tipoContrato: 'Indefinido',
+        jornada: '40 horas en 5 días',
+        regimenPrevisional: 'AFP',
+        pendientes: [{ id: 'cuenta', texto: 'Falta la cuenta bancaria' }],
+      });
+      expect(repository.listar).toHaveBeenCalledOnce();
+      expect(repository.obtenerFichasDetalle).toHaveBeenCalledOnce();
+      expect(repository.obtenerPerfilLaboralPersona).not.toHaveBeenCalled();
+    });
+
     it('sin comuna: 80 % y falta General', async () => {
       repository.listar.mockResolvedValue([resumen]);
       repository.obtenerFichasDetalle.mockResolvedValue([ficha({ idComuna: null })]);
@@ -157,12 +176,34 @@ describe('EmpleadosService', () => {
       repository.obtenerFichasDetalle.mockResolvedValue([
         ficha({}, { fechaNacimiento: '2008-03-02' }),
       ]);
-      repository.obtenerPerfilLaboralPersona.mockRejectedValue(new Error('sin perfil'));
 
       const [empleado] = await service.listarConCompletitud('2026-11');
 
       expect(repository.obtenerPerfilLaboralPersona).toHaveBeenCalledWith(1, '2026-11');
       expect(empleado.completitud?.bloquesPendientes).toEqual(['laboral']);
+    });
+
+    describe('si el perfil de quien ingresó siendo menor no se puede leer', () => {
+      beforeEach(() => {
+        repository.listar.mockResolvedValue([resumen]);
+        repository.obtenerFichasDetalle.mockResolvedValue([
+          ficha({}, { fechaNacimiento: '2008-03-02' }),
+        ]);
+        repository.obtenerPerfilLaboralPersona.mockRejectedValue(new Error('sin red'));
+      });
+
+      it('el listado no la da por no apta ni cambia su registro', async () => {
+        const [empleado] = await service.listarConCompletitud('2026-11');
+
+        expect(empleado).toMatchObject({ aptoParaRemuneraciones: true });
+        expect(empleado.completitud).toBeUndefined();
+        expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
+      });
+
+      it('la nómina no sigue ni cambia su registro', async () => {
+        await expect(service.listarParaNomina('2026-11')).rejects.toThrow('sin red');
+        expect(repository.marcarFichasNoAptas).not.toHaveBeenCalled();
+      });
     });
 
     it('baja el registro de aptitud si la ficha ya no cumple la regla', async () => {
@@ -346,8 +387,8 @@ describe('EmpleadosService', () => {
     const payload = { estado: 'activo' } as CrearEmpleadoPayload;
     repository.validarFichaParaRemuneraciones.mockResolvedValue(null);
 
-    await service.validarFichaParaRemuneraciones(7, payload);
+    await service.validarFichaParaRemuneraciones(7, payload, '2026-11');
 
-    expect(repository.validarFichaParaRemuneraciones).toHaveBeenCalledWith(7, payload);
+    expect(repository.validarFichaParaRemuneraciones).toHaveBeenCalledWith(7, payload, '2026-11');
   });
 });

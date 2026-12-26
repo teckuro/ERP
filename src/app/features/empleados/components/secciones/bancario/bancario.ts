@@ -23,6 +23,8 @@ export class BancarioComponent {
   @Input({ required: true }) formGroup!: BancarioFormGroup;
   @Input() bancos: EmpleadoCatalogOption[] = [];
   @Input() tiposCuentaBancaria: EmpleadoCatalogOption[] = [];
+  /** En el alta el paso ya dice de qué se trata; en la ficha hace falta. */
+  @Input() titulo = '';
   @Input() bloquesVisibles: string[] | null = null;
 
   controlClass(controlName: BancarioControlName): string {

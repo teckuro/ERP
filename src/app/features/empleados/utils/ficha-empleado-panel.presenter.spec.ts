@@ -5,7 +5,15 @@ import {
   type EmpleadoFormCatalogos,
 } from '../models/empleado-catalogos.model';
 import { fichaDePrueba } from '../testing/ficha-empleado.fixture';
-import { bloquesFicha, pestanaDeBloque, type PestanaFicha } from './ficha-empleado-panel.presenter';
+import type { FaltanteFichaEmpleado } from '../rules/ficha-empleado-presentacion.rules';
+import { pendientesVisibles } from '../rules/pendiente-ficha-lugar.rules';
+import {
+  bloquesFicha,
+  cabeceraFicha,
+  pestanaDeBloque,
+  pestanaDePendiente,
+  type PestanaFicha,
+} from './ficha-empleado-panel.presenter';
 
 const catalogos = {
   ...EMPTY_EMPLEADO_FORM_CATALOGOS,
@@ -42,30 +50,68 @@ describe('ficha-empleado-panel.presenter', () => {
     ).toEqual(['pago-contacto', 'trabajo', 'trabajo', 'prevision', 'pago-contacto', 'historial']);
   });
 
-  it('trabajo: jornada, sueldo y tipo de contrato aunque el catálogo no lo traiga', () => {
+  it('la cabecera dice nombre, cargo, sueldo y contrato, y las pestañas no lo repiten', () => {
+    expect(cabeceraFicha(fichaDePrueba(), catalogos, 'por_validar')).toEqual({
+      estado: { texto: 'Por validar', tono: 'neutro' },
+      apellidos: 'Pérez',
+      nombres: 'Ana',
+      cargo: 'Analista',
+      rut: '11.111.111-1',
+      sueldo: '$900.000',
+      etiquetaSueldo: 'Sueldo base',
+      contrato: 'Indefinido',
+      ingreso: 'Desde el 01-01-2026',
+    });
     const d = datos('trabajo');
-    expect(d['Contrato'].valor).toBe('Indefinido');
-    expect(d['Sueldo base'].valor).toBe('$900.000');
-    expect(d['Jornada']).toMatchObject({ valor: '42 horas a la semana', detalle: 'En 5 días' });
+    for (const repetido of ['Cargo', 'Contrato', 'Ingreso', 'Sueldo base']) {
+      expect(d[repetido]).toBeUndefined();
+    }
+    expect(d['Horas'].valor).toBe('42 horas en 5 días');
     expect(d['Término']).toBeUndefined();
   });
 
-  it('un dato esencial que falta dice «Sin dato»', () => {
-    const d = datos('trabajo', (f) => {
-      f.valoresGuardados.contrato['cargo'] = 'Sin cargo';
-      f.valoresGuardados.contrato['horasSemanales'] = null;
-      f.valoresGuardados.contrato['sueldoBase'] = 0;
+  it.each([
+    [{ estado: 'activo' }, 'apta', 'Al día'],
+    [{ estado: 'activo' }, 'no_apta', undefined],
+    [{ estado: 'en_proceso' }, 'no_apta', 'En proceso'],
+    [{ estado: 'borrador', pasoAltaAvanzada: 3 }, 'no_apta', 'En alta'],
+    [{ estado: 'inactivo' }, 'no_apta', 'Inactivo'],
+    [{ estado: 'suspendido' }, 'no_apta', 'Suspendido'],
+    [{ estado: 'activo' }, 'no_aplica', 'Fuera de la nómina'],
+  ] as const)('estado de la cabecera con %o y aptitud %s: %s', (cambio, aptitud, texto) => {
+    expect(cabeceraFicha(fichaDePrueba(cambio), catalogos, aptitud).estado?.texto).toBe(texto);
+  });
+
+  it('la cabecera sin datos lo dice', () => {
+    const ficha = fichaDePrueba();
+    ficha.valoresGuardados.contrato['cargo'] = 'Sin cargo';
+    ficha.valoresGuardados.contrato['sueldoBase'] = 0;
+    ficha.valoresGuardados.contrato['tipoContrato'] = null;
+    ficha.valoresGuardados.contrato['fechaIngreso'] = '';
+    expect(cabeceraFicha(ficha, catalogos, 'no_apta')).toMatchObject({
+      cargo: 'Sin cargo',
+      sueldo: 'Sin dato',
+      contrato: 'Sin tipo de contrato',
+      ingreso: 'Sin fecha de ingreso',
     });
-    for (const dato of ['Cargo', 'Jornada', 'Sueldo base']) {
+  });
+
+  it('un dato esencial que falta y no bloquea dice «Sin dato»', () => {
+    const d = datos('trabajo', (f) => {
+      f.valoresGuardados.contrato['idDepartamentoEmpresa'] = null;
+      f.valoresGuardados.contrato['horasSemanales'] = null;
+    });
+    for (const dato of ['Departamento', 'Horas']) {
       expect(d[dato]).toMatchObject({ valor: 'Sin dato', vacio: true });
     }
   });
 
-  it('sin departamento muestra el mismo dato que el listado', () => {
-    expect(datos('trabajo')['Departamento'].valor).toBe('Administracion');
-    expect(
-      datos('trabajo', (f) => (f.departamento = 'Sin departamento'))['Departamento'].vacio,
-    ).toBe(true);
+  it('sin departamento no lo reemplaza por el centro de costo', () => {
+    const d = datos('trabajo', (f) => {
+      f.departamento = 'Operaciones';
+      f.valoresGuardados.contrato['idDepartamentoEmpresa'] = null;
+    });
+    expect(d['Departamento'].vacio).toBe(true);
   });
 
   it('excluido de la jornada no muestra horas (art. 22 CT)', () => {
@@ -73,7 +119,7 @@ describe('ficha-empleado-panel.presenter', () => {
       'trabajo',
       (f) => (f.valoresGuardados.contrato['excluidoLimiteJornada'] = true),
     );
-    expect(d['Jornada'].valor).toBe('Sin límite de horas (art. 22)');
+    expect(d['Horas'].valor).toBe('Sin límite de horas (art. 22)');
   });
 
   it('honorarios: monto bruto, sin jornada ni previsión', () => {
@@ -81,9 +127,14 @@ describe('ficha-empleado-panel.presenter', () => {
       f.valoresGuardados.contrato['relacionLaboral'] = 'HONORARIOS';
     };
     const trabajo = datos('trabajo', cambiar);
-    expect(trabajo['Contrato'].valor).toBe('Honorarios');
-    expect(trabajo['Monto bruto'].valor).toBe('$900.000');
-    expect(trabajo['Jornada']).toBeUndefined();
+    expect(trabajo['Horas']).toBeUndefined();
+    const ficha = fichaDePrueba();
+    cambiar(ficha);
+    expect(cabeceraFicha(ficha, catalogos, 'no_aplica')).toMatchObject({
+      contrato: 'Honorarios',
+      etiquetaSueldo: 'Monto bruto',
+      sueldo: '$900.000',
+    });
     expect(Object.keys(datos('prevision', cambiar))).toEqual(['Previsión y salud']);
   });
 
@@ -110,7 +161,104 @@ describe('ficha-empleado-panel.presenter', () => {
     expect(datos('pago-contacto')['Dirección'].valor).toBe('Calle Uno 123, Ñuñoa');
   });
 
-  it('sin historial no devuelve bloques', () => {
-    expect(bloquesFicha('historial', fichaDePrueba(), catalogos)).toEqual([]);
+  describe('pendientes en el lugar del dato', () => {
+    const faltante = (
+      id: string,
+      campo: string,
+      claveBloque: FaltanteFichaEmpleado['claveBloque'],
+    ): FaltanteFichaEmpleado => ({
+      id,
+      campo,
+      claveBloque,
+      etiquetaBloque: '',
+      mensaje: id,
+      severidad: 'critico',
+      obligatorio: true,
+    });
+    const ubicar = (
+      pestana: PestanaFicha,
+      faltantes: FaltanteFichaEmpleado[],
+      cambiar: (ficha: ReturnType<typeof fichaDePrueba>) => void = () => undefined,
+    ) => {
+      const ficha = fichaDePrueba();
+      cambiar(ficha);
+      return bloquesFicha(pestana, ficha, catalogos, pendientesVisibles(faltantes));
+    };
+
+    it('reemplaza al dato vacío y no deja «Sin dato» al lado', () => {
+      const [cotizaciones] = ubicar(
+        'prevision',
+        [faltante('prevision.afp', 'previsionSalud.idAfp', 'prevision')],
+        (f) => (f.valoresGuardados.previsionSalud['idAfp'] = null),
+      );
+      expect(cotizaciones.datos.map((d) => [d.etiqueta, d.pendiente?.id])).toEqual([
+        ['Falta la AFP', 'prevision.afp'],
+        ['Salud', undefined],
+      ]);
+    });
+
+    it('si el dato existe pero está mal, conserva lo que dice hoy', () => {
+      const bloques = ubicar(
+        'trabajo',
+        [faltante('contract.weekly-hours-current-limit', 'contrato.horasSemanales', 'laboral')],
+        (f) => (f.valoresGuardados.contrato['horasSemanales'] = 45),
+      );
+      const jornada = bloques.find(({ titulo }) => titulo === 'Jornada');
+      expect(jornada?.datos[0]).toMatchObject({
+        valor: '45 horas en 5 días',
+        pendiente: { accion: 'Ajustar', arreglo: 'jornada' },
+      });
+    });
+
+    it('banco, tipo y número van en un solo recuadro', () => {
+      const [pago] = ubicar(
+        'pago-contacto',
+        [
+          faltante('bank.bank', 'bancario.idBanco', 'pago'),
+          faltante('bank.account-type', 'bancario.idTipoCuentaBancaria', 'pago'),
+          faltante('bank.account-number', 'bancario.numeroCuenta', 'pago'),
+        ],
+        (f) =>
+          (f.valoresGuardados.bancario = {
+            idBanco: null,
+            idTipoCuentaBancaria: null,
+            numeroCuenta: '',
+          }),
+      );
+      expect(pago.datos).toHaveLength(1);
+      expect(pago.datos[0].pendiente).toMatchObject({
+        titulo: 'Falta la cuenta bancaria',
+        motivo: 'Falta el banco, el tipo de cuenta y el número de cuenta.',
+      });
+    });
+
+    it('sin dato equivalente va al inicio de su grupo, y uno desconocido no se pierde', () => {
+      const bloques = ubicar('trabajo', [
+        faltante('contract.position', 'contrato.cargo', 'laboral'),
+        faltante('contract.salary', 'contrato.sueldoBase', 'remuneracion'),
+        faltante(
+          'profile-laboral.minor-review',
+          'perfilLaboral.trabajadorAdolescenteProtegido',
+          'laboral',
+        ),
+        faltante('regla.nueva', 'contrato.otro', 'laboral'),
+      ]);
+      const donde = Object.fromEntries(
+        bloques.map((b) => [b.titulo, b.datos.flatMap((d) => d.pendiente?.id ?? [])]),
+      );
+      expect(donde).toMatchObject({
+        Puesto: ['contract.position', 'regla.nueva'],
+        Sueldo: ['contract.salary'],
+        'Condiciones especiales': ['profile-laboral.minor-review'],
+      });
+      expect(bloques[0].datos[0].pendiente?.id).toBe('contract.position');
+    });
+
+    it('el tramo de cargas se pide en Previsión, donde se edita', () => {
+      const [pendiente] = pendientesVisibles([
+        faltante('contract.family-allowance', 'contrato.idTramoCarga', 'remuneracion'),
+      ]);
+      expect(pestanaDePendiente(pendiente)).toBe('prevision');
+    });
   });
 });

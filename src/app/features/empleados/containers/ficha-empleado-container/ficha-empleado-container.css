@@ -1,13 +1,154 @@
 :host {
   display: contents;
+  --ficha-tinta: #13233a;
+  --ficha-gris: #526075;
+  --ficha-linea: #dbe1e9;
+  --ficha-linea-suave: #e6ebf1;
+  --ficha-borde: #7c8798;
+  --ficha-borde-pendiente: #cfd7e1;
+  --ficha-accion: var(--erp-primary, #1f4e8c);
+  --ficha-accion-encima: #2a5fa5;
+  --ficha-accion-suave: #e3ebf5;
+  --ficha-ambar: #f2b63d;
+  --ficha-alerta: #b26a00;
+  --ficha-numero: #5c3700;
+  --ficha-numero-fondo: #fbdf9d;
+  --ficha-listo: #1d5439;
+  --ficha-error: #9b2c1c;
+}
+
+.ficha {
+  color: var(--ficha-tinta);
+}
+
+/*
+ * El panel común trae una cabecera de una línea y 460 px. Esta ficha pone la suya: el título queda
+ * como nombre accesible y la X, en la esquina. Solo afecta al panel de esta pantalla.
+ */
+:host ::ng-deep .ficha .panel-lateral:not(.panel-lateral--amplio) {
+  width: min(500px, 100%);
+}
+
+:host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: 0;
+  border: 0;
+  padding: 10px 15px 0 0;
+}
+
+:host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera > div {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+:host ::ng-deep .ficha .panel-lateral__pestanas {
+  border-color: var(--ficha-linea);
+  padding: 0;
+}
+
+:host ::ng-deep .ficha .panel-lateral__cuerpo {
+  padding-top: 0;
+}
+
+:host ::ng-deep .ficha .panel-lateral__pie {
+  border-color: var(--ficha-linea);
+  padding-block: 10px;
+}
+
+p {
+  margin: 0;
+}
+
+/* Persona anterior y siguiente: arriba, junto a la X; en celular, abajo a la izquierda. */
+.ficha__vecinos {
+  display: flex;
+  gap: 4px;
+}
+
+.ficha__vecinos--arriba {
+  position: absolute;
+  z-index: 3;
+  top: 10px;
+  right: 59px;
+}
+
+.ficha__vecinos--abajo {
+  display: none;
+}
+
+.ficha__vecinos button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  color: var(--ficha-gris);
+  cursor: pointer;
+}
+
+.ficha__vecinos button:hover {
+  background: var(--ficha-accion-suave);
+  color: var(--ficha-accion);
+}
+
+.ficha__vecinos button[aria-disabled='true'] {
+  background: transparent;
+  color: #a9b3c0;
+  cursor: default;
+}
+
+.ficha__vecinos button:focus-visible {
+  outline: 2px solid var(--ficha-accion);
+  outline-offset: -2px;
+}
+
+/* Mientras llega la otra persona, la cabecera guarda su lugar. */
+.ficha__cabecera-espera {
+  min-height: 134px;
+  padding: 8px 24px 14px;
+}
+
+.ficha__cabecera-espera p {
+  color: var(--ficha-gris);
+  font-size: 13px;
+  line-height: 40px;
+}
+
+.ficha__cabecera-espera i {
+  display: block;
+  width: 62%;
+  height: 20px;
+  border-radius: 3px;
+  background: #e6ebf1;
+}
+
+.ficha__cabecera-espera i + i {
+  width: 38%;
+  height: 14px;
+  margin-top: 12px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .ficha__nota {
-  margin: 0 0 16px;
+  margin: 16px 0 0;
   border-radius: 6px;
-  background: #eef2f7;
+  background: #f3f6fa;
   padding: 10px 12px;
-  color: #172033;
   font-size: 14px;
   line-height: 20px;
 }
@@ -18,14 +159,14 @@
 }
 
 .ficha__nota a {
-  color: #1f4e8c;
+  color: var(--ficha-accion);
   font-weight: 500;
   text-underline-offset: 3px;
 }
 
 .ficha__estado {
   margin: 32px 0;
-  color: #4d596b;
+  color: var(--ficha-gris);
   font-size: 14px;
   line-height: 20px;
   text-align: center;
@@ -35,162 +176,168 @@
   margin: 0 0 16px;
 }
 
-.ficha__bloque + .ficha__bloque,
-.ficha__faltan {
-  margin-bottom: 20px;
+.ficha__espera {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 26px 24px;
+  padding-top: 24px;
 }
 
-.ficha__bloque + .ficha__bloque {
-  margin-top: 20px;
+.ficha__espera i {
+  width: 64%;
+  height: 14px;
+  border-radius: 3px;
+  background: #e6ebf1;
 }
 
-h3 {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 600;
+.ficha__tambien {
+  padding-top: 11px;
+  color: var(--ficha-gris);
+  font-size: 13.5px;
   line-height: 24px;
 }
 
-dl,
-ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
+.ficha__tambien .con-coma::after {
+  content: ',\20';
 }
 
-dl > div,
-.ficha__enlace {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  border-bottom: 1px solid #e2e8f0;
-  padding: 8px 0;
-  font-size: 14px;
-  line-height: 20px;
-}
-
-dt {
-  flex: 0 1 auto;
-}
-
-dd {
-  min-width: 45%;
-  margin: 0;
-  overflow-wrap: anywhere;
-  text-align: right;
-}
-
-small {
-  display: block;
-  color: #4d596b;
-  font-size: 13px;
-  line-height: 18px;
-}
-
-.ficha__vacio {
-  color: #5b6678;
-}
-
-.ficha__faltan {
-  border-radius: 8px;
-  background: #fbf0d9;
-  padding: 10px 12px 6px;
-  color: #6b4409;
-}
-
-.ficha__faltan li + li {
-  border-top: 1px solid #ecdcb8;
-}
-
-.ficha__faltan :is(button, span) {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
+.ficha__tambien button {
   border: 0;
   background: transparent;
-  padding: 8px 0;
-  color: inherit;
+  padding: 0;
+  color: var(--ficha-accion);
   font: inherit;
-  font-size: 14px;
-  line-height: 20px;
+  font-weight: 600;
   text-align: left;
-}
-
-.ficha__faltan button {
+  text-decoration: underline;
+  text-decoration-color: #a9bedb;
+  text-underline-offset: 3px;
   cursor: pointer;
 }
 
-.ficha__faltan button:hover {
+.ficha__tambien button:hover {
+  text-decoration-color: currentColor;
+}
+
+.ficha__aparte {
+  padding-top: 16px;
+}
+
+.ficha__cambio {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  border-bottom: 1px solid var(--ficha-linea-suave);
+  padding: 12px 0;
+  font-size: 14px;
+  line-height: 19px;
+  overflow-wrap: anywhere;
+}
+
+.ficha__cambio > span,
+.ficha__cambio small {
+  color: var(--ficha-gris);
+  font-size: 13px;
+}
+
+.ficha__cambio b,
+.ficha__cambio small {
+  display: block;
+}
+
+.ficha__cambio b {
+  font-weight: 600;
+}
+
+.ficha__tramites {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 22px;
+  border-top: 1px solid var(--ficha-linea-suave);
+  padding-top: 10px;
+}
+
+.ficha__tramites a {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 7px;
+  color: var(--ficha-accion);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ficha__tramites a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.ficha__faltan lucide-icon,
-.ficha__enlace lucide-icon {
-  flex: none;
-}
-
-.ficha__enlace {
-  align-items: center;
-  color: inherit;
-  font-weight: 600;
-  text-decoration: none;
-}
-
-.ficha__enlace small {
-  font-weight: 400;
-}
-
-.ficha__enlace:hover {
-  color: #1f4e8c;
+#ficha-empleado-form {
+  padding-top: 18px;
 }
 
 .ficha__pie {
   display: flex;
+  min-width: 0;
   flex: 1;
+  align-items: center;
   gap: 8px;
 }
 
-/* Al editar el panel es más ancho: los botones no se estiran con él. */
-@media (min-width: 768px) {
-  .ficha__pie--edicion .ficha__boton {
-    flex: 0 0 180px;
-  }
+.ficha__cambios {
+  margin-left: 8px;
+  color: var(--ficha-gris);
+  font-size: 13.5px;
 }
 
 .ficha__boton {
   display: inline-flex;
-  flex: 1;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
-  border: 1px solid #7c8798;
+  min-height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--ficha-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--ficha-accion);
   font: inherit;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
 .ficha__boton:hover:not(:disabled) {
-  background: #f3f5f8;
+  background: var(--ficha-accion-suave);
 }
 
 .ficha__boton--principal {
-  border-color: #1f4e8c;
-  background: #1f4e8c;
+  border-color: var(--ficha-accion);
+  background: var(--ficha-accion);
   color: #ffffff;
 }
 
 .ficha__boton--principal:hover:not(:disabled) {
-  background: #193f72;
+  background: var(--ficha-accion-encima);
+}
+
+.ficha__boton--quieto {
+  margin-right: -10px;
+  margin-left: auto;
+  border-color: transparent;
+  padding: 0 10px;
+  color: var(--ficha-gris);
+}
+
+.ficha__boton--quieto lucide-icon {
+  display: none;
+}
+
+.ficha__boton--quieto:hover:not(:disabled) {
+  background: #f3f6fa;
+  color: var(--ficha-tinta);
 }
 
 .ficha__boton:disabled {
@@ -198,15 +345,133 @@ small {
   cursor: progress;
 }
 
-:is(.ficha__boton, .ficha__enlace, .ficha__faltan button, .ficha__nota a):focus-visible {
-  outline: 2px solid #1f4e8c;
-  outline-offset: 1px;
+:is(.ficha__boton, .ficha__tramites a, .ficha__tambien button, .ficha__nota a):focus-visible {
+  outline: 2px solid var(--ficha-accion);
+  outline-offset: 2px;
+}
+
+@media (max-width: 900px) {
+  .ficha__boton {
+    min-height: 44px;
+  }
+
+  .ficha__tramites a {
+    min-height: 44px;
+  }
+
+  .ficha__tambien {
+    padding-top: 2px;
+  }
+
+  .ficha__tambien button {
+    min-height: 44px;
+  }
+}
+
+/* Celular horizontal o zoom de 200 %: la cabecera se desplaza con los datos en vez de taparlos. */
+@media (max-height: 520px) {
+  :host ::ng-deep .ficha .panel-lateral {
+    overflow-y: auto;
+  }
+
+  :host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera {
+    position: sticky;
+    align-self: flex-end;
+    height: 0;
+  }
+
+  :host ::ng-deep .ficha .panel-lateral__cuerpo {
+    flex: none;
+    overflow: visible;
+  }
+
+  :host ::ng-deep .ficha .panel-lateral__pie {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+    margin-top: auto;
+    background: #ffffff;
+    padding-block: 6px;
+  }
 }
 
 @media (max-width: 767px) {
-  .ficha__boton,
-  .ficha__enlace,
-  .ficha__faltan button {
-    min-height: 44px;
+  :host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera {
+    padding: 2px 4px 0 0;
+  }
+
+  .ficha__pie > .ficha__boton:not(.ficha__boton--quieto) {
+    flex: 1;
+  }
+
+  .ficha__tramites {
+    display: grid;
+  }
+
+  .ficha__cambios {
+    margin-left: 0;
+    font-size: 13px;
+    line-height: 16px;
+  }
+
+  .ficha__cambios--vacio {
+    margin-left: -8px;
+  }
+
+  .ficha__vecinos--arriba {
+    display: none;
+  }
+
+  .ficha:not(.ficha--editando) .ficha__vecinos--abajo {
+    display: flex;
+  }
+
+  .ficha__vecinos button {
+    width: 44px;
+    height: 44px;
+    border: 1px solid var(--ficha-linea);
+  }
+
+  .ficha__cabecera-espera {
+    padding: 2px 16px 14px;
+  }
+
+  /* Junto a las flechas no cabe el texto; el nombre del botón se conserva para quien lo escucha. */
+  .ficha__boton--quieto {
+    width: 44px;
+    flex: none;
+    margin-right: 0;
+    padding: 0;
+  }
+
+  .ficha__boton--quieto lucide-icon {
+    display: inline-flex;
+  }
+
+  .ficha__boton--quieto span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* Sin botones propios, el pie solo sirve a las flechas del celular. */
+@media (min-width: 768px) {
+  :host ::ng-deep .ficha .panel-lateral__pie:not(:has(.ficha__pie)) {
+    display: none;
+  }
+}
+
+/* Tableta: se toca con el dedo. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .ficha__vecinos--arriba {
+    top: 6px;
+  }
+
+  .ficha__vecinos--arriba button {
+    width: 44px;
+    height: 44px;
   }
 }

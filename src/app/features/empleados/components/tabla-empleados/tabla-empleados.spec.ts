@@ -26,7 +26,7 @@ function fila(over: Partial<EmpleadoListado>): EmpleadoListado {
 }
 
 describe('TablaEmpleadosComponent', () => {
-  const persistenceKey = 'empleados.data-grid.v2';
+  const persistenceKey = 'empleados.data-grid.v3';
   let component: TablaEmpleadosComponent;
   let fixture: ComponentFixture<TablaEmpleadosComponent>;
 
@@ -46,6 +46,36 @@ describe('TablaEmpleadosComponent', () => {
   afterEach(() => {
     localStorage.removeItem(persistenceKey);
   });
+
+  const raiz = () => fixture.nativeElement as HTMLElement;
+  const grilla = () =>
+    fixture.debugElement.query(By.directive(DataGridComponent))
+      .componentInstance as DataGridComponent<EmpleadoListado>;
+  const APTA = { estadoFicha: 'VALIDO', aptoParaRemuneraciones: true } as const;
+  const separado = (apellidos: string, nombres: string) => ({
+    apellidos,
+    nombres,
+    ordenNombre: `${apellidos}\t${nombres}`,
+  });
+  async function poner(entradas: Record<string, unknown>): Promise<void> {
+    for (const [clave, valor] of Object.entries(entradas)) {
+      fixture.componentRef.setInput(clave, valor);
+    }
+    await fixture.whenStable();
+  }
+  async function crear(entradas: Record<string, unknown>): Promise<void> {
+    fixture.destroy();
+    fixture = TestBed.createComponent(TablaEmpleadosComponent);
+    component = fixture.componentInstance;
+    await poner(entradas);
+  }
+  function guardarFiltros(filterValues: Record<string, unknown>): void {
+    fixture.destroy();
+    localStorage.setItem(
+      persistenceKey,
+      JSON.stringify({ filterValues, pageSize: 10, sortColumnId: 'nombre', sortDirection: 'asc' }),
+    );
+  }
 
   it('should create', () => {
     expect(component).toBeTruthy();
@@ -86,7 +116,7 @@ describe('TablaEmpleadosComponent', () => {
     expect(component.primaryActionLink(e)).toEqual(['/empleados', 1]);
   });
 
-  it('Apto: estado Activo y ficha Completa', () => {
+  it('Apto: estado Activo y ficha Al día', () => {
     const e = fila({
       estado: 'activo',
       estadoFicha: 'VALIDO',
@@ -95,8 +125,8 @@ describe('TablaEmpleadosComponent', () => {
     });
 
     expect(component.labelEstadoVisual(e)).toBe('Activo');
-    expect(component.pendingLabel(e)).toBe('Completa');
-    expect(component.fichaPideDatos(e)).toBe(false);
+    expect(component.pendingLabel(e)).toBe('Al día');
+    expect(component.fichaPideAccion(e)).toBe(false);
   });
 
   it('la acción principal es Continuar alta o Ver ficha segun paso avanzado', () => {
@@ -118,6 +148,21 @@ describe('TablaEmpleadosComponent', () => {
     );
     expect(enlace?.textContent?.trim()).toBe('Ana Rojas');
     expect(enlace?.getAttribute('href')).toBe('/empleados/7');
+  });
+
+  it('cargo y departamento largos pasan a otra línea para no tapar el sueldo', async () => {
+    fixture.componentRef.setInput('empleados', [
+      fila({ cargo: 'Asistente administrativa', departamentoEmpresa: 'Administración y finanzas' }),
+    ]);
+    await fixture.whenStable();
+    const textos = [
+      ...raiz()
+        .querySelector('table .empleado-primera')!
+        .closest('td')!
+        .querySelectorAll('span'),
+    ].map((celda) => celda.textContent?.trim());
+
+    expect(textos).toEqual(['Asistente administrativa', 'Administración y finanzas']);
   });
 
   it('las acciones son íconos por fila y el perfil de consulta solo puede ver', async () => {
@@ -185,36 +230,86 @@ describe('TablaEmpleadosComponent', () => {
 
     expect(component.labelEstadoVisual(e)).toBe('Activo');
     expect(component.pendingLabel(e)).toBe('Faltan datos');
-    expect(component.fichaPideDatos(e)).toBe(true);
+    expect(component.fichaPideAccion(e)).toBe(true);
   });
 
-  it('deja filtros persistidos como borrador cuando no hay empleados', async () => {
-    fixture.destroy();
-    localStorage.setItem(
-      persistenceKey,
-      JSON.stringify({
-        filterValues: { busqueda: 'Ana', estado: 'activo' },
-        pageSize: 10,
-        sortColumnId: '',
-        sortDirection: 'asc',
-        visibleColumnIds: [],
-      }),
+  it('conserva los filtros guardados aunque la lista llegue después', async () => {
+    guardarFiltros({ busqueda: 'Ana' });
+    await crear({ empleados: [], loading: true });
+    const personas = [fila({ id: 1, nombre: 'Ana Rojas' }), fila({ id: 2, nombre: 'Luis Soto' })];
+    await poner({ empleados: personas, todos: personas, loading: false });
+
+    expect(grilla().sortedRows.map(({ id }) => id)).toEqual([1]);
+  });
+
+  it('un enlace con filtro manda sobre lo que se filtró la última vez', async () => {
+    guardarFiltros({ busqueda: 'Ana', situacionFicha: ['aptas'] });
+    const personas = [
+      fila({ id: 1, nombre: 'Ana Rojas', estado: 'activo', ...APTA }),
+      fila({ id: 2, nombre: 'Luis Soto', estado: 'activo', estadoFicha: 'INCOMPLETO' }),
+    ];
+    await crear({ filtroSituacionFicha: 'incompletas', empleados: personas, todos: personas });
+
+    expect(grilla().sortedRows.map(({ id }) => id)).toEqual([2]);
+    expect(raiz().textContent).toContain('Con pendientes');
+  });
+
+  it('se abre por apellido y entrega el resultado en ese orden', async () => {
+    const avisos: number[][] = [];
+    fixture.componentInstance.filasVisiblesChange.subscribe((filas) =>
+      avisos.push(filas.map(({ id }) => id)),
     );
+    await poner({
+      empleados: [
+        fila({ id: 1, nombre: 'Ana Soto', ...separado('Soto', 'Ana') }),
+        fila({ id: 2, nombre: 'Zoe Ábalos', ...separado('Ábalos', 'Zoe') }),
+      ],
+    });
+    expect(avisos.at(-1)).toEqual([2, 1]);
+    const [primero] = raiz().querySelectorAll('[data-testid="abrir-ficha-nombre"]');
+    expect(primero.textContent?.replace(/\s+/g, ' ').trim()).toBe('Ábalos, Zoe');
+    expect(primero.querySelector('b')?.textContent).toContain('Ábalos');
+  });
 
-    fixture = TestBed.createComponent(TablaEmpleadosComponent);
-    component = fixture.componentInstance;
-    component.empleados = [];
-    component.loading = false;
-    fixture.detectChanges();
-    await fixture.whenStable();
-    fixture.detectChanges();
+  it('el estado se ve solo cuando no es Activo', async () => {
+    await poner({
+      empleados: [
+        fila({ id: 1, estado: 'activo', ...APTA }),
+        fila({ id: 2, estado: 'suspendido', ...APTA }),
+      ],
+    });
+    const estados = raiz().querySelectorAll('table [data-testid="empleado-estado"]');
+    expect([...estados].map((e) => e.textContent?.trim())).toEqual(['Suspendido']);
+  });
 
-    const grid = fixture.debugElement.query(By.directive(DataGridComponent))
-      .componentInstance as DataGridComponent<EmpleadoListado>;
+  it('sin empleados ofrece agregar solo a quien puede editar', async () => {
+    const pedidos = vi.fn();
+    component.createEmpleado.subscribe(pedidos);
+    const boton = () =>
+      [...raiz().querySelectorAll('button')].find((b) => b.textContent?.trim() === 'Agregar empleado');
+    expect(raiz().textContent).toContain('Aún no hay empleados');
+    expect(raiz().textContent).not.toContain('planilla');
+    boton()!.click();
+    expect(pedidos).toHaveBeenCalledOnce();
 
-    expect(grid.hasActiveFilters).toBeFalsy();
-    expect(grid.hasActiveDraftFilters).toBeTruthy();
-    expect(fixture.nativeElement.querySelector('.data-grid-filter-panel')).not.toBeNull();
-    expect(fixture.nativeElement.textContent).toContain('Aún no hay empleados registrados.');
+    await poner({ puedeEditar: false });
+    expect(raiz().textContent).toContain('Aún no hay empleados');
+    expect(boton()).toBeUndefined();
+  });
+
+  it('desde una pestaña vacía lleva a Todos', async () => {
+    const vistas: string[] = [];
+    component.vistaChange.subscribe((vista) => vistas.push(vista));
+    await poner({ vista: 'alta', empleados: [], todos: [fila({ estado: 'activo' })] });
+    expect(raiz().textContent).toContain('Nadie en alta');
+    [...raiz().querySelectorAll('button')]
+      .find((b) => b.textContent?.trim() === 'Ver en Todos')!
+      .click();
+    expect(vistas).toEqual(['todos']);
+  });
+
+  it('marca la fila de la ficha abierta', async () => {
+    await poner({ empleados: [fila({ id: 1 }), fila({ id: 2 })], idAbierto: 2 });
+    expect(raiz().querySelectorAll('tr[data-fila-abierta]')).toHaveLength(1);
   });
 });
