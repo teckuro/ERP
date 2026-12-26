@@ -11,23 +11,25 @@ import {
   output,
   signal,
 } from '@angular/core';
-import type { AbstractControl } from '@angular/forms';
-import { ReactiveFormsModule } from '@angular/forms';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { FormGroup, ReactiveFormsModule, type AbstractControl } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { ChevronRight } from 'lucide-angular/src/icons';
+import { CalendarPlus, FileCheck, FileSignature } from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
-import {
-  GridPestanasComponent,
-  type GridPestana,
-} from '../../../../shared/components/ui/data-grid';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { FichaEmpleadoCabeceraComponent } from '../../components/ficha-empleado-cabecera/ficha-empleado-cabecera.component';
+import { FichaEmpleadoDatosComponent } from '../../components/ficha-empleado-datos/ficha-empleado-datos.component';
 import { FichaEmpleadoEdicionComponent } from '../../components/ficha-empleado-edicion/ficha-empleado-edicion.component';
+import {
+  FichaEmpleadoPestanasComponent,
+  type PestanaConPendientes,
+} from '../../components/ficha-empleado-pestanas/ficha-empleado-pestanas.component';
 import {
   mapFichaGuardadaToPayload,
   mapFichaRawToPayload,
@@ -39,17 +41,24 @@ import {
 import type { EmpleadoFormGroup } from '../../models/empleado-form.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import type { PerfilLaboralPersona } from '../../models/empleado-perfil-laboral-rpc.model';
+import { CAMPOS_ARREGLO, sePuedeArreglarEnElLugar } from '../../rules/arreglo-rapido-ficha.rules';
+import { resolverAptitudFicha } from '../../rules/empleado-completitud-ficha.rules';
 import { textoPendienteFicha } from '../../rules/empleado-pendientes-ficha.rules';
 import { leerContextoCompletarFicha } from '../../rules/enlace-completar-ficha.rules';
 import {
   buildFaltantesCriticosDedup,
   construirPuedeValidarRemuneraciones,
-  type FaltanteFichaEmpleado,
 } from '../../rules/ficha-empleado-presentacion.rules';
+import {
+  pendientesVisibles,
+  verboFalta,
+  type PendienteVisible,
+} from '../../rules/pendiente-ficha-lugar.rules';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
 import { EmpleadosFormOrchestratorService } from '../../services/empleados-form-orchestrator.service';
 import { EmpleadosService } from '../../services/empleados.service';
 import {
+  buscarControlPorRuta,
   buscarPrimerControlNgInvalido,
   enfocarElemento,
 } from '../../utils/empleado-alta-foco.util';
@@ -57,10 +66,11 @@ import { evaluarCompletitudYAptitudEmpleado } from '../../utils/empleado-complet
 import {
   PESTANAS_FICHA,
   bloquesFicha,
+  cabeceraFicha,
   pestanaDeBloque,
+  pestanaDePendiente,
   type PestanaFicha,
 } from '../../utils/ficha-empleado-panel.presenter';
-import { etiquetaEstadoEmpleado } from '../../utils/tabla-empleados-listado.presenter';
 import { FichaVacacionesContainer } from '../ficha-vacaciones-container/ficha-vacaciones-container';
 
 /** Parte de la ficha que se guarda por separado. */
@@ -78,6 +88,7 @@ interface ConfirmacionFicha {
   cancelar: string;
   peligro?: boolean;
   alConfirmar: () => void;
+  alCancelar?: () => void;
 }
 
 /** Ficha de un trabajador: panel sobre el listado, con lectura y edición por pestaña. */
@@ -85,15 +96,18 @@ interface ConfirmacionFicha {
   selector: 'app-ficha-empleado-container',
   imports: [
     EstadoVacioComponent,
+    FichaEmpleadoCabeceraComponent,
+    FichaEmpleadoDatosComponent,
     FichaEmpleadoEdicionComponent,
+    FichaEmpleadoPestanasComponent,
     FichaVacacionesContainer,
-    GridPestanasComponent,
     LucideAngularModule,
     MessageBoxComponent,
     PanelLateralComponent,
     ReactiveFormsModule,
     RouterLink,
   ],
+  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './ficha-empleado-container.html',
   styleUrl: './ficha-empleado-container.css',
 })
@@ -113,7 +127,10 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly desactivar = output<EmpleadoFichaDetalle>();
   readonly reactivar = output<EmpleadoFichaDetalle>();
 
-  readonly irIcon = ChevronRight;
+  readonly finiquitoIcon = FileSignature;
+  readonly certificadoIcon = FileCheck;
+  readonly movimientosIcon = CalendarPlus;
+  readonly huesos = [1, 2, 3, 4, 5, 6, 7, 8];
   readonly empleadoId = Number(this.route.snapshot.paramMap.get('id'));
   /** La ficha se abrió desde una nómina para corregir un dato (null: visita normal). */
   readonly contextoNomina = leerContextoCompletarFicha(this.route.snapshot.queryParamMap);
@@ -127,6 +144,14 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly mensajeError = signal('');
   readonly pestana = signal<PestanaFicha>('trabajo');
   readonly editando = signal(false);
+  /** Pendiente que se corrige en su lugar, sin abrir la edición. */
+  readonly arreglo = signal<PendienteVisible | null>(null);
+  private readonly cambios = signal(0);
+  readonly textoCambios = computed(() => {
+    const cambios = this.cambios();
+    if (cambios === 0) return '';
+    return cambios === 1 ? '1 cambio sin guardar' : `${cambios} cambios sin guardar`;
+  });
   readonly guardando = signal(false);
   readonly validando = signal(false);
   readonly aviso = signal<AvisoFicha | null>(null);
@@ -135,15 +160,12 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly huboCambios = signal(false);
 
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empleados.editar);
+  /** Persona con botones al pie. Un solo `@if`: anidado, el panel no lo pone en su lugar. */
+  readonly personaConAcciones = computed(() =>
+    this.editando() || this.puedeEditar() ? this.empleado() : null,
+  );
   /** Pestañas que no se editan desde la ficha. */
   readonly soloLectura = computed(() => ['vacaciones', 'historial'].includes(this.pestana()));
-  readonly subtitulo = computed(() => {
-    const empleado = this.empleado();
-    if (!empleado) return '';
-    const estado =
-      empleado.estado === 'activo' ? '' : etiquetaEstadoEmpleado(empleado.estado).toLowerCase();
-    return [empleado.rut, estado].filter(Boolean).join(', ');
-  });
   /** Acceso a Finiquitos para quien tiene contrato de trabajo. */
   readonly finiquito = computed(() => {
     const empleado = this.empleado();
@@ -168,7 +190,26 @@ export class FichaEmpleadoContainer implements OnInit {
   });
   readonly bloques = computed(() => {
     const empleado = this.empleado();
-    return empleado ? bloquesFicha(this.pestana(), empleado, this.catalogos()) : [];
+    return empleado
+      ? bloquesFicha(this.pestana(), empleado, this.catalogos(), this.pendientesPestana())
+      : [];
+  });
+  readonly cabecera = computed(() => {
+    const empleado = this.empleado();
+    const evaluacion = this.evaluacion();
+    return empleado && evaluacion
+      ? cabeceraFicha(
+          empleado,
+          this.catalogos(),
+          resolverAptitudFicha({
+            estado: empleado.estado,
+            estadoFicha: empleado.estadoFicha,
+            pasoAltaAvanzada: empleado.pasoAltaAvanzada,
+            aptoRegistrado: empleado.aptoParaRemuneraciones,
+            completitud: evaluacion.completitud,
+          }),
+        )
+      : null;
   });
 
   private readonly evaluacion = computed(() => {
@@ -192,9 +233,26 @@ export class FichaEmpleadoContainer implements OnInit {
         })
       : [];
   });
+  /** Lo que falta, una vez cada cosa. En un alta sin terminar se completa desde el alta. */
+  readonly pendientes = computed(() =>
+    this.empleado()?.pasoAltaAvanzada === null ? pendientesVisibles(this.faltantes()) : [],
+  );
+  private readonly pendientesPestana = computed(() =>
+    this.pendientes().filter((pendiente) => pestanaDePendiente(pendiente) === this.pestana()),
+  );
+  /** Lo que falta en las demás pestañas, para la línea «También falta…». */
+  readonly pendientesDeOtras = computed(() => {
+    const lista = this.pendientes().filter(
+      (pendiente) => pestanaDePendiente(pendiente) !== this.pestana(),
+    );
+    const verbo = verboFalta(lista[0]?.corto ?? '');
+    return {
+      lista,
+      inicio: this.pendientesPestana().length > 0 ? `También ${verbo.toLowerCase()}` : verbo,
+    };
+  });
   /** Cada pestaña dice cuántos datos le faltan. */
-  readonly pestanas = computed((): GridPestana<PestanaFicha>[] => {
-    const faltantes = this.empleado()?.pasoAltaAvanzada === null ? this.faltantes() : [];
+  readonly pestanas = computed((): PestanaConPendientes[] => {
     // Honorarios no tiene feriado, y sin contrato no hay de qué mostrarlo.
     const empleado = this.empleado();
     const sinVacaciones =
@@ -202,14 +260,11 @@ export class FichaEmpleadoContainer implements OnInit {
       empleado.valoresGuardados.contrato['relacionLaboral'] === 'HONORARIOS';
     return PESTANAS_FICHA.filter(({ id }) => id !== 'vacaciones' || !sinVacaciones).map(
       (opcion) => {
-        const count = faltantes.filter((f) => pestanaDeBloque(f.claveBloque) === opcion.id).length;
+        const count = this.pendientes().filter((p) => pestanaDePendiente(p) === opcion.id).length;
         return count > 0 ? { ...opcion, count } : opcion;
       },
     );
   });
-  readonly faltantesPestana = computed(() =>
-    this.faltantes().filter(({ claveBloque }) => pestanaDeBloque(claveBloque) === this.pestana()),
-  );
   readonly puedeValidar = computed(() => {
     const empleado = this.empleado();
     const evaluacion = this.evaluacion();
@@ -236,6 +291,10 @@ export class FichaEmpleadoContainer implements OnInit {
       const periodo = this.periodoActivo.periodoYm();
       if (id && periodo) void this.cargarPerfil(id, periodo);
     });
+    // Algunos campos se marcan como cambiados después de avisar su valor: se cuenta al final.
+    this.form.events
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => queueMicrotask(() => this.cambios.set(contarCambios(this.form))));
   }
 
   async ngOnInit(): Promise<void> {
@@ -279,12 +338,13 @@ export class FichaEmpleadoContainer implements OnInit {
     this.aviso.set({ texto, error });
   }
 
-  elegirPestana(pestana: PestanaFicha): void {
+  elegirPestana(pestana: PestanaFicha, despues?: () => void): void {
     if (pestana === this.pestana()) return;
     this.siNoHayCambios(() => {
       this.dejarDeEditar();
       this.aviso.set(null);
       this.pestana.set(pestana);
+      despues?.();
     });
   }
 
@@ -296,11 +356,53 @@ export class FichaEmpleadoContainer implements OnInit {
     this.editando.set(true);
   }
 
-  /** Lleva al dato que falta: su pestaña, en edición y con el cursor en el primer campo pendiente. */
-  completar(faltante: FaltanteFichaEmpleado): void {
-    this.pestana.set(pestanaDeBloque(faltante.claveBloque));
-    this.editar();
-    this.enfocarPendiente();
+  pedirEdicion(): void {
+    this.siNoHayCambios(() => this.editar());
+  }
+
+  /** Uno o dos campos se corrigen en su lugar; lo demás abre la edición en el campo que falta. */
+  corregir(pendiente: PendienteVisible): void {
+    const empleado = this.empleado();
+    if (!empleado || !this.puedeEditar() || this.guardando()) return;
+    this.siNoHayCambios(() => {
+      const { arreglo } = pendiente;
+      if (
+        arreglo &&
+        sePuedeArreglarEnElLugar(arreglo, empleado.formValue, empleado.valoresGuardados)
+      ) {
+        this.restaurar();
+        this.aviso.set(null);
+        this.invalidosAlAbrir = new Set();
+        this.arreglo.set(pendiente);
+        this.enfocar(() => this.host.nativeElement.querySelector('.arreglo :is(input, button)'));
+        return;
+      }
+      this.arreglo.set(null);
+      this.pestana.set(pestanaDePendiente(pendiente));
+      this.editar();
+      this.enfocarCampo(pendiente.campos[0]);
+    });
+  }
+
+  cancelarArreglo(): void {
+    const pendiente = this.arreglo();
+    this.siNoHayCambios(() => {
+      this.dejarDeEditar();
+      this.aviso.set(null);
+      if (pendiente) this.enfocarRecuadro(pendiente.id);
+    });
+  }
+
+  /** Desde «También falta…» al recuadro de ese dato, en su pestaña. */
+  irAlPendiente(pendiente: PendienteVisible): void {
+    this.elegirPestana(pestanaDePendiente(pendiente), () => this.enfocarRecuadro(pendiente.id));
+  }
+
+  pedirCambioEstado(empleado: EmpleadoFichaDetalle): void {
+    this.siNoHayCambios(() => {
+      this.dejarDeEditar();
+      (empleado.estado === 'inactivo' ? this.reactivar : this.desactivar).emit(empleado);
+    });
   }
 
   cancelar(): void {
@@ -318,8 +420,30 @@ export class FichaEmpleadoContainer implements OnInit {
     pendiente?.alConfirmar();
   }
 
+  cancelarConfirmacion(): void {
+    const pendiente = this.confirmacion();
+    this.confirmacion.set(null);
+    pendiente?.alCancelar?.();
+  }
+
+  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
+    if (this.hayCambios()) evento.preventDefault();
+  }
+
+  /** Lo consulta la ruta antes de ir a otra pantalla (F-13). */
+  puedeSalir(): boolean | Promise<boolean> {
+    if (this.guardando()) return false;
+    if (!this.hayCambios()) return true;
+    return new Promise((resolver) =>
+      this.siNoHayCambios(
+        () => resolver(true),
+        () => resolver(false),
+      ),
+    );
+  }
+
   guardar(): void {
-    if (!this.editando() || this.guardando()) return;
+    if ((!this.editando() && !this.arreglo()) || this.guardando()) return;
 
     const controles = this.controlesEnEdicion();
     controles.forEach((control) => {
@@ -329,6 +453,12 @@ export class FichaEmpleadoContainer implements OnInit {
     if (controles.some((c) => c.invalid && (c.dirty || !this.invalidosAlAbrir.has(c)))) {
       this.aviso.set({ texto: 'Revise los datos marcados para guardar.', error: true });
       this.enfocarPendiente();
+      return;
+    }
+
+    const sigueFaltando = this.faltaDespuesDelArreglo();
+    if (sigueFaltando) {
+      this.aviso.set({ texto: sigueFaltando, error: true });
       return;
     }
 
@@ -390,6 +520,7 @@ export class FichaEmpleadoContainer implements OnInit {
       return;
     }
 
+    const veniaDeArreglo = this.arreglo() !== null;
     this.guardando.set(true);
     this.aviso.set(null);
     // Se toma una vez: cada sección escribe solo lo suyo del mismo formulario.
@@ -408,6 +539,7 @@ export class FichaEmpleadoContainer implements OnInit {
       if (actualizado) this.mostrar(actualizado);
       this.dejarDeEditar();
       this.aviso.set({ texto: 'Ficha actualizada.', error: false });
+      if (veniaDeArreglo) this.enfocarSiguiente();
     } catch (error: unknown) {
       const motivo = mensajeErrorSupabaseParaUsuario(error, 'guardar la ficha');
       // Lo que falló sigue escrito en el formulario para volver a intentarlo.
@@ -444,6 +576,10 @@ export class FichaEmpleadoContainer implements OnInit {
 
   /** Campos que se ven en la pestaña abierta. */
   private controlesEnEdicion(): AbstractControl[] {
+    const arreglo = this.arreglo()?.arreglo;
+    if (arreglo) {
+      return CAMPOS_ARREGLO[arreglo].flatMap((campo) => this.form.get(campo) ?? []);
+    }
     const { datosPersonales, contacto, contrato, perfilLaboral, previsionSalud, bancario } =
       this.form.controls;
     const { cargas, idTramoCarga, ...laborales } = contrato.controls;
@@ -462,9 +598,13 @@ export class FichaEmpleadoContainer implements OnInit {
     }
   }
 
-  private siNoHayCambios(continuar: () => void): void {
+  private hayCambios(): boolean {
+    return (this.editando() || this.arreglo() !== null) && this.form.dirty;
+  }
+
+  private siNoHayCambios(continuar: () => void, alCancelar?: () => void): void {
     if (this.guardando()) return;
-    if (!this.editando() || !this.form.dirty) {
+    if (!this.hayCambios()) {
       continuar();
       return;
     }
@@ -478,11 +618,13 @@ export class FichaEmpleadoContainer implements OnInit {
         this.dejarDeEditar();
         continuar();
       },
+      ...(alCancelar ? { alCancelar } : {}),
     });
   }
 
   private dejarDeEditar(): void {
     this.editando.set(false);
+    this.arreglo.set(null);
     this.restaurar();
   }
 
@@ -499,17 +641,79 @@ export class FichaEmpleadoContainer implements OnInit {
     this.form.markAsUntouched();
   }
 
+  /** La nómina puede pedir una sección; si no, se abre donde está lo primero que falta. */
   private abrirDatoPendiente(): void {
-    if (!this.contextoNomina || !this.empleado()) return;
-    const bloque = this.contextoNomina.seccion ?? this.faltantes()[0]?.claveBloque;
-    if (bloque) this.pestana.set(pestanaDeBloque(bloque));
+    const seccion = this.contextoNomina?.seccion;
+    if (!this.empleado()) return;
+    if (seccion) {
+      this.pestana.set(pestanaDeBloque(seccion));
+      return;
+    }
+    const pendientes = this.pendientes();
+    const primero =
+      pendientes.find(({ obligatorio }) => obligatorio) ??
+      (this.contextoNomina ? pendientes[0] : undefined);
+    if (primero) this.pestana.set(pestanaDePendiente(primero));
+  }
+
+  /** El arreglo guarda solo si resuelve lo suyo, con la misma regla de la ficha. */
+  private faltaDespuesDelArreglo(): string | null {
+    const arreglo = this.arreglo();
+    const empleado = this.empleado();
+    if (!arreglo?.arreglo || !empleado) return null;
+    const { pendientes } = evaluarCompletitudYAptitudEmpleado({
+      payload: mapFichaGuardadaToPayload(
+        { ...empleado, valoresGuardados: this.form.getRawValue() },
+        this.catalogos(),
+      ),
+      pasoAltaAvanzada: empleado.pasoAltaAvanzada,
+      perfilLaboralRpc: this.perfil(),
+    });
+    const campos = CAMPOS_ARREGLO[arreglo.arreglo];
+    const falta = pendientes.find(
+      ({ campo, obligatorio }) => obligatorio && !!campo && campos.includes(campo),
+    );
+    return falta ? textoPendienteFicha(falta) : null;
   }
 
   private enfocarPendiente(): void {
+    this.enfocar(() => buscarPrimerControlNgInvalido(this.host.nativeElement));
+  }
+
+  private enfocarCampo(campo: string): void {
+    this.enfocar(() => {
+      const host = this.host.nativeElement;
+      return (
+        buscarControlPorRuta(host, campo) ??
+        buscarControlPorRuta(host, campo.split('.').at(-1)) ??
+        buscarPrimerControlNgInvalido(host)
+      );
+    });
+  }
+
+  private enfocarRecuadro(id: string): void {
+    this.enfocar(() =>
+      this.host.nativeElement.querySelector(`[data-pendiente="${id}"] .pendiente__accion button`),
+    );
+  }
+
+  /** Tras un arreglo: el siguiente dato que falta y, si era el último, la acción que toca. */
+  private enfocarSiguiente(): void {
+    this.enfocar(() => {
+      const host = this.host.nativeElement;
+      return (
+        host.querySelector('.pendiente__accion button') ??
+        host.querySelector('.ficha__tambien button') ??
+        host.querySelector('.ficha__pie .ficha__boton')
+      );
+    });
+  }
+
+  private enfocar(buscar: () => HTMLElement | null): void {
     afterNextRender(
       () => {
-        const campo = buscarPrimerControlNgInvalido(this.host.nativeElement);
-        if (campo) enfocarElemento(campo);
+        const elemento = buscar();
+        if (elemento) enfocarElemento(elemento);
       },
       { injector: this.injector },
     );
@@ -526,4 +730,10 @@ export class FichaEmpleadoContainer implements OnInit {
       this.perfil.set(null);
     }
   }
+}
+
+function contarCambios(control: AbstractControl): number {
+  return control instanceof FormGroup
+    ? Object.values(control.controls).reduce((total, hijo) => total + contarCambios(hijo), 0)
+    : Number(control.dirty);
 }

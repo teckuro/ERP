@@ -32,6 +32,12 @@ describe('FichaEmpleadoContainer', () => {
   const texto = () => host().textContent ?? '';
   const boton = (nombre: string) =>
     [...host().querySelectorAll('button')].find((b) => b.textContent?.trim() === nombre);
+  const recuadros = () => [
+    ...host().querySelectorAll<HTMLElement>('[data-testid="ficha-pendiente"]'),
+  ];
+  const enOtras = () => host().querySelector<HTMLElement>('[data-testid="ficha-falta-en-otras"]');
+  const limpio = (e: Element | null | undefined) =>
+    (e?.textContent ?? '').replace(/\s+/g, ' ').trim();
   const ver = async () => {
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
@@ -98,8 +104,30 @@ describe('FichaEmpleadoContainer', () => {
         'Vacaciones',
         'Historial',
       ]);
-      expect(texto()).toContain('42 horas a la semana');
+      expect(texto()).toContain('42 horas en 5 días');
       expect(texto()).toContain('Indefinido');
+    });
+
+    it('sueldo y contrato se ven una vez y salen de la cabecera al editar', async () => {
+      await abrir(fichaDePrueba());
+      expect(texto().split('$900.000')).toHaveLength(2);
+      expect(texto().split('Indefinido')).toHaveLength(2);
+      expect(limpio(host().querySelector('[data-testid="ficha-estado"]'))).toBe('Por validar');
+
+      ficha.editar();
+      await ver();
+      expect(host().querySelector('[data-testid="ficha-resumen"]')).toBeNull();
+    });
+
+    it('deja las acciones en el pie fijo del panel, al leer y al editar', async () => {
+      await abrir(fichaDePrueba());
+      const pie = () => limpio(host().querySelector('.panel-lateral__pie'));
+      expect(pie()).toContain('Editar');
+
+      ficha.editar();
+      await ver();
+      expect(pie()).toContain('Guardar');
+      expect(pie()).toContain('Cancelar');
     });
 
     it('ofrece terminar el contrato y lleva a Finiquitos', async () => {
@@ -163,6 +191,41 @@ describe('FichaEmpleadoContainer', () => {
       expect(boton('Editar')).toBeUndefined();
     });
 
+    it('si el historial no se pudo leer lo dice y permite reintentar', async () => {
+      await abrir(fichaDePrueba({ historialConError: true }));
+      ficha.elegirPestana('historial');
+      await ver();
+
+      expect(texto()).toContain('No se pudo cargar el historial');
+      expect(texto()).not.toContain('Sin cambios registrados');
+      servicio.obtenerPorId.mockResolvedValue(
+        fichaDePrueba({
+          historial: [
+            {
+              id: 1,
+              idPersona: 1,
+              idContrato: null,
+              seccion: 'laboral',
+              evento: 'Cargo',
+              tablaOrigen: 'contrato',
+              idRegistro: 1,
+              operacion: 'UPDATE',
+              camposModificados: [],
+              usuario: 'Usuario de prueba',
+              fecha: '01-02-2026',
+              detalle: 'De Asistente a Analista',
+            },
+          ],
+        }),
+      );
+      boton('Reintentar')?.click();
+      await ver();
+
+      expect(ficha.pestana()).toBe('historial');
+      expect(texto()).toContain('De Asistente a Analista');
+      expect(texto()).not.toContain('No se pudo cargar el historial');
+    });
+
     it('con permiso de solo consulta no ofrece acciones de escritura', async () => {
       const persona = fichaDePrueba();
       persona.valoresGuardados.contacto['idComuna'] = null;
@@ -170,10 +233,14 @@ describe('FichaEmpleadoContainer', () => {
       ficha.elegirPestana('pago-contacto');
       await ver();
 
-      expect(texto()).toContain('Seleccione la comuna del domicilio.');
+      expect(recuadros().map((r) => limpio(r.querySelector('dt')))).toEqual([
+        'Falta la comuna del domicilio',
+      ]);
       expect(
-        host().querySelectorAll('.ficha__pie button, .ficha__pie a, .ficha__faltan button'),
+        host().querySelectorAll('.ficha__pie, [data-testid="ficha-pendiente"] button'),
       ).toHaveLength(0);
+      ficha.corregir(ficha.pendientes()[0]);
+      expect(ficha.arreglo()).toBeNull();
       ficha.editar();
       expect(ficha.editando()).toBe(false);
     });
@@ -197,7 +264,7 @@ describe('FichaEmpleadoContainer', () => {
 
       ficha.elegirPestana('trabajo');
       await ver();
-      expect(texto()).toContain('42 horas a la semana');
+      expect(texto()).toContain('42 horas en 5 días');
     });
 
     it('no aparece en contratos de honorarios', async () => {
@@ -227,11 +294,32 @@ describe('FichaEmpleadoContainer', () => {
         ['vacaciones', undefined],
         ['historial', undefined],
       ]);
-      const lista = host().querySelector('[data-testid="ficha-pendientes"]')?.textContent;
-      expect(lista).toContain(
-        'La jornada supera 42 horas semanales, el máximo desde el 26-04-2026.',
+      // Abre en el primero, y cada uno se lee una sola vez.
+      expect(ficha.pestana()).toBe('pago-contacto');
+      expect(recuadros().map((r) => limpio(r.querySelector('dt')))).toEqual([
+        'Falta la comuna del domicilio',
+      ]);
+      expect(limpio(enOtras())).toBe('También falta ajustar la jornada y el régimen previsional');
+      expect(texto().split('comuna del domicilio')).toHaveLength(2);
+
+      enOtras()?.querySelector('button')?.click();
+      await ver();
+      expect(ficha.pestana()).toBe('trabajo');
+      expect(recuadros().map(limpio)[0]).toContain(
+        'La jornada supera el máximo Hoy: 45 horas en 5 días. El máximo es 42 horas a la semana desde el 26-04-2026.',
       );
-      expect(lista).not.toContain('comuna');
+      expect(document.activeElement).toBe(recuadros()[0].querySelector('button'));
+    });
+
+    it('sin nada en la pestaña abierta, la línea dice «Falta»', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.contacto['idComuna'] = null;
+      await abrir(persona);
+      ficha.elegirPestana('historial');
+      await ver();
+
+      expect(limpio(enOtras())).toBe('Falta la comuna del domicilio');
+      expect(recuadros()).toHaveLength(0);
     });
 
     it('un dato vacío no se da por completo aunque el formulario lo rellene (REQ-020)', async () => {
@@ -262,6 +350,7 @@ describe('FichaEmpleadoContainer', () => {
       expect(ficha.faltantes()).toEqual([]);
       expect(ficha.puedeValidar()).toBe(false);
       expect(texto()).toContain('Monto bruto');
+      expect(texto()).toContain('Fuera de la nómina');
     });
 
     it('elegir un dato abre su pestaña en edición', async () => {
@@ -269,12 +358,13 @@ describe('FichaEmpleadoContainer', () => {
       persona.formValue.contrato['cargo'] = 'Sin cargo';
       await abrir(persona);
 
-      host().querySelector<HTMLButtonElement>('[data-testid="ficha-pendientes"] button')?.click();
+      recuadros()[0].querySelector('button')?.click();
       await ver();
 
       expect(ficha.editando()).toBe(true);
       expect(ficha.pestana()).toBe('trabajo');
       expect(boton('Guardar')).toBeDefined();
+      expect(document.activeElement?.id).toBe('empleado-cargo');
     });
 
     it('un alta sin terminar ofrece continuarla en vez de la lista', async () => {
@@ -282,7 +372,9 @@ describe('FichaEmpleadoContainer', () => {
       persona.formValue.contrato['cargo'] = 'Sin cargo';
       await abrir(persona);
 
-      expect(host().querySelector('[data-testid="ficha-pendientes"]')).toBeNull();
+      expect(recuadros()).toHaveLength(0);
+      expect(enOtras()).toBeNull();
+      expect(limpio(host().querySelector('[data-testid="ficha-estado"]'))).toBe('En alta');
       expect(host().querySelector('.ficha__pie a')?.textContent?.trim()).toBe('Continuar alta');
       expect(boton('Desactivar')).toBeUndefined();
       expect(ficha.puedeValidar()).toBe(false);
@@ -315,7 +407,135 @@ describe('FichaEmpleadoContainer', () => {
     it('en una visita normal no muestra el enlace', async () => {
       await abrir(conPendiente(), { params: { seccion: 'pago' } });
       expect(volver()).toBeNull();
+      expect(ficha.pestana()).toBe('pago-contacto');
+    });
+
+    it('un aviso que no bloquea no cambia la pestaña inicial', async () => {
+      const persona = fichaDePrueba();
+      persona.formValue.contacto['telefono'] = '';
+      await abrir(persona);
       expect(ficha.pestana()).toBe('trabajo');
+      expect(limpio(enOtras())).toBe('Falta el teléfono');
+    });
+  });
+
+  describe('arreglo rápido', () => {
+    const conJornada = (horas: number) => {
+      const persona = fichaDePrueba();
+      persona.formValue.contrato['horasSemanales'] = horas;
+      return persona;
+    };
+    const horas = () => host().querySelector<HTMLInputElement>('#arreglo-horas')!;
+    const enviar = async () => {
+      host()
+        .querySelector('[data-testid="ficha-arreglo"]')
+        ?.dispatchEvent(new Event('submit', { cancelable: true }));
+      await ver();
+    };
+    const escribirHoras = async (valor: string) => {
+      horas().value = valor;
+      horas().dispatchEvent(new Event('input'));
+      await ver();
+    };
+    async function abrirArreglo(): Promise<void> {
+      await abrir(conJornada(45));
+      recuadros()[0].querySelector('button')?.click();
+      await ver();
+    }
+
+    it('se abre en el lugar, guarda por el mismo camino y pasa a lo que sigue', async () => {
+      await abrirArreglo();
+      expect(ficha.editando()).toBe(false);
+      expect(document.activeElement).toBe(horas());
+
+      await escribirHoras('42');
+      servicio.guardarSeccionFicha.mockResolvedValue(fichaDePrueba());
+      await enviar();
+
+      expect(servicio.guardarSeccionFicha.mock.calls).toEqual([
+        [1, 'laboral', expect.objectContaining({ horasSemanales: 42, sueldoBase: 900000 })],
+      ]);
+      expect(ficha.arreglo()).toBeNull();
+      expect(recuadros()).toHaveLength(0);
+      expect(texto()).toContain('Ficha actualizada.');
+      expect(document.activeElement?.getAttribute('data-testid')).toBe('ficha-validar');
+    });
+
+    it('si el guardado falla, avisa en el recuadro y conserva lo escrito', async () => {
+      await abrirArreglo();
+      await escribirHoras('40');
+      servicio.guardarSeccionFicha.mockRejectedValue({
+        message: 'permission denied',
+        code: '42501',
+      });
+      await enviar();
+
+      expect(horas().value).toBe('40');
+      expect(recuadros()[0].querySelector('[role="alert"]')?.textContent).toBeTruthy();
+      expect(texto()).not.toContain('permission denied');
+      expect(host().querySelectorAll('[role="alert"]')).toHaveLength(1);
+      expect(ficha.guardando()).toBe(false);
+    });
+
+    it('no guarda un valor que deja el mismo pendiente', async () => {
+      await abrirArreglo();
+      await escribirHoras('44');
+      await enviar();
+
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+      expect(recuadros()[0].textContent).toContain('supera 42 horas semanales');
+      await escribirHoras('');
+      await enviar();
+      expect(recuadros()[0].textContent).toContain('Ingrese al menos 1 hora.');
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
+    });
+
+    it('a medias, cancelar o cambiar de pestaña pregunta antes', async () => {
+      await abrirArreglo();
+      await escribirHoras('40');
+
+      ficha.cancelarArreglo();
+      expect(ficha.confirmacion()?.titulo).toBe('Hay cambios sin guardar');
+      ficha.cancelarConfirmacion();
+      ficha.elegirPestana('prevision');
+      expect(ficha.pestana()).toBe('trabajo');
+      ficha.confirmar();
+      await ver();
+
+      expect(ficha.pestana()).toBe('prevision');
+      expect(ficha.arreglo()).toBeNull();
+      expect(ficha.form.controls.contrato.controls.horasSemanales.value).toBe(45);
+    });
+
+    it('si guardar escribiría un dato que no se ve, abre la edición completa', async () => {
+      const persona = conJornada(45);
+      persona.valoresGuardados = {
+        ...persona.formValue,
+        contrato: { ...persona.formValue.contrato, fechaContrato: '' },
+      };
+      await abrir(persona);
+      ficha.corregir(ficha.pendientes().find(({ arreglo }) => arreglo === 'jornada')!);
+      await ver();
+
+      expect(ficha.arreglo()).toBeNull();
+      expect(ficha.editando()).toBe(true);
+    });
+
+    it.each([
+      ['afp', 'previsionSalud', 'idAfp', '#arreglo-afp'],
+      ['salud', 'previsionSalud', 'idSalud', '#empleado-salud'],
+      ['cuenta', 'bancario', 'idBanco', '#empleado-banco'],
+    ] as const)('%s muestra sus campos', async (arreglo, grupo, campo, selector) => {
+      const persona = fichaDePrueba();
+      persona.formValue[grupo][campo] = null;
+      await abrir(persona);
+      ficha.corregir(ficha.pendientes().find((p) => p.arreglo === arreglo)!);
+      await ver();
+
+      expect(host().querySelector(selector)).not.toBeNull();
+      await enviar();
+      expect(ficha.aviso()?.error).toBe(true);
+      expect(servicio.guardarSeccionFicha).not.toHaveBeenCalled();
     });
   });
 
@@ -360,6 +580,36 @@ describe('FichaEmpleadoContainer', () => {
       ficha.cancelar();
       await ver();
       expect(amplio()).toBe(false);
+    });
+
+    it('cuenta los cambios sin guardar', async () => {
+      await abrir(fichaDePrueba());
+      const cambios = () => limpio(host().querySelector('[data-testid="ficha-cambios"]'));
+      ficha.editar();
+      await ver();
+      expect(cambios()).toBe('');
+      escribir(contrato().cargo, 'Jefa');
+      await ver();
+      expect(cambios()).toBe('1 cambio sin guardar');
+      escribir(contrato().horasSemanales, 40);
+      await ver();
+      expect(cambios()).toBe('2 cambios sin guardar');
+    });
+
+    it('ir a otra pantalla con cambios pregunta antes (F-13)', async () => {
+      await abrir(fichaDePrueba());
+      expect(ficha.puedeSalir()).toBe(true);
+      ficha.editar();
+      escribir(contrato().cargo, 'Jefa');
+
+      const seguir = ficha.puedeSalir();
+      ficha.cancelarConfirmacion();
+      await expect(seguir).resolves.toBe(false);
+      expect(contrato().cargo.value).toBe('Jefa');
+
+      const salir = ficha.puedeSalir();
+      ficha.confirmar();
+      await expect(salir).resolves.toBe(true);
     });
 
     it('sin cambios no llama al servicio', async () => {
