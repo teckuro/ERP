@@ -1,6 +1,10 @@
 import type { ShellAviso } from '../../../layout/shell-page-context.service';
 import { formatearClp, formatearClpDecimal } from '../../../shared/dominio/moneda';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
+import {
+  PERIODO_INICIO_SIS_CEV,
+  tasaExpectativaVida,
+} from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
 import type {
   CcafEntidad,
   OrganismoLey16744,
@@ -184,12 +188,6 @@ const PREVISION: readonly Definicion[] = [
     porcentaje,
   ],
   [
-    'Expectativa de vida, paga la empresa',
-    'Aporte al Seguro Social por la reforma de pensiones',
-    (o) => o.seguroSocialExpectativaVida,
-    porcentaje,
-  ],
-  [
     'SANNA, paga la empresa',
     'Seguro para acompañar a hijos con enfermedades graves',
     (o) => o.sanna,
@@ -348,11 +346,27 @@ function reformaDelMes({ periodo, catalogos }: ParametrosMes): ReformaPrevisiona
   );
 }
 
+/** Misma regla que el cálculo de la nómina: desde 2026-08 el seguro social de la ley incluye el SIS. */
+function expectativaVida(mes: ParametrosMes): number | null {
+  const reforma = reformaDelMes(mes);
+  const sis = mes.oficial?.sis ?? null;
+  if (!reforma || (sis === null && mes.periodo >= PERIODO_INICIO_SIS_CEV)) return null;
+  const tasaCev = tasaExpectativaVida(reforma.seguroSocialSisCev, (sis ?? 0) / 100, mes.periodo);
+  return Math.max(0, tasaCev * 100);
+}
+
 function filasReforma(vista: ParametrosVista): ParametroFila[] {
   const ahora = reformaDelMes(vista.actual);
   const antes = reformaDelMes(vista.anterior);
-  const conDato = (valor: Valor) => (valor ? porcentaje(valor) : SIN_DATO);
+  const conDato = (valor: Valor) => texto(valor, porcentaje);
   const filas = [
+    fila(
+      'afp',
+      'Expectativa de vida, paga la empresa',
+      'Aporte al Seguro Social por la reforma de pensiones',
+      conDato(expectativaVida(vista.anterior)),
+      conDato(expectativaVida(vista.actual)),
+    ),
     fila(
       'afp',
       'Rentabilidad protegida, paga la empresa',
@@ -363,12 +377,15 @@ function filasReforma(vista: ParametrosVista): ParametroFila[] {
     fila(
       'afp',
       'Total del aporte por la reforma',
-      'Suma de lo que aporta la empresa por la reforma de pensiones',
+      vista.actual.periodo >= PERIODO_INICIO_SIS_CEV
+        ? 'Suma de lo que aporta la empresa por la reforma de pensiones, incluido el SIS'
+        : 'Suma de lo que aporta la empresa por la reforma de pensiones, aparte del SIS',
       conDato(antes?.aporteEmpleadorTotal),
       conDato(ahora?.aporteEmpleadorTotal),
     ),
   ];
-  return filas.filter(({ actual }) => actual !== SIN_DATO);
+  // Un aporte que todavía no parte viene en cero: aparece el mes en que empieza a regir.
+  return filas.filter(({ actual }) => actual !== SIN_DATO && actual !== porcentaje(0));
 }
 
 const filasSalud = (vista: ParametrosVista): ParametroFila[] => [
