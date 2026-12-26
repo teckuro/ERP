@@ -3,7 +3,7 @@ import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/r
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { FranjaMesComponent } from '../features/proceso-mes/components/franja-mes/franja-mes.component';
-import { etapaDeRuta } from '../features/proceso-mes/rules/etapa-ruta.rules';
+import { llevaFranjaMes } from '../features/proceso-mes/rules/etapa-ruta.rules';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { HeaderComponent } from './header.component';
@@ -47,9 +47,9 @@ import {
             <span>No se pudo consultar su perfil de acceso. Recargue la página para intentarlo de nuevo.</span>
           </p>
         }
-        @if (etapaMes(); as etapa) {
+        @if (conFranjaMes()) {
           @defer (on immediate) {
-            <app-franja-mes [etapa]="etapa"></app-franja-mes>
+            <app-franja-mes etapa="nomina"></app-franja-mes>
           } @placeholder {
             <div class="erp-shell-hueco-mes"></div>
           }
@@ -225,8 +225,7 @@ export class LayoutShellComponent {
   readonly ambiente = getEtiquetaAmbiente();
 
   private readonly rutaActual = signal(this.router.url.split(/[?#]/)[0]);
-  /** Etapa del proceso del mes; `null` en las pantallas que no llevan la franja. */
-  readonly etapaMes = computed(() => etapaDeRuta(this.rutaActual()));
+  readonly conFranjaMes = computed(() => llevaFranjaMes(this.rutaActual()));
 
   constructor() {
     void this.permisos.asegurarPermisosPerfil();

@@ -1,29 +1,22 @@
 import { describe, expect, it } from 'vitest';
 
-import { etapaDeRuta } from './etapa-ruta.rules';
+import { llevaFranjaMes } from './etapa-ruta.rules';
 
-describe('etapaDeRuta', () => {
-  it('reconoce las seis pantallas del proceso, también una nómina abierta', () => {
-    expect(etapaDeRuta('/parametros?pestana=afp')).toBe('parametros');
-    expect(etapaDeRuta('/remuneraciones/novedades-mensuales')).toBe('movimientos');
-    expect(etapaDeRuta('/remuneraciones/nominas/abc')).toBe('nomina');
-    expect(etapaDeRuta('/remuneraciones/liquidaciones?liquidacion=3')).toBe('liquidaciones');
-    expect(etapaDeRuta('/pagos')).toBe('pagos');
-    expect(etapaDeRuta('/remuneraciones/declaraciones')).toBe('declaraciones');
-  });
+describe('llevaFranjaMes', () => {
+  it.each(['/remuneraciones/nominas/abc', '/remuneraciones/nominas/abc?paso=closure'])(
+    'una nómina abierta la lleva: %s',
+    (ruta) => expect(llevaFranjaMes(ruta)).toBe(true),
+  );
 
-  it('Resumen lleva la franja sin estar en una etapa', () => {
-    expect(etapaDeRuta('/')).toBe('resumen');
-  });
-
-  it('las demás pantallas no la llevan', () => {
-    for (const ruta of [
-      '/empleados',
-      '/remuneraciones/conceptos',
-      '/pagos-extra',
-      '/vencimientos',
-    ]) {
-      expect(etapaDeRuta(ruta)).toBeNull();
-    }
-  });
+  it.each([
+    '/',
+    '/parametros?pestana=afp',
+    '/remuneraciones/novedades-mensuales',
+    '/remuneraciones/nominas',
+    '/remuneraciones/nominas?periodo=2026-05',
+    '/remuneraciones/liquidaciones?liquidacion=3',
+    '/pagos',
+    '/remuneraciones/declaraciones',
+    '/empleados',
+  ])('las demás pantallas no: %s', (ruta) => expect(llevaFranjaMes(ruta)).toBe(false));
 });
