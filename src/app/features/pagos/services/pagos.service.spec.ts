@@ -10,6 +10,7 @@ describe('PagosService', () => {
     listarArchivos: vi.fn(),
     listarCuentas: vi.fn(),
     listarRechazados: vi.fn(),
+    listarEnCorreccion: vi.fn(),
     contenido: vi.fn(),
     origen: vi.fn(),
   };
@@ -17,6 +18,7 @@ describe('PagosService', () => {
 
   beforeEach(() => {
     vi.resetAllMocks();
+    repository.listarEnCorreccion.mockResolvedValue([]);
     TestBed.configureTestingModule({
       providers: [{ provide: PagosRepository, useValue: repository }],
     });
@@ -62,6 +64,23 @@ describe('PagosService', () => {
       cuenta: 'Banco X, terminada en 7782',
     });
     expect(datos.cuentas).toEqual([]);
+  });
+
+  it('lo de una nómina reabierta no queda listo para pagar', async () => {
+    const pago = { rut: '11111111', dv: '1', periodo: '2026-07', monto: 1000, estado: 'listo' };
+    repository.listarPendientes.mockResolvedValue([
+      { ...pago, origen: 'liquidacion', id_origen: 1, nombre: 'Ana' },
+      { ...pago, origen: 'liquidacion', id_origen: 2, nombre: 'Beto' },
+      { ...pago, origen: 'finiquito', id_origen: 1, nombre: 'Caro' },
+    ]);
+    for (const lista of ['listarArchivos', 'listarCuentas', 'listarRechazados'] as const) {
+      repository[lista].mockResolvedValue([]);
+    }
+    repository.listarEnCorreccion.mockResolvedValue([1]);
+
+    const { pendientes } = await servicio.cargar();
+
+    expect(pendientes.map((p) => p.estado)).toEqual(['en_correccion', 'listo', 'listo']);
   });
 
   beforeEach(() =>
