@@ -1,4 +1,4 @@
-// Publica la función calcular-nomina en PRODUCCIÓN. El proyecto sale de SUPABASE_URL de .env, no
+// Publica la función calcular-nomina en PRODUCCIÓN. El proyecto sale de SUPABASE_DB_URL de .env, no
 // del que esté enlazado con la CLI, que suele ser staging.
 //
 //   PowerShell: $env:ERP_CONFIRMO_PROD='si'; npm run fn:calcular-nomina:deploy:prod

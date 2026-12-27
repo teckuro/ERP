@@ -6,9 +6,8 @@ import { test } from 'node:test';
 import {
   MIGRACIONES,
   archivoDe,
-  conexionEsDelProyecto,
   decidirPaso,
-  proyectoDeUrl,
+  resolverProduccion,
   sqlAplicar,
 } from './release-bd.mjs';
 
@@ -48,13 +47,29 @@ test('solo se aplica lo que falta', () => {
   assert.equal(decidirPaso({ registrada: true, presente: false }), 'revisar');
 });
 
-test('la conexión SQL tiene que ser del mismo proyecto que la URL', () => {
-  assert.equal(proyectoDeUrl(`https://${ID}.supabase.co`), ID);
-  assert.equal(proyectoDeUrl('http://localhost:54321'), null);
-  assert.equal(proyectoDeUrl(undefined), null);
-  const url = (usuario, host) => `postgresql://${usuario}@${host}:5432/postgres`;
-  assert.ok(conexionEsDelProyecto(url('postgres', `db.${ID}.supabase.co`), ID));
-  assert.ok(conexionEsDelProyecto(url(`postgres.${ID}`, 'pooler.supabase.com'), ID));
-  assert.ok(!conexionEsDelProyecto(url('postgres.otro', 'pooler.supabase.com'), ID));
-  assert.ok(!conexionEsDelProyecto('', ID));
+test('producción sale de SUPABASE_DB_URL y no puede ser staging', () => {
+  const url = (usuario, host) => `postgresql://${usuario}:x@${host}:5432/postgres`;
+  const directa = url('postgres', `db.${ID}.supabase.co`);
+  const pooler = url(`postgres.${ID}`, 'aws-0.pooler.supabase.com');
+  const otro = 'z'.repeat(20);
+
+  assert.equal(resolverProduccion({ SUPABASE_DB_URL: directa }, {}).proyecto, ID);
+  assert.equal(resolverProduccion({ SUPABASE_DB_URL: pooler }, {}).proyecto, ID);
+  const conUrl = { SUPABASE_DB_URL: pooler, SUPABASE_URL: `https://${ID}.supabase.co` };
+  assert.equal(resolverProduccion(conUrl, {}).proyecto, ID);
+
+  assert.throws(() => resolverProduccion({}, {}), /defina SUPABASE_DB_URL/);
+  assert.throws(() => resolverProduccion({ SUPABASE_DB_URL: url('postgres', 'localhost') }, {}));
+  assert.throws(
+    () => resolverProduccion({ ...conUrl, SUPABASE_URL: `https://${otro}.supabase.co` }, {}),
+    /proyectos distintos/,
+  );
+  assert.throws(
+    () => resolverProduccion(conUrl, { STAGING_SUPABASE_URL: `https://${ID}.supabase.co` }),
+    /apunta a staging/,
+  );
+  assert.throws(
+    () => resolverProduccion({ SUPABASE_DB_URL: pooler }, { STAGING_DB_URL: directa }),
+    /apunta a staging/,
+  );
 });

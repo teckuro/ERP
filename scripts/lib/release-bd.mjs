@@ -131,15 +131,41 @@ export function proyectoDeUrl(url) {
   return /^https:\/\/([a-z0-9]{20})\.supabase\.(co|com)\/?$/.exec((url ?? '').trim())?.[1] ?? null;
 }
 
-/** ¿La conexión SQL es de ese proyecto? Directa: `db.<id>.`; pooler: usuario `postgres.<id>`. */
-export function conexionEsDelProyecto(dbUrl, proyecto) {
+/** Id del proyecto de una conexión SQL. Directa: `db.<id>.`; pooler: usuario `postgres.<id>`. */
+export function proyectoDeConexion(dbUrl) {
   try {
-    const { hostname, username } = new URL(dbUrl);
+    const { hostname, username } = new URL((dbUrl ?? '').trim());
     return (
-      hostname === `db.${proyecto}.supabase.co` ||
-      decodeURIComponent(username) === `postgres.${proyecto}`
+      /^db\.([a-z0-9]{20})\.supabase\.co$/.exec(hostname)?.[1] ??
+      /^postgres\.([a-z0-9]{20})$/.exec(decodeURIComponent(username))?.[1] ??
+      null
     );
   } catch {
-    return false;
+    return null;
   }
+}
+
+/**
+ * Proyecto de producción según `.env`, comprobado contra `.env.staging`. Manda SUPABASE_DB_URL, la
+ * misma variable de los demás `apply-*`; SUPABASE_URL es opcional, pero si está tiene que calzar.
+ *
+ * @param {Record<string, string>} env contenido de `.env`
+ * @param {Record<string, string>} staging contenido de `.env.staging`
+ * @returns {{ proyecto: string, dbUrl: string }}
+ */
+export function resolverProduccion(env, staging) {
+  const dbUrl = (env.SUPABASE_DB_URL ?? '').trim();
+  if (!dbUrl) throw new Error('defina SUPABASE_DB_URL en .env');
+  const proyecto = proyectoDeConexion(dbUrl);
+  if (!proyecto) throw new Error('SUPABASE_DB_URL de .env no es una conexión de Supabase.');
+  const deUrl = proyectoDeUrl(env.SUPABASE_URL);
+  if (deUrl && deUrl !== proyecto) {
+    throw new Error('SUPABASE_DB_URL y SUPABASE_URL de .env son de proyectos distintos.');
+  }
+  const deStaging = [
+    proyectoDeUrl(staging.STAGING_SUPABASE_URL),
+    proyectoDeConexion(staging.STAGING_DB_URL),
+  ];
+  if (deStaging.includes(proyecto)) throw new Error('.env apunta a staging, no a producción.');
+  return { proyecto, dbUrl };
 }
