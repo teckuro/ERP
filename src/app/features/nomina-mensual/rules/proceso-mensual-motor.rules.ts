@@ -108,7 +108,7 @@ export function calcularTrabajador(args: {
   const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);
   const prorrateaSueldo = fraccion.dias < fraccion.divisor;
   const prorratear = (monto: number): number =>
-    prorrateaSueldo ? redondear((monto * fraccion.dias) / fraccion.divisor) : monto;
+    redondear(prorrateaSueldo ? (monto * fraccion.dias) / fraccion.divisor : monto);
 
   const sueldoBase = trabajador.sueldoBase ?? 0;
   const sueldoBaseProrrateado = prorratear(sueldoBase);
@@ -697,7 +697,7 @@ function calcularSalud(
     pushIssue(issues, 'SALUD_PLAN_INSUFICIENTE', 'BLOQUEO', 'Isapre sin valor de plan suficiente. No se inventa cotizacion.', 'salud_plan', trabajador.idPersona, 'valorPlan');
     return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: null, formula: 'sin calculo' };
   }
-  return { monto: Math.max(legal, trabajador.valorPlanSalud), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
+  return { monto: Math.max(legal, redondear(trabajador.valorPlanSalud)), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
 }
 
 function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[]): {
@@ -784,8 +784,13 @@ function sumar(values: number[]): number {
   return redondear(values.reduce((acc, v) => acc + (Number.isFinite(v) ? v : 0), 0));
 }
 
+/**
+ * Cada monto queda en pesos enteros: el peso no tiene centavos y así el pago, Previred y el
+ * Libro, que solo aceptan enteros, suman lo mismo que la liquidación. El margen corrige la
+ * imprecisión de los decimales (un ,5 exacto que queda en ,4999999).
+ */
 function redondear(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
+  return Math.round(v + 1e-6);
 }
 
 function normalizar(v: string | null | undefined): string {

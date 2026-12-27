@@ -452,7 +452,7 @@ describe('proceso-mensual-motor.rules', () => {
       trabajadores: [{ ...input().trabajadores[0], tipoGratificacion: 'ART_50', sueldoBase: 1200000 }],
     }), 'now').liquidaciones[0];
 
-    expect(liq.gratificacionLegal).toBe(213354.17);
+    expect(liq.gratificacionLegal).toBe(213354);
     expect(liq.haberesImponibles.some((h) => h.codigo === 'GRATIFICACION_ART_50')).toBe(true);
     expect(liq.issues.some((i) => i.codigo === 'GRATIFICACION_TOPE_APLICADO')).toBe(true);
   });
@@ -604,7 +604,7 @@ describe('proceso-mensual-motor.rules', () => {
         trabajadores: [{ ...input().trabajadores[0], tipoGratificacion: 'LEGAL_ART_50', sueldoBase: 1200000 }],
       }), 'now').liquidaciones[0];
 
-      expect(liq.gratificacionLegal).toBe(213354.17);
+      expect(liq.gratificacionLegal).toBe(213354);
       expect(liq.issues.some((i) => i.codigo === 'GRATIFICACION_TOPE_APLICADO')).toBe(true);
     });
 
@@ -626,7 +626,7 @@ describe('proceso-mensual-motor.rules', () => {
       }), 'now').liquidaciones[0];
 
       // tope = (539000 * 10) / 12 = 449166,67 ; base 2.000.000 * 0,25 = 500.000 > tope
-      expect(liq.gratificacionLegal).toBe(449166.67);
+      expect(liq.gratificacionLegal).toBe(449167);
     });
 
     it('parametros.gratificacion=false no calcula gratificacion legal automatica', () => {
@@ -776,7 +776,7 @@ describe('proceso-mensual-motor.rules', () => {
       }), 'now').liquidaciones[0];
 
       // 16..31 mayo = 16 dias calendario -> base 30 acotada a 16 ; 800000 * 16 / 30 = 426666,67
-      expect(liq.baseImponiblePrevisional).toBe(426666.67);
+      expect(liq.baseImponiblePrevisional).toBe(426667);
       expect(liq.issues.some((i) => i.codigo === 'SUELDO_PRORRATEADO_AUSENCIA')).toBe(true);
       expect(liq.trazabilidad.some((t) => t.codigo === 'SUELDO_BASE_PRORRATEADO')).toBe(true);
     });
@@ -805,7 +805,7 @@ describe('proceso-mensual-motor.rules', () => {
       }), 'now').liquidaciones[0];
 
       // 30 base - 5 licencia = 25 ; 800000 * 25 / 30 = 666666,67
-      expect(liq.baseImponiblePrevisional).toBe(666666.67);
+      expect(liq.baseImponiblePrevisional).toBe(666667);
       expect(liq.issues.some((i) => i.codigo === 'SUELDO_PRORRATEADO_AUSENCIA')).toBe(true);
     });
 
@@ -816,7 +816,7 @@ describe('proceso-mensual-motor.rules', () => {
       }), 'now').liquidaciones[0];
 
       // 11..31 mayo = 21 dias calendario -> base 30 acotada a 21 ; menos 4 licencia = 17 ; 800000 * 17 / 30 = 453333,33
-      expect(liq.baseImponiblePrevisional).toBe(453333.33);
+      expect(liq.baseImponiblePrevisional).toBe(453333);
     });
   });
 });
@@ -839,7 +839,7 @@ describe('CONC-02: moneda del recurrente, proporcionalidad y método de ausencia
       input({ entradasMensuales: [ausencia(3)], metodoDescuentoAusencias: 'DIAS_MES' }),
       'now',
     ).liquidaciones[0];
-    expect(sueldo(liq)).toBeCloseTo((800000 * 28) / 31, 2);
+    expect(sueldo(liq)).toBe(722581);
     expect(liq.issues.find((i) => i.codigo === 'SUELDO_PRORRATEADO_AUSENCIA')?.mensaje ?? '').toContain('28/31');
   });
 
@@ -902,6 +902,50 @@ describe('CONC-02: moneda del recurrente, proporcionalidad y método de ausencia
       }),
       'now',
     ).liquidaciones[0];
-    expect(lineaBono(liq)?.monto).toBeCloseTo((100000 * 25) / 31, 2);
+    expect(lineaBono(liq)?.monto).toBe(80645);
+  });
+});
+
+describe('montos en pesos enteros', () => {
+  const lineas = (liq: ReturnType<typeof generarCalculoPreliminarPeriodo>['liquidaciones'][number]) => ({
+    haberes: [...liq.haberesImponibles, ...liq.haberesNoImponibles].map((l) => l.monto),
+    descuentos: [...liq.descuentosLegales, ...liq.descuentosVoluntarios].map((l) => l.monto),
+  });
+  const suma = (montos: number[]) => montos.reduce((acc, monto) => acc + monto, 0);
+
+  it('con el tope de gratificación, el líquido que se paga es la suma de las líneas del Libro', () => {
+    // Antes: tope 213.354,17 y cotizaciones con centavos. Se pagaba $1 distinto de lo declarado.
+    const [liq] = generarCalculoPreliminarPeriodo(input({
+      parametrosPeriodo: parametros({ gratificacion: true, immGratificacion: 4.75, sueldoMinimo: 539000, sueldoMinimo18a65: 539000 }),
+      trabajadores: [{ ...input().trabajadores[0], tipoGratificacion: 'ART_50', sueldoBase: 900001 }],
+    }), 'now').liquidaciones;
+    const { haberes, descuentos } = lineas(liq);
+
+    expect([...haberes, ...descuentos].every(Number.isInteger)).toBe(true);
+    expect(liq.totalHaberes).toBe(suma(haberes));
+    expect(liq.totalDescuentos).toBe(suma(descuentos));
+    expect(liq.liquidoAPago).toBe(suma(haberes) - suma(descuentos));
+  });
+
+  it('un sueldo base y un plan de isapre con decimales también quedan enteros', () => {
+    const [liq] = generarCalculoPreliminarPeriodo(input({
+      catalogos: catalogos({
+        isapres: [{ ...catalogos().saludInstituciones[0], idSalud: 2, codigo: 'ISAPRE', nombre: 'Isapre Uno', tipo: 'ISAPRE' }],
+      }),
+      trabajadores: [{ ...input().trabajadores[0], sueldoBase: 800000.4, idSalud: 2, valorPlanSalud: 98765.5 }],
+    }), 'now').liquidaciones;
+
+    expect(liq.baseImponiblePrevisional).toBe(800000);
+    expect(liq.cotizacionSalud).toBe(98766);
+  });
+
+  it('un medio peso exacto sube aunque el decimal se guarde impreciso', () => {
+    // 1.005 * (0,09 + 0,01) da 100,49999999999999 en coma flotante.
+    const [liq] = generarCalculoPreliminarPeriodo(input({
+      trabajadores: [{ ...input().trabajadores[0], sueldoBase: 1005 }],
+      catalogos: catalogos({ afp: [{ ...catalogos().afp[0], tasaObligatoria: 0.09, comision: 0.01 }] }),
+    }), 'now').liquidaciones;
+
+    expect(liq.cotizacionAfp).toBe(101);
   });
 });
