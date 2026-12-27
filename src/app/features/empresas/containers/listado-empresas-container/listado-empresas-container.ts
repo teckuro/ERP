@@ -10,6 +10,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
@@ -60,7 +61,6 @@ import { EmpresasService } from '../../services/empresas.service';
     TablaEmpresasComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './listado-empresas-container.html',
   styleUrl: './listado-empresas-container.css',
 })
@@ -70,6 +70,7 @@ export class ListadoEmpresasContainer implements OnInit {
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly ruta = inject(ActivatedRoute);
   private readonly router = inject(Router);
+  private readonly cambios = inject(CambiosSinGuardarService);
 
   private readonly filas = signal<readonly EmpresaListadoFila[]>([]);
   private readonly trabajadores = signal<ReadonlyMap<number, number>>(new Map());
@@ -88,8 +89,6 @@ export class ListadoEmpresasContainer implements OnInit {
   readonly guardando = signal(false);
   readonly errorCarga = signal('');
   readonly errorGuardado = signal('');
-  /** Qué hacer si acepta perder los cambios. */
-  readonly confirmacion = signal<{ continuar: () => void; cancelar?: () => void } | null>(null);
   private editarAlAbrir = false;
 
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empresas.editar);
@@ -105,6 +104,7 @@ export class ListadoEmpresasContainer implements OnInit {
   });
 
   constructor() {
+    this.cambios.registrar(this.hayCambios);
     bindShellPageContext(inject(DestroyRef), () => ({
       breadcrumbs: [{ label: 'Configuración' }, { label: 'Empresas' }],
       aviso: this.avisoShell(),
@@ -119,18 +119,6 @@ export class ListadoEmpresasContainer implements OnInit {
   ngOnInit(): void {
     void this.cargar();
     void this.cargarMutuales();
-  }
-
-  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
-    if (this.hayCambios()) evento.preventDefault();
-  }
-
-  /** Lo consulta la ruta antes de ir a otra pantalla (F-13). */
-  puedeSalir(): boolean | Promise<boolean> {
-    if (!this.hayCambios()) return true;
-    return new Promise((resolver) =>
-      this.confirmacion.set({ continuar: () => resolver(true), cancelar: () => resolver(false) }),
-    );
   }
 
   async cargar(): Promise<void> {
@@ -276,21 +264,10 @@ export class ListadoEmpresasContainer implements OnInit {
 
   conCambiosResueltos(accion: () => void): void {
     if (this.guardando()) return;
-    if (this.hayCambios()) this.confirmacion.set({ continuar: accion });
-    else accion();
-  }
-
-  descartar(): void {
-    const pendiente = this.confirmacion();
-    this.confirmacion.set(null);
-    this.dejarDeEditar();
-    pendiente?.continuar();
-  }
-
-  seguirEditando(): void {
-    const pendiente = this.confirmacion();
-    this.confirmacion.set(null);
-    pendiente?.cancelar?.();
+    this.cambios.antesDePerder(this.hayCambios(), () => {
+      this.dejarDeEditar();
+      accion();
+    });
   }
 
   private avisoShell(): ShellAviso | undefined {

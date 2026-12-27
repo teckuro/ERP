@@ -12,7 +12,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -51,7 +50,6 @@ import { avisoUfProvisional, usaUf } from '../../rules/uf-finiquito.rules';
   imports: [
     CalendarInputComponent,
     FormsModule,
-    MessageBoxComponent,
     PanelLateralComponent,
     RouterLink,
     SearchSelectComponent,
@@ -84,8 +82,8 @@ export class PanelFormularioComponent implements OnInit {
 
   readonly form = signal<FormFiniquito>(formInicial());
   readonly errores = signal<ErroresFiniquito>({});
-  readonly descartando = signal<'volver' | 'cerrar' | null>(null);
-  private inicial = '';
+  private readonly inicial = signal('');
+  readonly conCambios = computed(() => JSON.stringify(this.form()) !== this.inicial());
   private fechaEscrita = false;
 
   readonly causales = CAUSALES_TERMINO_LRE.map((c) => ({ value: c.value, label: c.label }));
@@ -166,7 +164,7 @@ export class PanelFormularioComponent implements OnInit {
     const finiquito = this.finiquito();
     this.form.set(finiquito ? formDe(finiquito) : formInicial(this.idInicial()));
     this.fechaEscrita = !!finiquito;
-    this.inicial = JSON.stringify(this.form());
+    this.inicial.set(JSON.stringify(this.form()));
   }
 
   cambiar<C extends keyof FormFiniquito>(campo: C, valor: FormFiniquito[C]): void {
@@ -204,17 +202,5 @@ export class PanelFormularioComponent implements OnInit {
       datos: calculo.datos,
       totalEsperado: calculo.resultado.total,
     });
-  }
-
-  salir(destino: 'volver' | 'cerrar'): void {
-    if (this.guardando()) return;
-    if (JSON.stringify(this.form()) !== this.inicial) this.descartando.set(destino);
-    else this[destino].emit();
-  }
-
-  descartar(): void {
-    const destino = this.descartando();
-    this.descartando.set(null);
-    if (destino) this[destino].emit();
   }
 }

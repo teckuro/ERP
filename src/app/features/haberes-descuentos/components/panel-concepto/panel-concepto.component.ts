@@ -81,12 +81,16 @@ export class PanelConceptoComponent {
     id,
     nombre: NOMBRES_GRUPO[id],
   }));
-  readonly formulario = linkedSignal(() => {
+  private readonly inicial = computed(() => {
     const concepto = this.concepto();
     return concepto
       ? formularioDesdeConcepto(concepto.concepto)
       : formularioNuevoConcepto(this.grupoInicial() === 'descuento' ? 'descuento' : 'haber');
   });
+  readonly formulario = linkedSignal(() => this.inicial());
+  readonly conCambios = computed(
+    () => JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly errores = signal<ErroresConcepto>({});
   readonly confirmando = signal(false);
 

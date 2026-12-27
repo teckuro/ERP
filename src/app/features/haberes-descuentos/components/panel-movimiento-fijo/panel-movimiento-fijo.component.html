@@ -1,4 +1,10 @@
-<app-panel-lateral [titulo]="titulo()" [subtitulo]="persona()" (cerrar)="salir()">
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="persona()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
+>
   @if (mensajeError()) {
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
   }
@@ -224,18 +230,3 @@
     }
   </div>
 </app-panel-lateral>
-
-@if (descartando()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar lo que escribió?"
-    message="Si cierra ahora, no se guarda."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir escribiendo"
-    (action)="cerrar.emit()"
-    (secondary)="descartando.set(false)"
-    (dismiss)="descartando.set(false)"
-  />
-}

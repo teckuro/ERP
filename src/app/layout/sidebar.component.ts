@@ -25,6 +25,7 @@ import { filter, map } from 'rxjs';
 import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { etiquetaRolRemuneraciones } from '../core/auth/erp-permisos-remuneraciones.rules';
+import { CambiosSinGuardarService } from '../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import { mesCortoDesdeYm, PeriodoActivoService } from '../core/services/periodo-activo.service';
 import {
@@ -627,6 +628,7 @@ export class SidebarComponent implements OnInit {
   private readonly permisosRemuneraciones = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly empresaActiva = inject(EmpresaActivaService);
+  private readonly cambios = inject(CambiosSinGuardarService);
   private readonly router = inject(Router);
   readonly navUi = inject(ShellNavUiService);
   readonly nombreEmpresa = computed(() => this.empresaActiva.empresaActivaNombre() ?? 'Empresa ERP');
@@ -750,6 +752,8 @@ export class SidebarComponent implements OnInit {
   }
 
   async cerrarSesion(): Promise<void> {
+    // Se pregunta antes: sin sesión ya no se podría guardar.
+    if (!(await this.cambios.puedeSalir())) return;
     this.cerrandoSesion.set(true);
     try {
       await this.auth.logout();

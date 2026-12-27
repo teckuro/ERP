@@ -55,6 +55,10 @@ export class PanelFeriadosComponent {
     source: this.agregados,
     computation: () => ({ fecha: '', nombre: '', idSucursal: null }),
   });
+  readonly conCambios = computed(() => {
+    const { fecha, nombre, idSucursal } = this.formulario();
+    return !!fecha || !!nombre.trim() || idSucursal !== null;
+  });
   readonly errores = signal<{ fecha?: string; nombre?: string }>({});
   readonly porEliminar = signal<number | null>(null);
 

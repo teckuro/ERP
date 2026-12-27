@@ -4,6 +4,7 @@ import { provideRouter, Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
@@ -122,15 +123,16 @@ describe('ListadoEmpresasContainer', () => {
     escribir('empresa-giro', 'Transporte');
     boton('cancelar-empresa')!.click();
     fixture.detectChanges();
-    expect(el().textContent).toContain('¿Descartar los cambios?');
-    container.seguirEditando();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    expect(cambios.pregunta()).not.toBeNull();
+    cambios.seguirEditando();
     expect(container.formulario()?.giro).toBe('Transporte');
+    expect(cambios.hayCambios()).toBe(true);
 
-    const salida = container.puedeSalir();
-    container.descartar();
-    await expect(salida).resolves.toBe(true);
+    boton('cancelar-empresa')!.click();
+    cambios.descartar();
     expect(container.formulario()).toBeNull();
-    expect(container.puedeSalir()).toBe(true);
+    expect(cambios.hayCambios()).toBe(false);
   });
 
   it('el perfil de consulta ve la ficha sin botones que escriban', async () => {
