@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 
+import { salirConCambiosGuard } from '../../core/auth/salir-con-cambios.guard';
 import type { ListadoEmpresasContainer } from './containers/listado-empresas-container/listado-empresas-container';
 
 export const empresasRoutes: Routes = [
@@ -12,7 +13,9 @@ export const empresasRoutes: Routes = [
         (m) => m.ListadoEmpresasContainer,
       ),
     // Salir de Empresas con cambios sin guardar pide confirmación (F-13).
-    canDeactivate: [(componente: ListadoEmpresasContainer) => componente.puedeSalir()],
+    canDeactivate: [
+      salirConCambiosGuard((componente: ListadoEmpresasContainer) => componente.puedeSalir()),
+    ],
   },
   // Las empresas se crean con un script (guias/crear-empresa.md), no desde la app.
   { path: 'nueva', pathMatch: 'full', redirectTo: '' },

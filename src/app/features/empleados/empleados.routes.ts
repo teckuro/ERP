@@ -1,6 +1,7 @@
 import { Routes } from '@angular/router';
 
 import { crearModuloPermisoGuard } from '../../core/auth/remuneraciones-permisos.guard';
+import { salirConCambiosGuard } from '../../core/auth/salir-con-cambios.guard';
 import type { FichaEmpleadoContainer } from './containers/ficha-empleado-container/ficha-empleado-container';
 
 export const empleadosRoutes: Routes = [
@@ -27,7 +28,11 @@ export const empleadosRoutes: Routes = [
             (m) => m.FichaEmpleadoContainer,
           ),
         // Salir de la ficha con cambios sin guardar pide confirmación (F-13).
-        canDeactivate: [(ficha: FichaEmpleadoContainer | null) => ficha?.puedeSalir() ?? true],
+        canDeactivate: [
+          salirConCambiosGuard(
+            (ficha: FichaEmpleadoContainer | null) => ficha?.puedeSalir() ?? true,
+          ),
+        ],
       },
     ],
   },

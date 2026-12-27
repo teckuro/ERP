@@ -6,6 +6,7 @@ import {
   effect,
   inject,
   OnInit,
+  output,
   signal,
   untracked,
 } from '@angular/core';
@@ -17,14 +18,11 @@ import {
   ChevronsLeftIcon,
   ChevronsRightIcon,
   LucideAngularModule,
-  PowerIcon,
   XIcon,
 } from 'lucide-angular';
 import { filter, map } from 'rxjs';
 
-import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
-import { etiquetaRolRemuneraciones } from '../core/auth/erp-permisos-remuneraciones.rules';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import { mesCortoDesdeYm, PeriodoActivoService } from '../core/services/periodo-activo.service';
 import {
@@ -37,6 +35,7 @@ import {
   type ShellNavSection,
 } from './shell-navigation.config';
 import { ShellNavUiService } from './shell-nav-ui.service';
+import { MenuUsuarioComponent } from './menu-usuario.component';
 
 /** ¿La URL actual (sin query ni fragmento) cae dentro de `item`? */
 export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
@@ -49,7 +48,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [CommonModule, RouterLink, RouterLinkActive, LucideAngularModule],
+  imports: [CommonModule, RouterLink, RouterLinkActive, LucideAngularModule, MenuUsuarioComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <aside
@@ -142,32 +141,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         </ul>
       </nav>
 
-      <footer
-        class="erp-sidebar__user"
-        aria-label="Usuario conectado"
-        [attr.title]="soloIconos() ? nombreUsuario() + ' · ' + rolUsuario() : null"
-      >
-        <span class="erp-sidebar__user-avatar" aria-hidden="true">{{ inicialesUsuario() }}</span>
-        <span class="erp-sidebar__user-copy">
-          <span class="erp-sidebar__user-name">{{ nombreUsuario() }}</span>
-          <span class="erp-sidebar__user-role">{{ rolUsuario() }}</span>
-        </span>
-        <button
-          type="button"
-          class="erp-sidebar__logout"
-          aria-label="Salir"
-          title="Cerrar sesión"
-          [disabled]="cerrandoSesion()"
-          [attr.aria-busy]="cerrandoSesion()"
-          (click)="cerrarSesion()"
-        >
-          @if (cerrandoSesion()) {
-            <span class="erp-sidebar__spinner" aria-hidden="true"></span>
-          } @else {
-            <lucide-icon [img]="logOutIcon" aria-hidden="true"></lucide-icon>
-          }
-        </button>
-      </footer>
+      <app-menu-usuario [soloIconos]="soloIconos()" (cambiarContrasena)="cambiarContrasena.emit()" />
     </aside>
   `,
   styles: [
@@ -196,103 +170,9 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         z-index: 11001;
       }
 
-      .erp-sidebar__user {
-        display: flex;
-        min-height: 58px;
-        flex: none;
-        align-items: center;
-        gap: 10px;
-        border-top: 1px solid #e2e8f0;
-        padding: 8px 12px 8px ${SHELL_STRIP_PADDING_X_PX}px;
-        box-sizing: border-box;
-      }
-
-      .erp-sidebar__user-avatar {
-        display: grid;
-        width: 28px;
-        height: 28px;
-        flex: 0 0 28px;
-        place-items: center;
-        border-radius: 999px;
-        background: #e4ecf5;
-        color: #1b4479;
-        font-size: 12px;
-        font-weight: 600;
-      }
-
-      .erp-sidebar__user-copy {
-        display: grid;
-        min-width: 0;
-        flex: 1 1 auto;
-        gap: 1px;
-      }
-
-      .erp-sidebar__user-name {
-        overflow: hidden;
-        color: #172033;
-        font-size: 13px;
-        font-weight: 600;
-        line-height: 1.25;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .erp-sidebar__user-role {
-        overflow: hidden;
-        color: #5b6678;
-        font-size: 12px;
-        line-height: 1.25;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-
-      .erp-sidebar__logout {
-        display: grid;
-        width: 32px;
-        height: 32px;
-        flex: 0 0 32px;
-        place-items: center;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: #5b6678;
-        cursor: pointer;
-      }
-
-      .erp-sidebar__logout:hover:not(:disabled) {
-        background: #f1f5f9;
-        color: #0f172a;
-      }
-
-      .erp-sidebar__logout:focus-visible,
       .erp-sidebar__collapse:focus-visible {
         outline: 2px solid var(--erp-primary);
         outline-offset: 2px;
-      }
-
-      .erp-sidebar__logout:disabled {
-        cursor: progress;
-      }
-
-      .erp-sidebar__logout lucide-icon {
-        display: inline-flex;
-        width: 16px;
-        height: 16px;
-      }
-
-      .erp-sidebar__spinner {
-        width: 12px;
-        height: 12px;
-        border: 2px solid #cbd5e1;
-        border-top-color: #0c447c;
-        border-radius: 999px;
-        animation: erp-sidebar-spin 700ms linear infinite;
-      }
-
-      @keyframes erp-sidebar-spin {
-        to {
-          transform: rotate(360deg);
-        }
       }
 
       /* Centrado en el cruce de la línea de la franja con el borde del menú. */
@@ -534,13 +414,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       /* Colapsado: solo íconos; los grupos se muestran abiertos y planos. */
-      .erp-sidebar--collapsed .erp-sidebar__user {
-        flex-direction: column;
-        gap: 6px;
-        padding: 10px 0;
-      }
-
-      .erp-sidebar--collapsed .erp-sidebar__user-copy,
       .erp-sidebar--collapsed .erp-sidebar__brand-copy,
       .erp-sidebar--collapsed .erp-sidebar__item-label,
       .erp-sidebar--collapsed .erp-sidebar__badge,
@@ -621,16 +494,15 @@ export class SidebarComponent implements OnInit {
   readonly collapseIcon = ChevronsLeftIcon;
   readonly expandIcon = ChevronsRightIcon;
   readonly closeIcon = XIcon;
-  readonly logOutIcon = PowerIcon;
 
-  private readonly auth = inject(AuthService);
+  readonly cambiarContrasena = output<void>();
+
   private readonly permisosRemuneraciones = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly router = inject(Router);
   readonly navUi = inject(ShellNavUiService);
   readonly nombreEmpresa = computed(() => this.empresaActiva.empresaActivaNombre() ?? 'Empresa ERP');
-  readonly cerrandoSesion = signal(false);
 
   /**
    * Modo solo íconos efectivo. En viewport estrecho el menú es una franja de
@@ -695,34 +567,6 @@ export class SidebarComponent implements OnInit {
 
   readonly mesPeriodoBadge = computed(() => mesCortoDesdeYm(this.periodoActivo.periodoYm()));
 
-  readonly inicialesUsuario = computed(() => {
-    const user = this.auth.currentUser();
-    const meta = user?.user_metadata as Record<string, unknown> | undefined;
-    const nombre = typeof meta?.['full_name'] === 'string' ? meta['full_name'] : this.auth.currentEmail() ?? 'U';
-    const parts = nombre.trim().split(/\s+/).filter(Boolean);
-    if (parts.length >= 2) {
-      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
-    }
-    return (parts[0]?.[0] ?? 'U').toUpperCase();
-  });
-
-  readonly nombreUsuario = computed(() => {
-    const user = this.auth.currentUser();
-    const meta = user?.user_metadata as Record<string, unknown> | undefined;
-    if (typeof meta?.['full_name'] === 'string' && meta['full_name'].trim()) {
-      return meta['full_name'].trim();
-    }
-    const email = this.auth.currentEmail();
-    if (email) {
-      return email.split('@')[0] ?? 'Usuario';
-    }
-    return 'Usuario';
-  });
-
-  readonly rolUsuario = computed(() =>
-    etiquetaRolRemuneraciones(this.permisosRemuneraciones.rol()),
-  );
-
   badgeFor(item: ShellNavItem): string | null {
     if (item.badgeKey === 'periodoMes') {
       return this.mesPeriodoBadge();
@@ -747,16 +591,5 @@ export class SidebarComponent implements OnInit {
   toggleSection(section: ShellNavSection): void {
     const abierto = this.isSectionOpen(section);
     this.seccionesElegidas.update((actual) => ({ ...actual, [section.label]: !abierto }));
-  }
-
-  async cerrarSesion(): Promise<void> {
-    this.cerrandoSesion.set(true);
-    try {
-      await this.auth.logout();
-      this.empresaActiva.limpiar();
-      await this.router.navigateByUrl('/login');
-    } finally {
-      this.cerrandoSesion.set(false);
-    }
   }
 }

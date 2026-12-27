@@ -4,6 +4,9 @@ import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remu
 import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
+import { AvisoBreveComponent } from '../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { CambiarContrasenaComponent } from './cambiar-contrasena.component';
+import { SesionVencidaComponent } from './sesion-vencida.component';
 import { HeaderComponent } from './header.component';
 import { ShellPageContextService } from './shell-page-context.service';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -16,13 +19,21 @@ import {
 @Component({
   selector: 'app-layout-shell',
   standalone: true,
-  imports: [RouterOutlet, SidebarComponent, HeaderComponent, ShellAvisoFranjaComponent],
+  imports: [
+    RouterOutlet,
+    SidebarComponent,
+    HeaderComponent,
+    ShellAvisoFranjaComponent,
+    SesionVencidaComponent,
+    CambiarContrasenaComponent,
+    AvisoBreveComponent,
+  ],
   template: `
     <div
       class="erp-shell-layout"
       [class.erp-shell-layout--nav-collapsed]="navUi.navCollapsed()"
     >
-      <app-sidebar></app-sidebar>
+      <app-sidebar (cambiarContrasena)="abrirCambioContrasena()"></app-sidebar>
       @if (navUi.mobileNavOpen()) {
         <button
           type="button"
@@ -33,6 +44,10 @@ import {
       }
       <app-header></app-header>
       <main class="erp-shell-main" aria-label="Contenido operativo">
+        <!-- Aparte del arranque: trae los formularios, que la carga inicial no necesita. -->
+        @defer (on idle) {
+          <app-sesion-vencida (aviso)="avisoBreve.set($event)" />
+        }
         @if (ambiente === 'prod-local') {
           <p class="erp-ambiente erp-ambiente--prod" role="alert" data-testid="ambiente-prod-local">
             <strong>PRODUCCIÓN</strong>
@@ -51,6 +66,17 @@ import {
         </div>
       </main>
     </div>
+    @defer (when cambiandoContrasena()) {
+      @if (cambiandoContrasena()) {
+        <app-cambiar-contrasena
+          (cerrar)="cerrarCambioContrasena()"
+          (guardada)="cerrarCambioContrasena($event)"
+        />
+      }
+    } @error {
+      <app-aviso-breve texto="No se pudo abrir el panel. Recargue la página." />
+    }
+    <app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />
   `,
   styles: [
     `
@@ -201,6 +227,9 @@ export class LayoutShellComponent {
   /** Solo PRODUCCIÓN usada desde localhost va en franja; la base de pruebas, en la cabecera. */
   readonly ambiente = getEtiquetaAmbiente();
 
+  readonly cambiandoContrasena = signal(false);
+  readonly avisoBreve = signal('');
+
   private readonly rutaActual = signal(this.router.url.split(/[?#]/)[0]);
 
   constructor() {
@@ -219,6 +248,21 @@ export class LayoutShellComponent {
         this.rutaActual.set(ruta);
         this.shellContext.resolveNavigationTransition(event.urlAfterRedirects, mismaPantalla);
       }
+    });
+  }
+
+  abrirCambioContrasena(): void {
+    this.navUi.closeNav();
+    this.cambiandoContrasena.set(true);
+  }
+
+  cerrarCambioContrasena(aviso = ''): void {
+    this.cambiandoContrasena.set(false);
+    this.avisoBreve.set(aviso);
+    // En celular el menú quedó cerrado: el foco va al botón que lo abre.
+    setTimeout(() => {
+      if (document.activeElement !== document.body) return;
+      document.querySelector<HTMLElement>('[aria-controls="erp-shell-nav"].erp-shell-header__menu')?.focus();
     });
   }
 

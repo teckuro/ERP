@@ -1,0 +1,215 @@
+/* Marco de las pantallas de acceso. Las medidas que heredan los formularios se fijan en .acceso. */
+:host {
+  display: block;
+  height: 100dvh;
+  container: acceso / size;
+}
+
+.acceso {
+  --izq: 24px;
+  --alto: 27cqh;
+  --hueco: 14px;
+  --campo-alto: 48px;
+  --campo-radio: 12px;
+  --campo-relleno: 14px;
+  --campo-letra: 16px;
+  /* La hoja común da este tamaño a las etiquetas. */
+  --text-sm: 14px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 100% 62% at 50% 30%, #ffffff 30%, rgba(255, 255, 255, 0) 100%),
+    linear-gradient(#e9f1f9, #cfdff0);
+  color: #172033;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+.hoja {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-height: 0;
+  margin-bottom: calc(var(--alto) * 0.24);
+  padding: 0 var(--izq) 8px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.marca {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  margin: 0;
+  color: #14304f;
+  font-size: 16px;
+  font-stretch: 112%;
+  font-weight: 700;
+  letter-spacing: -0.005em;
+}
+
+.contenido {
+  display: flex;
+  flex-direction: column;
+  gap: var(--hueco);
+  margin-top: clamp(8px, 15cqh - 64px, 80px);
+  animation: aparecer 200ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+h1 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+h1:focus {
+  outline: none;
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.extras {
+  position: absolute;
+  top: 10px;
+  right: calc(var(--izq) - 10px);
+  z-index: 2;
+  display: flex;
+}
+
+.extras :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  padding: 0 10px;
+  color: #4d596b;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    color 150ms,
+    background-color 150ms;
+}
+
+.extras :is(a, button):hover {
+  background: rgba(31, 78, 140, 0.09);
+  color: #14304f;
+}
+
+.extras :is(a, button):focus-visible {
+  outline: 3px solid #1f4e8c;
+  outline-offset: -2px;
+}
+
+.saliendo app-acceso-mes {
+  transform: translateY(108%);
+  transition: transform 360ms cubic-bezier(0.45, 0.05, 0.3, 1);
+}
+
+.saliendo .contenido {
+  opacity: 0;
+  transform: translateY(-8px);
+  transition:
+    opacity 160ms,
+    transform 160ms;
+}
+
+@keyframes aparecer {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@container acceso (min-width: 600px) {
+  .acceso {
+    --izq: 11cqw;
+    --alto: min(60cqh, 46cqw);
+    --hueco: 18px;
+    background: linear-gradient(105deg, #ffffff 38%, #dce8f4);
+  }
+
+  .hoja {
+    width: 452px;
+    margin-left: calc(var(--izq) - 40px);
+    padding: 0 40px 12px;
+  }
+
+  .marca {
+    height: 76px;
+  }
+
+  .extras {
+    top: 16px;
+    right: 22px;
+  }
+
+  .contenido {
+    margin-top: clamp(0px, 38cqh - 198px, 240px);
+  }
+}
+
+@container acceso (min-width: 900px) {
+  .acceso {
+    --alto: min(60cqh, 62cqw);
+  }
+}
+
+/* Celular con el teclado abierto o acostado: sin el mes. */
+@container acceso (max-width: 899px) and (max-height: 560px) {
+  .acceso {
+    --hueco: 9px;
+    --campo-alto: 46px;
+  }
+
+  .marca {
+    height: 46px;
+  }
+
+  .extras {
+    top: 1px;
+  }
+
+  .hoja {
+    margin-bottom: 0;
+    padding-bottom: 4px;
+  }
+
+  .contenido {
+    margin-top: 4px;
+  }
+
+  h1 {
+    font-size: 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contenido,
+  .extras :is(a, button),
+  .saliendo app-acceso-mes,
+  .saliendo .contenido {
+    animation: none;
+    transition: none;
+  }
+}

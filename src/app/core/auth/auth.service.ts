@@ -8,27 +8,63 @@ import {
 } from '@supabase/supabase-js';
 
 import { injectSupabase } from '../services/supabase.service';
+import {
+  anotarCierre,
+  anotarFallo,
+  borrarCierre,
+  borrarFallos,
+  huboCierreDesde,
+  leerFallos,
+  MAXIMO_INTENTOS,
+} from './sesion-almacen';
 
 export function tienePasswordTemporal(user: Pick<User, 'app_metadata'> | null | undefined): boolean {
   return user?.app_metadata?.['debe_cambiar_password'] === true;
 }
 
+export type MotivoRechazo =
+  | 'no-coincide'
+  | 'bloqueo'
+  | 'sin-conexion'
+  | 'igual-anterior'
+  | 'debil'
+  | 'otro';
+
 /** Motivo del rechazo ya redactado para quien ingresa. */
-export class ErrorIngreso extends Error {}
+export class ErrorIngreso extends Error {
+  constructor(
+    mensaje: string,
+    readonly motivo: MotivoRechazo = 'otro',
+  ) {
+    super(mensaje);
+  }
+}
+
+const SIN_CONEXION = 'No pudimos conectarnos. Revise su conexión a internet e intente nuevamente.';
+
+/** Aquí no hay nada escrito que proteger: si la sesión termina, se vacía sin más. */
+const PANTALLAS_DE_ACCESO = ['/login', '/recuperar-contrasena', '/actualizar-contrasena'];
+
+function enPantallaDeAcceso(): boolean {
+  const ruta = globalThis.location?.pathname ?? '';
+  return PANTALLAS_DE_ACCESO.some((acceso) => ruta === acceso || ruta.startsWith(`${acceso}/`));
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService implements OnDestroy {
   private static readonly RECOVERY_FLAG_KEY = 'angular-erp-password-recovery';
-  /** SEC-06: anti-abuso UX (la capa real es Auth rate limit en Dashboard). */
-  private static readonly LOGIN_FAIL_KEY = 'angular-erp-login-fail';
-  private static readonly LOGIN_MAX_FAILURES = 5;
-  private static readonly LOGIN_COOLDOWN_MS = 45_000;
 
   private readonly supabase = injectSupabase();
   private readonly sessionState = signal<Session | null>(null);
   private readonly readyState = signal(false);
   private readonly passwordRecoveryState = signal(this.readRecoveryFlag());
+  private readonly vencidaState = signal(false);
+  private readonly cierreAjenoState = signal(false);
   private readonly subscription: Subscription | null;
+  private cerrando = false;
+  /** Sube con cada cierre: un ingreso que termina después ya no vale. */
+  private cierres = 0;
+  private inicioSesion = Infinity;
 
   readonly currentUser = computed<User | null>(() => this.sessionState()?.user ?? null);
   readonly currentEmail = computed(() => this.currentUser()?.email ?? null);
@@ -38,19 +74,19 @@ export class AuthService implements OnDestroy {
   readonly debeCambiarPassword = computed(() => tienePasswordTemporal(this.currentUser()));
   readonly isPasswordRecovery = computed(() => this.passwordRecoveryState());
 
+  /**
+   * La sesión terminó sin que la persona la cerrara. `currentUser` se conserva para no
+   * borrar lo que hay en pantalla; la base ya no entrega ni recibe datos.
+   */
+  readonly sesionVencida = this.vencidaState.asReadonly();
+  /** En otra pestaña se cerró la sesión o ingresó otra persona: esta pantalla debe dejarse. */
+  readonly cierreEnOtraPestana = this.cierreAjenoState.asReadonly();
+
   constructor() {
     void this.refreshSession();
 
     const { data } = this.supabase.auth.onAuthStateChange((event: AuthChangeEvent, session: Session | null) => {
-      this.sessionState.set(session);
-      this.readyState.set(true);
-
-      // Flujo oficial Supabase: el enlace de correo emite PASSWORD_RECOVERY.
-      if (event === 'PASSWORD_RECOVERY') {
-        this.markPasswordRecovery(true);
-      } else if (event === 'SIGNED_OUT') {
-        this.markPasswordRecovery(false);
-      }
+      this.alCambiarAuth(event, session);
     });
     this.subscription = data.subscription;
   }
@@ -61,44 +97,61 @@ export class AuthService implements OnDestroy {
       throw new ErrorIngreso('Escriba su correo y su contraseña.');
     }
 
-    const cooldownSec = this.loginCooldownRemainingSec();
-    if (cooldownSec > 0) {
-      throw new ErrorIngreso(
-        `Demasiados intentos fallidos. Espere ${cooldownSec} segundos e intente nuevamente.`,
-      );
-    }
-
-    const { data, error } = await this.supabase.auth.signInWithPassword({
-      email: normalizedEmail,
-      password,
-    });
-
-    if (isAuthRetryableFetchError(error)) {
-      // Sin red o servicio caído: no es un intento fallido.
-      throw new ErrorIngreso(
-        'No pudimos conectarnos. Revise su conexión a internet e intente nuevamente.',
-      );
-    }
-
-    if (error || !data.session) {
-      this.recordLoginFailure();
-      throw new ErrorIngreso(
-        'El correo o la contraseña no coinciden. Revise ambos o recupere su contraseña.',
-      );
-    }
-
-    this.clearLoginFailures();
+    const session = await this.ingresarConClave(normalizedEmail, password);
     this.markPasswordRecovery(false);
-    this.sessionState.set(data.session);
-    this.readyState.set(true);
+    this.aplicarSesion(session);
+  }
+
+  /** Retoma la sesión vencida con el mismo correo, sin cambiar de usuario. */
+  async reingresar(password: string): Promise<void> {
+    const session = await this.ingresarConClave(this.currentEmail() ?? '', password);
+    this.markPasswordRecovery(false);
+    this.aplicarSesion(session);
+  }
+
+  /**
+   * Cambia la contraseña con la sesión abierta y cierra las otras sesiones.
+   * Devuelve `false` si se guardó, pero las otras sesiones no se pudieron cerrar.
+   */
+  async cambiarContrasena(actual: string, nueva: string): Promise<boolean> {
+    const cierres = this.cierres;
+    this.aplicarSesion(await this.ingresarConClave(this.currentEmail() ?? '', actual));
+
+    const { data, error } = await this.supabase.auth.updateUser({ password: nueva });
+    await this.descartarSiSeCerro(cierres);
+    if (error?.code === 'same_password') {
+      throw new ErrorIngreso('Use una distinta de la anterior.', 'igual-anterior');
+    }
+    if (error?.code === 'weak_password') {
+      throw new ErrorIngreso('Es fácil de adivinar. Use otra.', 'debil');
+    }
+    if (isAuthRetryableFetchError(error)) throw new ErrorIngreso(SIN_CONEXION, 'sin-conexion');
+    if (error || !data.user) {
+      throw new ErrorIngreso('No fue posible guardar la contraseña. Intente nuevamente.');
+    }
+
+    try {
+      return !(await this.supabase.auth.signOut({ scope: 'others' })).error;
+    } catch {
+      return false;
+    }
+  }
+
+  /** Intentos que quedan antes del bloqueo (0 = bloqueado). */
+  intentosRestantes(): number {
+    const { failures, lockedUntil } = leerFallos();
+    return lockedUntil ? 0 : MAXIMO_INTENTOS - failures;
+  }
+
+  /** Ya se dejó la pantalla: no hay que volver a salir. */
+  atenderCierreEnOtraPestana(): void {
+    this.cierreAjenoState.set(false);
   }
 
   /** Segundos restantes de cooldown UX tras fallos de login (0 = libre). */
   loginCooldownRemainingSec(): number {
-    const state = this.readLoginFailState();
-    if (!state?.lockedUntil) return 0;
-    const remainingMs = state.lockedUntil - Date.now();
-    return remainingMs > 0 ? Math.ceil(remainingMs / 1000) : 0;
+    const { lockedUntil } = leerFallos();
+    return lockedUntil ? Math.ceil((lockedUntil - Date.now()) / 1000) : 0;
   }
 
   async solicitarRecuperacionContrasena(email: string): Promise<void> {
@@ -143,9 +196,7 @@ export class AuthService implements OnDestroy {
       throw new Error('No fue posible actualizar la contraseña. Solicite un nuevo enlace.');
     }
 
-    const session = await this.getSession();
-    this.sessionState.set(session);
-    this.readyState.set(true);
+    this.aplicarSesion(await this.getSession());
   }
 
   /** En el servidor: solo él puede quitar la marca de contraseña temporal. */
@@ -166,21 +217,29 @@ export class AuthService implements OnDestroy {
   }
 
   async logout(): Promise<void> {
-    const { error } = await this.supabase.auth.signOut();
-    this.markPasswordRecovery(false);
-    this.sessionState.set(null);
-    this.readyState.set(true);
+    // Crear la contraseña desde el correo también termina aquí, pero no es un cierre a
+    // propósito: la pestaña que quedó con la sesión vencida conserva lo escrito.
+    if (!(this.passwordRecoveryState() && enPantallaDeAcceso())) anotarCierre();
 
-    if (error) {
+    this.cierres++;
+    this.cerrando = true;
+    try {
+      const { error } = await this.supabase.auth.signOut();
+      // Sin conexión no se puede avisar al servidor: se cierra al menos en este equipo.
+      if (error) await this.supabase.auth.signOut({ scope: 'local' });
+    } catch {
       throw new Error('No se pudo cerrar la sesión. Intente nuevamente.');
+    } finally {
+      this.cerrando = false;
+      this.markPasswordRecovery(false);
+      this.aplicarSesion(null);
     }
   }
 
   async getSession(): Promise<Session | null> {
     const { data, error } = await this.supabase.auth.getSession();
     if (error) return null;
-    this.sessionState.set(data.session ?? null);
-    this.readyState.set(true);
+    this.aplicarSesion(data.session ?? null);
     return data.session ?? null;
   }
 
@@ -188,8 +247,9 @@ export class AuthService implements OnDestroy {
    * Espera a que el cliente Auth termine de hidratar la sesion
    * (incluido detectSessionInUrl del enlace de recuperacion).
    */
-  async esperarSesionRecuperacion(timeoutMs = 8000): Promise<boolean> {
+  async esperarSesionRecuperacion(timeoutMs = 8000, graciaMs = 1000): Promise<boolean> {
     const deadline = Date.now() + timeoutMs;
+    let finGracia = Infinity;
 
     while (Date.now() < deadline) {
       if (this.tieneSesionRecuperacion()) {
@@ -202,9 +262,12 @@ export class AuthService implements OnDestroy {
       }
 
       // Auth listo pero el evento PASSWORD_RECOVERY puede llegar justo despues
-      // de getSession inicial (tokens en URL / PKCE).
-      if (this.sessionState()?.user && this.passwordRecoveryState()) {
-        return true;
+      // de getSession inicial (tokens en URL / PKCE): sin sesión se espera solo una gracia.
+      if (this.sessionState()?.user) {
+        finGracia = Infinity;
+      } else {
+        finGracia = Math.min(finGracia, Date.now() + graciaMs);
+        if (Date.now() >= finGracia) return false;
       }
 
       await this.delay(50);
@@ -226,6 +289,96 @@ export class AuthService implements OnDestroy {
 
   ngOnDestroy(): void {
     this.subscription?.unsubscribe();
+  }
+
+  private alCambiarAuth(event: AuthChangeEvent, session: Session | null): void {
+    if (event === 'SIGNED_OUT') {
+      this.alTerminarSesion();
+      return;
+    }
+
+    const anterior = this.currentUser();
+    if (this.vencidaState()) {
+      // Crear la contraseña en otra pestaña abre y cierra su propia sesión: aquí solo cuenta
+      // volver a ingresar. Lo demás se ignora y la ventana sigue esperando.
+      if (!session || (event !== 'SIGNED_IN' && event !== 'TOKEN_REFRESHED')) return;
+    }
+    // Entró otra persona en otra pestaña: lo que quedó en pantalla no es suyo.
+    if (session && anterior && session.user.id !== anterior.id && !enPantallaDeAcceso()) {
+      this.cierres++;
+      this.cierreAjenoState.set(true);
+    }
+
+    this.aplicarSesion(session);
+    // Flujo oficial Supabase: el enlace de correo emite PASSWORD_RECOVERY. Llega a todas
+    // las pestañas; las que ya tenían sesión siguen en lo suyo.
+    if (event === 'PASSWORD_RECOVERY' && (!anterior || enPantallaDeAcceso())) {
+      this.markPasswordRecovery(true);
+    }
+  }
+
+  private alTerminarSesion(): void {
+    this.markPasswordRecovery(false);
+    if (this.currentUser() && !this.cerrando && !enPantallaDeAcceso()) {
+      if (!huboCierreDesde(this.inicioSesion)) {
+        this.vencidaState.set(true);
+        return;
+      }
+      this.cierres++;
+      this.cierreAjenoState.set(true);
+    }
+    this.aplicarSesion(null);
+  }
+
+  private aplicarSesion(session: Session | null): void {
+    if (session && (this.vencidaState() || session.user.id !== this.currentUser()?.id)) {
+      this.inicioSesion = Date.now();
+    }
+    this.sessionState.set(session);
+    this.vencidaState.set(false);
+    this.readyState.set(true);
+  }
+
+  /** Respeta el bloqueo, cuenta los fallos y traduce el rechazo. */
+  private async ingresarConClave(email: string, password: string): Promise<Session> {
+    const espera = this.loginCooldownRemainingSec();
+    if (espera > 0) {
+      throw new ErrorIngreso(
+        `Demasiados intentos fallidos. Espere ${espera} segundos e intente nuevamente.`,
+        'bloqueo',
+      );
+    }
+
+    const cierres = this.cierres;
+    const { data, error } = await this.supabase.auth.signInWithPassword({ email, password });
+    await this.descartarSiSeCerro(cierres);
+    // Sin red o servicio caído: no es un intento fallido.
+    if (isAuthRetryableFetchError(error)) throw new ErrorIngreso(SIN_CONEXION, 'sin-conexion');
+    if (error || !data.session) {
+      anotarFallo();
+      throw new ErrorIngreso(
+        'El correo o la contraseña no coinciden. Revise ambos o recupere su contraseña.',
+        'no-coincide',
+      );
+    }
+
+    borrarFallos();
+    borrarCierre();
+    this.cierreAjenoState.set(false);
+    return data.session;
+  }
+
+  /** La respuesta llegó después de cerrar: la librería ya guardó la sesión y hay que borrarla. */
+  private async descartarSiSeCerro(cierres: number): Promise<void> {
+    if (cierres === this.cierres) return;
+    this.cerrando = true;
+    try {
+      await this.supabase.auth.signOut({ scope: 'local' });
+    } finally {
+      this.cerrando = false;
+      this.aplicarSesion(null);
+    }
+    throw new ErrorIngreso('La sesión se cerró. Ingrese nuevamente.');
   }
 
   private async refreshSession(): Promise<void> {
@@ -254,61 +407,6 @@ export class AuthService implements OnDestroy {
       return sessionStorage.getItem(AuthService.RECOVERY_FLAG_KEY) === '1';
     } catch {
       return false;
-    }
-  }
-
-  private recordLoginFailure(): void {
-    const prev = this.readLoginFailState();
-    const failures = (prev?.failures ?? 0) + 1;
-    const lockedUntil =
-      failures >= AuthService.LOGIN_MAX_FAILURES
-        ? Date.now() + AuthService.LOGIN_COOLDOWN_MS
-        : prev?.lockedUntil && prev.lockedUntil > Date.now()
-          ? prev.lockedUntil
-          : null;
-    this.writeLoginFailState({
-      failures: lockedUntil ? 0 : failures,
-      lockedUntil,
-    });
-  }
-
-  private clearLoginFailures(): void {
-    try {
-      sessionStorage.removeItem(AuthService.LOGIN_FAIL_KEY);
-    } catch {
-      // ignore
-    }
-  }
-
-  private readLoginFailState(): { failures: number; lockedUntil: number | null } | null {
-    try {
-      const raw = sessionStorage.getItem(AuthService.LOGIN_FAIL_KEY);
-      if (!raw) return null;
-      const parsed = JSON.parse(raw) as { failures?: unknown; lockedUntil?: unknown };
-      const failures = typeof parsed.failures === 'number' ? parsed.failures : 0;
-      const lockedUntil =
-        typeof parsed.lockedUntil === 'number' && parsed.lockedUntil > Date.now()
-          ? parsed.lockedUntil
-          : null;
-      if (lockedUntil == null && failures <= 0) {
-        sessionStorage.removeItem(AuthService.LOGIN_FAIL_KEY);
-        return null;
-      }
-      return { failures, lockedUntil };
-    } catch {
-      return null;
-    }
-  }
-
-  private writeLoginFailState(state: { failures: number; lockedUntil: number | null }): void {
-    try {
-      if (!state.lockedUntil && state.failures <= 0) {
-        sessionStorage.removeItem(AuthService.LOGIN_FAIL_KEY);
-        return;
-      }
-      sessionStorage.setItem(AuthService.LOGIN_FAIL_KEY, JSON.stringify(state));
-    } catch {
-      // ignore
     }
   }
 

@@ -23,6 +23,8 @@ function createSupabaseMock() {
 
 describe('AuthService', () => {
   afterEach(() => {
+    history.replaceState(null, '', '/');
+    localStorage.removeItem('angular-erp-cierre');
     try {
       sessionStorage.removeItem('angular-erp-password-recovery');
       sessionStorage.removeItem('angular-erp-login-fail');
@@ -201,6 +203,7 @@ describe('AuthService', () => {
   });
 
   it('actualiza contrasena solo con sesion PASSWORD_RECOVERY', async () => {
+    history.replaceState(null, '', '/actualizar-contrasena');
     const supabase = createSupabaseMock();
     const session = { user: { id: 'u1', email: 'rrhh@empresa.cl' } };
     supabase.auth.updateUser.mockResolvedValue({ data: { user: session.user }, error: null });
