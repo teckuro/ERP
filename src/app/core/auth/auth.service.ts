@@ -354,6 +354,10 @@ export class AuthService implements OnDestroy {
     await this.descartarSiSeCerro(cierres);
     // Sin red o servicio caído: no es un intento fallido.
     if (isAuthRetryableFetchError(error)) throw new ErrorIngreso(SIN_CONEXION, 'sin-conexion');
+    // Servidor saturado o con fallas: tampoco dice nada de la contraseña.
+    if (error?.status && (error.status === 429 || error.status >= 500)) {
+      throw new ErrorIngreso('El servicio no responde. Intente nuevamente en unos minutos.');
+    }
     if (error || !data.session) {
       anotarFallo();
       throw new ErrorIngreso(

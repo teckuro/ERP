@@ -418,3 +418,33 @@ describe('AuthService: esperar el enlace del correo', () => {
     await expect(espera).resolves.toBe(true);
   });
 });
+
+describe('AuthService: servidor saturado o con fallas', () => {
+  it.each([429, 500])('un %s no cuenta como contraseña equivocada', async (status) => {
+    const service = crear();
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'x', status },
+    });
+
+    for (let i = 0; i < 6; i++) {
+      await expect(service.login('u1@empresa.test', 'Secreta1')).rejects.toMatchObject({
+        motivo: 'otro',
+      });
+    }
+    expect(service.intentosRestantes()).toBe(5);
+    expect(service.loginCooldownRemainingSec()).toBe(0);
+  });
+
+  it('una contraseña equivocada (400) sí cuenta', async () => {
+    const service = crear();
+    auth.signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'x', status: 400 },
+    });
+    await expect(service.login('u1@empresa.test', 'x')).rejects.toMatchObject({
+      motivo: 'no-coincide',
+    });
+    expect(service.intentosRestantes()).toBe(4);
+  });
+});
