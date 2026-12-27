@@ -245,9 +245,9 @@ describe('motor — desglose legal previsional (casos concretos)', () => {
     const liq = liqEstandar();
 
     expect(liq.baseImponiblePrevisional).toBe(base);
-    expect(liq.cotizacionAfp).toBe(Math.round(base * tasaAfp * 100) / 100);
-    expect(liq.cotizacionSalud).toBe(Math.round(base * tasaSalud * 100) / 100);
-    expect(liq.cotizacionAfc).toBe(Math.round(base * tasaAfc * 100) / 100);
+    expect(liq.cotizacionAfp).toBe(Math.round(base * tasaAfp));
+    expect(liq.cotizacionSalud).toBe(Math.round(base * tasaSalud));
+    expect(liq.cotizacionAfc).toBe(Math.round(base * tasaAfc));
     expect(liq.cotizacionAfp).toBe(88_800);
     expect(liq.cotizacionSalud).toBe(56_000);
     expect(liq.cotizacionAfc).toBe(4_800);
@@ -263,10 +263,10 @@ describe('motor — desglose legal previsional (casos concretos)', () => {
     });
 
     expect(liq.baseImponiblePrevisional).toBe(imponible);
-    expect(liq.cotizacionAfc).toBe(Math.round(imponible * tasaAfc * 100) / 100);
-    expect(liq.cotizacionAfc).toBe(10_860.01);
+    expect(liq.cotizacionAfc).toBe(Math.round(imponible * tasaAfc));
+    expect(liq.cotizacionAfc).toBe(10_860);
     expect(liq.cotizacionAfc).toBeLessThan(20_000);
-    expect(liq.descuentosLegales.find((d) => d.descripcion.includes('cesantia'))?.monto).toBe(10_860.01);
+    expect(liq.descuentosLegales.find((d) => d.descripcion.includes('cesantia'))?.monto).toBe(10_860);
   });
 
   it('AFC con tasa 0.6 en catálogo coincide con tasa 0.006 decimal', () => {

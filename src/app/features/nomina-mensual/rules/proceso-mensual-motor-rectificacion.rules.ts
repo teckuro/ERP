@@ -11,9 +11,43 @@ function redondear(monto: number): number {
   return Math.round(monto);
 }
 
+/** Las nóminas cerradas antes de calcular en pesos enteros guardan montos con centavos. */
+function tieneCentavos(origen: LiquidacionCalculada): boolean {
+  return [
+    ...lineasDe(origen).map((l) => l.monto),
+    origen.liquidoAPago,
+    origen.cotizacionSis,
+    origen.cotizacionSanna,
+    origen.cotizacionLey16744,
+    origen.cotizacionAfcEmpleador ?? 0,
+    origen.cotizacionRentabilidadProtegida ?? 0,
+    origen.cotizacionExpectativaVida ?? 0,
+    origen.cotizacionCuentaIndividualEmpleador ?? 0,
+  ].some((monto) => !Number.isInteger(monto));
+}
+
+function lineasDe(liq: LiquidacionCalculada): readonly LineaLiquidacionCalculada[] {
+  return [
+    ...liq.haberesImponibles,
+    ...liq.haberesNoImponibles,
+    ...liq.descuentosLegales,
+    ...liq.descuentosVoluntarios,
+  ];
+}
+
+/**
+ * Lo que cambió, en pesos enteros. Se redondea cada monto antes de restar porque así se pagó y
+ * se declaró. Hasta `margen` pesos es redondeo del cálculo antiguo, no una diferencia.
+ */
+function diferencia(rectificado: number, original: number, margen: number): number {
+  const delta = redondear(rectificado) - redondear(original);
+  return Math.abs(delta) <= margen ? 0 : delta;
+}
+
 function diffLineas(
   orig: readonly LineaLiquidacionCalculada[],
   rect: readonly LineaLiquidacionCalculada[],
+  margen: number,
 ): LineaLiquidacionCalculada[] {
   const mapOrig = new Map(orig.map((l) => [l.codigo, l]));
   const mapRect = new Map(rect.map((l) => [l.codigo, l]));
@@ -23,7 +57,7 @@ function diffLineas(
   for (const codigo of codigos) {
     const montoOrig = mapOrig.get(codigo)?.monto ?? 0;
     const montoRect = mapRect.get(codigo)?.monto ?? 0;
-    const delta = redondear(montoRect - montoOrig);
+    const delta = diferencia(montoRect, montoOrig, margen);
     if (delta === 0) continue;
     const base = mapRect.get(codigo) ?? mapOrig.get(codigo)!;
     out.push({ ...base, monto: delta });
@@ -35,15 +69,16 @@ function diffLineas(
 function clasificarLineasDiff(
   orig: LiquidacionCalculada,
   rect: LiquidacionCalculada,
+  margen: number,
 ): Pick<
   LiquidacionCalculada,
   'haberesImponibles' | 'haberesNoImponibles' | 'descuentosLegales' | 'descuentosVoluntarios'
 > {
   return {
-    haberesImponibles: diffLineas(orig.haberesImponibles, rect.haberesImponibles),
-    haberesNoImponibles: diffLineas(orig.haberesNoImponibles, rect.haberesNoImponibles),
-    descuentosLegales: diffLineas(orig.descuentosLegales, rect.descuentosLegales),
-    descuentosVoluntarios: diffLineas(orig.descuentosVoluntarios, rect.descuentosVoluntarios),
+    haberesImponibles: diffLineas(orig.haberesImponibles, rect.haberesImponibles, margen),
+    haberesNoImponibles: diffLineas(orig.haberesNoImponibles, rect.haberesNoImponibles, margen),
+    descuentosLegales: diffLineas(orig.descuentosLegales, rect.descuentosLegales, margen),
+    descuentosVoluntarios: diffLineas(orig.descuentosVoluntarios, rect.descuentosVoluntarios, margen),
   };
 }
 
@@ -104,14 +139,26 @@ function calcularTrabajadorRectificacion(args: {
     };
   }
 
-  const lineas = clasificarLineasDiff(trabajadorOrigen, trabajadorRectificado);
+  const conCentavos = tieneCentavos(trabajadorOrigen);
+  const margen = conCentavos ? 1 : 0;
+  // Bases y líquido suman varias líneas: arrastran hasta un peso por cada una.
+  const margenSuma = conCentavos ? lineasDe(trabajadorOrigen).length : 0;
+  const lineas = clasificarLineasDiff(trabajadorOrigen, trabajadorRectificado, margen);
   const totalHaberes = redondear(
     sumarLineas(lineas.haberesImponibles) + sumarLineas(lineas.haberesNoImponibles),
   );
   const totalDescuentos = redondear(
     sumarLineas(lineas.descuentosLegales) + sumarLineas(lineas.descuentosVoluntarios),
   );
-  const liquidoAPago = redondear(trabajadorRectificado.liquidoAPago - trabajadorOrigen.liquidoAPago);
+  // Si solo los separa el redondeo antiguo, manda la suma de las líneas.
+  const liquidoLineas = totalHaberes - totalDescuentos;
+  const liquidoAPago =
+    liquidoLineas
+    + diferencia(
+      trabajadorRectificado.liquidoAPago - liquidoLineas,
+      trabajadorOrigen.liquidoAPago,
+      margenSuma,
+    );
 
   const diff: LiquidacionCalculada = {
     periodo,
@@ -119,35 +166,81 @@ function calcularTrabajadorRectificacion(args: {
     rut: trabajadorRectificado.rut,
     nombreCompleto: trabajadorRectificado.nombreCompleto,
     ...lineas,
-    baseImponiblePrevisional: redondear(
-      trabajadorRectificado.baseImponiblePrevisional - trabajadorOrigen.baseImponiblePrevisional,
+    baseImponiblePrevisional: diferencia(
+      trabajadorRectificado.baseImponiblePrevisional,
+      trabajadorOrigen.baseImponiblePrevisional,
+      margenSuma,
     ),
-    baseTributable: redondear(trabajadorRectificado.baseTributable - trabajadorOrigen.baseTributable),
-    gratificacionLegal: redondear(trabajadorRectificado.gratificacionLegal - trabajadorOrigen.gratificacionLegal),
-    asignacionFamiliar: redondear(
-      trabajadorRectificado.asignacionFamiliar - trabajadorOrigen.asignacionFamiliar,
+    baseTributable: diferencia(
+      trabajadorRectificado.baseTributable,
+      trabajadorOrigen.baseTributable,
+      margenSuma,
     ),
-    cotizacionAfp: redondear(trabajadorRectificado.cotizacionAfp - trabajadorOrigen.cotizacionAfp),
-    cotizacionSalud: redondear(trabajadorRectificado.cotizacionSalud - trabajadorOrigen.cotizacionSalud),
-    cotizacionAfc: redondear(trabajadorRectificado.cotizacionAfc - trabajadorOrigen.cotizacionAfc),
-    cotizacionAfcEmpleador: redondear(
-      (trabajadorRectificado.cotizacionAfcEmpleador ?? 0) - (trabajadorOrigen.cotizacionAfcEmpleador ?? 0),
+    gratificacionLegal: diferencia(
+      trabajadorRectificado.gratificacionLegal,
+      trabajadorOrigen.gratificacionLegal,
+      margen,
     ),
-    cotizacionSis: redondear(trabajadorRectificado.cotizacionSis - trabajadorOrigen.cotizacionSis),
-    cotizacionSanna: redondear(trabajadorRectificado.cotizacionSanna - trabajadorOrigen.cotizacionSanna),
-    cotizacionLey16744: redondear(
-      trabajadorRectificado.cotizacionLey16744 - trabajadorOrigen.cotizacionLey16744,
+    asignacionFamiliar: diferencia(
+      trabajadorRectificado.asignacionFamiliar,
+      trabajadorOrigen.asignacionFamiliar,
+      margen,
     ),
-    cotizacionRentabilidadProtegida: redondear(
-      (trabajadorRectificado.cotizacionRentabilidadProtegida ?? 0) - (trabajadorOrigen.cotizacionRentabilidadProtegida ?? 0),
+    cotizacionAfp: diferencia(
+      trabajadorRectificado.cotizacionAfp,
+      trabajadorOrigen.cotizacionAfp,
+      margen,
     ),
-    cotizacionExpectativaVida: redondear(
-      (trabajadorRectificado.cotizacionExpectativaVida ?? 0) - (trabajadorOrigen.cotizacionExpectativaVida ?? 0),
+    cotizacionSalud: diferencia(
+      trabajadorRectificado.cotizacionSalud,
+      trabajadorOrigen.cotizacionSalud,
+      margen,
     ),
-    cotizacionCuentaIndividualEmpleador: redondear(
-      (trabajadorRectificado.cotizacionCuentaIndividualEmpleador ?? 0) - (trabajadorOrigen.cotizacionCuentaIndividualEmpleador ?? 0),
+    cotizacionAfc: diferencia(
+      trabajadorRectificado.cotizacionAfc,
+      trabajadorOrigen.cotizacionAfc,
+      margen,
     ),
-    impuestoUnico: redondear(trabajadorRectificado.impuestoUnico - trabajadorOrigen.impuestoUnico),
+    cotizacionAfcEmpleador: diferencia(
+      trabajadorRectificado.cotizacionAfcEmpleador ?? 0,
+      trabajadorOrigen.cotizacionAfcEmpleador ?? 0,
+      margen,
+    ),
+    cotizacionSis: diferencia(
+      trabajadorRectificado.cotizacionSis,
+      trabajadorOrigen.cotizacionSis,
+      margen,
+    ),
+    cotizacionSanna: diferencia(
+      trabajadorRectificado.cotizacionSanna,
+      trabajadorOrigen.cotizacionSanna,
+      margen,
+    ),
+    cotizacionLey16744: diferencia(
+      trabajadorRectificado.cotizacionLey16744,
+      trabajadorOrigen.cotizacionLey16744,
+      margen,
+    ),
+    cotizacionRentabilidadProtegida: diferencia(
+      trabajadorRectificado.cotizacionRentabilidadProtegida ?? 0,
+      trabajadorOrigen.cotizacionRentabilidadProtegida ?? 0,
+      margen,
+    ),
+    cotizacionExpectativaVida: diferencia(
+      trabajadorRectificado.cotizacionExpectativaVida ?? 0,
+      trabajadorOrigen.cotizacionExpectativaVida ?? 0,
+      margen,
+    ),
+    cotizacionCuentaIndividualEmpleador: diferencia(
+      trabajadorRectificado.cotizacionCuentaIndividualEmpleador ?? 0,
+      trabajadorOrigen.cotizacionCuentaIndividualEmpleador ?? 0,
+      margen,
+    ),
+    impuestoUnico: diferencia(
+      trabajadorRectificado.impuestoUnico,
+      trabajadorOrigen.impuestoUnico,
+      margen,
+    ),
     totalHaberes,
     totalDescuentos,
     liquidoAPago,
