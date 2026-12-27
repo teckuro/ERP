@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject } from '@angular/core';
 
 import { CambiosSinGuardarService } from '../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { MessageBoxComponent } from '../shared/components/ui/feedback/message-box/message-box.component';
@@ -29,6 +29,11 @@ import { MessageBoxComponent } from '../shared/components/ui/feedback/message-bo
 })
 export class AvisoCambiosSinGuardarComponent {
   protected readonly cambios = inject(CambiosSinGuardarService);
+
+  constructor() {
+    // Si se deja el marco con la pregunta abierta (sesión cerrada), no debe reaparecer al volver.
+    inject(DestroyRef).onDestroy(() => this.cambios.seguirEditando());
+  }
 
   /** Al cerrar o recargar la pestaña el texto lo pone el navegador. */
   alCerrarPestana(evento: BeforeUnloadEvent): void {

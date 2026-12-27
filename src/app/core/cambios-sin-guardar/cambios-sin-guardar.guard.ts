@@ -1,5 +1,5 @@
 import { inject } from '@angular/core';
-import type { CanDeactivateFn, Routes } from '@angular/router';
+import { withRouterConfig, type CanDeactivateFn, type Routes } from '@angular/router';
 
 import { AuthService } from '../auth/auth.service';
 import { CambiosSinGuardarService } from './cambios-sin-guardar.service';
@@ -20,3 +20,9 @@ export function conAvisoDeCambios(rutas: Routes): Routes {
     return { ...ruta, canDeactivate: [...(ruta.canDeactivate ?? []), cambiosSinGuardarGuard] };
   });
 }
+
+/**
+ * Con «Atrás» y «Seguir editando», el navegador vuelve a su lugar en el historial. Sin esto, el
+ * siguiente «Atrás» se salta una pantalla.
+ */
+export const historialAlCancelar = withRouterConfig({ canceledNavigationResolution: 'computed' });

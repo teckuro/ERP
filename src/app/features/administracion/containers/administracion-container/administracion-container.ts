@@ -23,7 +23,6 @@ import {
   type GridPestana,
 } from '../../../../shared/components/ui/data-grid';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { FormatoLiquidacionComponent } from '../../components/formato-liquidacion/formato-liquidacion.component';
 import { PanelCambioComponent } from '../../components/panel-cambio/panel-cambio.component';
 import { PanelPerfilComponent } from '../../components/panel-perfil/panel-perfil.component';
@@ -64,7 +63,6 @@ type PanelAbierto =
     AvisoBreveComponent,
     FormatoLiquidacionComponent,
     GridPestanasComponent,
-    MessageBoxComponent,
     PanelCambioComponent,
     PanelPerfilComponent,
     PanelUsuarioComponent,

@@ -158,6 +158,8 @@ export class AdminNominasModalRectificacionComponent {
         motivo: this.motivo().trim(),
         trabajadorIds: [...this.seleccionados()],
       });
+      // Ya quedó guardada: salir de aquí no pierde nada.
+      this.tocado.set(false);
       const cabecera = await this.servicio.obtenerCabeceraNomina(resultado.idNominaPeriodo);
       if (!cabecera) {
         throw new Error('La rectificación se creó pero no fue posible cargar su resumen.');

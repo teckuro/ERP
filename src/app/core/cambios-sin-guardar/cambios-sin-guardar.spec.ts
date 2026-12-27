@@ -1,3 +1,11 @@
+import {
+  APP_BASE_HREF,
+  BrowserPlatformLocation,
+  Location,
+  LocationStrategy,
+  PathLocationStrategy,
+  PlatformLocation,
+} from '@angular/common';
 import { Component, inject, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router, RouterOutlet, type Routes } from '@angular/router';
@@ -6,7 +14,11 @@ import { empleadosRoutes } from '../../features/empleados/empleados.routes';
 import { empresasRoutes } from '../../features/empresas/empresas.routes';
 import { AvisoCambiosSinGuardarComponent } from '../../layout/aviso-cambios-sin-guardar.component';
 import { AuthService } from '../auth/auth.service';
-import { cambiosSinGuardarGuard, conAvisoDeCambios } from './cambios-sin-guardar.guard';
+import {
+  cambiosSinGuardarGuard,
+  conAvisoDeCambios,
+  historialAlCancelar,
+} from './cambios-sin-guardar.guard';
 import { CambiosSinGuardarService } from './cambios-sin-guardar.service';
 
 const escrito = signal(false);
@@ -127,5 +139,54 @@ describe('Cambios sin guardar (F-13)', () => {
     );
     expect(conPantalla).toHaveLength(3);
     for (const ruta of conPantalla) expect(ruta.canDeactivate).toContain(cambiosSinGuardarGuard);
+  });
+
+  it('si la pantalla se va con la pregunta abierta, no reaparece después', async () => {
+    const { fixture } = await abrir();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    const salida = cambios.puedeSalir();
+    fixture.destroy();
+    expect(await salida).toBe(false);
+    expect(cambios.pregunta()).toBeNull();
+  });
+
+  it('«Atrás» y seguir editando no se salta una pantalla en el historial', async () => {
+    escrito.set(false);
+    TestBed.configureTestingModule({
+      providers: [
+        // La misma opción que usa la aplicación, con el historial real del navegador.
+        provideRouter(
+          conAvisoDeCambios([
+            { path: 'uno', component: OtraComponent },
+            { path: 'dos', component: OtraComponent },
+            { path: 'formulario', component: FormularioComponent },
+          ]),
+          historialAlCancelar,
+        ),
+        { provide: PlatformLocation, useClass: BrowserPlatformLocation },
+        { provide: Location, useClass: Location },
+        { provide: LocationStrategy, useClass: PathLocationStrategy },
+        { provide: APP_BASE_HREF, useValue: '/' },
+        { provide: AuthService, useValue: { isAuthenticated: conSesion } },
+      ],
+    });
+    const router = TestBed.inject(Router);
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    TestBed.createComponent(MarcoComponent).detectChanges();
+    router.initialNavigation();
+    for (const ruta of ['/uno', '/dos', '/formulario']) await router.navigateByUrl(ruta);
+
+    escrito.set(true);
+    history.back();
+    await vi.waitFor(() => expect(cambios.pregunta()).not.toBeNull());
+    cambios.seguirEditando();
+    await vi.waitFor(() => expect(globalThis.location.pathname).toBe('/formulario'));
+
+    escrito.set(false);
+    // El navegador vuelve a su lugar de forma asíncrona.
+    await new Promise((listo) => setTimeout(listo, 50));
+    history.back();
+    await vi.waitFor(() => expect(router.url).not.toBe('/formulario'));
+    expect(router.url).toBe('/dos');
   });
 });

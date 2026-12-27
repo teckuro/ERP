@@ -111,6 +111,7 @@ import {
 } from 'lucide-angular/src/icons';
 
 import { routes } from './app.routes';
+import { historialAlCancelar } from './core/cambios-sin-guardar/cambios-sin-guardar.guard';
 import { SUPABASE_CLIENT, createSupabaseClient } from './core/services/supabase.service';
 import { provideCalculoServidorSombra } from './features/nomina-mensual/services/calculo-servidor-sombra.service';
 import { ADMIN_NOMINAS_LUCIDE_ICONS } from './features/nomina-mensual/containers/administrador-nominas-container/lucide/admin-nominas-lucide.icons';
@@ -122,7 +123,7 @@ export const appConfig: ApplicationConfig = {
     { provide: LOCALE_ID, useValue: 'es-CL' },
     { provide: DEFAULT_CURRENCY_CODE, useValue: 'CLP' },
     provideBrowserGlobalErrorListeners(),
-    provideRouter(routes),
+    provideRouter(routes, historialAlCancelar),
     { provide: SUPABASE_CLIENT, useFactory: createSupabaseClient },
     provideCalculoServidorSombra(),
     importProvidersFrom(
