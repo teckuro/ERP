@@ -15,7 +15,7 @@ CALC-SRV-01/02/03: cálculo de la nómina en el servidor, con **el mismo código
 ## Desplegar y activar (staging)
 
 1. Migración `20261206120000_calc_srv01_verificacion_calculo.sql`: `npm run db:dev -- supabase/migrations/20261206120000_calc_srv01_verificacion_calculo.sql`.
-2. `npm run fn:calcular-nomina:build` y `supabase functions deploy calcular-nomina --project-ref <id de erp-staging>`. Con `--project-ref` explícito: `npm run fn:calcular-nomina:deploy` despliega al proyecto que esté enlazado.
+2. `npm run fn:calcular-nomina:build` y `supabase functions deploy calcular-nomina --project-ref <id de erp-staging>`. Con `--project-ref` explícito: `npm run fn:calcular-nomina:deploy` despliega al proyecto que esté enlazado. Producción: `ERP_CONFIRMO_PROD=si npm run fn:calcular-nomina:deploy:prod`, que toma el proyecto de `.env`.
 3. En Vercel (Preview) o en `.env.staging`: `ERP_CALCULO_SERVIDOR=comparar`, y regenerar `app-config.json`.
 4. Calcular una nómina en el preview y revisar la consola del navegador (`[calculo-servidor]`) o los logs de la función en el Dashboard.
 
