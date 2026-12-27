@@ -6,39 +6,38 @@ import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
 import { EmpleadosRepository } from './empleados.repository';
 
 function crearRepositorio(respuesta: { data: unknown; error: { message: string } | null }) {
-  const overlaps = vi.fn().mockResolvedValue(respuesta);
-  const from = vi.fn(() => ({ select: vi.fn(() => ({ overlaps })) }));
+  const rpc = vi.fn().mockResolvedValue(respuesta);
   TestBed.configureTestingModule({
     providers: [
       EmpleadosRepository,
-      { provide: SUPABASE_CLIENT, useValue: { from } },
+      { provide: SUPABASE_CLIENT, useValue: { rpc } },
       { provide: EmpresaActivaService, useValue: {} },
     ],
   });
-  return { repository: TestBed.inject(EmpleadosRepository), from, overlaps };
+  return { repository: TestBed.inject(EmpleadosRepository), rpc };
 }
 
 describe('EmpleadosRepository.listarNominasDePersonas', () => {
-  it('reparte cada segmento entre las personas pedidas e ignora al resto', async () => {
-    const { repository, from, overlaps } = crearRepositorio({
+  it('reparte las nóminas sin cerrar entre las personas pedidas', async () => {
+    const { repository, rpc } = crearRepositorio({
       data: [
-        { trabajador_ids: [1, 2, 99], nomina_periodo: { periodo: '2026-06', estado: 'calculada' } },
-        { trabajador_ids: [2], nomina_periodo: { periodo: '2026-05', estado: 'cerrada' } },
+        { id_persona: 1, periodo: '2026-06', estado: 'calculada' },
+        { id_persona: 2, periodo: '2026-06', estado: 'calculada' },
+        { id_persona: 2, periodo: '2026-07', estado: 'borrador' },
       ],
       error: null,
     });
 
     const nominas = await repository.listarNominasDePersonas([1, 2, 3]);
 
-    expect(from).toHaveBeenCalledWith('segmento_nomina');
-    expect(overlaps).toHaveBeenCalledWith('trabajador_ids', [1, 2, 3]);
+    expect(rpc).toHaveBeenCalledWith('nominas_abiertas_de_personas', { p_ids: [1, 2, 3] });
     expect([...nominas.entries()]).toEqual([
       [1, [{ periodo: '2026-06', estado: 'calculada' }]],
       [
         2,
         [
           { periodo: '2026-06', estado: 'calculada' },
-          { periodo: '2026-05', estado: 'cerrada' },
+          { periodo: '2026-07', estado: 'borrador' },
         ],
       ],
       [3, []],
@@ -46,9 +45,9 @@ describe('EmpleadosRepository.listarNominasDePersonas', () => {
   });
 
   it('sin personas no consulta la base', async () => {
-    const { repository, from } = crearRepositorio({ data: [], error: null });
+    const { repository, rpc } = crearRepositorio({ data: [], error: null });
     expect((await repository.listarNominasDePersonas([])).size).toBe(0);
-    expect(from).not.toHaveBeenCalled();
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it('lanza el error en vez de devolver «sin nóminas»', async () => {

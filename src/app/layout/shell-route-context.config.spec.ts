@@ -12,10 +12,9 @@ describe('shell-route-context.config', () => {
     expect(resolveShellRouteBreadcrumbs('/parametros').map((b) => b.label)).toEqual(['Parámetros']);
   });
 
-  it('resuelve ficha empleado con segmento dinámico', () => {
+  it('la ficha se abre sobre el listado y conserva su ruta', () => {
     const crumbs = resolveShellRouteBreadcrumbs('/empleados/42');
-    expect(crumbs[0].path).toBe('/empleados');
-    expect(crumbs[1].label).toBe('Ficha empleado');
+    expect(crumbs.map((b) => b.label)).toEqual(['Empleados']);
   });
 
   it('resuelve nómina abierta por id canónico', () => {

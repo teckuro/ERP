@@ -196,7 +196,10 @@ describe('ProcesoMensualService', () => {
     obtenerActivo: ReturnType<typeof vi.fn>;
     cerrar: ReturnType<typeof vi.fn>;
   };
-  let empresas: { obtenerDatosLey16744: ReturnType<typeof vi.fn> };
+  let empresas: {
+    obtenerDatosLey16744: ReturnType<typeof vi.fn>;
+    obtenerMetodoDescuentoAusencias: ReturnType<typeof vi.fn>;
+  };
   let empresaActiva: { asegurarCargada: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
@@ -301,7 +304,10 @@ describe('ProcesoMensualService', () => {
       cerrar: vi.fn().mockResolvedValue(undefined),
     };
 
-    empresas = { obtenerDatosLey16744: vi.fn().mockResolvedValue(null) };
+    empresas = {
+      obtenerDatosLey16744: vi.fn().mockResolvedValue(null),
+      obtenerMetodoDescuentoAusencias: vi.fn().mockResolvedValue('BASE_30'),
+    };
     empresaActiva = { asegurarCargada: vi.fn().mockResolvedValue({ idEmpresa: 7 }) };
 
     TestBed.configureTestingModule({
@@ -635,6 +641,13 @@ describe('ProcesoMensualService', () => {
     await svc.generarCalculoPeriodo('2026-05');
 
     expect(empresas.obtenerDatosLey16744).toHaveBeenCalledWith(7);
+  });
+
+  it('CONC-02: si no se puede leer el método de ausencias, el cálculo se detiene', async () => {
+    empresas.obtenerMetodoDescuentoAusencias.mockRejectedValue(new Error('No tiene permisos'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('No tiene permisos');
   });
 
   it('no bloquea el cálculo si falla la lectura de la mutual', async () => {

@@ -1,78 +1,74 @@
-import { importProvidersFrom } from '@angular/core';
-import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
-import { ArrowLeft, Building2, Check, Lock, Mail } from 'lucide-angular/src/icons';
-import { describe, expect, it, vi } from 'vitest';
+import { TestBed } from '@angular/core/testing';
+import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../core/auth/auth.service';
 import { RecuperarContrasenaPage } from './recuperar-contrasena.page';
 
-function createAuthMock() {
-  return {
-    solicitarRecuperacionContrasena: vi.fn().mockResolvedValue(undefined),
-  };
+const auth = { solicitarRecuperacionContrasena: vi.fn() };
+let harness: RouterTestingHarness;
+let page: RecuperarContrasenaPage;
+
+async function refrescar(): Promise<void> {
+  await harness.fixture.whenStable();
+  harness.fixture.detectChanges();
 }
 
-async function setup(auth = createAuthMock()): Promise<{
-  fixture: ComponentFixture<RecuperarContrasenaPage>;
-  auth: ReturnType<typeof createAuthMock>;
-}> {
-  await TestBed.configureTestingModule({
-    imports: [RecuperarContrasenaPage],
-    providers: [
-      { provide: AuthService, useValue: auth },
-      provideRouter([]),
-      importProvidersFrom(
-        LucideAngularModule.pick({ ArrowLeft, Building2, Check, Lock, Mail }),
-      ),
-    ],
-  }).compileComponents();
+const raiz = () => harness.routeNativeElement as HTMLElement;
+const texto = () => raiz().textContent ?? '';
 
-  const fixture = TestBed.createComponent(RecuperarContrasenaPage);
-  fixture.detectChanges();
-  await fixture.whenStable();
-
-  return { fixture, auth };
+async function enviar(email: string): Promise<void> {
+  page.form.setValue({ email });
+  raiz().querySelector('form')!.dispatchEvent(new Event('submit'));
+  await refrescar();
 }
 
 describe('RecuperarContrasenaPage', () => {
-  it('valida correo antes de solicitar recuperacion', async () => {
-    const { fixture, auth } = await setup();
+  beforeEach(async () => {
+    auth.solicitarRecuperacionContrasena.mockReset().mockResolvedValue(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: AuthService, useValue: auth },
+        provideRouter([{ path: 'recuperar', component: RecuperarContrasenaPage }]),
+      ],
+    });
+    harness = await RouterTestingHarness.create();
+    await TestBed.inject(Router).navigateByUrl('/recuperar', {
+      state: { correo: 'rrhh@empresa.cl' },
+    });
+    await refrescar();
+    page = harness.routeDebugElement?.componentInstance as RecuperarContrasenaPage;
+  });
 
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
+  it('trae el correo escrito al ingresar', () => {
+    expect(raiz().querySelector<HTMLInputElement>('#recovery-email')?.value).toBe(
+      'rrhh@empresa.cl',
+    );
+  });
 
+  it('valida el correo antes de pedir el enlace', async () => {
+    await enviar('');
     expect(auth.solicitarRecuperacionContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Ingrese el correo corporativo registrado.');
+    expect(texto()).toContain('Escriba un correo válido.');
   });
 
-  it('solicita correo de recuperacion y muestra estado seguro', async () => {
-    const { fixture, auth } = await setup();
-
-    fixture.componentInstance.form.setValue({ email: 'rrhh@empresa.cl' });
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
-
+  it('confirma el envío sin revelar si el correo existe y permite usar otro', async () => {
+    await enviar('rrhh@empresa.cl');
     expect(auth.solicitarRecuperacionContrasena).toHaveBeenCalledWith('rrhh@empresa.cl');
-    expect(fixture.nativeElement.textContent).toContain('Correo enviado');
-    expect(fixture.nativeElement.textContent).toContain('Revise su bandeja');
-    expect(fixture.nativeElement.textContent).toContain('rrhh@empresa.cl');
-    expect(fixture.nativeElement.textContent).toContain('Ir al inicio de sesión');
-    expect(fixture.nativeElement.querySelector('.login-support')).toBeNull();
+    expect(texto()).toContain('Revise su correo');
+    expect(texto()).toContain('Si rrhh@empresa.cl tiene acceso');
+    expect(raiz().querySelector('form')).toBeNull();
+
+    raiz().querySelector<HTMLButtonElement>('button.enlace')!.click();
+    await refrescar();
+    expect(raiz().querySelector('#recovery-email')).not.toBeNull();
   });
 
-  it('permite volver a pedir enlace con otro correo', async () => {
-    const { fixture } = await setup();
-
-    fixture.componentInstance.form.setValue({ email: 'rrhh@empresa.cl' });
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
-
-    fixture.componentInstance.reintentar();
-    fixture.detectChanges();
-
-    expect(fixture.nativeElement.textContent).toContain('Recuperar contraseña');
-    expect(fixture.nativeElement.querySelector('#recovery-email')).toBeTruthy();
+  it('muestra por qué no se pudo enviar', async () => {
+    auth.solicitarRecuperacionContrasena.mockRejectedValue(new Error('Espere unos minutos.'));
+    await enviar('rrhh@empresa.cl');
+    expect(raiz().querySelector('[role="alert"]')?.textContent).toContain('Espere unos minutos.');
+    expect(raiz().querySelector('form')).not.toBeNull();
   });
 });

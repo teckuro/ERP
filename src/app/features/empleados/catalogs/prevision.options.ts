@@ -12,7 +12,7 @@ export const TIPO_REGIMEN_OPTIONS: readonly TipoRegimenOption[] = [
   },
   {
     value: 'IPS',
-    label: 'IPS / Ex-Caja',
+    label: 'IPS o ex caja',
   },
   {
     value: 'NINGUNA',

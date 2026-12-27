@@ -1,8 +1,16 @@
-import { Injectable } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
 
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { EmpresasRepository } from '../../empresas/data-access/empresas.repository';
+import { resolveEmpresaMutualSnapshot } from '../../nomina-mensual/rules/proceso-mensual-empresa-ley16744.rules';
+import {
+  leerEnvio,
+  resumirExportaciones,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import type {
   PreviredCanalExportacion,
   PreviredExportacionRegistro,
@@ -11,7 +19,7 @@ import type { CatalogoPreviredEntrada } from '../rules/previred-mapeo.rules';
 import type { CatalogoCampoArchivoEntrada } from '../rules/previred-campo-archivo.rules';
 import type {
   PreviredDatosPersonaFactoresRow,
-  PreviredParametrosEmpresa,
+  PreviredDatosEmpresa,
   PreviredTrabajadorEnriquecido,
 } from '../rules/previred-trabajador-datos.rules';
 import {
@@ -36,9 +44,14 @@ export interface RegistrarExportacionPreviredParams {
   metadata?: Record<string, unknown>;
 }
 
+/** Alcanza para ver la última descarga del archivo y el último envío. */
+const EXPORTACIONES_POR_CONSULTA = 50;
+
 @Injectable({ providedIn: 'root' })
 export class PreviredExportRepository {
   private readonly supabase = injectSupabase();
+  private readonly empresaActiva = inject(EmpresaActivaService);
+  private readonly empresas = inject(EmpresasRepository);
 
   async listarCatalogoPrevired(): Promise<{
     entradas: CatalogoPreviredEntrada[];
@@ -109,7 +122,7 @@ export class PreviredExportRepository {
     const { data, error } = await this.supabase
       .from('vw_persona_factores')
       .select(
-        'id_persona, id_contrato, rut, dv, apellido_paterno, apellido_materno, nombres, sexo, id_pais, pais, tipo_prevision, regimen_previsional_nombre, afp_nombre, tipo_jornada_nombre, tipo_trabajador_nombre, salud_tipo, salud_nombre_full, seguro_cesantia, cargas',
+        'id_persona, id_contrato, rut, dv, apellido_paterno, apellido_materno, nombres, sexo, id_pais, pais, tipo_prevision, regimen_previsional_nombre, afp_nombre, tipo_jornada_nombre, tipo_trabajador_nombre, salud_tipo, salud_nombre_full, seguro_cesantia, cargas, fecha_nacimiento',
       )
       .in('id_persona', [...new Set(idsPersona)]);
 
@@ -118,12 +131,17 @@ export class PreviredExportRepository {
       lanzarErrorSupabaseRepositorio(error, 'enriquecer datos de trabajadores para Previred');
     }
 
+    const condiciones = await this.obtenerCondicionesPorContrato(
+      (data ?? []).flatMap((row) => (row.id_contrato == null ? [] : [row.id_contrato])),
+    );
+
     for (const row of data ?? []) {
       const idPersona = row.id_persona;
       if (idPersona == null) continue;
       const mapeado = mapearFilaPersonaFactores(
         row as PreviredDatosPersonaFactoresRow,
         nombresFallback.get(idPersona) ?? null,
+        condiciones.get(row.id_contrato ?? 0),
       );
       if (!mapeado) continue;
       porClave.set(claveTrabajadorPrevired(idPersona, mapeado.idContrato), mapeado);
@@ -135,23 +153,62 @@ export class PreviredExportRepository {
     return { porClave, porPersona };
   }
 
-  async obtenerParametrosEmpresaPrevired(periodo: string): Promise<PreviredParametrosEmpresa> {
-    const fallback: PreviredParametrosEmpresa = {
-      codigoCcaf: '00',
-      codigoMutual: '00',
-      tasaExpectativaVida: 0.009,
-    };
+  /** Condiciones activas del contrato, las mismas que lee el motor desde la ficha. */
+  private async obtenerCondicionesPorContrato(
+    idsContrato: readonly number[],
+  ): Promise<Map<number, Set<string>>> {
+    const porContrato = new Map<number, Set<string>>();
+    if (idsContrato.length === 0) return porContrato;
+    const [tipos, filas] = await Promise.all([
+      this.supabase.from('tipo_condicion_trabajador').select('*'),
+      this.supabase
+        .from('persona_condicion_trabajador')
+        .select('id_contrato, id_tipo_condicion_trabajador')
+        .in('id_contrato', [...new Set(idsContrato)])
+        .eq('activa', true),
+    ]);
+    const error = tipos.error ?? filas.error;
+    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar las condiciones de los trabajadores');
 
+    const codigos = new Map(
+      (tipos.data ?? []).map((tipo) => [tipo.id_tipo_condicion_trabajador, tipo.codigo]),
+    );
+    for (const fila of filas.data ?? []) {
+      const codigo = codigos.get(fila.id_tipo_condicion_trabajador);
+      if (fila.id_contrato == null || !codigo) continue;
+      const actuales = porContrato.get(fila.id_contrato) ?? new Set<string>();
+      porContrato.set(fila.id_contrato, actuales.add(codigo));
+    }
+    return porContrato;
+  }
+
+  /** Mutual desde la empresa, igual que el motor: sin mutual vigente cotiza en el ISL. */
+  private async obtenerCodigoMutual(periodo: string): Promise<string | null> {
+    const empresa = await this.empresaActiva.asegurarCargada();
+    const datos = empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
+    if (!datos) return null;
+    const vigente = resolveEmpresaMutualSnapshot(datos, periodo);
+    if (!vigente) return '00';
+    if (vigente.idOrganismoAdministradorLey16744 == null) return null;
+
+    const { data: mutual, error } = await this.supabase
+      .from('organismo_administrador_ley_16744')
+      .select('codigo')
+      .eq('id_organismo_administrador_ley_16744', vigente.idOrganismoAdministradorLey16744)
+      .maybeSingle();
+    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la mutual');
+    return mapearCodigoMutualPrevired(mutual?.codigo ?? null);
+  }
+
+  async obtenerParametrosEmpresaPrevired(periodo: string): Promise<PreviredDatosEmpresa> {
     const { data: params, error: paramsError } = await this.supabase
       .from('parametros_generales_cliente')
-      .select(
-        'seguro_social_expectativa_vida, id_ccaf_entidad, id_organismo_administrador_ley_16744',
-      )
+      .select('id_ccaf_entidad')
       .eq('periodo', periodo.trim())
       .maybeSingle();
 
     if (paramsError && !esTablaInexistente(paramsError)) {
-      return fallback;
+      lanzarErrorSupabaseRepositorio(paramsError, 'consultar los parámetros de la empresa');
     }
 
     let codigoCcaf = '00';
@@ -164,48 +221,33 @@ export class PreviredExportRepository {
       codigoCcaf = mapearCodigoCcafPrevired(ccaf?.codigo ?? null);
     }
 
-    let codigoMutual = '00';
-    if (params?.id_organismo_administrador_ley_16744 != null) {
-      const { data: mutual } = await this.supabase
-        .from('organismo_administrador_ley_16744')
-        .select('codigo')
-        .eq('id_organismo_administrador_ley_16744', params.id_organismo_administrador_ley_16744)
-        .maybeSingle();
-      codigoMutual = mapearCodigoMutualPrevired(mutual?.codigo ?? null);
-    }
+    const codigoMutual = await this.obtenerCodigoMutual(periodo.trim());
 
-    return {
-      codigoCcaf,
-      codigoMutual,
-      tasaExpectativaVida:
-        params?.seguro_social_expectativa_vida == null
-          ? 0.009
-          : Number(params.seguro_social_expectativa_vida),
-    };
+    return { codigoCcaf, codigoMutual };
   }
 
-  async obtenerUltimaExportacion(
+  /** Últimas descargas de una liquidación y el envío anotado, si lo hay. */
+  async obtenerExportaciones(
     idLiquidacionPeriodo: number,
-  ): Promise<{ registro: PreviredExportacionRegistro | null; tablaDesplegada: boolean }> {
+  ): Promise<ExportacionesLiquidacion<PreviredExportacionRegistro>> {
     const { data, error } = await this.supabase
       .from('nomina_previred_exportacion')
       .select('*')
       .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
       .order('exportado_en', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .limit(EXPORTACIONES_POR_CONSULTA);
 
     if (error) {
       if (esTablaInexistente(error)) {
-        return { registro: null, tablaDesplegada: false };
+        return { registro: null, archivo: null, envio: null, tablaDesplegada: false };
       }
       lanzarErrorSupabaseRepositorio(error, 'consultar el historial de exportación Previred');
     }
 
-    return {
-      registro: data ? mapExportacionRow(data) : null,
-      tablaDesplegada: true,
-    };
+    return resumirExportaciones(
+      (data ?? []).map(mapExportacionRow),
+      'archivo_oficial_105_posicion',
+    );
   }
 
   async registrarExportacion(
@@ -260,6 +302,7 @@ function mapExportacionRow(row: PreviredExportacionRow): PreviredExportacionRegi
     conceptosSinMapeo: Number(row.conceptos_sin_mapeo ?? 0),
     conceptosSinCodigo: Number(row.conceptos_sin_codigo ?? 0),
     exportadoEn: row.exportado_en,
+    envio: leerEnvio(row.metadata),
   };
 }
 

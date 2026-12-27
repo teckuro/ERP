@@ -57,7 +57,7 @@ Las reglas están redactadas para este ERP; no son una traducción literal.
 | Animar cifras, escalar al presionar, entradas escalonadas, parallax | M-1 y M-7: en remuneraciones la cifra debe ser estable y legible. |
 | Abreviar números (1,2 K) | El monto exacto es el dato. |
 | Fechas relativas («hace 2 horas») como formato principal | La fecha exacta tiene valor legal. Pueden ir como complemento. |
-| Fuentes de Google | Se usan las del sistema, sin dependencia externa. |
+| Fuentes de Google | Se usa Archivo, guardada en `public/fuentes`, sin dependencia externa. |
 | Angular Material, NgRx, Spectator, SSR, `NgOptimizedImage` | No están en el proyecto ni resuelven un problema actual. |
 | `jasmine.createSpyObj` | El proyecto usa Vitest. |
 | Ambientes con `fileReplacements` | Aquí la configuración es runtime (`app-config.json`). |

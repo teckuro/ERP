@@ -7,13 +7,6 @@ export type ConceptoLreEstadoUi =
   | 'deriva_operativa'
   | 'no_exportable';
 
-export type ConceptoLreFiltroUi =
-  | 'CON'
-  | 'SIN'
-  | 'PENDIENTE'
-  | 'DERIVA'
-  | 'NO_EXPORTA';
-
 export type ConceptoLreEstadoInput = Pick<
   ConceptoMantenimientoFila,
   | 'idCatalogoLre'
@@ -56,56 +49,4 @@ export function clasificarEstadoLreConcepto(row: ConceptoLreEstadoInput): Concep
   }
 
   return 'pendiente_normativo';
-}
-
-export function etiquetaEstadoLreConcepto(estado: ConceptoLreEstadoUi): string {
-  switch (estado) {
-    case 'directo_con_codigo':
-      return 'Listo para exportar';
-    case 'requiere_asignacion':
-      return 'Requiere código LRE';
-    case 'pendiente_normativo':
-      return 'Pendiente normativo';
-    case 'deriva_operativa':
-      return 'Deriva operativa';
-    case 'no_exportable':
-      return 'No exportable';
-    default:
-      return '—';
-  }
-}
-
-export function filtroLreDesdeEstado(estado: ConceptoLreEstadoUi): ConceptoLreFiltroUi {
-  switch (estado) {
-    case 'directo_con_codigo':
-      return 'CON';
-    case 'requiere_asignacion':
-      return 'SIN';
-    case 'pendiente_normativo':
-      return 'PENDIENTE';
-    case 'deriva_operativa':
-      return 'DERIVA';
-    case 'no_exportable':
-      return 'NO_EXPORTA';
-    default:
-      return 'SIN';
-  }
-}
-
-export function conceptoRequiereCodigoLreAntesDeGuardar(row: ConceptoLreEstadoInput): boolean {
-  return clasificarEstadoLreConcepto({
-    ...row,
-    idCatalogoLre: row.idCatalogoLre,
-    codigoLre: row.codigoLre,
-  }) === 'requiere_asignacion' || (
-    (row.estrategiaLre ?? 'DIRECTO') === 'DIRECTO'
-    && row.requiereExportacionLre
-    && row.idCatalogoLre == null
-  );
-}
-
-export function contarConceptosPendientesExportacionLre(
-  filas: readonly ConceptoLreEstadoInput[],
-): number {
-  return filas.filter((f) => clasificarEstadoLreConcepto(f) === 'requiere_asignacion').length;
 }

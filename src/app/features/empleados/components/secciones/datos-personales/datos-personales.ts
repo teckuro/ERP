@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { ContactoFormGroup, DatosPersonalesFormGroup } from '../../../models/empleado-form.model';
@@ -39,22 +39,6 @@ export class DatosPersonalesComponent {
   @Input() estadosCivil: EmpleadoStringCatalogOption<TipoEstadoCivil>[] = [];
   @Input() paises: EmpleadoCatalogOption[] = [];
   @Input() bloquesVisibles: string[] | null = null;
-  /** Textos de ayuda bajo cada titulo de bloque (solo creacion basica). */
-  @Input() basicSectionLeads = false;
-  /** Grilla 8 columnas y spans proporcionales (solo alta avanzada). */
-  @Input() grillaAvanzada = false;
-  /** Edicion inline desde ficha: la card exterior ya aporta el titulo del bloque. */
-  @Input() disposicionInlineFicha = false;
-
-  @HostBinding('class.employee-layout-advanced')
-  protected get employeeLayoutAdvanced(): boolean {
-    return this.grillaAvanzada;
-  }
-
-  @HostBinding('class.employee-layout-inline-record')
-  protected get employeeLayoutInlineRecord(): boolean {
-    return this.disposicionInlineFicha;
-  }
 
   readonly today = this.toIsoDate(new Date());
 

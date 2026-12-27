@@ -367,6 +367,7 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
         observacionReconciliacion: null,
         fechaActualizacion: null,
       },
+      idMutualEmpresa: 1,
     });
 
     expect(extras.trabajadorMeta.cargo).toBe('Analista');
@@ -382,7 +383,7 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
     expect(extras.cierre.unidadNegocio).toBe('Operaciones');
   });
 
-  it('resuelve mutual y CCAF desde config cliente', () => {
+  it('resuelve la mutual desde la empresa y la CCAF desde la configuración del período', () => {
     const inst = mapInstitucionesEmpresaDesdeParametros(
       {
         periodo: '2026-05',
@@ -398,9 +399,31 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
         fechaActualizacion: null,
       },
       catalogosMock(),
+      1,
     );
     expect(inst.mutual).toBe('ACHS');
     expect(inst.ccaf).toBe('Los Andes');
+  });
+
+  it('ignora la mutual guardada en la configuración del período: manda la de la empresa', () => {
+    const config = {
+      periodo: '2026-05',
+      idCcafEntidad: null,
+      idOrganismoAdministradorLey16744: 1,
+      descuentosBasePorDia: false,
+      gratificacion: true,
+      immGratificacion: null,
+      estadoReconciliacionOficial: 'cliente_confirmado' as const,
+      fechaReconciliacionOficial: null,
+      origenReconciliacion: null,
+      observacionReconciliacion: null,
+      fechaActualizacion: null,
+    };
+    expect(mapInstitucionesEmpresaDesdeParametros(config, catalogosMock(), null)).toEqual({
+      mutual: null,
+      ccaf: null,
+    });
+    expect(mapInstitucionesEmpresaDesdeParametros(null, catalogosMock(), 1).mutual).toBe('ACHS');
   });
 
   it('calcula días trabajados desde ficha con convención base 30', () => {

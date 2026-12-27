@@ -71,6 +71,23 @@ describe('compararCalculoServidor', () => {
     expect(comparacion.diferencias).toEqual([]);
   });
 
+  it('compara los aportes de la empresa y toma como 0 los que no venían', () => {
+    const comparacion = compararCalculoServidor(
+      resultado([liquidacion(1)]),
+      resultado([
+        liquidacion(1, {
+          cotizacionSis: 16_000,
+          cotizacionExpectativaVida: 0,
+          cotizacionRentabilidadProtegida: 8_100,
+        }),
+      ]),
+    );
+    expect(comparacion.diferencias.map((d) => [d.campo, d.guardado, d.servidor])).toEqual([
+      ['cotizacionSis', 0, 16_000],
+      ['cotizacionRentabilidadProtegida', 0, 8_100],
+    ]);
+  });
+
   it('tolera un peso de redondeo', () => {
     const comparacion = compararCalculoServidor(
       resultado([liquidacion(1)]),

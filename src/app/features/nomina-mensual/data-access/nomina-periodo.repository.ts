@@ -9,7 +9,7 @@
  *   - movimiento_recurrente: listar activos de la empresa.
  *   - movimiento_nomina: listar por nómina / insertar / actualizar estado (omitir).
  *   - incidencia_nomina: listar por nómina / upsert.
- *   - evento_auditoria_nomina: listar por nómina / insertar.
+ *   - evento_auditoria_nomina: listar por nómina; se registra con su RPC.
  *
  * Documento rector: `docs/codex/modulos/nomina-mensual/arquitectura-administrador-generador.md`.
  */
@@ -70,7 +70,6 @@ import type {
 import type { PayrollStepId } from '../models/nomina-generador.models';
 import {
   ensamblarNominaPeriodo,
-  eventoAuditoriaToInsert,
   incidenciaNominaToInsert,
   movimientoNominaToInsert,
   type MovimientoNominaInsert,
@@ -133,7 +132,7 @@ export class NominaPeriodoRepository {
       .order('periodo', { ascending: false })
       .order('created_at', { ascending: false });
 
-    lanzarSiErrorSupabase(error, 'listarResumenes');
+    lanzarSiErrorSupabase(error, 'consultar las nóminas');
     return (data ?? []).map((row) => rowToNominaPeriodoResumen(row));
   }
 
@@ -144,7 +143,7 @@ export class NominaPeriodoRepository {
       .eq('id', id)
       .maybeSingle();
 
-    lanzarSiErrorSupabase(error, 'obtenerCabecera');
+    lanzarSiErrorSupabase(error, 'consultar la nómina');
     return data ? rowToNominaPeriodoResumen(data) : null;
   }
 
@@ -170,11 +169,11 @@ export class NominaPeriodoRepository {
 
     const [cab, seg, mov, inc] = await Promise.all([cabPromise, segPromise, movPromise, incPromise]);
 
-    lanzarSiErrorSupabase(cab.error, 'obtenerNominaCompleta.cabecera');
+    lanzarSiErrorSupabase(cab.error, 'consultar la nómina');
     if (!cab.data) return null;
-    lanzarSiErrorSupabase(seg.error, 'obtenerNominaCompleta.segmentos');
-    lanzarSiErrorSupabase(mov.error, 'obtenerNominaCompleta.movimientos');
-    lanzarSiErrorSupabase(inc.error, 'obtenerNominaCompleta.incidencias');
+    lanzarSiErrorSupabase(seg.error, 'consultar la dotación de la nómina');
+    lanzarSiErrorSupabase(mov.error, 'consultar los movimientos de la nómina');
+    lanzarSiErrorSupabase(inc.error, 'consultar las incidencias de la nómina');
 
     return ensamblarNominaPeriodo({
       cabecera: cab.data,
@@ -196,7 +195,7 @@ export class NominaPeriodoRepository {
       p_tipo: request.tipo,
       p_codigo_ciclo: request.codigoCiclo ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'previsualizarCreacion');
+    lanzarSiErrorSupabase(error, 'revisar la nómina nueva');
     return mapNominaCreatePreview(data);
   }
 
@@ -214,7 +213,7 @@ export class NominaPeriodoRepository {
       p_fingerprint: request.fingerprint,
       p_codigo_ciclo: request.codigoCiclo ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'confirmarCreacion');
+    lanzarSiErrorSupabase(error, 'crear la nómina');
     return mapConfirmarCreacionResultado(data);
   }
 
@@ -228,7 +227,7 @@ export class NominaPeriodoRepository {
       p_trabajador_ids: args.trabajadorIds?.length ? args.trabajadorIds : undefined,
       p_motivo: args.motivo ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'previsualizarRectificacion');
+    lanzarSiErrorSupabase(error, 'revisar la rectificación');
     return mapRectificacionPreview(data);
   }
 
@@ -241,7 +240,7 @@ export class NominaPeriodoRepository {
       p_motivo: request.motivo,
       p_trabajador_ids: request.trabajadorIds?.length ? request.trabajadorIds : undefined,
     });
-    lanzarSiErrorSupabase(error, 'confirmarRectificacion');
+    lanzarSiErrorSupabase(error, 'crear la rectificación');
     return mapConfirmarRectificacionResultado(data);
   }
 
@@ -261,7 +260,7 @@ export class NominaPeriodoRepository {
       p_total_liquido: payload.totalLiquido ?? undefined,
       p_version_estado_esperada: payload.versionEstadoEsperada,
     });
-    lanzarSiErrorSupabase(error, 'transicionarEstado');
+    lanzarSiErrorSupabase(error, 'cambiar el estado de la nómina');
     if (!data) {
       throw new Error('transicionarEstado: BD no retornó la nómina actualizada');
     }
@@ -278,7 +277,7 @@ export class NominaPeriodoRepository {
       p_nomina_id: id,
       p_paso: paso,
     });
-    lanzarSiErrorSupabase(error, 'actualizarUltimoPasoVisitado');
+    lanzarSiErrorSupabase(error, 'guardar el avance de la nómina');
   }
 
   /**
@@ -291,7 +290,7 @@ export class NominaPeriodoRepository {
       p_nomina_id: id,
       p_paso: paso,
     });
-    lanzarSiErrorSupabase(error, 'actualizarMaximoPasoCompletado');
+    lanzarSiErrorSupabase(error, 'guardar el avance de la nómina');
   }
 
   async invalidarCalculo(id: string): Promise<void> {
@@ -304,7 +303,7 @@ export class NominaPeriodoRepository {
         aprobado_at: null,
       })
       .eq('id', id);
-    lanzarSiErrorSupabase(error, 'invalidarCalculo');
+    lanzarSiErrorSupabase(error, 'marcar la nómina para recalcular');
   }
 
   async actualizarTotales(id: string, totales: GuardarTotalesPayload): Promise<void> {
@@ -322,20 +321,7 @@ export class NominaPeriodoRepository {
     if (Object.keys(update).length === 0) return;
 
     const { error } = await this.supabase.from('nomina_periodo').update(update).eq('id', id);
-    lanzarSiErrorSupabase(error, 'actualizarTotales');
-  }
-
-  async actualizarParametros(
-    id: string,
-    cambios: { fechaPago?: string | null; estado?: EstadoNomina },
-  ): Promise<void> {
-    const update: NominaPeriodoUpdate = {};
-    if (cambios.fechaPago !== undefined) update.fecha_pago = cambios.fechaPago;
-    if (cambios.estado !== undefined) update.estado = cambios.estado;
-    if (Object.keys(update).length === 0) return;
-
-    const { error } = await this.supabase.from('nomina_periodo').update(update).eq('id', id);
-    lanzarSiErrorSupabase(error, 'guardar los parámetros de la nómina');
+    lanzarSiErrorSupabase(error, 'guardar los totales de la nómina');
   }
 
   /** RUT y nombre de las personas indicadas (para etiquetas de trabajadores en la nómina). */
@@ -403,7 +389,7 @@ export class NominaPeriodoRepository {
       .eq('id_nomina_periodo', nominaPeriodoId)
       .order('ordinal', { ascending: true });
 
-    lanzarSiErrorSupabase(error, 'listarSegmentos');
+    lanzarSiErrorSupabase(error, 'consultar los grupos de la nómina');
     return (data ?? []).map(rowToSegmentoNomina);
   }
 
@@ -413,7 +399,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id', id)
       .maybeSingle();
-    lanzarSiErrorSupabase(error, 'obtenerSegmento');
+    lanzarSiErrorSupabase(error, 'consultar el grupo de la nómina');
     return data ? rowToSegmentoNomina(data) : null;
   }
 
@@ -428,7 +414,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .single();
 
-    lanzarSiErrorSupabase(error, 'upsertSegmento');
+    lanzarSiErrorSupabase(error, 'guardar el grupo de la nómina');
     if (!data) {
       throw new Error('upsertSegmento: BD no retornó la fila guardada');
     }
@@ -437,7 +423,7 @@ export class NominaPeriodoRepository {
 
   async eliminarSegmento(id: string): Promise<void> {
     const { error } = await this.supabase.from('segmento_nomina').delete().eq('id', id);
-    lanzarSiErrorSupabase(error, 'eliminarSegmento');
+    lanzarSiErrorSupabase(error, 'eliminar el grupo de la nómina');
   }
 
   async listarDotacionPaginada(
@@ -455,7 +441,7 @@ export class NominaPeriodoRepository {
       p_con_incidencias: filtro.conIncidencias ?? undefined,
       p_con_movimientos: filtro.conMovimientos ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarDotacionPaginada');
+    lanzarSiErrorSupabase(error, 'consultar los trabajadores de la nómina');
     const rows = data ?? [];
     return {
       total: Number(rows[0]?.total_count ?? 0),
@@ -490,7 +476,7 @@ export class NominaPeriodoRepository {
       p_con_incidencias: filtro.conIncidencias ?? undefined,
       p_con_movimientos: filtro.conMovimientos ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarIdsDotacion');
+    lanzarSiErrorSupabase(error, 'consultar los trabajadores de la nómina');
     return (data ?? []).map((row) => String(row.trabajador_id));
   }
 
@@ -498,7 +484,7 @@ export class NominaPeriodoRepository {
     const { data, error } = await this.supabase.rpc('resumen_dotacion_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'obtenerResumenDotacion');
+    lanzarSiErrorSupabase(error, 'consultar el resumen de trabajadores');
     const row = (data ?? [])[0];
     return {
       total: Number(row?.total ?? 0),
@@ -532,7 +518,7 @@ export class NominaPeriodoRepository {
       p_solo_disponibles: filtro.soloDisponibles ?? undefined,
       p_solo_en_nomina: filtro.soloEnNomina ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarTrabajadoresElegiblesNomina');
+    lanzarSiErrorSupabase(error, 'consultar los trabajadores disponibles');
     const rows = data ?? [];
     return {
       total: Number(rows[0]?.total_count ?? 0),
@@ -553,7 +539,7 @@ export class NominaPeriodoRepository {
     const { data, error } = await this.supabase.rpc('resumen_trabajadores_elegibles_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'obtenerResumenTrabajadoresElegibles');
+    lanzarSiErrorSupabase(error, 'consultar los trabajadores disponibles');
     const row = (data ?? [])[0];
     return {
       totalActivos: Number(row?.total_activos ?? 0),
@@ -572,7 +558,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id_empresa', idEmpresa)
       .order('created_at', { ascending: false });
-    lanzarSiErrorSupabase(error, 'listarRecurrentes');
+    lanzarSiErrorSupabase(error, 'consultar los movimientos que se repiten');
     return (data ?? []).map(rowToMovimientoRecurrente);
   }
 
@@ -582,7 +568,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id_empresa', idEmpresa)
       .eq('estado', 'activo');
-    lanzarSiErrorSupabase(error, 'listarRecurrentesActivos');
+    lanzarSiErrorSupabase(error, 'consultar los movimientos que se repiten');
     return (data ?? []).map(rowToMovimientoRecurrente);
   }
 
@@ -595,7 +581,7 @@ export class NominaPeriodoRepository {
       .from('movimiento_nomina')
       .select('*')
       .eq('id_nomina_periodo', nominaPeriodoId);
-    lanzarSiErrorSupabase(error, 'listarMovimientos');
+    lanzarSiErrorSupabase(error, 'consultar los movimientos');
     return (data ?? []).map(rowToMovimientoNomina);
   }
 
@@ -609,7 +595,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id_nomina_periodo', nominaPeriodoId)
       .eq('id_persona', Number(trabajadorId));
-    lanzarSiErrorSupabase(error, 'listarMovimientosDeTrabajador');
+    lanzarSiErrorSupabase(error, 'consultar los movimientos del trabajador');
     return (data ?? []).map(rowToMovimientoNomina);
   }
 
@@ -632,7 +618,7 @@ export class NominaPeriodoRepository {
       p_estado: filtro.estado ?? undefined,
       p_categoria: filtro.categoria ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarMovimientosTrabajadoresPaginado');
+    lanzarSiErrorSupabase(error, 'consultar los movimientos');
     const rows = data ?? [];
     return {
       total: Number(rows[0]?.total_count ?? 0),
@@ -664,7 +650,7 @@ export class NominaPeriodoRepository {
     const { data, error } = await this.supabase.rpc('resumen_movimientos_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'obtenerResumenMovimientos');
+    lanzarSiErrorSupabase(error, 'consultar el resumen de movimientos');
     const row = (data ?? [])[0];
     return {
       trabajadoresConMovimientos: Number(row?.trabajadores_con_movimientos ?? 0),
@@ -682,7 +668,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id', id)
       .maybeSingle();
-    lanzarSiErrorSupabase(error, 'obtenerMovimiento');
+    lanzarSiErrorSupabase(error, 'consultar el movimiento');
     return data ? rowToMovimientoNomina(data) : null;
   }
 
@@ -701,7 +687,7 @@ export class NominaPeriodoRepository {
       .insert(inserts)
       .select('*');
 
-    lanzarSiErrorSupabase(error, 'insertarMovimientos');
+    lanzarSiErrorSupabase(error, 'guardar los movimientos');
     return (data ?? []).map(rowToMovimientoNomina);
   }
 
@@ -713,7 +699,7 @@ export class NominaPeriodoRepository {
       .from('movimiento_nomina')
       .update({ estado })
       .eq('id', id);
-    lanzarSiErrorSupabase(error, 'actualizarEstadoMovimiento');
+    lanzarSiErrorSupabase(error, 'cambiar el estado del movimiento');
   }
 
   /**
@@ -726,7 +712,7 @@ export class NominaPeriodoRepository {
       .from('movimiento_nomina')
       .delete()
       .eq('id', id);
-    lanzarSiErrorSupabase(error, 'eliminarMovimiento');
+    lanzarSiErrorSupabase(error, 'eliminar el movimiento');
   }
 
   // -------------------------------------------------------------------------
@@ -739,7 +725,7 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id_nomina_periodo', nominaPeriodoId)
       .eq('estado_decision', 'pendiente');
-    lanzarSiErrorSupabase(error, 'listarIncidencias');
+    lanzarSiErrorSupabase(error, 'consultar las observaciones de la nómina');
     return (data ?? []).map(rowToIncidenciaNomina);
   }
 
@@ -747,7 +733,7 @@ export class NominaPeriodoRepository {
     const { error } = await this.supabase.rpc('sincronizar_incidencias_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'sincronizarIncidenciasNomina');
+    lanzarSiErrorSupabase(error, 'actualizar las observaciones de la nómina');
   }
 
   async registrarDecisionIncidencia(
@@ -760,7 +746,7 @@ export class NominaPeriodoRepository {
       p_accion: accion,
       p_justificacion: justificacion ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'registrarDecisionIncidencia');
+    lanzarSiErrorSupabase(error, 'guardar la decisión sobre la observación');
     if (!data) {
       throw new Error('registrarDecisionIncidencia: la BD no retornó la incidencia actualizada.');
     }
@@ -771,14 +757,14 @@ export class NominaPeriodoRepository {
     const { error } = await this.supabase.rpc('validar_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'validarNominaRpc');
+    lanzarSiErrorSupabase(error, 'validar la nómina');
   }
 
   async aprobarNominaRpc(nominaPeriodoId: string): Promise<void> {
     const { error } = await this.supabase.rpc('aprobar_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'aprobarNominaRpc');
+    lanzarSiErrorSupabase(error, 'aprobar la nómina');
   }
 
   async cerrarNominaRpc(nominaPeriodoId: string, motivo?: string): Promise<void> {
@@ -786,7 +772,7 @@ export class NominaPeriodoRepository {
       p_nomina_id: nominaPeriodoId,
       p_motivo: motivo ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'cerrarNominaRpc');
+    lanzarSiErrorSupabase(error, 'cerrar la nómina');
   }
 
   async reemplazarIncidencias(
@@ -797,7 +783,7 @@ export class NominaPeriodoRepository {
       .from('incidencia_nomina')
       .delete()
       .eq('id_nomina_periodo', nominaPeriodoId);
-    lanzarSiErrorSupabase(errDel, 'reemplazarIncidencias.delete');
+    lanzarSiErrorSupabase(errDel, 'actualizar las incidencias de la nómina');
 
     if (incidencias.length === 0) return;
 
@@ -805,7 +791,7 @@ export class NominaPeriodoRepository {
       incidenciaNominaToInsert({ ...inc, nominaPeriodoId }),
     );
     const { error: errIns } = await this.supabase.from('incidencia_nomina').insert(inserts);
-    lanzarSiErrorSupabase(errIns, 'reemplazarIncidencias.insert');
+    lanzarSiErrorSupabase(errIns, 'actualizar las incidencias de la nómina');
   }
 
   // -------------------------------------------------------------------------
@@ -816,7 +802,7 @@ export class NominaPeriodoRepository {
     const { data, error } = await this.supabase.rpc('listar_eventos_auditoria_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'listarEventosAuditoria');
+    lanzarSiErrorSupabase(error, 'consultar el historial de la nómina');
     return (data ?? []).map(rowRpcToEventoAuditoria);
   }
 
@@ -825,7 +811,7 @@ export class NominaPeriodoRepository {
     const { data, error } = await this.supabase.rpc('resumen_calculo_nomina', {
       p_nomina_id: nominaPeriodoId,
     });
-    lanzarSiErrorSupabase(error, 'obtenerResumenCalculo');
+    lanzarSiErrorSupabase(error, 'consultar el resumen del cálculo');
     const row = (data ?? [])[0];
     if (!row) return null;
     return {
@@ -852,7 +838,7 @@ export class NominaPeriodoRepository {
       p_busqueda: filtro.busqueda ?? undefined,
       p_estado: filtro.estado ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarCalculoTrabajadoresPaginado');
+    lanzarSiErrorSupabase(error, 'consultar el cálculo por trabajador');
     const rows = data ?? [];
     return {
       total: Number(rows[0]?.total_count ?? 0),
@@ -899,7 +885,7 @@ export class NominaPeriodoRepository {
       p_busqueda: busqueda ?? undefined,
       p_codigo_ciclo: codigoCiclo ?? undefined,
     });
-    lanzarSiErrorSupabase(error, 'listarPreviewCreacionTrabajadores');
+    lanzarSiErrorSupabase(error, 'revisar los trabajadores de la nómina nueva');
     const rows = data ?? [];
     const total = Number(rows[0]?.total_count ?? 0);
     if (clasificacion === 'incluidos') {
@@ -925,18 +911,17 @@ export class NominaPeriodoRepository {
     };
   }
 
-  async registrarEventoAuditoria(
-    evento: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>,
-  ): Promise<EventoAuditoriaNomina> {
-    const { data, error } = await this.supabase
-      .from('evento_auditoria_nomina')
-      .insert(eventoAuditoriaToInsert(evento))
-      .select('*')
-      .single();
-    lanzarSiErrorSupabase(error, 'registrarEventoAuditoria');
-    if (!data) {
-      throw new Error('registrarEventoAuditoria: BD no retornó la fila creada');
-    }
-    return rowToEventoAuditoria(data);
+  /** SEC-10: la tabla no admite escritura directa; la función pone al usuario de la sesión. */
+  async registrarEventoAuditoria({
+    nominaPeriodoId,
+    accion,
+    motivo,
+  }: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>): Promise<void> {
+    const { error } = await this.supabase.rpc('registrar_evento_auditoria_nomina', {
+      p_id_nomina_periodo: nominaPeriodoId,
+      p_accion: accion,
+      p_motivo: motivo ?? undefined,
+    });
+    lanzarSiErrorSupabase(error, 'guardar el historial de la nómina');
   }
 }

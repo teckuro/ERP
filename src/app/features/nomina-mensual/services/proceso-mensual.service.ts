@@ -73,11 +73,14 @@ import {
   mapResultadoMotorToSnapshotPayload,
   validarResultadoSnapshotPreliminar,
 } from '../rules/proceso-mensual-snapshot.rules';
+import { PERIODO_INICIO_SIS_CEV } from '../rules/proceso-mensual-aportes-reforma.rules';
+import { RentaImponibleMesAnteriorService } from './renta-imponible-mes-anterior.service';
 import { aislarConsultaSoloParametros } from '../rules/proceso-mensual-parametros-refresh.rules';
 import { revisarGruposParametrosMinimos } from '../rules/proceso-mensual-parametros-minimos.rules';
 import { construirPreNominaPeriodo } from '../rules/proceso-mensual-prenomina.rules';
 import {
   aplicarClasificacionConceptos,
+  calcularDiasLicenciaMedicaEntradas,
   construirEntradasMensualesMotor,
   normalizarMetodoDescuentoAusencias,
   type MetodoDescuentoAusencias,
@@ -128,6 +131,7 @@ export class ProcesoMensualService {
   private readonly liquidaciones = inject(LiquidacionesOficialesRepository);
   private readonly empresas = inject(EmpresasRepository);
   private readonly empresaActiva = inject(EmpresaActivaService);
+  private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
   private readonly calculosPorPeriodo = new Map<string, MotorCalculoPeriodoResultado>();
   /** Insumos congelables del ultimo calculo por periodo (parametros y entradas) para auditoria/hashes. */
   private readonly insumosCalculoPorPeriodo = new Map<string, {
@@ -1176,6 +1180,19 @@ export class ProcesoMensualService {
       recurrentesFiltrados = fusion.recurrentesFiltrados;
     }
 
+    const entradasMensuales = construirEntradasMensualesMotor(
+      aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
+    );
+    // RIMA (desde 2026-08): solo se consulta por quienes tienen licencia médica este mes.
+    const conLicencia = periodo < PERIODO_INICIO_SIS_CEV
+      ? []
+      : trabajadores
+        .map((t) => t.idPersona)
+        .filter((id) => calcularDiasLicenciaMedicaEntradas(entradasMensuales.filter((e) => e.idPersona === id)) > 0);
+    const rentasImponiblesMesAnterior = conLicencia.length > 0
+      ? await this.rentasAnteriores.obtener(periodo, conLicencia)
+      : undefined;
+
     return {
       periodo,
       preNomina,
@@ -1184,9 +1201,8 @@ export class ProcesoMensualService {
       catalogos,
       trabajadores,
       recurrentes: recurrentesFiltrados,
-      entradasMensuales: construirEntradasMensualesMotor(
-        aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
-      ),
+      entradasMensuales,
+      ...(rentasImponiblesMesAnterior ? { rentasImponiblesMesAnterior } : {}),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
       metodoDescuentoAusencias,
     };
@@ -1223,15 +1239,16 @@ export class ProcesoMensualService {
    * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
    * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
    */
-  /** CONC-02: sin columna o sin empresa se usa BASE_30, el criterio histórico del motor. */
+  /**
+   * CONC-02: sin valor o sin empresa se usa BASE_30, el criterio histórico del motor. Si la lectura
+   * falla, el cálculo se detiene: seguir con un método supuesto puede cambiar los sueldos.
+   */
   private async cargarMetodoDescuentoAusencias(): Promise<MetodoDescuentoAusencias> {
-    try {
-      const empresa = await this.empresaActiva.asegurarCargada();
-      if (!empresa) return 'BASE_30';
-      return normalizarMetodoDescuentoAusencias(await this.empresas.obtenerMetodoDescuentoAusencias(empresa.idEmpresa));
-    } catch {
-      return 'BASE_30';
-    }
+    const empresa = await this.empresaActiva.asegurarCargada();
+    if (!empresa) return 'BASE_30';
+    return normalizarMetodoDescuentoAusencias(
+      await this.empresas.obtenerMetodoDescuentoAusencias(empresa.idEmpresa),
+    );
   }
 
   private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {

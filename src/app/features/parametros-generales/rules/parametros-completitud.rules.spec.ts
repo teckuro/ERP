@@ -9,15 +9,19 @@ import { describe, expect, it } from 'vitest';
 import {
   compararOficialCliente,
   crearClienteConfigDesdeOficiales,
-  debeMostrarAvisoDiferenciasParametrosOficialesMes,
   evaluarCompletitudParametrosMensual,
   hayReconciliacionOficialClientePendiente,
-  huellaDiferenciasOficialesCliente,
   MENSAJES_COMPLETITUD,
+  OBSERVACION_SIN_CAJA,
   resolverEstadoVisualParametros,
   resolverOficialParaComparacionCliente,
-  resolverOpcionesBaseConfigCliente,
 } from './parametros-completitud.rules';
+import {
+  catalogosCompletos,
+  clienteConfig,
+  parametroOficial,
+  periodoInfo,
+} from '../testing/parametros.fixtures';
 
 describe('parametros-completitud.rules', () => {
   const periodo = '2026-05';
@@ -94,7 +98,7 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.grupos.configuracionCliente.completo).toBe(false);
     // Sin configuración basta un pendiente: no se lista cada dato faltante.
     expect(resultado.pendientesPorGrupo.configuracionCliente).toEqual([
-      'Falta la configuración de la empresa para este período. Créela en Configuración cliente.',
+      MENSAJES_COMPLETITUD.sinConfigEmpresa,
     ]);
   });
 
@@ -109,7 +113,7 @@ describe('parametros-completitud.rules', () => {
 
     expect(resultado.estadoCalculado).toBe('pendiente');
     expect(resultado.grupos.oficialesMensuales.completo).toBe(false);
-    expect(resultado.pendientes).toContain('Faltan los datos oficiales del período. Cárguelos en Datos oficiales › Valores.');
+    expect(resultado.pendientes).toContain(MENSAJES_COMPLETITUD.sinDatosOficiales);
   });
 
   it('mes sin datos oficiales no evalua consistencia (no 1/1 artificial)', () => {
@@ -144,8 +148,8 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.estadoCalculado).toBe('pendiente');
     expect(resultado.porcentaje).toBeLessThan(100);
     expect(resultado.grupos.oficialesMensuales.completo).toBe(false);
-    expect(resultado.pendientes).toContain('Faltan los datos oficiales del período. Cárguelos en Datos oficiales › Valores.');
-    expect(resultado.pendientes).toContain('Faltan los tramos de asignación familiar del período. Revíselos en Datos oficiales › Cargas.');
+    expect(resultado.pendientes).toContain(MENSAJES_COMPLETITUD.sinDatosOficiales);
+    expect(resultado.pendientes).toContain(MENSAJES_COMPLETITUD.sinTramosCarga);
   });
 
   it('valida trabajo pesado por solape de vigencia y no por fila mensual exacta', () => {
@@ -168,7 +172,7 @@ describe('parametros-completitud.rules', () => {
     });
 
     expect(resultado.grupos.vigencias.completo).toBe(true);
-    expect(resultado.pendientes).not.toContain('No hay tasas de trabajo pesado vigentes para el período. Revise la carga de parámetros oficiales del período.');
+    expect(resultado.pendientes).not.toContain(MENSAJES_COMPLETITUD.sinTrabajoPesado);
   });
 
   it('queda parcial si no existe vigencia aplicable de trabajo pesado', () => {
@@ -191,7 +195,7 @@ describe('parametros-completitud.rules', () => {
 
     expect(resultado.estadoCalculado).toBe('parcial');
     expect(resultado.grupos.vigencias.completo).toBe(false);
-    expect(resultado.pendientes).toContain('No hay tasas de trabajo pesado vigentes para el período. Revise la carga de parámetros oficiales del período.');
+    expect(resultado.pendientes).toContain(MENSAJES_COMPLETITUD.sinTrabajoPesado);
   });
 
   it('marca valores oficiales en cero como pendientes (p. ej. UF del mes)', () => {
@@ -222,9 +226,7 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.diferencias).toEqual([
       { campo: 'uf', oficial: 38000, cliente: 40000 },
     ]);
-    expect(resultado.advertencias).toContain(
-      'Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en Configuración cliente y decida cuál usar.',
-    );
+    expect(resultado.advertencias).toContain(MENSAJES_COMPLETITUD.diferenciasOficialEmpresa);
   });
 
   it('resuelve estado visual pendiente de reconciliacion cuando hay oficiales y diferencias', () => {
@@ -284,70 +286,6 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.advertencias).toEqual([]);
   });
 
-  it('reconciliacion pendiente si config cliente se edito despues de mantener configuracion', () => {
-    const oficial = parametroOficial();
-    const cliente = clienteConfig({
-      uf: 40000,
-      topeAfpUf: 99,
-      estadoReconciliacionOficial: 'cliente_confirmado',
-      fechaReconciliacionOficial: '2026-05-02T12:00:00',
-      fechaActualizacion: '2026-05-20T08:00:00',
-    });
-    const resultado = evaluarCompletitudParametrosMensual({
-      periodo,
-      periodoRemuneracion: periodoInfo('cargado'),
-      oficial,
-      clienteConfig: cliente,
-      catalogos: catalogosCompletos(),
-    });
-
-    expect(resultado.reconciliacionPendiente).toBe(true);
-    expect(resultado.grupos.consistencia.completo).toBe(false);
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('cargado'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias: resultado.diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('compara con ultimo hasta periodo cuando no hay fila exacta del mes', () => {
-    const ultimoMes = parametroOficial({ periodo: '2026-05', uf: 38000 });
-    const cliente = clienteConfig({ uf: 6_000_000 });
-    const resuelto = resolverOficialParaComparacionCliente({
-      periodoSeleccionado: periodo,
-      filaExacta: null,
-      ultimoHastaPeriodo: ultimoMes,
-      referenciaVisual: null,
-    });
-
-    expect(resuelto.origen).toBe('ultimo_hasta_periodo');
-    expect(compararOficialCliente(resuelto.oficial, cliente)).toEqual([
-      { campo: 'uf', oficial: 38000, cliente: 6_000_000 },
-    ]);
-
-    const resultado = evaluarCompletitudParametrosMensual({
-      periodo,
-      periodoRemuneracion: periodoInfo('cargado'),
-      oficial: null,
-      oficialParaComparacion: resuelto.oficial,
-      clienteConfig: cliente,
-      catalogos: catalogosCompletos(),
-    });
-
-    expect(resultado.diferencias).toEqual([{ campo: 'uf', oficial: 38000, cliente: 6_000_000 }]);
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('cargado'),
-        oficial: resuelto.oficial,
-        clienteConfig: cliente,
-        diferencias: resultado.diferencias,
-      }),
-    ).toBe(true);
-  });
-
   it('reconciliacion pendiente tras actualizar con oficiales y volver a editar', () => {
     const oficial = parametroOficial();
     const cliente = clienteConfig({
@@ -360,36 +298,6 @@ describe('parametros-completitud.rules', () => {
 
     expect(diferencias.length).toBeGreaterThan(0);
     expect(hayReconciliacionOficialClientePendiente(cliente, diferencias)).toBe(true);
-  });
-
-  it('debe mostrar aviso aunque el calendario del periodo este pendiente', () => {
-    const oficial = parametroOficial();
-    const cliente = clienteConfig({ uf: 40000, estadoReconciliacionOficial: 'pendiente' });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('pendiente'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('no debe mostrar aviso si el calendario del periodo esta en error', () => {
-    const oficial = parametroOficial();
-    const cliente = clienteConfig({ uf: 40000 });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('error'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(false);
   });
 
   it('reconciliacion pendiente si confirmo sin fecha de decision y hay diferencias', () => {
@@ -407,90 +315,6 @@ describe('parametros-completitud.rules', () => {
     });
 
     expect(resultado.reconciliacionPendiente).toBe(true);
-  });
-
-  it('debe mostrar aviso en periodo parcial si hay diferencias tras editar config', () => {
-    const oficial = parametroOficial();
-    const cliente = clienteConfig({
-      uf: 40000,
-      estadoReconciliacionOficial: 'cliente_confirmado',
-      fechaReconciliacionOficial: '2026-05-01T10:00:00',
-      fechaActualizacion: '2026-05-18T14:00:00',
-    });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('parcial'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('debe mostrar aviso cuando el periodo esta cargado y hay diferencias sin decision', () => {
-    const oficial = parametroOficial();
-    const cliente = clienteConfig({ uf: 40000, estadoReconciliacionOficial: 'pendiente' });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('cargado'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('debe mostrar aviso cuando hay diferencias aunque ya confirmo mantener configuracion', () => {
-    const oficial = parametroOficial({ fechaActualizacion: '2026-05-01T10:00:00' });
-    const cliente = clienteConfig({
-      uf: 40000,
-      estadoReconciliacionOficial: 'cliente_confirmado',
-      fechaReconciliacionOficial: '2026-05-02T12:00:00',
-    });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('cargado'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('debe mostrar aviso tras revisar despues si persisten diferencias', () => {
-    const oficial = parametroOficial({ fechaActualizacion: '2026-05-10T08:00:00' });
-    const cliente = clienteConfig({
-      uf: 40000,
-      estadoReconciliacionOficial: 'revisar_despues',
-      fechaReconciliacionOficial: '2026-05-01T12:00:00',
-    });
-    const diferencias = [{ campo: 'uf' as const, oficial: 38000, cliente: 40000 }];
-
-    expect(
-      debeMostrarAvisoDiferenciasParametrosOficialesMes({
-        periodoRemuneracion: periodoInfo('cargado'),
-        oficial,
-        clienteConfig: cliente,
-        diferencias,
-      }),
-    ).toBe(true);
-  });
-
-  it('genera huella estable para no repetir el mismo aviso en la sesion', () => {
-    const diferencias = [
-      { campo: 'uf' as const, oficial: 38000, cliente: 40000 },
-      { campo: 'sanna' as const, oficial: 0.03, cliente: 0.04 },
-    ];
-
-    expect(huellaDiferenciasOficialesCliente(diferencias)).toBe(
-      huellaDiferenciasOficialesCliente([...diferencias].reverse()),
-    );
   });
 
   it('revisar despues registra decision y no mantiene la reconciliacion en bucle', () => {
@@ -587,37 +411,6 @@ describe('parametros-completitud.rules', () => {
     expect(estado).toBe('sin_base');
   });
 
-  it('no ofrece usar referencia como base cuando no existe referencia anterior', () => {
-    const opciones = resolverOpcionesBaseConfigCliente({
-      ultimaConfigDisponible: false,
-      referenciaAnteriorDisponible: false,
-      oficialesActualesDisponibles: false,
-    });
-
-    expect(opciones).toEqual(['cero', 'cancelar']);
-    expect(opciones).not.toContain('referencia');
-  });
-
-  it('ofrece referencia anterior solo como opcion de base cuando esta disponible', () => {
-    const opciones = resolverOpcionesBaseConfigCliente({
-      ultimaConfigDisponible: true,
-      referenciaAnteriorDisponible: true,
-      oficialesActualesDisponibles: false,
-    });
-
-    expect(opciones).toEqual(['cero', 'ultima', 'referencia', 'cancelar']);
-  });
-
-  it('ofrece valores oficiales actuales sin mezclar referencia anterior', () => {
-    const opciones = resolverOpcionesBaseConfigCliente({
-      ultimaConfigDisponible: false,
-      referenciaAnteriorDisponible: false,
-      oficialesActualesDisponibles: true,
-    });
-
-    expect(opciones).toEqual(['cero', 'oficiales', 'cancelar']);
-  });
-
   it('crea payload cliente desde oficiales sin modificar la fuente oficial', () => {
     const oficial = parametroOficial({ periodo: '2026-05', uf: 38100 });
     const actual = clienteConfig({
@@ -641,6 +434,36 @@ describe('parametros-completitud.rules', () => {
     expect(oficial.uf).toBe(38100);
   });
 
+  it('no tener caja de compensación vale si la empresa lo confirmó (Ley 18.833, afiliación voluntaria)', () => {
+    const evaluar = (observacionReconciliacion: string | null) =>
+      evaluarCompletitudParametrosMensual({
+        periodo,
+        periodoRemuneracion: periodoInfo('cargado'),
+        oficial: parametroOficial(),
+        clienteConfig: clienteConfig({ idCcafEntidad: null, observacionReconciliacion }),
+        catalogos: catalogosCompletos(),
+      }).pendientesPorGrupo.configuracionCliente;
+
+    expect(evaluar(null)).toEqual([MENSAJES_COMPLETITUD.sinCcaf]);
+    expect(evaluar(OBSERVACION_SIN_CAJA)).toEqual([]);
+  });
+
+  it('pide actualizar si los oficiales cambiaron después de confirmar', () => {
+    const { reconciliacionPendiente } = evaluarCompletitudParametrosMensual({
+      periodo,
+      periodoRemuneracion: periodoInfo('cargado'),
+      oficial: parametroOficial({ uf: 38100 }),
+      clienteConfig: clienteConfig({
+        estadoReconciliacionOficial: 'actualizado_con_oficiales',
+        fechaReconciliacionOficial: '2026-05-01T00:00:00Z',
+        fechaActualizacion: '2026-05-01T00:00:01Z',
+      }),
+      catalogos: catalogosCompletos(),
+    });
+
+    expect(reconciliacionPendiente).toBe(true);
+  });
+
   it('prioriza estado error ante falla tecnica o error de carga', () => {
     const resultado = evaluarCompletitudParametrosMensual({
       periodo,
@@ -656,211 +479,3 @@ describe('parametros-completitud.rules', () => {
     expect(resultado.errores).toContain('Los parámetros del período no se cargaron bien. Recargue la página y, si el error sigue, avise a soporte.');
   });
 });
-
-function periodoInfo(estado: PeriodoRemuneracionEstadoInfo['estado']): PeriodoRemuneracionEstadoInfo {
-  return {
-    codigo: '2026-05',
-    estado,
-    fechaInicio: '2026-05-01',
-    fechaFin: '2026-05-31',
-  };
-}
-
-function parametroOficial(overrides: Partial<ParametroGeneral> = {}): ParametroGeneral {
-  return {
-    periodo: '2026-05',
-    uf: 38000,
-    utm: 69000,
-    uta: 828000,
-    sueldoMinimo: 529000,
-    sueldoMinimo18a65: 529000,
-    sueldoMinimoMenor18Mayor65: 394622,
-    sueldoMinimoCasaParticular: 529000,
-    ingresoMinimoNoRemuneracional: 340988,
-    topeAfpUf: 87.8,
-    topeAfp: 3336400,
-    topeIpsUf: 60,
-    topeIps: 2280000,
-    topeCesantiaUf: 131.9,
-    topeCesantia: 5012200,
-    topeApvMensualUf: 50,
-    topeApvMensual: 1900000,
-    topeApvAnualUf: 600,
-    topeApvAnual: 22800000,
-    topeDepositoConvenidoAnualUf: 900,
-    topeDepositoConvenidoAnual: 34200000,
-    topeAfpVoluntario: 1900000,
-    sis: 1.49,
-    sanna: 0.03,
-    seguroSocialExpectativaVida: 0.1,
-    aporteEmpleadorAfp: 1,
-    saludObligatoria: 7,
-    saludCcaf: 0.6,
-    saludFonasaConCcaf: 6.4,
-    descuentosBasePorDia: false,
-    afcTrabajadorIndefinido: 0.6,
-    afcEmpleadorIndefinido: 2.4,
-    afcEmpleadorPlazo: 3,
-    afcEmpleadorIndefinidoOnceAnosMas: 0.8,
-    afcEmpleadorCasaParticular: 3,
-    trabajoPesadoEmpleador: 2,
-    trabajoPesadoTrabajador: 2,
-    trabajoMenosPesadoEmpleador: 1,
-    trabajoMenosPesadoTrabajador: 1,
-    gratificacion: true,
-    immGratificacion: 4.75,
-    fechaActualizacion: '2026-05-01T00:00:00',
-    ...overrides,
-  };
-}
-
-function clienteConfig(
-  overrides: Partial<ParametrosGeneralesClienteConfig> = {},
-): ParametrosGeneralesClienteConfig {
-  const base = parametroOficial();
-  return {
-    ...base,
-    periodo: '2026-05',
-    descuentosBasePorDia: false,
-    gratificacion: true,
-    immGratificacion: 4.75,
-    idCcafEntidad: 1,
-    idOrganismoAdministradorLey16744: 1,
-    estadoReconciliacionOficial: 'pendiente',
-    fechaReconciliacionOficial: null,
-    origenReconciliacion: null,
-    observacionReconciliacion: null,
-    fechaActualizacion: '2026-05-01T00:00:00',
-    ...overrides,
-  };
-}
-
-function catalogosCompletos(): ParametrosGeneralesCatalogos {
-  return {
-    afp: [
-      {
-        idAfp: 1,
-        codigo: 'HABITAT',
-        nombre: 'AFP Habitat',
-        periodo: null,
-        tasaObligatoria: 10,
-        comision: 1.27,
-        sis: 1.49,
-        tasaEmpleador: 0,
-        vigente: true,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: null,
-      },
-    ],
-    isapres: [
-      {
-        idSalud: 1,
-        codigo: 'FONASA',
-        nombre: 'Fonasa',
-        tipo: 'FONASA',
-        porcentajeCotizacion: 7,
-        periodo: null,
-        vigente: true,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: null,
-      },
-    ],
-    saludInstituciones: [],
-    tramosCarga: [{ idTramo: 1, periodo: '2026-05', tramo: 'A', desde: 0, hasta: 100, valor: 1000 }],
-    tramosImpuesto: [{ idTramo: 1, periodo: '2026-05', desde: 0, hasta: 100, factor: 0, rebaja: 0 }],
-    tablaImpuestoUnico: [
-      { id: 1, tramo: 1, desde: 0, hasta: 100, factor: 0, rebaja: 0, vigenciaInicio: '2026-05-01', vigenciaFin: null },
-    ],
-    reformaPensiones: [
-      {
-        idParametro: 1,
-        nombre: 'seguro_social',
-        valorDecimal: 0.1,
-        valorEntero: null,
-        periodo: null,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: null,
-      },
-    ],
-    trabajosPesados: [
-      {
-        idTrabajoPesadoParametro: 1,
-        codigo: 'TP',
-        periodo: '2026-05',
-        nombre: 'Trabajo pesado',
-        tasaTrabajador: 2,
-        tasaEmpleador: 2,
-        tasaTotal: 4,
-        requiereDictamenCen: true,
-        fuente: null,
-        vigente: true,
-        vigenciaInicio: '2026-05-01',
-        vigenciaFin: null,
-      },
-    ],
-    reformaPrevisional: [
-      {
-        idReformaPrevisionalParametro: 1,
-        periodo: null,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: null,
-        aporteEmpleadorTotal: 1,
-        cuentaCapitalizacionIndividual: 0.1,
-        cotizacionRentabilidadProtegida: 0.1,
-        seguroSocialSisCev: 0.1,
-        fappSeguroSocial: 0.1,
-        fuente: null,
-      },
-    ],
-    ley16744Parametros: [
-      {
-        idLey16744Parametro: 1,
-        codigo: 'BASE',
-        periodo: '2026-05',
-        cotizacionBasicaEmpleador: 0.93,
-        descripcionTasaAdicional: null,
-        fuenteFinanciamiento: null,
-        fuenteOrganismos: null,
-        vigente: true,
-        vigenciaInicio: '2026-05-01',
-        vigenciaFin: null,
-      },
-    ],
-    organismosLey16744: [
-      {
-        idOrganismoAdministradorLey16744: 1,
-        codigo: 'MUTUAL',
-        nombre: 'Mutual',
-        tipo: 'mutual',
-        vigente: true,
-        periodo: null,
-      },
-    ],
-    ccafEntidades: [
-      {
-        idCcafEntidad: 1,
-        codigo: 'CCAF',
-        nombre: 'CCAF',
-        vigente: true,
-        fuente: null,
-        periodo: null,
-      },
-    ],
-    apvInstituciones: [],
-    apvFormasPago: [],
-    afcParametros: [
-      {
-        idAfcParametro: 1,
-        codigoTipoContrato: 'indefinido',
-        aplicaSeguro: true,
-        aplicaTrabajador: true,
-        tasaTrabajador: 0.6,
-        tasaEmpleador: 2.4,
-        periodo: null,
-        vigenciaInicio: '2026-01-01',
-        vigenciaFin: null,
-        observacion: null,
-      },
-    ],
-  };
-}

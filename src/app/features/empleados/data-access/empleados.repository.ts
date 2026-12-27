@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Tables, TablesUpdate } from '../../../core/models/database.types';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { ESTADO_CIVIL_OPTIONS } from '../catalogs/estado-civil.options';
 import { TIPO_GRATIFICACION_OPTIONS } from '../catalogs/tipo-gratificacion.options';
 import { TIPO_REGIMEN_OPTIONS } from '../catalogs/prevision.options';
@@ -19,6 +20,7 @@ import {
 import type { RelacionLaboral } from '../models/empleado.model';
 import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { PerfilLaboralPersona } from '../models/empleado-perfil-laboral-rpc.model';
+import { snapshotValidacionDesdePayload } from '../rules/empleado-diagnostico.rules';
 import {
   mapPerfilLaboralRpcRow,
   type PerfilLaboralRpcRow,
@@ -146,6 +148,11 @@ interface CondicionTrabajadorPersistida {
 interface CentroCostoLookupRow {
   id_contrato: number;
   centro_costo: Pick<CentroCostoRow, 'nombre'> | null;
+}
+
+interface DepartamentoEmpresaLookupRow {
+  id_contrato: number;
+  departamento_empresa: { nombre: string | null } | null;
 }
 
 interface CondicionTrabajadorRow {
@@ -526,24 +533,29 @@ export class EmpleadosRepository {
   }
 
   async listar(): Promise<EmpleadoListado[]> {
-    const { data, error } = await this.supabase
-      .from('vw_persona_factores')
-      .select(
-        'id_persona,id_contrato,rut,dv,nombres,apellido_paterno,apellido_materno,cargo,fingreso,base,estado,estado_contrato,estado_ficha,apto_para_remuneraciones',
-      )
-      .order('id_persona', { ascending: false });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('vw_persona_factores')
+        .select(
+          'id_persona,id_contrato,rut,dv,nombres,apellido_paterno,apellido_materno,cargo,fingreso,base,estado,estado_contrato,estado_ficha,apto_para_remuneraciones',
+        )
+        .order('id_persona', { ascending: false })
+        .order('id_contrato', { ascending: false })
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError('No fue posible cargar el listado de empleados.', error.message);
     }
 
-    const rows = (data ?? []).filter(
+    const rows = data.filter(
       (row): row is PersonaFactorRow & { id_persona: number } => typeof row.id_persona === 'number',
     );
 
     const contractIds = rows.map((row) => row.id_contrato);
-    const [departamentos, monedasContrato, pasos] = await Promise.all([
+    const [departamentos, departamentosEmpresa, monedasContrato, pasos] = await Promise.all([
       this.fetchDepartamentos(contractIds),
+      this.fetchDepartamentosEmpresa(contractIds),
       this.fetchMonedaContratoPorContrato(contractIds),
       this.fetchPasosAltaAvanzada(rows.map((row) => row.id_persona)),
     ]);
@@ -553,6 +565,7 @@ export class EmpleadosRepository {
         { ...row, paso_alta_avanzada: pasos.get(row.id_persona) ?? null },
         departamentos,
         row.id_contrato == null ? null : (monedasContrato.get(row.id_contrato) ?? null),
+        departamentosEmpresa,
       ),
     );
   }
@@ -574,7 +587,10 @@ export class EmpleadosRepository {
       return null;
     }
 
-    const departamentos = await this.fetchDepartamentos([data.id_contrato]);
+    const [departamentos, departamentosEmpresa] = await Promise.all([
+      this.fetchDepartamentos([data.id_contrato]),
+      this.fetchDepartamentosEmpresa([data.id_contrato]),
+    ]);
     const pasos = await this.fetchPasosAltaAvanzada([data.id_persona]);
     const resumen = mapPersonaFactorToEmpleado(
       {
@@ -582,6 +598,8 @@ export class EmpleadosRepository {
         paso_alta_avanzada: pasos.get(data.id_persona) ?? null,
       },
       departamentos,
+      null,
+      departamentosEmpresa,
     );
 
     return this.obtenerFichaDetalle(resumen);
@@ -611,6 +629,7 @@ export class EmpleadosRepository {
     personaId: number,
     seccion: 'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago',
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
     const contratoId =
       seccion === 'laboral' || seccion === 'remuneracion' || seccion === 'prevision'
@@ -619,6 +638,10 @@ export class EmpleadosRepository {
 
     if (seccion === 'general') {
       await this.actualizarPersonaDesdePayload(personaId, payload);
+    }
+
+    if (seccion === 'laboral') {
+      await this.actualizarCargasDesdePayload(personaId, payload);
     }
 
     if (seccion === 'laboral' || seccion === 'remuneracion') {
@@ -648,13 +671,14 @@ export class EmpleadosRepository {
       await this.upsertCuentaBancariaDesdePayload(personaId, payload);
     }
 
-    await this.recalcularEstadoFicha(personaId, payload);
+    await this.recalcularEstadoFicha(personaId, payload, periodoYm);
     return this.obtenerPorId(personaId);
   }
 
   async validarFichaParaRemuneraciones(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null = null,
   ): Promise<EmpleadoFichaDetalle | null> {
     if (payload.relacionLaboral === 'HONORARIOS') {
       throw buildRepositoryError(
@@ -687,6 +711,7 @@ export class EmpleadosRepository {
       },
       pasoAltaAvanzada:
         typeof persona.paso_alta_avanzada === 'number' ? persona.paso_alta_avanzada : null,
+      perfilLaboralRpc: await this.perfilSiIngresoMenor(personaId, payload, periodoYm),
     });
 
     if (!evaluacion.aptoParaRemuneraciones) {
@@ -832,8 +857,8 @@ export class EmpleadosRepository {
   }
 
   /**
-   * Nóminas cuya dotación incluye a cada persona. La dotación vive en
-   * `segmento_nomina.trabajador_ids` (una fila por segmento, por eso puede repetir período).
+   * Nóminas sin cerrar que incluyen a cada persona. Responde la base y no la tabla de nóminas: un
+   * perfil que no ve Nóminas recibiría cero filas y podría desactivar a alguien que está en una (EMP-03).
    */
   async listarNominasDePersonas(ids: readonly number[]): Promise<Map<number, NominaDePersona[]>> {
     const porPersona = new Map<number, NominaDePersona[]>(ids.map((id) => [id, []]));
@@ -841,10 +866,9 @@ export class EmpleadosRepository {
       return porPersona;
     }
 
-    const { data, error } = await this.supabase
-      .from('segmento_nomina')
-      .select('trabajador_ids, nomina_periodo!inner(periodo, estado)')
-      .overlaps('trabajador_ids', [...porPersona.keys()]);
+    const { data, error } = await this.supabase.rpc('nominas_abiertas_de_personas', {
+      p_ids: [...porPersona.keys()],
+    });
 
     if (error) {
       throw buildRepositoryError(
@@ -853,13 +877,8 @@ export class EmpleadosRepository {
       );
     }
 
-    for (const { trabajador_ids, nomina_periodo } of data ?? []) {
-      for (const id of trabajador_ids) {
-        porPersona.get(id)?.push({
-          periodo: nomina_periodo.periodo,
-          estado: nomina_periodo.estado,
-        });
-      }
+    for (const { id_persona, periodo, estado } of data ?? []) {
+      porPersona.get(id_persona)?.push({ periodo, estado });
     }
     return porPersona;
   }
@@ -1062,7 +1081,10 @@ export class EmpleadosRepository {
       throw buildRepositoryError('No se encontró el empleado solicitado.', '');
     }
 
-    const departamentos = await this.fetchDepartamentos([data.id_contrato]);
+    const [departamentos, departamentosEmpresa] = await Promise.all([
+      this.fetchDepartamentos([data.id_contrato]),
+      this.fetchDepartamentosEmpresa([data.id_contrato]),
+    ]);
     const pasos = await this.fetchPasosAltaAvanzada([data.id_persona]);
     return mapPersonaFactorToEmpleado(
       {
@@ -1070,6 +1092,8 @@ export class EmpleadosRepository {
         paso_alta_avanzada: pasos.get(data.id_persona) ?? null,
       },
       departamentos,
+      null,
+      departamentosEmpresa,
     );
   }
 
@@ -1121,16 +1145,20 @@ export class EmpleadosRepository {
       return map;
     }
 
-    const { data, error } = await this.supabase
-      .from('persona')
-      .select('id_persona, paso_alta_avanzada')
-      .in('id_persona', normalized);
+    const { data, error } = await leerPorBloques(normalized, (bloque, desde, hasta) =>
+      this.supabase
+        .from('persona')
+        .select('id_persona, paso_alta_avanzada')
+        .in('id_persona', bloque)
+        .order('id_persona')
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError('No fue posible leer el paso del wizard.', error.message);
     }
 
-    for (const row of data ?? []) {
+    for (const row of data) {
       if (typeof row.id_persona === 'number') {
         map.set(
           row.id_persona,
@@ -1818,7 +1846,7 @@ export class EmpleadosRepository {
   private construirFichaDetalle(
     resumen: EmpleadoListado,
     filas: FilasFichaEmpleado,
-    historial: EmpleadoFichaDetalle['historial'],
+    historial: EmpleadoFichaDetalle['historial'] | null,
   ): EmpleadoFichaDetalle {
     const sinDefaultsLecturaBorrador = resumen.pasoAltaAvanzada !== null;
     const mapear = (opciones: OpcionesLecturaFicha): EmpleadoFichaDetalle['formValue'] =>
@@ -1841,7 +1869,8 @@ export class EmpleadosRepository {
     return {
       ...resumen,
       idContrato: filas.contrato?.id_contrato ?? null,
-      historial,
+      historial: historial ?? [],
+      ...(historial === null ? { historialConError: true } : {}),
       formValue: mapear({ sinDefaultsLecturaBorrador }),
       valoresGuardados: mapear({ sinDefaultsLecturaBorrador: true, soloGuardado: true }),
     };
@@ -2118,7 +2147,8 @@ export class EmpleadosRepository {
     };
   }
 
-  private async obtenerHistorialFicha(personaId: number): Promise<EmpleadoHistorialCambio[]> {
+  /** `null` si no se pudo leer: la ficha se muestra igual y lo avisa en su pestaña. */
+  private async obtenerHistorialFicha(personaId: number): Promise<EmpleadoHistorialCambio[] | null> {
     const { data, error } = await this.supabase
       .from('empleado_historial')
       .select(
@@ -2129,7 +2159,7 @@ export class EmpleadosRepository {
       .limit(100);
 
     if (error) {
-      return [];
+      return null;
     }
 
     return (data ?? []).map((row) => this.mapHistorialCambio(row));
@@ -2434,6 +2464,21 @@ export class EmpleadosRepository {
     }
   }
 
+  /** Las cargas viven en `persona`, pero se editan junto con el contrato. */
+  private async actualizarCargasDesdePayload(
+    personaId: number,
+    payload: CrearEmpleadoPayload,
+  ): Promise<void> {
+    const { error } = await this.supabase
+      .from('persona')
+      .update({ id_tramo_carga: payload.idTramoCarga, cargas: payload.cargas })
+      .eq('id_persona', personaId);
+
+    if (error) {
+      throw buildRepositoryError('No fue posible guardar las cargas familiares.', error.message);
+    }
+  }
+
   private async actualizarContratoDesdePayload(
     contratoId: number,
     payload: CrearEmpleadoPayload,
@@ -2734,14 +2779,32 @@ export class EmpleadosRepository {
     }
   }
 
+  /** Quien ingresó siendo menor puede ser adulto en el período: lo dice su perfil, no el ingreso. */
+  private async perfilSiIngresoMenor(
+    personaId: number,
+    payload: CrearEmpleadoPayload,
+    periodoYm: string | null,
+  ): Promise<PerfilLaboralPersona | null> {
+    if (!periodoYm || snapshotValidacionDesdePayload(payload).perfilLaboralMenorEdad !== true) {
+      return null;
+    }
+    return this.obtenerPerfilLaboralPersona(personaId, periodoYm);
+  }
+
   private async recalcularEstadoFicha(
     personaId: number,
     payload: CrearEmpleadoPayload,
+    periodoYm: string | null,
   ): Promise<void> {
     const pasos = await this.fetchPasosAltaAvanzada([personaId]);
+    // Los datos ya se guardaron: si el perfil no se puede leer, se evalúa sin él (falla cerrado).
+    const perfilLaboralRpc = await this.perfilSiIngresoMenor(personaId, payload, periodoYm).catch(
+      () => null,
+    );
     const evaluacion = evaluarCompletitudYAptitudEmpleado({
       payload,
       pasoAltaAvanzada: pasos.get(personaId) ?? null,
+      perfilLaboralRpc,
     });
 
     if (payload.relacionLaboral === 'HONORARIOS') {
@@ -2809,11 +2872,14 @@ export class EmpleadosRepository {
       return new Map<number, string>();
     }
 
-    const { data, error } = await this.supabase
-      .from('remuneracion')
-      .select('id_contrato, id_remuneracion, moneda(codigo)')
-      .in('id_contrato', normalizedIds)
-      .order('id_remuneracion', { ascending: false });
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('remuneracion')
+        .select('id_contrato, id_remuneracion, moneda(codigo)')
+        .in('id_contrato', bloque)
+        .order('id_remuneracion', { ascending: false })
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError(
@@ -2824,7 +2890,7 @@ export class EmpleadosRepository {
 
     const monedas = new Map<number, string>();
 
-    for (const row of (data ?? []) as Array<{
+    for (const row of data as Array<{
       id_contrato: number;
       moneda: { codigo: string } | null;
     }>) {
@@ -2836,6 +2902,41 @@ export class EmpleadosRepository {
     return monedas;
   }
 
+  /** Departamento del contrato (`departamento_empresa`), distinto del centro de costo. */
+  private async fetchDepartamentosEmpresa(
+    contractIds: Array<number | null>,
+  ): Promise<Map<number, string>> {
+    const normalizedIds = contractIds.filter((id): id is number => typeof id === 'number');
+
+    if (normalizedIds.length === 0) {
+      return new Map<number, string>();
+    }
+
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('contrato')
+        .select('id_contrato, departamento_empresa(nombre)')
+        .in('id_contrato', bloque)
+        .order('id_contrato')
+        .range(desde, hasta),
+    );
+
+    if (error) {
+      throw buildRepositoryError(
+        'No fue posible cargar los departamentos de los empleados.',
+        error.message,
+      );
+    }
+
+    return new Map(
+      (data as DepartamentoEmpresaLookupRow[]).flatMap((row) => {
+        const nombre = row.departamento_empresa?.nombre?.trim();
+        return nombre ? [[row.id_contrato, nombre] as const] : [];
+      }),
+    );
+  }
+
+  /** Nombre del centro de costo por contrato: alimenta `EmpleadoListado.departamento`. */
   private async fetchDepartamentos(
     contractIds: Array<number | null>,
   ): Promise<Map<number, string>> {
@@ -2845,21 +2946,25 @@ export class EmpleadosRepository {
       return new Map<number, string>();
     }
 
-    const { data, error } = await this.supabase
-      .from('contrato_centro_costo')
-      .select('id_contrato, centro_costo(nombre)')
-      .in('id_contrato', normalizedIds);
+    const { data, error } = await leerPorBloques(normalizedIds, (bloque, desde, hasta) =>
+      this.supabase
+        .from('contrato_centro_costo')
+        .select('id_contrato, centro_costo(nombre)')
+        .in('id_contrato', bloque)
+        .order('id_contrato_centro_costo')
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError(
-        'No fue posible cargar los departamentos de los empleados.',
+        'No fue posible cargar los centros de costo de los empleados.',
         error.message,
       );
     }
 
     const departamentos = new Map<number, string>();
 
-    for (const row of (data ?? []) as CentroCostoLookupRow[]) {
+    for (const row of data as CentroCostoLookupRow[]) {
       if (!departamentos.has(row.id_contrato) && row.centro_costo?.nombre) {
         departamentos.set(row.id_contrato, row.centro_costo.nombre);
       }
@@ -2867,6 +2972,30 @@ export class EmpleadosRepository {
 
     return departamentos;
   }
+}
+
+/** Los ids van en la dirección de la consulta: por bloques, en paralelo. */
+const IDS_POR_BLOQUE = 150;
+
+async function leerPorBloques<T, E>(
+  ids: readonly number[],
+  pagina: (
+    bloque: number[],
+    desde: number,
+    hasta: number,
+  ) => PromiseLike<{ data: T[] | null; error: E | null }>,
+): Promise<{ data: T[]; error: E | null }> {
+  const bloques: number[][] = [];
+  for (let i = 0; i < ids.length; i += IDS_POR_BLOQUE) {
+    bloques.push(ids.slice(i, i + IDS_POR_BLOQUE));
+  }
+  const respuestas = await Promise.all(
+    bloques.map((bloque) => leerTodasLasFilas((desde, hasta) => pagina(bloque, desde, hasta))),
+  );
+  return {
+    data: respuestas.flatMap((r) => r.data),
+    error: respuestas.find((r) => r.error)?.error ?? null,
+  };
 }
 
 function resumenEstadoDesdePersona(value: PersonaRow['estado']): EmpleadoEstado {

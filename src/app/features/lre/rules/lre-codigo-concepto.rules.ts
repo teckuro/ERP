@@ -26,6 +26,14 @@ export const LRE_CODIGO_POR_CONCEPTO: Readonly<Record<string, string>> = {
   ANTICIPO: '3188',
   AFC_EMPLEADOR: '4151',
   SIS_EMPLEADOR: '4155',
+  SIS: '4155',
+  // El 4152 reúne el seguro de accidentes del trabajo (Ley 16.744) y la Ley SANNA.
+  LEY_16744: '4152',
+  SANNA: '4152',
+  // Aportes del empleador de la reforma previsional (Ley 21.735).
+  RENTABILIDAD_PROTEGIDA: '4158',
+  EXPECTATIVA_VIDA: '4159',
+  CUENTA_INDIVIDUAL_EMPLEADOR: '4160',
 };
 
 /** Conceptos sin línea LRE directa (estrategia distinta o aporte de referencia). */
@@ -35,9 +43,6 @@ export const LRE_CONCEPTOS_SIN_CODIGO_DIRECTO: ReadonlySet<string> = new Set([
   'LICENCIA',
   'ZONA_EXTREMA',
   'AFP_EMPLEADOR',
-  'SIS',
-  'SANNA',
-  'LEY_16744',
 ]);
 
 export function resolverCodigoLreConcepto(codigoConcepto: string | null | undefined): string | null {

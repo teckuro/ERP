@@ -1,0 +1,440 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  [conVolver]="conVolver()"
+  (volver)="salir('volver')"
+  (cerrar)="salir('cerrar')"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @let datos = formulario();
+  @let error = errores();
+  <form id="registro-movimiento" novalidate (ngSubmit)="enviar()">
+    @if (!editando()) {
+      <div class="campos">
+        <fieldset class="campo-opciones ancho">
+          <legend>Qué quiere registrar</legend>
+          <div class="opciones">
+            @for (tipo of tipos; track tipo.id) {
+              <label class="opcion">
+                <input
+                  type="radio"
+                  name="tipo"
+                  [value]="tipo.id"
+                  [checked]="datos.tipo === tipo.id"
+                  (change)="cambiarTipo(tipo.id)"
+                />{{ tipo.etiqueta }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <div class="form-field ancho" data-campo="personas">
+          <div class="field-label-row"><label for="mov-personas">Para quién</label></div>
+          <input
+            id="mov-personas"
+            name="busqueda"
+            type="text"
+            class="employee-control"
+            [class.is-invalid]="error.personas"
+            autocomplete="off"
+            placeholder="Escriba un nombre, RUT o área"
+            aria-describedby="mov-personas-nota"
+            [ngModel]="busqueda()"
+            (ngModelChange)="busqueda.set($event)"
+            (keydown.enter)="$event.preventDefault()"
+          />
+          @if (error.personas) {
+            <p id="mov-personas-nota" class="field-message">{{ error.personas }}</p>
+          } @else if (sinResultados()) {
+            <p id="mov-personas-nota" class="field-message field-message--nota" role="status">
+              No hay más personas con ese nombre, RUT o área.
+            </p>
+          } @else if (datos.personas.length === 0) {
+            <p id="mov-personas-nota" class="field-message field-message--nota">
+              Puede elegir a varias personas a la vez.
+            </p>
+          }
+          @if (departamentoCompleto(); as departamento) {
+            <button type="button" class="enlace" (click)="agregarPersonas(departamento.ids)">
+              Agregar a las {{ departamento.ids.length }} personas de {{ departamento.nombre }}
+            </button>
+          }
+          @if (filasPersonas().length > 0) {
+            <div class="personas" role="group" aria-label="Personas">
+              @for (persona of filasPersonas(); track persona.idPersona) {
+                <button
+                  type="button"
+                  class="persona"
+                  role="checkbox"
+                  [attr.aria-checked]="persona.elegida"
+                  (click)="alternarPersona(persona.idPersona)"
+                >
+                  <span class="casilla" aria-hidden="true">
+                    <lucide-icon [img]="visto" [size]="12" [strokeWidth]="3.5" />
+                  </span>
+                  <span>
+                    {{ persona.nombre }}
+                    <small
+                      >{{ persona.departamento
+                      }}{{ persona.fichaIncompleta ? ', ficha incompleta' : '' }}</small
+                    >
+                    @if (persona.fallo) {
+                      <small class="problema">{{ persona.fallo }}</small>
+                    }
+                  </span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    }
+
+    @if (datos.tipo === 'ausencia') {
+      <div class="campos">
+        <div class="form-field ancho" data-campo="motivo">
+          <div class="field-label-row"><label for="mov-motivo">Motivo</label></div>
+          <select
+            id="mov-motivo"
+            name="motivo"
+            class="employee-control"
+            [class.is-invalid]="error.motivo"
+            [ngModel]="datos.motivo"
+            (ngModelChange)="cambiar({ motivo: $event })"
+          >
+            <option value="">Seleccione</option>
+            @for (motivo of motivos(); track motivo.codigo) {
+              <option [value]="motivo.codigo">{{ motivo.etiqueta }}</option>
+            }
+          </select>
+          @if (error.motivo) {
+            <p class="field-message">{{ error.motivo }}</p>
+          } @else {
+            <p class="field-message field-message--nota">{{ notaMotivo() }}</p>
+          }
+        </div>
+        <div class="form-field" data-campo="desde">
+          <div class="field-label-row"><label for="mov-desde">Desde</label></div>
+          <app-calendar-input
+            id="mov-desde"
+            name="desde"
+            [min]="minimo()"
+            [max]="maximo()"
+            [invalid]="!!error.desde"
+            [ngModel]="datos.desde"
+            (ngModelChange)="cambiarDesde($event ?? '')"
+          />
+          <p class="field-message">{{ error.desde }}</p>
+        </div>
+        <div class="form-field" data-campo="hasta">
+          <div class="field-label-row"><label for="mov-hasta">Hasta</label></div>
+          <app-calendar-input
+            id="mov-hasta"
+            name="hasta"
+            [min]="datos.desde || minimo()"
+            [max]="maximo()"
+            [invalid]="!!error.hasta"
+            [ngModel]="datos.hasta"
+            (ngModelChange)="cambiarHasta($event ?? '')"
+          />
+          @if (error.hasta) {
+            <p class="field-message">{{ error.hasta }}</p>
+          } @else {
+            <p class="field-message field-message--nota">{{ notaDias() }}</p>
+          }
+        </div>
+        @if (esLicencia()) {
+          <div class="form-field ancho" data-campo="referencia">
+            <div class="field-label-row"><label for="mov-folio">Folio de la licencia</label></div>
+            <input
+              id="mov-folio"
+              name="folio"
+              type="text"
+              maxlength="60"
+              class="employee-control"
+              [class.is-invalid]="error.referencia"
+              [ngModel]="datos.referencia"
+              (ngModelChange)="cambiar({ referencia: $event })"
+            />
+            <p class="field-message">{{ error.referencia }}</p>
+          </div>
+        }
+      </div>
+    } @else {
+      <div class="campos">
+        <div class="form-field ancho" data-campo="idConcepto">
+          <div class="field-label-row"><label for="mov-concepto">Concepto</label></div>
+          <app-search-select
+            id="mov-concepto"
+            name="concepto"
+            placeholder="Seleccione"
+            searchPlaceholder="Escriba el nombre"
+            ariaLabel="Concepto"
+            [options]="opcionesConcepto()"
+            [invalid]="!!error.idConcepto"
+            [ngModel]="datos.idConcepto"
+            (ngModelChange)="cambiar({ idConcepto: $event })"
+          />
+          <p class="field-message">{{ error.idConcepto }}</p>
+        </div>
+        @if (datos.tipo === 'repite') {
+          <div class="form-field">
+            <div class="field-label-row"><label for="mov-tipo-valor">Se paga en</label></div>
+            <select
+              id="mov-tipo-valor"
+              name="tipoValor"
+              class="employee-control"
+              [ngModel]="datos.tipoValor"
+              (ngModelChange)="cambiarUnidadValor($event)"
+            >
+              @for (tipo of tiposValor; track tipo.valor) {
+                <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-field" data-campo="monto">
+          <div class="field-label-row">
+            <label for="mov-monto">{{ etiquetaMonto() }}</label>
+          </div>
+          <input
+            id="mov-monto"
+            name="monto"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="14"
+            class="employee-control"
+            [class.is-invalid]="error.monto"
+            [placeholder]="datos.tipoValor === 'FIJO' ? '80000' : '1,5'"
+            [ngModel]="montoTexto()"
+            (ngModelChange)="cambiarMonto($event)"
+          />
+          @if (error.monto) {
+            <p class="field-message">{{ error.monto }}</p>
+          } @else {
+            <p class="field-message field-message--nota">{{ notaMonto() }}</p>
+          }
+        </div>
+        @if (datos.tipo === 'mes') {
+          <div class="form-field" data-campo="fecha">
+            <div class="field-label-row">
+              <label for="mov-fecha">Fecha</label><span class="campo-opcional">(opcional)</span>
+            </div>
+            <app-calendar-input
+              id="mov-fecha"
+              name="fecha"
+              [min]="minimo()"
+              [max]="maximo()"
+              [invalid]="!!error.fecha"
+              [ngModel]="datos.fecha"
+              (ngModelChange)="cambiar({ fecha: $event ?? '' })"
+            />
+            <p class="field-message">{{ error.fecha }}</p>
+          </div>
+        } @else {
+          <div class="form-field" data-campo="desde">
+            <div class="field-label-row"><label for="mov-inicio">Desde</label></div>
+            <app-calendar-input
+              id="mov-inicio"
+              name="inicio"
+              [invalid]="!!error.desde"
+              [ngModel]="datos.desde"
+              (ngModelChange)="cambiarDesde($event ?? '')"
+            />
+            <p class="field-message">{{ error.desde }}</p>
+          </div>
+          <div class="form-field" data-campo="cuotas">
+            <div class="field-label-row"><label for="mov-cuotas">Cuotas o meses</label></div>
+            <input
+              id="mov-cuotas"
+              name="cuotas"
+              type="number"
+              min="1"
+              max="120"
+              class="employee-control"
+              [class.is-invalid]="error.cuotas"
+              [ngModel]="datos.cuotas"
+              (ngModelChange)="cambiarCuotas($event === null ? '' : '' + $event)"
+            />
+            @if (error.cuotas || error.hasta) {
+              <p class="field-message">{{ error.cuotas || error.hasta }}</p>
+            } @else {
+              <p class="field-message field-message--nota">{{ notaCuotas() }}</p>
+            }
+          </div>
+        }
+      </div>
+    }
+
+    <details
+      class="mas-datos"
+      [open]="masDatosAbierto()"
+      (toggle)="masDatosAbierto.set($any($event.target).open)"
+    >
+      <summary>Más datos</summary>
+      <div class="campos">
+        @if (contratos().length > 1 && datos.personas.length === 1) {
+          <div class="form-field ancho">
+            <div class="field-label-row"><label for="mov-contrato">Contrato</label></div>
+            <select
+              id="mov-contrato"
+              name="contrato"
+              class="employee-control"
+              [ngModel]="datos.idContrato"
+              (ngModelChange)="cambiar({ idContrato: $event })"
+            >
+              <option [ngValue]="null">El que esté vigente</option>
+              @for (contrato of contratos(); track contrato.idContrato) {
+                <option [ngValue]="contrato.idContrato">{{ contrato.etiqueta }}</option>
+              }
+            </select>
+          </div>
+        }
+        @if (datos.tipo === 'mes') {
+          <div class="form-field" data-campo="cantidad">
+            <div class="field-label-row"><label for="mov-cantidad">Cantidad</label></div>
+            <input
+              id="mov-cantidad"
+              name="cantidad"
+              type="text"
+              inputmode="decimal"
+              maxlength="8"
+              placeholder="Ej.: 6"
+              class="employee-control"
+              [class.is-invalid]="error.cantidad"
+              [ngModel]="cantidadTexto()"
+              (ngModelChange)="cambiarCantidad($event)"
+            />
+            @if (error.cantidad) {
+              <p class="field-message">{{ error.cantidad }}</p>
+            } @else {
+              <p class="field-message field-message--nota">Solo informa: no cambia el monto.</p>
+            }
+          </div>
+          <div class="form-field">
+            <div class="field-label-row"><label for="mov-unidad">En qué se mide</label></div>
+            <select
+              id="mov-unidad"
+              name="unidad"
+              class="employee-control"
+              [ngModel]="datos.unidad"
+              (ngModelChange)="cambiar({ unidad: $event })"
+            >
+              <option value="">Sin unidad</option>
+              <option value="horas">Horas</option>
+              <option value="dias">Días</option>
+              <option value="porcentaje">Porcentaje</option>
+              <option value="pesos">Pesos</option>
+            </select>
+          </div>
+        }
+        @if (datos.tipo === 'repite') {
+          <div class="form-field" data-campo="hasta">
+            <div class="field-label-row"><label for="mov-termino">Hasta</label></div>
+            <app-calendar-input
+              id="mov-termino"
+              name="termino"
+              [min]="datos.desde"
+              [invalid]="!!error.hasta"
+              [ngModel]="datos.hasta"
+              (ngModelChange)="cambiarHasta($event ?? '')"
+            />
+            <p class="field-message">{{ error.hasta }}</p>
+          </div>
+          <div class="form-field">
+            <div class="field-label-row"><label for="mov-periodicidad">Cada cuánto</label></div>
+            <select
+              id="mov-periodicidad"
+              name="periodicidad"
+              class="employee-control"
+              [ngModel]="datos.periodicidad"
+              (ngModelChange)="cambiar({ periodicidad: $event })"
+            >
+              <option value="MENSUAL">Cada mes</option>
+              <option value="QUINCENAL">Cada quincena</option>
+              <option value="OCASIONAL">Ocasional</option>
+              <option value="UNICA">Una sola vez</option>
+            </select>
+            <p class="field-message field-message--nota">
+              Solo informa: se calcula una vez al mes.
+            </p>
+          </div>
+        } @else if (!esLicencia()) {
+          <div class="form-field ancho" data-campo="referencia">
+            <div class="field-label-row">
+              <label for="mov-referencia">Documento de respaldo</label>
+            </div>
+            <input
+              id="mov-referencia"
+              name="referencia"
+              type="text"
+              maxlength="60"
+              placeholder="Ej.: planilla 45 o correo del 12-12"
+              class="employee-control"
+              [ngModel]="datos.referencia"
+              (ngModelChange)="cambiar({ referencia: $event })"
+            />
+          </div>
+        }
+        <div class="form-field ancho">
+          <div class="field-label-row"><label for="mov-observacion">Observación</label></div>
+          <textarea
+            id="mov-observacion"
+            name="observacion"
+            rows="2"
+            maxlength="500"
+            class="employee-control employee-control--textarea"
+            [ngModel]="datos.observacion"
+            (ngModelChange)="cambiar({ observacion: $event })"
+          ></textarea>
+        </div>
+        @if (datos.tipo !== 'repite' && !editando()) {
+          <div class="form-field ancho">
+            <label class="employee-checkbox-row">
+              <input
+                type="checkbox"
+                name="autorizaOtraPersona"
+                [ngModel]="datos.autorizaOtraPersona"
+                (ngModelChange)="cambiar({ autorizaOtraPersona: $event })"
+              />
+              Otra persona debe autorizarlo
+            </label>
+            <p class="field-message field-message--nota">
+              No entra a la nómina de {{ mesEnTexto() }} hasta que alguien lo autorice.
+            </p>
+          </div>
+        }
+      </div>
+    </details>
+  </form>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="registro-movimiento"
+      class="boton boton--principal"
+      data-testid="guardar-movimiento"
+      [disabled]="guardando()"
+    >
+      {{ etiquetaGuardar() }}
+    </button>
+  </div>
+</app-panel-lateral>
+
+@if (confirmarSalida()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Los datos de este movimiento no se han guardado."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir editando"
+    initialFocus="secondary"
+    (action)="descartar()"
+    (secondary)="confirmarSalida.set(null)"
+    (dismiss)="confirmarSalida.set(null)"
+  />
+}

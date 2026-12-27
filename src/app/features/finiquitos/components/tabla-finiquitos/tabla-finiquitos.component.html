@@ -1,0 +1,69 @@
+<app-data-grid
+  title="Finiquitos"
+  [primaryActionLabel]="puedeEditar() ? 'Nuevo finiquito' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="nuevo.emit()"
+  [columns]="columnas"
+  [rows]="visibles()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando los finiquitos…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="finiquitos.v1"
+  className="finiquitos-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no hay finiquitos"
+  [emptyDescription]="
+    puedeEditar() ? 'Cree uno cuando termine un contrato.' : 'Aquí aparecen los que se registren.'
+  "
+  emptyTitleWhenFiltered="Ningún finiquito coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Vistas de finiquitos"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="cargando()"
+    (elegir)="pestanaCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver finiquito" (click)="ver.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+    <span class="area">{{ fila.area }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="total" let-fila>
+    <span class="en-escritorio">{{ clp(fila.total) }}</span>
+    <strong class="en-movil">{{ clp(fila.total) }}</strong>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="fila.tono">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="porRevisar(fila) ? 'Revisar' : 'Ver finiquito'"
+        [attr.aria-label]="
+          (porRevisar(fila) ? 'Revisar el finiquito de ' : 'Ver el finiquito de ') + fila.nombre
+        "
+        data-testid="ver-finiquito"
+        (click)="ver.emit(fila.id)"
+      >
+        <lucide-icon [img]="porRevisar(fila) ? lapiz : ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

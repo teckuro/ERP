@@ -53,7 +53,7 @@ function sumarLineas(lineas: readonly LineaLiquidacionCalculada[]): number {
 
 /**
  * Hay algo que rectificar si cambia lo del trabajador (haberes, descuentos, líquido)
- * o lo que declara el empleador (SIS, SANNA, mutual, AFC empleador), aunque el
+ * o lo que declara el empleador (SIS, SANNA, mutual, AFC empleador, reforma previsional), aunque el
  * líquido no se mueva: esos aportes también van a Previred y al LRE.
  */
 function tieneDelta(liquidacion: LiquidacionCalculada): boolean {
@@ -65,6 +65,9 @@ function tieneDelta(liquidacion: LiquidacionCalculada): boolean {
     || liquidacion.cotizacionSanna !== 0
     || liquidacion.cotizacionLey16744 !== 0
     || (liquidacion.cotizacionAfcEmpleador ?? 0) !== 0
+    || (liquidacion.cotizacionRentabilidadProtegida ?? 0) !== 0
+    || (liquidacion.cotizacionExpectativaVida ?? 0) !== 0
+    || (liquidacion.cotizacionCuentaIndividualEmpleador ?? 0) !== 0
   );
 }
 
@@ -134,6 +137,15 @@ function calcularTrabajadorRectificacion(args: {
     cotizacionSanna: redondear(trabajadorRectificado.cotizacionSanna - trabajadorOrigen.cotizacionSanna),
     cotizacionLey16744: redondear(
       trabajadorRectificado.cotizacionLey16744 - trabajadorOrigen.cotizacionLey16744,
+    ),
+    cotizacionRentabilidadProtegida: redondear(
+      (trabajadorRectificado.cotizacionRentabilidadProtegida ?? 0) - (trabajadorOrigen.cotizacionRentabilidadProtegida ?? 0),
+    ),
+    cotizacionExpectativaVida: redondear(
+      (trabajadorRectificado.cotizacionExpectativaVida ?? 0) - (trabajadorOrigen.cotizacionExpectativaVida ?? 0),
+    ),
+    cotizacionCuentaIndividualEmpleador: redondear(
+      (trabajadorRectificado.cotizacionCuentaIndividualEmpleador ?? 0) - (trabajadorOrigen.cotizacionCuentaIndividualEmpleador ?? 0),
     ),
     impuestoUnico: redondear(trabajadorRectificado.impuestoUnico - trabajadorOrigen.impuestoUnico),
     totalHaberes,

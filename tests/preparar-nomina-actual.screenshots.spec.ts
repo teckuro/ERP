@@ -28,10 +28,10 @@ async function login(page: Page): Promise<void> {
     sessionStorage.clear();
   });
   await page.goto('/login?returnUrl=/remuneraciones/proceso-mensual');
-  await expect(page.locator('#login-title')).toContainText(/Iniciar sesi(?:o|\u00f3)n/);
+  await expect(page.locator('#acceso-titulo')).toContainText(/Ingresar/);
   await page.locator('#login-email').fill(credentials.email);
   await page.locator('#login-password').fill(credentials.password);
-  await page.getByRole('button', { name: /iniciar sesi(?:o|\u00f3)n/i }).click();
+  await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await page.waitForURL('**/remuneraciones/proceso-mensual', { timeout: 60_000 });
   await page.waitForLoadState('networkidle');
 }

@@ -1,0 +1,26 @@
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+app-tabla-vacaciones {
+  flex: 1 1 0;
+  min-height: 360px;
+}
+
+/* Con poco alto o en el celular se baja la página: el listado no cabe junto al calendario. */
+@media (max-width: 767px), (max-height: 760px) {
+  :host {
+    overflow-y: auto;
+  }
+
+  app-tabla-vacaciones {
+    flex: 0 0 100%;
+  }
+}

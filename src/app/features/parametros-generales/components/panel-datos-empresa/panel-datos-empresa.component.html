@@ -1,0 +1,146 @@
+<app-panel-lateral titulo="Datos de la empresa" [subtitulo]="mes()" (cerrar)="cerrar.emit()">
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (nota()) {
+    <p class="nota nota--alerta">{{ nota() }}</p>
+  }
+  <form id="form-datos-empresa" novalidate (ngSubmit)="guardar()">
+    <fieldset class="campos" [disabled]="soloLectura() || guardando()">
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="empresa-caja">Caja de compensación</label></div>
+        <select
+          id="empresa-caja"
+          name="caja"
+          class="employee-control"
+          [class.is-invalid]="intentado() && errores().caja"
+          aria-describedby="empresa-caja-error"
+          [ngModel]="caja()"
+          (ngModelChange)="caja.set($event)"
+        >
+          @if (caja() === null) {
+            <option [ngValue]="null">Elija una opción</option>
+          }
+          @for (opcion of opcionesCaja(); track opcion.id) {
+            <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
+          }
+          <option [ngValue]="sinCaja">No está afiliada</option>
+        </select>
+        <p id="empresa-caja-error" class="field-message">
+          {{ intentado() ? errores().caja : '' }}
+        </p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row"><label for="empresa-mutual">Mutual</label></div>
+        <select
+          id="empresa-mutual"
+          name="mutual"
+          class="employee-control"
+          [class.is-invalid]="intentado() && errores().mutual"
+          aria-describedby="empresa-mutual-error"
+          [disabled]="soloLectura() || (!puedeEditarEmpresa() && datos().idMutual !== null)"
+          [ngModel]="idMutual()"
+          (ngModelChange)="idMutual.set($event)"
+        >
+          @if (idMutual() === null) {
+            <option [ngValue]="null">Elija una opción</option>
+          }
+          @for (opcion of opcionesMutual(); track opcion.id) {
+            <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
+          }
+        </select>
+        <p id="empresa-mutual-error" class="field-message">
+          {{ intentado() ? errores().mutual : '' }}
+        </p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row"><label for="empresa-tasa">Tasa adicional (%)</label></div>
+        <input
+          id="empresa-tasa"
+          name="tasa"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          class="employee-control"
+          [class.is-invalid]="intentado() && errores().tasa"
+          aria-describedby="empresa-tasa-error empresa-tasa-ayuda"
+          [disabled]="soloLectura() || !puedeEditarEmpresa()"
+          [ngModel]="tasa()"
+          (ngModelChange)="tasa.set($event)"
+        />
+        <p id="empresa-tasa-error" class="field-message">
+          {{ intentado() ? errores().tasa : '' }}
+        </p>
+      </div>
+      <p id="empresa-tasa-ayuda" class="ayuda">{{ textoTasa() }}</p>
+      <div class="form-field form-field--wide">
+        <fieldset class="campo-opciones" [disabled]="soloLectura() || !puedeEditarEmpresa()">
+          <legend>Descuento de ausencias</legend>
+          <div class="opciones">
+            <label class="opcion">
+              <input
+                type="radio"
+                name="ausencias"
+                value="BASE_30"
+                [ngModel]="ausencias()"
+                (ngModelChange)="ausencias.set($event)"
+              />
+              <span>Sobre 30 días</span>
+            </label>
+            <label class="opcion">
+              <input
+                type="radio"
+                name="ausencias"
+                value="DIAS_MES"
+                [ngModel]="ausencias()"
+                (ngModelChange)="ausencias.set($event)"
+              />
+              <span>Sobre los días del mes</span>
+            </label>
+          </div>
+        </fieldset>
+      </div>
+      <p class="ayuda">
+        Cómo se valora un día no trabajado en las nóminas que calcule desde ahora.
+      </p>
+      <div class="form-field form-field--wide form-field--checkbox">
+        <label class="employee-checkbox-row">
+          <input
+            type="checkbox"
+            name="gratificacion"
+            [ngModel]="gratificacion()"
+            (ngModelChange)="gratificacion.set($event)"
+          />
+          <span>Paga gratificación legal mensual</span>
+        </label>
+      </div>
+      <p class="ayuda">
+        Deja constancia de cómo paga la empresa. Lo que recibe cada persona se define en su ficha.
+      </p>
+    </fieldset>
+    @if (!soloLectura() && !puedeEditarEmpresa()) {
+      <p class="texto">
+        Para cambiar la mutual, la tasa o las ausencias necesita permiso de Empresas.
+      </p>
+    }
+  </form>
+
+  <div pie class="pie">
+    @if (soloLectura()) {
+      <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+    } @else {
+      <button
+        type="submit"
+        form="form-datos-empresa"
+        class="boton boton--principal"
+        data-testid="confirmar-datos-empresa"
+        [disabled]="guardando()"
+      >
+        Guardar y confirmar
+      </button>
+      <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+        Cancelar
+      </button>
+    }
+  </div>
+</app-panel-lateral>

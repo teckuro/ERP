@@ -1,0 +1,179 @@
+@if (vista() === 'trabajador') {
+  <app-data-grid
+    title="Movimientos"
+    [primaryActionLabel]="puedeRegistrar() ? 'Registrar movimiento' : ''"
+    (primaryAction)="registrar.emit([])"
+    [columns]="columnasTrabajador"
+    [rows]="trabajadores()"
+    [filters]="filtrosTrabajador()"
+    [filtersEnabled]="true"
+    [filtrosPrincipales]="3"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando los movimientos del mes…"
+    [mensajeError]="mensajeError()"
+    [selectable]="puedeRegistrar()"
+    selectionLabel="trabajadores"
+    [isRowSelectionDisabled]="noSeleccionable"
+    [bulkActions]="accionesMasivas()"
+    (bulkAction)="registrarSeleccion($event)"
+    [trackBy]="porPersona"
+    persistenceKey="movimientos.trabajador.v1"
+    className="movimientos-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (export)="exportar($event, 'por-trabajador')"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+    emptyTitle="No hay trabajadores activos este mes"
+    emptyDescription="Los movimientos se registran a personas con contrato en el período."
+    emptyTitleWhenFiltered="Nadie coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de los movimientos"
+      [opciones]="pestanas()"
+      [activa]="vista()"
+      [deshabilitado]="cargando()"
+      (elegir)="vistaCambia.emit($any($event))"
+    />
+    @if (puedeRegistrar()) {
+      <button
+        erpGridHerramientas
+        type="button"
+        title="Importar desde un archivo"
+        aria-label="Importar desde un archivo"
+        [disabled]="cargando()"
+        (click)="importar.emit()"
+      >
+        <lucide-icon [img]="subir" />
+      </button>
+    }
+    <ng-template appDataGridCell="nombre" let-fila>
+      <button
+        type="button"
+        class="nombre"
+        title="Ver detalle"
+        (click)="verTrabajador.emit(fila.idPersona)"
+      >
+        {{ fila.nombre }}
+      </button>
+      <span class="area">{{ fila.departamento }}</span>
+      <span class="en-movil">{{ fila.movimientos || 'Sin movimientos' }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="movimientos" let-fila>
+      <span class="una-linea" [title]="fila.movimientos">{{ fila.movimientos || '—' }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="estado" let-fila>
+      <app-estado-fila [tono]="tonoTrabajador(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          title="Ver detalle"
+          [attr.aria-label]="'Ver los movimientos de ' + fila.nombre"
+          data-testid="ver-trabajador"
+          (click)="verTrabajador.emit(fila.idPersona)"
+        >
+          <lucide-icon [img]="ojo" />
+        </button>
+        @if (puedeRegistrar()) {
+          <button
+            type="button"
+            title="Registrar movimiento"
+            [attr.aria-label]="'Registrar un movimiento a ' + fila.nombre"
+            data-testid="registrar-a-trabajador"
+            (click)="registrar.emit([fila.idPersona])"
+          >
+            <lucide-icon [img]="mas" />
+          </button>
+        }
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+}
+
+@for (grilla of vistasMovimiento(); track grilla.id) {
+  <app-data-grid
+    title="Movimientos"
+    [primaryActionLabel]="puedeRegistrar() ? 'Registrar movimiento' : ''"
+    (primaryAction)="registrar.emit([])"
+    [columns]="grilla.columnas"
+    [rows]="grilla.filas"
+    [filters]="grilla.filtros"
+    [filtersEnabled]="true"
+    [filtrosPrincipales]="3"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando los movimientos del mes…"
+    [mensajeError]="mensajeError()"
+    [trackBy]="porClave"
+    [persistenceKey]="'movimientos.' + grilla.id + '.v1'"
+    className="movimientos-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (export)="exportar($event, grilla.id)"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+    [emptyTitle]="grilla.titulo"
+    [emptyDescription]="grilla.descripcion"
+    emptyTitleWhenFiltered="Ningún movimiento coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de los movimientos"
+      [opciones]="pestanas()"
+      [activa]="vista()"
+      [deshabilitado]="cargando()"
+      (elegir)="vistaCambia.emit($any($event))"
+    />
+    @if (puedeRegistrar()) {
+      <button
+        erpGridHerramientas
+        type="button"
+        title="Importar desde un archivo"
+        aria-label="Importar desde un archivo"
+        [disabled]="cargando()"
+        (click)="importar.emit()"
+      >
+        <lucide-icon [img]="subir" />
+      </button>
+    }
+    <ng-template appDataGridCell="nombre" let-fila>
+      <button type="button" class="nombre" title="Ver detalle" (click)="verMovimiento.emit(fila)">
+        {{ fila.nombre }}
+      </button>
+      <span class="en-movil">{{ resumen(fila) }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="estado" let-fila>
+      <app-estado-fila
+        [tono]="fila.estado === 'autorizar' ? 'pendiente' : 'listo'"
+        [title]="fila.motivo"
+      >
+        {{ fila.estadoTexto }}
+      </app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          title="Ver detalle"
+          [attr.aria-label]="'Ver ' + fila.nombre + ' de ' + fila.persona"
+          data-testid="ver-movimiento"
+          (click)="verMovimiento.emit(fila)"
+        >
+          <lucide-icon [img]="ojo" />
+        </button>
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+}

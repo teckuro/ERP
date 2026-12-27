@@ -1,134 +1,160 @@
-<section class="paso-dotacion" aria-labelledby="paso-dotacion-title">
-  <app-nomina-paso-marco
-    titulo="Dotación del período"
-    tituloId="paso-dotacion-title"
-    resumenEtiqueta="Resumen de dotación"
-    [metricas]="metricas()"
-    [avisos]="avisos()"
-    (avisoAccion)="resolverAviso($event)"
-  >
-    <app-data-grid
-      title=""
-      [columns]="columnas"
-      [rows]="vista().filas"
-      [filters]="filtros()"
-      [filtersEnabled]="true"
-      [filtersCollapsible]="false"
-      filterChipsDisplay="whenFiltersHidden"
-      headerCountDisplay="text"
-      headerCountNoun="trabajadores"
-      [headerShowActiveFiltersCount]="true"
-      [selectable]="true"
-      selectionLabel="trabajadores"
-      [bulkSelectAllFiltered]="true"
-      [bulkActions]="accionesMasivas"
-      [bulkActionLoading]="aplicandoMasiva()"
-      [loading]="loading() && !preparacionExterna()"
-      loadingLabel="Cargando dotación…"
-      [trackBy]="trackFila"
-      [persistenceKey]="persistenceKey"
-      toolbarLayout="operativa"
-      [primaryActionLabel]="puedeEditarNominas() ? 'Agregar trabajadores' : ''"
-      [primaryActionDisabled]="!nominaPeriodoId() || loading()"
-      (primaryAction)="!loading() && abrirPicker()"
-      [gridHeight]="'100%'"
-      [serverSide]="true"
-      [totalRowCount]="vista().total"
-      [maxItems]="pageSize()"
-      emptyTitle="Aún no hay trabajadores en esta dotación"
-      emptyDescription="Use «Agregar trabajadores» para incluir personas en este período."
-      emptyTitleWhenFiltered="Sin resultados con los filtros actuales"
-      emptyDescriptionWhenFiltered="Cambie o limpie los filtros para ampliar la búsqueda."
-      className="paso-dotacion__data-grid"
-      cardClassName="paso-dotacion__data-grid-card"
-      (bulkAction)="manejarAccionMasiva($event)"
-      (serverQueryChange)="manejarConsultaServidor($event)"
-    >
-      <ng-template appDataGridCell="estado" let-fila>
-        <span class="paso-dotacion__estado" [attr.data-estado]="fila.estado">
-          {{ etiquetaEstado(fila.estado) }}
-        </span>
-      </ng-template>
-      <ng-template appDataGridCell="totalIncidenciasCriticas" let-fila>
-        @if (fila.totalIncidenciasCriticas + fila.totalAdvertencias > 0) {
-          {{ fila.totalIncidenciasCriticas + fila.totalAdvertencias }}
-        } @else {
-          —
-        }
-      </ng-template>
-      <ng-template appDataGridCell="totalMovimientos" let-fila>
-        {{ fila.totalMovimientos || '—' }}
-      </ng-template>
-      <ng-template appDataGridCell="acciones" let-fila>
-        <button
-          type="button"
-          class="paso-dotacion__icono"
-          title="Ver detalle"
-          [attr.aria-label]="'Ver detalle de ' + fila.nombre"
-          (click)="abrirDetalle(fila.trabajadorId)"
-        >
-          <lucide-icon [img]="iconoVer" aria-hidden="true"></lucide-icon>
-        </button>
-      </ng-template>
-    </app-data-grid>
-  </app-nomina-paso-marco>
+@if (errorMensaje()) {
+  <p class="aviso-paso aviso-paso--error" role="alert">
+    {{ errorMensaje() }}
+    <button type="button" (click)="errorMensaje.set(null)">Entendido</button>
+  </p>
+} @else if (avisoBloqueo()) {
+  <p class="aviso-paso" role="status">
+    {{ avisoBloqueo() }}
+    @if (pestana() !== 'observaciones') {
+      <button type="button" (click)="elegirPestana('observaciones')">Ver quiénes son</button>
+    }
+  </p>
+}
 
-  @if (trabajadorSeleccionado()) {
-    <app-nomina-paso-detalle
-      [titulo]="detalleTrabajadorIdentidad()?.nombre ?? 'Trabajador sin identificar'"
-      [subtitulo]="detalleTrabajadorIdentidad()?.rut ?? 'No está en la página actual del listado'"
-      (cerrar)="cerrarDetalle()"
+<app-data-grid
+  title="Dotación"
+  [columns]="columnas"
+  [rows]="vista().filas"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [selectable]="puedeEditarNominas()"
+  selectionLabel="trabajadores"
+  [bulkSelectAllFiltered]="true"
+  [bulkActions]="accionesMasivas"
+  [bulkActionLoading]="aplicandoMasiva()"
+  [loading]="loading() && !preparacionExterna()"
+  loadingLabel="Cargando la dotación…"
+  [mensajeError]="errorCarga() ?? ''"
+  [trackBy]="trackFila"
+  [persistenceKey]="persistenceKey"
+  [primaryActionLabel]="puedeEditarNominas() ? 'Agregar trabajadores' : ''"
+  [primaryActionDisabled]="!nominaPeriodoId() || loading()"
+  (primaryAction)="!loading() && abrirPicker()"
+  gridHeight="100%"
+  [serverSide]="true"
+  [totalRowCount]="vista().total"
+  [maxItems]="pageSize()"
+  className="paso-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  (refresh)="cargar(true)"
+  (retry)="cargar(true)"
+  emptyTitle="Aún no hay trabajadores en esta nómina"
+  emptyDescription="Use «Agregar trabajadores» para incluir personas en este mes."
+  emptyTitleWhenFiltered="Ninguna persona coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+  (bulkAction)="manejarAccionMasiva($event)"
+  (serverQueryChange)="manejarConsultaServidor($event)"
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Vistas de la dotación"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="loading()"
+    (elegir)="elegirPestana($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button
+      type="button"
+      class="nombre"
+      title="Ver detalle"
+      (click)="abrirDetalle(fila.trabajadorId)"
     >
-      @if (detalleLoading()) {
-        <app-workspace-loading
-          [fill]="true"
-          title="Cargando detalle"
-          message="Estamos consultando movimientos e incidencias del trabajador."
-        />
-      } @else if (detalleTrabajador(); as det) {
-        <section>
-          <h4 class="paso-dotacion__detalle-subtitle">Movimientos del período</h4>
-          @if (det.movimientos.length === 0) {
-            <p class="paso-dotacion__placeholder">Sin movimientos registrados.</p>
-          } @else {
-            <ul class="paso-dotacion__detalle-list">
-              @for (mov of det.movimientos; track mov.id) {
-                <li>
-                  <strong>{{ mov.tipo }}</strong>
-                  @if (mov.monto != null) {
-                    · ${{ mov.monto | number:'1.0-0' }}
-                  }
-                  · {{ mov.estado }}
-                </li>
-              }
-            </ul>
+      {{ fila.nombre }}
+    </button>
+    <span class="sub">{{ fila.rut }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tonoEstado(fila.estado)">{{
+      etiquetaEstado(fila.estado)
+    }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="observaciones" let-fila>{{
+    etiquetaObservaciones(fila)
+  }}</ng-template>
+  <ng-template appDataGridCell="totalMovimientos" let-fila>{{
+    fila.totalMovimientos || '—'
+  }}</ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Ver detalle"
+        [attr.aria-label]="'Ver detalle de ' + fila.nombre"
+        data-testid="ver-dotacion"
+        (click)="abrirDetalle(fila.trabajadorId)"
+      >
+        <lucide-icon [img]="iconoVer" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>
+
+@if (trabajadorSeleccionado()) {
+  <app-panel-lateral
+    [titulo]="detalleTrabajadorIdentidad()?.nombre ?? 'Detalle del trabajador'"
+    [subtitulo]="detalleTrabajadorIdentidad()?.rut ?? ''"
+    (cerrar)="cerrarDetalle()"
+  >
+    @if (detalleLoading()) {
+      <p class="texto" role="status">Cargando el detalle…</p>
+    } @else if (vistaDetalle(); as detalle) {
+      <section class="bloque">
+        <h3>Observaciones</h3>
+        <ul>
+          @for (observacion of detalle.observaciones; track observacion.id) {
+            <li class="par">
+              <span>
+                {{ observacion.texto }}
+                <small>{{ observacion.severidad }}</small>
+              </span>
+            </li>
+          } @empty {
+            <li class="par"><span>Nada por resolver</span></li>
           }
-        </section>
-        <section>
-          <h4 class="paso-dotacion__detalle-subtitle">Incidencias</h4>
-          @if (det.incidencias.length === 0) {
-            <p class="paso-dotacion__placeholder">Sin incidencias.</p>
-          } @else {
-            <ul class="paso-dotacion__detalle-list">
-              @for (inc of det.incidencias; track inc.id) {
-                <li>
-                  <strong>{{ inc.severidad }}</strong> · {{ inc.mensaje }}
-                </li>
-              }
-            </ul>
+        </ul>
+      </section>
+      <section class="bloque">
+        <h3>Movimientos del mes</h3>
+        <ul>
+          @for (movimiento of detalle.movimientos; track movimiento.id) {
+            <li class="par">
+              <span>
+                {{ movimiento.texto }}
+                <small>{{ movimiento.estado }}</small>
+              </span>
+              <span class="sin-cortar" [class]="movimiento.efecto">{{ movimiento.monto }}</span>
+            </li>
+          } @empty {
+            <li class="par"><span>Sin movimientos cargados</span></li>
           }
-        </section>
-      } @else {
-        <p class="paso-dotacion__placeholder">No fue posible cargar el detalle.</p>
-      }
-    </app-nomina-paso-detalle>
-  }
-</section>
+        </ul>
+      </section>
+    } @else {
+      <p class="nota nota--error" role="alert">
+        No fue posible cargar el detalle. Cierre el panel y ábralo de nuevo.
+      </p>
+    }
+    @if (enlaceFicha(); as enlace) {
+      <div pie class="pie">
+        <a class="boton" [routerLink]="enlace.ruta" [queryParams]="enlace.queryParams">
+          Abrir la ficha
+        </a>
+      </div>
+    }
+  </app-panel-lateral>
+}
 
 @if (pickerAbierto()) {
   <app-nomina-mensual-v2-modal-incluir-trabajadores
     [nominaPeriodoId]="nominaPeriodoId()"
+    [aplicando]="aplicandoInclusion()"
+    [errorInclusion]="errorMensaje()"
     (incluir)="incluirTrabajadores($event)"
     (cerrar)="cerrarPicker()"
   />
 }
+
+<app-aviso-breve [texto]="mensaje()" (cerrar)="mensaje.set('')" />

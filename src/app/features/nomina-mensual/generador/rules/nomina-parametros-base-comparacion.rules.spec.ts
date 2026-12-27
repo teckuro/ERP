@@ -4,6 +4,7 @@ import type { NominaCalculoParametroSnapshot } from '../../models/proceso-mensua
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 import type { EstadoBaseParametrosPeriodoView } from '../models/nomina-parametros-base.models';
 import {
+  cambiosDesdeCalculo,
   compararParametrosCongelados,
   resolverOrigenTrasAccionDiferencias,
   resolverRamaAccionPreparacion,
@@ -168,6 +169,20 @@ describe('nomina-parametros-base-comparacion.rules', () => {
     expect(result.hayDiferencias).toBe(true);
     expect(result.diferencias).toHaveLength(1);
     expect(result.diferencias[0]?.clave).toBe('uf');
+  });
+
+  it('encuentra lo que cambió desde el cálculo, sin contar parámetros que aún no existían', () => {
+    const delCalculo = [parametro('gratificacion', 'true'), parametro('uf', '39000')];
+    const actuales = [
+      parametro('gratificacion', 'false'),
+      parametro('uf', '39000'),
+      parametro('nuevo', '1'),
+    ];
+    expect(cambiosDesdeCalculo(delCalculo, actuales).map((d) => d.clave)).toEqual([
+      'gratificacion',
+    ]);
+    expect(cambiosDesdeCalculo(delCalculo, delCalculo)).toEqual([]);
+    expect(cambiosDesdeCalculo([], actuales)).toEqual([]);
   });
 
   it('mapea origen tras acción de diferencias', () => {

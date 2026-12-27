@@ -1,677 +1,78 @@
 <section class="nm-page" aria-label="Movimientos de remuneración">
-  <div class="nm-grid-shell">
-    <div class="nm-resumen">
-      <dl class="nm-resumen__lista" aria-label="Resumen del período">
-        @for (metrica of estadoPeriodoPresentacion().metricas; track metrica.label) {
-          <div class="nm-resumen__item" [class.nm-resumen__item--alerta]="metrica.tono === 'review' && metrica.total > 0">
-            <dt>
-              @if (metrica.tono === 'review' && metrica.total > 0) {
-                <lucide-icon [img]="alertIcon" aria-hidden="true"></lucide-icon>
-              }
-              {{ metrica.label }}
-            </dt>
-            <dd>{{ metrica.total }}</dd>
-          </div>
-        }
-      </dl>
-      @if (estadoPeriodoPresentacion().accionRecomendada.tipo === 'revisar_pendientes') {
-        <app-button variant="outline" size="sm" (click)="ejecutarAccionRecomendadaPeriodo()">
-          {{ estadoPeriodoPresentacion().accionRecomendada.etiqueta }}
-        </app-button>
-      }
-    </div>
-
-      @if (estadoPeriodoPresentacion().bannerFlowNomina; as bannerFlow) {
-        <div class="nm-flow-banner" role="status">
-          <p>{{ bannerFlow }}</p>
-          @if (urlRetornoNominaFlow(); as returnUrl) {
-            <app-button variant="outline" size="sm" (click)="volverANominaFlow()">
-              Volver a nómina
-            </app-button>
-          }
-        </div>
-      }
-
-      <app-data-grid
-        className="nm-grid"
-        title="Movimientos de remuneración"
-        [primaryActionLabel]="puedeEscribirMovimientos() ? 'Registrar movimiento del mes' : ''"
-        (primaryAction)="abrirNuevo()"
-        [rows]="trabajadoresMovimientos()"
-        [columns]="trabajadorColumns"
-        [filters]="trabajadorFilters"
-        [filtersEnabled]="true"
-        [filtersCollapsible]="true"
-        [loading]="gridLoading()"
-        loadingLabel="Cargando movimientos..."
-        [showExportAction]="false"
-        [selectable]="true"
-        selectionLabel="trabajadores"
-        [bulkActions]="accionesMasivasTrabajadores"
-        [bulkActionLoading]="asignacionMasivaLoading()"
-        [isRowSelectionDisabled]="trabajadorSeleccionBloqueado"
-        (bulkAction)="manejarAsignacionMasiva($event)"
-        [trackBy]="trackTrabajador"
-        [gridHeight]="'100%'"
-        cardClassName="nm-grid-card erp-fullscreen-grid-card"
-        (refresh)="cargarNovedades()"
-        emptyTitle="No hay trabajadores para el filtro seleccionado"
-        emptyDescription="Ajuste los filtros para ampliar la lista de trabajadores."
-        emptyTitleWhenFiltered="No hay trabajadores que coincidan con los filtros."
-        emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie filtros para ver más resultados."
-      >
-    <ng-template appDataGridCell="trabajador" let-row>
-      <div class="nm-worker-cell">
-        <strong>{{ row.trabajador }}</strong>
-        <span>{{ row.rut }} · {{ row.cargo }}</span>
-      </div>
-    </ng-template>
-    <ng-template appDataGridCell="movimientos" let-row>
-      <span class="nm-resumen-mov">{{ textoResumenMovimientos(row) }}</span>
-    </ng-template>
-    <ng-template appDataGridCell="estado" let-row>
-      <div class="nm-estado-cell">
-        <span [class]="claseEstadoTrabajador(row.estado)">{{ etiquetaEstadoTrabajador(row.estado) }}</span>
-        @if (row.revisar > 0) {
-          <button
-            type="button"
-            class="nm-detail-icon-btn nm-detail-icon-btn--warn"
-            [attr.title]="'Ver lo que está por revisar de ' + row.trabajador"
-            [attr.aria-label]="'Ver lo que está por revisar de ' + row.trabajador"
-            (click)="abrirDetalleTrabajador(row, 'revision')"
-          >
-            <lucide-icon [img]="alertIcon" aria-hidden="true"></lucide-icon>
-          </button>
-        }
-      </div>
-    </ng-template>
-    <ng-template appDataGridCell="acciones" let-row>
-      <button
-        type="button"
-        class="nm-grid-icon-btn"
-        [class.nm-grid-icon-btn--assign]="esAsignarTrabajadorGrilla(row)"
-        [attr.title]="tituloAccionTrabajadorGrilla(row)"
-        [attr.aria-label]="tituloAccionTrabajadorGrilla(row)"
-        (click)="abrirDetalleTrabajador(row, 'todos')"
-      >
-        <lucide-icon [img]="iconoAccionTrabajadorGrilla(row)" aria-hidden="true"></lucide-icon>
-      </button>
-    </ng-template>
-  </app-data-grid>
-  </div>
-
-  @if (trabajadorDetalle(); as detalle) {
-    <div
-      class="nm-modal-root nm-modal-root--parent nm-modal-root--drawer"
-      [class.nm-modal-root--behind]="formAbierto() || recurrenteFormAbierto()"
-      role="presentation"
-    >
-      <div class="nm-modal-backdrop" aria-hidden="true" (click)="cerrarDetalleTrabajador()"></div>
-      <section
-        class="nm-worker-modal nm-worker-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="nm-worker-modal-title"
-        nmDialogo
-        (nmDialogoCerrar)="cerrarDetalleTrabajador()"
-      >
-        <header class="nm-modal-header nm-modal-header--gestion">
-          <div class="nm-worker-identity">
-            <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(detalle.row) }}</span>
-            <div class="nm-worker-identity-copy">
-              <h2 id="nm-worker-modal-title">{{ detalle.row.trabajador }}</h2>
-              <p class="nm-modal-context-line">{{ detalle.row.rut }} · Período {{ periodoActivo.etiqueta() }}</p>
-            </div>
-          </div>
-          <button type="button" class="nm-modal-close" title="Cerrar panel" [attr.aria-label]="etiquetaCerrarModalPadre()" (click)="cerrarDetalleTrabajador()">
-            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
-          </button>
-        </header>
-
-        <div class="nm-modal-body nm-modal-body--worker nm-modal-body--gestion">
-          <section class="nm-gestion-unificada" aria-label="Movimientos del trabajador">
-            <div class="nm-gestion-hub">
-              <div class="nm-gestion-hub__row">
-                <div class="nm-gestion-filtros" role="toolbar" aria-label="Filtrar movimientos del trabajador">
-                  @for (filtro of filtrosGestion; track filtro) {
-                    @if (mostrarFiltroGestion(filtro, detalle.row)) {
-                      <button
-                        type="button"
-                        class="nm-gestion-filtro"
-                        [class.nm-gestion-filtro--active]="gestionFiltroActivo() === filtro"
-                        [attr.aria-pressed]="gestionFiltroActivo() === filtro"
-                        (click)="cambiarFiltroGestion(filtro)"
-                      >
-                        {{ etiquetaFiltroGestion(filtro) }}
-                      </button>
-                    }
-                  }
-                </div>
-                @if (puedeEscribirMovimientos()) {
-                  <div class="nm-gestion-toolbar-actions">
-                    <app-button variant="primary" size="sm" (click)="abrirNuevoParaTrabajador(detalle.row, gestionFiltroActivo())">
-                      <lucide-icon icon class="w-4 h-4" [img]="plusIcon"></lucide-icon>
-                      Registrar movimiento del mes
-                    </app-button>
-                    <app-button variant="outline" size="sm" (click)="abrirRecurrenteParaTrabajador(detalle.row, undefined, gestionFiltroActivo())">
-                      Registrar recurrente
-                    </app-button>
-                  </div>
-                }
-              </div>
-
-              <details class="nm-gestion-leyenda-wrap">
-                <summary>Qué significa cada estado</summary>
-                <ul class="nm-gestion-leyenda" aria-label="Leyenda de estados">
-                  @for (item of leyendaEstados; track item.etiqueta) {
-                    <li>
-                      <strong>{{ item.etiqueta }}</strong>
-                      <span>{{ item.hint }}</span>
-                    </li>
-                  }
-                </ul>
-              </details>
-            </div>
-
-            <app-data-grid
-              [showHeader]="false"
-              [rows]="filasGestionUnificada(detalle.row.idPersona, detalle.filtro)"
-              [columns]="gestionUnificadaColumnsGeneric"
-              [filtersEnabled]="false"
-              [showExportAction]="false"
-              [selectable]="false"
-              [trackBy]="trackGestionUnificada"
-              gridHeight="min(28rem, calc(100dvh - 14rem))"
-              [emptyTitle]="emptyGestionTitulo(detalle.filtro)"
-              [emptyDescription]="emptyGestionDescripcion(detalle.filtro)"
-            >
-              <ng-template appDataGridCell="ambito" let-row>
-                <span [class]="claseAmbitoGestion(row.ambito)">{{ row.ambitoEtiqueta }}</span>
-              </ng-template>
-              <ng-template appDataGridCell="concepto" let-row>
-                <div class="nm-concepto-cell">
-                  <strong>{{ row.concepto }}</strong>
-                  <span>{{ row.tipo }} · {{ row.vigencia }}</span>
-                </div>
-              </ng-template>
-              <ng-template appDataGridCell="estado" let-row>
-                <span [class]="row.estadoClase">{{ row.estadoEtiqueta }}</span>
-              </ng-template>
-              <ng-template appDataGridCell="acciones" let-row>
-                @let acciones = accionesFilaGestion(row);
-                <div class="nm-actions">
-                  <button
-                    type="button"
-                    class="nm-detail-icon-btn"
-                    [attr.title]="'Ver detalle de ' + row.concepto"
-                    [attr.aria-label]="'Ver detalle de ' + row.concepto"
-                    (click)="abrirDetalleMovimiento(row)"
-                  >
-                    <lucide-icon [img]="infoIcon" aria-hidden="true"></lucide-icon>
-                  </button>
-                  @if (acciones.length === 0) {
-                    <span class="nm-grid-muted nm-grid-muted--blocked" [attr.title]="mensajeAccionesBloqueadas(row)">
-                      {{ mensajeAccionesBloqueadasCorto(row) }}
-                    </span>
-                  } @else {
-                    <button
-                      type="button"
-                      class="nm-detail-icon-btn"
-                      [attr.title]="acciones[0].etiqueta"
-                      [attr.aria-label]="acciones[0].etiqueta"
-                      (click)="acciones[0].ejecutar()"
-                    >
-                      <lucide-icon [img]="acciones[0].icono" aria-hidden="true"></lucide-icon>
-                    </button>
-                  }
-                  @if (acciones.length > 1) {
-                    <button
-                      type="button"
-                      class="nm-detail-icon-btn"
-                      data-nm-menu
-                      title="Más acciones"
-                      [attr.aria-label]="'Más acciones de ' + row.concepto"
-                      aria-haspopup="menu"
-                      [attr.aria-expanded]="menuAccionesFila()?.rowId === row.rowId"
-                      (click)="alternarMenuAcciones($event, row.rowId)"
-                    >
-                      <lucide-icon [img]="ellipsisIcon" aria-hidden="true"></lucide-icon>
-                    </button>
-                    @if (menuAccionesFila(); as menu) {
-                      @if (menu.rowId === row.rowId) {
-                        <ul
-                          class="nm-row-menu"
-                          role="menu"
-                          data-nm-menu
-                          aria-label="Más acciones"
-                          [style.top.px]="menu.top"
-                          [style.right.px]="menu.right"
-                          (keydown)="teclaMenuAcciones($event)"
-                        >
-                          @for (accion of acciones.slice(1); track accion.id) {
-                            <li role="none">
-                              <button type="button" role="menuitem" class="nm-row-menu__item" (click)="ejecutarAccionFila(accion)">
-                                <lucide-icon [img]="accion.icono" aria-hidden="true"></lucide-icon>
-                                {{ accion.etiqueta }}
-                              </button>
-                            </li>
-                          }
-                        </ul>
-                      }
-                    }
-                  }
-                </div>
-              </ng-template>
-            </app-data-grid>
-          </section>
-        </div>
-      </section>
-    </div>
-  }
-
-  @if (asignacionMasivaAbierta()) {
-    <div class="nm-modal-root" role="presentation">
-      <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--masivo" role="dialog" aria-modal="true" aria-labelledby="nm-masivo-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cerrarAsignacionMasiva()">
-        <header class="nm-modal-header">
-          <div class="nm-modal-header-copy">
-            <h2 id="nm-masivo-title">{{ tituloAsignacionMasiva() }}</h2>
-            <p class="nm-modal-sub">Mismo movimiento puntual del período para los trabajadores seleccionados.</p>
-          </div>
-          <button type="button" class="nm-modal-close" title="Cerrar" aria-label="Cerrar asignación masiva" (click)="cerrarAsignacionMasiva()">
-            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
-          </button>
-        </header>
-
-        <div class="nm-masivo-seleccion" aria-label="Trabajadores seleccionados">
-          <p class="nm-masivo-seleccion-k">{{ etiquetaSeleccionMasiva() }}</p>
-          <ul class="nm-masivo-seleccion-list">
-            @for (row of trabajadoresSeleccionadosOrdenados(); track row.idPersona) {
-              <li class="nm-masivo-seleccion-item">
-                <span class="nm-masivo-seleccion-nombre">{{ row.trabajador }}</span>
-                <span class="nm-masivo-seleccion-meta">{{ row.rut }}</span>
-              </li>
-            }
-          </ul>
-        </div>
-
-        <div class="nm-modal-body nm-modal-body--form nm-bitacora-form">
-          @if (formMasivoErrores().general && formMasivoValidacionActiva()) {
-            <div class="nm-form-alert" role="alert">{{ formMasivoErrores().general }}</div>
-          }
-
-          <app-novedades-formulario-movimiento-mes
-            fieldIdPrefix="nm-masivo"
-            [formulario]="formMasivo()"
-            [detalleAdminCompleto]="false"
-            [errores]="formMasivoErrores()"
-            [validacionActiva]="formMasivoValidacionActiva()"
-            [disabled]="asignacionMasivaLoading()"
-            [soporteLoading]="soporteLoading()"
-            [periodoMin]="periodoFechaMin()"
-            [periodoMax]="periodoFechaMax()"
-            [periodoEtiqueta]="periodoActivo.etiqueta()"
-            [conceptoOptions]="conceptoOptions()"
-            (cambioConcepto)="onConceptoMasivoChange($event)"
-            (cambioCampo)="manejarCambioCampoFormularioMasivo($event)"
-          ></app-novedades-formulario-movimiento-mes>
-        </div>
-
-        <footer class="nm-modal-footer nm-modal-footer--sticky nm-modal-footer--split">
-          @if (resumenFormularioMasivo(); as resumen) {
-            @if (resumen.visible) {
-              <div class="nm-modal-resumen" aria-live="polite">
-                @if (resumen.principal) {
-                  <p class="nm-modal-resumen-principal">{{ resumen.principal }}</p>
-                }
-              </div>
-            }
-          }
-          <div class="nm-modal-footer-actions">
-            <app-button variant="outline" size="md" [disabled]="asignacionMasivaLoading()" (click)="cerrarAsignacionMasiva()">
-              Cancelar
-            </app-button>
-            <app-button
-              variant="primary"
-              size="md"
-              [disabled]="asignacionMasivaLoading()"
-              (click)="guardarAsignacionMasiva()"
-            >
-              Registrar para seleccionados
-            </app-button>
-          </div>
-        </footer>
-      </section>
-    </div>
-  }
-
-  @if (formAbierto()) {
-    <div class="nm-modal-root nm-modal-root--child" role="presentation">
-      <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--hijo" role="dialog" aria-modal="true" aria-labelledby="nm-modal-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cancelarFormularioMensual()">
-        <header class="nm-modal-header nm-modal-header--child">
-          <div class="nm-modal-header-copy">
-            <h2 id="nm-modal-title">{{ novedadEditando() ? 'Editar movimiento del mes' : 'Registrar movimiento del mes' }}</h2>
-            <p class="nm-modal-sub">Período {{ periodoActivo.etiqueta() }}</p>
-          </div>
-          <button type="button" class="nm-modal-close" title="Cerrar" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarFormularioMensual()">
-            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
-          </button>
-        </header>
-
-        @if (modalMensualDesdeGestion() && trabajadorDetalle(); as contexto) {
-          <div class="nm-modal-identity-strip" aria-label="Trabajador del movimiento">
-            <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(contexto.row) }}</span>
-            <div class="nm-modal-identity-copy">
-              <strong>{{ contexto.row.trabajador }}</strong>
-              <span>{{ contexto.row.rut }}</span>
-            </div>
-          </div>
-        }
-
-        @if (!novedadEditando()) {
-          <div class="nm-modal-registro-mes">
-            <div class="nm-modal-registro-mes__head">
-              <p class="nm-modal-registro-mes__label" id="nm-registro-mes-label">Tipo de registro</p>
-              <p class="nm-modal-registro-mes__hint">{{ hintModoRegistroMesActivo() }}</p>
-            </div>
-            <div
-              class="nm-modal-modo"
-              role="tablist"
-              aria-labelledby="nm-registro-mes-label"
-            >
-              @for (modo of modosRegistroMes; track modo.id) {
-                <button
-                  type="button"
-                  class="nm-modal-modo__btn"
-                  role="tab"
-                  [id]="modo.tabId"
-                  [class.nm-modal-modo__btn--active]="modoFormularioMensual() === modo.id"
-                  [attr.aria-selected]="modoFormularioMensual() === modo.id"
-                  [attr.tabindex]="modoFormularioMensual() === modo.id ? 0 : -1"
-                  (click)="cambiarModoFormularioMensual(modo.id)"
-                >
-                  {{ modo.label }}
-                </button>
-              }
-            </div>
-          </div>
-        }
-
-        <div
-          class="nm-modal-body nm-modal-body--form nm-bitacora-form"
-          role="tabpanel"
-          id="nm-registro-mes-panel"
-          [attr.aria-labelledby]="tabActivoRegistroMes()"
-        >
-          @if (formErrores().general && formValidacionActiva()) {
-            <div class="nm-form-alert" role="alert">{{ formErrores().general }}</div>
-          }
-
-          @if (esFormularioAusenciaLicencia()) {
-            <app-novedades-formulario-ausencia-licencia
-              [formulario]="form()"
-              [mostrarTrabajador]="!formTrabajadorBloqueado()"
-              [errores]="formErrores()"
-              [validacionActiva]="formValidacionActiva()"
-              [camposTocados]="formCamposTocados()"
-              [disabled]="guardando()"
-              [soporteLoading]="soporteLoading()"
-              [periodoMin]="periodoFechaMin()"
-              [periodoMax]="periodoFechaMax()"
-              [periodoEtiqueta]="periodoActivo.etiqueta()"
-              [empleadoOptions]="empleadoOptions()"
-              (cambioTrabajador)="onTrabajadorChange($event)"
-              (cambioMotivo)="onMotivoAusenciaChange($event)"
-              (cambioCampo)="manejarCambioCampoFormularioAusencia($event)"
-            ></app-novedades-formulario-ausencia-licencia>
-          } @else {
-            <app-novedades-formulario-movimiento-mes
-            [formulario]="form()"
-            [mostrarTrabajador]="!formTrabajadorBloqueado()"
-            [detalleAdminCompleto]="true"
-            [errores]="formErrores()"
-            [validacionActiva]="formValidacionActiva()"
-            [camposTocados]="formCamposTocados()"
-            [disabled]="guardando()"
-            [soporteLoading]="soporteLoading()"
-            [contratosLoading]="contratosLoading()"
-            [periodoMin]="periodoFechaMin()"
-            [periodoMax]="periodoFechaMax()"
-            [periodoEtiqueta]="periodoActivo.etiqueta()"
-            [conceptoOptions]="conceptoOptions()"
-            [empleadoOptions]="empleadoOptions()"
-            [contratosPersona]="contratosPersona()"
-            (cambioConcepto)="onConceptoChange($event)"
-            (cambioTrabajador)="onTrabajadorChange($event)"
-            (cambioCampo)="manejarCambioCampoFormulario($event)"
-            (campoTocado)="onCampoTocadoFormulario($event)"
-          ></app-novedades-formulario-movimiento-mes>
-          }
-        </div>
-        <footer class="nm-modal-footer nm-modal-footer--sticky nm-modal-footer--split">
-          @if (resumenFormulario(); as resumen) {
-            @if (resumen.visible) {
-              <div class="nm-modal-resumen" aria-live="polite">
-                @if (resumen.principal) {
-                  <p class="nm-modal-resumen-principal">{{ resumen.principal }}</p>
-                }
-                @if (resumen.mostrarPeriodo) {
-                  <p class="nm-modal-resumen-meta">Período {{ resumen.periodo }}</p>
-                }
-              </div>
-            }
-          }
-          <div class="nm-modal-footer-actions">
-            <app-button variant="outline" size="md" [disabled]="guardando()" (click)="cancelarFormularioMensual()">
-              {{ modalMensualDesdeGestion() ? 'Volver al panel' : 'Cancelar' }}
-            </app-button>
-            <app-button
-              variant="primary"
-              size="md"
-              [disabled]="guardando()"
-              (click)="guardarFormulario()"
-            >
-              {{ etiquetaGuardarFormulario() }}
-            </app-button>
-          </div>
-        </footer>
-      </section>
-    </div>
-  }
-
-
-  @if (recurrenteFormAbierto() && recurrenteTrabajador(); as trabajador) {
-    <div class="nm-modal-root nm-modal-root--child" role="presentation">
-      <div class="nm-modal-backdrop" aria-hidden="true"></div>
-      <section class="nm-modal-movimiento nm-modal-movimiento--recurrente" role="dialog" aria-modal="true" aria-labelledby="nm-recurrente-title" nmDialogo nmDialogoFoco="[role='combobox'], input:not([type='hidden']), select, textarea" (nmDialogoCerrar)="cancelarRecurrente()">
-        <header class="nm-modal-header nm-modal-header--child">
-          <div class="nm-modal-header-copy">
-            <h2 id="nm-recurrente-title">{{ recurrenteEditandoId() == null ? 'Registrar recurrente' : 'Editar recurrente' }}</h2>
-            <p class="nm-modal-sub">Haber o descuento que se repite según su vigencia.</p>
-          </div>
-          <button type="button" class="nm-modal-close" title="Cerrar" [attr.aria-label]="etiquetaCerrarModalHijo()" (click)="cancelarRecurrente()">
-            <lucide-icon [img]="closeIcon" aria-hidden="true"></lucide-icon>
-          </button>
-        </header>
-
-        <div class="nm-modal-identity-strip" aria-label="Contexto del recurrente">
-          <span class="nm-worker-identity-mark" aria-hidden="true">{{ inicialesTrabajador(trabajador) }}</span>
-          <div class="nm-modal-identity-copy">
-            <strong>{{ trabajador.trabajador }}</strong>
-            <span>{{ trabajador.rut }}</span>
-          </div>
-        </div>
-
-        <div class="nm-modal-body nm-modal-body--form nm-bitacora-form">
-          @if (recurrenteErrores().general && recurrenteValidacionActiva()) {
-            <div class="nm-form-alert" role="alert">{{ recurrenteErrores().general }}</div>
-          }
-
-          <app-novedades-formulario-recurrente
-            [formulario]="recurrenteFormularioValores()"
-            [errores]="recurrenteErrores()"
-            [validacionActiva]="recurrenteValidacionActiva()"
-            [disabled]="recurrenteGuardando()"
-            [soporteLoading]="soporteLoading()"
-            [contratosLoading]="contratosLoading()"
-            [vigenciaFinMin]="recurrenteVigenciaFinMin()"
-            [mostrarCuotas]="mostrarCuotasRecurrente()"
-            [conceptoOptions]="conceptoOptions()"
-            [contratosPersona]="contratosPersona()"
-            (cambioConcepto)="onConceptoRecurrenteChange($event)"
-            (cambioCampo)="manejarCambioCampoFormularioRecurrente($event)"
-          ></app-novedades-formulario-recurrente>
-        </div>
-
-        <footer class="nm-modal-footer nm-modal-footer--sticky nm-modal-footer--split">
-          @if (resumenRecurrenteFormulario(); as resumen) {
-            @if (resumen.visible) {
-              <div class="nm-modal-resumen" aria-live="polite">
-                @if (resumen.principal) {
-                  <p class="nm-modal-resumen-principal">{{ resumen.principal }}</p>
-                }
-                @if (resumen.mostrarPeriodo) {
-                  <p class="nm-modal-resumen-meta">Período {{ resumen.periodo }}</p>
-                }
-              </div>
-            }
-          }
-          <div class="nm-modal-footer-actions">
-            <app-button variant="outline" size="md" [disabled]="recurrenteGuardando()" (click)="cancelarRecurrente()">
-              {{ modalRecurrenteDesdeGestion() ? 'Volver al panel' : 'Cancelar' }}
-            </app-button>
-            <app-button variant="primary" size="md" [disabled]="recurrenteGuardando()" (click)="guardarRecurrente()">
-              {{ etiquetaGuardarRecurrente() }}
-            </app-button>
-          </div>
-        </footer>
-      </section>
-    </div>
-  }
-
-  @if (recurrenteCerrarPendiente(); as recurrentePendiente) {
-    <div class="nm-overlay-layer">
-    <app-message-box
-      variant="decision"
-      mode="modal"
-      width="md"
-      title="¿Finalizar movimiento recurrente?"
-      message="El movimiento dejará de aplicarse en períodos futuros."
-      [sections]="seccionesFinalizarRecurrente(recurrentePendiente.trabajador, recurrentePendiente.nombre)"
-      primaryLabel="Finalizar recurrente"
-      secondaryLabel="No finalizar"
-      (action)="confirmarFinalizarRecurrente()"
-      (secondary)="cerrarConfirmacionRecurrente()"
-    ></app-message-box>
-    </div>
-  }
-
-  @if (avisoFormularioPendiente(); as aviso) {
-    <div class="nm-overlay-layer">
-      <app-message-box
-        variant="warning"
-        mode="modal"
-        width="sm"
-        [title]="aviso.titulo"
-        [message]="aviso.mensaje"
-        [sections]="aviso.secciones"
-        primaryLabel="Entendido"
-        (action)="cerrarAvisoFormularioPendiente()"
-      ></app-message-box>
-    </div>
-  }
-
-  @if (mensaje(); as msg) {
-    <div class="nm-overlay-layer">
-    <app-message-box
-      [variant]="msg.variant"
-      mode="modal"
-      width="sm"
-      [title]="msg.title"
-      [message]="msg.message"
-      [detail]="msg.detail ?? ''"
-      primaryLabel="Entendido"
-      (action)="cerrarMensaje()"
-    ></app-message-box>
-    </div>
-  }
-
-  @if (confirmarCancelarAbierto()) {
-    <div class="nm-overlay-layer">
-    <app-message-box
-      variant="decision"
-      mode="modal"
-      width="sm"
-      title="¿Descartar cambios?"
-      [message]="mensajeDescartarCambios('mensual')"
-      primaryLabel="Descartar y cerrar"
-      secondaryLabel="Seguir editando"
-      (action)="confirmarDescartarFormulario()"
-      (secondary)="cerrarConfirmacionCancelar()"
-    ></app-message-box>
-    </div>
-  }
-
-  @if (detalleMovimientoUi(); as detalleUi) {
-    <div class="nm-overlay-layer">
-      <app-message-box
-        variant="info"
-        mode="modal"
-        width="md"
-        [title]="detalleUi.titulo"
-        [message]="detalleUi.mensaje"
-        [sections]="detalleUi.secciones"
-        primaryLabel="Cerrar"
-        (action)="cerrarDetalleMovimiento()"
-      ></app-message-box>
-    </div>
-  }
-
-  @if (observacionPendiente(); as novedadObservar) {
-    <div class="nm-overlay-layer">
-      <app-message-box
-        variant="decision"
-        mode="modal"
-        width="md"
-        title="Observar movimiento"
-        message="Indique el motivo de la observación. Quedará registrado en el historial del movimiento."
-        primaryLabel="Confirmar observación"
-        secondaryLabel="Cancelar"
-        (action)="confirmarObservar()"
-        (secondary)="cerrarObservacionPendiente()"
-      >
-        <label class="nm-field nm-observacion-field">
-          <span class="nm-field-label">Motivo de observación</span>
-          <textarea
-            rows="3"
-            class="nm-input nm-textarea"
-            [class.nm-input--invalid]="!!observacionMotivoError()"
-            [ngModel]="observacionMotivo()"
-            (ngModelChange)="observacionMotivo.set($event); observacionMotivoError.set('')"
-            placeholder="Ej: Falta respaldo del anticipo"
-          ></textarea>
-          @if (observacionMotivoError()) {
-            <small class="nm-field-error">{{ observacionMotivoError() }}</small>
-          }
-        </label>
-      </app-message-box>
-    </div>
-  }
-
-  @if (confirmarCancelarRecurrenteAbierto()) {
-    <div class="nm-overlay-layer">
-    <app-message-box
-      variant="decision"
-      mode="modal"
-      width="sm"
-      title="¿Descartar cambios?"
-      [message]="mensajeDescartarCambios('recurrente')"
-      primaryLabel="Descartar y cerrar"
-      secondaryLabel="Seguir editando"
-      (action)="confirmarDescartarRecurrente()"
-      (secondary)="cerrarConfirmacionCancelarRecurrente()"
-    ></app-message-box>
-    </div>
-  }
+  <app-tabla-movimientos
+    [vista]="vista()"
+    [trabajadores]="trabajadores()"
+    [movimientos]="movimientos()"
+    [cargando]="cargando()"
+    [mensajeError]="errorCarga()"
+    [puedeRegistrar]="puedeEscribir()"
+    [periodo]="periodo()"
+    (vistaCambia)="vista.set($event)"
+    (recargar)="cargar()"
+    (registrar)="registrar($event)"
+    (importar)="importar()"
+    (verTrabajador)="verTrabajador($event)"
+    (verMovimiento)="verMovimiento($event)"
+  />
 </section>
+
+@if (panelTrabajador(); as datos) {
+  <app-panel-trabajador-movimientos
+    [persona]="datos.persona"
+    [movimientos]="datos.movimientos"
+    [periodo]="periodo()"
+    [puedeRegistrar]="puedeEscribir()"
+    [rutaNomina]="rutaNomina()"
+    (cerrar)="cerrarPanel()"
+    (abrir)="verMovimiento($event, true)"
+    (registrar)="registrar([datos.persona.idPersona], true)"
+    (volverANomina)="volverANomina()"
+  />
+}
+
+@if (panelDetalle(); as movimiento) {
+  <app-panel-detalle-movimiento
+    [movimiento]="movimiento"
+    [periodo]="periodo()"
+    [conVolver]="$any(panel()).idPersona !== null"
+    [puedeEditar]="puedeEscribir()"
+    [guardando]="guardando()"
+    [mensajeError]="errorPanel()"
+    (cerrar)="cerrarPanel()"
+    (volver)="volver()"
+    (editar)="editar(movimiento)"
+    (decidir)="decidir($event)"
+  />
+}
+
+@for (datos of panelRegistro() ? [panelRegistro()!] : []; track datos) {
+  <app-panel-registro-movimiento
+    [periodo]="periodo()"
+    [personas]="personas()"
+    [conceptos]="conceptos()"
+    [tipoInicial]="tipoInicial()"
+    [personasIniciales]="datos.personas"
+    [movimiento]="datos.movimiento"
+    [contratos]="contratos()"
+    [conVolver]="datos.conVolver"
+    [guardando]="guardando()"
+    [mensajeError]="errorPanel()"
+    [fallos]="fallos()"
+    (personasElegidas)="cargarContratos($event)"
+    (guardar)="guardar($event)"
+    (cerrar)="cerrarPanel()"
+    (volver)="volver()"
+  />
+}
+
+@if (panel()?.tipo === 'importar') {
+  <app-panel-importar-movimientos
+    [fuentes]="fuentesImportacion()"
+    [guardando]="guardando()"
+    [mensajeError]="errorPanel()"
+    (importar)="guardarImportacion($event)"
+    (cerrar)="cerrarPanel()"
+  />
+}
+
+<app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

@@ -3,7 +3,6 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
  * Modal "Agregar trabajadores" — F07 paginación servidor.
  */
 
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -15,17 +14,16 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { LucideAngularModule } from 'lucide-angular';
-import { X as XIcon } from 'lucide-angular/src/icons';
 
 import {
   DataGridCellDirective,
   DataGridComponent,
+  EstadoFilaComponent,
   type DataGridBulkActionEvent,
   type DataGridBulkActionOption,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
+import { PanelLateralComponent } from '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type {
   FiltroTrabajadoresElegiblesNomina,
   ResumenTrabajadoresElegiblesNomina,
@@ -48,23 +46,19 @@ const RESUMEN_VACIO: ResumenTrabajadoresElegiblesNomina = {
 @Component({
   selector: 'app-nomina-mensual-v2-modal-incluir-trabajadores',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DataGridComponent,
-    DataGridCellDirective,
-    LucideAngularModule,
-  ],
+  imports: [DataGridCellDirective, DataGridComponent, EstadoFilaComponent, PanelLateralComponent],
   templateUrl: './nomina-mensual-v2-modal-incluir-trabajadores.component.html',
   styleUrl: './nomina-mensual-v2-modal-incluir-trabajadores.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2ModalIncluirTrabajadoresComponent {
-  readonly closeIcon = XIcon;
-
   private readonly servicio = inject(NominaPeriodoService);
 
   readonly nominaPeriodoId = input<string | null>(null);
+
+  /** Se están agregando los elegidos: no se cierra ni se repite. */
+  readonly aplicando = input(false);
+  readonly errorInclusion = input<string | null>(null);
 
   readonly incluir = output<string[]>();
   readonly cerrar = output<void>();
@@ -79,7 +73,7 @@ export class NominaMensualV2ModalIncluirTrabajadoresComponent {
       confirmLabel: 'Incluir en la nómina',
       confirmTitle: 'Incluir trabajadores',
       confirmMessage:
-        'Los trabajadores seleccionados se agregarán al segmento principal de la nómina del período.',
+        'Los trabajadores seleccionados se agregarán a la nómina de este mes.',
     },
   ];
 
@@ -91,10 +85,11 @@ export class NominaMensualV2ModalIncluirTrabajadoresComponent {
   readonly filtro = signal<FiltroTrabajadoresElegiblesNomina>({});
   readonly pagina = signal(1);
   readonly pageSize = signal(50);
-  readonly aplicando = signal(false);
 
-  readonly totalElegibles = computed(() => this.resumen().elegibles);
-  readonly totalYaEnNomina = computed(() => this.resumen().yaEnNomina);
+  readonly subtitulo = computed(() => {
+    const { elegibles, yaEnNomina } = this.resumen();
+    return `${elegibles} por agregar, ${yaEnNomina} ya en la nómina`;
+  });
   readonly filtros = computed(() => FILTROS_INCLUIR_TRABAJADORES([]));
   /** Bloquea la casilla de quienes ya están en la dotación del período. */
   readonly filaSeleccionBloqueada = (fila: FilaTrabajadorElegible): boolean => fila.yaEnNomina;
@@ -169,7 +164,6 @@ export class NominaMensualV2ModalIncluirTrabajadoresComponent {
       .filter((fila) => !fila.yaEnNomina)
       .map((fila) => fila.id);
     if (ids.length === 0) return;
-    this.aplicando.set(true);
     this.incluir.emit(ids);
   }
 

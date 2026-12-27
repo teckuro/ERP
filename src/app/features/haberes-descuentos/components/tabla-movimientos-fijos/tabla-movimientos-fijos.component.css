@@ -1,0 +1,59 @@
+/* La grilla ocupa todo el alto de la página. */
+:host,
+:host ::ng-deep app-data-grid.movimientos-fijos-grid,
+:host ::ng-deep app-data-grid.movimientos-fijos-grid > app-card {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+:host ::ng-deep app-data-grid.movimientos-fijos-grid > app-card {
+  border: 0;
+  border-radius: 0;
+  background: #ffffff;
+  box-shadow: none;
+}
+
+:host ::ng-deep app-data-grid.movimientos-fijos-grid > app-card > div:first-child {
+  border-bottom: 0;
+}
+
+.nombre {
+  display: block;
+  max-width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  /* Un nombre largo baja a otra línea: si no, empuja el estado fuera de la pantalla. */
+  white-space: normal;
+  cursor: pointer;
+}
+
+.nombre:is(:hover, :focus-visible) {
+  color: #1f4e8c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.en-movil {
+  display: none;
+  color: #4d596b;
+  font-size: 0.867rem;
+  font-weight: 400;
+  line-height: 1.38;
+}
+
+@media (max-width: 767px) {
+  .en-movil {
+    display: block;
+  }
+}

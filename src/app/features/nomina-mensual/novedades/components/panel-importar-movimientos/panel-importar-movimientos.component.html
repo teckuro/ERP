@@ -1,0 +1,122 @@
+<app-panel-lateral
+  titulo="Importar movimientos"
+  subtitulo="Desde un archivo Excel o CSV"
+  (cerrar)="cerrar.emit()"
+>
+  @if (error() || mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ error() || mensajeError() }}</p>
+  }
+
+  @if (analisis() && !error()) {
+    <dl class="bloque" role="status">
+      <div class="par">
+        <dt>
+          Archivo<small
+            >{{ analisis()!.total }} {{ analisis()!.total === 1 ? 'fila' : 'filas' }}</small
+          >
+        </dt>
+        <dd>{{ archivo() }}</dd>
+      </div>
+      <div class="par par--total">
+        <dt>Listas para importar</dt>
+        <dd>{{ listas().length }}</dd>
+      </div>
+      <div class="par">
+        <dt>Con problemas</dt>
+        <dd [class.problema]="conProblema().length > 0">{{ conProblema().length }}</dd>
+      </div>
+    </dl>
+    @if (conProblema().length > 0) {
+      <section class="bloque">
+        <h3>No se importarán</h3>
+        <ul>
+          @for (fila of problemasVisibles(); track fila.fila) {
+            <li class="par">
+              <span
+                >{{ fila.nombre }}<small>Fila {{ fila.fila }}: {{ fila.problema }}</small></span
+              >
+            </li>
+          }
+        </ul>
+        @if (conProblema().length > problemasVisibles().length) {
+          <p class="texto">Y {{ conProblema().length - problemasVisibles().length }} más.</p>
+        }
+      </section>
+    }
+    @if (listas().length > 0) {
+      <section class="bloque">
+        <h3>Se importarán</h3>
+        <ul>
+          @for (fila of listasVisibles(); track fila.fila) {
+            <li class="par">
+              <span
+                >{{ fila.nombre }}<small>{{ fila.nombreConcepto }}</small></span
+              >
+              <span class="sin-cortar">{{ formatearClp(fila.monto) }}</span>
+            </li>
+          }
+        </ul>
+        @if (listas().length > listasVisibles().length) {
+          <p class="texto">Y {{ listas().length - listasVisibles().length }} más.</p>
+        }
+      </section>
+    }
+  } @else if (leyendo()) {
+    <p class="texto" role="status">Revisando el archivo…</p>
+  } @else {
+    <section class="bloque">
+      <h3>Qué debe traer el archivo</h3>
+      <dl>
+        @for (columna of columnas; track columna.nombre) {
+          <div class="par">
+            <dt>
+              {{ columna.nombre }}
+              @if (columna.ayuda) {
+                <small>{{ columna.ayuda }}</small>
+              }
+            </dt>
+            <dd>Obligatorio</dd>
+          </div>
+        }
+      </dl>
+    </section>
+    <p class="texto bloque">
+      Antes de guardar verá qué filas están bien y cuáles hay que corregir.
+    </p>
+  }
+
+  <div pie class="pie">
+    @if (listas().length > 0 && !error()) {
+      <button
+        type="button"
+        class="boton boton--principal"
+        [disabled]="guardando()"
+        (click)="importar.emit(listas())"
+      >
+        {{ etiquetaImportar() }}
+      </button>
+    }
+    <button
+      type="button"
+      class="boton"
+      [class.boton--principal]="!analisis() || !!error()"
+      [disabled]="guardando() || leyendo()"
+      (click)="selector.click()"
+    >
+      {{ archivo() ? 'Elegir otro archivo' : 'Elegir archivo' }}
+    </button>
+    @if (!analisis() || error()) {
+      <button type="button" class="boton" (click)="descargarPlanilla()">
+        Descargar planilla vacía
+      </button>
+    }
+  </div>
+  <input
+    #selector
+    type="file"
+    hidden
+    accept=".xlsx,.csv"
+    aria-label="Archivo con los movimientos"
+    (change)="elegir($event)"
+  />
+</app-panel-lateral>

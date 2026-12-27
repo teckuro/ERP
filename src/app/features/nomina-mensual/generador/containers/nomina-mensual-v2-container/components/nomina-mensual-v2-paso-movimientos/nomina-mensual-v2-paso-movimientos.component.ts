@@ -13,7 +13,6 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
  * tipo) y NO reaplican omitidos.
  */
 
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,7 +26,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye, ListPlus, X as XIcon } from 'lucide-angular/src/icons';
+import { Eye, ListPlus, Plus } from 'lucide-angular/src/icons';
 
 import type {
   FilaTrabajadorMovimientos,
@@ -42,40 +41,43 @@ import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-p
 import type { ConceptoListado } from '../../../../../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import { HaberesDescuentosService } from '../../../../../../haberes-descuentos/services/haberes-descuentos.service';
 import type {
+  AccionPaso,
   PasoNominaPort,
   ResultadoAvancePaso,
 } from '../../facade/nomina-mensual-v2-navegacion';
 import {
   DataGridCellDirective,
+  AccionesFilaComponent,
   DataGridComponent,
+  EstadoFilaComponent,
+  GridPestanasComponent,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
-import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { AvisoBreveComponent } from '../../../../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { PanelLateralComponent } from '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import {
-  NominaMensualV2ModalSeleccionConceptoComponent,
-  type SeleccionConceptoManualEvento,
-} from '../nomina-mensual-v2-modal-seleccion-concepto/nomina-mensual-v2-modal-seleccion-concepto.component';
-import { etiquetaCategoriaMovimientoManual } from '../../../../presenters/nomina-seleccion-concepto-manual.presenter';
+  SearchSelectComponent,
+  type SearchSelectOption,
+  type SearchSelectValue,
+} from '../../../../../../../shared/components/ui/forms/search-select.component';
+import { construirItemsPickerConceptoManual, opcionDeConcepto } from '../../../../presenters/nomina-seleccion-concepto-manual.presenter';
 import {
-  COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR,
+  cargaDeFila,
+  columnasMovimientosPorTrabajador,
   FILTROS_MOVIMIENTOS_POR_TRABAJADOR,
+  filtroDePestanaMovimientos,
   filtroMovimientosDesdeGrid,
   itemAdmiteEliminacion,
   PERSISTENCIA_GRILLA_MOVIMIENTOS_POR_TRABAJADOR,
+  pestanasMovimientos,
   statsDesdeResumenMovimientos,
+  type PestanaMovimientosNomina,
   type StatsMovimientosPorTrabajador,
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
 import { formatearClp } from '../../../../../../../shared/dominio/moneda';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
 import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
-import {
-  NominaMensualV2PasoMarcoComponent,
-  type PasoMetrica,
-} from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
-import { ButtonComponent } from '../../../../../../../shared/components/ui/primitives/button.component';
-
-import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
 import {
   NominaMensualV2DetalleMovimientosComponent,
   type SolicitudItemMovimiento,
@@ -97,6 +99,9 @@ const BORRADOR_MANUAL_INICIAL: BorradorManual = {
   categoria: 'haber',
 };
 
+/** Lo que entrega como máximo la consulta de dotación. */
+const MAXIMO_POR_PAGINA = 200;
+
 const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
   trabajadoresConMovimientos: 0,
   trabajadoresConPendientes: 0,
@@ -110,44 +115,54 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
   selector: 'app-nomina-mensual-v2-paso-movimientos',
   standalone: true,
   imports: [
-    PuedeEscribirDirective,
-    NominaMensualV2PasoMarcoComponent,
-    NominaMensualV2PasoDetalleComponent,
-    NominaMensualV2DetalleMovimientosComponent,
-    ButtonComponent,
-    CommonModule,
-    FormsModule,
-    DataGridComponent,
+    AccionesFilaComponent,
+    AvisoBreveComponent,
     DataGridCellDirective,
-    MessageBoxComponent,
-    WorkspaceLoadingComponent,
-    NominaMensualV2ModalSeleccionConceptoComponent,
+    DataGridComponent,
+    EstadoFilaComponent,
+    FormsModule,
+    GridPestanasComponent,
     LucideAngularModule,
+    MessageBoxComponent,
+    NominaMensualV2DetalleMovimientosComponent,
+    PanelLateralComponent,
+    SearchSelectComponent,
   ],
   templateUrl: './nomina-mensual-v2-paso-movimientos.component.html',
-  styleUrl: './nomina-mensual-v2-paso-movimientos.component.css',
+  styleUrls: [
+    '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+    '../../../../../../empleados/components/form-empleado-shared.css',
+    '../../paso-grilla.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
-  readonly closeIcon = XIcon;
+  readonly formatearClp = formatearClp;
   readonly iconoVer = Eye;
   readonly iconoCargar = ListPlus;
+  readonly iconoAgregar = Plus;
 
   private readonly servicio = inject(NominaPeriodoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
-  readonly puedeEditarNominas = computed(() => this.permisos.permisosModulos()['nominas']?.editar ?? false);
+  readonly puedeEditarNominas = computed(
+    () => this.permisos.permisosModulos()['nominas']?.editar ?? false,
+  );
   private readonly haberesDescuentos = inject(HaberesDescuentosService);
 
   readonly nominaPeriodoId = input<string | null>(null);
   /** Primer día del rango legal de la nómina — vigencia del catálogo asignable. */
   readonly fechaInicioNomina = input<string | null>(null);
   readonly preparacionExterna = input(false);
+  readonly nominaCabeceraCambiada = output<void>();
 
   readonly loading = signal(false);
   /** Hay una acción de cambio masivo en curso (cargar pendientes globales). */
   readonly aplicando = signal(false);
   /** Hay una acción de cambio en curso para un trabajador o item específico. */
   readonly trabajos = signal<Set<string>>(new Set());
+  /** Falló la lista: se resuelve recargando. */
+  readonly errorCarga = signal<string | null>(null);
+  /** Falló una acción: se avisa y la lista sigue igual. */
   readonly error = signal<string | null>(null);
   readonly mensaje = signal<string | null>(null);
 
@@ -159,51 +174,42 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   readonly resumen = signal<ResumenMovimientosNomina>(RESUMEN_MOVIMIENTOS_VACIO);
   /** Filtro vigente traducido desde la grilla (server-side). */
   readonly filtro = signal<FiltroMovimientosPorTrabajador>({});
+  readonly pestana = signal<PestanaMovimientosNomina>('todos');
+  readonly pestanas = computed(() => pestanasMovimientos(this.resumen()));
+  private readonly filtroVigente = computed(() =>
+    filtroDePestanaMovimientos(this.pestana(), this.filtro()),
+  );
+  /** Sin filtros, el total del mes es el de la nómina. */
+  readonly totalesCompletos = computed(() => Object.keys(this.filtroVigente()).length === 0);
   readonly pagina = signal(1);
   readonly pageSize = signal(25);
   /** Trabajadores de la dotación (alimenta el modal manual). */
   readonly trabajadores = signal<FilaTrabajadorNominaResumen[]>([]);
-  /** Búsqueda incremental del search del modal manual. */
-  readonly busquedaTrabajador = signal('');
   readonly buscandoTrabajadores = signal(false);
-  private secuenciaBusquedaTrabajador = 0;
 
   /** Modal manual. */
   readonly modalManualAbierto = signal(false);
-  /** Modal secundario: catálogo de concepto + categoría. */
-  readonly modalConceptoAbierto = signal(false);
+  /** El error del formulario se muestra dentro del panel. */
+  readonly errorManual = signal<string | null>(null);
   readonly borradorManual = signal<BorradorManual>({ ...BORRADOR_MANUAL_INICIAL });
   /** F08: catálogo de conceptos asignables (selector del modal manual). */
   readonly conceptosCatalogo = signal<ConceptoListado[]>([]);
   readonly cargandoConceptos = signal(false);
-  readonly conceptoSeleccionado = computed(() => {
-    const conceptoId = this.borradorManual().conceptoId;
-    if (conceptoId == null) return null;
-    return this.conceptosCatalogo().find((c) => c.idConcepto === conceptoId) ?? null;
-  });
-  readonly resumenConceptoManual = computed(() => {
-    const borrador = this.borradorManual();
-    const concepto = this.conceptoSeleccionado();
-    if (concepto) {
-      return {
-        nombre: `${concepto.nombre} (${concepto.codigo})`,
-        categoriaEtiqueta: etiquetaCategoriaMovimientoManual(borrador.categoria),
-      };
-    }
-    if (borrador.categoria === 'ausencia' && borrador.tipo === 'AUSENCIA') {
-      return {
-        nombre: 'Ausencia del período',
-        categoriaEtiqueta: etiquetaCategoriaMovimientoManual('ausencia'),
-      };
-    }
-    if (borrador.categoria === 'informativo' && borrador.tipo === 'INFORMATIVO') {
-      return {
-        nombre: 'Informativo del período',
-        categoriaEtiqueta: etiquetaCategoriaMovimientoManual('informativo'),
-      };
-    }
-    return null;
-  });
+  private readonly itemsConcepto = computed(() =>
+    construirItemsPickerConceptoManual(this.conceptosCatalogo()),
+  );
+  readonly opcionesConcepto = computed<SearchSelectOption[]>(() =>
+    this.itemsConcepto().map(opcionDeConcepto),
+  );
+  /** Id de la opción elegida en «Concepto»; `null` sin elegir. */
+  readonly conceptoElegido = signal<string | null>(null);
+  readonly opcionesTrabajador = computed<SearchSelectOption[]>(() =>
+    this.trabajadores().map((fila) => ({
+      value: fila.trabajadorId,
+      label: fila.nombre,
+      description: fila.rut,
+    })),
+  );
   /** La categoría del borrador exige concepto de catálogo. */
   readonly categoriaRequiereConcepto = computed(() => {
     const categoria = this.borradorManual().categoria;
@@ -212,7 +218,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   readonly puedeGuardarManual = computed(() => {
     const b = this.borradorManual();
     if (!b.trabajadorId) return false;
-    if (this.categoriaRequiereConcepto()) return b.conceptoId != null;
+    if (this.categoriaRequiereConcepto()) return b.conceptoId != null && (b.monto ?? 0) > 0;
     return Boolean(b.tipo);
   });
   /**
@@ -232,7 +238,8 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
 
   // -- Presenter / grilla unificada -----------------------------------------
 
-  readonly columnasGrilla = COLUMNAS_MOVIMIENTOS_POR_TRABAJADOR;
+  readonly columnasGrilla = computed(() => columnasMovimientosPorTrabajador(this.resumen()));
+  readonly cargaDeFila = cargaDeFila;
   readonly filtrosGrilla = computed(() =>
     FILTROS_MOVIMIENTOS_POR_TRABAJADOR(this.filasTrabajadores()),
   );
@@ -240,22 +247,6 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   readonly statsGlobales = computed<StatsMovimientosPorTrabajador>(() =>
     statsDesdeResumenMovimientos(this.resumen()),
   );
-
-  readonly metricas = computed<PasoMetrica[]>(() => {
-    const s = this.statsGlobales();
-    return [
-      { id: 'con-movimientos', valor: s.trabajadoresConMovimientos, etiqueta: 'con movimientos' },
-      {
-        id: 'pendientes',
-        valor: s.trabajadoresConPendientes,
-        etiqueta: 'con pendientes',
-        tono: 'revisar',
-        ocultarEnCero: true,
-      },
-      { id: 'haberes', valor: formatearClp(s.totalHaberes), etiqueta: 'en haberes' },
-      { id: 'descuentos', valor: formatearClp(s.totalDescuentos), etiqueta: 'en descuentos' },
-    ];
-  });
 
   /** TrackBy estable por trabajador. */
   readonly trackByTrabajador = (
@@ -286,7 +277,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   );
   readonly subtituloDetalle = computed(() => {
     const fila = this.filaDetalle();
-    return [fila?.rut, fila?.cargo, fila?.centroCosto].filter(Boolean).join(' · ');
+    return [fila?.rut, fila?.cargo, fila?.centroCosto].filter(Boolean).join(', ');
   });
   readonly cargandoDetalle = computed(() => this.filaDetalle()?.itemsCargados === false);
 
@@ -299,6 +290,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       if (id) {
         this.pagina.set(1);
         this.filtro.set({});
+        this.pestana.set('todos');
         this.cerrarDetalle();
         untracked(() => void this.cargar(true));
       }
@@ -327,11 +319,11 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     if (!id) return;
     const secuencia = ++this.secuenciaCarga;
     this.loading.set(true);
-    this.error.set(null);
+    this.errorCarga.set(null);
     try {
       const paginacion = { page: this.pagina(), pageSize: this.pageSize(), total: 0 };
       const [pagina, resumen] = await Promise.all([
-        this.servicio.filtrarMovimientosPorTrabajador(id, this.filtro(), paginacion),
+        this.servicio.filtrarMovimientosPorTrabajador(id, this.filtroVigente(), paginacion),
         refrescarResumen
           ? this.servicio.obtenerResumenMovimientos(id)
           : Promise.resolve(this.resumen()),
@@ -345,10 +337,16 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.sincronizarIdentidadesDesdeFilas(pagina.filas);
       await this.rehidratarDetalle();
     } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'cargar los movimientos'));
+      this.errorCarga.set(mensajeErrorAccion(error, 'cargar los movimientos'));
     } finally {
       if (secuencia === this.secuenciaCarga) this.loading.set(false);
     }
+  }
+
+  elegirPestana(pestana: PestanaMovimientosNomina): void {
+    this.pestana.set(pestana);
+    this.pagina.set(1);
+    void this.cargar(false);
   }
 
   async manejarConsultaServidor(consulta: DataGridServerQuery): Promise<void> {
@@ -441,14 +439,22 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set(
         nuevos === 0
           ? 'No había pendientes por cargar.'
-          : `Se cargaron ${nuevos} movimientos a la nómina.`,
+          : nuevos === 1
+            ? 'Se cargó 1 movimiento a la nómina.'
+            : `Se cargaron ${nuevos} movimientos a la nómina.`,
       );
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'cargar los pendientes'));
     } finally {
       this.aplicando.set(false);
     }
+  }
+
+  /** Todo cambio deja el cálculo sin vigencia: la cabecera también debe saberlo. */
+  private async actualizarTrasGuardar(): Promise<void> {
+    await this.cargar();
+    this.nominaCabeceraCambiada.emit();
   }
 
   // -- Acciones por trabajador (acción masiva por fila) ----------------------
@@ -464,9 +470,11 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       this.mensaje.set(
         aplicados.length === 0
           ? 'No había pendientes para este trabajador.'
-          : `Se cargaron ${aplicados.length} movimientos al trabajador.`,
+          : aplicados.length === 1
+            ? 'Se cargó 1 movimiento al trabajador.'
+            : `Se cargaron ${aplicados.length} movimientos al trabajador.`,
       );
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'cargar los pendientes del trabajador'));
     } finally {
@@ -485,7 +493,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     try {
       await this.servicio.aplicarRecurrenteIndividual(id, trabajadorId, item.recurrenteId);
       this.mensaje.set('Movimiento cargado a la nómina.');
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'cargar el movimiento'));
     } finally {
@@ -500,7 +508,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     try {
       await this.servicio.omitirMovimiento(item.movimientoNominaId);
       this.mensaje.set('Movimiento omitido este mes.');
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'omitir el movimiento'));
     } finally {
@@ -515,7 +523,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     try {
       await this.servicio.aplicarMovimiento(item.movimientoNominaId);
       this.mensaje.set('Movimiento reaplicado.');
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'reaplicar el movimiento'));
     } finally {
@@ -530,7 +538,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     try {
       await this.servicio.eliminarMovimientoManual(item.movimientoNominaId);
       this.mensaje.set('Movimiento manual eliminado.');
-      await this.cargar();
+      await this.actualizarTrasGuardar();
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'eliminar el movimiento'));
     } finally {
@@ -582,16 +590,14 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       ...BORRADOR_MANUAL_INICIAL,
       trabajadorId: trabajadorIdPreseleccionado ?? '',
     });
+    this.conceptoElegido.set(null);
+    this.errorManual.set(null);
     if (trabajadorIdPreseleccionado) {
       const ficha = this.resolverFichaTrabajador(trabajadorIdPreseleccionado);
       this.trabajadorPreseleccionadoModal.set(ficha);
     } else {
       this.trabajadorPreseleccionadoModal.set(null);
-      // Sin preselección el select necesita opciones: primera página de la
-      // dotación vía servidor (la búsqueda incremental refina después).
-      if (this.trabajadores().length === 0) {
-        void this.buscarTrabajadores('');
-      }
+      if (this.trabajadores().length === 0) void this.cargarTrabajadores();
     }
     void this.cargarConceptosCatalogo();
     this.error.set(null);
@@ -616,47 +622,27 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         await this.haberesDescuentos.listarConceptos(this.resolverFechaReferenciaConceptos()),
       );
     } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'cargar el catálogo de conceptos'));
+      this.errorManual.set(mensajeErrorAccion(error, 'cargar el catálogo de conceptos'));
     } finally {
       this.cargandoConceptos.set(false);
     }
   }
 
   cerrarModalManual(): void {
+    if (this.aplicando()) return;
     this.modalManualAbierto.set(false);
-    this.modalConceptoAbierto.set(false);
-    this.busquedaTrabajador.set('');
     this.trabajadorPreseleccionadoModal.set(null);
   }
 
-  abrirModalConcepto(): void {
-    if (this.conceptosCatalogo().length === 0 && !this.cargandoConceptos()) {
-      void this.cargarConceptosCatalogo();
-    }
-    this.modalConceptoAbierto.set(true);
-  }
-
-  cerrarModalConcepto(): void {
-    this.modalConceptoAbierto.set(false);
-  }
-
-  confirmarConceptoDesdePicker(seleccion: SeleccionConceptoManualEvento): void {
-    if (seleccion.origen === 'catalogo') {
-      this.borradorManual.update((b) => ({
-        ...b,
-        conceptoId: seleccion.conceptoId,
-        categoria: seleccion.categoria,
-        tipo: seleccion.tipo,
-      }));
-    } else {
-      this.borradorManual.update((b) => ({
-        ...b,
-        conceptoId: undefined,
-        categoria: seleccion.categoria,
-        tipo: seleccion.tipo,
-      }));
-    }
-    this.modalConceptoAbierto.set(false);
+  elegirConcepto(valor: SearchSelectValue): void {
+    const item = this.itemsConcepto().find((opcion) => opcion.itemId === valor) ?? null;
+    this.conceptoElegido.set(item?.itemId ?? null);
+    this.borradorManual.update((b) => ({
+      ...b,
+      conceptoId: item?.origen === 'catalogo' ? item.conceptoId : undefined,
+      categoria: item?.categoria ?? 'haber',
+      tipo: item === null ? '' : item.origen === 'catalogo' ? item.codigo : item.tipo,
+    }));
   }
 
   private resolverFichaTrabajador(trabajadorId: string): {
@@ -698,7 +684,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     const borrador = this.borradorManual();
     if (!id || !this.puedeGuardarManual()) return;
     this.aplicando.set(true);
-    this.error.set(null);
+    this.errorManual.set(null);
     try {
       await this.servicio.agregarMovimientoManual({
         nominaPeriodoId: id,
@@ -708,73 +694,71 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         conceptoId: borrador.conceptoId,
         monto: borrador.monto,
         estado: 'aplicado',
-        glosa: borrador.glosa,
+        glosa: borrador.glosa?.trim() || undefined,
       });
-      this.mensaje.set('Movimiento manual agregado.');
-      this.cerrarModalManual();
-      await this.cargar();
+      this.mensaje.set('Movimiento agregado a la nómina.');
+      this.modalManualAbierto.set(false);
+      await this.actualizarTrasGuardar();
     } catch (error) {
-      this.error.set(mensajeErrorAccion(error, 'agregar el movimiento'));
+      this.errorManual.set(mensajeErrorAccion(error, 'agregar el movimiento'));
     } finally {
       this.aplicando.set(false);
     }
   }
 
-  actualizarTrabajadorManual(valor: string): void {
-    this.borradorManual.update((b) => ({ ...b, trabajadorId: valor.trim() }));
+  actualizarTrabajadorManual(valor: SearchSelectValue): void {
+    this.borradorManual.update((b) => ({ ...b, trabajadorId: String(valor ?? '') }));
   }
 
-  async buscarTrabajadores(valor: string): Promise<void> {
+  /** Toda la dotación, de a páginas: el buscador filtra sobre la lista completa. */
+  private async cargarTrabajadores(): Promise<void> {
     const id = this.nominaPeriodoId();
     if (!id) return;
-
-    const busqueda = valor.trim();
-    const secuencia = ++this.secuenciaBusquedaTrabajador;
-    this.busquedaTrabajador.set(valor);
     this.buscandoTrabajadores.set(true);
     try {
-      const pagina = await this.servicio.filtrarDotacion(
-        id,
-        busqueda ? { busqueda } : {},
-        { page: 1, pageSize: 50, total: 0 },
-      );
-      if (secuencia === this.secuenciaBusquedaTrabajador) {
-        this.trabajadores.set(pagina.filas);
-        this.sincronizarIdentidades(pagina.filas);
+      const filas: FilaTrabajadorNominaResumen[] = [];
+      for (let page = 1; ; page += 1) {
+        const pagina = await this.servicio.filtrarDotacion(
+          id,
+          {},
+          { page, pageSize: MAXIMO_POR_PAGINA, total: 0 },
+        );
+        filas.push(...pagina.filas);
+        if (pagina.filas.length === 0 || filas.length >= pagina.total) break;
       }
+      this.trabajadores.set(filas);
+      this.sincronizarIdentidades(filas);
     } catch (error) {
-      if (secuencia === this.secuenciaBusquedaTrabajador) {
-        this.error.set(mensajeErrorAccion(error, 'buscar trabajadores'));
-      }
+      this.errorManual.set(mensajeErrorAccion(error, 'cargar los trabajadores'));
     } finally {
-      if (secuencia === this.secuenciaBusquedaTrabajador) {
-        this.buscandoTrabajadores.set(false);
-      }
+      this.buscandoTrabajadores.set(false);
     }
   }
 
-  actualizarTipoManual(valor: MovimientoTipo): void {
-    this.borradorManual.update((b) => ({ ...b, tipo: valor }));
-  }
-
-  limpiarConceptoManual(): void {
+  actualizarMontoManual(valor: number | null): void {
     this.borradorManual.update((b) => ({
       ...b,
-      conceptoId: undefined,
-      tipo: '',
-      categoria: 'haber',
+      monto: valor != null && Number.isFinite(valor) ? valor : undefined,
     }));
   }
 
-  actualizarMontoManual(valor: number | null): void {
-    this.borradorManual.update((b) => ({ ...b, monto: valor ?? undefined }));
-  }
-
   actualizarGlosaManual(valor: string): void {
-    this.borradorManual.update((b) => ({ ...b, glosa: valor.trim() || undefined }));
+    this.borradorManual.update((b) => ({ ...b, glosa: valor || undefined }));
   }
 
   // -- Navegación ------------------------------------------------------------
+
+  /** Con movimientos por cargar, cargarlos es lo que corresponde antes de confirmar. */
+  accionPropia(): AccionPaso | null {
+    const pendientes = this.resumen().totalPendientes;
+    if (pendientes === 0 || !this.puedeEditarNominas()) return null;
+    return {
+      id: 'cargar-movimientos',
+      etiqueta: pendientes === 1 ? 'Cargar 1 pendiente' : `Cargar ${pendientes} pendientes`,
+      bloqueada: this.aplicando() || this.loading() ? 'Se están cargando los movimientos.' : null,
+      ejecutar: () => this.cargarPendientesGlobales(),
+    };
+  }
 
   puedeContinuar(): ResultadoAvancePaso {
     if (this.loading()) {

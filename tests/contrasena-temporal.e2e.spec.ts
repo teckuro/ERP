@@ -12,7 +12,7 @@ test.describe('Contraseña temporal', () => {
 
   test('obliga a cambiarla antes de entrar', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
     await ensureLoggedIn(page);
     await page.evaluate(() => {
       const sesion = JSON.parse(localStorage.getItem('angular-erp-auth') ?? '{}');
@@ -34,11 +34,11 @@ test.describe('Contraseña temporal', () => {
     await expect(page.getByText('Ingresó con una contraseña temporal')).toBeVisible();
 
     await page.getByLabel('Nueva contraseña', { exact: true }).fill('clave-ficticia-1');
-    await page.getByLabel('Confirmar contraseña').fill('clave-ficticia-1');
-    await page.getByRole('button', { name: 'Guardar nueva contraseña' }).click();
+    await page.getByLabel('Repítala').fill('clave-ficticia-1');
+    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
     await expect(page.getByRole('alert')).toContainText('distinta de la temporal');
 
-    await page.getByRole('button', { name: 'Volver al inicio de sesión' }).click();
+    await page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page).toHaveURL(/\/login/);
   });
 });

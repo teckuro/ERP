@@ -1,4 +1,4 @@
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import { EmpleadoCatalogOption } from '../../../models/empleado-catalogos.model';
@@ -25,20 +25,6 @@ export class ContactoComponent {
   @Input() bloquesVisibles: string[] | null = null;
   /** Resalta comuna obligatoria (creacion avanzada). */
   @Input() domicilioAvanzado = false;
-  /** Grilla 8 columnas y spans del domicilio (solo alta avanzada). */
-  @Input() grillaAvanzada = false;
-  /** Edicion inline desde ficha: la card exterior ya aporta el titulo del bloque. */
-  @Input() disposicionInlineFicha = false;
-
-  @HostBinding('class.employee-layout-advanced')
-  protected get employeeLayoutAdvanced(): boolean {
-    return this.grillaAvanzada;
-  }
-
-  @HostBinding('class.employee-layout-inline-record')
-  protected get employeeLayoutInlineRecord(): boolean {
-    return this.disposicionInlineFicha;
-  }
 
   controlClass(controlName: ContactoControlName): string {
     return ['employee-control', this.hasError(controlName) ? 'is-invalid' : '']

@@ -1,0 +1,68 @@
+<app-data-grid
+  title="Licencias médicas"
+  [primaryActionLabel]="puedeEditar() ? 'Registrar licencia' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="registrar.emit()"
+  [columns]="columnas"
+  [rows]="visibles()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="2"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando las licencias…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="licencias-medicas.v1"
+  className="licencias-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="vacio()[0]"
+  [emptyDescription]="vacio()[1]"
+  emptyTitleWhenFiltered="Ninguna licencia coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Estados de las licencias"
+    [opciones]="pestanas()"
+    [activa]="vista()"
+    [deshabilitado]="cargando()"
+    (elegir)="vistaCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver detalle" (click)="abrir.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+    <span class="area">{{ fila.area }}</span>
+    <span class="en-movil">{{ fila.vigencia }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="dias" let-fila>
+    <span class="en-escritorio">{{ fila.dias ?? '—' }}</span>
+    <strong class="en-movil">{{ diasEnTexto(fila) }}</strong>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="porRevisar(fila) ? 'Revisar' : 'Ver licencia'"
+        [attr.aria-label]="
+          (porRevisar(fila) ? 'Revisar la licencia de ' : 'Ver la licencia de ') + fila.nombre
+        "
+        data-testid="abrir-licencia"
+        (click)="abrir.emit(fila.id)"
+      >
+        <lucide-icon [img]="porRevisar(fila) ? lapiz : ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

@@ -1,668 +1,361 @@
-<form
-  class="form-shell w-full"
-  [formGroup]="form"
-  (submit)="manejarEnvioFormulario($event)"
->
-  <div class="form-stack w-full">
-    <app-card
-      [className]="esModoAvanzado() ? 'editor-shell editor-shell--advanced' : 'editor-shell'"
-    >
-      <app-card-content
-        [className]="esModoAvanzado() ? 'editor-frame editor-frame--advanced' : 'editor-frame'"
-      >
-        <div class="status-stack">
-          @if (catalogosError(); as message) {
+<form class="alta" [formGroup]="form" (submit)="manejarEnvioFormulario($event)">
+  @if (guardando()) {
+  <app-workspace-loading
+    scope="shell"
+    title="Guardando ficha"
+    message="Un momento, por favor."
+  />
+  } @else {
+  <ng-container *ngIf="modalAccionAvanzada() as modal; else otrosModalesAvanzados">
+  <app-message-box
+    mode="modal"
+    [variant]="modal.variant"
+    [eyebrow]="modal.eyebrow ?? ''"
+    [title]="modal.title"
+    [message]="modal.message"
+    [sections]="modal.sections ?? []"
+    width="md"
+    [primaryLabel]="modal.primaryLabel"
+    [secondaryLabel]="modal.secondaryLabel || ''"
+    [disableClose]="modal.disableClose ?? false"
+    (action)="manejarPrimariaModalAccionAvanzada()"
+    (secondary)="manejarSecundariaModalAccionAvanzada()"
+  ></app-message-box>
+  </ng-container>
+  <ng-template #otrosModalesAvanzados>
+  @if (!esModoBasico() && rutModalRutDuplicado(); as rutDup) {
+  <app-message-box
+    mode="modal"
+    variant="error"
+    title="Ficha ya registrada"
+    [message]="'Ya existe un empleado registrado con el RUT ' + rutDup + '.'"
+    [sections]="seccionesRutDuplicado(rutDup)"
+    primaryLabel="Aceptar"
+    (action)="cerrarMensajeError()"
+  ></app-message-box>
+  } @else if (!esModoBasico() && mensajeError(); as message) {
+  <app-message-box
+    mode="modal"
+    variant="error"
+    [title]="tituloModalError()"
+    [message]="mensajeModalError()"
+    [sections]="seccionesErrorGuardado(message)"
+    primaryLabel="Aceptar"
+    (action)="cerrarMensajeError()"
+  ></app-message-box>
+  } @else if (!esModoBasico() && mensajeExito(); as message) {
+  <app-message-box
+    mode="modal"
+    variant="success"
+    [title]="tituloModalExito()"
+    [message]="message"
+    [sections]="seccionesExitoAlta()"
+    [primaryLabel]="etiquetaPrimariaModalExito()"
+    (action)="manejarAccionExito()"
+  ></app-message-box>
+  }
+  </ng-template>
+  }
+
+  @if (cargandoCatalogos()) {
+    <app-workspace-loading message="Preparando campos..." [fill]="true" />
+  }
+
+  <aside class="advanced-wizard-map" aria-label="Pasos del alta">
+    @for (group of gruposMapaAsistente; track group.title) {
+      <section class="advanced-wizard-map__group" [attr.aria-label]="group.title">
+        <p class="advanced-wizard-map__titulo">{{ group.title }}</p>
+        <ol class="advanced-wizard-map__list">
+          @for (index of group.stepIndexes; track index) {
+            <li>
+              <button
+                type="button"
+                class="advanced-wizard-map__item"
+                [class.is-active]="esPasoAsistenteActivo(index)"
+                [class.is-complete]="pasoAsistenteListo(index)"
+                [attr.aria-current]="esPasoAsistenteActivo(index) ? 'step' : null"
+                [attr.aria-label]="etiquetaCompletaPasoAsistente(index) + ': ' + estadoPasoAsistente(index)"
+                (click)="seleccionarPasoAsistente(index)"
+              >
+                <span class="advanced-wizard-map__num" aria-hidden="true">
+                  @if (pasoAsistenteListo(index)) {
+                    <lucide-icon [img]="iconoPasoListo" [size]="13" [strokeWidth]="2.5" />
+                  } @else {
+                    {{ index + 1 }}
+                  }
+                </span>
+                <span class="advanced-wizard-map__label">
+                  {{ etiquetaCompletaPasoAsistente(index) }}
+                  @if (notaPasoAsistente(index); as nota) {
+                    <span class="advanced-wizard-map__state">{{ nota }}</span>
+                  }
+                </span>
+              </button>
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  </aside>
+
+  <div class="advanced-wizard-content">
+    <!-- Móvil: el recorrido va en una franja sobre el paso. -->
+    <div class="alta-franja">
+      <p class="alta-franja__nombre">{{ nombreFicha() || 'Ficha nueva' }}</p>
+      <p class="alta-franja__paso">
+        Paso {{ pasoWizardActivo() + 1 }} de {{ totalPasos }}:
+        {{ etiquetaCompletaPasoAsistente(pasoWizardActivo()) }}
+      </p>
+      <ol class="pasos-alta" aria-label="Pasos del alta">
+        @for (step of etiquetasAsistenteAvanzado; track step; let index = $index) {
+          <li>
+            <button
+              type="button"
+              class="paso-alta"
+              [class.is-active]="esPasoAsistenteActivo(index)"
+              [class.is-complete]="pasoAsistenteListo(index)"
+              [class.is-invalid]="notaPasoAsistente(index) === 'Faltan datos'"
+              [attr.aria-current]="esPasoAsistenteActivo(index) ? 'step' : null"
+              [attr.aria-label]="etiquetaCompletaPasoAsistente(index) + ': ' + estadoPasoAsistente(index)"
+              (click)="seleccionarPasoAsistente(index)"
+            ></button>
+          </li>
+        }
+      </ol>
+    </div>
+
+    <div class="alta-cuerpo">
+      <div class="alta-columna">
+        @if (catalogosError(); as message) {
           <app-message-box
+            class="alta-aviso-carga"
             variant="error"
-            title="Catálogos no disponibles"
+            title="No se pudieron cargar las listas del formulario"
             [message]="message"
             actionLabel="Reintentar"
             (action)="loadCatalogos()"
           ></app-message-box>
+        }
+
+        <header class="advanced-step-header">
+          <h2 class="advanced-step-title">
+            {{ etiquetaCompletaPasoAsistente(pasoWizardActivo()) }}
+          </h2>
+          <p class="advanced-step-copy">{{ descripcionPasoAsistente(pasoWizardActivo()) }}</p>
+          @if (franjaGuiaNormativaPasoActivo(); as franja) {
+            <p class="alta-aviso" role="status">
+              {{ franja.mensaje }}
+              <button type="button" class="alta-enlace" (click)="pendientesAbiertos.set(true)">
+                Revisar
+              </button>
+            </p>
           }
-        </div>
+        </header>
 
-        @if (guardando()) {
-        <app-workspace-loading
-          scope="shell"
-          title="Guardando ficha"
-          [message]="
-              esModoBasico()
-                ? 'Estamos guardando la ficha básica del empleado.'
-                : 'Estamos guardando la ficha completa del empleado.'
-            "
-        />
+        @if (motivoPasoSinDatos(); as motivo) {
+          <p class="alta-sin-datos step-panel" tabindex="-1">{{ motivo }}</p>
         } @else {
-        <ng-container *ngIf="modalAccionAvanzada() as modal; else otrosModalesAvanzados">
-        <app-message-box
-          mode="modal"
-          [variant]="modal.variant"
-          [eyebrow]="modal.eyebrow ?? ''"
-          [title]="modal.title"
-          [message]="modal.message"
-          [sections]="modal.sections ?? []"
-          width="md"
-          [primaryLabel]="modal.primaryLabel"
-          [secondaryLabel]="modal.secondaryLabel || ''"
-          [disableClose]="modal.disableClose ?? false"
-          (action)="manejarPrimariaModalAccionAvanzada()"
-          (secondary)="manejarSecundariaModalAccionAvanzada()"
-        ></app-message-box>
-        </ng-container>
-        <ng-template #otrosModalesAvanzados>
-        @if (!esModoBasico() && rutModalRutDuplicado(); as rutDup) {
-        <app-message-box
-          mode="modal"
-          variant="error"
-          title="Ficha ya registrada"
-          [message]="'Ya existe un empleado registrado con el RUT ' + rutDup + '.'"
-          [sections]="seccionesRutDuplicado(rutDup)"
-          primaryLabel="Aceptar"
-          (action)="cerrarMensajeError()"
-        ></app-message-box>
-        } @else if (!esModoBasico() && mensajeError(); as message) {
-        <app-message-box
-          mode="modal"
-          variant="error"
-          [title]="tituloModalError()"
-          [message]="mensajeModalError()"
-          [sections]="seccionesErrorGuardado(message)"
-          primaryLabel="Aceptar"
-          (action)="cerrarMensajeError()"
-        ></app-message-box>
-        } @else if (!esModoBasico() && mensajeExito(); as message) {
-        <app-message-box
-          mode="modal"
-          variant="success"
-          [title]="tituloModalExito()"
-          [message]="message"
-          [sections]="seccionesExitoAlta()"
-          [primaryLabel]="etiquetaPrimariaModalExito()"
-          (action)="manejarAccionExito()"
-        ></app-message-box>
-        }
-        </ng-template>
-        }
-
-        <section
-          class="workspace-grid"
-          [class.workspace-grid--advanced]="esModoAvanzado()"
-          aria-label="Workspace de nueva ficha"
-        >
-          <div
-            class="workspace-main"
-            [class.workspace-main--advanced]="esModoAvanzado()"
-          >
-            <section
-              class="content-shell"
-              [class.content-shell--basic]="esModoBasico()"
-              [class.content-shell--advanced]="esModoAvanzado()"
-              aria-label="Ficha del empleado"
-            >
-              @if (esModoAvanzado()) {
-              <section
-                class="advanced-create-shell"
-                aria-label="Wizard de creación avanzada"
-              >
-                @if (cargandoCatalogos()) {
-                <app-workspace-loading
-                  message="Preparando campos..."
-                  [fill]="true"
-                />
-                }
-                <div class="advanced-create-inner">
-                  <div class="advanced-wizard-layout">
-                    <aside
-                      class="advanced-wizard-map"
-                      aria-label="Pasos del alta"
-                    >
-                      <div class="advanced-wizard-map__head">
-                        <h2 class="advanced-wizard-map__title">
-                          Pasos del alta
-                        </h2>
-                        <div
-                          class="advanced-wizard-map__progress-track"
-                          role="progressbar"
-                          aria-label="Avance por los pasos del alta"
-                          aria-valuemin="0"
-                          aria-valuemax="100"
-                          [attr.aria-valuenow]="porcentajeProgresoAsistente()"
-                        >
-                          <span
-                            class="advanced-wizard-map__progress-fill"
-                            [style.width.%]="porcentajeProgresoAsistente()"
-                          ></span>
-                        </div>
-                        <p class="advanced-wizard-map__summary">
-                          {{ etiquetaResumenMapaAsistente() }}
-                        </p>
-                      </div>
-
-                      <div
-                        class="advanced-wizard-map__groups"
-                        aria-label="Pasos agrupados por tema"
-                      >
-                        @for (group of gruposMapaAsistente; track group.title) {
-                        <section
-                          class="advanced-wizard-map__group"
-                          [attr.aria-label]="group.title"
-                        >
-                          <div class="advanced-wizard-map__group-head">
-                            <strong>{{ group.title }}</strong>
-                          </div>
-                          <ol class="advanced-wizard-map__list">
-                            @for (index of group.stepIndexes; track index) {
-                            <li
-                              class="advanced-wizard-map__step"
-                              [class.is-active]="esPasoAsistenteActivo(index)"
-                              [class.is-invalid]="tipoUiPasoAsistente(index) === 'errores'"
-                              [class.is-complete]="tipoUiPasoAsistente(index) === 'completo'"
-                              [class.is-na]="tipoUiPasoAsistente(index) === 'no-aplica'"
-                            >
-                              <button
-                                type="button"
-                                class="advanced-wizard-map__item"
-                                [class.is-active]="esPasoAsistenteActivo(index)"
-                                [class.is-invalid]="tipoUiPasoAsistente(index) === 'errores'"
-                                [class.is-complete]="tipoUiPasoAsistente(index) === 'completo'"
-                                [class.is-na]="tipoUiPasoAsistente(index) === 'no-aplica'"
-                                [attr.aria-current]="esPasoAsistenteActivo(index) ? 'step' : null"
-                                [attr.aria-label]="etiquetaCompletaPasoAsistente(index) + ': ' + etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))"
-                                (click)="seleccionarPasoAsistente(index)"
-                              >
-                                <span
-                                  class="advanced-wizard-map__marker"
-                                  aria-hidden="true"
-                                >
-                                  <span class="advanced-wizard-map__num">
-                                    @switch (tipoUiPasoAsistente(index)) { @case ('completo') {
-                                    <lucide-icon [img]="iconoPasoListo" [size]="12" [strokeWidth]="3" />
-                                    } @case ('errores') { ! } @default {
-                                    {{ etiquetaNumeroPasoAsistente(index) }} } }
-                                  </span>
-                                </span>
-                                <span class="advanced-wizard-map__label">
-                                  {{ etiquetaCortaPasoAsistente(index) }}
-                                </span>
-                                <span class="advanced-wizard-map__state">
-                                  {{ etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))
-                                  }}
-                                </span>
-                              </button>
-                            </li>
-                            }
-                          </ol>
-                        </section>
-                        }
-                      </div>
-                    </aside>
-
-                    <div
-                      class="advanced-wizard-content"
-                      aria-label="Contenido del paso"
-                    >
-                      <section
-                        class="advanced-step-header"
-                        aria-label="Paso actual y acciones del asistente"
-                      >
-                        <div class="advanced-step-header__main">
-                          <div
-                            class="advanced-step-heading advanced-step-context"
-                          >
-                            <p class="advanced-step-kicker">
-                              {{ etiquetaEtapaPasoAsistente(pasoWizardActivo()) }} ·
-                              Paso {{
-                              etiquetaNumeroPasoAsistente(pasoWizardActivo()) }} de {{
-                              totalPasos }}
-                            </p>
-                            <h2 class="advanced-step-title">
-                              {{ etiquetaCompletaPasoAsistente(pasoWizardActivo()) }}
-                            </h2>
-                            <p class="advanced-step-copy">
-                              {{ descripcionPasoAsistente(pasoWizardActivo()) }}
-                            </p>
-                          </div>
-                          <div class="advanced-step-actions">
-                            <button
-                              type="button"
-                              class="form-action-button form-action-button--secondary advanced-step-nav-btn"
-                              [disabled]="esPrimeraPestana()"
-                              (click)="irAPestanaAnterior()"
-                            >
-                              Anterior
-                            </button>
-                            @if (pasoWizardActivo() !==
-                            indicePasoResumenAsistente()) {
-                            <button
-                              type="button"
-                              class="form-action-button form-action-button--primary advanced-step-nav-btn advanced-step-nav-btn--primary"
-                              [disabled]="siguienteDeshabilitado()"
-                              (click)="irAPestanaSiguiente()"
-                            >
-                              Siguiente
-                            </button>
-                            }
-                          </div>
-                        </div>
-                        @if (franjaGuiaNormativaPasoActivo(); as franja) {
-                        <div
-                          class="advanced-step-normativa-hint"
-                          role="status"
-                          aria-live="polite"
-                        >
-                          <p class="advanced-step-normativa-hint__text">
-                            {{ franja.mensaje }}
-                          </p>
-                          <button
-                            type="button"
-                            class="form-action-button form-action-button--secondary advanced-step-normativa-hint__btn"
-                            (click)="abrirGuiaNormativa()"
-                          >
-                            Ver pendientes
-                          </button>
-                        </div>
-                        }
-                        <p class="advanced-step-hint" aria-live="polite">
-                          @if (
-                          obtenerResumenValidacionPasoAsistente(pasoWizardActivo()).blockingPending
-                          > 0 && pasosAsistenteIntentados().has(pasoWizardActivo())
-                          ) { Faltan datos obligatorios en este paso. } @else if
-                          (pasoWizardActivo() === indicePasoResumenAsistente()) {
-                          @if (esModoHonorarios()) { Revise los datos y finalice el
-                          registro de honorarios. } @else if
-                          (cantidadPendientesMapaAsistente() +
-                          cantidadErroresMapaAsistente() > 0) { Cierre los registros
-                          pendientes antes de finalizar la ficha. } @else { Todo
-                          listo para finalizar el alta. } }
-                        </p>
-                      </section>
-
-                      <div
-                        class="advanced-stepper-scroll"
-                        role="navigation"
-                        aria-label="Navegación de pasos"
-                      >
-                        <ol class="pasos-alta">
-                          @for (step of etiquetasAsistenteAvanzado; track step; let
-                          index = $index) {
-                          <li
-                            class="pasos-alta__item"
-                            [class.is-recorrido]="index <= pasoWizardActivo()"
-                          >
-                            <button
-                              type="button"
-                              class="paso-alta"
-                              [class.is-active]="esPasoAsistenteActivo(index)"
-                              [class.is-complete]="tipoUiPasoAsistente(index) === 'completo'"
-                              [class.is-invalid]="tipoUiPasoAsistente(index) === 'errores'"
-                              [class.is-optional]="tipoUiPasoAsistente(index) === 'opcional'"
-                              [class.is-na]="tipoUiPasoAsistente(index) === 'no-aplica'"
-                              [attr.aria-current]="esPasoAsistenteActivo(index) ? 'step' : null"
-                              [attr.aria-label]="etiquetaCompletaPasoAsistente(index) + ': ' + etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))"
-                              [title]="etiquetaUiPasoAsistente(tipoUiPasoAsistente(index))"
-                              (click)="seleccionarPasoAsistente(index)"
-                            >
-                              <span class="paso-alta__marca" aria-hidden="true">
-                                @switch (tipoUiPasoAsistente(index)) { @case ('completo') {
-                                <lucide-icon [img]="iconoPasoListo" [size]="12" [strokeWidth]="3" />
-                                } @case ('errores') { ! } @default {
-                                {{ etiquetaNumeroPasoAsistente(index) }} } }
-                              </span>
-                              <span class="paso-alta__nombre">
-                                {{ etiquetaCortaPasoAsistente(index) }}
-                              </span>
-                            </button>
-                          </li>
-                          }
-                        </ol>
-                      </div>
-                      <div class="advanced-wizard-step">
-                        <div class="content-body">
-                          @if (pasoWizardActivo() === 0) {
-                          <div class="step-panel">
-                            <app-empleado-datos-personales
-                              [formGroup]="form.controls.datosPersonales"
-                              [contactoFormGroup]="form.controls.contacto"
-                              [sexos]="catalogos().sexos"
-                              [estadosCivil]="catalogos().estadosCivil"
-                              [paises]="catalogos().paises"
-                              [bloquesVisibles]="['identificacion', 'nombre', 'base', 'contacto']"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-datos-personales>
-                          </div>
-                          } @else if (pasoWizardActivo() === 1) {
-                          <div class="step-panel step-panel--domicilio">
-                            <app-empleado-contacto
-                              [formGroup]="form.controls.contacto"
-                              [comunas]="catalogos().comunas"
-                              [bloquesVisibles]="['ubicacion']"
-                              [domicilioAvanzado]="true"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-contacto>
-                          </div>
-                          } @else if (pasoWizardActivo() === 2) {
-                          <div class="step-panel step-panel--contrato">
-                            <app-empleado-contrato
-                              [formGroup]="form.controls.contrato"
-                              [centrosCosto]="catalogos().centrosCosto"
-                              [sucursales]="catalogos().sucursales"
-                              [departamentos]="catalogos().departamentos"
-                              [tiposTrabajador]="catalogos().tiposTrabajador"
-                              [tiposJornada]="catalogos().tiposJornada"
-                              [tiposContrato]="catalogos().tiposContrato"
-                              [tiposGratificacion]="catalogos().tiposGratificacion"
-                              [monedas]="catalogos().monedas"
-                              [tramosCarga]="catalogos().tramosCarga"
-                              [bloquesVisibles]="['relacion', 'contratoBase', 'centroCosto']"
-                              [domicilioReferencia]="domicilioReferenciaCasaParticular()"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-contrato>
-                          </div>
-                          } @else if (pasoWizardActivo() === 3) {
-                          <div class="step-panel step-panel--jornada">
-                            <app-empleado-contrato
-                              [formGroup]="form.controls.contrato"
-                              [centrosCosto]="catalogos().centrosCosto"
-                              [sucursales]="catalogos().sucursales"
-                              [departamentos]="catalogos().departamentos"
-                              [tiposTrabajador]="catalogos().tiposTrabajador"
-                              [tiposJornada]="catalogos().tiposJornada"
-                              [tiposContrato]="catalogos().tiposContrato"
-                              [tiposGratificacion]="catalogos().tiposGratificacion"
-                              [monedas]="catalogos().monedas"
-                              [tramosCarga]="catalogos().tramosCarga"
-                              [bloquesVisibles]="['remuneracion']"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-contrato>
-                          </div>
-                          } @else if (pasoWizardActivo() === 4) {
-                          <div class="step-panel step-panel--asignaciones">
-                            @if (esModoHonorarios()) {
-                            <div
-                              class="bitacora-decision-card bitacora-decision-card--neutral"
-                              role="status"
-                            >
-                              <h3 class="wizard-na-title">
-                                Modalidad: honorarios
-                              </h3>
-                              <p class="wizard-na-text">
-                                Este registro no participa en nómina dependiente.
-                              </p>
-                            </div>
-                            } @else {
-                            <app-empleado-contrato
-                              [formGroup]="form.controls.contrato"
-                              [centrosCosto]="catalogos().centrosCosto"
-                              [sucursales]="catalogos().sucursales"
-                              [departamentos]="catalogos().departamentos"
-                              [tiposTrabajador]="catalogos().tiposTrabajador"
-                              [tiposJornada]="catalogos().tiposJornada"
-                              [tiposContrato]="catalogos().tiposContrato"
-                              [tiposGratificacion]="catalogos().tiposGratificacion"
-                              [monedas]="catalogos().monedas"
-                              [tramosCarga]="catalogos().tramosCarga"
-                              [bloquesVisibles]="['cargas', 'zonaExtrema', 'semanaCorrida']"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-contrato>
-                            }
-                          </div>
-                          } @else if (pasoWizardActivo() === 5) {
-                          <div class="step-panel step-panel--prevision">
-                            @if (esModoHonorarios()) {
-                            <div
-                              class="bitacora-decision-card bitacora-decision-card--neutral"
-                              role="status"
-                            >
-                              <h3 class="wizard-na-title">
-                                Modalidad: honorarios
-                              </h3>
-                              <p class="wizard-na-text">
-                                Previsión y salud dependiente no aplican.
-                              </p>
-                            </div>
-                            } @else {
-                            <app-empleado-prevision-salud
-                              [formGroup]="form.controls.previsionSalud"
-                              [tiposRegimenPrevisional]="catalogos().tiposRegimenPrevisional"
-                              [regimenesPrevisionales]="catalogos().regimenesPrevisionales"
-                              [entidadesPrevisionalesIps]="catalogos().entidadesPrevisionalesIps"
-                              [exCajasPrevisionales]="catalogos().exCajasPrevisionales"
-                              [regimenesExCaja]="catalogos().regimenesExCaja"
-                              [afps]="catalogos().afps"
-                              [entidadesSalud]="catalogos().entidadesSalud"
-                              [monedas]="catalogos().monedas"
-                              [institucionesApv]="catalogos().institucionesApv"
-                              [formasPagoApv]="catalogos().formasPagoApv"
-                              [bloquesVisibles]="['regimen', 'afp', 'ips', 'salud']"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-prevision-salud>
-                            }
-                          </div>
-                          } @else if (pasoWizardActivo() === 6) {
-                          <div class="step-panel">
-                            @if (esModoHonorarios()) {
-                            <div
-                              class="bitacora-decision-card bitacora-decision-card--neutral"
-                              role="status"
-                            >
-                              <h3 class="wizard-na-title">
-                                Modalidad: honorarios
-                              </h3>
-                              <p class="wizard-na-text">
-                                APVI no aplica.
-                              </p>
-                            </div>
-                            } @else if
-                            (form.controls.previsionSalud.controls.tipoRegimenPrevisional.value
-                            !== 'AFP') {
-                            <div
-                              class="wizard-na-panel bitacora-decision-card"
-                              role="status"
-                            >
-                              <h3 class="wizard-na-title">APVI no requerido</h3>
-                              <p class="wizard-na-text">
-                                Este registro se activa solo cuando el régimen
-                                previsional corresponde a AFP. Para este caso
-                                puede continuar.
-                              </p>
-                            </div>
-                            } @else if
-                            (!form.controls.previsionSalud.controls.tieneApv.value)
-                            {
-                            <div
-                              class="wizard-optional-panel bitacora-decision-card bitacora-decision-card--optional"
-                              role="status"
-                            >
-                              <h3 class="wizard-optional-title">
-                                APVI solo si aplica
-                              </h3>
-                              <p class="wizard-optional-text">
-                                El trabajador no tiene APVI activo. Si existe
-                                una declaración vigente, actívela en Previsión y
-                                salud; si no corresponde, continúe.
-                              </p>
-                            </div>
-                            } @else {
-                            <app-empleado-prevision-salud
-                              [formGroup]="form.controls.previsionSalud"
-                              [tiposRegimenPrevisional]="catalogos().tiposRegimenPrevisional"
-                              [regimenesPrevisionales]="catalogos().regimenesPrevisionales"
-                              [entidadesPrevisionalesIps]="catalogos().entidadesPrevisionalesIps"
-                              [exCajasPrevisionales]="catalogos().exCajasPrevisionales"
-                              [regimenesExCaja]="catalogos().regimenesExCaja"
-                              [afps]="catalogos().afps"
-                              [entidadesSalud]="catalogos().entidadesSalud"
-                              [monedas]="catalogos().monedas"
-                              [institucionesApv]="catalogos().institucionesApv"
-                              [formasPagoApv]="catalogos().formasPagoApv"
-                              [bloquesVisibles]="['apvi']"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-prevision-salud>
-                            }
-                          </div>
-                          } @else if (pasoWizardActivo() === 7) {
-                          <div class="step-panel step-panel--final">
-                            @if (esModoHonorarios()) {
-                            <div class="bitacora-decision-card bitacora-decision-card--neutral" role="note">
-                              <h3 class="wizard-na-title">Pago</h3>
-                              <p>
-                                Complete los datos administrativos para transferencia.
-                              </p>
-                            </div>
-                            }
-                            <app-empleado-bancario
-                              [formGroup]="form.controls.bancario"
-                              [bancos]="catalogos().bancos"
-                              [tiposCuentaBancaria]="catalogos().tiposCuentaBancaria"
-                              [grillaAvanzada]="true"
-                            ></app-empleado-bancario>
-                          </div>
-                          } @else if (pasoWizardActivo() ===
-                          perfilLaboralWizardStepIndex()) {
-                          <div class="step-panel step-panel--perfil-laboral">
-                            @if (esModoHonorarios()) {
-                            <div
-                              class="bitacora-decision-card bitacora-decision-card--neutral"
-                              role="status"
-                            >
-                              <h3 class="wizard-na-title">
-                                Modalidad: honorarios
-                              </h3>
-                              <p class="wizard-na-text">
-                                Condiciones laborales dependientes no aplican.
-                              </p>
-                            </div>
-                            } @else {
-                            <app-empleado-perfil-laboral
-                              [formGroup]="form.controls.perfilLaboral"
-                              [fechaNacimiento]="form.controls.datosPersonales.controls.fechaNacimiento.value"
-                              [fechaIngreso]="form.controls.contrato.controls.fechaIngreso.value"
-                              [relacionLaboral]="form.controls.contrato.controls.relacionLaboral.value"
-                              [tipoTrabajadorLabel]="etiquetaTipoTrabajadorSeleccionado()"
-                              [autoDetectedConditions]="deteccionesAutomaticasPerfilLaboral()"
-                            ></app-empleado-perfil-laboral>
-                            }
-                          </div>
-                          } @else {
-                          <div class="step-panel step-panel--resumen">
-                            <app-card className="resumen-card">
-                              <app-card-content className="resumen-card-inner">
-                                @if (esModoHonorarios()) {
-                                <div
-                                  class="bitacora-decision-card bitacora-decision-card--neutral"
-                                  role="status"
-                                >
-                                  <h4 class="wizard-na-title">Modalidad: honorarios</h4>
-                                  <p>
-                                    Complete servicio, fecha, monto y datos de pago.
-                                  </p>
-                                  <p>Este registro no participa en nómina dependiente.</p>
-                                </div>
-                                }
-                                <h4 class="resumen-section-title">
-                                  Datos principales
-                                </h4>
-                                <dl class="resumen-dl">
-                                  <div class="resumen-dl-row">
-                                    <dt>Nombre</dt>
-                                    <dd>{{ nombreCompletoVisible() }}</dd>
-                                  </div>
-                                  <div class="resumen-dl-row">
-                                    <dt>RUT o pasaporte</dt>
-                                    <dd>{{ identificacionResumen() }}</dd>
-                                  </div>
-                                  <div class="resumen-dl-row">
-                                    <dt>
-                                      {{ esModoHonorarios() ? 'Servicio o
-                                      función' : 'Cargo' }}
-                                    </dt>
-                                    <dd>{{ cargoVisible() }}</dd>
-                                  </div>
-                                  <div class="resumen-dl-row">
-                                    <dt>Sucursal</dt>
-                                    <dd>{{ sucursalVisible() }}</dd>
-                                  </div>
-                                  @if (!esModoHonorarios()) {
-                                  <div class="resumen-dl-row">
-                                    <dt>Revisión administrativa</dt>
-                                    <dd>{{ perfilLaboralResumenLabel() }}</dd>
-                                  </div>
-                                  <div class="resumen-dl-row">
-                                    <dt>Condiciones especiales</dt>
-                                    <dd>
-                                      {{ condicionesPerfilResumenLabel() }}
-                                    </dd>
-                                  </div>
-                                  }
-                                </dl>
-                                <section
-                                  class="contract-diagnosis-panel"
-                                  aria-label="Diagnóstico contractual del alta"
-                                >
-                                  <div class="contract-diagnosis-panel__head">
-                                    <div>
-                                      <h4>Diagnóstico del expediente</h4>
-                                      <p>
-                                        {{ diagnosticoContractualDescripcion()
-                                        }}
-                                      </p>
-                                    </div>
-                                    <span
-                                      >{{ diagnosticoContractualBadge() }}</span
-                                    >
-                                  </div>
-                                  <div
-                                    class="contract-diagnosis-case"
-                                    role="status"
-                                  >
-                                    <strong>Caso detectado</strong>
-                                    <span
-                                      >{{ diagnosticoContractualCasoLabel()
-                                      }}</span
-                                    >
-                                  </div>
-                                  <div class="contract-diagnosis-grid">
-                                    @for (row of diagnosticoContractualRows();
-                                    track row.label) {
-                                    <article
-                                      class="contract-diagnosis-card"
-                                      [class.is-derived]="row.tone === 'derived'"
-                                      [class.is-na]="row.tone === 'not_applicable'"
-                                      [class.is-review]="row.tone === 'review' || row.tone === 'warning' || row.tone === 'blocked'"
-                                    >
-                                      <span>{{ row.estado }}</span>
-                                      <strong>{{ row.label }}</strong>
-                                      <p>{{ row.motivo }}</p>
-                                    </article>
-                                    }
-                                  </div>
-                                </section>
-                              </app-card-content>
-                            </app-card>
-                          </div>
-                          }
-                        </div>
-                      </div>
-
-                      <app-alta-bitacora-console
-                        [vm]="altaBitacoraConsoleVm()"
-                        [expandRequest]="consolaExpandRequest()"
-                        (navegarFaltante)="irAlFaltanteResumenAlta($event)"
-                        (revisarPaso)="seleccionarPasoAsistente($event)"
-                        (aplicarRevisionNormativa)="onAplicarRevisionNormativa($event)"
-                        (mantenerRevisionNormativa)="onMantenerRevisionNormativa($event)"
-                        (irAPendienteCierre)="irAlPendienteCierreBitacora($event)"
-                      />
-                    </div>
-                  </div>
-                </div>
-              </section>
+        @switch (pasoWizardActivo()) {
+          @case (0) {
+            <div class="step-panel">
+              <app-empleado-datos-personales
+                [formGroup]="form.controls.datosPersonales"
+                [contactoFormGroup]="form.controls.contacto"
+                [sexos]="catalogos().sexos"
+                [estadosCivil]="catalogos().estadosCivil"
+                [paises]="catalogos().paises"
+                [bloquesVisibles]="['identificacion', 'nombre', 'base', 'contacto']"
+              ></app-empleado-datos-personales>
+            </div>
+          }
+          @case (1) {
+            <div class="step-panel">
+              <app-empleado-contacto
+                [formGroup]="form.controls.contacto"
+                [comunas]="catalogos().comunas"
+                [bloquesVisibles]="['ubicacion']"
+                [domicilioAvanzado]="true"
+              ></app-empleado-contacto>
+            </div>
+          }
+          @case (2) {
+            <div class="step-panel">
+              <app-empleado-contrato
+                [formGroup]="form.controls.contrato"
+                [centrosCosto]="catalogos().centrosCosto"
+                [sucursales]="catalogos().sucursales"
+                [departamentos]="catalogos().departamentos"
+                [tiposTrabajador]="catalogos().tiposTrabajador"
+                [tiposJornada]="catalogos().tiposJornada"
+                [tiposContrato]="catalogos().tiposContrato"
+                [tiposGratificacion]="catalogos().tiposGratificacion"
+                [monedas]="catalogos().monedas"
+                [tramosCarga]="catalogos().tramosCarga"
+                [bloquesVisibles]="['relacion', 'contratoBase', 'centroCosto']"
+                [domicilioReferencia]="domicilioReferenciaCasaParticular()"
+              ></app-empleado-contrato>
+            </div>
+          }
+          @case (3) {
+            <div class="step-panel">
+              <app-empleado-contrato
+                [formGroup]="form.controls.contrato"
+                [centrosCosto]="catalogos().centrosCosto"
+                [sucursales]="catalogos().sucursales"
+                [departamentos]="catalogos().departamentos"
+                [tiposTrabajador]="catalogos().tiposTrabajador"
+                [tiposJornada]="catalogos().tiposJornada"
+                [tiposContrato]="catalogos().tiposContrato"
+                [tiposGratificacion]="catalogos().tiposGratificacion"
+                [monedas]="catalogos().monedas"
+                [tramosCarga]="catalogos().tramosCarga"
+                [bloquesVisibles]="['remuneracion']"
+              ></app-empleado-contrato>
+            </div>
+          }
+          @case (4) {
+            <div class="step-panel">
+              <app-empleado-contrato
+                [formGroup]="form.controls.contrato"
+                [centrosCosto]="catalogos().centrosCosto"
+                [sucursales]="catalogos().sucursales"
+                [departamentos]="catalogos().departamentos"
+                [tiposTrabajador]="catalogos().tiposTrabajador"
+                [tiposJornada]="catalogos().tiposJornada"
+                [tiposContrato]="catalogos().tiposContrato"
+                [tiposGratificacion]="catalogos().tiposGratificacion"
+                [monedas]="catalogos().monedas"
+                [tramosCarga]="catalogos().tramosCarga"
+                [bloquesVisibles]="['cargas', 'zonaExtrema', 'semanaCorrida']"
+              ></app-empleado-contrato>
+            </div>
+          }
+          @case (5) {
+            <div class="step-panel">
+              <app-empleado-prevision-salud
+                [formGroup]="form.controls.previsionSalud"
+                [tiposRegimenPrevisional]="catalogos().tiposRegimenPrevisional"
+                [regimenesPrevisionales]="catalogos().regimenesPrevisionales"
+                [entidadesPrevisionalesIps]="catalogos().entidadesPrevisionalesIps"
+                [exCajasPrevisionales]="catalogos().exCajasPrevisionales"
+                [regimenesExCaja]="catalogos().regimenesExCaja"
+                [afps]="catalogos().afps"
+                [entidadesSalud]="catalogos().entidadesSalud"
+                [monedas]="catalogos().monedas"
+                [institucionesApv]="catalogos().institucionesApv"
+                [formasPagoApv]="catalogos().formasPagoApv"
+                [bloquesVisibles]="['regimen', 'afp', 'ips', 'salud']"
+              ></app-empleado-prevision-salud>
+            </div>
+          }
+          @case (6) {
+            <div class="step-panel">
+              <app-empleado-prevision-salud
+                [formGroup]="form.controls.previsionSalud"
+                [tiposRegimenPrevisional]="catalogos().tiposRegimenPrevisional"
+                [regimenesPrevisionales]="catalogos().regimenesPrevisionales"
+                [entidadesPrevisionalesIps]="catalogos().entidadesPrevisionalesIps"
+                [exCajasPrevisionales]="catalogos().exCajasPrevisionales"
+                [regimenesExCaja]="catalogos().regimenesExCaja"
+                [afps]="catalogos().afps"
+                [entidadesSalud]="catalogos().entidadesSalud"
+                [monedas]="catalogos().monedas"
+                [institucionesApv]="catalogos().institucionesApv"
+                [formasPagoApv]="catalogos().formasPagoApv"
+                [bloquesVisibles]="['apvi']"
+              ></app-empleado-prevision-salud>
+            </div>
+          }
+          @case (7) {
+            <div class="step-panel">
+              <app-empleado-bancario
+                [formGroup]="form.controls.bancario"
+                [bancos]="catalogos().bancos"
+                [tiposCuentaBancaria]="catalogos().tiposCuentaBancaria"
+              ></app-empleado-bancario>
+            </div>
+          }
+          @case (8) {
+            <div class="step-panel">
+              <app-empleado-perfil-laboral
+                [formGroup]="form.controls.perfilLaboral"
+                [fechaNacimiento]="form.controls.datosPersonales.controls.fechaNacimiento.value"
+                [fechaIngreso]="form.controls.contrato.controls.fechaIngreso.value"
+                [autoDetectedConditions]="deteccionesAutomaticasPerfilLaboral()"
+              ></app-empleado-perfil-laboral>
+            </div>
+          }
+          @default {
+            <ul class="alta-resumen step-panel">
+              @for (fila of resumenAlta(); track fila.paso) {
+                <li class="alta-resumen__fila">
+                  <span class="alta-resumen__paso">{{ etiquetaCompletaPasoAsistente(fila.paso) }}</span>
+                  <span class="alta-resumen__dato">
+                    @if (fila.faltanDatos) {
+                      <span class="alta-marca">Faltan datos</span>
+                    } @else {
+                      {{ fila.texto }}
+                    }
+                  </span>
+                  <button
+                    type="button"
+                    class="alta-enlace"
+                    [attr.aria-label]="'Cambiar ' + etiquetaCompletaPasoAsistente(fila.paso)"
+                    (click)="seleccionarPasoAsistente(fila.paso)"
+                  >
+                    Cambiar
+                  </button>
+                </li>
               }
-            </section>
-          </div>
+            </ul>
+          }
+        }
+        }
+      </div>
+    </div>
 
-        </section>
-      </app-card-content>
-    </app-card>
+    <footer class="alta-pie">
+      <div class="alta-pie__fila">
+        @if (!esPrimeraPestana()) {
+          <button type="button" class="alta-boton" (click)="irAPestanaAnterior()">Anterior</button>
+        }
+        @if (etiquetaVerPendientes(); as etiqueta) {
+          <button type="button" class="alta-enlace" (click)="pendientesAbiertos.set(true)">
+            {{ etiqueta }}
+          </button>
+        }
+        @if (esPasoResumen()) {
+          <button
+            type="button"
+            class="alta-boton alta-boton--principal"
+            data-testid="empleado-alta-finalizar"
+            [disabled]="accionPrimariaShellDeshabilitada()"
+            (click)="finalizarOCompletar()"
+          >
+            {{ etiquetaAccionFinalAsistente() }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="alta-boton alta-boton--principal"
+            [disabled]="siguienteDeshabilitado()"
+            (click)="irAPestanaSiguiente()"
+          >
+            Siguiente
+          </button>
+        }
+      </div>
+    </footer>
   </div>
+
+  @if (pendientesAbiertos()) {
+    <app-alta-pendientes
+      [vm]="pendientesAlta()"
+      (cerrar)="pendientesAbiertos.set(false)"
+      (irADato)="irADatoPendiente($event)"
+      (irAPaso)="irAPasoPendiente($event)"
+      (aplicarRevision)="onAplicarRevisionNormativa($event)"
+      (dejarEnRevision)="onMantenerRevisionNormativa($event)"
+    />
+  }
 </form>

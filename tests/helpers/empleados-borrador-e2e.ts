@@ -168,11 +168,9 @@ export async function abrirVistaListado(
   await page.getByTestId(`vista-${vista}`).click();
 }
 
-/** Filtro de texto «RUT» en la grilla (contiene). */
+/** Búsqueda de la grilla: nombre o RUT (contiene). Filtra al dejar de escribir. */
 export async function applyRutContainsFilter(page: Page, rutDigits: string): Promise<void> {
-  const rutBlock = page.locator('label.data-grid-filter-field').filter({ hasText: 'RUT' });
-  await rutBlock.locator('input.data-grid-filter-control').fill(rutDigits);
-  await page.getByRole('button', { name: 'Buscar' }).click();
+  await page.getByPlaceholder('Nombre o RUT').fill(rutDigits);
   await page.waitForLoadState('networkidle');
 }
 
@@ -214,21 +212,27 @@ export async function clickWizardSiguiente(page: Page): Promise<void> {
   await page.waitForTimeout(250);
 }
 
-/** Botón principal de la cabecera: «Guardar borrador» o, en el resumen, «Finalizar alta». */
+/** «Guardar borrador» de la cabecera: aparece cuando hay algo escrito. */
 export function accionPrincipal(page: Page): Locator {
   return page.getByTestId('empleado-alta-avanzada-guardar');
 }
 
-/** Guarda el borrador, espera la confirmación y la cierra. Devuelve el id de la ficha. */
-export async function guardarBorrador(
-  page: Page,
-  titulo: 'Borrador guardado' | 'Borrador actualizado' = 'Borrador guardado',
-): Promise<number> {
+/** Botón del pie en el último paso: «Finalizar alta» o «Completar lo que falta». */
+export function accionFinal(page: Page): Locator {
+  return page.getByTestId('empleado-alta-finalizar');
+}
+
+/** Elige una opción de los grupos de botones (relación, tipo de contrato, régimen). */
+export async function elegirOpcion(page: Page, nombre: string | RegExp): Promise<void> {
+  await page.getByRole('radio', { name: nombre }).check({ force: true });
+}
+
+/** Guarda el borrador y espera que la cabecera lo confirme. Devuelve el id de la ficha. */
+export async function guardarBorrador(page: Page): Promise<number> {
   await accionPrincipal(page).click();
-  const aviso = page.getByRole('dialog', { name: titulo });
-  await expect(aviso).toBeVisible({ timeout: 45_000 });
-  await aviso.getByRole('button', { name: 'Aceptar' }).click();
-  await expect(aviso).toBeHidden();
+  await expect(page.locator('.erp-shell-header__nota')).toContainText('borrador guardado', {
+    timeout: 45_000,
+  });
   await expect(page).toHaveURL(/idPersona=\d+/);
   return parseIdPersonaFromUrl(page.url())!;
 }
@@ -242,7 +246,7 @@ export async function fillWizardDependienteCompleto(page: Page): Promise<void> {
   const hoy = new Date().toLocaleDateString('en-CA');
   await fillCalendarInputByHostId(page, 'empleado-fecha-ingreso', hoy);
   await fillCalendarInputByHostId(page, 'empleado-fecha-contrato', hoy);
-  await pickSearchSelectOption(page, 'empleado-tipo-contrato', /Indefinido/i);
+  await elegirOpcion(page, /Indefinido/i);
   await pickFirstSearchSelectOption(page, 'empleado-departamento');
   await pickFirstSearchSelectOption(page, 'empleado-sucursal');
   await pickFirstSearchSelectOption(page, 'empleado-centro-costo');
@@ -259,7 +263,7 @@ export async function fillWizardDependienteCompleto(page: Page): Promise<void> {
   await pickFirstSearchSelectOption(page, 'empleado-tipo-gratificacion');
 
   await selectWizardStepByIndex(page, 5);
-  await pickSearchSelectOption(page, 'empleado-tipo-regimen-previsional', /^AFP/i);
+  await elegirOpcion(page, /^AFP/i);
   await pickFirstSearchSelectOption(page, 'empleado-afp');
   await pickSearchSelectOption(page, 'empleado-salud', /Fonasa/i);
 
@@ -281,7 +285,7 @@ export async function fillWizardHonorariosMinimo(page: Page): Promise<void> {
 
 export async function selectRelacionHonorarios(page: Page): Promise<void> {
   await selectWizardStepByIndex(page, 2);
-  await page.getByRole('radio', { name: 'Boleta de honorarios' }).check({ force: true });
+  await elegirOpcion(page, 'Boleta de honorarios');
   const dialogo = page.getByRole('dialog', { name: 'Cambiar a boleta de honorarios' });
   await dialogo.getByRole('button', { name: 'Confirmar cambio' }).click();
   await expect(dialogo).toBeHidden();
@@ -294,7 +298,7 @@ export async function selectWizardResumenStep(page: Page): Promise<void> {
 /** Va al resumen, pide finalizar y confirma. */
 export async function finalizarAlta(page: Page): Promise<void> {
   await selectWizardResumenStep(page);
-  await accionPrincipal(page).click();
+  await accionFinal(page).click();
   const dialogo = page.getByRole('dialog', { name: /^Finalizar/ });
   await dialogo.getByRole('button', { name: /^Finalizar/ }).click();
 }

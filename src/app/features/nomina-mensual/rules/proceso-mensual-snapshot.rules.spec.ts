@@ -129,7 +129,7 @@ describe('proceso-mensual-snapshot.rules', () => {
     expect(sueldo?.codigoLreSnapshot).toBe('2101');
     expect(afp?.codigoLreSnapshot).toBe('3141');
     expect(impuesto?.codigoLreSnapshot).toBe('3161');
-    expect(sis?.codigoLreSnapshot).toBeNull();
+    expect(sis?.codigoLreSnapshot).toBe('4155');
   });
 
   it('guarda issues de periodo y trabajador', () => {

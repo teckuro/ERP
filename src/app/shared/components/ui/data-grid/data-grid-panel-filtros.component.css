@@ -1,0 +1,581 @@
+:host {
+  position: fixed;
+  inset: var(--erp-shell-header-height, 52px) 0 0 auto;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: min(660px, 100%);
+  border-top: 1px solid #dbe1e9;
+  border-left: 1px solid #dbe1e9;
+  background: #ffffff;
+  box-shadow: -18px 0 40px -22px rgba(19, 35, 58, 0.4);
+  color: #13233a;
+  font-size: 15px;
+  line-height: 1.4;
+  outline: 0;
+  animation: panel-entra 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:host(.panel-saliendo) {
+  animation: panel-sale 220ms cubic-bezier(0.4, 0, 0.8, 0.4) forwards;
+}
+
+@keyframes panel-entra {
+  from {
+    transform: translateX(100%);
+  }
+}
+
+@keyframes panel-sale {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 48px;
+  padding: 0 8px 0 20px;
+}
+
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h2 {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+  cursor: pointer;
+}
+
+:is(button, input):focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -2px;
+}
+
+.icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 6px;
+  color: #526075;
+}
+
+.icono:hover {
+  background: #e3ebf5;
+  color: #1f4e8c;
+}
+
+.icono lucide-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.enlace {
+  padding: 4px 6px;
+  border-radius: 6px;
+  color: #1f4e8c;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.cuerpo {
+  position: relative;
+  display: grid;
+  flex: 1;
+  grid-template-columns: 276px minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden;
+  border-block: 1px solid #dbe1e9;
+}
+
+.indice {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-right: 1px solid #dbe1e9;
+  background: #f3f6fa;
+}
+
+.buscar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  margin: 12px 12px 4px;
+}
+
+.buscar lucide-icon {
+  position: absolute;
+  left: 10px;
+  width: 17px;
+  height: 17px;
+  color: #526075;
+  pointer-events: none;
+}
+
+input:not([type='checkbox'], [type='radio']) {
+  box-sizing: border-box;
+  width: 100%;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #7c8798;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #13233a;
+  font-size: 15px;
+}
+
+.buscar input:not([type='checkbox'], [type='radio']) {
+  padding-left: 36px;
+}
+
+input::placeholder {
+  color: #526075;
+  opacity: 1;
+}
+
+.lista {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+}
+
+.lista h3 {
+  padding: 9px 20px 3px;
+  color: #526075;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.filtro {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 32px;
+  padding: 0 12px 0 20px;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.filtro span {
+  flex: none;
+  max-width: 65%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.filtro em {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: #1f4e8c;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 550;
+  text-align: right;
+  text-overflow: ellipsis;
+}
+
+.filtro lucide-icon {
+  display: none;
+  width: 17px;
+  height: 17px;
+  color: #526075;
+}
+
+.filtro:hover {
+  background: #e9eef5;
+}
+
+.filtro[aria-current] {
+  background: #ffffff;
+  box-shadow:
+    inset 3px 0 #1f4e8c,
+    0 1px #dbe1e9,
+    0 -1px #dbe1e9;
+  font-weight: 650;
+}
+
+.detalle {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: 0 12px;
+  background: #ffffff;
+}
+
+.titulo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  padding: 6px 4px 0 8px;
+}
+
+.titulo h3 {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.volver {
+  display: none;
+}
+
+.ayuda {
+  padding: 0 8px 6px;
+  color: #526075;
+  font-size: 13px;
+}
+
+.detalle .buscar {
+  margin: 4px 8px 8px;
+}
+
+.encontradas {
+  flex: none;
+  align-self: flex-start;
+  margin: 0 2px 4px;
+}
+
+.opciones {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding-bottom: 12px;
+  scrollbar-width: thin;
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.lista .casilla {
+  min-height: 32px;
+  margin: 0 8px 0 12px;
+}
+
+.casilla:hover {
+  background: #f3f6fa;
+}
+
+.lista .casilla:hover {
+  background: #e9eef5;
+}
+
+.casilla input {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: #1f4e8c;
+}
+
+.casilla input:focus-visible {
+  outline-offset: 2px;
+}
+
+.casilla span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.casilla em {
+  color: #526075;
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+.casilla.nada {
+  color: #526075;
+}
+
+.aviso {
+  padding: 12px 8px;
+  color: #526075;
+}
+
+.lista .aviso {
+  padding-inline: 20px;
+}
+
+.rango {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 4px 8px 12px;
+}
+
+.rango label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: #526075;
+  font-size: 13px;
+}
+
+.rango app-calendar-input,
+.suelto app-calendar-input {
+  min-width: 0;
+  --erp-control-height: 36px;
+}
+
+/* El calendario común trae letra chica y borde tenue: aquí va como los demás campos. */
+:host ::ng-deep app-calendar-input .calendar-field input {
+  width: 100%;
+  min-width: 0;
+  font-size: 14px;
+}
+
+:host ::ng-deep app-calendar-input .calendar-field:not(:focus-within, .is-invalid) {
+  border-color: #7c8798;
+}
+
+.suelto {
+  margin: 4px 8px 12px;
+}
+
+.error {
+  flex: none;
+  margin: 0 8px 12px;
+  color: #9b2c1c;
+  font-weight: 550;
+}
+
+footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 60px;
+  padding: 0 20px;
+}
+
+footer .enlace {
+  margin-left: -6px;
+}
+
+.ver {
+  min-width: 220px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #1f4e8c;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.ver:hover {
+  background: #193f72;
+}
+
+.ver:focus-visible {
+  outline-offset: 2px;
+}
+
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+@media (max-width: 1024px) {
+  .icono {
+    width: 44px;
+    height: 44px;
+  }
+
+  .filtro,
+  .casilla,
+  .lista .casilla {
+    min-height: 44px;
+  }
+
+  input:not([type='checkbox'], [type='radio']),
+  .ver {
+    height: 44px;
+    font-size: 16px;
+  }
+
+  :host ::ng-deep app-calendar-input .calendar-field input {
+    font-size: 16px;
+  }
+
+  .ver {
+    font-size: 15px;
+  }
+
+  .enlace {
+    min-height: 44px;
+  }
+
+  .rango app-calendar-input,
+  .suelto app-calendar-input {
+    --erp-control-height: 44px;
+  }
+}
+
+@keyframes panel-sube {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes panel-baja {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes lado-entra {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+
+/* Celular: pantalla completa; los filtros y sus opciones se muestran por turnos. */
+@media (max-width: 767px) {
+  :host {
+    inset: 0;
+    width: 100%;
+    border: 0;
+    animation-name: panel-sube;
+  }
+
+  :host(.panel-saliendo) {
+    animation-name: panel-baja;
+  }
+
+  header {
+    height: 52px;
+    padding: 0 4px 0 16px;
+  }
+
+  h2 {
+    font-size: 17px;
+  }
+
+  .cuerpo {
+    display: block;
+  }
+
+  .indice,
+  .detalle {
+    box-sizing: border-box;
+    height: 100%;
+  }
+
+  .indice {
+    border: 0;
+    background: #ffffff;
+  }
+
+  .detalle,
+  .dentro .indice {
+    display: none;
+  }
+
+  .dentro .detalle {
+    display: flex;
+    animation: lado-entra 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .buscar {
+    margin: 12px 16px 4px;
+  }
+
+  .lista h3 {
+    padding-inline: 16px;
+  }
+
+  .filtro,
+  .filtro[aria-current] {
+    height: 46px;
+    padding: 0 14px 0 16px;
+    border-bottom: 1px solid #e6ebf1;
+    box-shadow: none;
+    font-weight: 500;
+  }
+
+  .filtro em {
+    font-size: 14px;
+  }
+
+  .filtro lucide-icon,
+  .volver {
+    display: grid;
+  }
+
+  .titulo {
+    padding: 4px 4px 0 0;
+  }
+
+  .detalle {
+    padding: 0 8px 0 4px;
+  }
+
+  .casilla {
+    min-height: 46px;
+  }
+
+  footer {
+    min-height: 64px;
+    padding: 0 16px env(safe-area-inset-bottom, 0px);
+  }
+
+  .ver {
+    flex: 1;
+    min-width: 0;
+    height: 46px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host,
+  :host(.panel-saliendo),
+  .dentro .detalle {
+    animation: none;
+  }
+}

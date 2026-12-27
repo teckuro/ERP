@@ -1,0 +1,75 @@
+// node --test scripts/lib/release-bd.test.mjs
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+
+import {
+  MIGRACIONES,
+  archivoDe,
+  decidirPaso,
+  resolverProduccion,
+  sqlAplicar,
+} from './release-bd.mjs';
+
+const carpeta = new URL('../../supabase/migrations/', import.meta.url);
+const leer = (migracion) => readFileSync(new URL(archivoDe(migracion), carpeta), 'utf8');
+const ID = 'abcdefghijklmnopqrst';
+
+test('las versiones van en orden y no se repiten en la carpeta', () => {
+  const versiones = MIGRACIONES.map(({ version }) => version);
+  assert.deepEqual(versiones, [...new Set(versiones)].sort());
+  const recientes = readdirSync(carpeta)
+    .map((archivo) => archivo.split('_')[0])
+    .filter((version) => version >= versiones[0]);
+  assert.equal(new Set(recientes).size, recientes.length);
+});
+
+test('cada migración se comprueba y se registra antes de su COMMIT', () => {
+  for (const migracion of MIGRACIONES) {
+    const sql = sqlAplicar(migracion, leer(migracion));
+    const commit = sql.search(/^COMMIT;$/m);
+    assert.ok(sql.indexOf('$release$') < commit, migracion.nombre);
+    assert.ok(sql.indexOf(`VALUES ('${migracion.version}')`) < commit, migracion.nombre);
+  }
+});
+
+test('acepta CRLF y rechaza un archivo con más de una transacción', () => {
+  const m = { version: '1', nombre: 'x', presente: 'TRUE' };
+  assert.match(sqlAplicar(m, 'BEGIN;\r\nSELECT 1;\r\nCOMMIT;\r\n'), /VALUES \('1'\)/);
+  assert.throws(() => sqlAplicar(m, 'BEGIN;\nCOMMIT;\nBEGIN;\nCOMMIT;\n'));
+  assert.throws(() => sqlAplicar(m, 'SELECT 1;\n'));
+});
+
+test('solo se aplica lo que falta', () => {
+  assert.equal(decidirPaso({ registrada: true, presente: true }), 'lista');
+  assert.equal(decidirPaso({ registrada: false, presente: true }), 'registrar');
+  assert.equal(decidirPaso({ registrada: false, presente: false }), 'aplicar');
+  assert.equal(decidirPaso({ registrada: true, presente: false }), 'revisar');
+});
+
+test('producción sale de SUPABASE_DB_URL y no puede ser staging', () => {
+  const url = (usuario, host) => `postgresql://${usuario}:x@${host}:5432/postgres`;
+  const directa = url('postgres', `db.${ID}.supabase.co`);
+  const pooler = url(`postgres.${ID}`, 'aws-0.pooler.supabase.com');
+  const otro = 'z'.repeat(20);
+
+  assert.equal(resolverProduccion({ SUPABASE_DB_URL: directa }, {}).proyecto, ID);
+  assert.equal(resolverProduccion({ SUPABASE_DB_URL: pooler }, {}).proyecto, ID);
+  const conUrl = { SUPABASE_DB_URL: pooler, SUPABASE_URL: `https://${ID}.supabase.co` };
+  assert.equal(resolverProduccion(conUrl, {}).proyecto, ID);
+
+  assert.throws(() => resolverProduccion({}, {}), /defina SUPABASE_DB_URL/);
+  assert.throws(() => resolverProduccion({ SUPABASE_DB_URL: url('postgres', 'localhost') }, {}));
+  assert.throws(
+    () => resolverProduccion({ ...conUrl, SUPABASE_URL: `https://${otro}.supabase.co` }, {}),
+    /proyectos distintos/,
+  );
+  assert.throws(
+    () => resolverProduccion(conUrl, { STAGING_SUPABASE_URL: `https://${ID}.supabase.co` }),
+    /apunta a staging/,
+  );
+  assert.throws(
+    () => resolverProduccion({ SUPABASE_DB_URL: pooler }, { STAGING_DB_URL: directa }),
+    /apunta a staging/,
+  );
+});

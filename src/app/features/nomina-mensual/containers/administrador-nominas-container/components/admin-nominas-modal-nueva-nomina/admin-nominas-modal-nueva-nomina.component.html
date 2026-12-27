@@ -96,38 +96,84 @@
             <small>incluidos</small>
           </span>
           @if (totales.excluidos > 0) {
-            <span class="adm-nom-modal__total is-soft">
+            <button
+              type="button"
+              class="adm-nom-modal__total is-soft is-accion"
+              [attr.aria-pressed]="verExcluidos()"
+              [disabled]="previsualizando()"
+              (click)="alternarExcluidos()"
+            >
               <strong>{{ totales.excluidos }}</strong>
-              <small>excluidos</small>
-            </span>
+              <small>{{ verExcluidos() ? 'excluidos · ver incluidos' : 'excluidos · ver por qué' }}</small>
+            </button>
           }
         </div>
 
         <div class="adm-nom-modal__grid-wrap">
-          <app-data-grid
-            title=""
-            [columns]="columnasPreview"
-            [rows]="filasPreview()"
-            [filtersEnabled]="false"
-            [loading]="previsualizando()"
-            loadingLabel="Cargando trabajadores…"
-            [trackBy]="trackFilaPreview"
-            [persistenceKey]="persistenceKeyPreview"
-            [showHeader]="false"
-            [gridHeight]="'220px'"
-            [serverSide]="previewUsaServidor()"
-            [totalRowCount]="totalPreview()"
-            [maxItems]="pageSizePreview()"
-            emptyTitle="Sin trabajadores incluidos"
-            emptyDescription="No hay trabajadores elegibles para este período."
-            className="adm-nom-modal__grid"
-            cardClassName="adm-nom-modal__grid-card"
-            (serverQueryChange)="manejarConsultaPreview($event)"
-          >
-            <ng-template appDataGridCell="cargo" let-fila>
-              <span class="adm-nom-modal__cell-muted">{{ fila.cargo || '—' }}</span>
-            </ng-template>
-          </app-data-grid>
+          @if (verExcluidos()) {
+            <app-data-grid
+              title=""
+              [columns]="columnasExcluidos"
+              [rows]="filasExcluidos()"
+              [filtersEnabled]="false"
+              [loading]="previsualizando()"
+              loadingLabel="Cargando trabajadores…"
+              [trackBy]="trackFilaPreview"
+              persistenceKey="admin-nom-creacion-preview-excluidos"
+              [showHeader]="false"
+              [gridHeight]="'220px'"
+              [serverSide]="previewUsaServidor()"
+              [totalRowCount]="totalExcluidos()"
+              [maxItems]="pageSizePreview()"
+              emptyTitle="Sin trabajadores excluidos"
+              emptyDescription="Todos los trabajadores evaluados entran a la nómina."
+              className="adm-nom-modal__grid"
+              cardClassName="adm-nom-modal__grid-card"
+              (serverQueryChange)="manejarConsultaExcluidos($event)"
+            >
+              <ng-template appDataGridCell="acciones" let-fila>
+                @if (fila.seCorrigeEnFicha) {
+                  <ng-container *erpPuedeEscribir="'empleados'">
+                    @let enlace = enlaceFicha(fila.idPersona);
+                    <a
+                      class="adm-nom-modal__icono"
+                      title="Completar ficha"
+                      [routerLink]="enlace.ruta"
+                      [queryParams]="enlace.queryParams"
+                      [attr.aria-label]="'Completar ficha de ' + fila.nombre"
+                    >
+                      <lucide-icon [img]="iconoFicha" [size]="14" aria-hidden="true"></lucide-icon>
+                    </a>
+                  </ng-container>
+                }
+              </ng-template>
+            </app-data-grid>
+          } @else {
+            <app-data-grid
+              title=""
+              [columns]="columnasPreview"
+              [rows]="filasPreview()"
+              [filtersEnabled]="false"
+              [loading]="previsualizando()"
+              loadingLabel="Cargando trabajadores…"
+              [trackBy]="trackFilaPreview"
+              [persistenceKey]="persistenceKeyPreview"
+              [showHeader]="false"
+              [gridHeight]="'220px'"
+              [serverSide]="previewUsaServidor()"
+              [totalRowCount]="totalPreview()"
+              [maxItems]="pageSizePreview()"
+              emptyTitle="Sin trabajadores incluidos"
+              emptyDescription="No hay trabajadores elegibles para este período."
+              className="adm-nom-modal__grid"
+              cardClassName="adm-nom-modal__grid-card"
+              (serverQueryChange)="manejarConsultaPreview($event)"
+            >
+              <ng-template appDataGridCell="cargo" let-fila>
+                <span class="adm-nom-modal__cell-muted">{{ fila.cargo || '—' }}</span>
+              </ng-template>
+            </app-data-grid>
+          }
         </div>
       }
 

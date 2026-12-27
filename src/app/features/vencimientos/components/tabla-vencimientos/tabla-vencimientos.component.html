@@ -1,0 +1,62 @@
+<app-data-grid
+  title="Vencimientos"
+  [primaryActionLabel]="puedeCrear() ? 'Nuevo recordatorio' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="nuevo.emit()"
+  [columns]="columnas"
+  [rows]="visibles()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando los vencimientos…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="vencimientos.v1"
+  className="vencimientos-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="textoVacio().titulo"
+  [emptyDescription]="textoVacio().detalle"
+  emptyTitleWhenFiltered="Ningún plazo coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Vistas de vencimientos"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="cargando()"
+    (elegir)="pestanaCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="titulo" let-fila>
+    <button type="button" class="ven-titulo" title="Resolver" (click)="resolver.emit(fila)">
+      {{ fila.titulo }}
+    </button>
+    <span class="ven-detalle">{{ fila.detalle }}</span>
+    <span class="ven-detalle ven-movil">{{ fecha(fila.fecha) }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Resolver"
+        [attr.aria-label]="'Resolver: ' + fila.titulo"
+        data-testid="resolver"
+        (click)="resolver.emit(fila)"
+      >
+        <lucide-icon [img]="ir" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

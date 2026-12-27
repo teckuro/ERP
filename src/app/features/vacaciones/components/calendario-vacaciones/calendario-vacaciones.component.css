@@ -1,0 +1,120 @@
+:host {
+  display: block;
+  flex: none;
+  background: #ffffff;
+  padding: 20px 28px 8px;
+}
+
+h3 {
+  margin: 0;
+  color: #172033;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+/* Con muchas solicitudes se baja dentro del calendario: la grilla sigue a la vista. */
+.lienzo {
+  max-height: 213px;
+  margin-top: 10px;
+  overflow: auto;
+}
+
+.ancho {
+  min-width: 640px;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: 180px repeat(70, minmax(0, 1fr));
+  width: 100%;
+}
+
+.fila--semanas {
+  position: sticky;
+  top: 0;
+  background: #ffffff;
+  color: #5b6678;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.semana {
+  grid-row: 1;
+  border-left: 1px solid #d5dbe3;
+  padding-left: 4px;
+}
+
+.fila--persona {
+  align-items: center;
+  min-height: 32px;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+  background: transparent;
+  padding: 0;
+  color: #172033;
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.fila--persona:hover {
+  background: #f7f9fc;
+}
+
+.fila--persona:focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -2px;
+}
+
+.nombre {
+  grid-column: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+}
+
+.tira {
+  grid-row: 1;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid #1f4e8c;
+  border-radius: 4px;
+  background: #1f4e8c;
+  padding: 0 6px;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+.tira--pendiente {
+  border: 1px dashed #9c5223;
+  background: #fbf0d9;
+  color: #172033;
+}
+
+@media (max-width: 767px) {
+  :host {
+    padding: 16px 16px 8px;
+  }
+
+  .ancho {
+    min-width: 560px;
+  }
+
+  .fila {
+    grid-template-columns: 132px repeat(70, minmax(0, 1fr));
+  }
+
+  .fila--persona {
+    min-height: 44px;
+  }
+
+  .lienzo {
+    max-height: 200px;
+  }
+}

@@ -9,7 +9,7 @@ describe('MessageBoxComponent', () => {
     fixture.componentInstance.mode = 'modal';
     fixture.componentInstance.variant = 'error';
     expect(fixture.componentInstance.resolvedVariant()).toBe('danger');
-    expect(fixture.componentInstance.resolvedEyebrow()).toBe('Error de guardado');
+    expect(fixture.componentInstance.resolvedEyebrow()).toBe('');
   });
 
   it('renderiza header neutro NOIA en modal', () => {

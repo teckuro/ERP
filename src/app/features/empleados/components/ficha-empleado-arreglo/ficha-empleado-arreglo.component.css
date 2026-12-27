@@ -1,0 +1,6 @@
+@import '../form-empleado-shared.css';
+
+/* El recuadro ya dice de qué se trata. */
+:host {
+  --titulo-campos: none;
+}

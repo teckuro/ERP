@@ -40,16 +40,6 @@ export type {
   MessageBoxWidth,
 } from './message-box.types';
 
-const DEFAULT_EYEBROW: Record<MessageBoxResolvedVariant, string> = {
-  info: 'Información',
-  success: 'Registro actualizado',
-  warning: 'Revisión administrativa',
-  danger: 'Error de guardado',
-  decision: 'Decisión requerida',
-  blocked: 'Bloqueo operativo',
-  loading: 'Procesando',
-};
-
 interface NormalizedMessageBoxSection {
   title: string;
   text: string;
@@ -187,14 +177,7 @@ export class MessageBoxComponent implements AfterViewInit, OnDestroy {
   }
 
   resolvedEyebrow(): string {
-    const custom = (this.eyebrow || this.category)?.trim();
-    if (custom) {
-      return custom;
-    }
-    if (this.mode === 'inline' || this.resolvedVariant() === 'loading') {
-      return '';
-    }
-    return DEFAULT_EYEBROW[this.resolvedVariant()] ?? '';
+    return (this.eyebrow || this.category)?.trim() ?? '';
   }
 
   normalizedSections(): NormalizedMessageBoxSection[] {

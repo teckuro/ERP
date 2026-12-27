@@ -198,3 +198,33 @@ function concepto(parcial: Partial<LiquidacionConcepto>): LiquidacionConcepto {
     ...parcial,
   };
 }
+
+describe('aportes del empleador en la liquidación oficial', () => {
+  const aporte = (nombre: string, codigoLre: string, monto: number) =>
+    ({ codigo: null, codigoLre, nombre, tipo: 'cotizacion', clasificacion: 'aporte_referencia', monto }) as never;
+
+  it('cada línea del Libro queda en su aporte, sin mover el SIS, SANNA ni mutual', () => {
+    const liquidacion = mapLiquidacionOficialAPreview({
+      periodo: '2026-09',
+      trabajador: { idLiquidacionTrabajador: 1, nombreTrabajador: 'Persona de Prueba', metadata: {} } as never,
+      conceptos: [
+        aporte('SIS empleador', '4155', 17_800),
+        aporte('SANNA empleador', '4152', 300),
+        aporte('Mutual empleador', '4152', 9_000),
+        aporte('Rentabilidad protegida', '4158', 9_000),
+        aporte('Expectativa de vida', '4159', 7_200),
+        aporte('Cuenta individual empleador', '4160', 1_000),
+      ],
+    });
+    expect(liquidacion).toMatchObject({
+      cotizacionSis: 17_800,
+      cotizacionSanna: 300,
+      cotizacionLey16744: 9_000,
+      cotizacionRentabilidadProtegida: 9_000,
+      cotizacionExpectativaVida: 7_200,
+      cotizacionCuentaIndividualEmpleador: 1_000,
+    });
+    expect(liquidacion.descuentosLegales).toEqual([]);
+    expect(liquidacion.descuentosVoluntarios).toEqual([]);
+  });
+});

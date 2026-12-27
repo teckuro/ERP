@@ -1,8 +1,5 @@
-import { importProvidersFrom } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
-import { ArrowLeft, Building2, Check, Eye, Lock, Mail, Unlock } from 'lucide-angular/src/icons';
+import { provideRouter, Router } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../core/auth/auth.service';
@@ -17,97 +14,107 @@ function createAuthMock() {
   };
 }
 
-async function setup(auth = createAuthMock()): Promise<{
-  fixture: ComponentFixture<ActualizarContrasenaPage>;
-  auth: ReturnType<typeof createAuthMock>;
-}> {
-  await TestBed.configureTestingModule({
-    imports: [ActualizarContrasenaPage],
-    providers: [
-      { provide: AuthService, useValue: auth },
-      provideRouter([]),
-      importProvidersFrom(
-        LucideAngularModule.pick({
-          ArrowLeft,
-          Building2,
-          Check,
-          Eye,
-          Lock,
-          Mail,
-          Unlock,
-        }),
-      ),
-    ],
-  }).compileComponents();
-
+async function setup(auth = createAuthMock()) {
+  TestBed.configureTestingModule({
+    providers: [{ provide: AuthService, useValue: auth }, provideRouter([])],
+  });
+  const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
   const fixture = TestBed.createComponent(ActualizarContrasenaPage);
-  fixture.detectChanges();
+  const comprobando = (fixture.detectChanges(), texto(fixture));
   await fixture.whenStable();
   fixture.detectChanges();
+  return { fixture, auth, navegar, comprobando };
+}
 
-  return { fixture, auth };
+const texto = (fixture: ComponentFixture<unknown>) =>
+  (fixture.nativeElement as HTMLElement).textContent ?? '';
+
+async function enviar(
+  fixture: ComponentFixture<ActualizarContrasenaPage>,
+  password: string,
+  confirmPassword = password,
+): Promise<void> {
+  fixture.componentInstance.form.setValue({ password, confirmPassword });
+  fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit'));
+  await fixture.whenStable();
+  fixture.detectChanges();
 }
 
 describe('ActualizarContrasenaPage', () => {
-  it('bloquea guardado si no hay sesion de recuperacion', async () => {
+  it('sin un enlace vigente ofrece pedir otro y no muestra el formulario', async () => {
     const auth = createAuthMock();
     auth.esperarSesionRecuperacion.mockResolvedValue(false);
-    const { fixture } = await setup(auth);
+    const { fixture, comprobando } = await setup(auth);
 
-    fixture.componentInstance.form.setValue({
-      password: 'nueva-clave1',
-      confirmPassword: 'nueva-clave1',
-    });
+    expect(comprobando).toContain('Comprobando el enlace');
+    expect(texto(fixture)).toContain('El enlace ya no sirve');
+    expect(fixture.nativeElement.querySelector('form')).toBeNull();
+    expect(fixture.nativeElement.querySelector('a.boton').getAttribute('href')).toBe(
+      '/recuperar-contrasena',
+    );
+
     await fixture.componentInstance.submit();
-    fixture.detectChanges();
-
     expect(auth.actualizarContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Solicite un nuevo enlace');
   });
 
   it('con contraseña temporal explica por qué debe cambiarla', async () => {
     const auth = createAuthMock();
     auth.debeCambiarPassword.mockReturnValue(true);
     const { fixture } = await setup(auth);
-    expect(fixture.nativeElement.textContent).toContain('Ingresó con una contraseña temporal');
+    expect(texto(fixture)).toContain('Ingresó con una contraseña temporal');
   });
 
-  it('exige letras y números', async () => {
+  it('marca los requisitos mientras se escribe', async () => {
+    const { fixture } = await setup();
+    expect(texto(fixture)).toContain('Falta: al menos 8 caracteres');
+
+    fixture.componentInstance.form.controls.password.setValue('solo-letras');
+    fixture.detectChanges();
+    expect(texto(fixture)).toContain('Listo: al menos 8 caracteres');
+    expect(texto(fixture)).toContain('Falta: una letra y un número');
+  });
+
+  it('no guarda si faltan requisitos o no coinciden', async () => {
     const { fixture, auth } = await setup();
-    fixture.componentInstance.form.setValue({
-      password: 'solo-letras',
-      confirmPassword: 'solo-letras',
-    });
-    await fixture.componentInstance.submit();
+    await enviar(fixture, 'solo-letras');
+    expect(texto(fixture)).toContain('Complete los requisitos.');
+
+    await enviar(fixture, 'nueva-clave1', 'otra-clave1');
+    expect(texto(fixture)).toContain('Las contraseñas no son iguales.');
     expect(auth.actualizarContrasena).not.toHaveBeenCalled();
   });
 
-  it('valida coincidencia de contrasenas', async () => {
-    const { fixture, auth } = await setup();
-
-    fixture.componentInstance.form.setValue({
-      password: 'nueva-clave1',
-      confirmPassword: 'otra-clave1',
-    });
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
-
-    expect(auth.actualizarContrasena).not.toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Revise la nueva contraseña antes de guardar.');
-  });
-
-  it('actualiza contrasena y cierra sesion temporal', async () => {
-    const { fixture, auth } = await setup();
-
-    fixture.componentInstance.form.setValue({
-      password: 'nueva-clave1',
-      confirmPassword: 'nueva-clave1',
-    });
-    await fixture.componentInstance.submit();
-    fixture.detectChanges();
-
+  it('guarda, cierra la sesión y vuelve a ingresar', async () => {
+    const { fixture, auth, navegar } = await setup();
+    await enviar(fixture, 'nueva-clave1');
     expect(auth.actualizarContrasena).toHaveBeenCalledWith('nueva-clave1');
     expect(auth.logout).toHaveBeenCalled();
-    expect(fixture.nativeElement.textContent).toContain('Contraseña actualizada');
+    expect(navegar).toHaveBeenCalledWith('/login', { state: { contrasenaGuardada: true } });
+  });
+
+  it('si falla solo el cierre de sesión, la contraseña igual quedó guardada', async () => {
+    const auth = createAuthMock();
+    auth.logout.mockRejectedValue(new Error('sin red'));
+    const { fixture, navegar } = await setup(auth);
+    await enviar(fixture, 'nueva-clave1');
+    expect(navegar).toHaveBeenCalledWith('/login', { state: { contrasenaGuardada: true } });
+  });
+
+  it('muestra el motivo del rechazo y conserva lo escrito', async () => {
+    const auth = createAuthMock();
+    auth.actualizarContrasena.mockRejectedValue(new Error('Debe ser distinta de la anterior.'));
+    const { fixture, navegar } = await setup(auth);
+    await enviar(fixture, 'nueva-clave1');
+    expect(texto(fixture)).toContain('Debe ser distinta de la anterior.');
+    expect(fixture.nativeElement.querySelector('#new-password').value).toBe('nueva-clave1');
+    expect(navegar).not.toHaveBeenCalled();
+  });
+
+  it('Cancelar cierra la sesión antes de volver a ingresar', async () => {
+    const { fixture, auth, navegar } = await setup();
+    fixture.nativeElement.querySelector('button.enlace').click();
+    await fixture.whenStable();
+    expect(auth.logout).toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith('/login');
   });
 });

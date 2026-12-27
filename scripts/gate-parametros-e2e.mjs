@@ -1,5 +1,5 @@
 /**
- * Gate parámetros: unit del feature + smoke E2E UI del workspace (sin BD).
+ * Gate parámetros: unit del feature + smoke E2E de la pantalla (sin BD).
  * Requiere app en :4200 (Playwright levanta webServer si no hay servidor).
  * Auth: E2E_SUPABASE_AUTH_EMAIL / E2E_SUPABASE_AUTH_PASSWORD en `.env.staging`.
  */
@@ -18,13 +18,13 @@ function run(label, command, args, extraEnv = {}) {
 }
 
 run('unit (parametros-generales)', 'npm', ['run', 'test:gate:parametros:unit']);
-run('E2E UI workspace (1 smoke)', 'npm', ['run', 'test:e2e:parametros']);
+run('E2E de la pantalla (1 smoke)', 'npm', ['run', 'test:e2e:parametros']);
 
 const flujosOn = ['1', 'true', 'yes', 'on'].includes(
   (process.env.E2E_PARAMETROS_PERSISTENCIA ?? '').trim().toLowerCase(),
 );
 if (flujosOn) {
-  run('E2E flujos BD (1 recorrido cliente → oficial → reconciliacion)', 'npm', [
+  run('E2E flujos BD (1 recorrido confirmar y actualizar el mes)', 'npm', [
     'run',
     'test:e2e:parametros:flujos',
   ], {

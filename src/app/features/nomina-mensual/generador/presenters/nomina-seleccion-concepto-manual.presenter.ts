@@ -1,7 +1,6 @@
 import type { ConceptoListado } from '../../../haberes-descuentos/models/haber-descuento-asignacion.model';
+import type { SearchSelectOption } from '../../../../shared/components/ui/forms/search-select.component';
 import type { MovimientoCategoria } from '../../models/movimiento-nomina.models';
-
-export type FiltroCategoriaConceptoManual = 'todos' | MovimientoCategoria;
 
 export type ItemPickerConceptoManual =
   | {
@@ -13,7 +12,6 @@ export type ItemPickerConceptoManual =
       categoria: 'haber' | 'descuento';
       imponible: boolean;
       tributable: boolean;
-      busqueda: string;
     }
   | {
       itemId: string;
@@ -21,7 +19,6 @@ export type ItemPickerConceptoManual =
       categoria: 'ausencia' | 'informativo';
       nombre: string;
       tipo: string;
-      busqueda: string;
     };
 
 const ETIQUETAS_CATEGORIA: Record<MovimientoCategoria, string> = {
@@ -41,10 +38,6 @@ export function construirItemsPickerConceptoManual(
   const catalogo: ItemPickerConceptoManual[] = conceptos.map((concepto) => {
     const tipoUpper = (concepto.tipo ?? '').toUpperCase();
     const categoria: 'haber' | 'descuento' = tipoUpper === 'DESCUENTO' ? 'descuento' : 'haber';
-    const busqueda = [concepto.nombre, concepto.codigo, categoria, concepto.tipo, concepto.naturaleza]
-      .filter(Boolean)
-      .join(' ')
-      .toLowerCase();
     return {
       itemId: `cat:${concepto.idConcepto}`,
       origen: 'catalogo',
@@ -54,7 +47,6 @@ export function construirItemsPickerConceptoManual(
       categoria,
       imponible: concepto.imponible,
       tributable: concepto.tributable,
-      busqueda,
     };
   });
 
@@ -65,7 +57,6 @@ export function construirItemsPickerConceptoManual(
       categoria: 'ausencia',
       nombre: 'Ausencia del período',
       tipo: 'AUSENCIA',
-      busqueda: 'ausencia del período ausencia',
     },
     {
       itemId: 'op:INFORMATIVO',
@@ -73,7 +64,6 @@ export function construirItemsPickerConceptoManual(
       categoria: 'informativo',
       nombre: 'Informativo del período',
       tipo: 'INFORMATIVO',
-      busqueda: 'informativo del período informativo',
     },
   ];
 
@@ -84,30 +74,14 @@ export function construirItemsPickerConceptoManual(
   });
 }
 
-export function filtrarItemsPickerConceptoManual(
-  items: readonly ItemPickerConceptoManual[],
-  busqueda: string,
-  filtroCategoria: FiltroCategoriaConceptoManual,
-): ItemPickerConceptoManual[] {
-  const termino = busqueda.trim().toLowerCase();
-  return items.filter((item) => {
-    if (filtroCategoria !== 'todos' && item.categoria !== filtroCategoria) {
-      return false;
-    }
-    if (!termino) {
-      return true;
-    }
-    return item.busqueda.includes(termino);
-  });
+/** «Bono de producción», «Haber, código C104». */
+export function opcionDeConcepto(item: ItemPickerConceptoManual): SearchSelectOption {
+  return {
+    value: item.itemId,
+    label: item.nombre,
+    description:
+      item.origen === 'catalogo'
+        ? `${etiquetaCategoriaMovimientoManual(item.categoria)}, código ${item.codigo}`
+        : etiquetaCategoriaMovimientoManual(item.categoria),
+  };
 }
-
-export const FILTROS_CATEGORIA_CONCEPTO_MANUAL: ReadonlyArray<{
-  id: FiltroCategoriaConceptoManual;
-  label: string;
-}> = [
-  { id: 'todos', label: 'Todos' },
-  { id: 'haber', label: 'Haberes' },
-  { id: 'descuento', label: 'Descuentos' },
-  { id: 'ausencia', label: 'Ausencias' },
-  { id: 'informativo', label: 'Informativos' },
-];

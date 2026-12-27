@@ -1,0 +1,147 @@
+@if (pestana() === 'por-pagar') {
+  <app-data-grid
+    title="Pagos"
+    [primaryActionLabel]="puedeEditar() && pagos().length ? 'Crear archivo de pago' : ''"
+    [primaryActionDisabled]="cargando()"
+    (primaryAction)="crearConTodos()"
+    [columns]="columnas"
+    [rows]="pagos()"
+    [filters]="filtros()"
+    [filtrosPrincipales]="4"
+    [selectable]="puedeEditar() && pagos().length > 0"
+    selectionLabel="pagos"
+    [accionesSeleccion]="accionesSeleccion"
+    [resumenSeleccion]="resumenSeleccion"
+    (bulkAction)="aplicarSeleccion($event)"
+    [trackBy]="porPago"
+    persistenceKey="pagos.v1"
+    (export)="exportarPagos($event)"
+    emptyTitle="No hay pagos pendientes este mes"
+    emptyDescription="Aparecen al generar las liquidaciones o al firmar un finiquito."
+    emptyTitleWhenFiltered="Ningún pago coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+    [filtersEnabled]="true"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando los pagos…"
+    [mensajeError]="mensajeError()"
+    className="pagos-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de pagos"
+      [opciones]="pestanas()"
+      [activa]="pestana()"
+      [deshabilitado]="cargando()"
+      (elegir)="pestanaCambia.emit($any($event))"
+    />
+    <ng-template appDataGridCell="nombre" let-fila>
+      <button type="button" class="nombre" title="Ver detalle" (click)="verPago.emit(fila.id)">
+        {{ fila.nombre }}
+      </button>
+      <span class="area">{{ fila.rut }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="estado" let-fila>
+      <app-estado-fila [tono]="fila.tono">{{ fila.estadoTexto }}</app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          title="Ver detalle"
+          [attr.aria-label]="'Ver el pago de ' + fila.nombre"
+          data-testid="ver-pago"
+          (click)="verPago.emit(fila.id)"
+        >
+          <lucide-icon [img]="ojo" />
+        </button>
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+} @else {
+  <app-data-grid
+    title="Pagos"
+    [columns]="columnasArchivos"
+    [rows]="archivos()"
+    [filters]="filtrosArchivos"
+    [filtrosPrincipales]="1"
+    [trackBy]="porArchivo"
+    persistenceKey="pagos-archivos.v1"
+    (export)="exportarArchivos($event)"
+    emptyTitle="Aún no hay archivos de pago"
+    emptyDescription="Aquí aparecen los que se creen desde «Por pagar»."
+    emptyTitleWhenFiltered="Ningún archivo coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie el filtro."
+    [filtersEnabled]="true"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando los pagos…"
+    [mensajeError]="mensajeError()"
+    className="pagos-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de pagos"
+      [opciones]="pestanas()"
+      [activa]="pestana()"
+      [deshabilitado]="cargando()"
+      (elegir)="pestanaCambia.emit($any($event))"
+    />
+    <ng-template appDataGridCell="glosa" let-fila>
+      <button type="button" class="nombre" title="Ver archivo" (click)="verArchivo.emit(fila.id)">
+        {{ fila.glosa }}
+      </button>
+    </ng-template>
+    <ng-template appDataGridCell="estado" let-fila>
+      <app-estado-fila [tono]="fila.tono">{{ fila.estadoTexto }}</app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          title="Ver archivo"
+          [attr.aria-label]="'Ver el archivo ' + fila.glosa"
+          data-testid="ver-archivo"
+          (click)="verArchivo.emit(fila.id)"
+        >
+          <lucide-icon [img]="ojo" />
+        </button>
+        @if (puedeEditar() && fila.estado === 'generado') {
+          <button
+            type="button"
+            title="Registrar resultado"
+            [attr.aria-label]="'Registrar el resultado de ' + fila.glosa"
+            data-testid="fila-resultado"
+            (click)="resultado.emit(fila.id)"
+          >
+            <lucide-icon [img]="check" />
+          </button>
+        } @else if (puedeEditar() && fila.estado === 'conciliado') {
+          <button
+            type="button"
+            title="Descargar archivo"
+            [attr.aria-label]="'Descargar el archivo ' + fila.glosa"
+            data-testid="fila-descargar"
+            (click)="descargar.emit(fila.id)"
+          >
+            <lucide-icon [img]="bajar" />
+          </button>
+        }
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+}

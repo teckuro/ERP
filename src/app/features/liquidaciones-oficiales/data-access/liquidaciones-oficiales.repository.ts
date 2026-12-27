@@ -2,6 +2,7 @@ import { Injectable, isDevMode } from '@angular/core';
 
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import {
   parseEstadoRevisionMetadata,
@@ -31,6 +32,9 @@ type LiquidacionConceptoRow = Tables['nomina_liquidacion_concepto']['Row'];
 type LiquidacionEmisionRow = Tables['nomina_liquidacion_emision']['Row'];
 type LiquidacionRevisionEventoRow = Tables['nomina_liquidacion_revision_evento']['Row'];
 
+/** Con unos 25 conceptos por persona, 25 liquidaciones quedan lejos del tope de 1.000 filas. */
+const LIQUIDACIONES_POR_CONSULTA = 25;
+
 @Injectable({ providedIn: 'root' })
 export class LiquidacionesOficialesRepository {
   private readonly supabase = injectSupabase();
@@ -55,13 +59,17 @@ export class LiquidacionesOficialesRepository {
   }
 
   async obtenerLiquidacionesTrabajadores(idLiquidacionPeriodo: number): Promise<LiquidacionTrabajador[]> {
-    const { data, error } = await this.supabase
-      .from('nomina_liquidacion_trabajador')
-      .select('*')
-      .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
-      .order('nombre_trabajador', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_liquidacion_trabajador')
+        .select('*')
+        .eq('id_liquidacion_periodo', idLiquidacionPeriodo)
+        .order('nombre_trabajador', { ascending: true })
+        .order('id_liquidacion_trabajador', { ascending: true })
+        .range(desde, hasta),
+    );
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar el listado de trabajadores liquidados');
-    return (data ?? []).map(mapTrabajadorRow);
+    return data.map(mapTrabajadorRow);
   }
 
   async actualizarEstadoRevisionTrabajador(
@@ -146,6 +154,17 @@ export class LiquidacionesOficialesRepository {
     return parseResultadoLoteRevision(data);
   }
 
+  /** Cuáles de estas liquidaciones corresponden a un sueldo ya pagado con otra versión (FIN-03). */
+  async listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
+    const { data, error } = await this.supabase.rpc('liquidaciones_con_pago_previo', {
+      p_ids: [...ids],
+    });
+    if (error) {
+      lanzarErrorSupabaseRepositorio(error, 'revisar los pagos anteriores');
+    }
+    return data ?? [];
+  }
+
   async emitirLiquidacionTrabajador(
     idLiquidacionTrabajador: number,
     canal: LiquidacionEmisionCanal,
@@ -172,26 +191,61 @@ export class LiquidacionesOficialesRepository {
     return (data ?? []).map(mapConceptoRow);
   }
 
-  async obtenerTrabajadorLiquidacion(idLiquidacionTrabajador: number): Promise<LiquidacionTrabajador | null> {
-    const { data, error } = await this.supabase
+  /** Conceptos de varias liquidaciones, por tandas: cada consulta devuelve hasta 1.000 filas. */
+  async obtenerConceptosTrabajadores(
+    ids: readonly number[],
+  ): Promise<Map<number, LiquidacionConcepto[]>> {
+    const tandas: number[][] = [];
+    for (let i = 0; i < ids.length; i += LIQUIDACIONES_POR_CONSULTA) {
+      tandas.push(ids.slice(i, i + LIQUIDACIONES_POR_CONSULTA));
+    }
+    const respuestas = await Promise.all(
+      tandas.map((tanda) =>
+        leerTodasLasFilas((desde, hasta) =>
+          this.supabase
+            .from('nomina_liquidacion_concepto')
+            .select('*')
+            .in('id_liquidacion_trabajador', tanda)
+            .order('orden', { ascending: true })
+            .order('id_liquidacion_concepto', { ascending: true })
+            .range(desde, hasta),
+        ),
+      ),
+    );
+    const porTrabajador = new Map<number, LiquidacionConcepto[]>();
+    for (const { data, error } of respuestas) {
+      if (error) lanzarErrorSupabaseRepositorio(error, 'consultar el detalle de las liquidaciones');
+      for (const concepto of data.map(mapConceptoRow)) {
+        const lista = porTrabajador.get(concepto.idLiquidacionTrabajador) ?? [];
+        lista.push(concepto);
+        porTrabajador.set(concepto.idLiquidacionTrabajador, lista);
+      }
+    }
+    return porTrabajador;
+  }
+
+  /** Nómina y versión a las que pertenece la liquidación de una persona. */
+  async ubicarLiquidacion(
+    idLiquidacionTrabajador: number,
+  ): Promise<{ idNomina: string; idLiquidacionPeriodo: number } | null> {
+    const { data: fila, error } = await this.supabase
       .from('nomina_liquidacion_trabajador')
-      .select('*')
+      .select('id_liquidacion_periodo')
       .eq('id_liquidacion_trabajador', idLiquidacionTrabajador)
       .maybeSingle();
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la liquidación del trabajador');
-    return data ? mapTrabajadorRow(data) : null;
-  }
-
-  async obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision | null> {
-    const { data, error } = await this.supabase
-      .from('nomina_liquidacion_emision')
-      .select('*')
-      .eq('id_liquidacion_trabajador', idLiquidacionTrabajador)
-      .order('emitido_en', { ascending: false })
-      .limit(1)
+    if (!fila) return null;
+    const { data: periodo, error: errorPeriodo } = await this.supabase
+      .from('nomina_liquidacion_periodo')
+      .select('id_liquidacion_periodo, id_nomina_periodo')
+      .eq('id_liquidacion_periodo', fila.id_liquidacion_periodo)
       .maybeSingle();
-    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la última emisión de la liquidación');
-    return data ? mapEmisionRow(data as LiquidacionEmisionRow) : null;
+    if (errorPeriodo) {
+      lanzarErrorSupabaseRepositorio(errorPeriodo, 'consultar la nómina de la liquidación');
+    }
+    return periodo?.id_nomina_periodo
+      ? { idNomina: periodo.id_nomina_periodo, idLiquidacionPeriodo: periodo.id_liquidacion_periodo }
+      : null;
   }
 
   async listarEmisionesTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision[]> {

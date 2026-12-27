@@ -1,0 +1,340 @@
+<app-panel-lateral
+  [titulo]="finiquito() ? 'Editar finiquito' : 'Nuevo finiquito'"
+  [subtitulo]="subtitulo()"
+  [amplio]="true"
+  [conVolver]="!!finiquito()"
+  (volver)="salir('volver')"
+  (cerrar)="salir('cerrar')"
+>
+  @let error = errores();
+  @let f = form();
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  <form id="form-finiquito" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      @if (!finiquito()) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="finiquito-persona">Trabajador</label></div>
+          <app-search-select
+            id="finiquito-persona"
+            name="persona"
+            placeholder="Seleccione"
+            searchPlaceholder="Nombre o RUT"
+            ariaLabel="Trabajador"
+            ariaDescribedby="finiquito-persona-error"
+            [options]="opciones()"
+            [invalid]="!!error.idContrato"
+            [ngModel]="f.idContrato"
+            (ngModelChange)="cambiar('idContrato', $event)"
+          />
+          <p id="finiquito-persona-error" class="field-message">{{ error.idContrato }}</p>
+        </div>
+      }
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="finiquito-causal">Causal de término</label></div>
+        <app-search-select
+          id="finiquito-causal"
+          name="causal"
+          placeholder="Seleccione"
+          searchPlaceholder="Buscar causal"
+          ariaLabel="Causal de término"
+          ariaDescribedby="finiquito-causal-error"
+          [options]="causales"
+          [invalid]="!!error.causal"
+          [ngModel]="f.causal"
+          (ngModelChange)="cambiar('causal', $event)"
+        />
+        <p id="finiquito-causal-error" class="field-message">{{ error.causal }}</p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="finiquito-termino">Último día de trabajo</label>
+        </div>
+        <app-calendar-input
+          id="finiquito-termino"
+          name="termino"
+          ariaDescribedby="finiquito-termino-error"
+          [max]="tope()"
+          [invalid]="!!error.termino"
+          [ngModel]="f.termino"
+          (ngModelChange)="cambiarTermino($event)"
+        />
+        <p id="finiquito-termino-error" class="field-message">{{ error.termino }}</p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="finiquito-pago">Fecha prevista de pago</label>
+        </div>
+        <app-calendar-input
+          id="finiquito-pago"
+          name="fechaPago"
+          ariaDescribedby="finiquito-pago-error"
+          [min]="f.termino"
+          [max]="tope()"
+          [invalid]="!!error.fechaPago"
+          [ngModel]="f.fechaPago"
+          (ngModelChange)="cambiarFechaPago($event)"
+        />
+        <p id="finiquito-pago-error" class="field-message">{{ error.fechaPago }}</p>
+      </div>
+      @if (aviso()) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="finiquito-avisado">¿Se avisó con 30 días?</label>
+          </div>
+          <select
+            id="finiquito-avisado"
+            name="avisado"
+            class="employee-control"
+            aria-describedby="finiquito-avisado-error"
+            [attr.aria-invalid]="error.avisado ? 'true' : null"
+            [ngModel]="f.avisado"
+            (ngModelChange)="cambiar('avisado', $event)"
+          >
+            <option [ngValue]="null" disabled>Seleccione</option>
+            <option [ngValue]="true">Sí</option>
+            <option [ngValue]="false">No</option>
+          </select>
+          <p id="finiquito-avisado-error" class="field-message">{{ error.avisado }}</p>
+        </div>
+      }
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="finiquito-base">Última remuneración mensual</label>
+        </div>
+        <input
+          id="finiquito-base"
+          name="base"
+          type="number"
+          min="0"
+          step="1"
+          inputmode="numeric"
+          class="employee-control"
+          aria-describedby="finiquito-base-nota"
+          [placeholder]="vigente()?.base ?? ''"
+          [ngModel]="f.base"
+          (ngModelChange)="monto('base', $event)"
+        />
+        <p id="finiquito-base-nota" class="field-message field-message--nota">{{ notaBase() }}</p>
+        @if (sinCodigo()) {
+          <p class="nota nota--alerta" data-testid="sin-codigo">
+            La base suma conceptos sin código del Libro: {{ sinCodigo() }}. Revíselos.
+          </p>
+        }
+      </div>
+      @if (conSaldo()) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="finiquito-remuneracion">Remuneración mensual para las vacaciones</label>
+          </div>
+          <input
+            id="finiquito-remuneracion"
+            name="remuneracion"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            class="employee-control"
+            aria-describedby="finiquito-remuneracion-nota"
+            [placeholder]="vigente()?.remuneracionVacaciones ?? ''"
+            [ngModel]="f.remuneracion"
+            (ngModelChange)="monto('remuneracion', $event)"
+          />
+          <p id="finiquito-remuneracion-nota" class="field-message field-message--nota">
+            {{ notaRemuneracion() }}
+          </p>
+        </div>
+      }
+      @if (aporte()) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="finiquito-aporte">Aporte de la empresa al seguro de cesantía</label
+            ><span class="campo-opcional">(opcional)</span>
+          </div>
+          <input
+            id="finiquito-aporte"
+            name="aporte"
+            type="number"
+            min="0"
+            step="1"
+            inputmode="numeric"
+            class="employee-control"
+            aria-describedby="finiquito-aporte-nota"
+            [ngModel]="f.aporte"
+            (ngModelChange)="monto('aporte', $event)"
+          />
+          <p id="finiquito-aporte-nota" class="field-message field-message--nota">
+            Se descuenta de la indemnización. El monto viene en el certificado de la AFC.
+          </p>
+        </div>
+      }
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="finiquito-prestamos">Préstamos y anticipos</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="finiquito-prestamos"
+          name="prestamos"
+          type="number"
+          min="0"
+          step="1"
+          inputmode="numeric"
+          class="employee-control"
+          [ngModel]="f.prestamos"
+          (ngModelChange)="monto('prestamos', $event)"
+        />
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="finiquito-otro">Otro pago acordado</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="finiquito-otro"
+          name="otro"
+          type="number"
+          min="0"
+          step="1"
+          inputmode="numeric"
+          class="employee-control"
+          [ngModel]="f.otro"
+          (ngModelChange)="monto('otro', $event)"
+        />
+      </div>
+      @if ((f.otro ?? 0) > 0) {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="finiquito-glosa">Qué es ese pago</label>
+          </div>
+          <input
+            id="finiquito-glosa"
+            name="glosa"
+            type="text"
+            maxlength="120"
+            class="employee-control"
+            aria-describedby="finiquito-glosa-error"
+            [attr.aria-invalid]="error.glosa ? 'true' : null"
+            [ngModel]="f.glosa"
+            (ngModelChange)="cambiar('glosa', $event)"
+          />
+          <p id="finiquito-glosa-error" class="field-message">{{ error.glosa }}</p>
+        </div>
+      }
+    </fieldset>
+    @if (liquidacion(); as texto) {
+      <label class="acuerdo">
+        <input
+          type="checkbox"
+          name="liquido"
+          data-testid="incluir-liquido"
+          [disabled]="guardando()"
+          [ngModel]="f.incluirLiquido"
+          (ngModelChange)="cambiar('incluirLiquido', $event)"
+        />
+        <span>{{ texto }}</span>
+      </label>
+    } @else if (vigente()?.liquidacionExcedida) {
+      <p class="nota nota--alerta" data-testid="liquidacion-excedida">
+        La liquidación de ese mes paga más días que los trabajados. Recalcule la nómina con la fecha
+        de término e inténtelo de nuevo.
+      </p>
+    } @else if (vigente()) {
+      <p class="texto">Los días trabajados del último mes se calculan en la nómina.</p>
+    }
+  </form>
+  @if (error.montos) {
+    <p class="error-campo" role="alert">{{ error.montos }}</p>
+  }
+
+  @if (errorContexto()) {
+    <p class="nota nota--error" role="alert">{{ errorContexto() }}</p>
+  }
+  @if (calculando()) {
+    <p class="texto" role="status">Calculando…</p>
+  }
+  @if (vigente(); as datos) {
+    @if (datos.fallos.length) {
+      <p class="nota nota--alerta" role="alert">No se pudo leer: {{ datos.fallos.join(', ') }}.</p>
+    }
+    @if (datos.faltaSaldo) {
+      <p class="nota nota--alerta">
+        Falta su saldo de partida de vacaciones.
+        <a routerLink="/vacaciones" [queryParams]="{ contrato: datos.idContrato }"
+          >Indicarlo en Vacaciones</a
+        >
+      </p>
+    }
+  }
+  @if (calculo(); as c) {
+    <section class="bloque" data-testid="calculo">
+      <h3>A favor del trabajador</h3>
+      <dl>
+        @for (linea of c.resultado.haberes; track linea.clave) {
+          <div class="par">
+            <dt>
+              {{ linea.titulo }}
+              <small>{{ linea.detalle }}</small>
+            </dt>
+            <dd class="sin-cortar">{{ clp(linea.monto) }}</dd>
+          </div>
+        }
+        @for (linea of c.resultado.descuentos; track linea.clave) {
+          <div class="par">
+            <dt>
+              {{ linea.titulo }}
+              <small>{{ linea.detalle }}</small>
+            </dt>
+            <dd class="sin-cortar descuenta">−{{ clp(linea.monto) }}</dd>
+          </div>
+        }
+        <div class="par par--total">
+          <dt>Finiquito a pagar</dt>
+          <dd class="sin-cortar" data-testid="total">{{ clp(c.resultado.total) }}</dd>
+        </div>
+      </dl>
+    </section>
+    @if (avisoUf()) {
+      <p class="nota nota--alerta" data-testid="aviso-uf">{{ avisoUf() }}</p>
+    }
+    @for (item of c.resultado.avisos; track item.clave) {
+      <p
+        class="nota"
+        [class.nota--error]="item.bloquea"
+        [class.nota--alerta]="!item.bloquea"
+        [attr.role]="item.bloquea ? 'alert' : null"
+      >
+        {{ item.texto }}
+      </p>
+    }
+  }
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-finiquito"
+      class="boton boton--principal"
+      data-testid="guardar-finiquito"
+      [disabled]="guardando() || calculando() || !!calculo()?.bloqueado"
+    >
+      {{ finiquito() ? 'Guardar cambios' : 'Crear finiquito' }}
+    </button>
+  </div>
+</app-panel-lateral>
+
+@if (descartando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Si cierra ahora, no se guarda."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir escribiendo"
+    (action)="descartar()"
+    (secondary)="descartando.set(null)"
+    (dismiss)="descartando.set(null)"
+  />
+}

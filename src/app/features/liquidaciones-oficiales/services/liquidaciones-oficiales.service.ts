@@ -22,12 +22,20 @@ import {
   type LiquidacionAccionLote,
   type ResultadoLoteRevision,
 } from '../rules/liquidaciones-pago.rules';
+import {
+  cruzarPagosAnteriores,
+  liquidacionPagada,
+  type PagoAnterior,
+} from '../rules/pago-anterior.rules';
 import { buildMetadataRevisionDesdeAccion } from '../rules/liquidaciones-revision-auditoria.rules';
 import {
   clasificarAdvertenciasLiquidacion,
   determinarEstadoLiquidaciones,
   obtenerMotivoNoPuedeGenerar,
 } from '../rules/liquidaciones-oficiales.rules';
+
+/** Tope de la función de la base. */
+const MAXIMO_POR_LOTE = 500;
 
 @Injectable({ providedIn: 'root' })
 export class LiquidacionesOficialesService {
@@ -94,12 +102,12 @@ export class LiquidacionesOficialesService {
     return this.liquidaciones.obtenerDetalleTrabajador(idLiquidacionTrabajador);
   }
 
-  obtenerTrabajadorLiquidacion(idLiquidacionTrabajador: number) {
-    return this.liquidaciones.obtenerTrabajadorLiquidacion(idLiquidacionTrabajador);
+  obtenerConceptosTrabajadores(ids: readonly number[]) {
+    return this.liquidaciones.obtenerConceptosTrabajadores(ids);
   }
 
-  obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador: number) {
-    return this.liquidaciones.obtenerUltimaEmisionTrabajador(idLiquidacionTrabajador);
+  ubicarLiquidacion(idLiquidacionTrabajador: number) {
+    return this.liquidaciones.ubicarLiquidacion(idLiquidacionTrabajador);
   }
 
   listarEmisionesTrabajador(idLiquidacionTrabajador: number): Promise<LiquidacionEmision[]> {
@@ -153,18 +161,47 @@ export class LiquidacionesOficialesService {
     );
   }
 
-  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones en una llamada. */
-  aplicarAccionLote(
+  /** Pagos hechos con versiones anteriores a `version`, por liquidación. */
+  async listarPagosAnteriores(
+    trabajadores: readonly LiquidacionTrabajador[],
+    version: number,
+    versiones: readonly { idLiquidacionPeriodo: number; version: number }[],
+  ): Promise<ReadonlyMap<number, PagoAnterior>> {
+    const anteriores = versiones.filter((v) => v.version < version);
+    if (!anteriores.length || trabajadores.every(liquidacionPagada)) return new Map();
+    return cruzarPagosAnteriores(
+      trabajadores,
+      await Promise.all(
+        anteriores.map(async (v) => ({
+          version: v.version,
+          trabajadores: await this.listarTrabajadoresLiquidacion(v.idLiquidacionPeriodo),
+        })),
+      ),
+    );
+  }
+
+  listarConPagoPrevio(ids: readonly number[]): Promise<number[]> {
+    return this.liquidaciones.listarConPagoPrevio(ids);
+  }
+
+  /** LIQ-PAGO-01: autoriza o registra el pago de varias liquidaciones, hasta 500 por llamada. */
+  async aplicarAccionLote(
     ids: readonly number[],
     accion: LiquidacionAccionLote,
     pago?: DatosPagoLiquidacion,
   ): Promise<ResultadoLoteRevision> {
-    return this.liquidaciones.actualizarEstadoRevisionLote(
-      ids,
-      ESTADO_DESTINO_ACCION_LOTE[accion],
-      accion,
-      pago,
-    );
+    const total: ResultadoLoteRevision = { aceptadas: [], rechazadas: [] };
+    for (let i = 0; i < ids.length; i += MAXIMO_POR_LOTE) {
+      const { aceptadas, rechazadas } = await this.liquidaciones.actualizarEstadoRevisionLote(
+        ids.slice(i, i + MAXIMO_POR_LOTE),
+        ESTADO_DESTINO_ACCION_LOTE[accion],
+        accion,
+        pago,
+      );
+      total.aceptadas.push(...aceptadas);
+      total.rechazadas.push(...rechazadas);
+    }
+    return total;
   }
 
   private async guardarEstadoRevisionTrabajadorConAuditoria(

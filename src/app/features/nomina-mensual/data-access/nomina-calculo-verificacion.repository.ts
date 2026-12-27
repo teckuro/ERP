@@ -26,7 +26,7 @@ export class NominaCalculoVerificacionRepository {
       .order('verificado_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    lanzarSiErrorSupabase(error, 'obtenerUltimaVerificacionCalculo');
+    lanzarSiErrorSupabase(error, 'consultar la verificación del cálculo');
     if (!data) return null;
     return {
       nominaPeriodoId: data.id_nomina_periodo,
@@ -50,7 +50,7 @@ export class NominaCalculoVerificacionRepository {
       .from('nomina_politica_calculo')
       .select('verificacion_servidor_obligatoria')
       .maybeSingle();
-    lanzarSiErrorSupabase(error, 'obtenerPoliticaVerificacionCalculo');
+    lanzarSiErrorSupabase(error, 'consultar si el cálculo exige verificación');
     return data?.verificacion_servidor_obligatoria === true;
   }
 
@@ -65,7 +65,7 @@ export class NominaCalculoVerificacionRepository {
       .select('id_persona, rut, nombre_completo_snapshot')
       .eq('id_calculo_periodo', idCalculoPeriodo)
       .in('id_persona', [...idsPersona]);
-    lanzarSiErrorSupabase(error, 'listarIdentidadesVerificacionCalculo');
+    lanzarSiErrorSupabase(error, 'consultar a los trabajadores del cálculo');
     return (data ?? []).map((fila) => ({
       idPersona: fila.id_persona,
       rut: fila.rut,

@@ -1,754 +1,452 @@
-import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  OnInit,
   computed,
+  DestroyRef,
   inject,
   signal,
+  type OnInit,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
 
-import {
-  ETIQUETAS_MODULO_PERMISO,
-  MODULOS_PERMISO,
-  combinarPermisosPerfil,
-  permisosPorDefectoDesdeRol,
-  type ModuloPermiso,
-  type PermisosFinosPerfil,
-} from '../../../../core/auth/erp-permisos-modulos.rules';
-import { mensajeErrorParaUsuario, mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { AuthService } from '../../../../core/auth/auth.service';
+import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
-import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
-import {
-  DataGridCellDirective,
-  DataGridColumn,
-  DataGridComponent,
-  DataGridFilter,
-} from '../../../../shared/components/ui/data-grid';
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import type { ShellAviso } from '../../../../layout/shell-page-context.service';
 import {
   PARAMETROS_EJEMPLO_RESPALDO,
   type ParametrosLiquidacionEjemplo,
-} from '../../../../shared/components/documento-liquidacion-sheet/liquidacion-ejemplo.rules';
-import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+} from '../../../../shared/components/documento-liquidacion-sheet';
 import {
-  AdminPerfilDrawerComponent,
-  type PerfilEditorState,
-} from '../../components/admin-perfil-drawer/admin-perfil-drawer.component';
-import { AdminDocumentoPreviewSheetComponent } from '../../components/admin-documento-preview-sheet/admin-documento-preview-sheet.component';
+  GridPestanasComponent,
+  type GridPestana,
+} from '../../../../shared/components/ui/data-grid';
+import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { FormatoLiquidacionComponent } from '../../components/formato-liquidacion/formato-liquidacion.component';
+import { PanelCambioComponent } from '../../components/panel-cambio/panel-cambio.component';
+import { PanelPerfilComponent } from '../../components/panel-perfil/panel-perfil.component';
+import { PanelUsuarioComponent } from '../../components/panel-usuario/panel-usuario.component';
+import { TablaHistorialComponent } from '../../components/tabla-historial/tabla-historial.component';
+import { TablaPerfilesComponent } from '../../components/tabla-perfiles/tabla-perfiles.component';
+import { TablaUsuariosComponent } from '../../components/tabla-usuarios/tabla-usuarios.component';
+import type { VistaAdministracion } from '../../models/administracion-vista.model';
 import {
-  AdminUsuarioDrawerComponent,
-  type AdminUsuarioDrawerModo,
-} from '../../components/admin-usuario-drawer/admin-usuario-drawer.component';
-import type {
-  ConfigDocumentoLiquidacion,
-  EditarUsuarioInput,
-  PerfilAcceso,
-  RolBasePerfil,
-  UsuarioErp,
+  CONFIG_DOCUMENTO_DEFECTO,
+  type ConfigDocumentoLiquidacion,
+  type CrearUsuarioInput,
+  type EditarUsuarioInput,
+  type GuardarPerfilAccesoInput,
+  type HistorialCambios,
+  type PerfilAcceso,
+  type UsuarioErp,
 } from '../../models/administracion.model';
-import { CONFIG_DOCUMENTO_DEFECTO } from '../../models/administracion.model';
 import {
-  armarVistaPreviaDocumento,
-  etiquetaEstadoUsuario,
-  etiquetaRolBase,
-  nombrePerfil,
-  validarFormularioPerfil,
-} from '../../rules/administracion.rules';
-import { AdministracionService } from '../../services/administracion.service';
+  avisoUsuarios,
+  presentarPerfiles,
+  presentarUsuarios,
+} from '../../presenters/administracion-vista.presenter';
+import { presentarHistorial } from '../../presenters/historial.presenter';
+import { armarVistaPreviaDocumento } from '../../rules/administracion.rules';
+import { AdministracionService, MAXIMO_CAMBIOS } from '../../services/administracion.service';
 
-type AdminTab = 'usuarios' | 'perfiles' | 'documento';
+type PanelAbierto =
+  | { tipo: 'usuario'; id: string | null }
+  | { tipo: 'creado'; datos: CrearUsuarioInput }
+  | { tipo: 'perfil'; id: number | null }
+  | { tipo: 'cambio'; id: string };
 
-type UsuarioGridRow = UsuarioErp & {
-  busqueda: string;
-  filtroEstado: string;
-  perfilLabel: string;
-  ultimoAccesoLabel: string;
-};
-
-type PerfilGridRow = PerfilAcceso & {
-  busqueda: string;
-  filtroEstado: string;
-  rolLabel: string;
-};
-
-const EXITO_AUTO_DESCARTE_MS = 4000;
-
+/** Quién entra al sistema, qué puede hacer cada perfil y cómo se ve la liquidación. */
 @Component({
   selector: 'app-administracion-container',
-  standalone: true,
   imports: [
-    CommonModule,
-    FormsModule,
-    DataGridComponent,
-    DataGridCellDirective,
+    AvisoBreveComponent,
+    FormatoLiquidacionComponent,
+    GridPestanasComponent,
     MessageBoxComponent,
-    WorkspaceLoadingComponent,
-    AdminUsuarioDrawerComponent,
-    AdminPerfilDrawerComponent,
-    AdminDocumentoPreviewSheetComponent,
+    PanelCambioComponent,
+    PanelPerfilComponent,
+    PanelUsuarioComponent,
+    TablaHistorialComponent,
+    TablaPerfilesComponent,
+    TablaUsuariosComponent,
   ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './administracion-container.html',
   styleUrl: './administracion-container.css',
-  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdministracionContainer implements OnInit {
-  private readonly service = inject(AdministracionService);
+  private readonly servicio = inject(AdministracionService);
   private readonly empresaActiva = inject(EmpresaActivaService);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly auth = inject(AuthService);
+  private readonly hoy = new Date();
 
-  readonly tabActiva = signal<AdminTab>('usuarios');
-  readonly cargaInicial = signal(true);
+  readonly vista = signal<VistaAdministracion>('usuarios');
+  readonly panel = signal<PanelAbierto | null>(null);
   readonly cargando = signal(true);
   readonly guardando = signal(false);
-  readonly mensajeError = signal<string | null>(null);
-  readonly mensajeExito = signal<string | null>(null);
-  /** Errores de API mientras el modal de usuario está abierto. */
-  readonly errorUsuarioDrawer = signal<string | null>(null);
-  /** Errores de API mientras el modal de perfil está abierto. */
-  readonly errorPerfilDrawer = signal<string | null>(null);
+  readonly avisoBreve = signal('');
+  readonly errorPanel = signal('');
 
-  readonly usuarios = signal<UsuarioErp[]>([]);
-  readonly usuariosNoDisponibles = signal<string | null>(null);
-  readonly usuarioDrawerModo = signal<AdminUsuarioDrawerModo | null>(null);
-  readonly usuarioSeleccionado = signal<UsuarioErp | null>(null);
-  readonly usuarioParaDesactivar = signal<UsuarioErp | null>(null);
+  /** `null`: no se pudieron cargar. */
+  private readonly usuariosErp = signal<readonly UsuarioErp[] | null>(null);
+  readonly perfilesAcceso = signal<readonly PerfilAcceso[]>([]);
+  /** `null`: aún no se piden; se cargan al abrir la pestaña. */
+  private readonly cambiosErp = signal<HistorialCambios | null>(null);
+  readonly cargandoCambios = signal(false);
+  readonly errorUsuarios = signal('');
+  readonly errorPerfiles = signal('');
+  readonly errorCambios = signal('');
 
-  readonly perfiles = signal<PerfilAcceso[]>([]);
-  readonly perfilEditor = signal<PerfilEditorState | null>(null);
-
-  readonly configDocumento = signal<ConfigDocumentoLiquidacion>({ ...CONFIG_DOCUMENTO_DEFECTO });
-  readonly configDocumentoSnapshot = signal<ConfigDocumentoLiquidacion>({ ...CONFIG_DOCUMENTO_DEFECTO });
-  readonly subiendoLogo = signal(false);
-  readonly empresaDetalleDocumento = signal<{
+  private readonly configGuardada = signal(CONFIG_DOCUMENTO_DEFECTO);
+  readonly config = signal(CONFIG_DOCUMENTO_DEFECTO);
+  private readonly detalleEmpresa = signal<{
     direccion: string | null;
     representanteLegal: string | null;
   } | null>(null);
-  /** Indicadores vigentes con que se calcula el ejemplo de la vista previa. */
+  /** Indicadores vigentes con que se calcula el ejemplo. */
   readonly parametrosEjemplo = signal<ParametrosLiquidacionEjemplo>(PARAMETROS_EJEMPLO_RESPALDO);
-  readonly logoPreviewRoto = signal(false);
-  readonly tabDocumentoSalidaPendiente = signal<AdminTab | null>(null);
+  readonly logoRoto = signal(false);
+  readonly configLista = signal(false);
+  readonly errorConfig = signal('');
+  readonly errorFormato = signal('');
+  /** Qué hacer si acepta perder los cambios del formato. */
+  readonly confirmacion = signal<{ continuar: () => void; cancelar?: () => void } | null>(null);
 
-  readonly modulosPermiso = MODULOS_PERMISO;
-  readonly etiquetasModulo = ETIQUETAS_MODULO_PERMISO;
-
-  private exitoTimer: ReturnType<typeof setTimeout> | null = null;
-
-  readonly perfilesActivos = computed(() => this.perfiles().filter((p) => p.activo));
-
-  readonly filasUsuarios = computed<UsuarioGridRow[]>(() =>
-    this.usuarios().map((usuario) => ({
-      ...usuario,
-      busqueda: [usuario.email, usuario.nombre, nombrePerfil(this.perfiles(), usuario.idPerfil)]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase(),
-      filtroEstado: usuario.desactivado ? 'desactivado' : 'activo',
-      perfilLabel: nombrePerfil(this.perfiles(), usuario.idPerfil),
-      ultimoAccesoLabel: this.formatearFecha(usuario.ultimoAcceso),
-    })),
+  readonly usuarios = computed(() =>
+    presentarUsuarios(
+      this.usuariosErp() ?? [],
+      this.perfilesAcceso(),
+      this.auth.currentUser()?.id ?? null,
+      this.hoy,
+    ),
   );
-
-  readonly filasPerfiles = computed<PerfilGridRow[]>(() =>
-    this.perfiles().map((perfil) => ({
-      ...perfil,
-      busqueda: [perfil.nombre, perfil.descripcion, etiquetaRolBase(perfil.rolBase)]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase(),
-      filtroEstado: perfil.activo ? 'activo' : 'inactivo',
-      rolLabel: etiquetaRolBase(perfil.rolBase),
-    })),
+  readonly perfiles = computed(() => presentarPerfiles(this.perfilesAcceso(), this.usuariosErp()));
+  readonly cambios = computed(() =>
+    presentarHistorial(
+      this.cambiosErp(),
+      this.usuariosErp() ?? [],
+      this.perfilesAcceso(),
+      MAXIMO_CAMBIOS,
+    ),
   );
-
-  readonly permisosEfectivosEditor = computed(() => {
-    const editor = this.perfilEditor();
-    if (!editor) return null;
-    return combinarPermisosPerfil(permisosPorDefectoDesdeRol(editor.rolBase), editor.permisos);
-  });
-
-  readonly puedeGuardarPerfil = computed(() => {
-    const editor = this.perfilEditor();
-    if (!editor) return false;
-    const permisos = this.permisosEfectivosEditor();
-    const modulosVisibles = permisos
-      ? Object.values(permisos).filter((modulo) => modulo.ver).length
-      : 0;
-    return validarFormularioPerfil({
-      nombre: editor.nombre,
-      descripcion: editor.descripcion,
-      idPerfil: editor.idPerfil,
-      perfilesExistentes: this.perfiles(),
-      modulosVisibles,
-    }).valido;
-  });
-
-  readonly vistaPreviaDocumento = computed(() =>
+  readonly formatoModificado = computed(
+    () => JSON.stringify(this.config()) !== JSON.stringify(this.configGuardada()),
+  );
+  readonly vistaPrevia = computed(() =>
     armarVistaPreviaDocumento({
-      config: this.configDocumento(),
+      config: this.config(),
       empresa: this.empresaActiva.empresa(),
-      detalle: this.empresaDetalleDocumento(),
+      detalle: this.detalleEmpresa(),
     }),
   );
+  readonly pestanas = computed((): GridPestana<VistaAdministracion>[] => [
+    { id: 'usuarios', label: 'Usuarios', count: this.usuariosErp()?.length },
+    { id: 'perfiles', label: 'Perfiles', count: this.perfilesAcceso().length || undefined },
+    {
+      id: 'formato',
+      label: 'Formato de liquidación',
+      nota: this.formatoModificado() ? 'sin guardar' : undefined,
+    },
+    { id: 'historial', label: 'Historial de cambios', nota: this.cantidadCambios() },
+  ]);
 
-  readonly documentoModificado = computed(() => {
-    const actual = this.configDocumento();
-    const snapshot = this.configDocumentoSnapshot();
-    return JSON.stringify(actual) !== JSON.stringify(snapshot);
+  readonly panelUsuario = computed(() => {
+    const panel = this.panel();
+    if (panel?.tipo === 'creado') return { usuario: null, creado: panel.datos };
+    if (panel?.tipo !== 'usuario') return null;
+    if (panel.id === null) return { usuario: null, creado: null };
+    const usuario = this.usuarios().find(({ id }) => id === panel.id);
+    return usuario ? { usuario, creado: null } : null;
   });
-
-  readonly configDocumentoEstado = computed(() => {
-    const vista = this.vistaPreviaDocumento();
-    const tieneLogo = !!vista.logoUrl && !this.logoPreviewRoto();
-    const tienePie = !!(vista.textoPie || vista.nombreFirmaEmpleador);
-    const tieneEncabezado = !!(vista.rut || vista.direccion || tieneLogo);
-    if (tieneEncabezado && tienePie) {
-      return 'Documento con encabezado y pie configurados';
-    }
-    if (tieneEncabezado || tienePie) {
-      return 'Documento parcialmente configurado';
-    }
-    return 'Sin configuración: se emite con datos por defecto';
+  readonly panelPerfil = computed(() => {
+    const panel = this.panel();
+    if (panel?.tipo !== 'perfil') return null;
+    if (panel.id === null) return { perfil: null };
+    const perfil = this.perfiles().find(({ id }) => id === panel.id);
+    return perfil ? { perfil } : null;
   });
-
-  readonly columnsUsuarios: DataGridColumn<UsuarioGridRow>[] = [
-    { id: 'email', header: 'Correo', field: 'email', sortable: true, format: (v) => String(v ?? '—') },
-    { id: 'nombre', header: 'Nombre', field: 'nombre', sortable: true, format: (v) => String(v ?? '—') },
-    {
-      id: 'perfil',
-      header: 'Perfil',
-      field: 'perfilLabel',
-      sortable: true,
-      format: (v) => String(v ?? '—'),
-    },
-    { id: 'estado', header: 'Estado', field: 'filtroEstado', sortable: true },
-    {
-      id: 'ultimoAcceso',
-      header: 'Último acceso',
-      field: 'ultimoAccesoLabel',
-      sortable: true,
-      format: (v) => String(v ?? '—'),
-    },
-  ];
-
-  readonly filtersUsuarios: DataGridFilter<UsuarioGridRow>[] = [
-    {
-      id: 'estado',
-      label: 'Estado',
-      field: 'filtroEstado',
-      type: 'select',
-      emptyLabel: 'Todos',
-      options: [
-        { label: 'Activo', value: 'activo' },
-        { label: 'Desactivado', value: 'desactivado' },
-      ],
-    },
-    {
-      id: 'busqueda',
-      label: 'Búsqueda',
-      field: 'busqueda',
-      type: 'text',
-      placeholder: 'Correo, nombre o perfil',
-    },
-  ];
-
-  readonly columnsPerfiles: DataGridColumn<PerfilGridRow>[] = [
-    { id: 'nombre', header: 'Perfil', field: 'nombre', sortable: true },
-    {
-      id: 'rolBase',
-      header: 'Nivel de acceso',
-      field: 'rolLabel',
-      sortable: true,
-      format: (v) => String(v ?? '—'),
-    },
-    {
-      id: 'descripcion',
-      header: 'Descripción',
-      field: 'descripcion',
-      sortable: true,
-      format: (v) => String(v ?? '—'),
-    },
-    { id: 'estado', header: 'Estado', field: 'filtroEstado', sortable: true },
-  ];
-
-  readonly filtersPerfiles: DataGridFilter<PerfilGridRow>[] = [
-    {
-      id: 'estado',
-      label: 'Estado',
-      field: 'filtroEstado',
-      type: 'select',
-      emptyLabel: 'Todos',
-      options: [
-        { label: 'Activo', value: 'activo' },
-        { label: 'Inactivo', value: 'inactivo' },
-      ],
-    },
-    {
-      id: 'busqueda',
-      label: 'Búsqueda',
-      field: 'busqueda',
-      type: 'text',
-      placeholder: 'Nombre, descripción o nivel',
-    },
-  ];
+  readonly cambioAbierto = computed(() => {
+    const panel = this.panel();
+    return panel?.tipo === 'cambio'
+      ? (this.cambios().find(({ id }) => id === panel.id) ?? null)
+      : null;
+  });
 
   constructor() {
-    bindShellPageContext(this.destroyRef, () => this.computeShellContext(), {
-      onPrimaryAction: () => this.accionPrimariaShell(),
-    });
-    this.destroyRef.onDestroy(() => {
-      if (this.exitoTimer) clearTimeout(this.exitoTimer);
-    });
+    bindShellPageContext(inject(DestroyRef), () => ({
+      breadcrumbs: [{ label: 'Configuración' }, { label: 'Administrador' }],
+      aviso: this.avisoShell(),
+    }));
   }
 
   ngOnInit(): void {
-    void this.cargarTodo();
-    void this.empresaActiva.asegurarCargada();
+    void this.cargar();
+    void this.cargarFormato();
   }
 
-  private computeShellContext(): ShellPageContext {
-    const tab = this.tabActiva();
-    const subtitulos: Record<AdminTab, string> = {
-      usuarios: 'Personas con acceso al sistema y perfiles asignados.',
-      perfiles: 'Niveles de acceso y permisos por módulo.',
-      documento: 'Logo, encabezado y pie del comprobante de liquidación.',
-    };
-    const ctx: ShellPageContext = {
-      breadcrumbs: [{ label: 'Administrador' }],
-      pageTitle: 'Administrador',
-      pageSubtitle: subtitulos[tab],
-    };
-    if (tab === 'documento') {
-      ctx.primaryAction = {
-        label: 'Guardar configuración',
-        actionId: 'guardar-documento',
-        disabled: this.guardando() || !this.documentoModificado(),
-      };
-    }
-    return ctx;
-  }
-
-  private accionPrimariaShell(): void {
-    if (this.tabActiva() === 'documento') {
-      void this.guardarConfigDocumento();
-    }
-  }
-
-  cambiarTab(tab: AdminTab): void {
-    if (this.tabActiva() === 'documento' && tab !== 'documento' && this.documentoModificado()) {
-      this.tabDocumentoSalidaPendiente.set(tab);
-      return;
-    }
-    this.aplicarCambioTab(tab);
-  }
-
-  private aplicarCambioTab(tab: AdminTab): void {
-    this.tabActiva.set(tab);
-    this.mensajeError.set(null);
-    this.limpiarExito();
-    if (tab === 'documento') {
-      void this.cargarDetalleEmpresaDocumento();
-    }
-  }
-
-  confirmarSalidaDocumentoDescartar(): void {
-    const destino = this.tabDocumentoSalidaPendiente();
-    if (!destino) return;
-    this.descartarConfigDocumento();
-    this.tabDocumentoSalidaPendiente.set(null);
-    this.aplicarCambioTab(destino);
-  }
-
-  cancelarSalidaDocumento(): void {
-    this.tabDocumentoSalidaPendiente.set(null);
-  }
-
-  trackUsuario = (_: number, row: UsuarioGridRow): string => row.id;
-  trackPerfil = (_: number, row: PerfilGridRow): number => row.idPerfil;
-
-  async cargarTodo(): Promise<void> {
+  async cargar(): Promise<void> {
     this.cargando.set(true);
-    this.mensajeError.set(null);
+    await Promise.all([this.cargarUsuarios(), this.cargarPerfiles()]);
+    this.cargando.set(false);
+  }
+
+  private async cargarUsuarios(): Promise<void> {
+    this.errorUsuarios.set('');
     try {
-      const [perfiles, config] = await Promise.all([
-        this.service.listarPerfiles(true),
-        this.service.obtenerConfigDocumento(),
+      this.usuariosErp.set(await this.servicio.listarUsuarios());
+    } catch (error: unknown) {
+      this.usuariosErp.set(null);
+      this.errorUsuarios.set(mensajeErrorParaUsuario(error, 'cargar los usuarios'));
+    }
+  }
+
+  private async cargarPerfiles(): Promise<void> {
+    this.errorPerfiles.set('');
+    try {
+      this.perfilesAcceso.set(await this.servicio.listarPerfiles(true));
+    } catch (error: unknown) {
+      this.errorPerfiles.set(mensajeErrorParaUsuario(error, 'cargar los perfiles'));
+    }
+  }
+
+  async cargarCambios(): Promise<void> {
+    this.cargandoCambios.set(true);
+    this.errorCambios.set('');
+    try {
+      this.cambiosErp.set(await this.servicio.listarCambios());
+    } catch (error: unknown) {
+      this.errorCambios.set(mensajeErrorParaUsuario(error, 'cargar el historial de cambios'));
+    } finally {
+      this.cargandoCambios.set(false);
+    }
+  }
+
+  async cargarFormato(): Promise<void> {
+    this.errorConfig.set('');
+    try {
+      const [config, detalle, parametros] = await Promise.all([
+        this.servicio.obtenerConfigDocumento(),
+        this.servicio
+          .obtenerDetalleEmpresaDocumento()
+          .catch(() => ({ direccion: null, representanteLegal: null })),
+        this.servicio.obtenerParametrosEjemplo(),
       ]);
-      this.perfiles.set(perfiles);
-      const configResuelta = config ?? { ...CONFIG_DOCUMENTO_DEFECTO };
-      this.configDocumento.set(configResuelta);
-      this.configDocumentoSnapshot.set({ ...configResuelta });
-
-      await this.cargarDetalleEmpresaDocumento();
-
-      try {
-        this.usuarios.set(await this.service.listarUsuarios());
-        this.usuariosNoDisponibles.set(null);
-      } catch (err) {
-        this.usuariosNoDisponibles.set(
-          mensajeErrorSupabaseParaUsuario(err, 'cargar los usuarios del sistema'),
-        );
-      }
-    } catch (err) {
-      this.mensajeError.set(
-        mensajeErrorSupabaseParaUsuario(err, 'cargar la administración'),
-      );
-    } finally {
-      this.cargando.set(false);
-      this.cargaInicial.set(false);
+      this.usarConfig(config ?? CONFIG_DOCUMENTO_DEFECTO);
+      this.detalleEmpresa.set(detalle);
+      this.parametrosEjemplo.set(parametros);
+      this.configLista.set(true);
+    } catch (error: unknown) {
+      this.errorConfig.set(mensajeErrorParaUsuario(error, 'cargar el formato de la liquidación'));
     }
   }
 
-  async recargarUsuarios(): Promise<void> {
-    if (this.usuariosNoDisponibles()) return;
-    try {
-      this.usuarios.set(await this.service.listarUsuarios());
-      this.usuariosNoDisponibles.set(null);
-    } catch (err) {
-      this.usuariosNoDisponibles.set(
-        mensajeErrorSupabaseParaUsuario(err, 'cargar los usuarios del sistema'),
-      );
+  cambiarVista(vista: VistaAdministracion): void {
+    if (vista === this.vista()) return;
+    if (this.formatoModificado()) {
+      this.confirmacion.set({ continuar: () => this.mostrarVista(vista) });
+    } else {
+      this.mostrarVista(vista);
     }
   }
 
-  async recargarPerfiles(): Promise<void> {
-    this.perfiles.set(await this.service.listarPerfiles(true));
+  private mostrarVista(vista: VistaAdministracion): void {
+    this.vista.set(vista);
+    this.avisoBreve.set('');
+    this.errorFormato.set('');
+    // Siempre se vuelve a pedir: cada cambio de esta pantalla agrega una línea.
+    if (vista === 'historial') void this.cargarCambios();
   }
 
-  // ------------------------------------------------------------------
-  // Mensajes
-  // ------------------------------------------------------------------
-
-  private mostrarExito(mensaje: string): void {
-    this.mensajeExito.set(mensaje);
-    if (this.exitoTimer) clearTimeout(this.exitoTimer);
-    this.exitoTimer = setTimeout(() => {
-      this.mensajeExito.set(null);
-      this.exitoTimer = null;
-    }, EXITO_AUTO_DESCARTE_MS);
+  abrir(panel: PanelAbierto): void {
+    this.errorPanel.set('');
+    this.avisoBreve.set('');
+    this.panel.set(panel);
   }
 
-  limpiarExito(): void {
-    if (this.exitoTimer) {
-      clearTimeout(this.exitoTimer);
-      this.exitoTimer = null;
-    }
-    this.mensajeExito.set(null);
+  cerrarPanel(): void {
+    if (!this.guardando()) this.panel.set(null);
   }
 
-  // ------------------------------------------------------------------
-  // Usuarios
-  // ------------------------------------------------------------------
+  // --- Usuarios ---
 
-  etiquetaEstado(usuario: UsuarioErp): string {
-    return etiquetaEstadoUsuario(usuario);
+  async crearUsuario(datos: CrearUsuarioInput): Promise<void> {
+    const listo = await this.ejecutar('', 'crear el usuario', () =>
+      this.servicio.crearUsuario(datos),
+    );
+    if (!listo) return;
+    this.panel.set({ tipo: 'creado', datos });
+    await this.cargarUsuarios();
   }
 
-  etiquetaEstadoChip(valor: string): string {
-    return valor === 'activo' ? 'Activo' : valor === 'desactivado' ? 'Desactivado' : valor;
+  async guardarUsuario(cambios: EditarUsuarioInput): Promise<void> {
+    const listo = await this.ejecutar('Usuario actualizado', 'guardar el usuario', () =>
+      this.servicio.editarUsuario(cambios),
+    );
+    if (listo) await this.cargarUsuarios();
   }
 
-  etiquetaEstadoPerfilChip(valor: string): string {
-    return valor === 'activo' ? 'Activo' : valor === 'inactivo' ? 'Inactivo' : valor;
-  }
-
-  formatearFecha(iso: string | null): string {
-    return iso ? new Date(iso).toLocaleString('es-CL') : '—';
-  }
-
-  abrirDrawerCrearUsuario(): void {
-    this.usuarioSeleccionado.set(null);
-    this.errorUsuarioDrawer.set(null);
-    this.usuarioDrawerModo.set('crear');
-  }
-
-  abrirDrawerUsuario(usuario: UsuarioGridRow): void {
-    this.usuarioSeleccionado.set(usuario);
-    this.errorUsuarioDrawer.set(null);
-    this.usuarioDrawerModo.set('editar');
-  }
-
-  cerrarDrawerUsuario(): void {
-    this.usuarioDrawerModo.set(null);
-    this.usuarioSeleccionado.set(null);
-    this.errorUsuarioDrawer.set(null);
-  }
-
-  limpiarErrorUsuarioDrawer(): void {
-    this.errorUsuarioDrawer.set(null);
-  }
-
-  limpiarErrorPerfilDrawer(): void {
-    this.errorPerfilDrawer.set(null);
-  }
-
-  async confirmarCrearUsuario(payload: {
-    email: string;
-    nombre: string;
-    password: string;
-    idPerfil: number;
-  }): Promise<void> {
-    if (this.guardando()) return;
-    this.guardando.set(true);
-    this.errorUsuarioDrawer.set(null);
-    try {
-      await this.service.crearUsuario(payload);
-      this.cerrarDrawerUsuario();
-      this.mostrarExito('Usuario creado. Entregue la contraseña temporal por un canal seguro: deberá cambiarla al ingresar.');
-      await this.recargarUsuarios();
-    } catch (err) {
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'crear el usuario'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  async confirmarCambiosUsuario(cambios: EditarUsuarioInput): Promise<void> {
-    if (this.guardando()) return;
-    this.guardando.set(true);
-    this.errorUsuarioDrawer.set(null);
-    try {
-      await this.service.editarUsuario(cambios);
-      this.cerrarDrawerUsuario();
-      this.mostrarExito(
-        'Usuario actualizado. Si la persona tiene el ERP abierto, debe recargar la página.',
-      );
-      await this.recargarUsuarios();
-    } catch (err) {
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'guardar los cambios del usuario'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  async enviarRecuperacionDesdeDrawer(): Promise<void> {
-    const usuario = this.usuarioSeleccionado();
-    if (!usuario || this.guardando()) return;
-    this.guardando.set(true);
-    this.errorUsuarioDrawer.set(null);
-    try {
-      await this.service.enviarRecuperacion(usuario.id);
-      this.cerrarDrawerUsuario();
-      this.mostrarExito('Enlace enviado. La persona lo recibirá en su correo.');
-    } catch (err) {
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'enviar el enlace'));
-    } finally {
-      this.guardando.set(false);
-    }
-  }
-
-  solicitarDesactivarDesdeDrawer(): void {
-    const usuario = this.usuarioSeleccionado();
-    if (usuario) this.usuarioParaDesactivar.set(usuario);
-  }
-
-  cancelarDesactivar(): void {
-    this.usuarioParaDesactivar.set(null);
-  }
-
-  async confirmarDesactivar(): Promise<void> {
-    const usuario = this.usuarioParaDesactivar();
+  async enviarEnlace(): Promise<void> {
+    const usuario = this.panelUsuario()?.usuario;
     if (!usuario) return;
-    this.guardando.set(true);
-    this.errorUsuarioDrawer.set(null);
-    try {
-      await this.service.desactivarUsuario(usuario.id);
-      this.usuarioParaDesactivar.set(null);
-      this.cerrarDrawerUsuario();
-      this.mostrarExito('Acceso desactivado.');
-      await this.recargarUsuarios();
-    } catch (err) {
-      this.usuarioParaDesactivar.set(null);
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'desactivar el acceso'));
-    } finally {
-      this.guardando.set(false);
-    }
+    await this.ejecutar(`Enlace enviado a ${usuario.correo}`, 'enviar el enlace', () =>
+      this.servicio.enviarRecuperacion(usuario.id),
+    );
   }
 
-  async reactivarDesdeDrawer(): Promise<void> {
-    const usuario = this.usuarioSeleccionado();
+  async cambiarAcceso(conAcceso: boolean): Promise<void> {
+    const usuario = this.panelUsuario()?.usuario;
     if (!usuario) return;
+    const listo = await this.ejecutar(
+      conAcceso
+        ? `${usuario.nombre} puede volver a entrar`
+        : `${usuario.nombre} ya no puede entrar`,
+      conAcceso ? 'devolver el acceso' : 'quitar el acceso',
+      () =>
+        conAcceso
+          ? this.servicio.reactivarUsuario(usuario.id)
+          : this.servicio.desactivarUsuario(usuario.id),
+    );
+    if (listo) await this.cargarUsuarios();
+  }
+
+  // --- Perfiles ---
+
+  async guardarPerfil(datos: GuardarPerfilAccesoInput): Promise<void> {
+    const listo = await this.ejecutar(
+      datos.idPerfil ? 'Perfil actualizado' : 'Perfil creado',
+      'guardar el perfil',
+      () => this.servicio.guardarPerfil(datos),
+    );
+    if (listo) await this.cargarPerfiles();
+  }
+
+  async cambiarEstadoPerfil(activo: boolean): Promise<void> {
+    const perfil = this.panelPerfil()?.perfil;
+    if (!perfil) return;
+    const listo = await this.ejecutar(
+      activo ? 'Perfil activado' : 'Perfil desactivado',
+      activo ? 'activar el perfil' : 'desactivar el perfil',
+      () => this.servicio.guardarPerfil({ idPerfil: perfil.id, activo }),
+    );
+    if (listo) await this.cargarPerfiles();
+  }
+
+  /** Si falla, el panel queda abierto con lo escrito y el motivo. */
+  private async ejecutar(
+    exito: string,
+    accion: string,
+    tarea: () => Promise<unknown>,
+  ): Promise<boolean> {
+    if (this.guardando()) return false;
     this.guardando.set(true);
-    this.errorUsuarioDrawer.set(null);
+    this.errorPanel.set('');
+    this.avisoBreve.set('');
     try {
-      await this.service.reactivarUsuario(usuario.id);
-      this.cerrarDrawerUsuario();
-      this.mostrarExito('Acceso restaurado.');
-      await this.recargarUsuarios();
-    } catch (err) {
-      this.errorUsuarioDrawer.set(mensajeErrorParaUsuario(err, 'restaurar el acceso'));
+      await tarea();
+    } catch (error: unknown) {
+      this.errorPanel.set(mensajeErrorParaUsuario(error, accion));
+      return false;
     } finally {
       this.guardando.set(false);
     }
+    this.panel.set(null);
+    this.avisoBreve.set(exito);
+    return true;
   }
 
-  // ------------------------------------------------------------------
-  // Perfiles
-  // ------------------------------------------------------------------
+  // --- Formato de la liquidación ---
 
-  etiquetaRol(rolBase: string): string {
-    return etiquetaRolBase(rolBase);
+  cambiarFormato(cambio: Partial<ConfigDocumentoLiquidacion>): void {
+    this.config.update((actual) => ({ ...actual, ...cambio }));
+    this.avisoBreve.set('');
+    if ('logoUrl' in cambio) this.logoRoto.set(false);
   }
 
-  nuevoPerfil(): void {
-    this.tabActiva.set('perfiles');
-    this.errorPerfilDrawer.set(null);
-    this.perfilEditor.set({
-      idPerfil: null,
-      nombre: '',
-      descripcion: '',
-      rolBase: 'operador_remuneraciones',
-      permisos: {},
-      activo: true,
+  async subirLogo(archivo: File): Promise<void> {
+    await this.enFormato('subir el logo', async () =>
+      this.cambiarFormato({ logoUrl: await this.servicio.subirLogo(archivo) }),
+    );
+  }
+
+  async guardarFormato(): Promise<void> {
+    if (!this.formatoModificado()) return;
+    await this.enFormato('guardar el formato de la liquidación', async () => {
+      this.usarConfig(await this.servicio.guardarConfigDocumento(this.config()));
+      this.avisoBreve.set('Formato de la liquidación guardado');
     });
   }
 
-  /** Abre el perfil en modo lectura; el drawer pasa a edición con «Editar». */
-  abrirPerfil(perfil: PerfilAcceso): void {
-    this.errorPerfilDrawer.set(null);
-    this.perfilEditor.set({
-      idPerfil: perfil.idPerfil,
-      nombre: perfil.nombre,
-      descripcion: perfil.descripcion ?? '',
-      rolBase: perfil.rolBase,
-      permisos: { ...perfil.permisos },
-      activo: perfil.activo,
-      fechaCreacion: perfil.fechaCreacion,
-    });
-  }
-
-  cerrarEditorPerfil(): void {
-    this.perfilEditor.set(null);
-    this.errorPerfilDrawer.set(null);
-  }
-
-  actualizarEditor(cambio: Partial<PerfilEditorState>): void {
-    const actual = this.perfilEditor();
-    if (!actual) return;
-    this.perfilEditor.set({ ...actual, ...cambio });
-  }
-
-  permisoEfectivo = (modulo: ModuloPermiso, tipo: 'ver' | 'editar'): boolean => {
-    const efectivos = this.permisosEfectivosEditor();
-    return efectivos ? efectivos[modulo][tipo] : false;
-  };
-
-  alternarPermisoDesdeDrawer(evento: { modulo: ModuloPermiso; tipo: 'ver' | 'editar' }): void {
-    this.alternarPermiso(evento.modulo, evento.tipo);
-  }
-
-  alternarPermiso(modulo: ModuloPermiso, tipo: 'ver' | 'editar'): void {
-    const editor = this.perfilEditor();
-    if (!editor || modulo === 'administracion') return;
-    const valorActual = this.permisoEfectivo(modulo, tipo);
-    const ajusteActual = editor.permisos[modulo] ?? {};
-    const nuevoAjuste = { ...ajusteActual, [tipo]: !valorActual };
-    if (tipo === 'editar' && !valorActual) {
-      nuevoAjuste.ver = true;
-    }
-    if (tipo === 'ver' && valorActual) {
-      nuevoAjuste.editar = false;
-    }
-    this.actualizarEditor({ permisos: { ...editor.permisos, [modulo]: nuevoAjuste } });
-  }
-
-  async guardarPerfil(): Promise<void> {
-    const editor = this.perfilEditor();
-    if (!editor || !this.puedeGuardarPerfil()) return;
+  private async enFormato(accion: string, tarea: () => Promise<void>): Promise<void> {
+    if (this.guardando()) return;
     this.guardando.set(true);
-    this.errorPerfilDrawer.set(null);
+    this.errorFormato.set('');
     try {
-      await this.service.guardarPerfil({
-        idPerfil: editor.idPerfil,
-        nombre: editor.nombre.trim(),
-        descripcion: editor.descripcion.trim() || null,
-        rolBase: editor.rolBase,
-        permisos: editor.permisos,
-        activo: editor.activo,
-      });
-      this.perfilEditor.set(null);
-      this.errorPerfilDrawer.set(null);
-      this.mostrarExito('Perfil guardado.');
-      await this.recargarPerfiles();
-    } catch (err) {
-      this.errorPerfilDrawer.set(mensajeErrorParaUsuario(err, 'guardar el perfil'));
+      await tarea();
+    } catch (error: unknown) {
+      this.errorFormato.set(mensajeErrorParaUsuario(error, accion));
     } finally {
       this.guardando.set(false);
     }
   }
 
-  // ------------------------------------------------------------------
-  // Documento de liquidación
-  // ------------------------------------------------------------------
-
-  actualizarConfig(cambio: Partial<ConfigDocumentoLiquidacion>): void {
-    this.configDocumento.set({ ...this.configDocumento(), ...cambio });
-    if ('logoUrl' in cambio) {
-      this.logoPreviewRoto.set(false);
-    }
+  private usarConfig(config: ConfigDocumentoLiquidacion): void {
+    this.configGuardada.set(config);
+    this.config.set(config);
+    this.logoRoto.set(false);
   }
 
-  async cargarDetalleEmpresaDocumento(): Promise<void> {
-    void this.service.obtenerParametrosEjemplo().then((p) => this.parametrosEjemplo.set(p));
-    try {
-      this.empresaDetalleDocumento.set(await this.service.obtenerDetalleEmpresaDocumento());
-    } catch {
-      this.empresaDetalleDocumento.set({ direccion: null, representanteLegal: null });
-    }
+  descartarFormato(): void {
+    this.usarConfig(this.configGuardada());
+    this.errorFormato.set('');
   }
 
-  imprimirPreviewDocumento(): void {
-    window.print();
+  descartar(): void {
+    const pendiente = this.confirmacion();
+    this.confirmacion.set(null);
+    this.descartarFormato();
+    pendiente?.continuar();
   }
 
-  onLogoPreviewError(): void {
-    this.logoPreviewRoto.set(true);
+  seguirEditando(): void {
+    const pendiente = this.confirmacion();
+    this.confirmacion.set(null);
+    pendiente?.cancelar?.();
   }
 
-  async onLogoSeleccionado(event: Event): Promise<void> {
-    const input = event.target as HTMLInputElement;
-    const archivo = input.files?.[0];
-    input.value = '';
-    if (!archivo) return;
-    this.subiendoLogo.set(true);
-    this.mensajeError.set(null);
-    try {
-      const url = await this.service.subirLogo(archivo);
-      this.actualizarConfig({ logoUrl: url });
-      this.mostrarExito('Logo cargado. Guarde la configuración para aplicarlo.');
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorSupabaseParaUsuario(err, 'subir el logo'));
-    } finally {
-      this.subiendoLogo.set(false);
-    }
+  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
+    if (this.formatoModificado()) evento.preventDefault();
   }
 
-  quitarLogo(): void {
-    this.actualizarConfig({ logoUrl: null });
+  /** Lo consulta la ruta antes de ir a otra pantalla. */
+  puedeSalir(): boolean | Promise<boolean> {
+    if (!this.formatoModificado()) return true;
+    return new Promise((resolver) =>
+      this.confirmacion.set({ continuar: () => resolver(true), cancelar: () => resolver(false) }),
+    );
   }
 
-  descartarConfigDocumento(): void {
-    const snapshot = this.configDocumentoSnapshot();
-    this.configDocumento.set({ ...snapshot });
-    this.logoPreviewRoto.set(false);
+  private cantidadCambios(): string | undefined {
+    if (!this.cambiosErp()) return undefined;
+    const cantidad = this.cambios().length;
+    return cantidad >= MAXIMO_CAMBIOS ? `últimos ${MAXIMO_CAMBIOS}` : String(cantidad);
   }
 
-  async guardarConfigDocumento(): Promise<void> {
-    if (!this.documentoModificado()) return;
-    this.guardando.set(true);
-    this.mensajeError.set(null);
-    try {
-      const guardada = await this.service.guardarConfigDocumento(this.configDocumento());
-      this.configDocumento.set(guardada);
-      this.configDocumentoSnapshot.set({ ...guardada });
-      this.mostrarExito('Configuración del documento guardada.');
-    } catch (err) {
-      this.mensajeError.set(mensajeErrorParaUsuario(err, 'guardar la configuración'));
-    } finally {
-      this.guardando.set(false);
-    }
+  private avisoShell(): ShellAviso | undefined {
+    if (this.cargando() || !this.usuarios().length) return undefined;
+    const pendiente = this.usuarios().find(({ estado }) => estado === 'pendiente');
+    return {
+      ...avisoUsuarios(this.usuarios()),
+      accion: pendiente
+        ? {
+            label: 'Ver usuario',
+            ejecutar: () => {
+              this.cambiarVista('usuarios');
+              if (this.vista() === 'usuarios') this.abrir({ tipo: 'usuario', id: pendiente.id });
+            },
+          }
+        : undefined,
+    };
   }
 }

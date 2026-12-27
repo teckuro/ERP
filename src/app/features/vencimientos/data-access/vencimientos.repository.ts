@@ -1,0 +1,95 @@
+import { Injectable } from '@angular/core';
+
+import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
+import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
+import type {
+  ContratoConTermino,
+  FiniquitoDeContrato,
+  TipoContrato,
+} from '../models/vencimiento.model';
+
+const SELECT_CONTRATO = `
+  id_contrato,
+  id_persona,
+  fecha_termino,
+  codigo_tipo_contrato,
+  persona:persona!inner(nombres, apellido_paterno, apellido_materno)
+`;
+
+interface ContratoFila {
+  id_contrato: number;
+  id_persona: number;
+  fecha_termino: string | null;
+  codigo_tipo_contrato: TipoContrato | null;
+  persona: {
+    nombres: string | null;
+    apellido_paterno: string | null;
+    apellido_materno: string | null;
+  };
+}
+
+interface FiniquitoFila {
+  id_contrato: number;
+  estado: string;
+  plazo_pago: string;
+  contrato: { persona: ContratoFila['persona'] | null } | null;
+}
+
+const nombreDe = (persona: ContratoFila['persona'] | null | undefined): string =>
+  [persona?.nombres, persona?.apellido_paterno, persona?.apellido_materno]
+    .filter(Boolean)
+    .join(' ');
+
+@Injectable({ providedIn: 'root' })
+export class VencimientosRepository {
+  private readonly supabase = injectSupabase();
+
+  /**
+   * Contratos de trabajo de personas activas sin término o con término desde `desde`. Los que no
+   * tienen término sirven para saber que un plazo anterior ya fue reemplazado.
+   */
+  async listarContratos(desde: string): Promise<ContratoConTermino[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('contrato')
+        .select(SELECT_CONTRATO)
+        .eq('relacion_laboral', 'CONTRATO')
+        .eq('persona.estado', 'ACTIVO')
+        .or('estado.is.null,estado.neq.TERMINADO')
+        .or(`fecha_termino.is.null,fecha_termino.gte.${desde}`)
+        .order('id_contrato')
+        .range(primera, ultima)
+        .returns<ContratoFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los contratos');
+    return data.map((fila) => ({
+      idContrato: fila.id_contrato,
+      idPersona: fila.id_persona,
+      nombre: nombreDe(fila.persona),
+      fechaTermino: fila.fecha_termino,
+      tipo: fila.codigo_tipo_contrato,
+    }));
+  }
+
+  async listarFiniquitos(): Promise<FiniquitoDeContrato[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('finiquito_contrato')
+        .select(
+          'id_contrato, estado, plazo_pago, contrato:contrato(persona:persona(nombres, apellido_paterno, apellido_materno))',
+        )
+        .neq('estado', 'anulado')
+        .order('id_finiquito')
+        .range(primera, ultima)
+        .returns<FiniquitoFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los finiquitos');
+    return data.map((fila) => ({
+      idContrato: fila.id_contrato,
+      nombre: nombreDe(fila.contrato?.persona),
+      plazoPago: fila.plazo_pago,
+      pagado: fila.estado === 'pagado',
+    }));
+  }
+}

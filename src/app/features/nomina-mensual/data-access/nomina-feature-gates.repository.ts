@@ -12,7 +12,7 @@ export class NominaFeatureGatesRepository {
   async obtener(): Promise<NominaFeatureGates> {
     const { data, error } = await this.supabase.rpc('obtener_feature_gates_nomina');
     if (error) {
-      lanzarSiErrorSupabase(error, 'obtenerFeatureGatesNomina');
+      lanzarSiErrorSupabase(error, 'consultar los tipos de nómina habilitados');
     }
     return mapFeatureGates(data);
   }

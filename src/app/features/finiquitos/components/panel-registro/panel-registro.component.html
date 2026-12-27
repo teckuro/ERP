@@ -1,0 +1,150 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="finiquito().trabajador.nombre"
+  [conVolver]="true"
+  (volver)="salir('volver')"
+  (cerrar)="salir('cerrar')"
+>
+  @let error = errores();
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (tipo() === 'pago') {
+    <p class="texto">
+      Anota un pago de {{ total() }} ya realizado. No mueve dinero.
+      @if (finiquito().idLiquidacion !== null) {
+        La liquidación incluida queda pagada.
+      }
+    </p>
+  }
+
+  @if (esRecibo()) {
+    <p class="texto">
+      Se paga a quien se hizo cargo del funeral, hasta su costo. El saldo, al cónyuge o conviviente
+      civil, a los hijos o a los padres, en ese orden (artículo 60).
+    </p>
+  }
+
+  <form id="form-registro" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="registro-fecha">{{
+            tipo() === 'pago'
+              ? 'Fecha del pago'
+              : esRecibo()
+                ? 'Fecha del recibo'
+                : 'Fecha de la firma'
+          }}</label>
+        </div>
+        <app-calendar-input
+          id="registro-fecha"
+          name="fecha"
+          ariaDescribedby="registro-fecha-error"
+          [min]="finiquito().termino"
+          [max]="hoy()"
+          [invalid]="!!error.fecha"
+          [ngModel]="fecha()"
+          (ngModelChange)="fecha.set($event ?? ''); errores.set({})"
+        />
+        <p id="registro-fecha-error" class="field-message">{{ error.fecha }}</p>
+      </div>
+      @if (esRecibo()) {
+        <div class="form-field">
+          <div class="field-label-row"><label for="registro-recibe">Quién recibe</label></div>
+          <input
+            id="registro-recibe"
+            name="recibe"
+            type="text"
+            maxlength="160"
+            class="employee-control"
+            aria-describedby="registro-recibe-error"
+            [attr.aria-invalid]="error.recibe ? 'true' : null"
+            [ngModel]="recibe()"
+            (ngModelChange)="recibe.set($event); errores.set({})"
+          />
+          <p id="registro-recibe-error" class="field-message">{{ error.recibe }}</p>
+        </div>
+      } @else {
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="registro-opcion">{{
+              tipo() === 'firma' ? 'Ante quién se ratificó' : 'Forma de pago'
+            }}</label>
+          </div>
+          <select
+            id="registro-opcion"
+            name="opcion"
+            class="employee-control"
+            aria-describedby="registro-opcion-error"
+            [attr.aria-invalid]="error.opcion ? 'true' : null"
+            [ngModel]="opcion()"
+            (ngModelChange)="opcion.set($event); errores.set({})"
+          >
+            <option value="" disabled>Seleccione</option>
+            @for (item of opciones(); track item[0]) {
+              <option [value]="item[0]">{{ item[1] }}</option>
+            }
+          </select>
+          <p id="registro-opcion-error" class="field-message">{{ error.opcion }}</p>
+        </div>
+      }
+    </fieldset>
+    @if (tipo() === 'firma' && !esRecibo()) {
+      <label class="acuerdo">
+        <input
+          type="checkbox"
+          name="conReserva"
+          [disabled]="guardando()"
+          [ngModel]="conReserva()"
+          (ngModelChange)="conReserva.set($event)"
+        />
+        <span>El trabajador hizo reserva de derechos</span>
+      </label>
+      @if (conReserva()) {
+        <div class="form-field">
+          <div class="field-label-row"><label for="registro-reserva">Qué reservó</label></div>
+          <textarea
+            id="registro-reserva"
+            name="reserva"
+            rows="3"
+            maxlength="1000"
+            class="employee-control employee-control--textarea"
+            aria-describedby="registro-reserva-error"
+            [disabled]="guardando()"
+            [ngModel]="reserva()"
+            (ngModelChange)="reserva.set($event); errores.set({})"
+          ></textarea>
+          <p id="registro-reserva-error" class="field-message">{{ error.reserva }}</p>
+        </div>
+      }
+    }
+  </form>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-registro"
+      class="boton boton--principal"
+      data-testid="guardar-registro"
+      [disabled]="guardando()"
+    >
+      {{ titulo() }}
+    </button>
+  </div>
+</app-panel-lateral>
+
+@if (descartando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Si cierra ahora, no se guarda."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir escribiendo"
+    (action)="descartar()"
+    (secondary)="descartando.set(null)"
+    (dismiss)="descartando.set(null)"
+  />
+}

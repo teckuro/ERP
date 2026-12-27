@@ -1,0 +1,64 @@
+<app-data-grid
+  [title]="'Parámetros de ' + mes()"
+  [columns]="columnas()"
+  [rows]="visibles()"
+  [filtersEnabled]="false"
+  gridHeight="100%"
+  [maxItems]="25"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando los parámetros…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  [persistenceKey]="'parametros.' + pestana()"
+  className="parametros-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="vacio().titulo"
+  [emptyDescription]="vacio().descripcion"
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Tipos de parámetros"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    (elegir)="pestanaCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    @if (fila.pestana === 'empresa') {
+      <button
+        type="button"
+        class="nombre nombre--accion"
+        [title]="tituloEmpresa()"
+        (click)="abrirEmpresa.emit()"
+      >
+        {{ fila.nombre }}
+      </button>
+    } @else {
+      <span class="nombre">{{ fila.nombre }}</span>
+    }
+  </ng-template>
+  <ng-template appDataGridCell="detalle" let-fila>
+    <span class="detalle" [title]="fila.detalle">{{ fila.detalle }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="actual" let-fila>
+    <span class="actual" [class.actual--cambio]="fila.estado === 'cambio'">{{ fila.actual }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ texto(fila) }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="tituloEmpresa()"
+        [attr.aria-label]="tituloEmpresa() + ', ' + fila.nombre"
+        data-testid="abrir-datos-empresa"
+        (click)="abrirEmpresa.emit()"
+      >
+        <lucide-icon [img]="puedeEditar() ? lapiz : ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

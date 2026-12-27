@@ -7,10 +7,12 @@ import type {
   ActualizarNovedadMensualInput,
   CambiarEstadoNovedadMensualInput,
   CrearNovedadMensualInput,
+  EstadoInicialNovedad,
   NovedadMensual,
 } from '../models/novedad-mensual.model';
 import {
   normalizarMoneda,
+  novedadPorAutorizar,
   puedeAnularNovedad,
   puedeAprobarNovedad,
   puedeCambiarEstadoNovedad,
@@ -23,14 +25,14 @@ import {
   type ResultadoValidacionNovedadMensual,
 } from '../rules/novedades-mensuales.rules';
 
-const MSG_NO_ENCONTRADA = 'No se encontró la novedad mensual.';
-const MSG_ID_NOVEDAD = 'Debe indicar una novedad mensual valida.';
+const MSG_NO_ENCONTRADA = 'No se encontró el movimiento. Actualice la lista.';
+const MSG_ID_NOVEDAD = 'Indique un movimiento válido.';
 const MSG_PERIODO = 'El período debe tener formato YYYY-MM.';
 const MSG_PERSONA = 'Debe indicar un trabajador válido.';
 
 function assertValidacion(resultado: ResultadoValidacionNovedadMensual): void {
   if (!resultado.valido) {
-    throw new Error(resultado.errores[0]?.mensaje ?? 'La novedad mensual no es valida.');
+    throw new Error(resultado.errores[0]?.mensaje ?? 'El movimiento no es válido.');
   }
 }
 
@@ -128,13 +130,23 @@ export class NovedadesMensualesService {
     return this.crearNovedad(input);
   }
 
-  async crearNovedad(input: CrearNovedadMensualInput): Promise<NovedadMensual> {
+  async crearNovedad(
+    input: CrearNovedadMensualInput,
+    inicial?: EstadoInicialNovedad,
+  ): Promise<NovedadMensual> {
     const normalizado = normalizarCrearInput(input);
-    assertValidacion(validarNovedadMensualInput({ ...normalizado, estado: 'borrador' }));
+    assertValidacion(
+      validarNovedadMensualInput(
+        { ...normalizado, estado: 'borrador' },
+        { paraAprobacion: inicial?.estado === 'aprobada' },
+      ),
+    );
     if (requiereConceptoCatalogo(normalizado.categoria) && normalizado.idConcepto != null) {
       await this.assertConceptoPermiteNovedad(normalizado.idConcepto, normalizado.periodo);
     }
-    return this.repository.crear(normalizado);
+    return inicial
+      ? this.repository.crear(normalizado, inicial)
+      : this.repository.crear(normalizado);
   }
 
   async actualizarNovedad(idNovedad: number, input: ActualizarNovedadMensualInput): Promise<NovedadMensual> {
@@ -160,6 +172,32 @@ export class NovedadesMensualesService {
     assertValidacion(puedeAprobarNovedad(actual));
     assertValidacion(validarNovedadMensualInput(actual, { paraAprobacion: true }));
     return this.repository.cambiarEstado(idNovedad, 'aprobada', { aprobadoPor: usuario });
+  }
+
+  /**
+   * Lleva a «aprobada» lo que falta autorizar, pase por donde pase: borrador y observada
+   * recorren antes los estados que les faltan. Se valida primero para no dejarla a medio camino.
+   */
+  async autorizarNovedad(
+    idNovedad: number,
+    usuario: string,
+    motivo?: string | null,
+  ): Promise<NovedadMensual> {
+    const actual = await this.obtenerExistente(idNovedad);
+    if (!novedadPorAutorizar(actual.estado)) {
+      assertValidacion(puedeCambiarEstadoNovedad(actual.estado, 'aprobada'));
+    }
+    assertValidacion(validarNovedadMensualInput(actual, { paraAprobacion: true }));
+    if (actual.estado === 'rechazada') {
+      await this.repository.cambiarEstado(idNovedad, 'borrador');
+    }
+    if (actual.estado !== 'pendiente_revision') {
+      await this.repository.cambiarEstado(idNovedad, 'pendiente_revision');
+    }
+    return this.repository.cambiarEstado(idNovedad, 'aprobada', {
+      aprobadoPor: usuario,
+      observacion: motivo,
+    });
   }
 
   async rechazarNovedad(idNovedad: number, observacion: string): Promise<NovedadMensual> {

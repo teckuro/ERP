@@ -62,12 +62,3 @@ export interface ResultadoAlcanceNomina {
   idsTrabajadoresManuales?: string[];
   resumen: ResumenAlcanceNomina;
 }
-
-export type PayrollStepStatus = 'completed' | 'active' | 'pending' | 'blocked' | 'warning';
-
-export type PayrollStep = {
-  id: PayrollStepId;
-  number: number;
-  title: string;
-  subtitle: string;
-};

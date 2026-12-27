@@ -16,10 +16,6 @@ export function etiquetaRolBase(rolBase: string): string {
   }
 }
 
-export function etiquetaEstadoUsuario(usuario: Pick<UsuarioErp, 'desactivado'>): string {
-  return usuario.desactivado ? 'Desactivado' : 'Activo';
-}
-
 export function nombrePerfil(
   perfiles: readonly PerfilAcceso[],
   idPerfil: number | null,
@@ -35,54 +31,6 @@ export function buscarPerfil(
 ): PerfilAcceso | null {
   if (idPerfil == null) return null;
   return perfiles.find((p) => p.idPerfil === idPerfil) ?? null;
-}
-
-/** Texto RRHH sobre la vigencia del acceso al sistema. */
-export function resumenAccesoUsuario(usuario: Pick<UsuarioErp, 'desactivado' | 'ultimoAcceso' | 'debeCambiarPassword'>): string {
-  if (usuario.desactivado) {
-    return 'No puede iniciar sesión hasta que se reactive su acceso.';
-  }
-  if (!usuario.ultimoAcceso) {
-    return 'Aún no ha iniciado sesión con esta cuenta.';
-  }
-  if (usuario.debeCambiarPassword) {
-    return 'Ingresó, pero aún no cambia la contraseña temporal. Hasta entonces no ve información.';
-  }
-  return 'Puede iniciar sesión con su correo y contraseña.';
-}
-
-/** Tiempo relativo legible para RRHH (último acceso, creación). */
-export function tiempoRelativo(iso: string | null): string {
-  if (!iso) return 'Sin registro';
-  const fecha = new Date(iso);
-  if (Number.isNaN(fecha.getTime())) return 'Sin registro';
-
-  const ahora = new Date();
-  const diffMs = ahora.getTime() - fecha.getTime();
-  const diffMin = Math.floor(diffMs / 60_000);
-  if (diffMin < 1) return 'Hace un momento';
-  if (diffMin < 60) return `Hace ${diffMin} min`;
-
-  const diffHoras = Math.floor(diffMin / 60);
-  if (diffHoras < 24) return `Hace ${diffHoras} h`;
-
-  const diffDias = Math.floor(diffHoras / 24);
-  if (diffDias === 1) return 'Ayer';
-  if (diffDias < 30) return `Hace ${diffDias} días`;
-
-  const diffMeses = Math.floor(diffDias / 30);
-  if (diffMeses < 12) return `Hace ${diffMeses} mes${diffMeses === 1 ? '' : 'es'}`;
-
-  const diffAnios = Math.floor(diffMeses / 12);
-  return `Hace ${diffAnios} año${diffAnios === 1 ? '' : 's'}`;
-}
-
-/** Un perfil base sembrado por el sistema no debe quedar sin rol coherente. */
-export function perfilListoParaGuardar(input: {
-  nombre: string;
-  rolBase: string | null;
-}): boolean {
-  return input.nombre.trim().length >= 3 && !!input.rolBase;
 }
 
 const EMAIL_USUARIO_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

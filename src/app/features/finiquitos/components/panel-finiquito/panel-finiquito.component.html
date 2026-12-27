@@ -1,0 +1,356 @@
+@let f = finiquito();
+<app-panel-lateral
+  [titulo]="f.trabajador.nombre"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  <app-grid-pestanas
+    pestanas
+    aria-label="Secciones del finiquito"
+    [opciones]="pestanas"
+    [activa]="pestana()"
+    (elegir)="pestana.set($any($event))"
+  />
+
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @switch (pestana()) {
+    @case ('calculo') {
+      @if (pasos().length) {
+        <ol class="camino" aria-label="Avance del finiquito">
+          @for (paso of pasos(); track paso.nombre) {
+            <li
+              [class.camino--hecho]="paso.estado === 'hecho'"
+              [class.camino--actual]="paso.estado === 'actual'"
+              [attr.aria-current]="paso.estado === 'actual' ? 'step' : null"
+            >
+              {{ paso.nombre }}
+              @if (paso.estado === 'hecho') {
+                <span class="solo-lectores">, hecho</span>
+              }
+            </li>
+          }
+        </ol>
+      }
+      @if (f.estado === 'anulado') {
+        <span class="marca marca--bloque">Anulado: {{ f.motivoAnulacion }}</span>
+      }
+      @if (f.estado === 'pagado') {
+        <p class="nota">
+          Cuando cierre la nómina de ese mes, márquelo como desvinculado en Empleados.
+        </p>
+      }
+      <dl>
+        <div class="par">
+          <dt>Estado</dt>
+          <dd>{{ estado() }}</dd>
+        </div>
+        <div class="par">
+          <dt>
+            Último día de trabajo
+            <small>Ingresó el {{ fecha(f.trabajador.inicio) }}</small>
+          </dt>
+          <dd class="sin-cortar">{{ fecha(f.termino) }}</dd>
+        </div>
+        @if (f.estado === 'pagado') {
+          <div class="par">
+            <dt>Pagado el</dt>
+            <dd class="sin-cortar">{{ fecha(f.pagadoEl) }}</dd>
+          </div>
+        } @else if (pendiente()) {
+          <div class="par">
+            <dt>
+              Plazo para pagar
+              <small [class.problema]="plazo().vencido">{{ plazo().nota }}</small>
+            </dt>
+            <dd class="sin-cortar" [class.problema]="plazo().vencido">{{ plazo().texto }}</dd>
+          </div>
+        }
+      </dl>
+      <section class="bloque">
+        <h3>A favor del trabajador</h3>
+        <dl>
+          @for (linea of f.haberes; track linea.clave) {
+            <div class="par">
+              <dt>
+                {{ linea.titulo }}
+                <small>{{ linea.detalle }}</small>
+              </dt>
+              <dd class="sin-cortar">{{ clp(linea.monto) }}</dd>
+            </div>
+          }
+          @for (linea of f.descuentos; track linea.clave) {
+            <div class="par">
+              <dt>
+                {{ linea.titulo }}
+                <small>{{ linea.detalle }}</small>
+              </dt>
+              <dd class="sin-cortar descuenta">−{{ clp(linea.monto) }}</dd>
+            </div>
+          }
+          <div class="par par--total">
+            <dt>Finiquito a pagar</dt>
+            <dd class="sin-cortar" data-testid="total">{{ clp(f.total) }}</dd>
+          </div>
+        </dl>
+      </section>
+      @if (avisoUf()) {
+        <p class="nota nota--alerta" data-testid="aviso-uf">{{ avisoUf() }}</p>
+      }
+      @if (cambiado()) {
+        <p class="nota nota--error" role="alert" data-testid="contrato-cambiado">
+          La fecha de término del contrato cambió.
+          {{
+            f.estado === 'aprobado'
+              ? 'Vuelva el finiquito a revisión.'
+              : 'Revise el contrato o anule el finiquito.'
+          }}
+        </p>
+      }
+      @if (f.estado === 'revision') {
+        <section class="bloque">
+          <h3>Antes de aprobar</h3>
+          @for (item of comprobaciones(); track item.clave) {
+            <label class="acuerdo">
+              <input
+                type="checkbox"
+                [attr.data-testid]="item.clave"
+                [disabled]="!puedeEditar() || guardando()"
+                [checked]="item.marcada"
+                (change)="marcar(item.clave, $any($event.target).checked)"
+              />
+              <span>{{ item.texto }}</span>
+            </label>
+          }
+        </section>
+      }
+      @if (futuro() && pendiente()) {
+        <p class="texto" data-testid="desde-termino">
+          {{ fallecimiento() ? 'Se registra el recibo' : 'Se firma' }} y paga desde el
+          {{ fecha(f.termino) }}.
+        </p>
+      }
+    }
+    @case ('documento') {
+      @if (errorEmpresa()) {
+        <p class="nota nota--error" role="alert">{{ errorEmpresa() }}</p>
+      }
+      @if (documento(); as hoja) {
+        @if (hoja.marca) {
+          <span class="marca marca--bloque" data-testid="marca-documento">{{ hoja.marca }}</span>
+        }
+        <section class="bloque">
+          <h3>{{ hoja.titulo }}</h3>
+          <p class="texto">{{ hoja.parrafo }}</p>
+        </section>
+        <dl class="bloque">
+          @for (linea of hoja.haberes; track linea.clave) {
+            <div class="par">
+              <dt>{{ linea.titulo }}</dt>
+              <dd class="sin-cortar">{{ clp(linea.monto) }}</dd>
+            </div>
+          }
+          @for (linea of hoja.descuentos; track linea.clave) {
+            <div class="par">
+              <dt>{{ linea.titulo }}</dt>
+              <dd class="sin-cortar">−{{ clp(linea.monto) }}</dd>
+            </div>
+          }
+          <div class="par par--total">
+            <dt>
+              Total
+              <small>Son {{ hoja.totalPalabras }}.</small>
+            </dt>
+            <dd class="sin-cortar">{{ hoja.total }}</dd>
+          </div>
+        </dl>
+        @if (hoja.cotizaciones) {
+          <p class="texto" data-testid="cotizaciones">{{ hoja.cotizaciones }}</p>
+        }
+        @if (!hoja.fallecimiento) {
+          <p class="texto">
+            {{
+              hoja.reserva
+                ? 'Reserva de derechos: ' + hoja.reserva
+                : 'El trabajador puede dejar escrita una reserva de derechos antes de firmar.'
+            }}
+          </p>
+        }
+        <dl class="bloque">
+          <div class="par">
+            <dt>{{ hoja.fallecimiento ? 'Recibo' : 'Firma del trabajador' }}</dt>
+            <dd>{{ hoja.firmaTrabajador }}</dd>
+          </div>
+          <div class="par">
+            <dt>Firma de la empresa</dt>
+            <dd>{{ hoja.firmaEmpresa || 'Pendiente' }}</dd>
+          </div>
+        </dl>
+      } @else if (!errorEmpresa()) {
+        <p class="texto" role="status">Preparando el documento…</p>
+      }
+    }
+    @case ('historial') {
+      @if (errorHistorial()) {
+        <p class="nota nota--error" role="alert">{{ errorHistorial() }}</p>
+      } @else if (historial() === null) {
+        <p class="texto" role="status">Cargando el historial…</p>
+      } @else {
+        <ul>
+          @for (evento of historial(); track evento.id) {
+            <li class="par">
+              <span>
+                {{ evento.accion }}
+                <small>{{ evento.usuario }}</small>
+              </span>
+              <span class="sin-cortar">{{ evento.fecha }}</span>
+            </li>
+          } @empty {
+            <li class="texto">Sin movimientos registrados.</li>
+          }
+        </ul>
+        @if (f.reserva) {
+          <section class="bloque">
+            <h3>Reserva de derechos</h3>
+            <p class="texto">{{ f.reserva }}</p>
+          </section>
+        }
+      }
+    }
+  }
+
+  @if (pestana() === 'documento' && documento() && !documento()!.marca) {
+    <div pie class="pie">
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="imprimir"
+        (click)="imprimir.emit()"
+      >
+        Imprimir o PDF
+      </button>
+    </div>
+  } @else if (pestana() === 'calculo' && puedeEditar() && pendiente()) {
+    <div pie class="pie">
+      @switch (f.estado) {
+        @case ('revision') {
+          <button
+            type="button"
+            class="boton boton--principal"
+            data-testid="aprobar"
+            [disabled]="guardando()"
+            (click)="pedirAprobacion()"
+          >
+            Aprobar finiquito
+          </button>
+          <button
+            type="button"
+            class="boton"
+            data-testid="editar"
+            [disabled]="guardando()"
+            (click)="editar.emit()"
+          >
+            Editar
+          </button>
+          <button
+            type="button"
+            class="boton"
+            data-testid="eliminar"
+            [disabled]="guardando()"
+            (click)="preguntar('eliminar')"
+          >
+            Eliminar
+          </button>
+        }
+        @case ('aprobado') {
+          @if (!futuro() && !cambiado()) {
+            <button
+              type="button"
+              class="boton boton--principal"
+              data-testid="registrar-firma"
+              [disabled]="guardando()"
+              (click)="firmar.emit()"
+            >
+              {{ fallecimiento() ? 'Registrar recibo' : 'Registrar firma' }}
+            </button>
+          }
+          <button
+            type="button"
+            class="boton"
+            data-testid="devolver"
+            [disabled]="guardando()"
+            (click)="preguntar('devolver')"
+          >
+            Volver a revisión
+          </button>
+        }
+        @case ('firmado') {
+          @if (!futuro() && !cambiado()) {
+            <button
+              type="button"
+              class="boton boton--principal"
+              data-testid="registrar-pago"
+              [disabled]="guardando()"
+              (click)="pagar.emit()"
+            >
+              Registrar pago
+            </button>
+          }
+          <button
+            type="button"
+            class="boton"
+            data-testid="corregir-firma"
+            [disabled]="guardando()"
+            (click)="firmar.emit()"
+          >
+            {{ fallecimiento() ? 'Corregir recibo' : 'Corregir firma' }}
+          </button>
+        }
+      }
+      @if (f.estado !== 'revision') {
+        <button
+          type="button"
+          class="boton"
+          data-testid="anular"
+          [disabled]="guardando()"
+          (click)="preguntar('anular')"
+        >
+          Anular
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+@if (confirmacion(); as ventana) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="ventana.titulo"
+    [message]="ventana.mensaje"
+    [primaryLabel]="ventana.boton"
+    [secondaryLabel]="confirmando() === 'faltan' ? '' : 'Cancelar'"
+    (action)="confirmar()"
+    (secondary)="confirmando.set(null)"
+    (dismiss)="confirmando.set(null)"
+  >
+    @if (confirmando() === 'anular') {
+      <div class="motivo">
+        <label for="finiquito-motivo">Motivo</label>
+        <textarea
+          id="finiquito-motivo"
+          rows="2"
+          maxlength="500"
+          aria-describedby="finiquito-motivo-error"
+          [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+          [ngModel]="motivo()"
+          (ngModelChange)="motivo.set($event); errorMotivo.set('')"
+        ></textarea>
+        <p id="finiquito-motivo-error" role="alert">{{ errorMotivo() }}</p>
+      </div>
+    }
+  </app-message-box>
+}

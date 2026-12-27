@@ -6,6 +6,7 @@ import type {
   ActualizarNovedadMensualInput,
   CambiarEstadoNovedadMensualInput,
   CrearNovedadMensualInput,
+  EstadoInicialNovedad,
   NovedadMensual,
   NovedadMensualEstado,
 } from '../models/novedad-mensual.model';
@@ -29,7 +30,7 @@ export class NovedadesMensualesRepository {
       .eq('periodo', periodo.trim())
       .order('id_novedad_remuneracion_periodo', { ascending: true });
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'listar novedades del período');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del período');
     return (data ?? []).map((row) => mapRowToNovedadMensual(row));
   }
 
@@ -41,7 +42,7 @@ export class NovedadesMensualesRepository {
       .eq('id_persona', idPersona)
       .order('id_novedad_remuneracion_periodo', { ascending: true });
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'listar novedades del trabajador');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del trabajador');
     return (data ?? []).map((row) => mapRowToNovedadMensual(row));
   }
 
@@ -52,19 +53,29 @@ export class NovedadesMensualesRepository {
       .eq('id_novedad_remuneracion_periodo', idNovedad)
       .maybeSingle();
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'obtener la novedad');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'obtener el movimiento');
     return data ? mapRowToNovedadMensual(data) : null;
   }
 
-  async crear(input: CrearNovedadMensualInput): Promise<NovedadMensual> {
-    const insert = mapCrearNovedadMensualToInsert(input);
+  /** Nace en su estado inicial con una sola escritura: nunca queda a medio autorizar. */
+  async crear(
+    input: CrearNovedadMensualInput,
+    inicial?: EstadoInicialNovedad,
+  ): Promise<NovedadMensual> {
+    const insert = {
+      ...mapCrearNovedadMensualToInsert(input),
+      ...(inicial ? { estado: inicial.estado } : {}),
+      ...(inicial?.estado === 'aprobada'
+        ? { aprobado_por: inicial.aprobadoPor, fecha_aprobacion: new Date().toISOString() }
+        : {}),
+    };
     const { data, error } = await this.supabase
       .from('novedad_remuneracion_periodo')
       .insert(insert)
       .select(SELECT_NOVEDAD)
       .single();
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'crear la novedad');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'crear el movimiento');
     return mapRowToNovedadMensual(data);
   }
 
@@ -77,7 +88,7 @@ export class NovedadesMensualesRepository {
       .select(SELECT_NOVEDAD)
       .single();
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'actualizar la novedad');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'actualizar el movimiento');
     return mapRowToNovedadMensual(data);
   }
 
@@ -107,7 +118,7 @@ export class NovedadesMensualesRepository {
       .select(SELECT_NOVEDAD)
       .single();
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'cambiar el estado de la novedad');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'cambiar el estado del movimiento');
     return mapRowToNovedadMensual(data);
   }
 
@@ -123,11 +134,11 @@ export class NovedadesMensualesRepository {
       .eq('estado', 'borrador')
       .select('id_novedad_remuneracion_periodo');
 
-    if (error) lanzarErrorSupabaseRepositorio(error, 'eliminar la novedad en borrador');
+    if (error) lanzarErrorSupabaseRepositorio(error, 'eliminar el borrador');
     // RLS descarta filas sin dar error: sin filas devueltas, no se borró nada.
     if (!data?.length) {
       throw new Error(
-        'La novedad no se eliminó: ya no está en borrador o no tiene permiso para eliminarla.',
+        'El movimiento no se eliminó: ya no está en borrador o no tiene permiso para eliminarlo.',
       );
     }
   }

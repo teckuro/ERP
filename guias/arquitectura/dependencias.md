@@ -17,6 +17,7 @@ flowchart LR
   PRE[previred]
   LRE[lre]
   RS[remuneraciones-salidas]
+  DEC[declaraciones]
   LM[licencias-medicas]
   EMPR[empresas]
   RES[resumen]
@@ -34,6 +35,15 @@ flowchart LR
   LRE --> RS
   LRE --> LIQ
   RS --> NM
+  DEC --> PRE
+  DEC --> LRE
+  DEC --> RS
+  DEC --> NM
+  DEC --> LIQ
+  DEC --> EMPR
+  DEC --> HD
+  DEC --> EMP
+  RES --> RS
   MV --> HD
   MV --> EMP
   HD --> EMP

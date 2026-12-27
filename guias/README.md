@@ -22,7 +22,7 @@ Documentación técnica versionada del ERP de remuneraciones. Todo lo descrito a
 
 | Guía | Contenido |
 |------|-----------|
-| [Reglas](diseno/reglas.md) | Reglas con código y nivel (bloquea, corregir, sugerida), checklist y diferencias con la documentación local |
+| [Reglas](diseno/reglas.md) | Reglas con código y nivel (bloquea, corregir, sugerida), cuáles son fijas y cuáles se pueden cuestionar, checklist y diferencias con la documentación local |
 | [Tokens](diseno/tokens.md) | Color, tipografía, espacio, radio, foco, elevación, movimiento, breakpoints, capas, íconos |
 | [Componentes](diseno/componentes.md) | Qué componente compartido usar, rutas vigentes, formularios y estados de un control |
 | [Patrones de pantalla](diseno/patrones-pantalla.md) | Listado, ficha, proceso, configuración, exportación, resumen, diálogo |

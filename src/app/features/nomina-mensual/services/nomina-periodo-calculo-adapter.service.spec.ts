@@ -301,4 +301,56 @@ describe('NominaPeriodoCalculoAdapterService', () => {
     expect(motor.obtenerSnapshotCompletoActivoDeNomina).not.toHaveBeenCalled();
     expect(resultado).toBeNull();
   });
+
+  describe('lecturas por partes', () => {
+    function crear(repo: Record<string, unknown>) {
+      TestBed.configureTestingModule({
+        providers: [
+          NominaPeriodoCalculoAdapterService,
+          { provide: NominaPeriodoService, useValue: {} },
+          { provide: ProcesoMensualService, useValue: {} },
+          { provide: NominaCalculoSnapshotRepository, useValue: repo },
+          { provide: NominaPlantillaCicloService, useValue: {} },
+          { provide: NominaConsolidacionRepository, useValue: {} },
+        ],
+      });
+      return TestBed.inject(NominaPeriodoCalculoAdapterService);
+    }
+
+    it('lee todas las páginas del cálculo', async () => {
+      const servicio = crear({});
+      const pagina = vi
+        .spyOn(servicio, 'listarFilasCalculoPaginado')
+        .mockResolvedValueOnce({ filas: [{ idPersona: 1 }], total: 2 } as never)
+        .mockResolvedValueOnce({ filas: [{ idPersona: 2 }], total: 2 } as never);
+
+      const filas = await servicio.listarFilasCalculo('nom-1');
+
+      expect(filas.map((f) => f.idPersona)).toEqual([1, 2]);
+      expect(pagina).toHaveBeenCalledTimes(2);
+    });
+
+    it('si una página llega vacía, termina', async () => {
+      const servicio = crear({});
+      const pagina = vi
+        .spyOn(servicio, 'listarFilasCalculoPaginado')
+        .mockResolvedValue({ filas: [], total: 5 });
+      expect(await servicio.listarFilasCalculo('nom-1')).toEqual([]);
+      expect(pagina).toHaveBeenCalledTimes(1);
+    });
+
+    it('pide la previsión de a 200 personas y junta el resultado', async () => {
+      const listarPrevisionPersonas = vi.fn((ids: number[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, { afp: 'Modelo', salud: 'Fonasa' }]))),
+      );
+      const servicio = crear({ listarPrevisionPersonas });
+
+      const prevision = await servicio.listarPrevisionTrabajadores(
+        Array.from({ length: 401 }, (_, i) => i + 1),
+      );
+
+      expect(listarPrevisionPersonas.mock.calls.map(([ids]) => ids.length)).toEqual([200, 200, 1]);
+      expect(prevision.size).toBe(401);
+    });
+  });
 });

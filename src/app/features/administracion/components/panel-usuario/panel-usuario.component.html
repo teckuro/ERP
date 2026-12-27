@@ -1,0 +1,217 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (creado(); as nuevo) {
+    <p class="nota nota--alerta" role="status">
+      Copie la contraseña ahora: no se volverá a mostrar. Entréguela en persona o por un medio
+      seguro.
+    </p>
+    <dl>
+      <div class="par">
+        <dt>Correo</dt>
+        <dd>{{ nuevo.email }}</dd>
+      </div>
+      <div class="par">
+        <dt>Contraseña temporal</dt>
+        <dd class="clave" data-testid="clave-temporal">{{ nuevo.password }}</dd>
+      </div>
+    </dl>
+    <p class="texto bloque">Al entrar por primera vez, deberá cambiarla por una propia.</p>
+  } @else if (usuario()?.estado === 'sinAcceso') {
+    <dl>
+      <div class="par">
+        <dt>Correo</dt>
+        <dd>{{ usuario()?.correo }}</dd>
+      </div>
+      <div class="par">
+        <dt>Perfil</dt>
+        <dd>{{ usuario()?.perfil }}</dd>
+      </div>
+      <div class="par">
+        <dt>Último ingreso</dt>
+        <dd>{{ usuario()?.ultimoIngresoTexto }}</dd>
+      </div>
+    </dl>
+    <p class="texto bloque">No puede entrar al sistema. Lo que hizo queda en el historial.</p>
+  } @else {
+    @let datos = formulario();
+    @let error = errores();
+    <form id="form-usuario" novalidate autocomplete="off" (ngSubmit)="enviar()">
+      <fieldset class="campos" [disabled]="guardando()">
+        <div class="form-field">
+          <div class="field-label-row"><label for="usuario-nombre">Nombre</label></div>
+          <input
+            id="usuario-nombre"
+            name="nombre"
+            type="text"
+            autocomplete="off"
+            maxlength="120"
+            class="employee-control"
+            [class.is-invalid]="error.nombre"
+            aria-describedby="usuario-nombre-error"
+            [ngModel]="datos.nombre"
+            (ngModelChange)="cambiar({ nombre: $event })"
+          />
+          <p id="usuario-nombre-error" class="field-message">{{ error.nombre }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="usuario-correo">Correo</label></div>
+          <input
+            id="usuario-correo"
+            name="correo"
+            type="email"
+            autocomplete="off"
+            maxlength="254"
+            class="employee-control"
+            [class.is-invalid]="error.email"
+            aria-describedby="usuario-correo-nota"
+            [disabled]="!!usuario()"
+            [ngModel]="datos.email"
+            (ngModelChange)="cambiar({ email: $event })"
+          />
+          <p
+            id="usuario-correo-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.email"
+          >
+            {{ error.email || (usuario() ? 'Es con lo que entra: no se puede cambiar.' : '') }}
+          </p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="usuario-perfil">Perfil</label></div>
+          <select
+            id="usuario-perfil"
+            name="perfil"
+            class="employee-control"
+            [class.is-invalid]="error.idPerfil"
+            aria-describedby="usuario-perfil-nota"
+            [disabled]="!!usuario()?.propio"
+            [ngModel]="datos.idPerfil"
+            (ngModelChange)="cambiar({ idPerfil: $event })"
+          >
+            @if (datos.idPerfil === null) {
+              <option [ngValue]="null">Seleccione</option>
+            }
+            @for (perfil of opcionesPerfil(); track perfil.idPerfil) {
+              <option [ngValue]="perfil.idPerfil">{{ perfil.nombre }}</option>
+            }
+          </select>
+          <p
+            id="usuario-perfil-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.idPerfil"
+          >
+            {{ error.idPerfil || notaPerfil() }}
+          </p>
+        </div>
+        @if (!usuario()) {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="usuario-clave">Contraseña temporal</label>
+            </div>
+            <div class="con-boton">
+              <input
+                id="usuario-clave"
+                name="clave"
+                type="text"
+                autocomplete="off"
+                maxlength="72"
+                class="employee-control clave"
+                [class.is-invalid]="error.password"
+                aria-describedby="usuario-clave-nota"
+                [ngModel]="datos.password"
+                (ngModelChange)="cambiar({ password: $event })"
+              />
+              <button type="button" class="boton" (click)="generarOtra()">Generar otra</button>
+            </div>
+            <p
+              id="usuario-clave-nota"
+              class="field-message"
+              [class.field-message--nota]="!error.password"
+            >
+              {{ error.password || 'Se la entrega usted. Deberá cambiarla al entrar.' }}
+            </p>
+          </div>
+        }
+      </fieldset>
+    </form>
+  }
+
+  <div pie class="pie">
+    @if (creado()) {
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="copiar-clave"
+        (click)="copiar()"
+      >
+        {{ copia() }}
+      </button>
+      <button type="button" class="boton" (click)="cerrar.emit()">Listo</button>
+    } @else if (usuario()?.estado === 'sinAcceso') {
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="devolver-acceso"
+        [disabled]="guardando()"
+        (click)="cambiarAcceso.emit(true)"
+      >
+        Devolver acceso
+      </button>
+    } @else {
+      <button
+        type="submit"
+        form="form-usuario"
+        class="boton boton--principal"
+        data-testid="guardar-usuario"
+        [disabled]="guardando()"
+      >
+        {{ usuario() ? 'Guardar' : 'Crear usuario' }}
+      </button>
+      @if (usuario()) {
+        <button
+          type="button"
+          class="boton"
+          title="Le envía un correo con el enlace para crear otra contraseña"
+          data-testid="restablecer-clave"
+          [disabled]="guardando()"
+          (click)="enviarEnlace.emit()"
+        >
+          Restablecer contraseña
+        </button>
+        @if (!usuario()?.propio) {
+          <button
+            type="button"
+            class="boton"
+            data-testid="quitar-acceso"
+            [disabled]="guardando()"
+            (click)="confirmando.set(true)"
+          >
+            Quitar acceso
+          </button>
+        }
+      }
+    }
+  </div>
+</app-panel-lateral>
+
+@if (confirmando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="'¿Quitar el acceso a ' + usuario()?.nombre + '?'"
+    message="Se cerrará su sesión. Lo que hizo queda en el historial y puede devolverle el acceso después."
+    primaryLabel="Quitar acceso"
+    secondaryLabel="Cancelar"
+    (action)="quitarAcceso()"
+    (secondary)="confirmando.set(false)"
+    (dismiss)="confirmando.set(false)"
+  />
+}

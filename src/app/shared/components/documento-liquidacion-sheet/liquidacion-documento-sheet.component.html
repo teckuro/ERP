@@ -243,6 +243,15 @@
           @if (vista().aporteMutual) {
             <div><dt>Seguro Ley 16.744</dt><dd>${{ vista().aporteMutual | number:'1.0-0' }}</dd></div>
           }
+          @if (vista().aporteRentabilidadProtegida) {
+            <div><dt>Rentabilidad protegida</dt><dd>${{ vista().aporteRentabilidadProtegida | number:'1.0-0' }}</dd></div>
+          }
+          @if (vista().aporteExpectativaVida) {
+            <div><dt>Expectativa de vida</dt><dd>${{ vista().aporteExpectativaVida | number:'1.0-0' }}</dd></div>
+          }
+          @if (vista().aporteCuentaIndividual) {
+            <div><dt>Cuenta individual empleador</dt><dd>${{ vista().aporteCuentaIndividual | number:'1.0-0' }}</dd></div>
+          }
         </dl>
       </div>
     }

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import type { LiquidacionTrabajador } from '../models/liquidacion-oficial.model';
-import type { LiquidacionAccionUiEstado } from './liquidaciones-acciones-ui.rules';
 import {
-  clasificarSeleccionParaAccion,
   datosPagoSonValidos,
   etiquetaFormaPago,
-  mensajeResultadoLote,
   parseFormaPago,
   parseResultadoLoteRevision,
   validarDatosPago,
@@ -53,60 +49,6 @@ describe('liquidaciones-pago.rules', () => {
       expect(
         datosPagoSonValidos(validarDatosPago({ formaPago: 'transferencia', fechaPago: '2026-11-30' }, hoy)),
       ).toBe(true);
-    });
-  });
-
-  describe('clasificarSeleccionParaAccion', () => {
-    const estados: Record<number, LiquidacionAccionUiEstado> = {
-      1: 'pendiente_autorizar',
-      2: 'autorizada',
-      3: 'pago_registrado',
-      4: 'rectificacion_solicitada',
-    };
-    const filas = [1, 2, 3, 4].map(
-      (id) => ({ idLiquidacionTrabajador: id, nombreTrabajador: `T${id}` }) as LiquidacionTrabajador,
-    );
-    const estadoDe = (fila: LiquidacionTrabajador) => estados[fila.idLiquidacionTrabajador]!;
-
-    it('autorizar solo toma las pendientes y explica el resto', () => {
-      const r = clasificarSeleccionParaAccion(filas, estadoDe, 'autorizar');
-      expect(r.aplicables.map((f) => f.idLiquidacionTrabajador)).toEqual([1]);
-      expect(r.excluidas.map((e) => e.motivo)).toEqual([
-        'Ya está autorizada.',
-        'Ya está autorizada y tiene el pago registrado.',
-        'Tiene una rectificación pendiente: corríjala en la nómina mensual.',
-      ]);
-    });
-
-    it('registrar pago solo toma las autorizadas', () => {
-      const r = clasificarSeleccionParaAccion(filas, estadoDe, 'registrar_pago');
-      expect(r.aplicables.map((f) => f.idLiquidacionTrabajador)).toEqual([2]);
-      expect(r.excluidas[0]).toEqual({
-        idLiquidacionTrabajador: 1,
-        nombreTrabajador: 'T1',
-        motivo: 'Primero debe autorizarla.',
-      });
-    });
-
-    it('selección vacía no produce filas', () => {
-      expect(clasificarSeleccionParaAccion([], estadoDe, 'autorizar')).toEqual({ aplicables: [], excluidas: [] });
-    });
-  });
-
-  describe('mensajeResultadoLote', () => {
-    it('concuerda en número cuando todo se procesó', () => {
-      expect(mensajeResultadoLote('autorizar', 1, 1)).toBe('1 liquidación autorizada.');
-      expect(mensajeResultadoLote('autorizar', 3, 3)).toBe('3 liquidaciones autorizadas.');
-      expect(mensajeResultadoLote('registrar_pago', 2, 2)).toBe('2 liquidaciones con pago registrado.');
-    });
-
-    it('en un resultado parcial usa singular o plural para las no procesadas', () => {
-      expect(mensajeResultadoLote('autorizar', 1, 2)).toBe(
-        '1 de 2 liquidaciones autorizadas. 1 no cumplía las condiciones.',
-      );
-      expect(mensajeResultadoLote('registrar_pago', 1, 3, 'Ya tiene el pago registrado.')).toBe(
-        '1 de 3 liquidaciones con pago registrado. 2 no cumplían las condiciones: Ya tiene el pago registrado.',
-      );
     });
   });
 

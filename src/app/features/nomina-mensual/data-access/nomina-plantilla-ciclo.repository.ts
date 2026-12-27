@@ -58,7 +58,7 @@ export class NominaPlantillaCicloRepository {
     }
 
     const { data, error } = await query;
-    lanzarSiErrorSupabase(error, 'listarPlantillasCiclo');
+    lanzarSiErrorSupabase(error, 'consultar las plantillas de nómina');
     return (data ?? []).map(rowToNominaPlantillaCiclo);
   }
 
@@ -68,7 +68,7 @@ export class NominaPlantillaCicloRepository {
       .select('*')
       .eq('id', plantillaId)
       .maybeSingle();
-    lanzarSiErrorSupabase(error, 'obtenerPlantillaPorId');
+    lanzarSiErrorSupabase(error, 'consultar la plantilla de nómina');
     return data ? rowToNominaPlantillaCiclo(data) : null;
   }
 
@@ -79,7 +79,7 @@ export class NominaPlantillaCicloRepository {
       .insert(insert)
       .select('*')
       .single();
-    lanzarSiErrorSupabase(error, 'crearPlantillaNueva');
+    lanzarSiErrorSupabase(error, 'crear la plantilla de nómina');
     if (!data) {
       throw new Error('crearPlantillaNueva: insert no devolvió fila');
     }
@@ -91,7 +91,7 @@ export class NominaPlantillaCicloRepository {
       .from('nomina_plantilla_ciclo')
       .update({ activo: false })
       .eq('id', plantillaId);
-    lanzarSiErrorSupabase(error, 'desactivarPlantilla');
+    lanzarSiErrorSupabase(error, 'desactivar la plantilla de nómina');
   }
 
   async reactivar(plantillaId: string): Promise<void> {
@@ -99,7 +99,7 @@ export class NominaPlantillaCicloRepository {
       .from('nomina_plantilla_ciclo')
       .update({ activo: true })
       .eq('id', plantillaId);
-    lanzarSiErrorSupabase(error, 'reactivarPlantilla');
+    lanzarSiErrorSupabase(error, 'reactivar la plantilla de nómina');
   }
 
   async eliminarInactiva(plantillaId: string): Promise<void> {
@@ -108,7 +108,7 @@ export class NominaPlantillaCicloRepository {
       .from('nomina_plantilla_ciclo')
       .delete()
       .eq('id', plantillaId);
-    lanzarSiErrorSupabase(error, 'eliminarPlantillaInactiva');
+    lanzarSiErrorSupabase(error, 'eliminar la plantilla de nómina');
   }
 
   async previsualizarCortes(
@@ -125,7 +125,7 @@ export class NominaPlantillaCicloRepository {
     }
 
     const { data, error } = await this.supabase.rpc('previsualizar_cortes_plantilla', args);
-    lanzarSiErrorSupabase(error, 'previsualizarCortesPlantilla');
+    lanzarSiErrorSupabase(error, 'revisar los cortes de la plantilla');
     return (data ?? []).map(rowToPreviewCorte);
   }
 
@@ -156,7 +156,7 @@ export class NominaPlantillaCicloRepository {
     if (payload.activar !== undefined) args.p_activar = payload.activar;
 
     const { data, error } = await this.supabase.rpc('crear_version_plantilla', args);
-    lanzarSiErrorSupabase(error, 'crearVersionPlantilla');
+    lanzarSiErrorSupabase(error, 'guardar la plantilla de nómina');
     if (!data) {
       throw new Error('crearVersionPlantilla: RPC no devolvió id');
     }

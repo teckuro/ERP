@@ -1,0 +1,110 @@
+<app-tabla-finiquitos
+  [filas]="filas()"
+  [pestana]="pestana()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEditar]="puedeEditar()"
+  (pestanaCambia)="pestana.set($event)"
+  (recargar)="cargar()"
+  (nuevo)="nuevo()"
+  (ver)="ver($event)"
+/>
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('nuevo') {
+    <app-panel-formulario
+      [candidatos]="datos().candidatos"
+      [idInicial]="$any(abierto).idContrato"
+      [contexto]="contexto()"
+      [errorContexto]="errorContexto()"
+      [hoy]="hoy"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (consultar)="consultar($event)"
+      (guardar)="guardar($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('sin-finiquito') {
+    <app-panel-lateral titulo="Finiquito" (cerrar)="cerrarPanel()">
+      <p class="texto">Esta persona no tiene finiquito.</p>
+      <p class="texto"><a [routerLink]="ficha()">Ver su ficha</a></p>
+    </app-panel-lateral>
+  }
+  @case ('editar') {
+    @if (finiquito(); as actual) {
+      <app-panel-formulario
+        [finiquito]="actual"
+        [contexto]="contexto()"
+        [errorContexto]="errorContexto()"
+        [hoy]="hoy"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (consultar)="consultar($event)"
+        (guardar)="guardar($event)"
+        (volver)="ver(actual.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('ver') {
+    @if (finiquito(); as actual) {
+      <app-panel-finiquito
+        [finiquito]="actual"
+        [historial]="historial()"
+        [errorHistorial]="errorHistorial()"
+        [empresa]="empresa()"
+        [errorEmpresa]="errorEmpresa()"
+        [hoy]="hoy"
+        [puedeEditar]="puedeEditar()"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (comprobar)="comprobar($event)"
+        (aprobar)="aprobar()"
+        (editar)="editar(actual.id)"
+        (eliminar)="eliminar()"
+        (devolver)="devolver()"
+        (firmar)="registrar('firma', actual.id)"
+        (pagar)="registrar('pago', actual.id)"
+        (anular)="anular($event)"
+        (imprimir)="imprimir()"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('firma') {
+    @if (finiquito(); as actual) {
+      <app-panel-registro
+        tipo="firma"
+        [finiquito]="actual"
+        [hoy]="hoy"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (firmar)="firmar($event)"
+        (volver)="ver(actual.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('pago') {
+    @if (finiquito(); as actual) {
+      <app-panel-registro
+        tipo="pago"
+        [finiquito]="actual"
+        [hoy]="hoy"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (pagar)="pagar($event)"
+        (volver)="ver(actual.id)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+}
+
+@if (imprimiendo(); as hoja) {
+  <app-hoja-finiquito [documento]="hoja" (terminado)="imprimiendo.set(null)" />
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

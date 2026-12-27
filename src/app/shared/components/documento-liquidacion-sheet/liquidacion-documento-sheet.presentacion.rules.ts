@@ -161,7 +161,16 @@ export function sanitizarLiquidacionDocumentoSheetVm(
   const aporteSis = montoPositivo(vm.cotizacionSis);
   const aporteSanna = montoPositivo(vm.cotizacionSanna);
   const aporteMutual = montoPositivo(vm.cotizacionLey16744);
-  const totalAportesEmpleador = (aporteSis ?? 0) + (aporteSanna ?? 0) + (aporteMutual ?? 0);
+  const aporteRentabilidadProtegida = montoPositivo(vm.cotizacionRentabilidadProtegida);
+  const aporteExpectativaVida = montoPositivo(vm.cotizacionExpectativaVida);
+  const aporteCuentaIndividual = montoPositivo(vm.cotizacionCuentaIndividualEmpleador);
+  const totalAportesEmpleador =
+    (aporteSis ?? 0) +
+    (aporteSanna ?? 0) +
+    (aporteMutual ?? 0) +
+    (aporteRentabilidadProtegida ?? 0) +
+    (aporteExpectativaVida ?? 0) +
+    (aporteCuentaIndividual ?? 0);
 
   return {
     ...vm,
@@ -243,6 +252,9 @@ export function sanitizarLiquidacionDocumentoSheetVm(
     aporteSis,
     aporteSanna,
     aporteMutual,
+    aporteRentabilidadProtegida,
+    aporteExpectativaVida,
+    aporteCuentaIndividual,
     totalAportesEmpleador,
     valorFechaPago: fechaDocumento(vm.fechaPago),
     periodoTitulo: capitalizar(vm.periodoLabel),

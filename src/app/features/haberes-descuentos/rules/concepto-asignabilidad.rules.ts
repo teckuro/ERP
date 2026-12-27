@@ -109,25 +109,6 @@ export function esConceptoAsignable(row: ConceptoAsignableInput, ref: Date): boo
   return true;
 }
 
-export function etiquetaVigenciaConcepto(periodo: VigenciaConceptoPeriodo): string {
-  switch (periodo) {
-    case 'NO_OPERATIVO':
-      return 'No vigente';
-    case 'FUTURO':
-      return 'Futuro';
-    case 'VENCIDO':
-      return 'Vencido';
-    case 'SIN_FECHAS':
-      return 'Vigente';
-    case 'VIGENTE_PERIODO':
-      return 'Vigente';
-    case 'INVALIDO':
-      return 'Vigencia inválida';
-    default:
-      return '—';
-  }
-}
-
 /**
  * Motivos por los que no aplica como asignable en haberes/descuentos recurrentes (orden legible).
  */
@@ -167,13 +148,4 @@ export function motivosNoAsignableConcepto(row: ConceptoAsignableInput, ref: Dat
     }
   }
   return out;
-}
-
-/** Texto único para resumen (asignable sí / no + causa principal). */
-export function resumenAsignabilidadConcepto(row: ConceptoAsignableInput, ref: Date): string {
-  if (esConceptoAsignable(row, ref)) {
-    return 'Sí. Puede usarse en asignaciones recurrentes de haberes y descuentos según las reglas actuales.';
-  }
-  const m = motivosNoAsignableConcepto(row, ref);
-  return m.length ? `No. ${m[0]}` : 'No.';
 }

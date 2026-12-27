@@ -1,162 +1,109 @@
-import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
-import { LucideAngularModule } from 'lucide-angular';
+import { Router, RouterLink } from '@angular/router';
 
 import { AuthService } from '../core/auth/auth.service';
-import { AuthAccessShellComponent } from './auth-access-shell.component';
+import { AccesoMarcoComponent } from './acceso-marco.component';
 
 @Component({
   selector: 'app-recuperar-contrasena-page',
   standalone: true,
-  imports: [
-    CommonModule,
-    ReactiveFormsModule,
-    RouterLink,
-    LucideAngularModule,
-    AuthAccessShellComponent,
-  ],
+  imports: [ReactiveFormsModule, RouterLink, AccesoMarcoComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './auth-access.shared.css',
+  styleUrl: './acceso.css',
   template: `
-    <app-auth-access-shell
-      brandEyebrow="Recupere el"
-      brandTitle="Acceso al ERP"
-      brandLead="Le enviaremos un enlace seguro a su correo corporativo para definir una nueva contraseña."
-      featurePrimaryIcon="mail"
-      featurePrimaryTitle="Enlace seguro"
-      featurePrimaryLead="El correo solo se envía si la cuenta está activa"
-      featureSecondaryIcon="lock"
-      featureSecondaryTitle="Sesión temporal"
-      featureSecondaryLead="El enlace caduca y no reutiliza su clave anterior"
-      supportTitle="¿Necesita ayuda?"
-      [showSupport]="!mensajeExito()"
+    <app-acceso-marco
+      [titulo]="emailEnviado() ? 'Revise su correo' : 'Recuperar contraseña'"
+      [bajada]="bajada()"
+      [error]="mensajeError()"
     >
-      <div class="login-card">
-        @if (mensajeExito()) {
-          <div class="login-result" role="status">
-            <p class="login-result__status">Correo enviado</p>
-            <h2 id="recovery-title" class="login-card__title">Revise su bandeja</h2>
-
-            <p class="login-card__lead">Si hay una cuenta activa, el enlace llegó a:</p>
-            <p class="login-result__email" [attr.title]="emailEnviado()">{{ emailEnviado() }}</p>
-
-            <p class="login-result__hint">
-              Abra el mensaje, pulse <strong>Elegir nueva contraseña</strong> y defina la clave en el
-              ERP. Revise spam si no aparece en unos minutos.
-            </p>
-
-            <p class="login-result__note">Por seguridad no confirmamos si el correo existe.</p>
-
-            <div class="login-result__actions">
-              <a class="login-submit login-submit--link" routerLink="/login">
-                Ir al inicio de sesión
-              </a>
-              <button class="login-result__secondary" type="button" (click)="reintentar()">
-                Usar otro correo
-              </button>
-            </div>
-          </div>
-        } @else {
-          <a class="login-card__back" routerLink="/login">
-            <lucide-icon name="arrow-left" aria-hidden="true"></lucide-icon>
-            Volver al inicio de sesión
-          </a>
-
-          <div class="login-card__header">
-            <h2 id="recovery-title" class="login-card__title">Recuperar contraseña</h2>
-            <p class="login-card__lead">
-              Indique el correo corporativo. Si la cuenta está activa, enviaremos un enlace seguro.
-            </p>
+      @if (emailEnviado(); as correo) {
+        <a class="boton" routerLink="/login" [state]="{ correo }">Volver a ingresar</a>
+        <button class="enlace" type="button" (click)="reintentar()">Usar otro correo</button>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+          <div class="campo">
+            <label for="recovery-email">Correo</label>
+            <input
+              id="recovery-email"
+              type="email"
+              autocomplete="username"
+              formControlName="email"
+              [attr.aria-invalid]="showEmailError() || null"
+              [attr.aria-describedby]="showEmailError() ? 'recovery-email-error' : null"
+            />
+            @if (showEmailError()) {
+              <p id="recovery-email-error" class="campo__error" role="alert">
+                Escriba un correo válido.
+              </p>
+            }
           </div>
 
-          <div class="login-card__divider" aria-hidden="true"></div>
-
-          @if (mensajeError()) {
-            <p class="login-error" role="alert">{{ mensajeError() }}</p>
-          }
-
-          <form class="login-form" [formGroup]="form" (ngSubmit)="submit()" novalidate>
-            <label class="login-field" for="recovery-email">
-              <span>Correo corporativo</span>
-              <input
-                id="recovery-email"
-                type="email"
-                autocomplete="username"
-                formControlName="email"
-                placeholder="usuario@empresa.com"
-                [class.login-input--invalid]="showEmailError()"
-                [attr.aria-invalid]="showEmailError()"
-              />
-              @if (showEmailError()) {
-                <small>Ingrese un correo válido.</small>
-              }
-            </label>
-
-            <button
-              class="login-submit"
-              type="submit"
-              [disabled]="isSubmitting()"
-              [attr.aria-busy]="isSubmitting()"
-            >
-              @if (isSubmitting()) {
-                <span class="login-submit__spinner" aria-hidden="true"></span>
-              }
-              Enviar enlace
-            </button>
-          </form>
-        }
-      </div>
-    </app-auth-access-shell>
+          <button
+            class="boton"
+            type="submit"
+            [disabled]="isSubmitting()"
+            [attr.aria-busy]="isSubmitting()"
+          >
+            {{ isSubmitting() ? 'Enviando…' : 'Enviar enlace' }}
+          </button>
+        </form>
+        <a class="enlace" routerLink="/login" [state]="{ correo: form.value.email }">
+          Volver a ingresar
+        </a>
+      }
+    </app-acceso-marco>
   `,
 })
 export class RecuperarContrasenaPage {
   private readonly auth = inject(AuthService);
+  private readonly correoInicial: unknown =
+    inject(Router).currentNavigation()?.extras.state?.['correo'];
 
   readonly isSubmitting = signal(false);
   readonly submitted = signal(false);
   readonly mensajeError = signal<string | null>(null);
-  readonly mensajeExito = signal<string | null>(null);
   readonly emailEnviado = signal('');
 
+  protected readonly bajada = computed(() =>
+    this.emailEnviado()
+      ? `Si ${this.emailEnviado()} tiene acceso, recibirá un enlace que sirve una sola vez. ` +
+        'Si no aparece en unos minutos, revise el correo no deseado.'
+      : 'Le enviaremos un enlace para crear una nueva.',
+  );
+
   readonly form = new FormGroup({
-    email: new FormControl('', {
+    email: new FormControl(typeof this.correoInicial === 'string' ? this.correoInicial : '', {
       nonNullable: true,
       validators: [Validators.required, Validators.email],
     }),
   });
 
   showEmailError(): boolean {
-    const control = this.form.controls.email;
-    return control.invalid && (this.submitted() || control.touched);
+    return this.submitted() && this.form.controls.email.invalid;
   }
 
   reintentar(): void {
-    this.mensajeExito.set(null);
     this.emailEnviado.set('');
     this.mensajeError.set(null);
     this.submitted.set(false);
   }
 
   async submit(): Promise<void> {
+    if (this.isSubmitting()) return;
     this.submitted.set(true);
     this.mensajeError.set(null);
-
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      this.mensajeError.set('Ingrese el correo corporativo registrado.');
-      return;
-    }
+    if (this.form.invalid) return;
 
     this.isSubmitting.set(true);
     try {
       const email = this.form.controls.email.value.trim();
       await this.auth.solicitarRecuperacionContrasena(email);
       this.emailEnviado.set(email);
-      this.mensajeExito.set('ok');
-    } catch (error) {
-      this.mensajeError.set(error instanceof Error ? error.message : 'No fue posible enviar el correo.');
+    } catch (error: unknown) {
+      this.mensajeError.set(
+        error instanceof Error ? error.message : 'No fue posible enviar el correo.',
+      );
     } finally {
       this.isSubmitting.set(false);
     }

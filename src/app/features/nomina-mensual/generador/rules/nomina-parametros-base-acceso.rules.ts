@@ -1,7 +1,6 @@
+import type { EstadoNomina } from '../../models/nomina-periodo.models';
 import type {
   AccionPrincipalShellParametros,
-  EvaluacionIntentoRecargaBase,
-  ModalAccesoBaseParametrosPort,
   PermisosRecargaBaseParametros,
 } from '../models/nomina-parametros-base-acceso.models';
 
@@ -21,10 +20,10 @@ export function resolverAccionPrincipalShellParametros(input: {
   hayDiferencias?: boolean;
 }): AccionPrincipalShellParametros {
   if (input.validando) {
-    return { label: 'Preparando...', disabled: true };
+    return { label: 'Confirmar parámetros', disabled: true };
   }
   if (input.loading) {
-    return { label: 'Cargando parámetros...', disabled: true };
+    return { label: 'Confirmar parámetros', disabled: true };
   }
   if (input.hayBaseGuardada) {
     if (input.hayDiferencias) {
@@ -32,38 +31,24 @@ export function resolverAccionPrincipalShellParametros(input: {
     }
     return { label: 'Continuar a dotación', disabled: false };
   }
-  return { label: 'Preparar nómina', disabled: false };
+  return { label: 'Confirmar parámetros', disabled: false };
+}
+
+/** Con las liquidaciones emitidas, los parámetros de la nómina ya no se cambian. */
+export function parametrosYaNoCambian(estado: EstadoNomina | null | undefined): boolean {
+  return estado === 'liquidada' || estado === 'cerrada' || estado === 'anulada';
 }
 
 /**
- * Evalúa solo intentos de **recargar** la base (actualizar snapshot), no el avance normal.
+ * Si al salir de Parámetros hay que confirmarlos o basta con ir al otro paso. Quien solo
+ * consulta, o vuelve a una nómina que ya los confirmó, está mirando: no se le pregunta nada.
  */
-export function evaluarIntentoRecargaBase(input: {
-  hayBaseGuardada: boolean;
-  esAdmin: boolean;
-  periodoEtiqueta: string;
-}): EvaluacionIntentoRecargaBase {
-  if (!input.hayBaseGuardada) {
-    return { accion: 'permitir' };
-  }
-  if (!input.esAdmin) {
-    return {
-      accion: 'bloquear',
-      modal: modalSinPermisoRecargaBase(),
-    };
-  }
-  return {
-    accion: 'confirmar',
-    modal: modalConfirmarRecargaBase(input.periodoEtiqueta),
-  };
-}
-
-export function modalSinPermisoRecargaBase(): ModalAccesoBaseParametrosPort {
-  return { tipo: 'sinPermiso' };
-}
-
-export function modalConfirmarRecargaBase(periodoEtiqueta: string): ModalAccesoBaseParametrosPort {
-  return { tipo: 'confirmarRecargaBase', periodoEtiqueta };
+export function debeConfirmarParametrosAlSalir(input: {
+  estado: EstadoNomina | null | undefined;
+  yaConfirmados: boolean;
+  puedeEscribir: boolean;
+}): boolean {
+  return input.puedeEscribir && !input.yaConfirmados && !parametrosYaNoCambian(input.estado);
 }
 
 export function ayudaAvanceParametrosConBase(input: {

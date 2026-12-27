@@ -1,0 +1,63 @@
+/* El contenedor compartido de campos pone `display: block`; el panel ya se ubica solo. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.bloque + form,
+.bloque + dl,
+.marca + form,
+dl + form {
+  margin-top: 20px;
+}
+
+.bloque + .marca {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.marca + .texto {
+  margin-top: 8px;
+}
+
+.cruce,
+.efecto {
+  margin-top: 20px;
+}
+
+.efecto .nota {
+  margin-top: 10px;
+}
+
+.correo {
+  margin-top: 8px;
+}
+
+.correo summary {
+  color: #1f4e8c;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+/* El correo lo escribe un tercero: se muestra como texto y sin ocupar todo el panel. */
+.correo p {
+  max-height: 160px;
+  margin: 8px 0 0;
+  overflow: auto;
+  color: #4d596b;
+  font-size: 13px;
+  line-height: 18px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

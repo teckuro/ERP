@@ -149,9 +149,9 @@ export function etiquetaEstadoVigenciaAsignacion(estado: EstadoVigenciaAsignacio
     case 'CERRADA':
       return 'Cerrada';
     case 'INVALIDA':
-      return 'Invalida';
+      return 'Inválida';
     default:
-      return 'Invalida';
+      return 'Inválida';
   }
 }
 
@@ -286,7 +286,7 @@ export function validarCierreAsignacion(
   }
 
   if (fechaCierreInvalida || !fechaCierre) {
-    motivos.push('Debe informar una fecha de cierre valida.');
+    motivos.push('Debe informar una fecha de cierre válida.');
   }
 
   if (fechaCierre && fechaCierre.getTime() > ref.getTime()) {

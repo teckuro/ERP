@@ -24,6 +24,13 @@ describe('previred-archivo-105-posicion.rules', () => {
     expect(formatearCampoTasaPrevired105(4.11, 5)).toBe('04,11');
   });
 
+  it('informa el campo 95 como numérico de 20, con ceros a la izquierda', () => {
+    const linea = generarLineaPrevired105({ 95: 9_000 }).contenido;
+    expect(linea.length).toBe(PREVIRED_105_LONGITUD_LINEA);
+    expect(linea.slice(764, 784)).toBe('00000000000000009000');
+    expect(generarLineaPrevired105({}).contenido.slice(764, 784)).toBe('0'.repeat(20));
+  });
+
   it('convierte período ERP a mmaaaa', () => {
     expect(periodoErpAPrevired105('2026-08')).toBe('082026');
   });
@@ -47,7 +54,7 @@ describe('previred-archivo-105-posicion.rules', () => {
       rentaImponibleAfp: 1_500_000,
       cotizacionObligatoriaAfp: 165_000,
       cotizacionSis: 27_000,
-      cotizacionExpectativaVida: 13_500,
+      montosPorCampo: { 94: 13_500 },
     });
 
     const linea = generarLineaPrevired105(registro);

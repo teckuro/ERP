@@ -1,2 +1,330 @@
-﻿<app-ficha-empleado-workspace />
-<app-ficha-empleado-overlays />
+<app-panel-lateral
+  class="ficha"
+  [class.ficha--con-cabecera]="empleado() !== null || vecinos() !== null"
+  [class.ficha--editando]="editando()"
+  [titulo]="empleado()?.nombre || 'Ficha del trabajador'"
+  [amplio]="editando()"
+  (cerrar)="cerrar()"
+>
+  @if (vecinos()) {
+    <div pestanas class="ficha__vecinos ficha__vecinos--arriba">
+      <ng-container [ngTemplateOutlet]="botonesVecinos" />
+    </div>
+  }
+  @if (vecinos() && !cabecera()) {
+    <div pestanas class="ficha__cabecera-espera">
+      <p>{{ textoPosicion() }}</p>
+      @if (cargando()) {
+        <i aria-hidden="true"></i>
+        <i aria-hidden="true"></i>
+      }
+    </div>
+  }
+  @if (cabecera(); as datos) {
+    <div pestanas>
+      <app-ficha-empleado-cabecera
+        [cabecera]="datos"
+        [editando]="editando()"
+        [posicion]="textoPosicion()"
+      />
+      <app-ficha-empleado-pestanas
+        aria-label="Secciones de la ficha"
+        [opciones]="pestanas()"
+        [activa]="pestana()"
+        [juntas]="editando()"
+        [deshabilitado]="guardando()"
+        (elegir)="elegirPestana($event)"
+      />
+    </div>
+  }
+
+  @if (contextoNomina; as contexto) {
+    <p class="ficha__nota ficha-desde-nomina">
+      Complete lo que falta y vuelva a donde estaba.
+      <a [routerLink]="contexto.volver.ruta" [queryParams]="contexto.volver.queryParams">
+        {{ contexto.etiquetaVolver }}
+      </a>
+    </p>
+  }
+
+  @if (aviso(); as mensaje) {
+    @if (!(arreglo() && mensaje.error)) {
+      <p
+        class="ficha__nota"
+        [class.ficha__nota--error]="mensaje.error"
+        [attr.role]="mensaje.error ? 'alert' : 'status'"
+      >
+        {{ mensaje.texto }}
+      </p>
+    }
+  }
+
+  @if (cargando() && !empleado()) {
+    <div class="ficha__espera">
+      <p class="solo-lector" role="status">Cargando la ficha…</p>
+      @for (hueso of huesos; track hueso) {
+        <i aria-hidden="true"></i>
+      }
+    </div>
+  } @else if (mensajeError()) {
+    <div class="ficha__estado" role="alert">
+      <p>{{ mensajeError() }}</p>
+      @if (empleadoId() > 0) {
+        <button type="button" class="ficha__boton" (click)="cargar()">Reintentar</button>
+      }
+    </div>
+  } @else if (empleado(); as persona) {
+    @if (editando()) {
+      <form
+        id="ficha-empleado-form"
+        class="step-panel"
+        [formGroup]="form"
+        (ngSubmit)="guardar()"
+        novalidate
+      >
+        <app-ficha-empleado-edicion
+          [pestana]="pestana()"
+          [form]="form"
+          [catalogos]="catalogos()"
+          [perfil]="perfil()"
+        />
+      </form>
+    } @else {
+      @if (pendientesDeOtras(); as otras) {
+        @if (otras.lista.length > 0) {
+          <p class="ficha__tambien" data-testid="ficha-falta-en-otras">
+            {{ otras.inicio }}
+            @for (pendiente of otras.lista; track pendiente.id) {
+              <span [class.con-coma]="$index < $count - 2">
+                @if ($last && !$first) {
+                  y
+                }
+                <button type="button" (click)="irAlPendiente(pendiente)">
+                  {{ pendiente.corto }}
+                </button>
+              </span>
+            }
+          </p>
+        }
+      }
+
+      @switch (pestana()) {
+        @case ('vacaciones') {
+          @if (persona.idContrato !== null) {
+            <div class="ficha__aparte">
+              @defer (on immediate) {
+                <app-ficha-vacaciones [idContrato]="persona.idContrato" />
+              } @loading {
+                <p class="ficha__estado" role="status">Cargando las vacaciones…</p>
+              } @error {
+                <p class="ficha__estado" role="alert">
+                  No se pudieron cargar las vacaciones. Recargue la página e intente de nuevo.
+                </p>
+              }
+            </div>
+          }
+        }
+        @case ('historial') {
+          @if (persona.historialConError) {
+            <div class="ficha__estado" role="alert" data-testid="ficha-historial-error">
+              <p>No se pudo cargar el historial. Intente de nuevo.</p>
+              <button type="button" class="ficha__boton" [disabled]="cargando()" (click)="cargar()">
+                {{ cargando() ? 'Cargando…' : 'Reintentar' }}
+              </button>
+            </div>
+          } @else {
+            @for (cambio of persona.historial; track cambio.id) {
+              <div class="ficha__cambio">
+                <span>{{ cambio.fecha }}</span>
+                <div>
+                  <b>{{ cambio.evento }}</b>
+                  {{ cambio.detalle }}
+                  @if (cambio.usuario) {
+                    <small>{{ cambio.usuario }}</small>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <app-estado-vacio class="estado-vacio--compacto" titulo="Sin cambios registrados">
+                Aquí aparece cada cambio de la ficha, con su fecha y quién lo hizo.
+              </app-estado-vacio>
+            }
+          }
+        }
+        @default {
+          <app-ficha-empleado-datos
+            [bloques]="bloques()"
+            [form]="form"
+            [catalogos]="catalogos()"
+            [puedeEditar]="puedeEditar()"
+            [abierto]="arreglo()?.id ?? null"
+            [guardando]="guardando()"
+            [error]="aviso()?.error ? aviso()!.texto : ''"
+            (corregir)="corregir($event)"
+            (guardar)="guardar()"
+            (cancelar)="cancelarArreglo()"
+          />
+        }
+      }
+
+      @if (
+        pestana() === 'trabajo' && (finiquito() || certificado() || persona.aptoParaRemuneraciones)
+      ) {
+        <nav class="ficha__tramites" aria-label="Trámites">
+          @if (finiquito(); as acceso) {
+            <a
+              data-testid="ficha-finiquito"
+              title="Cálculo, firma y pago del finiquito"
+              routerLink="/finiquitos"
+              [queryParams]="{ contrato: acceso.contrato }"
+            >
+              <lucide-icon [img]="finiquitoIcon" [size]="16" aria-hidden="true" />
+              {{ acceso.texto }}
+            </a>
+          }
+          @if (certificado(); as acceso) {
+            <a
+              data-testid="ficha-certificado"
+              title="Antigüedad, renta o saldo de vacaciones"
+              routerLink="/reportes"
+              [queryParams]="{ pestana: 'certificados', emitir: acceso.persona }"
+            >
+              <lucide-icon [img]="certificadoIcon" [size]="16" aria-hidden="true" />
+              Emitir certificado
+            </a>
+          }
+          @if (persona.aptoParaRemuneraciones) {
+            <a
+              title="Haberes y descuentos que se repiten cada mes"
+              routerLink="/remuneraciones/haberes-descuentos"
+              [queryParams]="{ persona: persona.id }"
+            >
+              <lucide-icon [img]="movimientosIcon" [size]="16" aria-hidden="true" />
+              Movimientos fijos
+            </a>
+          }
+        </nav>
+      }
+    }
+  }
+
+  @if (vecinos()) {
+    <div pie class="ficha__vecinos ficha__vecinos--abajo">
+      <ng-container [ngTemplateOutlet]="botonesVecinos" />
+    </div>
+  }
+  @if (personaConAcciones(); as persona) {
+    <div pie class="ficha__pie">
+      @if (editando()) {
+        <button
+          type="submit"
+          form="ficha-empleado-form"
+          class="ficha__boton ficha__boton--principal"
+          [disabled]="guardando()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="ficha__boton" [disabled]="guardando()" (click)="cancelar()">
+          Cancelar
+        </button>
+        <span
+          class="ficha__cambios"
+          [class.ficha__cambios--vacio]="!textoCambios()"
+          role="status"
+          data-testid="ficha-cambios"
+        >
+          {{ textoCambios() }}
+        </span>
+      } @else {
+        @if (persona.pasoAltaAvanzada !== null) {
+          <a
+            class="ficha__boton ficha__boton--principal"
+            routerLink="/empleados/nuevo"
+            [queryParams]="{ idPersona: persona.id }"
+          >
+            Continuar alta
+          </a>
+        } @else if (puedeValidar()) {
+          <button
+            type="button"
+            class="ficha__boton ficha__boton--principal"
+            data-testid="ficha-validar"
+            [disabled]="validando() || guardando()"
+            (click)="pedirValidacion()"
+          >
+            {{ validando() ? 'Validando…' : 'Validar ficha' }}
+          </button>
+        } @else if (persona.estado === 'inactivo') {
+          <button
+            type="button"
+            class="ficha__boton ficha__boton--principal"
+            [disabled]="guardando()"
+            (click)="pedirCambioEstado(persona)"
+          >
+            Reactivar
+          </button>
+        }
+        @if (!soloLectura()) {
+          <button
+            type="button"
+            class="ficha__boton"
+            data-testid="ficha-editar"
+            [disabled]="guardando()"
+            (click)="pedirEdicion()"
+          >
+            Editar
+          </button>
+        }
+        @if (persona.pasoAltaAvanzada === null && persona.estado !== 'inactivo') {
+          <button
+            type="button"
+            class="ficha__boton ficha__boton--quieto"
+            title="Desactivar"
+            [disabled]="guardando()"
+            (click)="pedirCambioEstado(persona)"
+          >
+            <lucide-icon [img]="desactivarIcon" [size]="18" aria-hidden="true" />
+            <span>Desactivar</span>
+          </button>
+        }
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+<ng-template #botonesVecinos>
+  <button
+    type="button"
+    title="Persona anterior"
+    aria-label="Persona anterior"
+    data-testid="ficha-anterior"
+    [attr.aria-disabled]="vecinos()?.anterior === null"
+    (click)="irA(vecinos()?.anterior ?? null)"
+  >
+    <lucide-icon [img]="anteriorIcon" [size]="20" aria-hidden="true" />
+  </button>
+  <button
+    type="button"
+    title="Persona siguiente"
+    aria-label="Persona siguiente"
+    data-testid="ficha-siguiente"
+    [attr.aria-disabled]="vecinos()?.siguiente === null"
+    (click)="irA(vecinos()?.siguiente ?? null)"
+  >
+    <lucide-icon [img]="siguienteIcon" [size]="20" aria-hidden="true" />
+  </button>
+</ng-template>
+
+@if (confirmacion(); as pregunta) {
+  <app-message-box
+    mode="modal"
+    [variant]="pregunta.peligro ? 'warning' : 'decision'"
+    [title]="pregunta.titulo"
+    [message]="pregunta.mensaje"
+    [primaryLabel]="pregunta.confirmar"
+    [secondaryLabel]="pregunta.cancelar"
+    (action)="confirmar()"
+    (secondary)="cancelarConfirmacion()"
+    (dismiss)="cancelarConfirmacion()"
+  />
+}

@@ -337,6 +337,7 @@ export function mapCreatedEmpleado(
     cargo: payload.cargo.trim(),
     departamento: departamento ?? 'Sin centro de costo',
     fechaIngreso: formatDate(payload.fechaIngreso),
+    fechaIngresoIso: payload.fechaIngreso.slice(0, 10) || null,
     sueldoBase: payload.sueldoBase,
     monedaContrato: null,
     estado: payload.estado,

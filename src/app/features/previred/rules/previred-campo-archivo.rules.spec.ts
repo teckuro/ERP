@@ -2,7 +2,6 @@ import type { LiquidacionConcepto } from '../../liquidaciones-oficiales/models/l
 import {
   agregarConceptosACamposPrevired,
   aplicarRentasImponiblesPrevired,
-  calcularExpectativaVidaPrevired,
 } from './previred-campo-archivo.rules';
 
 function concepto(overrides: Partial<LiquidacionConcepto> = {}): LiquidacionConcepto {
@@ -42,6 +41,7 @@ describe('previred-campo-archivo.rules', () => {
       catalogo: [],
       saludTipo: 'FONASA',
       incluirAportesEmpleador: true,
+      codigoMutual: '01',
     });
 
     expect(resultado.montosPorCampo[28]).toBe(150_000);
@@ -56,18 +56,20 @@ describe('previred-campo-archivo.rules', () => {
       catalogo: [],
       saludTipo: 'FONASA',
       incluirAportesEmpleador: true,
+      codigoMutual: '01',
     });
     const isapre = agregarConceptosACamposPrevired({
       conceptos: [salud],
       catalogo: [],
       saludTipo: 'ISAPRE',
       incluirAportesEmpleador: true,
+      codigoMutual: '01',
     });
     expect(fonasa.montosPorCampo[70]).toBe(70_000);
     expect(isapre.montosPorCampo[80]).toBe(70_000);
   });
 
-  it('aplica rentas imponibles y expectativa de vida reforma', () => {
+  it('aplica rentas imponibles', () => {
     const montos = aplicarRentasImponiblesPrevired({
       montosPorCampo: {},
       baseImponible: 1_000_000,
@@ -82,15 +84,16 @@ describe('previred-campo-archivo.rules', () => {
     expect(montos[100]).toBe(1_000_000);
     expect(montos[84]).toBe(1_000_000);
     expect(montos[97]).toBe(1_000_000);
+  });
 
-    expect(
-      calcularExpectativaVidaPrevired({
-        baseImponible: 1_000_000,
-        regimenPrevisional: 'AFP',
-        tipoTrabajador: 0,
-        montoConcepto: null,
-        tasaParametro: 0.009,
-      }),
-    ).toBe(9000);
+  it('enruta por el tipo de salud aunque el catálogo marque el 3143', () => {
+    const resultado = agregarConceptosACamposPrevired({
+      conceptos: [concepto({ codigo: null, codigoLre: '3143', monto: 70_000 })],
+      catalogo: [{ codigoLre: '3143', campoArchivo: null, destinoSalud: 'SALUD_FONASA' }],
+      saludTipo: 'ISAPRE',
+      incluirAportesEmpleador: true,
+      codigoMutual: '00',
+    });
+    expect(resultado.montosPorCampo).toEqual({ 80: 70_000 });
   });
 });

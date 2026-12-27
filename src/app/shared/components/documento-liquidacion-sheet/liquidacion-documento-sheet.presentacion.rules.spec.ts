@@ -115,3 +115,22 @@ describe('sanitizarLiquidacionDocumentoSheetVm', () => {
     expect(resultado.valorFirmaEmpleador).toBe('Juan Pérez');
   });
 });
+
+describe('aportes de la reforma previsional en la liquidación', () => {
+  it('los suma al total de aportes y omite los que van en cero', () => {
+    const vm = sanitizarLiquidacionDocumentoSheetVm(
+      vmBase({
+        cotizacionSis: 100,
+        cotizacionSanna: 0,
+        cotizacionLey16744: 0,
+        cotizacionRentabilidadProtegida: 90,
+        cotizacionExpectativaVida: 72,
+        cotizacionCuentaIndividualEmpleador: 0,
+      }),
+    );
+    expect(vm.aporteRentabilidadProtegida).toBe(90);
+    expect(vm.aporteExpectativaVida).toBe(72);
+    expect(vm.aporteCuentaIndividual).toBeNull();
+    expect(vm.totalAportesEmpleador).toBe(262);
+  });
+});

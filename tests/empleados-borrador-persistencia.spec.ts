@@ -15,7 +15,7 @@ import {
   leerPersonasE2e,
   limpiarPersonasE2e,
   openEmpleadosListado,
-  pickSearchSelectOption,
+  elegirOpcion,
   selectWizardStepByIndex,
   uniqueFormattedRut,
   waitAdvancedFormReady,
@@ -40,7 +40,7 @@ test.describe('empleados — borrador persistencia (Supabase)', () => {
 
     // Sin recargar: al guardar cambia la URL y el botón principal debe seguir en la cabecera.
     await page.locator('#empleado-nombres').fill('Test Borrador Actualizado');
-    expect(await guardarBorrador(page, 'Borrador actualizado')).toBe(personaId);
+    expect(await guardarBorrador(page)).toBe(personaId);
 
     const personas = await leerPersonasE2e();
     expect(personas).toHaveLength(1);
@@ -109,7 +109,7 @@ test.describe('empleados — paso APVI según la previsión (UI, sin persistenci
       await gotoAltaAvanzada(page);
       await waitAdvancedFormReady(page);
       await selectWizardStepByIndex(page, 5);
-      await pickSearchSelectOption(page, 'empleado-tipo-regimen-previsional', regimen);
+      await elegirOpcion(page, regimen);
       if (apv) await page.locator('#empleado-tiene-apv').check({ force: true });
       await clickWizardSiguiente(page);
       await page.getByRole('button', { name: 'Continuar con pendiente' }).click();

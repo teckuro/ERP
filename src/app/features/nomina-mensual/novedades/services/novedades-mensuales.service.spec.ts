@@ -126,24 +126,41 @@ describe('NovedadesMensualesService', () => {
     });
   });
 
+  it('autoriza un movimiento observado pasando por los estados que exige la base', async () => {
+    let actual = novedad({ estado: 'rechazada', observacion: 'Monto repetido' });
+    repository.obtenerPorId.mockImplementation(async () => actual);
+    repository.cambiarEstado.mockImplementation(async (_id: number, estado: NovedadMensual['estado']) => {
+      actual = { ...actual, estado };
+      return actual;
+    });
+
+    await service.autorizarNovedad(1, 'usuario-1', 'Está correcto');
+
+    expect(repository.cambiarEstado.mock.calls.map((llamada) => llamada[1])).toEqual([
+      'borrador',
+      'pendiente_revision',
+      'aprobada',
+    ]);
+  });
+
   it('rechazar exige observacion', async () => {
     repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'pendiente_revision' }));
 
-    await expect(service.rechazarNovedad(1, '')).rejects.toThrow(/observación/);
+    await expect(service.rechazarNovedad(1, '')).rejects.toThrow(/por qué observa/);
     expect(repository.cambiarEstado).not.toHaveBeenCalled();
   });
 
   it('anular no permite calculada', async () => {
     repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'calculada' }));
 
-    await expect(service.anularNovedad(1, 'error')).rejects.toThrow(/calculada/);
+    await expect(service.anularNovedad(1, 'error')).rejects.toThrow(/ya calculado/);
     expect(repository.anular).not.toHaveBeenCalled();
   });
 
   it('actualizar no permite editar calculada', async () => {
     repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'calculada' }));
 
-    await expect(service.actualizarNovedad(1, { monto: 2000 })).rejects.toThrow(/calculada/);
+    await expect(service.actualizarNovedad(1, { monto: 2000 })).rejects.toThrow(/ya calculado/);
     expect(repository.actualizar).not.toHaveBeenCalled();
   });
 

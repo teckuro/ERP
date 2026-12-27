@@ -1,0 +1,105 @@
+/* El contenedor compartido de campos pone `display: block`; el panel ya se ubica solo. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 12px;
+  align-items: start;
+}
+
+.ancho {
+  grid-column: 1 / -1;
+}
+
+.campos + .campos {
+  margin-top: 14px;
+}
+
+.personas {
+  max-height: 240px;
+  margin-top: 8px;
+  overflow: auto;
+}
+
+.persona {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  padding: 7px 0;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.persona:hover {
+  background: #f7f9fc;
+}
+
+.persona:focus-visible,
+.enlace:focus-visible {
+  outline: 2px solid #1f4e8c;
+  outline-offset: -2px;
+}
+
+.persona > span:last-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.casilla {
+  display: grid;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+  place-items: center;
+  box-sizing: border-box;
+  border: 1px solid #7c8798;
+  border-radius: 4px;
+  background: #ffffff;
+  color: transparent;
+}
+
+.persona[aria-checked='true'] .casilla {
+  border-color: #1f4e8c;
+  background: #1f4e8c;
+  color: #ffffff;
+}
+
+.enlace {
+  border: 0;
+  background: transparent;
+  padding: 6px 0;
+  color: #1f4e8c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.mas-datos .campos {
+  margin-top: 10px;
+}
+
+.valor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 767px) {
+  .persona,
+  .enlace {
+    min-height: 44px;
+  }
+}

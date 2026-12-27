@@ -1,0 +1,143 @@
+<app-panel-lateral
+  [titulo]="perfil()?.nombre ?? 'Nuevo perfil'"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @let datos = formulario();
+  @let error = errores();
+  <form id="form-perfil" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      <div class="form-field">
+        <div class="field-label-row"><label for="perfil-nombre">Nombre</label></div>
+        <input
+          id="perfil-nombre"
+          name="nombre"
+          type="text"
+          autocomplete="off"
+          maxlength="80"
+          class="employee-control"
+          [class.is-invalid]="error.nombre"
+          aria-describedby="perfil-nombre-error"
+          [ngModel]="datos.nombre"
+          (ngModelChange)="cambiar({ nombre: $event })"
+        />
+        <p id="perfil-nombre-error" class="field-message">{{ error.nombre }}</p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="perfil-descripcion">Descripción</label>
+          <span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="perfil-descripcion"
+          name="descripcion"
+          type="text"
+          autocomplete="off"
+          maxlength="200"
+          class="employee-control"
+          [class.is-invalid]="error.descripcion"
+          aria-describedby="perfil-descripcion-error"
+          [ngModel]="datos.descripcion"
+          (ngModelChange)="cambiar({ descripcion: $event })"
+        />
+        <p id="perfil-descripcion-error" class="field-message">{{ error.descripcion }}</p>
+      </div>
+      <div class="form-field">
+        <div class="field-label-row"><label for="perfil-nivel">Nivel de acceso</label></div>
+        <select
+          id="perfil-nivel"
+          name="nivel"
+          class="employee-control"
+          aria-describedby="perfil-nivel-nota"
+          [ngModel]="datos.rolBase"
+          (ngModelChange)="elegirNivel($event)"
+        >
+          @for (nivel of niveles; track nivel.id) {
+            <option [ngValue]="nivel.id">{{ nivel.nombre }}</option>
+          }
+        </select>
+        <p id="perfil-nivel-nota" class="field-message field-message--nota">{{ ayudaNivel() }}</p>
+      </div>
+
+      @if (accesoCompleto()) {
+        <p class="texto">
+          Tiene acceso completo a todas las pantallas, para que siempre haya quien administre.
+        </p>
+      } @else {
+        @if (error.accesos) {
+          <p class="nota nota--error" role="alert">{{ error.accesos }}</p>
+        }
+        @for (pantalla of pantallas; track pantalla.id) {
+          <fieldset class="campo-opciones">
+            <legend>{{ pantalla.nombre }}</legend>
+            <div class="opciones">
+              @for (acceso of pantalla.accesos; track acceso.id) {
+                <label class="opcion">
+                  <input
+                    type="radio"
+                    [name]="'acceso-' + pantalla.id"
+                    [value]="acceso.id"
+                    [ngModel]="datos.accesos[pantalla.id]"
+                    (ngModelChange)="elegirAcceso(pantalla.id, $event)"
+                  />
+                  {{ acceso.nombre }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+      }
+    </fieldset>
+  </form>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-perfil"
+      class="boton boton--principal"
+      data-testid="guardar-perfil"
+      [disabled]="guardando()"
+    >
+      {{ perfil() ? 'Guardar' : 'Crear perfil' }}
+    </button>
+    @if (sePuedeDesactivar()) {
+      <button
+        type="button"
+        class="boton"
+        data-testid="estado-perfil"
+        [disabled]="guardando()"
+        (click)="confirmando.set(true)"
+      >
+        Desactivar
+      </button>
+    } @else if (perfil() && !perfil()?.perfil?.activo) {
+      <button
+        type="button"
+        class="boton"
+        data-testid="estado-perfil"
+        [disabled]="guardando()"
+        (click)="activar.emit(true)"
+      >
+        Activar
+      </button>
+    }
+  </div>
+</app-panel-lateral>
+
+@if (confirmando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="'¿Desactivar el perfil «' + perfil()?.nombre + '»?'"
+    message="Nadie con acceso lo usa. Dejará de aparecer al crear usuarios y puede activarlo después."
+    primaryLabel="Desactivar"
+    secondaryLabel="Cancelar"
+    (action)="desactivar()"
+    (secondary)="confirmando.set(false)"
+    (dismiss)="confirmando.set(false)"
+  />
+}

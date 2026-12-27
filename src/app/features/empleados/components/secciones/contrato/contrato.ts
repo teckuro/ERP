@@ -1,5 +1,5 @@
 import { formatearClp } from '../../../../../shared/dominio/moneda';
-import { Component, HostBinding, Input } from '@angular/core';
+import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -35,6 +35,7 @@ import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/em
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 import { buildTodayValue } from '../../../utils/empleado-form-defaults';
 import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
+import { tiposContratoConRespaldo } from '../../../utils/empleado-texto.util';
 
 type NombreControlContrato = keyof ContratoFormGroup['controls'];
 
@@ -74,20 +75,8 @@ export class ContratoComponent {
   @Input() tramosCarga: TramoCargaCatalogOption[] = [];
   @Input() bloquesVisibles: string[] | null = null;
   @Input() domicilioReferencia: string | null = null;
-  /** Grilla 8 columnas y spans laborales (solo alta avanzada). */
-  @Input() grillaAvanzada = false;
-  /** Edicion inline desde ficha: la card exterior ya aporta el titulo del bloque. */
-  @Input() disposicionInlineFicha = false;
-
-  @HostBinding('class.labor-layout-advanced')
-  protected get laborLayoutAdvanced(): boolean {
-    return this.grillaAvanzada;
-  }
-
-  @HostBinding('class.labor-layout-inline-record')
-  protected get laborLayoutInlineRecord(): boolean {
-    return this.disposicionInlineFicha;
-  }
+  /** Se usa dentro de la ficha de un trabajador que ya existe, no en el alta. */
+  @Input() enFicha = false;
 
   readonly hoy = buildTodayValue();
 
@@ -95,10 +84,6 @@ export class ContratoComponent {
     const ingreso = this.formGroup.controls.fechaIngreso.value?.trim();
     return ingreso || '';
   }
-
-  readonly estadosEmpleado: OpcionSeleccion<EmpleadoEstado>[] = [
-    { value: 'en_proceso', label: 'En proceso' },
-  ];
 
   readonly opcionesRelacionLaboral: OpcionSeleccion<RelacionLaboral>[] = [
     { value: 'CONTRATO', label: 'Contrato' },
@@ -120,7 +105,7 @@ export class ContratoComponent {
     { value: 'ALTA_RESPONSABILIDAD', label: 'Alta responsabilidad / confianza' },
     {
       value: 'SIN_FISCALIZACION_SUPERIOR_INMEDIATA',
-      label: 'Sin fiscalizacion superior inmediata',
+      label: 'Sin fiscalización superior inmediata',
     },
   ];
 
@@ -128,6 +113,15 @@ export class ContratoComponent {
 
   get tieneFechaTermino(): boolean {
     return !!this.formGroup.controls.fechaTermino.value?.trim();
+  }
+
+  /** En un contrato indefinido solo se usa desde la ficha, para registrar la desvinculación. */
+  get pideFechaTermino(): boolean {
+    return (
+      this.formGroup.controls.tipoContrato.value !== 'INDEFINIDO' ||
+      this.enFicha ||
+      this.tieneFechaTermino
+    );
   }
 
   get esModoHonorarios(): boolean {
@@ -180,11 +174,11 @@ export class ContratoComponent {
   }
 
   placeholderServicioOCargo(): string {
-    return this.esModoHonorarios ? 'Ej.: asesoría contable mensual' : '';
+    return this.esModoHonorarios ? 'Asesoría contable mensual' : '';
   }
 
   etiquetaMontoBase(): string {
-    return this.esModoHonorarios ? 'Monto bruto de honorarios' : 'Sueldo base mensual';
+    return this.esModoHonorarios ? 'Monto bruto de honorarios' : 'Sueldo base';
   }
 
   ayudaMontoBase(): string {
@@ -246,14 +240,7 @@ export class ContratoComponent {
   }
 
   get tiposContratoDisponibles(): OpcionSeleccion<TipoContrato>[] {
-    return this.tiposContrato.length
-      ? this.tiposContrato
-      : [
-          { value: 'INDEFINIDO', label: 'Indefinido' },
-          { value: 'PLAZO_FIJO', label: 'Plazo fijo' },
-          { value: 'OBRA_SERVICIO', label: 'Obra o servicio' },
-          { value: 'CASA_PARTICULAR', label: 'Casa particular' },
-        ];
+    return tiposContratoConRespaldo(this.tiposContrato);
   }
 
   get tiposGratificacionDisponibles(): OpcionSeleccion<TipoGratificacion>[] {
@@ -268,10 +255,6 @@ export class ContratoComponent {
 
   get tiposTrabajadorSelectOptions(): SearchSelectOption[] {
     return withEmptyNumberCatalog(this.tiposTrabajador, 'Seleccione tipo de trabajador');
-  }
-
-  get tipoContratoSelectOptions(): SearchSelectOption[] {
-    return withEmptyStringCatalog(this.tiposContratoDisponibles, 'Seleccione tipo de contrato');
   }
 
   get sucursalesSelectOptions(): SearchSelectOption[] {
@@ -314,10 +297,6 @@ export class ContratoComponent {
     return withEmptyNumberCatalog(rows, 'Sin seleccionar');
   }
 
-  get isIndefinido(): boolean {
-    return this.formGroup.controls.tipoContrato.value === 'INDEFINIDO';
-  }
-
   get tramoAsignado(): string {
     return this.tramoSeleccionado?.tramo ?? 'Sin tramo';
   }
@@ -344,15 +323,6 @@ export class ContratoComponent {
     }
 
     return this.tramosCarga.find((option) => option.value === tramoId) ?? null;
-  }
-
-  manejarToggleIndefinido(checked: boolean): void {
-    if (checked) {
-      this.formGroup.controls.tipoContrato.setValue('INDEFINIDO');
-    } else if (this.formGroup.controls.tipoContrato.value === 'INDEFINIDO') {
-      this.formGroup.controls.tipoContrato.setValue(null);
-    }
-    this.formGroup.controls.tipoContrato.markAsTouched();
   }
 
   alternarDiaSemana(dayValue: number): void {

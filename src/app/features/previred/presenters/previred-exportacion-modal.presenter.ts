@@ -119,6 +119,21 @@ export function mensajeModalPreviredExportacion(
   return 'El archivo oficial aún no cumple las condiciones para descargar.';
 }
 
+/** Primero los datos que faltan; después se recalcula. */
+function accionCorreccion(falta: {
+  empresa: boolean;
+  ficha: boolean;
+  recalcular: boolean;
+}): string {
+  const pasos = [
+    ...(falta.empresa ? ['indique la mutual en Empresas'] : []),
+    ...(falta.ficha ? ['complete las fichas en Empleados'] : []),
+    ...(falta.recalcular ? ['vuelva a calcular la nómina y genere las liquidaciones'] : []),
+  ];
+  const texto = pasos.join('; después, ');
+  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.`;
+}
+
 export function resumenAptitudArchivo105(
   borrador: PreviredBorradorExport | null,
   archivo105: PreviredArchivo105Resumen | null,
@@ -135,7 +150,25 @@ export function seccionesModalPreviredExportacion(
 ): MessageBoxSection[] {
   const secciones: MessageBoxSection[] = [];
 
-  if (input.tieneBloqueo && input.bloqueos.length) {
+  const recalcular = input.bloqueos.some((advertencia) => advertencia.recalcular);
+  const empresa = input.bloqueos.some((advertencia) => advertencia.empresa);
+  const ficha = input.bloqueos.some(
+    (advertencia) => !advertencia.recalcular && !advertencia.empresa,
+  );
+
+  if (input.tieneBloqueo && (recalcular || empresa)) {
+    secciones.push({
+      title: 'Falta corregir',
+      text: 'Revise cada aviso antes de descargar.',
+      items: input.bloqueos.map((advertencia) => advertencia.mensaje).slice(0, 6),
+      tone: 'attention',
+    });
+    secciones.push({
+      title: 'Acción recomendada',
+      text: accionCorreccion({ empresa, ficha, recalcular }),
+      tone: 'info',
+    });
+  } else if (input.tieneBloqueo && input.bloqueos.length) {
     secciones.push({
       title: tituloCantidad(input.bloqueos.length, 'Trabajador incompleto', 'trabajadores incompletos'),
       text: 'Complete datos personales y previsionales en la ficha del empleado.',

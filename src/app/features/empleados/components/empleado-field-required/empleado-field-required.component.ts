@@ -1,31 +1,29 @@
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 
-import { FieldHelpTipComponent } from '../../../../shared/components/ui/forms/field-help-tip.component';
-
-/** Marcador compacto de campo obligatorio (icono + tooltip), mismo slot que el asterisco anterior. */
+/**
+ * Los campos obligatorios no llevan marca visible: se escribe «(opcional)» en los que no lo son.
+ * Quien usa lector de pantalla sí escucha que el campo es obligatorio.
+ */
 @Component({
   selector: 'app-empleado-field-required',
   standalone: true,
-  imports: [FieldHelpTipComponent],
-  template: `
-    <app-field-help-tip
-      mode="required"
-      [text]="tooltip"
-      [ariaLabel]="ariaLabel"
-      [preferredPlacement]="preferredPlacement"
-    />
-  `,
+  template: `<span class="obligatorio">(obligatorio)</span>`,
   styles: [
     `
       :host {
-        display: contents;
+        position: absolute;
+      }
+
+      .obligatorio {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
       }
     `,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EmpleadoFieldRequiredComponent {
-  @Input() tooltip = 'Campo obligatorio';
-  @Input() ariaLabel = 'Campo obligatorio';
-  @Input() preferredPlacement: 'auto' | 'top' | 'bottom' = 'auto';
-}
+export class EmpleadoFieldRequiredComponent {}

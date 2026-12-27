@@ -1,14 +1,3 @@
-export type ParametrosTabId =
-  | 'configCliente'
-  | 'valores'
-  | 'remuneraciones'
-  | 'ccafMutual'
-  | 'tramosCarga'
-  | 'impuestoUnico'
-  | 'salud'
-  | 'prevision'
-  | 'reforma';
-
 export interface ParametrosGeneralesFiltro {
   periodo?: string;
 }
@@ -78,8 +67,6 @@ export interface ParametroGeneral {
   trabajoMenosPesadoTrabajador: number | null;
   fechaActualizacion: string | null;
 }
-
-export type ParametroGeneralUpsert = ParametroGeneral;
 
 export type ParametrosReconciliacionOficialEstado =
   | 'pendiente'
@@ -300,19 +287,3 @@ export interface ParametrosGeneralesCatalogos {
   apvFormasPago: ApvApvcFormaPago[];
   afcParametros: AfcParametro[];
 }
-
-export interface ParametrosReferenciaMensualInfo {
-  parametrosGenerales: string | null;
-  tramosCarga: string | null;
-  tramosImpuesto: string | null;
-  tablaImpuestoUnico: string | null;
-  ley16744Parametros: string | null;
-}
-
-export interface ParametrosReferenciaVisualMensual {
-  parametroGeneral: ParametroGeneral | null;
-  catalogos: ParametrosGeneralesCatalogos;
-  referencias: ParametrosReferenciaMensualInfo;
-}
-
-export { PARAMETRO_GENERAL_FORM_KEYS, PARAMETROS_CATALOGO_ARRAY_KEYS } from './parametros-generales.manifest';

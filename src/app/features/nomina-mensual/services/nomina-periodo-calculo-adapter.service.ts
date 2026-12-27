@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 
 import type {
   MotorCalculoPeriodoResultado,
+  NominaCalculoPeriodoSnapshot,
   NominaCalculoTrabajadorSnapshot,
 } from '../models/proceso-mensual.model';
 import type {
@@ -27,7 +28,7 @@ import {
 import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 import { calcularTotalesRectificacionVista } from '../rules/proceso-mensual-motor-rectificacion.rules';
 import { validarAlcanceMotorPiloto } from '../rules/nomina-motor-01-acotado.rules';
-import type { DiffCalculoVersionResultado } from '../rules/nomina-calculo-version-diff.rules';
+import { esSnapshotCalculoNomina } from '../rules/nomina-calculo-version-diff.rules';
 
 export interface CalculoNominaSinGuardar {
   nomina: NominaPeriodo;
@@ -248,6 +249,27 @@ export class NominaPeriodoCalculoAdapterService {
     return this.nominas.listarCalculoTrabajadoresPaginado(nominaPeriodoId, filtro, paginacion);
   }
 
+  /** Todas las filas del cálculo. La base entrega hasta 200 por consulta. */
+  async listarFilasCalculo(nominaPeriodoId: string): Promise<FilaCalculoTrabajadorListado[]> {
+    const pageSize = 200;
+    const filas: FilaCalculoTrabajadorListado[] = [];
+    for (let page = 1; ; page += 1) {
+      const pagina = await this.listarFilasCalculoPaginado(
+        nominaPeriodoId,
+        {},
+        { page, pageSize, total: 0 },
+      );
+      filas.push(...pagina.filas);
+      if (pagina.filas.length === 0 || filas.length >= pagina.total) return filas;
+    }
+  }
+
+  /** Cálculos guardados de la nómina, del más reciente al más antiguo. */
+  async listarVersionesCalculo(nominaPeriodoId: string): Promise<NominaCalculoPeriodoSnapshot[]> {
+    const guardados = await this.snapshotRepo.listarSnapshotsNomina(nominaPeriodoId);
+    return guardados.filter((s) => esSnapshotCalculoNomina(s.versionMotor));
+  }
+
   /** BKL-09: detalle expandible/preview de un trabajador (conceptos + issues). */
   async obtenerDetalleTrabajadorCalculo(
     idCalculoTrabajador: number,
@@ -262,14 +284,14 @@ export class NominaPeriodoCalculoAdapterService {
   }
 
   /** AFP y salud vigentes de cada trabajador para rotular la grilla del cálculo. */
-  listarPrevisionTrabajadores(
+  async listarPrevisionTrabajadores(
     idsPersona: readonly number[],
   ): Promise<Map<number, { afp: string | null; salud: string | null }>> {
-    return this.snapshotRepo.listarPrevisionPersonas(idsPersona);
-  }
-
-  /** F09: diffs entre recálculos consecutivos persistidos de la nómina. */
-  obtenerDiffsRecalculo(nominaPeriodoId: string): Promise<DiffCalculoVersionResultado[]> {
-    return this.snapshotRepo.obtenerDiffsVersionesCalculoNomina(nominaPeriodoId);
+    const porConsulta = 200;
+    const consultas = [];
+    for (let i = 0; i < idsPersona.length; i += porConsulta) {
+      consultas.push(this.snapshotRepo.listarPrevisionPersonas(idsPersona.slice(i, i + porConsulta)));
+    }
+    return new Map((await Promise.all(consultas)).flatMap((previsiones) => [...previsiones]));
   }
 }

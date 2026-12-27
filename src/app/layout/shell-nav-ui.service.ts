@@ -25,19 +25,16 @@ export const SHELL_CONSULTA_ESTRECHO = '(max-width: 1024px)';
 /**
  * Estado UI del shell:
  * - viewport ≤1024px: el menú queda como franja de íconos y se despliega encima del contenido;
- * - menú lateral colapsado a íconos (escritorio, persistido);
- * - panel de contexto derecho: flota sobre el contenido (no lo mueve) y parte cerrado.
+ * - menú lateral colapsado a íconos (escritorio, persistido).
  */
 @Injectable({ providedIn: 'root' })
 export class ShellNavUiService {
   private readonly open = signal(false);
   private readonly colapsada = signal(leerPreferencia(STORAGE_NAV_COLAPSADA, false));
-  private readonly panelAbierto = signal(false);
   private readonly estrecho = signal(false);
 
   readonly mobileNavOpen = this.open.asReadonly();
   readonly navCollapsed = this.colapsada.asReadonly();
-  readonly contextPanelOpen = this.panelAbierto.asReadonly();
   readonly viewportEstrecho = this.estrecho.asReadonly();
 
   constructor() {
@@ -79,13 +76,5 @@ export class ShellNavUiService {
     const siguiente = !this.colapsada();
     this.colapsada.set(siguiente);
     guardarPreferencia(STORAGE_NAV_COLAPSADA, siguiente);
-  }
-
-  toggleContextPanel(): void {
-    this.panelAbierto.update((value) => !value);
-  }
-
-  closeContextPanel(): void {
-    this.panelAbierto.set(false);
   }
 }

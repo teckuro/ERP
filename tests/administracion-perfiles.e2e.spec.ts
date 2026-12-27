@@ -2,56 +2,47 @@ import { expect, test } from '@playwright/test';
 
 import { ensureLoggedIn } from './helpers/e2e-auth';
 
-/** Solo lee: abre un perfil, pasa a edición y cancela. No guarda nada en staging. */
+/** Solo lee: abre un perfil y un usuario, y cierra sin guardar. No guarda nada en staging. */
 test.describe('Administrador: perfiles y vista previa del documento', () => {
   test.skip(!process.env['E2E_SUPABASE_AUTH_EMAIL'], 'Requiere credenciales E2E de staging.');
   test.setTimeout(90_000);
 
   test.beforeEach(async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Iniciar sesión' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
     await ensureLoggedIn(page);
     await page.goto('/administracion');
   });
 
-  test('un perfil se abre en modo lectura y pasa a edición con «Editar»', async ({ page }) => {
-    await page.getByRole('button', { name: /^Perfiles/ }).click();
-    await page.locator('button.adm-link').first().click();
+  test('un perfil muestra su nivel y su acceso por pantalla', async ({ page }) => {
+    await page.getByTestId('vista-perfiles').click();
+    await page.getByTestId('editar-perfil').first().click();
 
     const dialogo = page.getByRole('dialog');
-    await expect(dialogo.getByRole('button', { name: 'Editar', exact: true })).toBeVisible();
-    await expect(dialogo.locator('input, select')).toHaveCount(0);
+    await expect(dialogo.getByLabel('Nivel de acceso')).toBeVisible();
+    await expect(dialogo.getByTestId('guardar-perfil')).toBeVisible();
 
-    await dialogo.getByRole('button', { name: 'Editar', exact: true }).click();
-    await expect(dialogo.locator('input[name="nombre"]')).toBeFocused();
-    await expect(dialogo.getByRole('button', { name: 'Guardar perfil' })).toBeVisible();
-
-    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.keyboard.press('Escape');
     await expect(dialogo).toBeHidden();
   });
 
-  test('un usuario permite corregir el nombre y «Guardar cambios» espera un cambio', async ({ page }) => {
-    await page.locator('button.adm-link').first().click();
+  test('un usuario no se guarda con un nombre demasiado corto', async ({ page }) => {
+    await page.getByTestId('editar-usuario').first().click();
     const dialogo = page.getByRole('dialog');
-    const guardar = dialogo.getByRole('button', { name: 'Guardar cambios' });
-    await expect(guardar).toBeDisabled();
-    await expect(
-      dialogo.getByRole('button', { name: 'Enviar enlace para cambiar la contraseña' }),
-    ).toBeVisible();
+    await expect(dialogo.getByTestId('restablecer-clave')).toBeVisible();
 
-    await dialogo.getByLabel('Nombre completo').fill('Nombre De Prueba');
-    await expect(guardar).toBeEnabled();
-    await dialogo.getByLabel('Nombre completo').fill('Al');
+    await dialogo.getByLabel('Nombre', { exact: true }).fill('Al');
+    await dialogo.getByTestId('guardar-usuario').click();
     await expect(dialogo.getByText('al menos 3 caracteres')).toBeVisible();
-    await expect(guardar).toBeDisabled();
 
-    await dialogo.getByRole('button', { name: 'Cancelar', exact: true }).click();
+    await page.keyboard.press('Escape');
     await expect(dialogo).toBeHidden();
   });
 
   test('la vista previa usa los indicadores del último período', async ({ page }) => {
     const respuesta = page.waitForResponse((r) => r.url().includes('portafolio_parametros_publicos'));
-    await page.getByRole('button', { name: /^Documento/ }).click();
+    await page.reload();
+    await page.getByTestId('vista-formato').click();
     const { periodos } = (await (await respuesta).json()) as { periodos: { uf: number }[] };
 
     const hoja = page.locator('app-admin-documento-preview-sheet');

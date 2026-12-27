@@ -5,15 +5,11 @@ import { EmpresaActivaService } from '../../../core/services/empresa-activa.serv
 import { ParametrosGeneralesRepository } from '../data-access/parametros-generales.repository';
 import {
   ParametroGeneral,
-  ParametroGeneralUpsert,
   ParametrosGeneralesClienteConfig,
   ParametrosGeneralesClienteConfigUpsert,
   PeriodoRemuneracionEstadoInfo,
   ParametrosGeneralesCatalogos,
   ParametrosGeneralesFiltro,
-  ParametrosReconciliacionOficialEstado,
-  ParametrosReconciliacionOrigen,
-  ParametrosReferenciaVisualMensual,
 } from '../models/parametro-general.model';
 
 /** Vida de una lectura en caché: cubre la apertura de una nómina sin dejar datos viejos. */
@@ -80,14 +76,6 @@ export class ParametrosGeneralesService {
     return this.conCache(`listar:${filtro.periodo}`, () => this.repository.listar(filtro));
   }
 
-  listarPeriodos(): Promise<string[]> {
-    return this.repository.listarPeriodos();
-  }
-
-  listarPeriodosConDatosMensuales(): Promise<string[]> {
-    return this.repository.listarPeriodosConDatosMensuales();
-  }
-
   obtenerPeriodoRemuneracion(periodo: string): Promise<PeriodoRemuneracionEstadoInfo | null> {
     return this.conCache(`periodoRemuneracion:${periodo}`, () =>
       this.repository.obtenerPeriodoRemuneracion(periodo),
@@ -102,10 +90,6 @@ export class ParametrosGeneralesService {
     return this.conCache(`ultimoHasta:${periodo}:${enriquecer}`, () =>
       this.repository.obtenerUltimoHastaPeriodo(periodo, opciones),
     );
-  }
-
-  guardar(payload: ParametroGeneralUpsert): Promise<ParametroGeneral> {
-    return this.escribir(() => this.repository.guardar(payload));
   }
 
   obtenerClienteConfig(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
@@ -124,24 +108,7 @@ export class ParametrosGeneralesService {
     return this.escribir(() => this.repository.guardarClienteConfig(payload));
   }
 
-  registrarReconciliacionOficialCliente(input: {
-    periodo: string;
-    estado: ParametrosReconciliacionOficialEstado;
-    origen: ParametrosReconciliacionOrigen;
-    observacion?: string | null;
-  }): Promise<ParametrosGeneralesClienteConfig> {
-    return this.escribir(() => this.repository.registrarReconciliacionOficialCliente(input));
-  }
-
   listarCatalogos(periodo: string): Promise<ParametrosGeneralesCatalogos> {
     return this.conCache(`catalogos:${periodo}`, () => this.repository.listarCatalogos(periodo));
-  }
-
-  obtenerReferenciaVisualMensual(
-    periodo: string,
-    catalogosActuales: ParametrosGeneralesCatalogos,
-    incluirParametrosGenerales: boolean,
-  ): Promise<ParametrosReferenciaVisualMensual> {
-    return this.repository.obtenerReferenciaVisualMensual(periodo, catalogosActuales, incluirParametrosGenerales);
   }
 }

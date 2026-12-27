@@ -2,19 +2,20 @@ import { Injectable, inject } from '@angular/core';
 
 import { etiquetaPeriodoDesdeYm, PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import type { PayrollStepId } from '../../models/nomina-generador.models';
+import type { NominaPeriodo } from '../../models/nomina-periodo.models';
 import type {
   EstadoBaseParametrosPeriodoView,
   OrigenBaseParametrosAlAvanzar,
 } from '../models/nomina-parametros-base.models';
 import type { NominaParametrosResumen } from '../models/nomina-parametros-resumen.models';
 import type { ContextoTrazabilidadPasoNomina } from '../models/nomina-trazabilidad.models';
-import { resolverOrigenBaseDesdeSnapshot } from '../mappers/nomina-parametros-base.mapper';
-import { NominaCalculoSnapshotRepository } from '../../data-access/nomina-calculo-snapshot.repository';
-import { NominaPeriodoRepository } from '../../data-access/nomina-periodo.repository';
 import { pasoSegunEstadoNomina } from '../containers/nomina-mensual-v2-container/facade/nomina-mensual-v2-navegacion';
 import { buildNominaParametrosContext } from '../rules/nomina-parametros-rango.rules';
 import { NominaParametrosBaseService } from './nomina-parametros-base.service';
 import { NominaParametrosResumenService } from './nomina-parametros-resumen.service';
+
+export type NominaDeSesion = Parameters<typeof buildNominaParametrosContext>[0] &
+  Pick<NominaPeriodo, 'estado' | 'maximoPasoCompletado'>;
 
 export type EstadoSesionNominaV2 = {
   pasoInicial: PayrollStepId;
@@ -35,16 +36,16 @@ export class NominaMensualV2SesionService {
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly parametrosBaseService = inject(NominaParametrosBaseService);
   private readonly parametrosResumenService = inject(NominaParametrosResumenService);
-  private readonly snapshotRepository = inject(NominaCalculoSnapshotRepository);
-  private readonly nominaPeriodoRepository = inject(NominaPeriodoRepository);
 
+  /**
+   * Con `nomina` (ya leída por quien abre) el estado es el de esa nómina y el paso de
+   * apertura es el primero pendiente (G2); el último paso visitado no decide la apertura.
+   */
   async resolverEstadoSesion(
     periodo = this.periodoActivo.periodoYm(),
-    nominaPeriodoId?: string | null,
+    nomina: NominaDeSesion | null = null,
   ): Promise<EstadoSesionNominaV2> {
-    const context = nominaPeriodoId
-      ? await this.resolverContextoNomina(nominaPeriodoId)
-      : null;
+    const context = nomina ? buildNominaParametrosContext(nomina) : null;
 
     const [estadoBase, resumen] = await Promise.all([
       context
@@ -56,19 +57,8 @@ export class NominaMensualV2SesionService {
     ]);
 
     const parametrosPreparados = estadoBase.idCalculoPeriodoBase != null;
-    let origenBase: OrigenBaseParametrosAlAvanzar | null = null;
-
-    if (parametrosPreparados) {
-      const snapshot = await this.snapshotRepository.obtenerSnapshotParametrosBase(
-        resumen.periodo,
-        context?.idEmpresa ?? null,
-        context?.nominaPeriodoId ?? null,
-      );
-      origenBase = snapshot ? resolverOrigenBaseDesdeSnapshot(snapshot) : 'existenteSinDiferencias';
-    }
-
-    const pasoSegunEstado = nominaPeriodoId
-      ? await this.resolverPasoSegunEstado(nominaPeriodoId)
+    const origenBase = parametrosPreparados
+      ? (estadoBase.origen ?? 'existenteSinDiferencias')
       : null;
 
     return {
@@ -78,42 +68,10 @@ export class NominaMensualV2SesionService {
       origenBase,
       idCalculoPeriodoBase: estadoBase.idCalculoPeriodoBase,
       contextoTrazabilidad: this.buildContextoTrazabilidad(resumen, estadoBase, origenBase),
-      pasoSegunEstado,
+      pasoSegunEstado: nomina
+        ? pasoSegunEstadoNomina(nomina.estado, nomina.maximoPasoCompletado)
+        : null,
     };
-  }
-
-  private async resolverContextoNomina(nominaPeriodoId: string) {
-    try {
-      const cabecera = await this.nominaPeriodoRepository.obtenerCabecera(nominaPeriodoId);
-      if (!cabecera) return null;
-      return buildNominaParametrosContext(cabecera);
-    } catch (error) {
-      const mensaje = error instanceof Error ? error.message : String(error);
-      console.warn('[NominaMensualV2SesionService] No se pudo resolver contexto de parámetros:', mensaje);
-      return null;
-    }
-  }
-
-  /**
-   * G2 · Paso en que se abre la nómina: el primer paso pendiente según su
-   * estado y el avance persistido (`maximoPasoCompletado`). El último paso
-   * visitado ya no decide la apertura: solo se sigue registrando.
-   *
-   * Si la nómina está `anulada` o no se puede leer, devuelve `null` (el
-   * container cae al `pasoInicial`).
-   */
-  private async resolverPasoSegunEstado(
-    nominaPeriodoId: string,
-  ): Promise<PayrollStepId | null> {
-    try {
-      const cabecera = await this.nominaPeriodoRepository.obtenerCabecera(nominaPeriodoId);
-      if (!cabecera) return null;
-      return pasoSegunEstadoNomina(cabecera.estado, cabecera.maximoPasoCompletado);
-    } catch (error) {
-      const mensaje = error instanceof Error ? error.message : String(error);
-      console.warn('[NominaMensualV2SesionService] No se pudo resolver el paso según el estado:', mensaje);
-      return null;
-    }
   }
 
   private buildContextoTrazabilidad(

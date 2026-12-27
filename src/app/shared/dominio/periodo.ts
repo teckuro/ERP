@@ -25,3 +25,10 @@ export function formatearPeriodo(valor: string | null | undefined): string {
   if (!texto) return '—';
   return etiquetaPeriodoDesdeYm(/^\d{4}-\d{2}-\d{2}$/.test(texto) ? texto.slice(0, 7) : texto);
 }
+
+/** Mes `YYYY-MM` que está `meses` antes (negativo) o después. */
+export function desplazarPeriodo(periodo: string, meses: number): string {
+  const [anio, mes] = periodo.split('-').map(Number);
+  const total = anio * 12 + (mes - 1) + meses;
+  return `${Math.floor(total / 12)}-${String((total % 12) + 1).padStart(2, '0')}`;
+}

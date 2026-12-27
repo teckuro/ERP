@@ -8,6 +8,7 @@
 
 import { inject, Injectable } from '@angular/core';
 
+import { formatRut } from '../../shared/dominio/rut';
 import { limpiarAlCambiarUsuario } from '../auth/limpiar-al-cambiar-usuario';
 import { EmpresaActivaService } from './empresa-activa.service';
 import { injectSupabase } from './supabase.service';
@@ -63,7 +64,7 @@ export class DocumentoLiquidacionService {
 
     const resultado: DocumentoLiquidacionEmpresa = {
       razonSocial: empresa.razonSocial || fallbackNombre?.trim() || 'Empleador',
-      rut: config.mostrarRut && empresa.rut ? `${empresa.rut}-${empresa.dv}` : null,
+      rut: config.mostrarRut && empresa.rut ? formatRut(empresa.rut.replace(/\D/g, ''), empresa.dv) : null,
       direccion: config.mostrarDireccion ? detalle.direccion : null,
       logoUrl: config.logoUrl,
       representanteLegal: config.mostrarRepresentante ? detalle.representanteLegal : null,

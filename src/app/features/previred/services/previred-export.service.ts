@@ -10,6 +10,14 @@ import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/dat
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
+import { LreExportService } from '../../lre/services/lre-export.service';
+import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
+import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/renta-imponible-mes-anterior.service';
+import {
+  normalizarEnvio,
+  type EnvioDeclaracion,
+  type ExportacionesLiquidacion,
+} from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import { PreviredExportRepository } from '../data-access/previred-export.repository';
 import type {
   PreviredArchivo105Resumen,
@@ -24,7 +32,10 @@ import {
   type PreviredArchivo105Export,
 } from '../rules/previred-export-105.rules';
 import { claveTrabajadorPrevired } from '../rules/previred-trabajador-datos.rules';
-import { periodoAnteriorErp } from '../rules/previred-movimiento-personal.rules';
+import {
+  parametrosLicenciaPrevired,
+  resolverMovimientoPersonalPrevired,
+} from '../rules/previred-movimiento-personal.rules';
 import { construirBorradorPrevired } from '../rules/previred-export.rules';
 
 export interface PreviredBorradorCargaResult {
@@ -39,7 +50,10 @@ export class PreviredExportService {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly previredRepo = inject(PreviredExportRepository);
+  private readonly libro = inject(LreExportService);
   private readonly auth = inject(AuthService);
+  private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
+  private readonly parametros = inject(ParametrosGeneralesService);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -59,28 +73,23 @@ export class PreviredExportService {
       liquidacion,
       catalogoPrevired,
       catalogoCampoArchivo,
-      parametrosEmpresa,
+      datosEmpresa,
       novedadesPeriodo,
+      parametrosPeriodo,
     ] = await Promise.all([
       this.liquidaciones.obtenerLiquidacionPeriodo(nomina.periodo, idCalculo),
       this.previredRepo.listarCatalogoPrevired(),
       this.previredRepo.listarCatalogoCampoArchivo(),
       this.previredRepo.obtenerParametrosEmpresaPrevired(nomina.periodo),
       this.novedadesRepo.listarPorPeriodo(nomina.periodo),
+      this.parametros.obtenerUltimoHastaPeriodo(nomina.periodo, { enriquecer: false }),
     ]);
     if (!liquidacion) return null;
 
     const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
       liquidacion.idLiquidacionPeriodo,
     );
-    const detalles = await Promise.all(
-      trabajadores.map(async (trabajador) => ({
-        trabajador,
-        conceptos: await this.liquidaciones.obtenerDetalleTrabajador(
-          trabajador.idLiquidacionTrabajador,
-        ),
-      })),
-    );
+    const detalles = await this.libro.conConceptos(trabajadores);
 
     const nombresFallback = new Map<number, string>();
     const idsPersona: number[] = [];
@@ -91,12 +100,6 @@ export class PreviredExportService {
       }
     }
 
-    const [enriquecimiento, rentasMesAnterior] = await Promise.all([
-      this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, nombresFallback),
-      this.obtenerRentasImponiblesMesAnterior(nomina.periodo),
-    ]);
-    const { porClave: enriquecidosPorClave, porPersona: enriquecidosPorPersona } = enriquecimiento;
-
     const novedadesPorPersona = new Map<number, typeof novedadesPeriodo>();
     for (const novedad of novedadesPeriodo) {
       const actual = novedadesPorPersona.get(novedad.idPersona) ?? [];
@@ -104,10 +107,23 @@ export class PreviredExportService {
       novedadesPorPersona.set(novedad.idPersona, actual);
     }
 
+    // Campo 92 (RIMA): la misma renta que usa el motor, solo para quienes tienen licencia.
+    const conLicencia = idsPersona.filter(
+      (id) => resolverMovimientoPersonalPrevired(novedadesPorPersona.get(id) ?? []).diasLicencia > 0,
+    );
+    const [enriquecimiento, rentasMesAnterior] = await Promise.all([
+      this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, nombresFallback),
+      this.rentasAnteriores.obtener(nomina.periodo, conLicencia),
+    ]);
+    const { porClave: enriquecidosPorClave, porPersona: enriquecidosPorPersona } = enriquecimiento;
+
     const archivo105Export = construirArchivo105Previred({
       periodo: nomina.periodo,
       catalogoCampoArchivo: catalogoCampoArchivo.entradas,
-      parametrosEmpresa,
+      parametrosEmpresa: {
+        ...datosEmpresa,
+        ...parametrosLicenciaPrevired(parametrosPeriodo, nomina.naturaleza),
+      },
       trabajadores: detalles.map((fila) => {
         const idPersona = fila.trabajador.idPersona;
         const clave =
@@ -148,11 +164,22 @@ export class PreviredExportService {
     };
   }
 
-  async obtenerUltimaExportacion(idLiquidacionPeriodo: number): Promise<{
-    registro: PreviredExportacionRegistro | null;
-    tablaDesplegada: boolean;
-  }> {
-    return this.previredRepo.obtenerUltimaExportacion(idLiquidacionPeriodo);
+  obtenerExportaciones(
+    idLiquidacionPeriodo: number,
+  ): Promise<ExportacionesLiquidacion<PreviredExportacionRegistro>> {
+    return this.previredRepo.obtenerExportaciones(idLiquidacionPeriodo);
+  }
+
+  /** Deja constancia de la planilla que la persona envió y pagó en Previred. */
+  registrarEnvio(
+    borrador: PreviredBorradorExport,
+    archivo105: PreviredArchivo105Resumen | null,
+    envio: EnvioDeclaracion,
+  ): Promise<PreviredExportacionRegistro> {
+    return this.registrarDescarga(borrador, 'archivo_oficial_105_posicion', {
+      archivo105,
+      envio: normalizarEnvio(envio),
+    });
   }
 
   async registrarDescarga(
@@ -160,6 +187,7 @@ export class PreviredExportService {
     canal: PreviredCanalExportacion,
     extras?: {
       archivo105?: PreviredArchivo105Resumen | null;
+      envio?: EnvioDeclaracion;
     },
   ): Promise<PreviredExportacionRegistro> {
     const metadata = await this.metadataUsuarioResponsable();
@@ -199,36 +227,9 @@ export class PreviredExportService {
             : canal === 'archivo_oficial_rem_v1'
               ? PREVIRED_FORMATO_ARCHIVO_OFICIAL
               : 'csv_borrador',
+        ...(extras?.envio ? { envio: extras.envio } : {}),
       },
     });
-  }
-
-  private async obtenerRentasImponiblesMesAnterior(
-    periodo: string,
-  ): Promise<Map<number, number>> {
-    const resultado = new Map<number, number>();
-    const periodoAnterior = periodoAnteriorErp(periodo);
-    if (!periodoAnterior) return resultado;
-
-    const nominas = await this.listarNominasExportables();
-    const nominaAnterior = nominas.find((n) => n.periodo === periodoAnterior);
-    if (!nominaAnterior?.evidenciaCalculo?.idCalculoPeriodo) return resultado;
-
-    const liquidacion = await this.liquidaciones.obtenerLiquidacionPeriodo(
-      periodoAnterior,
-      nominaAnterior.evidenciaCalculo.idCalculoPeriodo,
-    );
-    if (!liquidacion) return resultado;
-
-    const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
-      liquidacion.idLiquidacionPeriodo,
-    );
-    for (const trabajador of trabajadores) {
-      if (trabajador.idPersona != null) {
-        resultado.set(trabajador.idPersona, Math.round(trabajador.baseImponible));
-      }
-    }
-    return resultado;
   }
 
   private async metadataUsuarioResponsable(): Promise<Record<string, unknown>> {

@@ -1,0 +1,73 @@
+<app-data-grid
+  title="Conceptos"
+  [primaryActionLabel]="puedeEditar() ? 'Nuevo concepto' : ''"
+  [primaryActionDisabled]="cargando()"
+  (primaryAction)="crear.emit()"
+  [columns]="columnas()"
+  [rows]="visibles()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="25"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Cargando los conceptos…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  [persistenceKey]="'conceptos.' + grupo()"
+  className="conceptos-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no hay conceptos de este tipo"
+  [emptyDescription]="
+    puedeEditar() ? 'Cree el primero para usarlo en Movimientos.' : 'Los crea el administrador.'
+  "
+  emptyTitleWhenFiltered="Ningún concepto coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Tipos de conceptos"
+    [opciones]="pestanas()"
+    [activa]="grupo()"
+    [deshabilitado]="cargando()"
+    (elegir)="grupoCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver concepto" (click)="abrir.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+    <span class="en-movil">{{ fila.resumen }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="codigoLibro" let-fila>
+    <span [class.sin-codigo]="!fila.codigoLibro">{{ fila.codigoLibro || '—' }}</span>
+  </ng-template>
+  @for (marca of marcas; track marca.id) {
+    <ng-template [appDataGridCell]="marca.id" let-fila>
+      @if (fila[marca.id]) {
+        <lucide-icon class="visto" [img]="visto" role="img" [attr.aria-label]="marca.nombre" />
+      }
+    </ng-template>
+  }
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="editable(fila) ? 'Editar' : 'Ver concepto'"
+        [attr.aria-label]="(editable(fila) ? 'Editar ' : 'Ver ') + fila.nombre"
+        data-testid="abrir-concepto"
+        (click)="abrir.emit(fila.id)"
+      >
+        <lucide-icon [img]="editable(fila) ? lapiz : ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

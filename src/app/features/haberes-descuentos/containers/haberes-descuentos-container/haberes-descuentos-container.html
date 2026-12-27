@@ -1,241 +1,90 @@
-<section class="hd-page" aria-label="Recurrentes">
-  <section class="hd-franja-operativa" aria-label="Contexto del módulo">
-    <p class="hd-lead">
-      Administra movimientos que se repiten mes a mes: bonos pactados, asignaciones fijas o descuentos periódicos.
-      Para el período activo, los movimientos puntuales se registran en
-      <a routerLink="/remuneraciones/novedades-mensuales" class="hd-lead-link">Movimientos de remuneración</a>.
-    </p>
-  </section>
-
-  <section class="hd-view-folder">
-    <div class="hd-view-panel">
-    <div class="hd-context-note" role="note">
-      <p>
-        Las cuotas (préstamos, anticipos o descuentos pactados) se gestionan como recurrentes con vigencia definida.
-      </p>
-    </div>
-
-  <app-card className="hd-worker-card">
-    <app-card-header className="hd-worker-card-head">
-      <div class="hd-worker-card-title">
-        <h2 class="hd-worker-heading">Trabajador seleccionado</h2>
-        @if (empleadosLoading()) {
-          <span class="hd-muted">Cargando…</span>
-        }
-      </div>
-    </app-card-header>
-    <app-card-content className="hd-worker-card-content px-4 py-3">
-      <div class="hd-worker-layout">
-        <div class="hd-worker-panel hd-worker-panel--search">
-          <label class="hd-field-label" for="hd-empleado-select">Buscar trabajador</label>
-          <div class="hd-empleado-select">
-            <app-search-select
-              id="hd-empleado-select"
-              [options]="empleadoOptions()"
-              [ngModel]="personaIdSeleccionada()"
-              (ngModelChange)="onEmpleadoChange($event)"
-              placeholder="Buscar por nombre o RUT"
-              searchPlaceholder="Filtrar lista"
-              [clearable]="true"
-            ></app-search-select>
-          </div>
-        </div>
-        <div class="hd-worker-panel hd-worker-panel--summary">
-          @if (!personaIdSeleccionada()) {
-            <div class="hd-empty-worker" role="status">
-              <p>Seleccione un trabajador para ver qué movimientos recurrentes impactan su nómina del período.</p>
-            </div>
-          } @else if (empleadoActual(); as emp) {
-            <div class="hd-worker-detail">
-              <div class="hd-worker-main">
-                <p class="hd-worker-name">{{ emp.nombre }}</p>
-                <ul class="hd-worker-meta hd-worker-meta--inline">
-                  <li><span class="hd-meta-k">RUT</span> {{ emp.rut }}</li>
-                  <li><span class="hd-meta-k">Cargo</span> {{ emp.cargo || '—' }}</li>
-                  <li>
-                    <span class="hd-meta-k">Estado ficha</span>
-                    <span class="hd-chip hd-chip--info">{{ etiquetaFicha(emp) }}</span>
-                  </li>
-                </ul>
-              </div>
-              <div class="hd-worker-actions">
-                <button type="button" class="hd-link-btn" (click)="onEmpleadoChange(null)">Cambiar trabajador</button>
-                <button type="button" class="hd-link-btn" (click)="verFichaEmpleado()">Ver ficha</button>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
-    </app-card-content>
-  </app-card>
-
-  <div class="hd-main-stack">
-    <div class="hd-assignments-panel">
-      <div class="hd-section-head">
-        <h2 class="hd-section-title">Recurrentes del trabajador</h2>
-        <app-button variant="outline" size="md" (click)="irAConceptosRemuneracion()">
-          Administrar conceptos
-        </app-button>
-      </div>
-
-      @if (personaIdSeleccionada()) {
-        <div class="hd-grid-wrap">
-          <app-data-grid
-            className="hd-rec-grid"
-            title="Recurrentes"
-            [primaryActionLabel]="personaIdSeleccionada() ? 'Registrar recurrente' : ''"
-            [primaryActionDisabled]="personaIdSeleccionada() == null"
-            primaryActionTooltip="Selecciona un trabajador para registrar un movimiento recurrente."
-            (primaryAction)="abrirNuevo()"
-            [rows]="filas()"
-            [columns]="columns"
-            [filters]="filters"
-            [filtersEnabled]="true"
-            [filtersCollapsible]="true"
-            [loading]="gridLoading()"
-            [showExportAction]="false"
-            [selectable]="false"
-            [trackBy]="trackHdRow"
-            [gridHeight]="'100%'"
-            cardClassName="hd-rec-grid-card erp-fullscreen-grid-card"
-            (refresh)="refrescar()"
-            emptyTitle="No hay movimientos recurrentes activos"
-            emptyDescription="Puede registrar bonos, asignaciones o descuentos que se repitan mes a mes."
-            emptyTitleWhenFiltered="No hay recurrentes que coincidan con los filtros."
-            emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie filtros para ver más resultados."
-          >
-            <ng-template appDataGridCell="tipoConcepto" let-row>
-              @if (row.tipoConcepto === 'HABER') {
-                <span class="hd-chip hd-chip--haber">Haber</span>
-              } @else if (row.tipoConcepto === 'DESCUENTO') {
-                <span class="hd-chip hd-chip--descuento">Descuento</span>
-              } @else if (row.tipoConcepto === 'APORTE_EMPLEADOR') {
-                <span class="hd-chip hd-chip--neutral">Aporte empleador</span>
-              } @else {
-                <span class="hd-chip hd-chip--neutral">{{ etiquetaTipo(row.tipoConcepto) }}</span>
-              }
-            </ng-template>
-            <ng-template appDataGridCell="estadoVigenciaEtiqueta" let-row>
-              @if (row.estadoVigencia === 'ACTIVA') {
-                <span class="hd-chip hd-chip--vigente-periodo">{{ row.estadoVigenciaEtiqueta }}</span>
-              } @else if (row.estadoVigencia === 'FUTURA') {
-                <span class="hd-chip hd-chip--sin-termino">{{ row.estadoVigenciaEtiqueta }}</span>
-              } @else if (row.estadoVigencia === 'VENCIDA') {
-                <span class="hd-chip hd-chip--fuera-vigencia">{{ row.estadoVigenciaEtiqueta }}</span>
-              } @else if (row.estadoVigencia === 'CERRADA') {
-                <span class="hd-chip hd-chip--inactivo">{{ row.estadoVigenciaEtiqueta }}</span>
-              } @else {
-                <span class="hd-chip hd-chip--invalid">{{ row.estadoVigenciaEtiqueta }}</span>
-              }
-            </ng-template>
-            <ng-template appDataGridCell="imponible" let-row>
-              <span class="hd-chip" [class.hd-chip--si]="row.imponible" [class.hd-chip--no]="!row.imponible">
-                {{ row.imponible ? 'Sí' : 'No' }}
-              </span>
-            </ng-template>
-            <ng-template appDataGridCell="tributable" let-row>
-              <span class="hd-chip" [class.hd-chip--si]="row.tributable" [class.hd-chip--no]="!row.tributable">
-                {{ row.tributable ? 'Sí' : 'No' }}
-              </span>
-            </ng-template>
-            <ng-template appDataGridCell="acciones" let-row>
-              <div class="hd-actions">
-                <button
-                  type="button"
-                  class="hd-action-btn"
-                  [title]="tituloEditar(row)"
-                  [disabled]="!puedeEditar(row)"
-                  (click)="editar(row)"
-                >
-                  <lucide-icon class="h-4 w-4" [img]="editIcon"></lucide-icon>
-                </button>
-                <button
-                  type="button"
-                  class="hd-action-btn hd-action-btn--danger"
-                  [title]="tituloCerrar(row)"
-                  [disabled]="!puedeCerrar(row)"
-                  (click)="pedirDesactivar(row)"
-                >
-                  Cerrar
-                </button>
-              </div>
-            </ng-template>
-          </app-data-grid>
-        </div>
-      } @else {
-        <div class="hd-empty-tab">
-          <p>Seleccione un trabajador para ver sus recurrentes y su impacto en la nómina mensual del período.</p>
-          <button type="button" class="hd-link-btn" (click)="refrescar()">Refrescar trabajadores</button>
-        </div>
-      }
-    </div>
-  </div>
-    </div>
-  </section>
-
-  @if (dialogAbierto()) {
-    <app-haber-descuento-asignacion-editor-dialog
-      [titulo]="tituloModal()"
-      [personaId]="personaIdSeleccionada()"
-      [trabajador]="trabajadorResumenModal()"
-      [conceptoVista]="conceptoVistaModal()"
-      [conceptoOpciones]="conceptoOpciones()"
-      [contratoOpciones]="contratosPersona()"
-      [tieneMultiplesContratos]="tieneMultiplesContratos()"
-      [periodicidades]="periodicidadesHd"
-      [idAsignacionEdicion]="dialogEditId()"
-      [idConcepto]="formConceptoId()"
-      [idContrato]="formIdContrato()"
-      [tipoValor]="formTipoValor()"
-      [monto]="formMonto()"
-      [porcentaje]="formPorcentaje()"
-      [valorMoneda]="formValorMoneda()"
-      [periodicidad]="formPeriodicidad()"
-      [vigenciaInicio]="formVigenciaInicio()"
-      [vigenciaFin]="formVigenciaFin()"
-      [observacion]="formObservacion()"
-      [estado]="formEstado()"
-      [mostrarCuotas]="mostrarCuotasRecurrente()"
-      (cerrar)="cerrarDialogo()"
-      (guardar)="guardarDialogo()"
-      (idConceptoChange)="onConceptoAsignacionChange($event)"
-      (idContratoChange)="formIdContrato.set($event)"
-      (tipoValorChange)="onTipoValorChange($event)"
-      (montoChange)="formMonto.set($event)"
-      (porcentajeChange)="formPorcentaje.set($event)"
-      (valorMonedaChange)="formValorMoneda.set($event)"
-      (periodicidadChange)="formPeriodicidad.set($event)"
-      (vigenciaInicioChange)="formVigenciaInicio.set($event)"
-      (vigenciaFinChange)="formVigenciaFin.set($event)"
-      (observacionChange)="formObservacion.set($event)"
-      (estadoChange)="formEstado.set($event)"
-    />
+<div class="barra">
+  <app-search-select
+    class="barra__persona"
+    id="fijos-persona"
+    name="persona"
+    placeholder="Elija un trabajador"
+    searchPlaceholder="Nombre o RUT"
+    ariaLabel="Trabajador"
+    [options]="opcionesPersona()"
+    [clearable]="true"
+    [disabled]="guardando()"
+    [ngModel]="personaId()"
+    (ngModelChange)="elegirPersona($event)"
+  />
+  @if (persona(); as elegida) {
+    <span class="barra__cargo">{{ elegida.cargo || 'Sin cargo' }}</span>
+    @if (elegida.estadoFicha !== 'VALIDO') {
+      <span class="barra__marca">Ficha incompleta</span>
+    }
+    <a [routerLink]="['/empleados', elegida.id]">Ver ficha</a>
   }
+  <span class="barra__enlaces">
+    <a routerLink="/remuneraciones/novedades-mensuales">Movimientos del mes</a>
+    @if (puedeVerConceptos()) {
+      <a routerLink="/remuneraciones/conceptos">Conceptos</a>
+    }
+  </span>
+</div>
 
-  @if (modalMsg(); as msg) {
-    <app-message-box
-      [variant]="msg.variant"
-      mode="modal"
-      [title]="msg.title"
-      [message]="msg.message"
-      [detail]="msg.detail ?? ''"
-      primaryLabel="Aceptar"
-      (action)="cerrarModalMsg()"
-    ></app-message-box>
-  }
+@if (personaId()) {
+  <app-tabla-movimientos-fijos
+    [filas]="filas()"
+    [cargando]="cargando()"
+    [mensajeError]="errorCarga()"
+    [puedeEditar]="puedeEditar()"
+    (recargar)="recargar()"
+    (registrar)="registrar()"
+    (abrir)="abrir($event)"
+    (cerrarMovimiento)="pedirTerminar($event)"
+  />
+} @else if (errorEmpleados()) {
+  <app-estado-vacio titulo="No se cargaron los trabajadores">
+    {{ errorEmpleados() }}
+    <button estadoVacioAccion type="button" class="reintentar" (click)="cargarEmpleados()">
+      Reintentar
+    </button>
+  </app-estado-vacio>
+} @else {
+  <app-estado-vacio
+    [titulo]="cargandoEmpleados() ? 'Cargando los trabajadores…' : 'Elija un trabajador'"
+  >
+    Verá los bonos, asignaciones y descuentos que se repiten cada mes en su nómina.
+  </app-estado-vacio>
+}
 
-  @if (confirmDesactivar(); as conf) {
-    <app-message-box
-      variant="warning"
-      mode="modal"
-      title="Cerrar movimiento recurrente"
-      message="El movimiento dejará de aplicar, pero se conservará en el historial."
-      [sections]="seccionesCerrarRecurrente(conf.nombre)"
-      [actions]="accionesCerrarRecurrente()"
-      (secondary)="cerrarConfirmDesactivar()"
-      (action)="confirmarDesactivar()"
-    ></app-message-box>
-  }
+@if (panelVisible()) {
+  <app-panel-movimiento-fijo
+    [movimiento]="movimientoAbierto()"
+    [persona]="persona()?.nombre ?? ''"
+    [conceptos]="conceptos()"
+    [contratos]="contratos()"
+    [desdeInicial]="desdeInicial()"
+    [puedeEditar]="puedeEditar()"
+    [guardando]="guardando()"
+    [mensajeError]="errorPanel()"
+    (guardar)="guardar($event)"
+    (cerrar)="cerrarPanel()"
+  />
+}
 
-</section>
+@if (porTerminar(); as fila) {
+  <app-message-box
+    variant="warning"
+    mode="modal"
+    width="sm"
+    title="¿Terminar este movimiento fijo?"
+    [message]="
+      errorTerminar() ||
+      fila.nombreConcepto + ' deja de aplicarse en la nómina. Queda guardado en el historial.'
+    "
+    [primaryLabel]="guardando() ? 'Terminando…' : 'Terminar'"
+    secondaryLabel="Cancelar"
+    [disableClose]="guardando()"
+    (action)="terminar()"
+    (secondary)="cancelarTerminar()"
+    (dismiss)="cancelarTerminar()"
+  />
+}
 
+<app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

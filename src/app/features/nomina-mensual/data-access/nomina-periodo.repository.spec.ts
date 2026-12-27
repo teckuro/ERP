@@ -272,7 +272,7 @@ describe('NominaPeriodoRepository', () => {
   it('lanza error claro cuando supabase falla', async () => {
     const builder = makeBuilder({ data: null, error: { message: 'denied' } });
     setSupabase(() => builder);
-    await expect(repo.listarResumenes(7)).rejects.toThrow(/No se pudo listarResumenes\./);
+    await expect(repo.listarResumenes(7)).rejects.toThrow(/No se pudo consultar las nóminas\./);
   });
 
   it('actualizarUltimoPasoVisitado invoca el RPC con los parámetros correctos', async () => {
@@ -288,7 +288,7 @@ describe('NominaPeriodoRepository', () => {
     setSupabase(() => makeBuilder({ data: null, error: null }), { data: null, error: { message: 'rpc not found' } });
     await expect(
       repo.actualizarUltimoPasoVisitado('nom-uuid-1', 'closure'),
-    ).rejects.toThrow(/No se pudo actualizarUltimoPasoVisitado\./);
+    ).rejects.toThrow(/No se pudo guardar el avance de la nómina\./);
   });
 
   it('actualizarMaximoPasoCompletado invoca el RPC monótono con los parámetros correctos', async () => {
@@ -304,6 +304,28 @@ describe('NominaPeriodoRepository', () => {
     setSupabase(() => makeBuilder({ data: null, error: null }), { data: null, error: { message: 'rpc fail' } });
     await expect(
       repo.actualizarMaximoPasoCompletado('nom-uuid-1', 'closure'),
-    ).rejects.toThrow(/No se pudo actualizarMaximoPasoCompletado\./);
+    ).rejects.toThrow(/No se pudo guardar el avance de la nómina\./);
+  });
+
+  it('registrarEventoAuditoria usa el RPC y no escribe directo en la tabla (SEC-10)', async () => {
+    setSupabase(() => makeBuilder());
+    await repo.registrarEventoAuditoria({
+      nominaPeriodoId: 'nom-uuid-1',
+      accion: 'dotacion_confirmada',
+      motivo: '2 trabajadores confirmados.',
+    });
+    expect(rpc).toHaveBeenCalledWith('registrar_evento_auditoria_nomina', {
+      p_id_nomina_periodo: 'nom-uuid-1',
+      p_accion: 'dotacion_confirmada',
+      p_motivo: '2 trabajadores confirmados.',
+    });
+    expect(from).not.toHaveBeenCalled();
+  });
+
+  it('registrarEventoAuditoria traduce la falta de permiso', async () => {
+    setSupabase(() => makeBuilder(), { data: null, error: { code: '42501', message: 'sin permiso' } });
+    await expect(
+      repo.registrarEventoAuditoria({ nominaPeriodoId: 'nom-uuid-1', accion: 'calculada' }),
+    ).rejects.toThrow(/solo consulta/i);
   });
 });

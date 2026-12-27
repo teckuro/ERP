@@ -1,0 +1,131 @@
+<app-panel-lateral
+  [titulo]="fila().nombre"
+  [subtitulo]="fila().departamento + ', ' + fila().rut"
+  (cerrar)="cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (fila().estado !== 'listo') {
+    <section class="bloque" aria-labelledby="declaracion-pendiente">
+      <h3 id="declaracion-pendiente">
+        {{ fila().estado === 'corregir' ? 'Falta corregir' : 'Revise antes de enviar' }}
+      </h3>
+      <ul>
+        @for (correccion of fila().correcciones; track $index) {
+          <li class="correccion">
+            <strong>{{ correccion.titulo }}</strong>
+            @if (correccion.detalle) {
+              <small>{{ correccion.detalle }}</small>
+            }
+            @if (correccion === editable()) {
+              <form
+                id="form-correccion"
+                class="correccion__campo"
+                novalidate
+                (ngSubmit)="guardar()"
+              >
+                @if (correccion.tipo === 'comuna') {
+                  <label for="correccion-comuna">Comuna de la empresa</label>
+                  <app-search-select
+                    id="correccion-comuna"
+                    name="comuna"
+                    [options]="comunas"
+                    [ngModel]="comuna()"
+                    (ngModelChange)="comuna.set($event ?? '')"
+                    placeholder="Elija la comuna"
+                    searchPlaceholder="Buscar comuna"
+                    [invalid]="intentado() && !!falta()"
+                    ariaDescribedby="correccion-falta"
+                  />
+                } @else {
+                  <label for="correccion-codigo">Código del libro</label>
+                  <app-search-select
+                    id="correccion-codigo"
+                    name="codigo"
+                    [options]="codigos()"
+                    [ngModel]="codigo()"
+                    (ngModelChange)="codigo.set($event ?? null)"
+                    [placeholder]="catalogo() ? 'Elija el código' : 'Cargando los códigos…'"
+                    searchPlaceholder="Buscar por nombre"
+                    [disabled]="!catalogo()"
+                    [invalid]="intentado() && !!falta()"
+                    ariaDescribedby="correccion-falta"
+                  />
+                }
+                <p id="correccion-falta" class="field-message">{{ intentado() ? falta() : '' }}</p>
+              </form>
+            }
+          </li>
+        } @empty {
+          <li class="correccion">
+            <small>Faltan datos en la ficha para incluir a esta persona en el archivo.</small>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @for (bloque of bloques(); track bloque.titulo) {
+    @if ($first || fila().estado === 'listo') {
+      <section class="bloque">
+        <h3>{{ bloque.titulo }}</h3>
+        <ng-container
+          [ngTemplateOutlet]="pares"
+          [ngTemplateOutletContext]="{ $implicit: bloque }"
+        />
+      </section>
+    } @else {
+      <details>
+        <summary>{{ bloque.titulo }}</summary>
+        <ng-container
+          [ngTemplateOutlet]="pares"
+          [ngTemplateOutletContext]="{ $implicit: bloque }"
+        />
+      </details>
+    }
+  }
+  <ng-template #pares let-bloque>
+    <dl>
+      @for (par of bloque.pares; track $index) {
+        <div class="par" [class.par--total]="par.total">
+          <dt>
+            {{ par.nombre }}
+            @if (par.nota) {
+              <small>{{ par.nota }}</small>
+            }
+          </dt>
+          <dd>{{ par.valor }}</dd>
+        </div>
+      }
+    </dl>
+  </ng-template>
+
+  <div pie class="pie">
+    @if (editable()) {
+      <button
+        type="submit"
+        form="form-correccion"
+        class="boton boton--principal"
+        data-testid="guardar-correccion"
+        [disabled]="guardando()"
+      >
+        {{ guardando() ? 'Guardando…' : 'Guardar' }}
+      </button>
+    }
+    @if (seccionFicha(); as seccion) {
+      <button
+        type="button"
+        class="boton"
+        [class.boton--principal]="!editable()"
+        data-testid="completar-ficha"
+        [disabled]="guardando()"
+        (click)="completarFicha.emit(seccion)"
+      >
+        Completar ficha
+      </button>
+    }
+    @if (!editable()) {
+      <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+    }
+  </div>
+</app-panel-lateral>

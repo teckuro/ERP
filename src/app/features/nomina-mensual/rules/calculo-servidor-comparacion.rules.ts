@@ -21,6 +21,12 @@ export const CAMPOS_COMPARADOS_TRABAJADOR = [
   'cotizacionSalud',
   'cotizacionAfc',
   'impuestoUnico',
+  'cotizacionSis',
+  'cotizacionSanna',
+  'cotizacionLey16744',
+  'cotizacionRentabilidadProtegida',
+  'cotizacionExpectativaVida',
+  'cotizacionCuentaIndividualEmpleador',
 ] as const satisfies readonly (keyof LiquidacionCalculada)[];
 
 export type CampoComparadoTrabajador = (typeof CAMPOS_COMPARADOS_TRABAJADOR)[number];
@@ -76,8 +82,11 @@ export function compararCalculoServidor(
       continue;
     }
     for (const campo of CAMPOS_COMPARADOS_TRABAJADOR) {
-      if (!valoresIguales(g[campo], s[campo])) {
-        diferencias.push({ idPersona, campo, guardado: g[campo], servidor: s[campo] });
+      // Los cálculos anteriores a la reforma no traen sus aportes: ausente es 0.
+      const guardadoCampo = g[campo] ?? 0;
+      const servidorCampo = s[campo] ?? 0;
+      if (!valoresIguales(guardadoCampo, servidorCampo)) {
+        diferencias.push({ idPersona, campo, guardado: guardadoCampo, servidor: servidorCampo });
       }
     }
   }

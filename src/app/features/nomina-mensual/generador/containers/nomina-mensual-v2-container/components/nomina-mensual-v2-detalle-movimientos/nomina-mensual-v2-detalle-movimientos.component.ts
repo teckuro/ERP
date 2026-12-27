@@ -11,6 +11,7 @@ import {
   etiquetaEstadoItem,
   type AccionItemMovimiento,
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
+import { EstadoFilaComponent } from '../../../../../../../shared/components/ui/data-grid';
 import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 
 export interface SolicitudItemMovimiento {
@@ -18,10 +19,12 @@ export interface SolicitudItemMovimiento {
   item: ItemMovimientoTrabajador;
 }
 
+const TONO = { pendiente: 'pendiente', aplicado: 'listo', omitido: 'neutro' } as const;
+
 @Component({
   selector: 'app-nomina-detalle-movimientos',
   standalone: true,
-  imports: [PuedeEscribirDirective, EstadoVacioComponent],
+  imports: [EstadoFilaComponent, EstadoVacioComponent, PuedeEscribirDirective],
   templateUrl: './nomina-mensual-v2-detalle-movimientos.component.html',
   styleUrl: './nomina-mensual-v2-detalle-movimientos.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +41,7 @@ export class NominaMensualV2DetalleMovimientosComponent {
       monto: item.monto == null ? '' : formatearClp(item.monto),
       descripcion: describirItem(item),
       estado: etiquetaEstadoItem(item.estado),
+      tono: TONO[item.estado],
       acciones: accionesDeItem(item),
       ocupado: this.trabajos().has(`item:${item.itemId}`),
     })),

@@ -2,6 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 import './helpers/e2e-env';
 import {
+  accionFinal,
   accionPrincipal,
   clickWizardSiguiente,
   fillPaso0BorradorMinimo,
@@ -45,12 +46,10 @@ test.describe('empleados — creación avanzada validaciones (UI, sin persistenc
     await expectBorradorRechazado(page, /nombre/i);
   });
 
-  test('finalizar con la ficha vacía explica que no está lista', async ({ page }) => {
+  test('con la ficha vacía el último paso lleva al primer dato que falta', async ({ page }) => {
     await selectWizardResumenStep(page);
-    await accionPrincipal(page).click();
-    await expect(
-      page.getByRole('dialog', { name: 'La ficha no está lista para finalizar' }),
-    ).toBeVisible();
+    await accionFinal(page).click();
+    await expect(page.locator('#empleado-rut')).toBeVisible();
   });
 
   test('siguiente con paso incompleto permite revisar o continuar', async ({ page }) => {
@@ -63,9 +62,9 @@ test.describe('empleados — creación avanzada validaciones (UI, sin persistenc
 
   test('cambio a honorarios quita los campos de trabajador dependiente', async ({ page }) => {
     await selectRelacionHonorarios(page);
-    await expect(page.locator('#empleado-tipo-contrato')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /Indefinido/i })).toHaveCount(0);
     await selectWizardStepByIndex(page, 5);
-    await expect(page.locator('#empleado-tipo-regimen-previsional')).toHaveCount(0);
+    await expect(page.getByRole('radio', { name: /^AFP/i })).toHaveCount(0);
   });
 
   test('jornada de 44 horas avisa que supera el máximo', async ({ page }) => {

@@ -1,128 +1,72 @@
-<section class="labor-shell" [formGroup]="formGroup">
-  <div class="labor-head is-hidden">
-    <p class="labor-kicker">Referencia laboral</p>
-    <h3 class="labor-title">Datos laborales</h3>
-  </div>
-
+<section class="employee-section-shell" [formGroup]="formGroup">
   @if (esBloqueVisible('relacion')) {
-  <app-card className="labor-block">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Relación laboral</h4>
-      <p>Seleccione la modalidad de relación laboral del colaborador.</p>
     </div>
-    <div class="relation-grid">
-      @for (option of opcionesRelacionLaboral; track option.value) {
-        <label class="relation-option">
-          <input
-            type="radio"
-            formControlName="relacionLaboral"
-            [value]="option.value"
-          />
-          <span>{{ option.label }}</span>
-        </label>
-      }
+    <div class="employee-grid">
+      <fieldset class="form-field form-field--wide campo-opciones">
+        <legend>Relación</legend>
+        <div class="opciones">
+          @for (option of opcionesRelacionLaboral; track option.value) {
+            <label class="opcion">
+              <input type="radio" formControlName="relacionLaboral" [value]="option.value" />
+              <span>{{ option.label }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
     </div>
-    @if (esModoHonorarios) {
-      <div class="labor-inline-note" role="status">
-        <strong>Modalidad: honorarios</strong>
-        <span>Complete servicio, fecha, monto y datos de pago.</span>
-      </div>
-    }
   </app-card>
   }
 
   @if (esBloqueVisible('contratoBase')) {
-  <app-card className="labor-block">
-    <div class="labor-block-head">
-      <h4>{{ esModoHonorarios ? 'Datos del servicio' : 'Contrato' }}</h4>
-      @if (esModoHonorarios) {
-        <p>Complete servicio, fecha y ubicación administrativa.</p>
-      }
-    </div>
-    <div
-      class="labor-grid labor-grid--contract"
-      [class.labor-grid--service]="esModoHonorarios"
-    >
-      <div class="form-field form-field--derived">
-        <div class="field-label-row">
-          <label>Tipo trabajador</label>
-          <span class="field-badge">Derivado</span>
-          @if (grillaAvanzada && !tipoTrabajadorBaseWarning) {
-            <app-empleado-field-tip
-              [text]="tipoTrabajadorBaseDescription"
-              ariaLabel="Ayuda: tipo trabajador"
-            ></app-empleado-field-tip>
-          }
-        </div>
-        <div class="readonly-field readonly-field--calculated tipo-trabajador-derived" aria-live="polite">
-          <span>{{ tipoTrabajadorBaseLabel }}</span>
-        </div>
-        @if (tipoTrabajadorBaseWarning) {
-          <p class="field-message field-message--warning">{{ tipoTrabajadorBaseWarning }}</p>
-        } @else {
-          <p class="field-message"></p>
-        }
-      </div>
-
+  @if (!esModoHonorarios || tipoTrabajadorBaseWarning) {
+  <app-card className="employee-block employee-block--sigue">
+    <div class="employee-grid">
       @if (!esModoHonorarios) {
-        <div class="form-field">
-          <div class="field-label-row">
-            <label for="empleado-tipo-contrato"
-              >Tipo de contrato</label
-            >
+        <fieldset class="form-field form-field--wide campo-opciones">
+          <legend>
+            Tipo de contrato
             @if (esRequerido('tipoContrato')) {
               <app-empleado-field-required />
             }
-          </div>
-          <app-search-select
-            id="empleado-tipo-contrato"
-            formControlName="tipoContrato"
-            placeholder="Tipo de contrato"
-            searchPlaceholder="Buscar tipo de contrato"
-            [options]="tipoContratoSelectOptions"
-            [invalid]="tieneError('tipoContrato')"
-          ></app-search-select>
-          <p class="field-message"></p>
-        </div>
-
-        <div class="form-field form-field--checkbox labor-toggle-field">
-          <div class="field-label-row">
-            <label for="empleado-indefinido"
-              >Indefinido</label
-            >
-            @if (grillaAvanzada) {
-              <app-empleado-field-tip
-                text="Si el contrato es indefinido, no se exige fecha de término."
-                ariaLabel="Ayuda: contrato indefinido"
-              ></app-empleado-field-tip>
+          </legend>
+          <div class="opciones" [class.is-invalid]="tieneError('tipoContrato')">
+            @for (option of tiposContratoDisponibles; track option.value) {
+              <label class="opcion">
+                <input type="radio" formControlName="tipoContrato" [value]="option.value" />
+                <span>{{ option.label }}</span>
+              </label>
             }
           </div>
-          <label class="employee-checkbox-row">
-            <input
-              id="empleado-indefinido"
-              type="checkbox"
-              [checked]="isIndefinido"
-              (change)="manejarToggleIndefinido($any($event.target).checked)"
-            />
-            <span>Contrato indefinido</span>
-          </label>
-          <p class="field-message"></p>
-        </div>
+          @if (tieneError('tipoContrato')) {
+            <p class="field-message">Elija el tipo de contrato.</p>
+          }
+        </fieldset>
       }
 
-      @if (!esModoHonorarios) {
-        <div class="labor-field-section labor-field-section--span">
-          <p class="labor-field-section-title">Fechas del contrato</p>
-        </div>
+      @if (tipoTrabajadorBaseWarning) {
+        <p class="field-message field-message--warning form-field--wide">{{ tipoTrabajadorBaseWarning }}</p>
       }
+    </div>
+  </app-card>
+  }
 
+  <app-card className="employee-block">
+    <div class="employee-block-head">
+      <h4>Fechas</h4>
+    </div>
+    <div class="employee-grid">
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-fecha-ingreso"
-            >{{ esModoHonorarios ? 'Fecha inicio del servicio' : 'Fecha ingreso' }}</label
+            >{{ esModoHonorarios ? 'Fecha de inicio del servicio' : 'Fecha de ingreso' }}</label
           >
           @if (esRequerido('fechaIngreso')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <app-calendar-input
@@ -143,10 +87,12 @@
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-fecha-contrato"
-              >Fecha contrato</label
+              >Fecha del contrato</label
             >
             @if (esRequerido('fechaContrato')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <app-calendar-input
@@ -163,36 +109,40 @@
           }
         </div>
 
-        <div class="form-field">
-          <div class="field-label-row">
-            <label for="empleado-fecha-termino"
-              >Fecha término</label
-            >
-            @if (esRequerido('fechaTermino')) {
-              <app-empleado-field-required />
+        @if (pideFechaTermino) {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="empleado-fecha-termino"
+                >Fecha de término</label
+              >
+              @if (esRequerido('fechaTermino')) {
+                <app-empleado-field-required />
+              } @else {
+                <span class="campo-opcional">(opcional)</span>
+              }
+            </div>
+            <app-calendar-input
+              id="empleado-fecha-termino"
+              formControlName="fechaTermino"
+              placeholder="dd-mm-aaaa"
+              [invalid]="tieneError('fechaTermino')"
+              [min]="minFechaTermino"
+            ></app-calendar-input>
+            @if (tieneError('fechaTermino', 'required')) {
+              <p class="field-message">
+                La fecha de término es obligatoria para contratos no indefinidos.
+              </p>
+            } @else {
+              <p class="field-message"></p>
             }
           </div>
-          <app-calendar-input
-            id="empleado-fecha-termino"
-            formControlName="fechaTermino"
-            placeholder="dd-mm-aaaa"
-            [invalid]="tieneError('fechaTermino')"
-            [min]="minFechaTermino"
-            [max]="hoy"
-          ></app-calendar-input>
-          @if (tieneError('fechaTermino', 'required')) {
-            <p class="field-message">
-              La fecha de término es obligatoria para contratos no indefinidos.
-            </p>
-          } @else {
-            <p class="field-message"></p>
-          }
-        </div>
+        }
 
         @if (tieneFechaTermino) {
           <div class="form-field">
             <div class="field-label-row">
               <label for="empleado-causal-termino">Causal de término</label>
+              <span class="campo-opcional">(opcional)</span>
             </div>
             <select id="empleado-causal-termino" formControlName="causalTerminoLre" [class]="claseControl('causalTerminoLre')">
               <option [ngValue]="null">Seleccione causal</option>
@@ -213,10 +163,9 @@
   </app-card>
 
   @if (esCasaParticular) {
-  <app-card className="labor-block labor-block--household">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Casa particular</h4>
-      <p>Registre las condiciones propias del contrato y su estado administrativo ante la DT.</p>
     </div>
     @if (domicilioReferencia) {
       <div class="labor-inline-note" role="status">
@@ -224,12 +173,14 @@
         <span>{{ domicilioReferencia }}</span>
       </div>
     }
-    <div class="labor-grid labor-grid--contract">
+    <div class="employee-grid">
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-casa-modalidad">Modalidad</label>
           @if (esRequerido('casaParticularModalidad')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
           <select id="empleado-casa-modalidad" formControlName="casaParticularModalidad" [class]="claseControl('casaParticularModalidad')">
@@ -243,42 +194,44 @@
 
       <div class="form-field form-field--wide">
         <div class="field-label-row">
-          <label for="empleado-casa-labores">Labores especificas</label>
+          <label for="empleado-casa-labores">Labores</label>
           @if (esRequerido('casaParticularLabores')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
-        <input id="empleado-casa-labores" type="text" formControlName="casaParticularLabores" placeholder="Ej: aseo, cocina, cuidado de adulto mayor" [class]="claseControl('casaParticularLabores')" />
+        <input id="empleado-casa-labores" type="text" formControlName="casaParticularLabores" placeholder="aseo, cocina, cuidado de adulto mayor" [class]="claseControl('casaParticularLabores')" />
         <p class="field-message"></p>
       </div>
 
       <div class="form-field form-field--wide">
         <div class="field-label-row">
-          <label for="empleado-casa-domicilio">Domicilio específico de labores</label>
+          <label for="empleado-casa-domicilio">Domicilio donde trabaja</label>
           @if (esRequerido('casaParticularDomicilioEspecifico')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <input id="empleado-casa-domicilio" type="text" formControlName="casaParticularDomicilioEspecifico" placeholder="Dirección donde se prestan las labores" [class]="claseControl('casaParticularDomicilioEspecifico')" />
         <p class="field-message"></p>
       </div>
 
-      <div class="form-field form-field--checkbox labor-toggle-field">
-        <div class="field-label-row">
-          <label for="empleado-casa-cuidado">Asistencia o cuidado</label>
-        </div>
+      <div class="form-field form-field--checkbox form-field--wide">
         <label class="employee-checkbox-row">
           <input id="empleado-casa-cuidado" type="checkbox" formControlName="casaParticularAsistenciaCuidado" />
           <span>Incluye asistencia o cuidado de personas</span>
         </label>
-        <p class="field-message"></p>
       </div>
 
       <div class="form-field">
         <div class="field-label-row">
-          <label for="empleado-casa-registro-dt">Registro DT</label>
+          <label for="empleado-casa-registro-dt">Registro en la DT</label>
           @if (esRequerido('casaParticularRegistroDtEstado')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <select id="empleado-casa-registro-dt" formControlName="casaParticularRegistroDtEstado" [class]="claseControl('casaParticularRegistroDtEstado')">
@@ -293,9 +246,11 @@
       @if (esRegistroDtRegistrado) {
         <div class="form-field">
           <div class="field-label-row">
-            <label for="empleado-casa-registro-fecha">Fecha registro DT</label>
+            <label for="empleado-casa-registro-fecha">Fecha del registro</label>
             @if (esRequerido('casaParticularRegistroDtFecha')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <app-calendar-input id="empleado-casa-registro-fecha" formControlName="casaParticularRegistroDtFecha" placeholder="dd-mm-aaaa" [invalid]="tieneError('casaParticularRegistroDtFecha')" [max]="hoy"></app-calendar-input>
@@ -307,6 +262,8 @@
             <label for="empleado-casa-registro-folio">Folio o comprobante</label>
             @if (esRequerido('casaParticularRegistroDtFolio')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input id="empleado-casa-registro-folio" type="text" formControlName="casaParticularRegistroDtFolio" [class]="claseControl('casaParticularRegistroDtFolio')" />
@@ -317,17 +274,37 @@
   </app-card>
   }
 
-  <app-card className="labor-block">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Organización</h4>
     </div>
-    <div class="labor-grid labor-grid--organization">
+    <div class="employee-grid">
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="empleado-sucursal">Sucursal</label>
+          @if (!esModoHonorarios) {
+            <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
+          }
+        </div>
+        <app-search-select
+          id="empleado-sucursal"
+          formControlName="idSucursal"
+          placeholder="Seleccione una sucursal"
+          searchPlaceholder="Buscar sucursal"
+          [options]="sucursalesSelectOptions"
+          [invalid]="tieneError('idSucursal')"
+        ></app-search-select>
+        <p class="field-message"></p>
+      </div>
 
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-departamento"
             >Departamento</label
           >
+          <span class="campo-opcional">(opcional)</span>
         </div>
         <app-search-select
           id="empleado-departamento"
@@ -345,48 +322,29 @@
           <p class="field-message"></p>
         }
       </div>
-
-      <div class="form-field">
-        <div class="field-label-row">
-          <label for="empleado-sucursal">{{ esModoHonorarios ? 'Sucursal / imputación interna' : 'Sucursal' }}</label>
-          @if (!esModoHonorarios) {
-            <app-empleado-field-required />
-          }
-        </div>
-        <app-search-select
-          id="empleado-sucursal"
-          formControlName="idSucursal"
-          placeholder="Seleccione una sucursal"
-          searchPlaceholder="Buscar sucursal"
-          [options]="sucursalesSelectOptions"
-          [invalid]="tieneError('idSucursal')"
-        ></app-search-select>
-        <p class="field-message"></p>
-      </div>
     </div>
   </app-card>
   }
 
   @if (esBloqueVisible('remuneracion')) {
   @if (esModoHonorarios) {
-    <app-card className="labor-block labor-block--honorarios">
-      <div class="labor-block-head">
+    <app-card className="employee-block">
+      <div class="employee-block-head">
         <h4>Monto</h4>
-        <p>Monto bruto pactado para el servicio.</p>
       </div>
-      <div class="labor-grid labor-grid--base-pay">
+      <div class="employee-grid">
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-sueldo-base">{{ etiquetaMontoBase() }}</label>
             @if (esRequerido('sueldoBase')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
-            @if (grillaAvanzada) {
-              <app-empleado-field-tip
-                [text]="pistaCampoMontoBase()"
-                ariaLabel="Ayuda: monto"
-              ></app-empleado-field-tip>
-            }
+            <app-empleado-field-tip
+              [text]="pistaCampoMontoBase()"
+              ariaLabel="Ayuda: monto"
+            ></app-empleado-field-tip>
           </div>
           <input
             id="empleado-sueldo-base"
@@ -418,19 +376,20 @@
       </div>
     </app-card>
   } @else {
-  <app-card className="labor-block labor-block--schedule">
-    <div class="labor-block-head">
-      <h4>Jornada laboral</h4>
-      <p>Indique la jornada pactada para efectos de control y cálculo.</p>
+  <app-card className="employee-block">
+    <div class="employee-block-head">
+      <h4>Jornada</h4>
     </div>
-    <div class="labor-grid labor-grid--schedule">
+    <div class="employee-grid">
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-tipo-jornada"
-            >Tipo jornada</label
+            >Tipo de jornada</label
           >
           @if (esRequerido('idTipoJornada')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <app-search-select
@@ -451,10 +410,12 @@
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-horas-semanales"
-            >Hrs. semanales</label
+            >Horas a la semana</label
           >
           @if (esRequerido('horasSemanales')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <input
@@ -466,19 +427,19 @@
         @if (tieneError('horasSemanales')) {
           <p class="field-message">Ingrese horas semanales válidas (mínimo 1).</p>
         } @else {
-          <p class="field-message">
-            Jornada ordinaria: máximo administrativo 42 horas semanales (vigencia 26-abr-2026). Parcial o menor: 30 horas. Si aplica exclusión, documente causal y respaldo.
-          </p>
+          <p class="field-message field-message--nota">El máximo legal es 42. En jornada parcial, 30.</p>
         }
       </div>
 
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-dias-semanales"
-            >Días semanales</label
+            >Días a la semana</label
           >
           @if (esRequerido('diasSemanales')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <input
@@ -494,27 +455,24 @@
         }
       </div>
 
-      <div class="form-field form-field--wide form-field--checkbox labor-toggle-field">
-        <div class="field-label-row">
-          <label for="empleado-excluido-jornada">Excluido de límite de jornada</label>
-        </div>
+      <div class="form-field form-field--checkbox form-field--wide">
         <label class="employee-checkbox-row">
           <input id="empleado-excluido-jornada" type="checkbox" formControlName="excluidoLimiteJornada" />
-          <span>Aplicar excepción art. 22</span>
+          <span>Excluido del límite de jornada (art. 22)</span>
         </label>
         @if (estaExcluidoLimiteJornada) {
-          <p class="field-message field-message--warning">Las horas sobre 42 quedan como advertencia y deben respaldarse contractualmente.</p>
-        } @else {
-          <p class="field-message"></p>
+          <p class="field-message field-message--nota">Registre la causal y su respaldo en el contrato.</p>
         }
       </div>
 
       @if (estaExcluidoLimiteJornada) {
         <div class="form-field">
           <div class="field-label-row">
-            <label for="empleado-causal-exclusion">Causal art. 22</label>
+            <label for="empleado-causal-exclusion">Causal</label>
             @if (esRequerido('causalExclusionJornada')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <select id="empleado-causal-exclusion" formControlName="causalExclusionJornada" [class]="claseControl('causalExclusionJornada')">
@@ -528,35 +486,29 @@
 
         <div class="form-field form-field--wide">
           <div class="field-label-row">
-            <label for="empleado-justificacion-exclusion">Justificacion</label>
+            <label for="empleado-justificacion-exclusion">Justificación</label>
             @if (esRequerido('justificacionExclusionJornada')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input id="empleado-justificacion-exclusion" type="text" formControlName="justificacionExclusionJornada" placeholder="Describa respaldo contractual y razón de exclusión" [class]="claseControl('justificacionExclusionJornada')" />
           <p class="field-message"></p>
         </div>
       }
-    </div>
-  </app-card>
-
-  <app-card className="labor-block labor-block--distribution">
-    <div class="labor-block-head">
-      <h4>Distribución y colación</h4>
-      <p>Registre la distribución acordada y el tiempo de colación informado.</p>
-    </div>
-    <div class="labor-grid labor-grid--distribution">
-      <div class="form-field form-field--wide">
+      <div class="form-field form-field--dos-de-tres">
         <div class="field-label-row">
           <label for="empleado-distribucion-jornada"
-            >Distribución de la jornada</label
+            >Distribución</label
           >
+          <span class="campo-opcional">(opcional)</span>
         </div>
         <input
           id="empleado-distribucion-jornada"
           type="text"
           formControlName="distribucionJornada"
-          placeholder="Ej: Lunes a viernes de 8:30 a 18:30"
+          placeholder="Lunes a viernes de 8:30 a 18:30"
           [class]="claseControl('distribucionJornada')"
         />
         <p class="field-message"></p>
@@ -564,7 +516,8 @@
 
       <div class="form-field">
         <div class="field-label-row">
-          <label for="empleado-tiempo-colacion">Tiempo de colación (min.)</label>
+          <label for="empleado-tiempo-colacion">Colación en minutos</label>
+          <span class="campo-opcional">(opcional)</span>
         </div>
         <input
           id="empleado-tiempo-colacion"
@@ -581,12 +534,11 @@
     </div>
   </app-card>
 
-  <app-card className="labor-block labor-block--base-pay">
-    <div class="labor-block-head">
-      <h4>Remuneración base</h4>
-      <p>Defina la base remuneracional pactada para el contrato.</p>
+  <app-card className="employee-block">
+    <div class="employee-block-head">
+      <h4>Remuneración</h4>
     </div>
-    <div class="labor-grid labor-grid--base-pay">
+    <div class="employee-grid">
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-sueldo-base"
@@ -594,6 +546,8 @@
           >
           @if (esRequerido('sueldoBase')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <input
@@ -631,6 +585,8 @@
           >
           @if (esRequerido('tipoGratificacion')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <app-search-select
@@ -643,50 +599,20 @@
         ></app-search-select>
         <p class="field-message"></p>
       </div>
-    </div>
-  </app-card>
-
-  <app-card className="labor-block labor-block--pay-conditions">
-    <div class="labor-block-head">
-      <h4>Condiciones de remuneración</h4>
-    </div>
-    <div class="labor-grid labor-grid--pay-conditions">
-      <div class="form-field form-field--checkbox labor-toggle-field">
-        <div class="field-label-row">
-          <label for="empleado-seguro-cesantia"
-            >Seguro de cesantía</label
-          >
-          @if (grillaAvanzada) {
-            <app-empleado-field-tip
-              text="Aplica seguro de cesantía cuando corresponda según el tipo de contrato."
-              ariaLabel="Ayuda: seguro de cesantía"
-            ></app-empleado-field-tip>
-          }
-        </div>
+      <div class="form-field form-field--checkbox">
         <label class="employee-checkbox-row">
           <input id="empleado-seguro-cesantia" type="checkbox" formControlName="seguroCesantia" />
-          <span>Activo</span>
+          <span>Seguro de cesantía activo</span>
         </label>
-        <p class="field-message"></p>
+        <app-empleado-field-tip text="Aplica según el tipo de contrato: en los de plazo fijo lo paga solo la empresa." ariaLabel="Ayuda: seguro de cesantía"></app-empleado-field-tip>
       </div>
 
       <div class="form-field form-field--checkbox">
-        <div class="field-label-row">
-          <label for="empleado-sueldo-variable"
-            >Sueldo variable</label
-          >
-          @if (grillaAvanzada) {
-            <app-empleado-field-tip
-              text="Marque si el colaborador puede recibir remuneraciones variables."
-              ariaLabel="Ayuda: sueldo variable"
-            ></app-empleado-field-tip>
-          }
-        </div>
         <label class="employee-checkbox-row">
           <input id="empleado-sueldo-variable" type="checkbox" formControlName="sueldoVariable" />
-          <span>Aplica componente variable</span>
+          <span>Tiene sueldo variable</span>
         </label>
-        <p class="field-message"></p>
+        <app-empleado-field-tip text="Marque si recibe comisiones, bonos u otros pagos que cambian cada mes." ariaLabel="Ayuda: sueldo variable"></app-empleado-field-tip>
       </div>
     </div>
   </app-card>
@@ -694,13 +620,12 @@
   }
 
   @if (esBloqueVisible('cargas')) {
-  <app-card className="labor-block labor-block--loads">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Asignación familiar</h4>
-      <p>Seleccione el tramo para visualizar el valor asociado según parámetros del período.</p>
     </div>
-    <div class="labor-grid labor-grid--loads">
-      <div class="form-field form-field--compact">
+    <div class="employee-grid">
+      <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-cargas"
             >Cargas</label
@@ -721,7 +646,7 @@
 
       <div class="form-field">
         <div class="field-label-row">
-          <label>Tramo asignado</label>
+          <label for="empleado-tramo-carga">Tramo</label>
         </div>
         <app-search-select
           id="empleado-tramo-carga"
@@ -731,20 +656,16 @@
           [options]="tramosCargaSelectOptions"
           [invalid]="tieneError('idTramoCarga')"
         ></app-search-select>
-        @if (periodoTramoVigente; as periodo) {
-          <p class="field-message">
-            <span class="period-chip">Tabla vigente: {{ periodo }}</span>
-          </p>
+        @if (periodoTramoVigente; as mes) {
+          <p class="field-message field-message--nota">Tabla de {{ mes }}.</p>
         } @else {
-          <p class="field-message">
-            <span class="period-chip period-chip--warning">No hay tabla vigente de cargas familiares</span>
-          </p>
+          <p class="field-message field-message--warning">No hay tabla de cargas familiares vigente.</p>
         }
       </div>
 
       <div class="form-field">
         <div class="field-label-row">
-          <label>Valor por carga</label>
+          <span class="campo-titulo">Valor por carga</span>
         </div>
         <div class="readonly-field readonly-field--calculated">{{ valorPorCarga }}</div>
         <p class="field-message"></p>
@@ -754,40 +675,35 @@
   }
 
   @if (esBloqueVisible('zonaExtrema')) {
-  <app-card className="labor-block labor-block--zone">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Zona extrema</h4>
-      <p>Active esta opción solo si el colaborador aplica a una asignación por territorio especial.</p>
     </div>
-    <div class="labor-grid labor-grid--zone">
-      <div class="form-field form-field--checkbox labor-toggle-field">
-        <div class="field-label-row">
-          <label for="empleado-zona-extrema"
-            >Habilitar zona extrema</label
-          >
-        </div>
+    <div class="employee-grid">
+      <div class="form-field form-field--checkbox form-field--wide">
         <label class="employee-checkbox-row">
           <input id="empleado-zona-extrema" type="checkbox" formControlName="zonaExtremaActiva" />
-          <span>Activar asignación</span>
+          <span>Tiene asignación de zona</span>
         </label>
-        <p class="field-message"></p>
       </div>
 
       @if (formGroup.controls.zonaExtremaActiva.value) {
-        <div class="form-field form-field--wide labor-detail-field labor-detail-field--primary">
+        <div class="form-field form-field--wide">
           <div class="field-label-row">
             <label for="empleado-zona-territorio"
               >Territorio</label
             >
             @if (esRequerido('zonaExtremaTerritorio')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input
             id="empleado-zona-territorio"
             type="text"
             formControlName="zonaExtremaTerritorio"
-            placeholder="Ej.: Magallanes"
+            placeholder="Magallanes"
             [class]="claseControl('zonaExtremaTerritorio')"
           />
           @if (tieneError('zonaExtremaTerritorio')) {
@@ -797,13 +713,15 @@
           }
         </div>
 
-        <div class="form-field form-field--compact labor-detail-field labor-detail-field--compact">
+        <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-zona-porcentaje"
               >Asignación (%)</label
             >
             @if (esRequerido('zonaExtremaPorcentaje')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <input
@@ -818,47 +736,33 @@
             <p class="field-message"></p>
           }
         </div>
-      } @else {
-        <div class="form-field zone-extrema-note">
-          <p class="field-message field-message--muted">
-            Active “Zona extrema” para ingresar territorio y porcentaje.
-          </p>
-        </div>
       }
     </div>
   </app-card>
   }
 
   @if (esBloqueVisible('semanaCorrida')) {
-  <app-card className="labor-block labor-block--week">
-    <div class="labor-block-head">
+  <app-card className="employee-block">
+    <div class="employee-block-head">
       <h4>Semana corrida</h4>
-      <p>Marque los días pactados para evaluar semana corrida cuando corresponda.</p>
     </div>
-    <div class="labor-grid labor-grid--week">
-      <div class="form-field form-field--checkbox labor-toggle-field">
-        <div class="field-label-row">
-          <label for="empleado-semana-corrida"
-            >Habilitar semana corrida</label
-          >
-        </div>
+    <div class="employee-grid">
+      <div class="form-field form-field--checkbox form-field--wide">
         <label class="employee-checkbox-row">
-          <input
-            id="empleado-semana-corrida"
-            type="checkbox"
-            formControlName="semanaCorridaActiva"
-          />
-          <span>Aplicar cálculo</span>
+          <input id="empleado-semana-corrida" type="checkbox" formControlName="semanaCorridaActiva" />
+          <span>Evaluar semana corrida</span>
         </label>
-        <p class="field-message"></p>
+        <app-empleado-field-tip text="Pago del descanso semanal para quienes tienen remuneración diaria o variable (art. 45 del Código del Trabajo)." ariaLabel="Ayuda: semana corrida"></app-empleado-field-tip>
       </div>
 
       @if (formGroup.controls.semanaCorridaActiva.value) {
-        <div class="form-field labor-span-3 labor-detail-field labor-detail-field--days">
+        <div class="form-field form-field--wide">
           <div class="field-label-row">
-            <label>Indicar días laborables</label>
+            <span class="campo-titulo">Días laborables</span>
             @if (esRequerido('semanaCorridaDiasLaborables')) {
               <app-empleado-field-required />
+            } @else {
+              <span class="campo-opcional">(opcional)</span>
             }
           </div>
           <div class="weekday-grid">
@@ -868,8 +772,7 @@
                 [class]="claseCheckboxDia(day.value)"
                 (click)="alternarDiaSemana(day.value)"
               >
-                <span class="weekday-box"></span>
-                <span>{{ day.label }}</span>
+                {{ day.label }}
               </button>
             }
           </div>
@@ -881,45 +784,21 @@
             <p class="field-message"></p>
           }
         </div>
-      } @else {
-        <div class="form-field week-running-note">
-          <p class="field-message field-message--muted">
-            Active semana corrida para seleccionar los días.
-          </p>
-        </div>
       }
     </div>
   </app-card>
   }
 
   @if (esBloqueVisible('centroCosto')) {
-  <app-card className="labor-block">
-    <div class="labor-block-head">
-      <h4>{{ grillaAvanzada ? 'Centro de costo y cargo' : 'Centro de costo y estado inicial' }}</h4>
-    </div>
-    <div class="labor-grid labor-grid--footer">
-      <div class="form-field">
-        <div class="field-label-row">
-          <label for="empleado-centro-costo"
-            >Centro de costo</label
-          >
-        </div>
-        <app-search-select
-          id="empleado-centro-costo"
-          formControlName="idCentroCosto"
-          placeholder="Sin centro de costo"
-          searchPlaceholder="Buscar centro de costo"
-          [options]="centrosCostoSelectOptions"
-          [invalid]="tieneError('idCentroCosto')"
-        ></app-search-select>
-        <p class="field-message"></p>
-      </div>
-
+  <app-card className="employee-block employee-block--sigue">
+    <div class="employee-grid">
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-cargo">{{ etiquetaServicioOCargo() }}</label>
           @if (esRequerido('cargo')) {
             <app-empleado-field-required />
+          } @else {
+            <span class="campo-opcional">(opcional)</span>
           }
         </div>
         <input
@@ -936,27 +815,23 @@
         }
       </div>
 
-      @if (!grillaAvanzada) {
       <div class="form-field">
         <div class="field-label-row">
-          <label for="empleado-estado"
-            >Estado de ficha inicial</label
+          <label for="empleado-centro-costo"
+            >Centro de costo</label
           >
-          @if (esRequerido('estado')) {
-            <app-empleado-field-required />
-          }
+          <span class="campo-opcional">(opcional)</span>
         </div>
         <app-search-select
-          id="empleado-estado"
-          formControlName="estado"
-          placeholder="Estado inicial"
-          searchPlaceholder="Buscar estado"
-          [options]="estadosEmpleado"
-          [invalid]="tieneError('estado')"
+          id="empleado-centro-costo"
+          formControlName="idCentroCosto"
+          placeholder="Sin centro de costo"
+          searchPlaceholder="Buscar centro de costo"
+          [options]="centrosCostoSelectOptions"
+          [invalid]="tieneError('idCentroCosto')"
         ></app-search-select>
         <p class="field-message"></p>
       </div>
-      }
     </div>
   </app-card>
   }

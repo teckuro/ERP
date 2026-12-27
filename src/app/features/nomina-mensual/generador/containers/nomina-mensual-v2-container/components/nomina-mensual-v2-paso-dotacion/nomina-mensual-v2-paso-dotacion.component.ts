@@ -7,9 +7,8 @@ import { mensajeErrorAccion } from '../../../../../../../core/errors/erp-supabas
  * - Conteos agregados sin cargar todas las filas.
  */
 
-import { CommonModule } from '@angular/common';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye } from 'lucide-angular/src/icons';
+import { Eye, IdCard } from 'lucide-angular/src/icons';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -21,16 +20,21 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 
 import {
   DataGridCellDirective,
   DataGridComponent,
+  AccionesFilaComponent,
+  EstadoFilaComponent,
+  GridPestanasComponent,
   type DataGridBulkActionEvent,
   type DataGridBulkActionOption,
   type DataGridServerQuery,
 } from '../../../../../../../shared/components/ui/data-grid';
-import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { AvisoBreveComponent } from '../../../../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { PanelLateralComponent } from '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { enlaceCompletarFicha } from '../../../../../../empleados/rules/enlace-completar-ficha.rules';
 import type {
   DetalleTrabajadorNomina,
   DotacionResumenNomina,
@@ -43,6 +47,12 @@ import {
   FILTROS_DOTACION,
   PERSISTENCIA_GRILLA_DOTACION,
   etiquetaEstadoDotacion,
+  etiquetaObservaciones,
+  detalleTrabajadorVista,
+  filtroDePestana,
+  pestanasDotacion,
+  tonoEstadoDotacion,
+  type PestanaDotacion,
   filtroDotacionDesdeGrid,
   statsDesdeResumenDotacion,
 } from '../../../../presenters/nomina-dotacion-grid.presenter';
@@ -52,13 +62,7 @@ import type {
   ResultadoAvancePaso,
 } from '../../facade/nomina-mensual-v2-navegacion';
 import { NominaMensualV2ModalIncluirTrabajadoresComponent } from '../nomina-mensual-v2-modal-incluir-trabajadores/nomina-mensual-v2-modal-incluir-trabajadores.component';
-import { NominaMensualV2PasoDetalleComponent } from '../nomina-mensual-v2-paso-detalle/nomina-mensual-v2-paso-detalle.component';
 import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
-import {
-  NominaMensualV2PasoMarcoComponent,
-  type PasoAviso,
-  type PasoMetrica,
-} from '../nomina-mensual-v2-paso-marco/nomina-mensual-v2-paso-marco.component';
 
 interface VistaDotacion {
   filas: FilaTrabajadorNominaResumen[];
@@ -77,32 +81,40 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
   selector: 'app-nomina-mensual-v2-paso-dotacion',
   standalone: true,
   imports: [
-    NominaMensualV2PasoMarcoComponent,
-    NominaMensualV2PasoDetalleComponent,
-    LucideAngularModule,
-    CommonModule,
-    FormsModule,
-    DataGridComponent,
+    AccionesFilaComponent,
+    AvisoBreveComponent,
     DataGridCellDirective,
-    WorkspaceLoadingComponent,
+    DataGridComponent,
+    EstadoFilaComponent,
+    GridPestanasComponent,
+    LucideAngularModule,
     NominaMensualV2ModalIncluirTrabajadoresComponent,
+    PanelLateralComponent,
+    RouterLink,
   ],
   templateUrl: './nomina-mensual-v2-paso-dotacion.component.html',
-  styleUrl: './nomina-mensual-v2-paso-dotacion.component.css',
+  styleUrls: [
+    '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+    '../../paso-grilla.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
   readonly iconoVer = Eye;
+  readonly iconoFicha = IdCard;
 
   private readonly servicio = inject(NominaPeriodoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
-  readonly puedeEditarNominas = computed(() => this.permisos.permisosModulos()['nominas']?.editar ?? false);
-
+  readonly puedeEditarNominas = computed(
+    () => this.permisos.permisosModulos()['nominas']?.editar ?? false,
+  );
 
   readonly nominaPeriodoId = input<string | null>(null);
   readonly trabajadorDetalleInicial = input<string | null>(null);
   readonly preparacionExterna = input(false);
   readonly detalleInicialConsumido = output<void>();
+  /** Cambió quiénes están en la nómina: el cálculo pierde vigencia. */
+  readonly nominaCabeceraCambiada = output<void>();
 
   readonly loading = signal(false);
   /** Falló la carga de la lista: se resuelve recargando. */
@@ -111,7 +123,11 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
   readonly errorMensaje = signal<string | null>(null);
   readonly vista = signal<VistaDotacion>({ filas: [], total: 0 });
   readonly resumen = signal<DotacionResumenNomina>(RESUMEN_VACIO);
+  /** Lo elegido en los filtros de la grilla, sin la pestaña. */
   readonly filtro = signal<FiltroRapidoDotacion>({});
+  readonly pestana = signal<PestanaDotacion>('todos');
+  readonly pestanas = computed(() => pestanasDotacion(this.resumen()));
+  private readonly filtroVigente = computed(() => filtroDePestana(this.pestana(), this.filtro()));
   readonly pagina = signal(1);
   readonly pageSize = signal(50);
   readonly trabajadorSeleccionado = signal<string | null>(null);
@@ -122,6 +138,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
   readonly aplicandoMasiva = signal(false);
   readonly pickerAbierto = signal(false);
   readonly aplicandoInclusion = signal(false);
+  readonly mensaje = signal('');
 
   readonly columnas = COLUMNAS_DOTACION;
   readonly persistenceKey = PERSISTENCIA_GRILLA_DOTACION;
@@ -133,7 +150,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       confirmLabel: 'Excluir seleccionados',
       confirmTitle: 'Excluir trabajadores',
       confirmMessage:
-        'Los trabajadores seleccionados quedarán fuera del cálculo y se moverán fuera del segmento.',
+        'No se les calculará la remuneración de este mes. Puede volver a agregarlos después.',
     },
   ];
 
@@ -143,55 +160,24 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
   readonly puedeAvanzar = computed(() => this.evaluacionAvance().puede);
   readonly motivoBloqueo = computed(() => this.evaluacionAvance().motivo ?? null);
 
-  readonly metricas = computed<PasoMetrica[]>(() => {
-    const s = this.stats();
-    return [
-      { id: 'total', valor: s.total, etiqueta: 'trabajadores' },
-      { id: 'listos', valor: s.listos, etiqueta: 'listos', tono: 'listo' },
-      {
-        id: 'advertencias',
-        valor: s.conAdvertencias,
-        etiqueta: 'con advertencia',
-        tono: 'revisar',
-        ocultarEnCero: true,
-      },
-      {
-        id: 'criticos',
-        valor: s.conCriticos,
-        etiqueta: 'con incidencia crítica',
-        tono: 'bloqueo',
-        ocultarEnCero: true,
-      },
-      {
-        id: 'bloqueados',
-        valor: s.bloqueados,
-        etiqueta: 'bloqueados',
-        tono: 'bloqueo',
-        ocultarEnCero: true,
-      },
-    ];
+  /** Con la dotación vacía ya lo explica el estado vacío de la grilla. */
+  readonly avisoBloqueo = computed(() => (this.stats().total > 0 ? this.motivoBloqueo() : null));
+
+  readonly vistaDetalle = computed(() => {
+    const detalle = this.detalleTrabajador();
+    return detalle ? detalleTrabajadorVista(detalle) : null;
+  });
+  readonly enlaceFicha = computed(() => {
+    const idPersona = Number(this.trabajadorSeleccionado());
+    const nominaId = this.nominaPeriodoId();
+    return nominaId && Number.isInteger(idPersona) && idPersona > 0
+      ? enlaceCompletarFicha(idPersona, { tipo: 'nomina', nominaId })
+      : null;
   });
 
-  readonly avisos = computed<PasoAviso[]>(() => {
-    const avisos: PasoAviso[] = [];
-    const errorCarga = this.errorCarga();
-    if (errorCarga) {
-      avisos.push({ id: 'carga', tono: 'bloqueo', texto: errorCarga, accion: 'Recargar lista' });
-    }
-    const errorAccion = this.errorMensaje();
-    if (errorAccion) {
-      avisos.push({ id: 'accion', tono: 'bloqueo', texto: errorAccion, accion: 'Cerrar aviso' });
-    }
-    // Con la dotación vacía ya lo explica el estado vacío de la grilla. No depende
-    // de `loading`: paginar o filtrar no cambia el resumen y el aviso parpadearía.
-    const motivo = this.motivoBloqueo();
-    if (motivo && this.stats().total > 0) {
-      avisos.push({ id: 'motivo', tono: 'bloqueo', texto: motivo });
-    }
-    return avisos;
-  });
-
-  etiquetaEstado = etiquetaEstadoDotacion;
+  readonly etiquetaObservaciones = etiquetaObservaciones;
+  readonly tonoEstado = tonoEstadoDotacion;
+  readonly etiquetaEstado = etiquetaEstadoDotacion;
 
   /** Descarta respuestas de cargas anteriores que llegan tarde. */
   private secuenciaCarga = 0;
@@ -202,6 +188,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       if (id) {
         this.pagina.set(1);
         this.filtro.set({});
+        this.pestana.set('todos');
         this.errorMensaje.set(null);
         untracked(() => void this.cargar(true));
       } else {
@@ -234,7 +221,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
         total: 0,
       };
       const [filasResult, resumenResult] = await Promise.all([
-        this.servicio.filtrarDotacion(id, this.filtro(), paginacion),
+        this.servicio.filtrarDotacion(id, this.filtroVigente(), paginacion),
         refrescarResumen
           ? this.servicio.obtenerResumenDotacion(id)
           : Promise.resolve(this.resumen()),
@@ -256,12 +243,10 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
     }
   }
 
-  resolverAviso(aviso: PasoAviso): void {
-    if (aviso.id === 'carga') {
-      void this.cargar(true);
-    } else if (aviso.id === 'accion') {
-      this.errorMensaje.set(null);
-    }
+  elegirPestana(pestana: PestanaDotacion): void {
+    this.pestana.set(pestana);
+    this.pagina.set(1);
+    void this.cargar();
   }
 
   async manejarConsultaServidor(consulta: DataGridServerQuery): Promise<void> {
@@ -287,14 +272,14 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       // con los filtros vigentes, no solo con las filas de la página visible.
       const ids =
         evento.scope === 'all-filtered'
-          ? await this.servicio.listarIdsDotacion(id, this.filtro())
+          ? await this.servicio.listarIdsDotacion(id, this.filtroVigente())
           : evento.rows.map((fila) => fila.trabajadorId);
       if (ids.length === 0) return;
       const preview = await this.servicio.previsualizarAccionMasiva(id, ids, {
         tipo: 'excluir-nomina',
       });
       if (!preview.puedeAplicar) {
-        const mensajes = preview.mensajes.join(' · ');
+        const mensajes = preview.mensajes.join('. ');
         this.errorMensaje.set(
           mensajes
             ? `La exclusión quedó bloqueada: ${mensajes}`
@@ -303,7 +288,13 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
         return;
       }
       await this.servicio.aplicarAccionMasiva(id, ids, preview.accion);
+      this.mensaje.set(
+        ids.length === 1
+          ? '1 persona quedó fuera de la nómina'
+          : `${ids.length} personas quedaron fuera de la nómina`,
+      );
       await this.cargar(true);
+      this.nominaCabeceraCambiada.emit();
     } catch (error) {
       this.errorMensaje.set(mensajeErrorAccion(error, 'aplicar la acción a los trabajadores seleccionados'));
     } finally {
@@ -332,7 +323,13 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
     try {
       await this.servicio.agregarTrabajadoresANomina(id, trabajadorIds);
       this.pickerAbierto.set(false);
+      this.mensaje.set(
+        trabajadorIds.length === 1
+          ? '1 persona agregada a la nómina'
+          : `${trabajadorIds.length} personas agregadas a la nómina`,
+      );
       await this.cargar(true);
+      this.nominaCabeceraCambiada.emit();
     } catch (error) {
       this.errorMensaje.set(mensajeErrorAccion(error, 'incluir los trabajadores'));
     } finally {
@@ -342,6 +339,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
 
   async abrirDetalle(trabajadorId: string): Promise<void> {
     this.trabajadorSeleccionado.set(trabajadorId);
+    this.detalleTrabajador.set(null);
     const fila = this.vista().filas.find((f) => f.trabajadorId === trabajadorId);
     this.detalleTrabajadorIdentidad.set(
       fila ? { nombre: fila.nombre, rut: fila.rut } : null,
@@ -355,8 +353,7 @@ export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
       // Con el panel abierto se puede elegir a otro trabajador antes de la respuesta.
       if (this.trabajadorSeleccionado() !== trabajadorId) return;
       this.detalleTrabajador.set(detalle);
-    } catch (error) {
-      console.error('[Dotación] No fue posible cargar el detalle', error);
+    } catch {
       this.detalleTrabajador.set(null);
     } finally {
       this.detalleLoading.set(false);

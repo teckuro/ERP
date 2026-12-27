@@ -1,5 +1,14 @@
-import type { LiquidacionTrabajador } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import type {
+  LiquidacionConcepto,
+  LiquidacionTrabajador,
+} from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
 import { construirArchivo105Previred } from './previred-export-105.rules';
+import {
+  mapearFilaPersonaFactores,
+  mapearTipoTrabajadorPrevired,
+  type PreviredTrabajadorEnriquecido,
+} from './previred-trabajador-datos.rules';
 
 function trabajador(overrides: Partial<LiquidacionTrabajador> = {}): LiquidacionTrabajador {
   return {
@@ -25,6 +34,27 @@ function trabajador(overrides: Partial<LiquidacionTrabajador> = {}): Liquidacion
   };
 }
 
+/** SIS, mutual, rentabilidad protegida y expectativa de vida. */
+function aportesObligatorios(): LiquidacionConcepto[] {
+  return ['4155', '4152', '4158', '4159'].map((codigoLre) => ({
+    idLiquidacionConcepto: 1,
+    idLiquidacionTrabajador: 1,
+    idConcepto: null,
+    codigo: null,
+    codigoLre,
+    nombre: `Aporte ${codigoLre}`,
+    tipo: 'cotizacion',
+    clasificacion: 'aporte_referencia',
+    cantidad: null,
+    base: null,
+    tasa: null,
+    // La mutual (4152) con al menos el 0,90 % de la base.
+    monto: codigoLre === '4152' ? 14_000 : 10_000,
+    orden: 2,
+    metadata: {},
+  }));
+}
+
 describe('previred-export-105.rules', () => {
   it('genera archivo 861 chars por trabajador con campos reforma', () => {
     const archivo = construirArchivo105Previred({
@@ -33,7 +63,7 @@ describe('previred-export-105.rules', () => {
       parametrosEmpresa: {
         codigoCcaf: '01',
         codigoMutual: '01',
-        tasaExpectativaVida: 0.009,
+        topeImponible: null,
       },
       trabajadores: [
         {
@@ -55,6 +85,7 @@ describe('previred-export-105.rules', () => {
               orden: 1,
               metadata: {},
             },
+            ...aportesObligatorios(),
           ],
           enriquecido: {
             idPersona: 10,
@@ -99,7 +130,7 @@ describe('previred-export-105.rules', () => {
       parametrosEmpresa: {
         codigoCcaf: '01',
         codigoMutual: '01',
-        tasaExpectativaVida: 0.009,
+        topeImponible: null,
       },
       trabajadores: [
         {
@@ -138,5 +169,403 @@ describe('previred-export-105.rules', () => {
     expect(archivo.trabajadoresSinDatos).toBe(1);
     expect(archivo.listoParaEnvio105).toBe(false);
     expect(archivo.advertencias.some((a) => a.nivel === 'bloqueo')).toBe(true);
+  });
+
+  it('resume por persona lo que se paga, el movimiento y lo que hay que agregar a mano', () => {
+    const concepto = (
+      cambios: Partial<LiquidacionConcepto> & Pick<LiquidacionConcepto, 'nombre' | 'monto'>,
+    ): LiquidacionConcepto => ({
+      idLiquidacionConcepto: 1,
+      idLiquidacionTrabajador: 1,
+      idConcepto: 1,
+      codigo: null,
+      codigoLre: null,
+      tipo: 'descuento',
+      clasificacion: null,
+      cantidad: null,
+      base: null,
+      tasa: null,
+      orden: 1,
+      metadata: {},
+      ...cambios,
+    });
+    const { trabajadores } = construirArchivo105Previred({
+      periodo: '2026-08',
+      catalogoCampoArchivo: [],
+      parametrosEmpresa: { codigoCcaf: '01', codigoMutual: '01', topeImponible: null },
+      trabajadores: [
+        {
+          trabajador: trabajador(),
+          conceptos: [
+            concepto({ nombre: 'Sueldo base', codigoLre: '2101', tipo: 'haber', monto: 1_500_000 }),
+            concepto({ nombre: 'AFP', codigoLre: '3141', monto: 165_000 }),
+            concepto({ nombre: 'Préstamo', codigoLre: '3185', monto: 50_000 }),
+            concepto({ nombre: 'Mutual', codigoLre: '4152', tipo: 'cotizacion', monto: 14_000 }),
+          ],
+          enriquecido: null,
+          novedades: [],
+          rentaImponibleMesAnterior: null,
+        },
+      ],
+    });
+    // Ni haberes ni descuentos internos: solo lo que se entera en Previred.
+    expect(trabajadores[0].cotizaciones).toEqual([
+      { nombre: 'AFP', monto: 165_000, aporteEmpresa: false },
+      { nombre: 'Mutual', monto: 14_000, aporteEmpresa: true },
+    ]);
+    expect(trabajadores[0].totalPlanilla).toBe(179_000);
+    expect(trabajadores[0].exportable).toBe(false);
+    expect(trabajadores[0].advertencias.every((a) => a.seccion)).toBe(true);
+  });
+});
+
+describe('mapearTipoTrabajadorPrevired', () => {
+  it('distingue al pensionado que no cotiza', () => {
+    expect(mapearTipoTrabajadorPrevired('Pensionado no cotiza')).toBe(2);
+    expect(mapearTipoTrabajadorPrevired('Pensionado cotiza')).toBe(1);
+  });
+});
+
+describe('previred-export-105.rules: aportes del empleador y reforma', () => {
+  const concepto = (
+    nombre: string,
+    codigoLre: string | null,
+    monto: number,
+    tipo: LiquidacionConcepto['tipo'] = 'cotizacion',
+  ): LiquidacionConcepto => ({
+    idLiquidacionConcepto: 1,
+    idLiquidacionTrabajador: 1,
+    idConcepto: null,
+    codigo: null,
+    codigoLre,
+    nombre,
+    tipo,
+    clasificacion: tipo === 'cotizacion' ? 'aporte_referencia' : 'descuento',
+    cantidad: null,
+    base: null,
+    tasa: null,
+    monto,
+    orden: 1,
+    metadata: {},
+  });
+
+  const AFP = concepto('Cotización AFP', '3141', 111_000, 'descuento');
+  const SALUD = concepto('Cotización salud', '3143', 70_000, 'descuento');
+  const SIS = concepto('SIS empleador', '4155', 17_800);
+  const MUTUAL = concepto('Mutual empleador', '4152', 9_300);
+  const SANNA = concepto('SANNA empleador', '4152', 300);
+  const CRP = concepto('Rentabilidad protegida', '4158', 9_000);
+  const CEV = concepto('Expectativa de vida', '4159', 7_200);
+  const INDIVIDUAL = concepto('Cuenta individual del empleador', '4160', 1_000);
+  const COMPLETOS = [AFP, SALUD, SIS, MUTUAL, SANNA, CRP, CEV, INDIVIDUAL];
+
+  const ficha = (
+    cambios: Partial<PreviredTrabajadorEnriquecido> = {},
+  ): PreviredTrabajadorEnriquecido => ({
+    idPersona: 10,
+    idContrato: 20,
+    rut: '11111111',
+    dv: '1',
+    apellidoPaterno: 'Prueba',
+    apellidoMaterno: 'Ficticia',
+    nombres: 'Ana',
+    sexo: 'F',
+    nacionalidad: 0,
+    regimenPrevisional: 'AFP',
+    tipoTrabajador: 0,
+    tipoJornada: 1,
+    codigoAfp: '33',
+    saludTipo: 'FONASA',
+    codigoSalud: '07',
+    seguroCesantia: false,
+    cargasSimples: 0,
+    cargasMaternales: 0,
+    cargasInvalidas: 0,
+    tramoAsignacionFamiliar: 'D',
+    centroCosto: null,
+    ...cambios,
+  });
+
+  function generar(
+    opciones: {
+      conceptos?: LiquidacionConcepto[];
+      mutual?: string | null;
+      novedades?: NovedadMensual[];
+      rentaMesAnterior?: number;
+      tasaSis?: number;
+      enriquecido?: Partial<PreviredTrabajadorEnriquecido>;
+      baseImponible?: number;
+      periodo?: string;
+      catalogo?: { codigoLre: string; campoArchivo: number | null }[];
+    } = {},
+  ) {
+    const archivo = construirArchivo105Previred({
+      periodo: opciones.periodo ?? '2026-09',
+      catalogoCampoArchivo: opciones.catalogo ?? [],
+      parametrosEmpresa: {
+        codigoCcaf: '00',
+        codigoMutual: opciones.mutual === undefined ? '01' : opciones.mutual,
+        topeImponible: null,
+        tasaSis: opciones.tasaSis ?? null,
+      },
+      trabajadores: [
+        {
+          trabajador: trabajador({ baseImponible: opciones.baseImponible ?? 1_000_000 }),
+          conceptos: opciones.conceptos ?? COMPLETOS,
+          enriquecido: ficha(opciones.enriquecido),
+          novedades: opciones.novedades ?? [],
+          rentaImponibleMesAnterior: opciones.rentaMesAnterior ?? null,
+        },
+      ],
+    });
+    const linea = archivo.contenido.split('\r\n')[0];
+    const campo = (inicio: number, fin: number) => linea.slice(inicio - 1, fin);
+    return { archivo, linea, campo, fila: archivo.trabajadores[0] };
+  }
+
+  it('lleva cada aporte a su campo con base $1.000.000 (con mutual)', () => {
+    const { archivo, linea, campo, fila } = generar();
+    expect(linea.length).toBe(861);
+    expect(campo(183, 190)).toBe('00112000'); // 28: AFP + cuenta individual
+    expect(campo(191, 198)).toBe('00017800'); // 29
+    expect(campo(535, 542)).toBe('01000000'); // 64
+    expect(campo(584, 591)).toBe('00000000'); // 71
+    expect(campo(757, 764)).toBe('00007200'); // 94
+    expect(campo(765, 784)).toBe('00000000000000009000'); // 95
+    expect(campo(785, 786)).toBe('01'); // 96
+    expect(campo(787, 794)).toBe('01000000'); // 97
+    expect(campo(795, 802)).toBe('00009600'); // 98: mutual + SANNA
+    expect(archivo.advertencias).toEqual([]);
+    expect(archivo.listoParaEnvio105).toBe(true);
+    expect(fila.totalPlanilla).toBe(111_000 + 70_000 + 17_800 + 9_600 + 9_000 + 7_200 + 1_000);
+  });
+
+  it('sin mutual informa accidentes y SANNA en el 71 (ISL), aunque el catálogo diga otra cosa', () => {
+    const { campo } = generar({
+      mutual: '00',
+      catalogo: [{ codigoLre: '4152', campoArchivo: 98 }],
+    });
+    expect(campo(584, 591)).toBe('00009600');
+    expect(campo(535, 542)).toBe('01000000');
+    expect(campo(785, 786)).toBe('00');
+    expect(campo(787, 794)).toBe('00000000');
+    expect(campo(795, 802)).toBe('00000000');
+  });
+
+  it('llena el 64 con Fonasa en el 70 y no con Isapre y mutual', () => {
+    expect(generar().campo(535, 542)).toBe('01000000');
+    const isapre = generar({ enriquecido: { saludTipo: 'ISAPRE', codigoSalud: '01' } });
+    expect(isapre.campo(535, 542)).toBe('00000000');
+  });
+
+  it('no inventa la expectativa de vida que la liquidación no trae', () => {
+    const { campo, fila } = generar({ conceptos: COMPLETOS.filter((c) => c !== CEV) });
+    expect(campo(757, 764)).toBe('00000000');
+    expect(fila.cotizaciones.some((c) => c.nombre === 'Expectativa de vida')).toBe(false);
+  });
+
+  it('avisa con nombre y concepto lo que no llega a ningún campo', () => {
+    const { archivo, fila } = generar({
+      conceptos: [
+        ...COMPLETOS,
+        concepto('Aporte sin código', null, 5_000),
+        concepto('Salud voluntaria', '3144', 3_000, 'descuento'),
+        concepto('Préstamo', '3188', 4_000, 'descuento'),
+        concepto('Impuesto único', '3161', 2_000, 'impuesto'),
+      ],
+    });
+    expect(fila.advertencias).toHaveLength(2);
+    expect(fila.advertencias.every((a) => a.nivel === 'revision')).toBe(true);
+    expect(fila.advertencias[0].mensaje).toContain('Pérez López Ana: «Aporte sin código»');
+    expect(fila.advertencias[1].mensaje).toContain('«Salud voluntaria»');
+    expect(archivo.advertencias).toEqual(fila.advertencias);
+  });
+
+  it('bloquea con un solo aviso lo que le falta a una persona activa en AFP', () => {
+    const { archivo, fila } = generar({ conceptos: [AFP, SALUD] });
+    expect(fila.advertencias).toHaveLength(1);
+    const [aviso] = fila.advertencias;
+    expect(aviso.nivel).toBe('bloqueo');
+    for (const texto of ['SIS', 'expectativa de vida', 'rentabilidad protegida', 'accidentes']) {
+      expect(aviso.mensaje).toContain(texto);
+    }
+    expect(aviso.mensaje).toContain('calcular la nómina');
+    expect(archivo.listoParaEnvio105).toBe(false);
+  });
+
+  it('exige expectativa de vida desde 2025-08 y rentabilidad protegida desde 2026-08', () => {
+    const conceptos = [AFP, SALUD, SIS, MUTUAL];
+    expect(generar({ conceptos, periodo: '2025-07' }).fila.advertencias).toEqual([]);
+    const agosto2025 = generar({ conceptos, periodo: '2025-08' }).fila.advertencias[0].mensaje;
+    expect(agosto2025).toContain('expectativa de vida');
+    expect(agosto2025).not.toContain('rentabilidad');
+    expect(generar({ conceptos, periodo: '2026-08' }).fila.advertencias[0].mensaje).toContain(
+      'rentabilidad protegida',
+    );
+  });
+
+  it('con licencia de mes completo (base 0) no exige nada y conserva SIS y expectativa', () => {
+    const { campo, fila } = generar({ baseImponible: 0, conceptos: [SIS, CEV] });
+    expect(fila.advertencias).toEqual([]);
+    expect(campo(191, 198)).toBe('00017800');
+    expect(campo(757, 764)).toBe('00007200');
+  });
+
+  it('bloquea SIS y aportes de la reforma en quien está pensionado', () => {
+    const { fila } = generar({ enriquecido: { pensionado: true } });
+    expect(fila.advertencias).toHaveLength(1);
+    expect(fila.advertencias[0]).toMatchObject({ nivel: 'bloqueo', recalcular: true });
+    expect(fila.advertencias[0].mensaje).toContain('SIS');
+    expect(fila.advertencias[0].mensaje).toContain('rentabilidad protegida');
+  });
+
+  /** Fila como la de la base: el tipo dice «DEPENDIENTE» y la condición va aparte. */
+  const desdeBase = (fechaNacimiento: string, condiciones: string[] = []) =>
+    mapearFilaPersonaFactores(
+      {
+        id_persona: 10,
+        id_contrato: 20,
+        rut: '11111111',
+        dv: '1',
+        apellido_paterno: 'Prueba',
+        apellido_materno: 'Ficticia',
+        nombres: 'Ana',
+        sexo: 'F',
+        fecha_nacimiento: fechaNacimiento,
+        id_pais: 1,
+        pais: 'Chile',
+        tipo_prevision: 'AFP',
+        regimen_previsional_nombre: 'AFP',
+        afp_nombre: 'Modelo',
+        tipo_jornada_nombre: 'Completa',
+        tipo_trabajador_nombre: 'DEPENDIENTE',
+        salud_tipo: 'FONASA',
+        salud_nombre_full: 'Fonasa',
+        seguro_cesantia: false,
+        cargas: 0,
+      },
+      null,
+      new Set(condiciones),
+    )!;
+  const sinAportes = [AFP, SALUD, MUTUAL, SANNA];
+  const sinSis = [AFP, SALUD, MUTUAL, SANNA, CRP, CEV];
+
+  it.each([
+    ['activo', '1990-01-01', [], COMPLETOS, '0'],
+    ['pensionado que cotiza', '1990-01-01', ['PENSIONADO'], sinAportes, '1'],
+    ['invalidez total', '1990-01-01', ['PENSIONADO_INVALIDEZ_TOTAL'], sinAportes, '1'],
+    ['pensionado sin cotizar', '1950-01-01', ['PENSIONADO'], [SALUD, MUTUAL, SANNA], '2'],
+    ['65 años cumplidos', '1961-09-01', [], sinAportes, '3'],
+    ['invalidez parcial', '1990-01-01', ['PENSIONADO_INVALIDEZ_PARCIAL'], sinSis, '9'],
+    ['invalidez parcial y 65', '1950-01-01', ['PENSIONADO_INVALIDEZ_PARCIAL'], sinAportes, '1'],
+  ])('tipo de trabajador: %s', (_caso, nacimiento, condiciones, conceptos, tipo) => {
+    const { campo, fila } = generar({
+      conceptos,
+      enriquecido: desdeBase(nacimiento, condiciones),
+    });
+    expect(campo(122, 122)).toBe(tipo);
+    expect(fila.advertencias).toEqual([]);
+  });
+
+  it('a quien cumple 65 después del día 1 lo trata como activo', () => {
+    const { fila } = generar({ conceptos: sinAportes, enriquecido: desdeBase('1961-09-02') });
+    expect(fila.advertencias[0].mensaje).toContain('no trae SIS');
+  });
+
+  it('con invalidez parcial exige los aportes de la reforma y rechaza el SIS', () => {
+    const enriquecido = desdeBase('1990-01-01', ['PENSIONADO_INVALIDEZ_PARCIAL']);
+    const { fila } = generar({ conceptos: [AFP, SALUD, SIS, MUTUAL], enriquecido });
+    expect(fila.advertencias.map((a) => a.mensaje)).toEqual([
+      expect.stringContaining('no trae expectativa de vida y rentabilidad protegida'),
+      expect.stringContaining('trae SIS y no corresponde'),
+    ]);
+  });
+
+  it('el SANNA solo no cubre el seguro de accidentes, tampoco en un pensionado', () => {
+    for (const enriquecido of [{}, { pensionado: true }]) {
+      const { fila } = generar({ conceptos: [AFP, SALUD, SIS, SANNA, CRP, CEV], enriquecido });
+      expect(fila.advertencias[0].mensaje).toContain('seguro de accidentes del trabajo');
+    }
+  });
+
+  it('no pide agregar a mano el aporte que ya bloquea para recalcular', () => {
+    const { fila } = generar({
+      conceptos: [AFP, SALUD, SIS, MUTUAL, CRP, concepto('Expectativa de vida', null, 7_200)],
+    });
+    expect(fila.advertencias).toHaveLength(1);
+    expect(fila.advertencias[0]).toMatchObject({ recalcular: true });
+  });
+
+  it('bloquea si no se conoce la mutual de la empresa', () => {
+    const { archivo } = generar({ mutual: null });
+    expect(archivo.listoParaEnvio105).toBe(false);
+    expect(archivo.advertencias[0]).toMatchObject({
+      nivel: 'bloqueo',
+      mensaje: 'Indique la mutual en Empresas.',
+      empresa: true,
+    });
+  });
+
+  it.each([
+    [120_000, '00070000', '00050000'],
+    [50_000, '00050000', '00000000'],
+  ])('con Isapre reparte el plan de %i entre 7 % y adicional', (plan, legal, adicional) => {
+    const { campo, fila } = generar({
+      conceptos: [
+        ...COMPLETOS.filter((c) => c !== SALUD),
+        concepto('Cotización salud', '3143', plan - 1_000, 'descuento'),
+        concepto('Salud voluntaria', '3144', 1_000, 'descuento'),
+      ],
+      catalogo: [{ codigoLre: '3143', campoArchivo: 70 }],
+      enriquecido: { saludTipo: 'ISAPRE', codigoSalud: '01' },
+    });
+    expect(campo(642, 642)).toBe('1'); // 78
+    expect(campo(643, 650)).toBe(String(plan).padStart(8, '0')); // 79
+    expect(campo(651, 658)).toBe(legal); // 80
+    expect(campo(659, 666)).toBe(adicional); // 81
+    expect(campo(608, 615)).toBe('00000000'); // 74 no se toca
+    expect(fila.advertencias).toEqual([]);
+  });
+
+  const licencia = (cantidad: number): NovedadMensual =>
+    ({
+      periodo: '2026-09',
+      categoria: 'licencia_permiso',
+      codigoMotivoAusencia: 'LICENCIA_MEDICA',
+      estado: 'aprobada',
+      cantidad,
+      unidad: 'dias',
+      fechaEvento: '2026-09-01',
+    }) as NovedadMensual;
+  const conSis = (monto: number) => [
+    ...COMPLETOS.filter((c) => c !== SIS),
+    ...(monto ? [concepto('SIS empleador', '4155', monto)] : []),
+  ];
+
+  // Base 500.000 + RIMA 500.000 (1.000.000 / 30 × 15), SIS 1,78 % = 17.800.
+  it.each([
+    ['coincide', 17_800, 500_000, 15, false],
+    ['está dentro de la tolerancia', 17_810, 500_000, 15, false],
+    ['usó otra renta', 8_900, 500_000, 15, true],
+    ['es de mes completo y no hay SIS', 0, 0, 30, true],
+  ])('licencia: el SIS %s', (_caso, sis, base, dias, bloquea) => {
+    const { fila } = generar({
+      conceptos: conSis(sis),
+      baseImponible: base,
+      novedades: [licencia(dias)],
+      rentaMesAnterior: 1_000_000,
+      tasaSis: 0.0178,
+    });
+    expect(fila.advertencias.some((a) => a.mensaje.includes('otra renta'))).toBe(bloquea);
+  });
+
+  it('con licencia y sin renta del mes anterior pide completar el dato', () => {
+    const { fila } = generar({ novedades: [licencia(15)], tasaSis: 0.0178 });
+    expect(fila.advertencias).toEqual([
+      expect.objectContaining({
+        nivel: 'revision',
+        mensaje: expect.stringContaining('Complete ese campo en Previred'),
+      }),
+    ]);
   });
 });

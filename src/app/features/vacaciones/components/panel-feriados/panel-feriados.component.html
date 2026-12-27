@@ -1,0 +1,122 @@
+<app-panel-lateral
+  titulo="Feriados de la empresa"
+  subtitulo="No se cuentan como días de vacaciones"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @let datos = formulario();
+  @let error = errores();
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (lista().length) {
+    <ul>
+      @for (feriado of lista(); track feriado.id) {
+        <li class="par">
+          <span>
+            {{ feriado.nombre }}
+            <small>{{ feriado.fecha }}, {{ feriado.alcance }}</small>
+          </span>
+          @if (puedeEditar()) {
+            <button
+              type="button"
+              class="quitar"
+              title="Eliminar"
+              data-testid="eliminar-feriado"
+              [attr.aria-label]="'Eliminar ' + feriado.nombre"
+              [disabled]="guardando()"
+              (click)="porEliminar.set(feriado.id)"
+            >
+              ×
+            </button>
+          }
+        </li>
+      }
+    </ul>
+  } @else {
+    <p class="vacio">La empresa aún no tiene feriados propios.</p>
+  }
+
+  @if (puedeEditar()) {
+    <form id="form-feriado" novalidate (ngSubmit)="enviar()">
+      <fieldset class="campos" [disabled]="guardando()">
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="feriado-fecha">Fecha</label></div>
+          <app-calendar-input
+            id="feriado-fecha"
+            name="fecha"
+            ariaDescribedby="feriado-fecha-error"
+            [invalid]="!!error.fecha"
+            [ngModel]="datos.fecha"
+            (ngModelChange)="cambiar({ fecha: $event ?? '' })"
+          />
+          <p id="feriado-fecha-error" class="field-message">{{ error.fecha }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="feriado-nombre">Nombre</label></div>
+          <input
+            id="feriado-nombre"
+            name="nombre"
+            type="text"
+            autocomplete="off"
+            maxlength="80"
+            class="employee-control"
+            aria-describedby="feriado-nombre-error"
+            [class.is-invalid]="error.nombre"
+            [ngModel]="datos.nombre"
+            (ngModelChange)="cambiar({ nombre: $event })"
+          />
+          <p id="feriado-nombre-error" class="field-message">{{ error.nombre }}</p>
+        </div>
+        @if (sucursales().length) {
+          <div class="form-field form-field--wide">
+            <div class="field-label-row">
+              <label for="feriado-sucursal">Sucursal</label
+              ><span class="campo-opcional">(opcional)</span>
+            </div>
+            <select
+              id="feriado-sucursal"
+              name="idSucursal"
+              class="employee-control"
+              [ngModel]="datos.idSucursal"
+              (ngModelChange)="cambiar({ idSucursal: $event })"
+            >
+              <option [ngValue]="null">Toda la empresa</option>
+              @for (sucursal of sucursales(); track sucursal.id) {
+                <option [ngValue]="sucursal.id">{{ sucursal.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
+      </fieldset>
+    </form>
+  }
+  @if (puedeEditar()) {
+    <div pie class="pie">
+      <button
+        type="submit"
+        form="form-feriado"
+        class="boton boton--principal"
+        data-testid="agregar-feriado"
+        [disabled]="guardando()"
+      >
+        Agregar feriado
+      </button>
+    </div>
+  }
+</app-panel-lateral>
+
+@if (porEliminar() !== null) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Eliminar este feriado?"
+    message="Ese día volverá a contarse como hábil en las solicitudes que se registren o aprueben."
+    primaryLabel="Eliminar"
+    secondaryLabel="Cancelar"
+    (action)="confirmar()"
+    (secondary)="porEliminar.set(null)"
+    (dismiss)="porEliminar.set(null)"
+  />
+}

@@ -2,8 +2,6 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
-import { NominaCalculoSnapshotRepository } from '../../data-access/nomina-calculo-snapshot.repository';
-import { NominaPeriodoRepository } from '../../data-access/nomina-periodo.repository';
 import { NominaParametrosBaseService } from './nomina-parametros-base.service';
 import { NominaParametrosResumenService } from './nomina-parametros-resumen.service';
 import { NominaMensualV2SesionService } from './nomina-mensual-v2-sesion.service';
@@ -70,28 +68,20 @@ function cabeceraMock(overrides: Partial<NominaPeriodoResumen> = {}): NominaPeri
 }
 
 describe('NominaMensualV2SesionService - paso de apertura según estado (G2)', () => {
-  let obtenerCabecera: ReturnType<typeof vi.fn>;
+  const obtenerEstadoBaseNomina = vi.fn();
+  let service: NominaMensualV2SesionService;
 
-  function setUp(opts: { cabecera?: NominaPeriodoResumen | null; obtenerCabeceraError?: Error } = {}) {
-    obtenerCabecera = vi.fn();
-    if (opts.obtenerCabeceraError) {
-      obtenerCabecera.mockRejectedValue(opts.obtenerCabeceraError);
-    } else {
-      obtenerCabecera.mockResolvedValue(opts.cabecera ?? null);
-    }
-    TestBed.resetTestingModule();
+  beforeEach(() => {
+    obtenerEstadoBaseNomina.mockReset().mockResolvedValue(ESTADO_BASE_VACIO);
     TestBed.configureTestingModule({
       providers: [
         NominaMensualV2SesionService,
-        {
-          provide: PeriodoActivoService,
-          useValue: { periodoYm: () => '2026-06' },
-        },
+        { provide: PeriodoActivoService, useValue: { periodoYm: () => '2026-06' } },
         {
           provide: NominaParametrosBaseService,
           useValue: {
             obtenerEstadoBasePeriodo: vi.fn().mockResolvedValue(ESTADO_BASE_VACIO),
-            obtenerEstadoBaseNomina: vi.fn().mockResolvedValue(ESTADO_BASE_VACIO),
+            obtenerEstadoBaseNomina,
           },
         },
         {
@@ -101,88 +91,70 @@ describe('NominaMensualV2SesionService - paso de apertura según estado (G2)', (
             obtenerResumenParaNomina: vi.fn().mockResolvedValue(resumenParametrosMock()),
           },
         },
-        {
-          provide: NominaCalculoSnapshotRepository,
-          useValue: {
-            obtenerSnapshotParametrosBase: vi.fn().mockResolvedValue(null),
-          },
-        },
-        {
-          provide: NominaPeriodoRepository,
-          useValue: { obtenerCabecera },
-        },
       ],
     });
-    return TestBed.inject(NominaMensualV2SesionService);
-  }
-
-  beforeEach(() => {
-    // noop
+    service = TestBed.inject(NominaMensualV2SesionService);
   });
 
-  it('devuelve pasoSegunEstado null cuando no se pasa nominaPeriodoId', async () => {
-    const service = setUp();
+  it('devuelve pasoSegunEstado null cuando no se pasa la nómina', async () => {
     const sesion = await service.resolverEstadoSesion('2026-06');
-    expect(sesion.pasoSegunEstado).toBeNull();
-    expect(obtenerCabecera).not.toHaveBeenCalled();
-  });
-
-  it('devuelve null cuando la cabecera no existe', async () => {
-    const service = setUp({ cabecera: null });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
     expect(sesion.pasoSegunEstado).toBeNull();
   });
 
   it('abre en Dotación una nómina en «Dotación lista» aunque nunca se haya visitado', async () => {
-    const service = setUp({
-      cabecera: cabeceraMock({ estado: 'dotacion_generada', ultimoPasoVisitado: null }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
+    const sesion = await service.resolverEstadoSesion(
+      '2026-06',
+      cabeceraMock({ estado: 'dotacion_generada', ultimoPasoVisitado: null }),
+    );
     expect(sesion.pasoSegunEstado).toBe('dotacion');
   });
 
   it('el estado decide la apertura, no el último paso visitado', async () => {
-    const service = setUp({
-      cabecera: cabeceraMock({
+    const sesion = await service.resolverEstadoSesion(
+      '2026-06',
+      cabeceraMock({
         estado: 'en_revision',
         ultimoPasoVisitado: 'parameters',
         maximoPasoCompletado: 'movements',
       }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
+    );
     expect(sesion.pasoSegunEstado).toBe('calculation');
   });
 
   it('una nómina en borrador abre en Parámetros', async () => {
-    const service = setUp({
-      cabecera: cabeceraMock({ estado: 'borrador', ultimoPasoVisitado: 'closure' }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
+    const sesion = await service.resolverEstadoSesion(
+      '2026-06',
+      cabeceraMock({ estado: 'borrador', ultimoPasoVisitado: 'closure' }),
+    );
     expect(sesion.pasoSegunEstado).toBe('parameters');
   });
 
   it('devuelve null cuando la nómina está anulada', async () => {
-    const service = setUp({
-      cabecera: cabeceraMock({ estado: 'anulada', ultimoPasoVisitado: 'calculation' }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
+    const sesion = await service.resolverEstadoSesion(
+      '2026-06',
+      cabeceraMock({ estado: 'anulada', ultimoPasoVisitado: 'calculation' }),
+    );
     expect(sesion.pasoSegunEstado).toBeNull();
   });
 
   it('una nómina cerrada abre en Cierre', async () => {
-    const service = setUp({
-      cabecera: cabeceraMock({ estado: 'cerrada', ultimoPasoVisitado: 'dotacion' }),
-    });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
+    const sesion = await service.resolverEstadoSesion(
+      '2026-06',
+      cabeceraMock({ estado: 'cerrada', ultimoPasoVisitado: 'dotacion' }),
+    );
     expect(sesion.pasoSegunEstado).toBe('closure');
   });
 
-  it('degrada a null si obtenerCabecera falla (no propaga el error)', async () => {
-    const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
-    const service = setUp({ obtenerCabeceraError: new Error('boom') });
-    const sesion = await service.resolverEstadoSesion('2026-06', 'nom-1');
-    expect(sesion.pasoSegunEstado).toBeNull();
-    expect(warnSpy).toHaveBeenCalled();
-    warnSpy.mockRestore();
+  it('usa el origen que ya leyó junto con la base, sin volver a pedirlo', async () => {
+    obtenerEstadoBaseNomina.mockResolvedValue({
+      ...ESTADO_BASE_VACIO,
+      estado: 'guardado',
+      idCalculoPeriodoBase: 7,
+      origen: 'recienGuardada',
+    });
+    const sesion = await service.resolverEstadoSesion('2026-06', cabeceraMock());
+    expect(sesion.pasoInicial).toBe('dotacion');
+    expect(sesion.origenBase).toBe('recienGuardada');
+    expect(sesion.contextoTrazabilidad?.parametrosBase?.idCalculoPeriodoBase).toBe(7);
   });
 });

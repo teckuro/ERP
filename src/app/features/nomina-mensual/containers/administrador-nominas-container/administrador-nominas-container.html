@@ -6,13 +6,12 @@
       eyebrow="Error de carga"
       title="No se pudo cargar"
       [message]="error"
-      primaryLabel="Reintentar"
-      (action)="cargarResumenes()"
+      [actions]="accionesErrorCarga"
+      (actionSelect)="cargarResumenes()"
       (dismiss)="errorCarga.set(null)"
     />
   }
 
-  <div class="adm-nom__workspace" [class.adm-nom__workspace--con-detalle]="nominaSeleccionada() != null">
   <div class="adm-nom__grid-shell" aria-labelledby="adm-nom-grid-title">
     <h2 id="adm-nom-grid-title" class="sr-only">Listado de nóminas</h2>
 
@@ -52,6 +51,9 @@
             [title]="tooltipAvanceFila(fila) || 'Ver detalle de la nómina'"
             (click)="abrirDetalle(fila); $event.stopPropagation()"
           >{{ fila.periodo | periodo }}</button>
+          @if (fila.periodo === periodoActivo.periodoYm()) {
+            <span class="adm-nom__mes-elegido" data-testid="mes-elegido">Mes elegido</span>
+          }
           @if (etiquetaMetaNomina(fila); as meta) {
             <span class="adm-nom__cell-meta">{{ meta }}</span>
             <span class="adm-nom__cell-meta adm-nom__cell-meta--rango">
@@ -63,18 +65,12 @@
           }
           @if (fila.estado === 'cerrada'; as _) {
             @if (etiquetaCadenaEnOriginal(conteoRectificaciones(fila)); as cadena) {
-              <span class="adm-nom__cell-cadena">
-                <span class="adm-nom__cell-meta">{{ cadena }}</span>
-                <button
-                  type="button"
-                  class="adm-nom__row-action"
-                  title="Ver rectificaciones"
-                  [attr.aria-label]="'Ver rectificaciones de ' + fila.empresaNombre + ' ' + (fila.periodo | periodo)"
-                  (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
-                >
-                  <lucide-icon name="git-branch" aria-hidden="true"></lucide-icon>
-                </button>
-              </span>
+              <button
+                type="button"
+                class="adm-nom__enlace"
+                [title]="cadena"
+                (click)="abrirCadenaRectificacion(fila); $event.stopPropagation()"
+              >Ver {{ cadena }}</button>
             }
           }
         </div>
@@ -106,11 +102,6 @@
               ? siguiente.label + ' (requiere atención)'
               : null"
           >
-            <lucide-icon
-              [name]="siguiente.icono"
-              class="adm-nom__next-step-icon"
-              aria-hidden="true"
-            ></lucide-icon>
             <span class="adm-nom__next-step-label">{{ siguiente.label }}</span>
           </span>
           @if (mostrarEnCurso(fila)) {
@@ -119,17 +110,29 @@
             </span>
           }
           @if (fila.totalIncidenciasCriticas > 0) {
-            <span
-              class="adm-nom__chip adm-nom__chip--danger adm-nom__chip--inline"
+            <button
+              type="button"
+              class="adm-nom__enlace"
               [title]="desgloseIncidencias(fila)"
-            >{{ fila.totalIncidenciasCriticas }} crítica@if (fila.totalIncidenciasCriticas !== 1) {s}</span>
+              (click)="abrirResumen(fila); $event.stopPropagation()"
+            >Ver {{ fila.totalIncidenciasCriticas }} crítica@if (fila.totalIncidenciasCriticas !== 1) {s}</button>
           } @else if (fila.totalAdvertencias > 0) {
-            <span
-              class="adm-nom__chip adm-nom__chip--warning adm-nom__chip--inline"
+            <button
+              type="button"
+              class="adm-nom__enlace"
               [title]="desgloseIncidencias(fila)"
-            >{{ fila.totalAdvertencias }} aviso@if (fila.totalAdvertencias !== 1) {s}</span>
+              (click)="abrirResumen(fila); $event.stopPropagation()"
+            >Ver {{ fila.totalAdvertencias }} aviso@if (fila.totalAdvertencias !== 1) {s}</button>
           }
         </div>
+      </ng-template>
+
+      <ng-template appDataGridCell="liquido" let-fila>
+        @if (tieneTotalCalculado(fila)) {
+          <span class="adm-nom__cell-num">{{ formatearClp(fila.totalLiquido) }}</span>
+        } @else {
+          <span class="adm-nom__cell-sin-calculo" title="La nómina aún no tiene un cálculo vigente">Sin calcular</span>
+        }
       </ng-template>
 
       <ng-template appDataGridCell="actualizada" let-fila>
@@ -144,21 +147,21 @@
           <button
             type="button"
             class="adm-nom__row-action"
-            [title]="etiquetaAccionPrimariaFila(fila)"
-            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' ' + (fila.periodo | periodo)"
-            (click)="abrirGenerador(fila)"
-          >
-            <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
-          </button>
-          <button
-            type="button"
-            class="adm-nom__row-action"
             title="Ver detalle e historial"
             [attr.aria-label]="'Ver detalle de ' + (fila.periodo | periodo)"
             [attr.aria-pressed]="nominaSeleccionada()?.id === fila.id"
             (click)="abrirDetalle(fila)"
           >
             <lucide-icon name="eye" aria-hidden="true"></lucide-icon>
+          </button>
+          <button
+            type="button"
+            class="adm-nom__row-action"
+            [title]="etiquetaAccionPrimariaFila(fila)"
+            [attr.aria-label]="etiquetaAccionPrimariaFila(fila) + ' ' + (fila.periodo | periodo)"
+            (click)="abrirGenerador(fila)"
+          >
+            <lucide-icon name="arrow-right" aria-hidden="true"></lucide-icon>
           </button>
           @if (filaTieneAccion(fila, 'ver-liquidaciones')) {
             <button
@@ -171,12 +174,15 @@
             >
               <lucide-icon name="receipt" aria-hidden="true"></lucide-icon>
             </button>
+          } @else {
+            <span class="adm-nom__row-hueco" aria-hidden="true"></span>
           }
           @if (puedeEliminarFila(fila)) {
             <button
               type="button"
               class="adm-nom__row-action"
               title="Eliminar nómina"
+              data-peligro
               [attr.aria-label]="'Eliminar nómina ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('eliminar', fila)"
             >
@@ -190,8 +196,10 @@
               [attr.aria-label]="'Reabrir nómina ' + (fila.periodo | periodo)"
               (click)="solicitarAccion('reabrir', fila)"
             >
-              <lucide-icon name="refresh-cw" aria-hidden="true"></lucide-icon>
+              <lucide-icon name="lock-open" aria-hidden="true"></lucide-icon>
             </button>
+          } @else {
+            <span class="adm-nom__row-hueco" aria-hidden="true"></span>
           }
         </div>
       </ng-template>
@@ -201,7 +209,6 @@
 
   @if (nominaSeleccionada(); as nomina) {
     <app-admin-nominas-panel-nomina
-      class="adm-nom__panel"
       [nomina]="nomina"
       [tab]="panelTab()"
       [resumen]="resumenSeleccionado()"
@@ -230,13 +237,12 @@
       (eliminar)="solicitarAccion('eliminar', nomina)"
     />
   }
-  </div>
 </section>
 
 @if (modalNuevaAbierto()) {
   <app-admin-nominas-modal-nueva-nomina
     [empresasDisponibles]="resumenes()"
-    [periodoInicial]="periodoActivo.periodoYm()"
+    [periodoInicial]="periodoEnlace() ?? periodoActivo.periodoYm()"
     (creada)="onNominaCreada($event)"
     (cerrar)="cerrarNuevaNomina()"
   />
@@ -275,12 +281,15 @@
           [disabled]="ejecutandoAccion()"
           aria-required="true"
         ></textarea>
+        @if (errorAccion(); as error) {
+          <span class="adm-nom__motivo-error" role="alert">{{ error }}</span>
+        }
       </label>
     }
   </app-message-box>
 }
 
-@if (errorAccion(); as error) {
+@if (!accionPendiente() && errorAccion(); as error) {
   <app-message-box
     mode="modal"
     variant="danger"

@@ -1,0 +1,136 @@
+<app-panel-lateral
+  [titulo]="fila().nombre"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (solicitud().motivo) {
+    <span class="marca marca--bloque">{{ solicitud().motivo }}</span>
+  }
+  @for (bloqueo of revision()?.bloqueos ?? []; track bloqueo) {
+    <p class="nota nota--error" role="alert">{{ bloqueo }}</p>
+  }
+  <dl>
+    @for (dato of datos(); track dato.nombre) {
+      <div class="par">
+        <dt>{{ dato.nombre }}</dt>
+        <dd>{{ dato.valor }}</dd>
+      </div>
+    }
+  </dl>
+  @for (aviso of revision()?.avisos ?? []; track aviso) {
+    <p class="texto">{{ aviso }}</p>
+  }
+  @if (sePagan()) {
+    <p class="texto">
+      Se pagan completas: no descuentan días de la nómina. Si recibe comisiones o bonos que cambian
+      cada mes, el promedio de los últimos tres meses se agrega por ahora en Movimientos.
+    </p>
+  }
+  @if (puedeEditar() && anticipo() > 0) {
+    <label class="acuerdo">
+      <input
+        type="checkbox"
+        data-testid="acuerdo-anticipo"
+        [disabled]="guardando()"
+        [checked]="acuerdo()"
+        (change)="acuerdo.set($any($event.target).checked); errorAcuerdo.set('')"
+      />
+      <span>Hay acuerdo por escrito para anticipar estos días</span>
+    </label>
+    @if (errorAcuerdo()) {
+      <p class="error-campo" role="alert">{{ errorAcuerdo() }}</p>
+    }
+  }
+
+  @if (pendiente() && puedeEditar()) {
+    <div pie class="pie">
+      @if (revision() && !revision()!.bloqueos.length) {
+        <button
+          type="button"
+          class="boton boton--principal"
+          data-testid="aprobar"
+          [disabled]="guardando()"
+          (click)="enviarAprobacion()"
+        >
+          Aprobar
+        </button>
+      }
+      <button
+        type="button"
+        class="boton"
+        data-testid="rechazar"
+        [disabled]="guardando()"
+        (click)="preguntar('rechazar')"
+      >
+        Rechazar
+      </button>
+      <button
+        type="button"
+        class="boton"
+        data-testid="anular"
+        [disabled]="guardando()"
+        (click)="preguntar('anular')"
+      >
+        Anular
+      </button>
+    </div>
+  } @else if (vigente()) {
+    <div pie class="pie">
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="ver-comprobante"
+        (click)="comprobante.emit()"
+      >
+        Comprobante
+      </button>
+      @if (puedeEditar()) {
+        <button
+          type="button"
+          class="boton"
+          data-testid="anular"
+          [disabled]="guardando()"
+          (click)="preguntar('anular')"
+        >
+          Anular
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+@if (confirmando(); as accion) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="accion === 'rechazar' ? 'Rechazar las vacaciones' : 'Anular las vacaciones'"
+    [message]="
+      accion === 'rechazar'
+        ? 'Queda registrado el motivo y el trabajador podrá pedir otras fechas.'
+        : mensajeAnular()
+    "
+    [primaryLabel]="accion === 'rechazar' ? 'Rechazar' : 'Anular'"
+    secondaryLabel="Cancelar"
+    (action)="confirmar()"
+    (secondary)="confirmando.set(null)"
+    (dismiss)="confirmando.set(null)"
+  >
+    <div class="motivo">
+      <label for="vacaciones-motivo">Motivo</label>
+      <textarea
+        id="vacaciones-motivo"
+        rows="2"
+        maxlength="500"
+        aria-describedby="vacaciones-motivo-error"
+        [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+        [ngModel]="motivo()"
+        (ngModelChange)="motivo.set($event); errorMotivo.set('')"
+      ></textarea>
+      <p id="vacaciones-motivo-error" role="alert">{{ errorMotivo() }}</p>
+    </div>
+  </app-message-box>
+}

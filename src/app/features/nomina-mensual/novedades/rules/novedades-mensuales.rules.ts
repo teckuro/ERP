@@ -72,7 +72,8 @@ const TIPOS_SET = new Set<string>(NOVEDAD_MENSUAL_TIPOS_MOVIMIENTO);
 const TRANSICIONES_PERMITIDAS: Readonly<Record<NovedadMensualEstado, readonly NovedadMensualEstado[]>> = {
   borrador: ['pendiente_revision', 'anulada'],
   pendiente_revision: ['aprobada', 'rechazada', 'anulada'],
-  aprobada: ['incorporada_a_pre_nomina', 'anulada'],
+  // Se puede observar lo ya autorizado mientras no entre a un cálculo.
+  aprobada: ['incorporada_a_pre_nomina', 'rechazada', 'anulada'],
   rechazada: ['borrador'],
   incorporada_a_pre_nomina: ['calculada'],
   calculada: [],
@@ -143,7 +144,7 @@ export function puedeEditarNovedad(novedad: Pick<NovedadMensual, 'estado'>): Res
   if (novedad.estado === 'calculada') {
     return {
       valido: false,
-      errores: [error('NOVEDAD_ESTADO_NO_EDITABLE', 'Una novedad calculada no puede editarse libremente.')],
+      errores: [error('NOVEDAD_ESTADO_NO_EDITABLE', 'Un movimiento ya calculado no puede editarse.')],
     };
   }
   return { valido: true, errores: [] };
@@ -171,10 +172,15 @@ export function puedeAprobarNovedad(novedad: NovedadMensual): ResultadoValidacio
   if (novedad.estado === 'anulada') {
     return {
       valido: false,
-      errores: [error('NOVEDAD_TRANSICION_INVALIDA', 'Una novedad anulada no puede aprobarse.')],
+      errores: [error('NOVEDAD_TRANSICION_INVALIDA', 'Un movimiento anulado no puede autorizarse.')],
     };
   }
   return puedeCambiarEstadoNovedad(novedad.estado, 'aprobada');
+}
+
+/** Aún no entra a la nómina: el motor solo toma lo aprobado. */
+export function novedadPorAutorizar(estado: NovedadMensualEstado): boolean {
+  return estado === 'borrador' || estado === 'pendiente_revision' || estado === 'rechazada';
 }
 
 export function puedeAnularNovedad(novedad: Pick<NovedadMensual, 'estado'>): ResultadoValidacionNovedadMensual {
@@ -184,7 +190,7 @@ export function puedeAnularNovedad(novedad: Pick<NovedadMensual, 'estado'>): Res
       errores: [
         error(
           'NOVEDAD_TRANSICION_INVALIDA',
-          'No se puede anular una novedad calculada, incorporada a pre-nomina o ya anulada.',
+          'No se puede anular un movimiento ya calculado o ya anulado.',
         ),
       ],
     };
@@ -196,7 +202,7 @@ export function puedeEliminarNovedad(novedad: Pick<NovedadMensual, 'estado'>): R
   if (novedad.estado !== 'borrador') {
     return {
       valido: false,
-      errores: [error('NOVEDAD_TRANSICION_INVALIDA', 'Solo se puede eliminar fisicamente una novedad en borrador.')],
+      errores: [error('NOVEDAD_TRANSICION_INVALIDA', 'Solo se puede eliminar un movimiento en borrador.')],
     };
   }
   return { valido: true, errores: [] };
@@ -249,16 +255,16 @@ export function validarNovedadMensualInput(
     errores.push(error('NOVEDAD_CONCEPTO_RESERVADO', motivoConceptoReservadoContrato(options.concepto)));
   }
   if (!esCategoriaNovedadMensualValida(categoria)) {
-    errores.push(error('NOVEDAD_CATEGORIA_INVALIDA', 'La categoría de la novedad no es válida.'));
+    errores.push(error('NOVEDAD_CATEGORIA_INVALIDA', 'La categoría del movimiento no es válida.'));
   }
   if (!esTipoMovimientoNovedadMensualValido(tipoMovimiento)) {
     errores.push(error('NOVEDAD_TIPO_MOVIMIENTO_INVALIDO', 'El tipo de movimiento no es válido.'));
   }
   if (!esOrigenNovedadMensualValido(origen)) {
-    errores.push(error('NOVEDAD_ORIGEN_INVALIDO', 'El origen de la novedad no es válido.'));
+    errores.push(error('NOVEDAD_ORIGEN_INVALIDO', 'El origen del movimiento no es válido.'));
   }
   if (!esEstadoNovedadMensualValido(estado)) {
-    errores.push(error('NOVEDAD_ESTADO_INVALIDO', 'El estado de la novedad no es válido.'));
+    errores.push(error('NOVEDAD_ESTADO_INVALIDO', 'El estado del movimiento no es válido.'));
   }
   if (input.cantidad != null && (!Number.isFinite(input.cantidad) || input.cantidad <= 0)) {
     errores.push(error('NOVEDAD_CANTIDAD_INVALIDA', 'La cantidad debe ser mayor que cero cuando se informa.'));
@@ -272,10 +278,10 @@ export function validarNovedadMensualInput(
 
   if (options.paraAprobacion && esCategoriaNovedadMensualValida(categoria) && esTipoMovimientoNovedadMensualValido(tipoMovimiento)) {
     if (requiereCantidad(categoria, tipoMovimiento) && input.cantidad == null) {
-      errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'La novedad requiere cantidad antes de aprobarse.'));
+      errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'El movimiento necesita una cantidad para autorizarse.'));
     }
     if (requiereMonto(categoria, tipoMovimiento) && input.monto == null) {
-      errores.push(error('NOVEDAD_MONTO_REQUERIDO', 'La novedad requiere monto antes de aprobarse.'));
+      errores.push(error('NOVEDAD_MONTO_REQUERIDO', 'El movimiento necesita un monto para autorizarse.'));
     }
     if (requiereMotivoAusencia(categoria) && esMotivoLicenciaMedicaMotor(input.codigoMotivoAusencia) && !input.referenciaExterna?.trim()) {
       errores.push(error('NOVEDAD_FOLIO_LICENCIA_REQUERIDO', 'La licencia medica requiere folio antes de aprobarse.'));
@@ -289,7 +295,7 @@ export function validarObservacionRechazo(observacion: string | null | undefined
   if (!observacion?.trim()) {
     return {
       valido: false,
-      errores: [error('NOVEDAD_OBSERVACION_REQUERIDA', 'Debe indicar una observación para rechazar la novedad.')],
+      errores: [error('NOVEDAD_OBSERVACION_REQUERIDA', 'Indique por qué observa el movimiento.')],
     };
   }
   return { valido: true, errores: [] };

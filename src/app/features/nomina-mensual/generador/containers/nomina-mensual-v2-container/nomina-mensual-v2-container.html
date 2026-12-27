@@ -1,54 +1,40 @@
-<section class="nmv2-page nomina-shell" [attr.data-step]="currentStep()" aria-label="Generador de nómina">
+<section class="pagina" [attr.data-step]="currentStep()" aria-label="Generador de nómina">
   @if (nominaCargaEstado() === 'not_found' || nominaCargaEstado() === 'error') {
-    <div class="nmv2-empty-state" role="alert">
-      <h2 class="nmv2-empty-state__title">
+    <div class="vacio" role="alert">
+      <h2>
         @if (nominaCargaEstado() === 'not_found') {
           Nómina no encontrada
         } @else {
           No fue posible cargar la nómina
         }
       </h2>
-      <p class="nmv2-empty-state__text">
+      <p>
         @if (nominaCargaEstado() === 'not_found') {
-          El identificador de la URL no corresponde a una nómina activa o ya no existe.
+          Puede que la hayan eliminado. Búsquela en la lista de nóminas.
         } @else {
-          Revise su conexión e intente de nuevo desde el administrador.
+          Revise su conexión y vuelva a abrirla desde la lista de nóminas.
         }
       </p>
-      <button type="button" class="nmv2-empty-state__btn" (click)="volverAdministrador()">
-        Volver al administrador
-      </button>
+      <button type="button" (click)="volverAdministrador()">Volver a todas las nóminas</button>
     </div>
   } @else if (generadorEnCargaCabecera()) {
     <app-workspace-loading
-      class="nmv2-page__loading"
+      class="cargando"
       scope="shell"
       title="Cargando nómina"
       message="Estamos preparando la nómina con los datos del período."
     />
   } @else {
-    <div class="nmv2-page__workspace">
+    <div class="espacio">
       <app-nomina-mensual-v2-stepper
         [pasoActual]="currentStep()"
-        [steps]="steps"
         [nomina]="nominaCargada()"
+        [movimientosPendientes]="movimientosPendientes()"
+        [motivoRecalcular]="motivoRecalcular()"
         [avanceDesdePasoActualBloqueado]="parametrosPasoOcupado()"
         [indiceMaximoAccesible]="indiceMaximoAccesibleEfectivo()"
         (pasoSeleccionado)="intentarIrAPaso($event)"
-        (volverPasoAnterior)="intentarIrAPaso($event)"
       />
-
-      <!-- En Cálculo el contexto vive en el modal «Versiones del cálculo»: entre el stepper y la grilla queda una sola línea. -->
-      @if (contextoNomina().items.length > 0 && currentStep() !== 'calculation') {
-        <div class="nmv2-context-franja" role="status" aria-label="Contexto de la nómina">
-          @for (item of contextoNomina().items; track item.id) {
-            <div class="nmv2-context-franja__item">
-              <span class="nmv2-context-franja__label">{{ item.label }}</span>
-              <strong class="nmv2-context-franja__value">{{ item.value }}</strong>
-            </div>
-          }
-        </div>
-      }
 
       @if (rehidratacionError(); as errorRehidratacion) {
         <app-message-box
@@ -63,34 +49,20 @@
         />
       }
 
-      @if (bannerHandoff(); as banner) {
-        <div
-          class="nmv2-banner-handoff"
-          [class.nmv2-banner-handoff--success]="banner.tono === 'success'"
-          [class.nmv2-banner-handoff--info]="banner.tono === 'info'"
-          role="status"
-          aria-live="polite"
-        >
-          <span class="nmv2-banner-handoff__texto">{{ banner.mensaje }}</span>
-          <button
-            type="button"
-            class="nmv2-banner-handoff__cerrar"
-            (click)="cerrarBannerHandoff()"
-            aria-label="Descartar mensaje"
-          >&times;</button>
-        </div>
-      }
-
       @if (orquestador.ayudaAvance(); as ayudaAvance) {
-        <p
-          class="nmv2-step-nav-hint"
-          [class.nmv2-step-nav-hint--bloqueo]="orquestador.tonoAyudaAvance() === 'bloqueo'"
-          [class.nmv2-step-nav-hint--revision]="orquestador.tonoAyudaAvance() === 'revision'"
-        >{{ ayudaAvance }}</p>
+        <p class="ayuda" role="status" [attr.data-tono]="orquestador.tonoAyudaAvance()">
+          {{ ayudaAvance }}
+        </p>
       }
 
-      <div class="nmv2-step-body">
-        <div class="nmv2-step-frame">
+      @if (avisoRecalcular(); as aviso) {
+        <p class="ayuda" role="status" data-tono="revision" data-testid="aviso-recalcular">
+          {{ aviso }}
+        </p>
+      }
+
+      <div class="paso">
+        @if (pasoListoParaMontar()) {
           @switch (currentStep()) {
             @case ('parameters') {
               <app-nomina-mensual-v2-paso-parametros
@@ -100,6 +72,7 @@
                 [fechaFinNomina]="nominaCargada()?.fechaFin ?? null"
                 [empresaIdNomina]="nominaCargada()?.empresaId ?? null"
                 [tipoNomina]="nominaCargada()?.tipo ?? 'mensual'"
+                [soloLectura]="parametrosSoloLectura()"
                 [preparacionExterna]="preparacionOverlayActiva()"
                 (avanceSolicitado)="manejarAvanceDesdeParametros($event)"
               />
@@ -110,6 +83,7 @@
                 [trabajadorDetalleInicial]="trabajadorDetalleDotacion()"
                 [preparacionExterna]="preparacionOverlayActiva()"
                 (detalleInicialConsumido)="limpiarTrabajadorDetalleDotacion()"
+                (nominaCabeceraCambiada)="manejarNominaCabeceraCambiada()"
               />
             }
             @case ('movements') {
@@ -117,6 +91,7 @@
                 [nominaPeriodoId]="nominaPeriodoId()"
                 [fechaInicioNomina]="nominaCargada()?.fechaInicio ?? null"
                 [preparacionExterna]="preparacionOverlayActiva()"
+                (nominaCabeceraCambiada)="manejarNominaCabeceraCambiada()"
               />
             }
             @case ('calculation') {
@@ -135,25 +110,37 @@
               />
             }
           }
-        </div>
+        }
       </div>
 
       <app-nomina-mensual-v2-overlays
         (confirmarAvanceConRevision)="confirmarAvanceConRevision()"
-        (irAPendientesParametros)="irAPendientesParametros()"
         (confirmarGuardarBaseYContinuar)="confirmarGuardarBaseYContinuar()"
         (confirmarMantenerBaseYContinuar)="confirmarMantenerBaseYContinuar()"
         (solicitarActualizarBase)="solicitarActualizarBase()"
         (confirmarActualizarBaseYContinuar)="confirmarActualizarBaseYContinuar()"
-        (confirmarRecargaBaseParametros)="confirmarRecargaBaseParametros()"
       />
 
-      <app-nomina-mensual-v2-trazabilidad-modal />
-      <app-nomina-mensual-v2-trazabilidad-drawer />
+      @if (panel(); as vista) {
+        @if (nominaCargada(); as nomina) {
+          <app-nomina-panel-registro
+            [vista]="vista"
+            [nomina]="nomina"
+            [auditoria]="auditoria()"
+            [error]="errorAuditoria()"
+            [trazabilidad]="orquestador.eventosTrazabilidad()"
+            [idParametros]="idParametrosGuardados()"
+            (reintentar)="cargarAuditoria()"
+            (cerrar)="cerrarPanel()"
+          />
+        }
+      }
+
+      <app-aviso-breve [texto]="bannerHandoff() ?? ''" (cerrar)="cerrarBannerHandoff()" />
 
       @if (operacionBloqueante(); as operacion) {
         <app-workspace-loading
-          class="nmv2-page__loading"
+          class="cargando"
           scope="viewport"
           [title]="operacion.titulo"
           [message]="operacion.mensaje"
@@ -162,7 +149,7 @@
 
       @if (preparacionOverlayActiva()) {
         <app-workspace-loading
-          class="nmv2-page__loading nmv2-page__loading--overlay"
+          class="cargando cargando--encima"
           [fill]="true"
           title="Cargando nómina"
           message="Estamos preparando la nómina con los datos del período."

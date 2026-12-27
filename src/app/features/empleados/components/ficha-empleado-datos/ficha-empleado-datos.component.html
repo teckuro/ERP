@@ -1,0 +1,76 @@
+@for (bloque of bloques(); track bloque.titulo) {
+  <section class="grupo">
+    <h3>{{ bloque.titulo }}</h3>
+    <dl>
+      @for (dato of bloque.datos; track dato.pendiente?.id ?? dato.etiqueta) {
+        @if (dato.pendiente; as pendiente) {
+          <div class="pendiente" data-testid="ficha-pendiente" [attr.data-pendiente]="pendiente.id">
+            <lucide-icon [img]="alertaIcon" [size]="17" aria-hidden="true" />
+            <dt>{{ dato.etiqueta }}</dt>
+            <dd>
+              @if (dato.valor) {
+                Hoy: {{ dato.valor }}.
+              }
+              {{ pendiente.motivo }}
+              @if (abierto() === pendiente.id) {
+                <form
+                  class="step-panel arreglo"
+                  novalidate
+                  data-testid="ficha-arreglo"
+                  [attr.aria-label]="dato.etiqueta"
+                  (submit)="$event.preventDefault(); guardar.emit()"
+                  (keydown.escape)="$event.preventDefault(); cancelar.emit()"
+                >
+                  <app-ficha-empleado-arreglo
+                    [arreglo]="pendiente.arreglo!"
+                    [form]="form()"
+                    [catalogos]="catalogos()"
+                  />
+                  @if (error()) {
+                    <p class="arreglo__error" role="alert">{{ error() }}</p>
+                  }
+                  <div class="arreglo__botones">
+                    <button type="submit" class="boton boton--principal" [disabled]="guardando()">
+                      {{ guardando() ? 'Guardando…' : 'Guardar' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="boton boton--quieto"
+                      [disabled]="guardando()"
+                      (click)="cancelar.emit()"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                </form>
+              }
+            </dd>
+            @if (puedeEditar() && abierto() !== pendiente.id) {
+              <dd class="pendiente__accion">
+                <button
+                  type="button"
+                  class="boton"
+                  [attr.aria-label]="pendiente.accion + ': ' + pendiente.corto"
+                  [disabled]="guardando()"
+                  (click)="corregir.emit(pendiente)"
+                >
+                  {{ pendiente.accion }}
+                </button>
+              </dd>
+            }
+          </div>
+        } @else {
+          <div>
+            <dt>{{ dato.etiqueta }}</dt>
+            <dd class="valor" [class.valor--vacio]="dato.vacio">
+              {{ dato.valor }}
+              @if (dato.detalle) {
+                <small>{{ dato.detalle }}</small>
+              }
+            </dd>
+          </div>
+        }
+      }
+    </dl>
+  </section>
+}

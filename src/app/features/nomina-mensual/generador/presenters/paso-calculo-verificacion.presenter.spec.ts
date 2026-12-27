@@ -45,7 +45,6 @@ describe('presentarVerificacionServidor', () => {
     expect(vista.aviso?.tono).toBe('revisar');
     expect(vista.aviso?.texto).toContain('en 1 trabajador.');
     expect(vista.aviso?.accion).toBe('Ver diferencias por trabajador');
-    expect(vista.aviso?.accionIcono).toBeTruthy();
 
     const varios = presentarVerificacionServidor(verificacion({ coincide: false, trabajadoresConDiferencia: 4 }), 77);
     expect(varios.aviso?.texto).toContain('en 4 trabajadores.');
@@ -72,7 +71,6 @@ describe('presentarVerificacionServidor', () => {
     expect(vista.aviso?.id).toBe(ID_AVISO_VERIFICAR_SERVIDOR);
     expect(vista.aviso?.texto).toBe('No fue posible verificar el cálculo en el servidor.');
     expect(vista.aviso?.accion).toBe('Verificar de nuevo en el servidor');
-    expect(vista.aviso?.accionIcono).toBeTruthy();
   });
 
   it('obligatoria y sin verificación del cálculo vigente: avisa que no podrá aprobar', () => {

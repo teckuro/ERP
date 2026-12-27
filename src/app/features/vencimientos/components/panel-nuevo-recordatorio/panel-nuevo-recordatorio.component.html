@@ -1,0 +1,88 @@
+<app-panel-lateral
+  titulo="Nuevo recordatorio"
+  subtitulo="Lo verán quienes usan el sistema"
+  (cerrar)="salir()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  <form id="form-recordatorio" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="recordatorio-titulo">Qué hay que hacer</label>
+        </div>
+        <input
+          id="recordatorio-titulo"
+          name="titulo"
+          type="text"
+          maxlength="120"
+          class="employee-control"
+          aria-describedby="recordatorio-titulo-error"
+          [class.is-invalid]="errores().titulo"
+          [attr.aria-invalid]="errores().titulo ? 'true' : null"
+          [ngModel]="form().titulo"
+          (ngModelChange)="cambiar('titulo', $event)"
+        />
+        <p id="recordatorio-titulo-error" class="field-message">{{ errores().titulo }}</p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="recordatorio-fecha">Fecha límite</label></div>
+        <app-calendar-input
+          id="recordatorio-fecha"
+          name="fecha"
+          ariaDescribedby="recordatorio-fecha-error"
+          [min]="hoy()"
+          [max]="tope()"
+          [invalid]="!!errores().fecha"
+          [ngModel]="form().fecha"
+          (ngModelChange)="cambiar('fecha', $event)"
+        />
+        <p id="recordatorio-fecha-error" class="field-message">{{ errores().fecha }}</p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="recordatorio-detalle">Detalle</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <textarea
+          id="recordatorio-detalle"
+          name="detalle"
+          rows="3"
+          maxlength="500"
+          class="employee-control employee-control--textarea"
+          [ngModel]="form().detalle"
+          (ngModelChange)="cambiar('detalle', $event)"
+        ></textarea>
+      </div>
+    </fieldset>
+  </form>
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-recordatorio"
+      class="boton boton--principal"
+      data-testid="crear-recordatorio"
+      [disabled]="guardando()"
+    >
+      Crear recordatorio
+    </button>
+  </div>
+</app-panel-lateral>
+
+@if (descartando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Si cierra ahora, no se guarda."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir escribiendo"
+    (action)="cerrar.emit()"
+    (secondary)="descartando.set(false)"
+    (dismiss)="descartando.set(false)"
+  />
+}

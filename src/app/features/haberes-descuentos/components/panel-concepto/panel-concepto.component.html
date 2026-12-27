@@ -1,0 +1,267 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (editable()) {
+    @let datosFormulario = formulario();
+    @let error = errores();
+    @if (concepto()?.estado === 'falta') {
+      <span class="marca">Falta el código del libro de remuneraciones</span>
+    }
+    @if (automatico()) {
+      <p class="texto">
+        El monto lo calcula el sistema. Aquí puede cambiar cómo se llama y con qué código se
+        informa.
+      </p>
+    }
+    <form id="form-concepto" novalidate (ngSubmit)="enviar()">
+      <fieldset class="campos" [disabled]="guardando()">
+        @if (!concepto()) {
+          <fieldset class="campo-opciones form-field--wide">
+            <legend>Tipo</legend>
+            <div class="opciones">
+              @for (grupo of grupos; track grupo.id) {
+                <label class="opcion">
+                  <input
+                    type="radio"
+                    name="grupo"
+                    [value]="grupo.id"
+                    [ngModel]="datosFormulario.grupo"
+                    (ngModelChange)="elegirGrupo($event)"
+                  />
+                  {{ grupo.nombre }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="concepto-nombre">Nombre</label></div>
+          <input
+            id="concepto-nombre"
+            name="nombre"
+            type="text"
+            autocomplete="off"
+            maxlength="80"
+            class="employee-control"
+            [class.is-invalid]="error.nombre"
+            aria-describedby="concepto-nombre-nota"
+            [ngModel]="datosFormulario.nombre"
+            (ngModelChange)="cambiar({ nombre: $event })"
+          />
+          <p
+            id="concepto-nombre-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.nombre"
+          >
+            {{ error.nombre || 'Así aparece en la liquidación.' }}
+          </p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="concepto-codigo">Código del libro</label>
+            <app-field-help-tip
+              ariaLabel="Ayuda sobre el código del libro"
+              text="Con este código se informa el monto en el Libro de remuneraciones de la Dirección del Trabajo."
+            />
+          </div>
+          <app-search-select
+            id="concepto-codigo"
+            name="codigo"
+            placeholder="Seleccione"
+            searchPlaceholder="Número o nombre"
+            ariaLabel="Código del libro"
+            ariaDescribedby="concepto-codigo-nota"
+            [options]="opcionesCodigo()"
+            [invalid]="!!error.idCatalogoLre"
+            [ngModel]="datosFormulario.idCatalogoLre"
+            (ngModelChange)="elegirCodigo($event)"
+          />
+          <p
+            id="concepto-codigo-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.idCatalogoLre"
+          >
+            {{ error.idCatalogoLre || observacion() }}
+          </p>
+        </div>
+
+        @if (editaMarcas()) {
+          <fieldset class="campo-opciones form-field--wide">
+            <legend>Cómo se calcula</legend>
+            @for (marca of marcas; track marca.id) {
+              <div class="form-field--checkbox">
+                <label class="employee-checkbox-row">
+                  <input
+                    type="checkbox"
+                    [name]="marca.id"
+                    [ngModel]="datosFormulario[marca.id]"
+                    (ngModelChange)="marcar(marca.id, $event)"
+                  />
+                  {{ marca.nombre }}
+                </label>
+                <app-field-help-tip
+                  [ariaLabel]="'Ayuda sobre ' + marca.nombre"
+                  [text]="marca.ayuda"
+                />
+              </div>
+            }
+          </fieldset>
+        }
+      </fieldset>
+
+      @if (aviso()) {
+        <p class="nota nota--alerta" role="status">{{ aviso() }}</p>
+      }
+      @if (cambiaCalculo()) {
+        <p class="nota" role="status">
+          Se aplica a las nóminas que calcule desde ahora. Los meses cerrados no cambian.
+        </p>
+      }
+
+      @if (!automatico()) {
+        <section class="bloque ejemplo" aria-live="polite">
+          <h3>Con {{ montoEjemplo }}</h3>
+          @if (ejemplo().texto) {
+            <p class="texto">{{ ejemplo().texto }}</p>
+          }
+          <dl>
+            @for (par of ejemplo().pares; track par.nombre) {
+              <div class="par" [class.par--total]="par.total">
+                <dt>
+                  {{ par.nombre }}
+                  @if (par.nota) {
+                    <small>{{ par.nota }}</small>
+                  }
+                </dt>
+                <dd class="sin-cortar" [class.descuenta]="par.baja">{{ par.valor }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+
+        <details class="mas" [open]="!!error.hasta || !!error.orden">
+          <summary>Más datos</summary>
+          <fieldset class="campos" [disabled]="guardando()">
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="concepto-desde">Se usa desde</label>
+                <span class="campo-opcional">(opcional)</span>
+              </div>
+              <app-calendar-input
+                id="concepto-desde"
+                name="desde"
+                [ngModel]="datosFormulario.desde"
+                (ngModelChange)="cambiar({ desde: $event ?? '' })"
+              />
+            </div>
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="concepto-hasta">Hasta</label>
+                <span class="campo-opcional">(opcional)</span>
+              </div>
+              <app-calendar-input
+                id="concepto-hasta"
+                name="hasta"
+                ariaDescribedby="concepto-hasta-error"
+                [min]="datosFormulario.desde"
+                [invalid]="!!error.hasta"
+                [ngModel]="datosFormulario.hasta"
+                (ngModelChange)="cambiar({ hasta: $event ?? '' })"
+              />
+              <p id="concepto-hasta-error" class="field-message">{{ error.hasta }}</p>
+            </div>
+            <div class="form-field">
+              <div class="field-label-row">
+                <label for="concepto-orden">Orden</label>
+                <app-field-help-tip
+                  ariaLabel="Ayuda sobre el orden"
+                  text="Posición en la liquidación: los números menores van primero."
+                />
+              </div>
+              <input
+                id="concepto-orden"
+                name="orden"
+                type="text"
+                inputmode="numeric"
+                autocomplete="off"
+                maxlength="5"
+                class="employee-control"
+                [class.is-invalid]="error.orden"
+                aria-describedby="concepto-orden-error"
+                [ngModel]="datosFormulario.orden"
+                (ngModelChange)="cambiar({ orden: $event })"
+              />
+              <p id="concepto-orden-error" class="field-message">{{ error.orden }}</p>
+            </div>
+          </fieldset>
+        </details>
+      }
+    </form>
+  } @else {
+    @if (concepto()?.estado === 'falta') {
+      <span class="marca">Falta el código del libro de remuneraciones</span>
+    }
+    @if (concepto()?.concepto?.esSistema) {
+      <p class="texto">
+        Lo exige la ley y lo calcula el sistema, por eso no se edita ni se desactiva.
+      </p>
+    }
+    <dl>
+      @for (dato of datos(); track dato.nombre) {
+        <div class="par">
+          <dt>{{ dato.nombre }}</dt>
+          <dd>{{ dato.valor }}</dd>
+        </div>
+      }
+    </dl>
+    @if (observacion()) {
+      <p class="nota ejemplo">{{ observacion() }}</p>
+    }
+  }
+
+  @if (editable()) {
+    <div pie class="pie">
+      <button
+        type="submit"
+        form="form-concepto"
+        class="boton boton--principal"
+        data-testid="guardar-concepto"
+        [disabled]="guardando()"
+      >
+        {{ concepto() ? 'Guardar' : 'Crear concepto' }}
+      </button>
+      @if (concepto() && !automatico()) {
+        <button
+          type="button"
+          class="boton"
+          data-testid="estado-concepto"
+          [disabled]="guardando()"
+          (click)="sePuedeActivar() ? activar.emit(true) : confirmando.set(true)"
+        >
+          {{ sePuedeActivar() ? 'Activar' : 'Desactivar' }}
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+@if (confirmando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="'¿Desactivar «' + concepto()?.nombre + '»?'"
+    message="No se podrá usar en registros nuevos. Lo que ya está en Movimientos se sigue pagando y los meses cerrados no cambian."
+    primaryLabel="Desactivar"
+    secondaryLabel="Cancelar"
+    (action)="desactivar()"
+    (secondary)="confirmando.set(false)"
+    (dismiss)="confirmando.set(false)"
+  />
+}

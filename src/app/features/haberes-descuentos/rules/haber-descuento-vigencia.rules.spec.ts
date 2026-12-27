@@ -110,7 +110,7 @@ describe('filtrarAsignacionesPorEstadoVigencia', () => {
   });
 
   it('expone etiquetas ASCII para los estados de vigencia', () => {
-    expect(etiquetaEstadoVigenciaAsignacion('INVALIDA')).toBe('Invalida');
+    expect(etiquetaEstadoVigenciaAsignacion('INVALIDA')).toBe('Inválida');
     expect(etiquetaEstadoVigenciaAsignacion('CERRADA')).toBe('Cerrada');
   });
 });

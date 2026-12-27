@@ -3,12 +3,10 @@ import type {
   ParametrosGeneralesCatalogos,
   ParametrosGeneralesClienteConfig,
   ParametrosGeneralesClienteConfigUpsert,
-  ParametrosTabId,
   PeriodoRemuneracionEstado,
   PeriodoRemuneracionEstadoInfo,
 } from '../models/parametro-general.model';
-import type { ParametrosAreaId } from '../models/parametros-workspace.vm';
-import { etiquetaTabParametros, tituloAreaParametros } from '../utils/parametros-workspace-tabs.presenter';
+import type { PestanaParametros } from '../models/parametros-vista.model';
 
 import {
   etiquetaCampoOficial,
@@ -24,7 +22,6 @@ export type ParametrosEstadoVisual =
   | 'configuracion_parcial'
   | 'referencia_anterior'
   | 'sin_base';
-export type ParametrosConfigClienteBaseOpcion = 'cero' | 'ultima' | 'referencia' | 'oficiales' | 'cancelar';
 export type ParametrosCompletitudGrupoId =
   | 'oficialesMensuales'
   | 'configuracionCliente'
@@ -61,14 +58,20 @@ export interface ParametrosCompletitudResultado {
 
 export type ParametrosGrupoConPendientes = 'oficialesMensuales' | 'configuracionCliente' | 'vigencias';
 
-/** Ruta visible en el workspace de Parámetros, con los mismos nombres que usa el menú. */
-function ubicacionParametros(area: ParametrosAreaId, tab?: ParametrosTabId): string {
-  const titulo = tituloAreaParametros(area);
-  return tab ? `${titulo} › ${etiquetaTabParametros(tab)}` : titulo;
-}
+/** Pestañas de la pantalla Parámetros, con el nombre que ve el usuario. */
+export const NOMBRES_PESTANA: Readonly<Record<PestanaParametros, string>> = {
+  empresa: 'De la empresa',
+  indicadores: 'Indicadores',
+  afp: 'AFP y seguro social',
+  salud: 'Salud',
+  cesantia: 'Seguro de cesantía',
+  impuesto: 'Impuesto único',
+  familiar: 'Asignación familiar',
+};
 
-const EN_CONFIG_EMPRESA = ubicacionParametros('configuracionCliente');
-const CARGA_OFICIAL = 'Revise la carga de parámetros oficiales del período.';
+const en = (pestana: PestanaParametros) => `Parámetros › ${NOMBRES_PESTANA[pestana]}`;
+const EN_EMPRESA = en('empresa');
+const CARGA_OFICIAL = 'Se carga desde Previred y el Servicio de Impuestos Internos.';
 
 /**
  * Mensajes de completitud: dicen qué falta y dónde completarlo.
@@ -76,32 +79,40 @@ const CARGA_OFICIAL = 'Revise la carga de parámetros oficiales del período.';
  * constantes, nunca contra el texto literal.
  */
 export const MENSAJES_COMPLETITUD = {
-  sinDatosOficiales: `Faltan los datos oficiales del período. Cárguelos en ${ubicacionParametros('datosOficiales', 'valores')}.`,
-  sinTramosCarga: `Faltan los tramos de asignación familiar del período. Revíselos en ${ubicacionParametros('datosOficiales', 'tramosCarga')}.`,
-  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revíselos en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
-  sinTablaImpuesto: `Falta la tabla de impuesto único del período. Revísela en ${ubicacionParametros('datosOficiales', 'impuestoUnico')}.`,
-  sinConfigEmpresa: `Falta la configuración de la empresa para este período. Créela en ${EN_CONFIG_EMPRESA}.`,
-  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Defínalo en ${EN_CONFIG_EMPRESA}.`,
-  sinImmGratificacion: `Falta el IMM con que se calcula la gratificación. Ingréselo en ${EN_CONFIG_EMPRESA}.`,
-  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Defínalo en ${EN_CONFIG_EMPRESA}.`,
-  sinCcaf: `Falta seleccionar la CCAF de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
-  sinMutual: `Falta seleccionar la mutual de la empresa. Elíjala en ${EN_CONFIG_EMPRESA}.`,
-  sinAfp: `No hay tasas de AFP vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'prevision')}.`,
-  sinSalud: `No hay instituciones de salud vigentes para el período. Revísalas en ${ubicacionParametros('catalogosVigencias', 'salud')}.`,
-  sinAfc: `No hay tasas de AFC vigentes para el período. ${CARGA_OFICIAL}`,
-  sinReformaPrevisional: `Falta la gradualidad de la reforma previsional que aplica al período. Revísela en ${ubicacionParametros('observacionNormativa', 'reforma')}.`,
-  sinTrabajoPesado: `No hay tasas de trabajo pesado vigentes para el período. ${CARGA_OFICIAL}`,
-  sinReformaPensiones: `Faltan los parámetros vigentes de la reforma de pensiones. ${CARGA_OFICIAL}`,
-  diferenciasOficialEmpresa: `Hay valores de la configuración de la empresa que no coinciden con los oficiales. Revíselos en ${EN_CONFIG_EMPRESA} y decida cuál usar.`,
+  sinDatosOficiales: 'Faltan los datos oficiales del mes. Se cargan desde Previred y el Servicio de Impuestos Internos.',
+  sinTramosCarga: `Faltan los tramos de asignación familiar del mes. Revíselos en ${en('familiar')}.`,
+  sinTramosImpuesto: `Faltan los tramos del impuesto único. Revíselos en ${en('impuesto')}.`,
+  sinTablaImpuesto: `Falta la tabla de impuesto único del mes. Revísela en ${en('impuesto')}.`,
+  sinConfigEmpresa: `Falta confirmar los datos de la empresa para este mes. Confírmelos en ${EN_EMPRESA}.`,
+  sinGratificacion: `Falta indicar si la empresa paga gratificación legal. Indíquelo en ${EN_EMPRESA}.`,
+  sinImmGratificacion: `Falta el tope de la gratificación legal. Confirme los datos en ${EN_EMPRESA}.`,
+  sinMetodoAusencias: `Falta elegir cómo se descuentan las ausencias. Elíjalo en ${EN_EMPRESA}.`,
+  sinCcaf: `Falta elegir la caja de compensación o indicar que no tiene. Hágalo en ${EN_EMPRESA}.`,
+  sinMutual: `Falta elegir la mutual de la empresa. Elíjala en ${EN_EMPRESA}.`,
+  sinAfp: `No hay tasas de AFP para este mes. Revíselas en ${en('afp')}.`,
+  sinSalud: `No hay instituciones de salud para este mes. Revíselas en ${en('salud')}.`,
+  sinAfc: `No hay tasas del seguro de cesantía para este mes. Revíselas en ${en('cesantia')}.`,
+  sinReformaPrevisional: `Falta el aporte de la empresa por la reforma previsional que rige este mes. Revíselo en ${en('afp')}.`,
+  sinTrabajoPesado: `No hay tasas de trabajo pesado para este mes. ${CARGA_OFICIAL}`,
+  sinReformaPensiones: `Faltan los valores vigentes de la reforma de pensiones. ${CARGA_OFICIAL}`,
+  diferenciasOficialEmpresa: `Los datos oficiales cambiaron después de que la empresa los confirmó. Actualícelos en ${EN_EMPRESA}.`,
   fallaTecnica: 'Los parámetros del período no se cargaron bien. Recargue la página y, si el error sigue, avise a soporte.',
 } as const;
+
+/** Queda anotado al confirmar: distingue «no tiene caja» de «falta elegirla». */
+export const OBSERVACION_SIN_CAJA = 'Sin caja de compensación';
+
+/** La afiliación a una caja es voluntaria (Ley 18.833): no tenerla no impide pagar ni declarar. */
+export function sinCajaConfirmada(config: ParametrosGeneralesClienteConfig | null): boolean {
+  return !!config && !config.idCcafEntidad && config.observacionReconciliacion === OBSERVACION_SIN_CAJA;
+}
 
 /** Inicio de los pendientes por dato faltante: `${PREFIJO_FALTA_CONFIG_EMPRESA}: <dato>. …` */
 export const PREFIJO_FALTA_CONFIG_EMPRESA = 'Falta en la configuración de la empresa';
 
 /** Pendiente de un dato operativo de la configuración de la empresa, con su nombre legible. */
 export function mensajeFaltaCampoConfigEmpresa(campo: string): string {
-  return `${PREFIJO_FALTA_CONFIG_EMPRESA}: ${etiquetaCampoOficial(campo)}. Ingrese el valor en ${EN_CONFIG_EMPRESA}.`;
+  return `${PREFIJO_FALTA_CONFIG_EMPRESA}: ${etiquetaCampoOficial(campo)}. Confirme los datos en ${EN_EMPRESA}.`;
 }
 
 export type OficialComparacionOrigen = 'fila_exacta' | 'ultimo_hasta_periodo' | 'referencia_visual';
@@ -131,9 +142,6 @@ export interface EvaluarCompletitudParametrosInput {
   catalogos: ParametrosGeneralesCatalogos;
   errorTecnico?: boolean;
 }
-
-/** Umbral relativo para marcar desviación fuerte respecto al valor oficial. */
-export const UMBRAL_DESVIACION_OFICIAL_RELATIVA = 0.2;
 
 export function resolverOficialParaComparacionCliente(
   input: ResolverOficialParaComparacionInput,
@@ -175,12 +183,6 @@ export interface ResolverEstadoVisualParametrosInput {
   diferencias: boolean;
   editando?: boolean;
   errorTecnico?: boolean;
-}
-
-export interface ResolverOpcionesBaseConfigClienteInput {
-  ultimaConfigDisponible: boolean;
-  referenciaAnteriorDisponible: boolean;
-  oficialesActualesDisponibles: boolean;
 }
 
 const PESOS: Record<ParametrosCompletitudGrupoId, number> = {
@@ -394,7 +396,7 @@ function evaluarConfigCliente(
     pendientes.push(MENSAJES_COMPLETITUD.sinMetodoAusencias);
   }
 
-  const requiereCcaf = input.catalogos.ccafEntidades.length > 0;
+  const requiereCcaf = input.catalogos.ccafEntidades.length > 0 && !sinCajaConfirmada(cfg);
   completos += !requiereCcaf || cfg?.idCcafEntidad ? 1 : 0;
   if (requiereCcaf && !cfg?.idCcafEntidad) {
     pendientes.push(MENSAJES_COMPLETITUD.sinCcaf);
@@ -580,22 +582,6 @@ export function configuracionClienteModificadaDespuesDeDecisionReconciliacion(
   return new Date(actualizacionTs).getTime() > new Date(decisionTs).getTime();
 }
 
-export function diferenciasConDesviacionExtrema(
-  diferencias: readonly ParametrosDiferenciaCompletitud[],
-  umbral = UMBRAL_DESVIACION_OFICIAL_RELATIVA,
-): ParametrosDiferenciaCompletitud[] {
-  return diferencias.filter((d) => {
-    if (typeof d.oficial !== 'number' || typeof d.cliente !== 'number') {
-      return false;
-    }
-    const base = Math.abs(d.oficial);
-    if (base < 0.0001) {
-      return false;
-    }
-    return Math.abs(d.cliente - d.oficial) / base > umbral;
-  });
-}
-
 export function hayReconciliacionOficialClientePendiente(
   cliente: ParametrosGeneralesClienteConfig | null,
   diferencias: readonly ParametrosDiferenciaCompletitud[],
@@ -632,23 +618,6 @@ export function resolverEstadoVisualParametros(input: ResolverEstadoVisualParame
     return 'sin_base';
   }
   return input.estadoCalculado;
-}
-
-export function resolverOpcionesBaseConfigCliente(
-  input: ResolverOpcionesBaseConfigClienteInput,
-): ParametrosConfigClienteBaseOpcion[] {
-  const opciones: ParametrosConfigClienteBaseOpcion[] = ['cero'];
-  if (input.ultimaConfigDisponible) {
-    opciones.push('ultima');
-  }
-  if (input.referenciaAnteriorDisponible) {
-    opciones.push('referencia');
-  }
-  if (input.oficialesActualesDisponibles) {
-    opciones.push('oficiales');
-  }
-  opciones.push('cancelar');
-  return opciones;
 }
 
 export function crearClienteConfigDesdeOficiales(
@@ -726,66 +695,4 @@ function sonEquivalentes(left: number | boolean | null, right: number | boolean 
     return Math.abs(left - right) < 0.0001;
   }
   return left === right;
-}
-
-export interface DebeMostrarAvisoDiferenciasOficialesInput {
-  periodoRemuneracion: PeriodoRemuneracionEstadoInfo | null;
-  oficial: ParametroGeneral | null;
-  clienteConfig: ParametrosGeneralesClienteConfig | null;
-  diferencias: ParametrosDiferenciaCompletitud[];
-}
-
-/** Aviso modal al entrar o guardar cuando hay baseline oficial y diferencias con la config cliente. */
-export function debeMostrarAvisoDiferenciasParametrosOficialesMes(
-  input: DebeMostrarAvisoDiferenciasOficialesInput,
-): boolean {
-  if (!input.oficial || !input.clienteConfig || input.diferencias.length === 0) {
-    return false;
-  }
-
-  if (input.periodoRemuneracion?.estado === 'error') {
-    return false;
-  }
-
-  return true;
-}
-
-export function huellaDiferenciasOficialesCliente(
-  diferencias: readonly ParametrosDiferenciaCompletitud[],
-): string {
-  return [...diferencias]
-    .map((d) => `${String(d.campo)}:${String(d.oficial)}:${String(d.cliente)}`)
-    .sort()
-    .join('|');
-}
-
-function debeReabrirAvisoDiferenciasTrasOficialReciente(
-  oficial: ParametroGeneral,
-  cliente: ParametrosGeneralesClienteConfig,
-): boolean {
-  if (cliente.estadoReconciliacionOficial === 'actualizado_con_oficiales') {
-    return false;
-  }
-  if (
-    cliente.estadoReconciliacionOficial !== 'revisar_despues'
-    && cliente.estadoReconciliacionOficial !== 'cliente_confirmado'
-  ) {
-    return false;
-  }
-  return oficialActualizadoDespuesDeDecisionReconciliacion(cliente, oficial);
-}
-
-function oficialActualizadoDespuesDeDecisionReconciliacion(
-  cliente: ParametrosGeneralesClienteConfig,
-  oficial: ParametroGeneral,
-): boolean {
-  const oficialTs = oficial.fechaActualizacion;
-  if (!oficialTs) {
-    return false;
-  }
-  const decisionTs = cliente.fechaReconciliacionOficial;
-  if (!decisionTs) {
-    return true;
-  }
-  return new Date(oficialTs).getTime() > new Date(decisionTs).getTime();
 }

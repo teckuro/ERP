@@ -1,7 +1,6 @@
 import { Injectable, computed, signal } from '@angular/core';
 
 import type { PayrollStepId } from '../../../../models/nomina-generador.models';
-import type { ModalAccesoBaseParametrosPort } from '../../../models/nomina-parametros-base-acceso.models';
 import type {
   DiferenciaParametroBase,
   EstadoBaseParametrosPeriodoView,
@@ -9,14 +8,12 @@ import type {
   VistaPreviaParametrosBase,
 } from '../../../models/nomina-parametros-base.models';
 
-export type { ModalAccesoBaseParametrosPort };
 import type { NominaParametrosResumen } from '../../../models/nomina-parametros-resumen.models';
 import type {
   ContextoTrazabilidadPasoNomina,
   EventoTrazabilidadNomina,
   ResumenAuditoriaPasoNomina,
 } from '../../../models/nomina-trazabilidad.models';
-import { buildDetalleModal } from '../../../mappers/nomina-trazabilidad.mapper';
 import {
   NominaMensualV2TrazabilidadService,
   type RecomputarTrazabilidadResult,
@@ -46,8 +43,6 @@ export type ModalTablaDiferenciasParametrosBasePort = {
   diferencias: DiferenciaParametroBase[];
 };
 
-export type TipoModalDetallePasoNomina = 'owner' | 'history' | 'integrity';
-
 @Injectable()
 export class NominaMensualV2OrquestadorPort {
   readonly pasoActual = signal<PayrollStepId>('parameters');
@@ -58,7 +53,6 @@ export class NominaMensualV2OrquestadorPort {
   readonly modalDiferenciasParametrosBase = signal<ModalDiferenciasParametrosBasePort | null>(null);
   readonly modalActualizarParametrosBase = signal<ModalActualizarParametrosBasePort | null>(null);
   readonly modalTablaDiferenciasParametrosBase = signal<ModalTablaDiferenciasParametrosBasePort | null>(null);
-  readonly modalAccesoBaseParametros = signal<ModalAccesoBaseParametrosPort | null>(null);
 
   readonly estadoParametrosBase = signal<EstadoBaseParametrosPeriodoView | null>(null);
   readonly origenBaseParametrosAlAvanzar = signal<OrigenBaseParametrosAlAvanzar | null>(null);
@@ -66,31 +60,18 @@ export class NominaMensualV2OrquestadorPort {
 
   readonly auditoriaPorPaso = signal<Partial<Record<PayrollStepId, ResumenAuditoriaPasoNomina>>>({});
   readonly eventosTrazabilidad = signal<EventoTrazabilidadNomina[]>([]);
-  readonly trazabilidadDrawerAbierto = signal(false);
-  readonly trazabilidadPasoActivo = signal<PayrollStepId | null>(null);
-  readonly tipoModalDetalleActivo = signal<TipoModalDetallePasoNomina | null>(null);
   readonly contextoTrazabilidad = signal<ContextoTrazabilidadPasoNomina | null>(null);
 
   private readonly eventosLocales = signal<EventoTrazabilidadNomina[]>([]);
   private trazabilidadService: NominaMensualV2TrazabilidadService | null = null;
   private tokenRecomputarTrazabilidad = 0;
+  private trazabilidadVisible = false;
 
   readonly parametrosPreparados = computed(
     () =>
       !!this.estadoParametrosBase()?.idCalculoPeriodoBase
       || this.idCalculoPeriodoBase() != null,
   );
-
-  readonly detalleTrazabilidadActivo = computed(() => {
-    const paso = this.trazabilidadPasoActivo();
-    if (!paso) return null;
-    return buildDetalleModal(
-      paso,
-      this.auditoriaPorPaso()[paso],
-      this.eventosTrazabilidad(),
-      this.contextoTrazabilidad() ?? undefined,
-    );
-  });
 
   private manejadorAccionPrincipal: (() => void) | null = null;
   private tokenAccionPrincipal = 0;
@@ -128,7 +109,6 @@ export class NominaMensualV2OrquestadorPort {
     this.modalDiferenciasParametrosBase.set(null);
     this.modalActualizarParametrosBase.set(null);
     this.modalTablaDiferenciasParametrosBase.set(null);
-    this.modalAccesoBaseParametros.set(null);
   }
 
   registrarOrigenBaseAlAvanzar(
@@ -146,24 +126,6 @@ export class NominaMensualV2OrquestadorPort {
         fechaBaseGuardada: estado?.fechaBaseGuardada ?? null,
       },
     });
-  }
-
-  abrirTrazabilidadPaso(paso: PayrollStepId, tipo: TipoModalDetallePasoNomina = 'history'): void {
-    this.trazabilidadPasoActivo.set(paso);
-    this.tipoModalDetalleActivo.set(tipo);
-  }
-
-  cerrarTrazabilidadPaso(): void {
-    this.trazabilidadPasoActivo.set(null);
-    this.tipoModalDetalleActivo.set(null);
-  }
-
-  abrirTrazabilidadCompleta(): void {
-    this.trazabilidadDrawerAbierto.set(true);
-  }
-
-  cerrarTrazabilidadCompleta(): void {
-    this.trazabilidadDrawerAbierto.set(false);
   }
 
   registrarEventoTrazabilidad(evento: EventoTrazabilidadNomina): void {
@@ -194,9 +156,6 @@ export class NominaMensualV2OrquestadorPort {
       this.eventosTrazabilidad.set([]);
       this.eventosLocales.set([]);
     }
-    this.trazabilidadDrawerAbierto.set(false);
-    this.trazabilidadPasoActivo.set(null);
-    this.tipoModalDetalleActivo.set(null);
     const contextoActual = this.contextoTrazabilidad();
     if (cambioPeriodo || !contextoActual) {
       this.contextoTrazabilidad.set({
@@ -209,8 +168,18 @@ export class NominaMensualV2OrquestadorPort {
     this.establecerAyudaAvance(null);
   }
 
+  /** Los registros de cada paso solo se ven en su panel: se leen al abrirlo. */
+  async mostrarTrazabilidad(): Promise<void> {
+    this.trazabilidadVisible = true;
+    await this.recomputarTrazabilidad();
+  }
+
+  ocultarTrazabilidad(): void {
+    this.trazabilidadVisible = false;
+  }
+
   async recomputarTrazabilidad(incluirMockSiVacio = false): Promise<RecomputarTrazabilidadResult | null> {
-    if (!this.trazabilidadService) return null;
+    if (!this.trazabilidadService || !this.trazabilidadVisible) return null;
     const token = ++this.tokenRecomputarTrazabilidad;
     const result = await this.trazabilidadService.recomputar(
       {

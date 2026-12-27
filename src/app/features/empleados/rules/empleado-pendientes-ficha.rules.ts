@@ -12,6 +12,8 @@ export interface PendienteFicha {
   mensaje: string;
   /** `false`: aviso que no impide completar la ficha. */
   obligatorio: boolean;
+  /** Control del formulario que lo resuelve (`grupo.control`). */
+  campo?: string;
   defaultCode?: string;
 }
 
@@ -34,6 +36,7 @@ function aPendiente(item: EmpleadoFichaValidacionItem, obligatorio: boolean): Pe
     bloque: item.tabFicha,
     mensaje: item.detalle || item.label,
     obligatorio,
+    campo: item.controlPath,
     defaultCode: item.defaultCode,
   };
 }

@@ -12,6 +12,7 @@ import type {
   NominaParametrosResumen,
   ParametroResumenBloqueo,
 } from '../models/nomina-parametros-resumen.models';
+import { valoresParametros } from '../presenters/nomina-parametros-lista.presenter';
 import { buildNominaParametrosResumen } from '../rules/nomina-parametros-resumen.mapper';
 import {
   evaluarAdvertenciasRangoParametros,
@@ -71,12 +72,15 @@ export class NominaParametrosResumenService {
         lecturaCatalogos: 'ok',
       });
 
-      const base = buildNominaParametrosResumen({
-        periodo,
-        gruposMinimos,
-        completitud,
-        ultimaActualizacion: new Date().toISOString(),
-      });
+      const base: NominaParametrosResumen = {
+        ...buildNominaParametrosResumen({
+          periodo,
+          gruposMinimos,
+          completitud,
+          ultimaActualizacion: new Date().toISOString(),
+        }),
+        valores: valoresParametros(filaExacta, catalogos),
+      };
 
       if (!context) return base;
 

@@ -1,0 +1,23 @@
+.correccion {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 10px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.correccion strong {
+  display: block;
+  font-weight: 600;
+}
+
+/* El contenedor compartido de campos trae sus propios márgenes; aquí manda la lista. */
+.correccion__campo {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.correccion__campo label {
+  font-size: 14px;
+  font-weight: 500;
+}

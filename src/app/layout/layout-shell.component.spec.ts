@@ -10,7 +10,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 @Component({ standalone: true, template: '' })
 class PaginaVacia {}
 
-describe('LayoutShellComponent: panel de contexto', () => {
+describe('LayoutShellComponent', () => {
   let shell: LayoutShellComponent;
   let navUi: ShellNavUiService;
 
@@ -18,37 +18,27 @@ describe('LayoutShellComponent: panel de contexto', () => {
     TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }]), provideErpPermisosStub()] });
     navUi = TestBed.inject(ShellNavUiService);
     shell = TestBed.runInInjectionContext(() => new LayoutShellComponent());
-    navUi.toggleContextPanel();
   });
 
   afterEach(() => {
     document.querySelectorAll('dialog').forEach((dialogo) => dialogo.remove());
   });
 
-  it('cierra el panel de contexto', () => {
-    expect(navUi.contextPanelOpen()).toBe(true);
+  it('Escape cierra el menú desplegado', () => {
+    navUi.openNav();
     shell.onEscape();
-    expect(navUi.contextPanelOpen()).toBe(false);
+    expect(navUi.mobileNavOpen()).toBe(false);
   });
 
-  it('con un modal abierto no cierra el panel que está debajo', () => {
+  it('con un modal abierto, Escape no cierra el menú que está debajo', () => {
+    navUi.openNav();
     const dialogo = document.createElement('dialog');
     dialogo.setAttribute('open', '');
     document.body.append(dialogo);
 
     shell.onEscape();
 
-    expect(navUi.contextPanelOpen()).toBe(true);
-  });
-
-  it('se cierra al cambiar de pantalla, no al cambiar la query', async () => {
-    const router = TestBed.inject(Router);
-    await router.navigateByUrl('/empleados');
-    expect(navUi.contextPanelOpen()).toBe(false);
-
-    navUi.toggleContextPanel();
-    await router.navigateByUrl('/empleados?filtro=activos');
-    expect(navUi.contextPanelOpen()).toBe(true);
+    expect(navUi.mobileNavOpen()).toBe(true);
   });
 
   it('la pantalla conserva su cabecera al cambiar la query y la suelta al cambiar de pantalla', async () => {

@@ -19,7 +19,9 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
+import { SquarePen } from 'lucide-angular/src/icons';
 
 import {
   DataGridCellDirective,
@@ -30,6 +32,8 @@ import { MessageBoxComponent } from '../../../../../../shared/components/ui/feed
 import { PeriodoMensualInputComponent } from '../../../../../../shared/components/ui/forms/periodo-mensual-input/periodo-mensual-input.component';
 import { EmpresaActivaService } from '../../../../../../core/services/empresa-activa.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../../../core/errors/erp-supabase-user-message';
+import { PuedeEscribirDirective } from '../../../../../../core/auth/puede-escribir.directive';
+import { enlaceCompletarFicha } from '../../../../../empleados/rules/enlace-completar-ficha.rules';
 import { NominaPeriodoService } from '../../../../services/nomina-periodo.service';
 import type { NominaPeriodoResumen } from '../../../../models/nomina-periodo.models';
 import {
@@ -43,11 +47,15 @@ import type {
   ConfirmarCreacionResultado,
   NominaCreatePreview,
   SiguientePasoCreacion,
+  TrabajadorExcluidoPreview,
   TrabajadorIncluidoPreview,
 } from '../../../../models/nomina-creacion-preview.models';
 import {
+  COLUMNAS_EXCLUIDOS_CREACION,
   COLUMNAS_PREVIEW_CREACION_TRABAJADORES,
+  mapearFilasExcluidosCreacion,
   mapearFilasPreviewCreacion,
+  type FilaExcluidoCreacion,
   type FilaPreviewCreacionTrabajador,
 } from '../../../../presenters/admin-nominas-creacion-preview.presenter';
 
@@ -84,6 +92,8 @@ function mensajeBloqueoPreview(preview: NominaCreatePreview): string {
   selector: 'app-admin-nominas-modal-nueva-nomina',
   standalone: true,
   imports: [
+    RouterLink,
+    PuedeEscribirDirective,
     CommonModule,
     FormsModule,
     LucideAngularModule,
@@ -121,6 +131,13 @@ export class AdminNominasModalNuevaNominaComponent {
   readonly pageSizePreview = signal(25);
   /** Descarta respuestas de cargas anteriores que llegan tarde. */
   private secuenciaFilasPreview = 0;
+  /** La grilla muestra a quienes quedan fuera, con el motivo, en vez de los incluidos. */
+  readonly verExcluidos = signal(false);
+  readonly columnasExcluidos = COLUMNAS_EXCLUIDOS_CREACION;
+  readonly iconoFicha = SquarePen;
+  readonly filasExcluidos = signal<FilaExcluidoCreacion[]>([]);
+  readonly totalExcluidos = signal(0);
+  private secuenciaFilasExcluidos = 0;
   readonly busquedaPreview = signal('');
   readonly avisoDescartado = signal(false);
 
@@ -271,10 +288,11 @@ export class AdminNominasModalNuevaNominaComponent {
     }
   }
 
-  trackFilaPreview = (_index: number, fila: FilaPreviewCreacionTrabajador): string => fila.id;
+  trackFilaPreview = (_index: number, fila: { id: string }): string => fila.id;
 
   private invalidarPreview(): void {
     this.preview.set(null);
+    this.verExcluidos.set(false);
     this.filasPreview.set([]);
     this.totalPreview.set(0);
     this.paginaPreview.set(1);
@@ -327,6 +345,50 @@ export class AdminNominasModalNuevaNominaComponent {
     const busqueda = String(consulta.filterValues?.['busqueda'] ?? '').trim();
     this.busquedaPreview.set(busqueda);
     await this.cargarFilasPreview(snap, consulta.page, consulta.pageSize, busqueda);
+  }
+
+  enlaceFicha(idPersona: number) {
+    return enlaceCompletarFicha(idPersona, { tipo: 'nueva-nomina' });
+  }
+
+  async alternarExcluidos(): Promise<void> {
+    this.verExcluidos.update((ver) => !ver);
+    if (this.verExcluidos()) await this.cargarExcluidos(1, this.pageSizePreview());
+  }
+
+  async manejarConsultaExcluidos(consulta: DataGridServerQuery): Promise<void> {
+    if (!this.previewUsaServidor()) return;
+    await this.cargarExcluidos(consulta.page, consulta.pageSize);
+  }
+
+  private async cargarExcluidos(page: number, pageSize: number): Promise<void> {
+    const snap = this.preview();
+    if (!snap) return;
+    const secuencia = ++this.secuenciaFilasExcluidos;
+    if (!snap.detallePaginado) {
+      this.filasExcluidos.set(mapearFilasExcluidosCreacion(snap.excluidos));
+      this.totalExcluidos.set(snap.excluidos.length);
+      return;
+    }
+    try {
+      const pagina = await this.servicio.listarPreviewCreacionTrabajadores(
+        this.periodo(),
+        'mensual',
+        'excluidos',
+        { page, pageSize, total: 0 },
+        undefined,
+        snap.codigoCiclo ?? null,
+      );
+      if (secuencia !== this.secuenciaFilasExcluidos) return;
+      this.filasExcluidos.set(
+        mapearFilasExcluidosCreacion(pagina.filas as TrabajadorExcluidoPreview[]),
+      );
+      this.totalExcluidos.set(pagina.total);
+    } catch (err) {
+      if (secuencia !== this.secuenciaFilasExcluidos) return;
+      this.verExcluidos.set(false);
+      this.error.set(mensajeErrorSupabaseParaUsuario(err, 'cargar los trabajadores excluidos'));
+    }
   }
 
   private async cargarFilasPreview(

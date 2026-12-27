@@ -123,6 +123,41 @@
   background: var(--erp-bg-subtle, #f8fafc);
 }
 
+.adm-nom-modal__total.is-accion {
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.adm-nom-modal__total.is-accion:hover {
+  border-color: var(--erp-primary, #1f4e8c);
+}
+
+.adm-nom-modal__total.is-accion small {
+  color: var(--erp-primary, #1f4e8c);
+}
+
+.adm-nom-modal__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--erp-border, #e5e7eb);
+  border-radius: 6px;
+  color: var(--erp-text-muted, #6b7280);
+}
+
+.adm-nom-modal__icono:hover {
+  color: var(--erp-text-strong, #0f172a);
+}
+
+.adm-nom-modal__total.is-accion:focus-visible,
+.adm-nom-modal__icono:focus-visible {
+  outline: 2px solid var(--erp-primary, #1f4e8c);
+  outline-offset: 2px;
+}
+
 .adm-nom-modal__grid-wrap {
   min-height: 220px;
 }

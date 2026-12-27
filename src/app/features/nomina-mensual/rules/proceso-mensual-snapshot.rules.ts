@@ -240,6 +240,9 @@ function mapTrabajador(liq: MotorCalculoPeriodoResultado['liquidaciones'][number
       mapConcepto({ codigo: 'SIS', descripcion: 'SIS empleador', monto: liq.cotizacionSis, origen: 'parametros_generales', imponible: false, tributable: false }, 'cotizacion', false),
       mapConcepto({ codigo: 'SANNA', descripcion: 'SANNA empleador', monto: liq.cotizacionSanna, origen: 'parametros_generales', imponible: false, tributable: false }, 'cotizacion', false),
       mapConcepto({ codigo: 'LEY_16744', descripcion: 'Mutual empleador', monto: liq.cotizacionLey16744, origen: 'ley_16744_parametros', imponible: false, tributable: false }, 'cotizacion', false),
+      mapConcepto({ codigo: 'RENTABILIDAD_PROTEGIDA', descripcion: 'Rentabilidad protegida', monto: liq.cotizacionRentabilidadProtegida ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
+      mapConcepto({ codigo: 'EXPECTATIVA_VIDA', descripcion: 'Expectativa de vida', monto: liq.cotizacionExpectativaVida ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
+      mapConcepto({ codigo: 'CUENTA_INDIVIDUAL_EMPLEADOR', descripcion: 'Cuenta individual empleador', monto: liq.cotizacionCuentaIndividualEmpleador ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
     ].filter((c) => c.monto !== 0),
     issues: liq.issues.map(mapIssue),
     trazabilidad: liq.trazabilidad.map(mapTrazabilidad),
@@ -414,6 +417,10 @@ export function mapTrabajadorSnapshotToLiquidacion(
     cotizacionSis: trabajador.cotizacionSis,
     cotizacionSanna: trabajador.cotizacionSanna,
     cotizacionLey16744: trabajador.cotizacionLey16744Empleador,
+    // Sin columna propia: se leen de sus líneas de cotización.
+    cotizacionRentabilidadProtegida: sumarCotizacion(trabajador, 'RENTABILIDAD_PROTEGIDA'),
+    cotizacionExpectativaVida: sumarCotizacion(trabajador, 'EXPECTATIVA_VIDA'),
+    cotizacionCuentaIndividualEmpleador: sumarCotizacion(trabajador, 'CUENTA_INDIVIDUAL_EMPLEADOR'),
     impuestoUnico: trabajador.impuestoUnico,
     totalHaberes: trabajador.totalHaberesImponibles + trabajador.totalHaberesNoImponibles,
     totalDescuentos:
@@ -423,6 +430,14 @@ export function mapTrabajadorSnapshotToLiquidacion(
     trazabilidad: trabajador.trazabilidad.map(mapTrazabilidadSnapshotToMotor),
     estado: trabajador.estado,
   };
+}
+
+function sumarCotizacion(trabajador: NominaCalculoTrabajadorSnapshot, codigo: string): number {
+  return sum(
+    trabajador.conceptos
+      .filter((c) => c.tipo === 'cotizacion' && codigoConceptoSnapshot(c) === codigo)
+      .map((c) => c.monto),
+  );
 }
 
 function mapConceptoSnapshotToLinea(concepto: NominaCalculoConceptoSnapshot): LineaLiquidacionCalculada {

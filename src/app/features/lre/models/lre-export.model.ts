@@ -1,3 +1,5 @@
+import type { EnvioDeclaracion } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
+
 export interface LreLineaExport {
   rut: string;
   nombreTrabajador: string;
@@ -10,6 +12,7 @@ export interface LreLineaExport {
 /** Fila del libro: un trabajador con sus montos por código y sus datos de identificación. */
 export interface LreTrabajadorLibro {
   idLiquidacionTrabajador: number;
+  idPersona: number | null;
   rut: string;
   nombreTrabajador: string;
   cargo: string | null;
@@ -27,6 +30,8 @@ export interface LreTrabajadorLibro {
   /** Columnas 11xx (código → valor). Vacío si aún no se cargaron los datos de la ficha. */
   identificacion: Record<string, string>;
   pendientes: LreDatoPendienteExport[];
+  /** Datos por revisar antes de enviar: no impiden el envío. */
+  avisos: string[];
 }
 
 export interface LreDatoPendienteExport {
@@ -37,6 +42,10 @@ export interface LreDatoPendienteExport {
 
 /** Concepto de la liquidación que no entra al libro porque le falta el código LRE. */
 export interface LreConceptoSinCodigo {
+  idLiquidacionTrabajador: number;
+  /** Sin concepto del catálogo no hay dónde guardar el código. */
+  idConcepto: number | null;
+  tipo: string;
   nombreConcepto: string;
   nombreTrabajador: string;
   rut: string;
@@ -77,4 +86,6 @@ export interface LreExportacionRegistro {
   totalTrabajadores: number;
   conceptosSinCodigo: number;
   exportadoEn: string;
+  /** Envío ya hecho que se anotó en este registro. */
+  envio: EnvioDeclaracion | null;
 }

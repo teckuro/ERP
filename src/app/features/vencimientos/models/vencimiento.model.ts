@@ -1,0 +1,99 @@
+import type { EstadoNomina } from '../../nomina-mensual/models/nomina-periodo.models';
+import type { Database } from '../../../core/models/database.types';
+
+export type TipoVencimiento =
+  'Declaración' | 'Nómina' | 'Contrato' | 'Vacaciones' | 'Licencia' | 'Finiquito' | 'Recordatorio';
+
+export type EstadoVencimiento = 'vencido' | 'hoy' | 'proximo' | 'a-tiempo' | 'listo';
+
+export interface Vencimiento {
+  id: string;
+  /** `aaaa-mm-dd` */
+  fecha: string;
+  titulo: string;
+  detalle: string;
+  tipo: TipoVencimiento;
+  listo: boolean;
+  ruta: string;
+  queryParams: Record<string, string>;
+  estado: EstadoVencimiento;
+  /** Solo en los recordatorios propios, que se resuelven aquí mismo. */
+  idRecordatorio?: number;
+}
+
+export type TipoContrato = Database['public']['Enums']['tipo_contrato_enum'];
+
+/** Previred y Libro de un mes con nómina legal. */
+export interface DeclaracionMes {
+  /** `aaaa-mm` */
+  periodo: string;
+  /** Nómina del mes; `null` si Declaraciones no puede abrirla (reabierta). */
+  idNomina: string | null;
+  sinLiquidaciones: boolean;
+  previredEnviado: boolean;
+  libroEnviado: boolean;
+}
+
+/** Sueldos de un mes; `nomina` es `null` si todavía no se crea. */
+export interface SueldosMes {
+  periodo: string;
+  nomina: { id: string; estado: EstadoNomina; fechaPago: string | null } | null;
+  pagados: boolean;
+}
+
+export interface ContratoConTermino {
+  idContrato: number;
+  idPersona: number;
+  nombre: string;
+  fechaTermino: string | null;
+  tipo: TipoContrato | null;
+}
+
+export interface VacacionesPendientes {
+  idContrato: number;
+  nombre: string;
+  sobreMaximo: boolean;
+  dias: number;
+  ultimoAniversario: string;
+  proximoAniversario: string;
+}
+
+export interface FiniquitoDeContrato {
+  idContrato: number;
+  nombre: string;
+  plazoPago: string;
+  pagado: boolean;
+}
+
+export interface LicenciaPorTramitar {
+  idLicencia: number;
+  nombre: string | null;
+  /** Fecha en Santiago en que se recibió. */
+  recibidaEl: string;
+}
+
+export interface Recordatorio {
+  id: number;
+  titulo: string;
+  /** `aaaa-mm-dd` */
+  fecha: string;
+  detalle: string | null;
+  listo: boolean;
+}
+
+export interface NuevoRecordatorio {
+  titulo: string;
+  fecha: string;
+  detalle: string;
+}
+
+export interface EntradaVencimientos {
+  hoy: string;
+  declaraciones: readonly DeclaracionMes[];
+  sueldos: readonly SueldosMes[];
+  contratos: readonly ContratoConTermino[];
+  vacaciones: readonly VacacionesPendientes[];
+  licencias: readonly LicenciaPorTramitar[];
+  finiquitos?: readonly FiniquitoDeContrato[];
+  recordatorios?: readonly Recordatorio[];
+}

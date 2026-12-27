@@ -79,9 +79,6 @@ function configurarTestBed(): void {
             puedeRecargarBase: false,
             puedeActualizarBaseEnDiferencias: false,
           }),
-          evaluarIntentoRecarga: vi.fn(),
-          modalParaEvaluacion: vi.fn(),
-          debeInterceptarRecarga: vi.fn().mockReturnValue(false),
         },
       },
     ],
@@ -98,22 +95,43 @@ describe('NominaMensualV2PasoParametrosComponent (smoke)', () => {
     expect(fixture.componentInstance).toBeTruthy();
   });
 
-  it('expone etiquetas de estado de parámetro con tildes correctas (NOIA / L6)', () => {
+  it('lleva a la pestaña de Parámetros donde se corrige, en el mes de la nómina', () => {
     const { componentInstance: cmp } = TestBed.createComponent(
       NominaMensualV2PasoParametrosComponent,
     );
-    expect(cmp.parametroEstadoEtiqueta('completo')).toBe('Completo');
-    expect(cmp.parametroEstadoEtiqueta('requiereRevision')).toBe('Requiere revisión');
-    expect(cmp.parametroEstadoEtiqueta('bloqueo')).toBe('Bloqueo');
-    expect(cmp.parametroEstadoEtiqueta('pendiente')).toBe('Pendiente');
+    cmp.parametrosResumen.set(resumenVacio());
+    cmp.irAParametros('salud');
+    expect(TestBed.inject(Router).navigate).toHaveBeenCalledWith(['/parametros'], {
+      queryParams: { pestana: 'salud', periodo: '2026-05' },
+    });
   });
 
-  it('expone etiquetas de severidad de bloqueo con tildes correctas (NOIA / L6)', () => {
+  it('con la nómina liquidada, continuar no pregunta por los parámetros', async () => {
+    const fixture = TestBed.createComponent(NominaMensualV2PasoParametrosComponent);
+    fixture.componentRef.setInput('soloLectura', true);
+    const destinos: string[] = [];
+    fixture.componentInstance.avanceSolicitado.subscribe((paso) => destinos.push(paso));
+
+    await fixture.componentInstance.prepararNomina();
+
+    expect(destinos).toEqual(['dotacion']);
+    expect(TestBed.inject(NominaMensualV2OrquestadorPort).modalDiferenciasParametrosBase()).toBeNull();
+  });
+
+  it('sin permiso de administración no abre la actualización de parámetros', () => {
     const { componentInstance: cmp } = TestBed.createComponent(
       NominaMensualV2PasoParametrosComponent,
     );
-    expect(cmp.bloqueoSeveridadEtiqueta('bloqueo')).toBe('Bloqueo crítico');
-    expect(cmp.bloqueoSeveridadEtiqueta('revision')).toBe('Revisión requerida');
+    const orquestador = TestBed.inject(NominaMensualV2OrquestadorPort);
+    orquestador.modalDiferenciasParametrosBase.set({
+      resumen: resumenVacio(),
+      idCalculoPeriodoBase: 1,
+      diferencias: [],
+    });
+
+    cmp.solicitarActualizarBase();
+
+    expect(orquestador.modalActualizarParametrosBase()).toBeNull();
   });
 
   it('mensaje de pendientes oficiales menciona "período" con tilde (regresión L6)', () => {

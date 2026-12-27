@@ -114,12 +114,8 @@ describe('empleado-alta-modal.presenter', () => {
     const content = buildNextStepBlockingModalContent('Datos personales', items);
 
     expect(content.title).toBe('Faltan datos obligatorios');
-    expect(content.message).toContain('«Datos personales» tiene 2 campos obligatorios pendientes');
-    expect(content.message).toContain('para finalizar correctamente');
-    expect(content.message).not.toContain('aún tiene');
-    expect(content.sections[0]?.title).toBe('Campos pendientes');
+    expect(content.message).toBe('En «Datos personales» falta:');
     expect(content.sections[0]?.items).toEqual(['RUT', 'Fecha de nacimiento']);
-    expect(content.sections[1]?.text).toContain('Podrá continuar');
-    expect(content.sections[1]?.tone).toBe('info');
+    expect(content.sections[1]?.text).toBe('Puede continuar y completarlo después.');
   });
 });

@@ -1,0 +1,50 @@
+<app-tabla-certificados
+  [filas]="filas()"
+  [totalReportes]="totalReportes()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  [puedeEmitir]="puedeEmitir()"
+  (pestanaCambia)="pestanaCambia.emit($event)"
+  (recargar)="cargar()"
+  (emitir)="nuevo()"
+  (ver)="ver($event)"
+/>
+
+@let abierto = panel();
+@switch (abierto?.tipo) {
+  @case ('emitir') {
+    <!-- El panel se crea otra vez cuando llega la persona del enlace. -->
+    @for (inicial of [$any(abierto).idContrato]; track inicial) {
+      <app-panel-emitir
+        [trabajadores]="trabajadores()"
+        [errorTrabajadores]="errorTrabajadores()"
+        [idInicial]="inicial"
+        [conRenta]="conRenta()"
+        [saldo]="saldo()"
+        [errorSaldo]="errorSaldo()"
+        [hoy]="hoy"
+        [guardando]="guardando()"
+        [mensajeError]="errorPanel()"
+        (pedirSaldo)="leerSaldo($event)"
+        (emitir)="emitir($event)"
+        (cerrar)="cerrarPanel()"
+      />
+    }
+  }
+  @case ('ver') {
+    <app-panel-certificado
+      [numero]="numero()"
+      [nombre]="nombre()"
+      [documento]="documento()"
+      [mensajeError]="errorDetalle()"
+      (imprimir)="imprimir()"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+}
+
+@if (imprimiendo(); as hoja) {
+  <app-hoja-certificado [documento]="hoja" (terminado)="imprimiendo.set(null)" />
+}
+
+<app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

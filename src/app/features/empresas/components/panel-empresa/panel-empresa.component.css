@@ -1,0 +1,46 @@
+/* El contenedor compartido de campos pone `display: block`; el panel ya se ubica solo. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.marca + dl {
+  margin-top: 12px;
+}
+
+.mas,
+.caja {
+  margin-top: 20px;
+}
+
+.mas .campos {
+  margin-top: 12px;
+}
+
+.caja a {
+  color: #1f4e8c;
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.estado {
+  margin: 32px 0;
+  color: #4d596b;
+  font-size: 14px;
+  line-height: 20px;
+  text-align: center;
+}
+
+.estado p {
+  margin: 0 0 16px;
+}

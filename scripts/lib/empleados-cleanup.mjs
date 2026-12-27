@@ -26,6 +26,34 @@ function limpiarContratoPersonaConPsql(dbUrl, personaIds) {
 BEGIN;
 ALTER TABLE public.contrato DISABLE TRIGGER USER;
 ALTER TABLE public.persona DISABLE TRIGGER USER;
+-- CER-01: los certificados emitidos impiden borrar el contrato y la persona.
+DO $$
+BEGIN
+  IF to_regclass('public.certificado_trabajador') IS NOT NULL THEN
+    DELETE FROM public.certificado_trabajador
+      WHERE id_persona IN (${list})
+         OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
+-- PAG-01: el detalle de los archivos de pago impide borrar finiquitos y liquidaciones.
+DO $$
+BEGIN
+  IF to_regclass('public.pago_archivo_detalle') IS NOT NULL THEN
+    DELETE FROM public.pago_archivo_detalle
+      WHERE id_persona IN (${list})
+         OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
+-- FIN-01: el finiquito no se borra en cascada. El bloque sirve aunque la tabla no exista.
+DO $$
+BEGIN
+  IF to_regclass('public.finiquito_contrato') IS NOT NULL THEN
+    DELETE FROM public.finiquito_historial
+      WHERE id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+    DELETE FROM public.finiquito_contrato
+      WHERE id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
 DELETE FROM public.empleado_historial WHERE id_persona IN (${list});
 DELETE FROM public.novedad_remuneracion_periodo WHERE id_persona IN (${list});
 DELETE FROM public.movimiento_variable_mensual WHERE id_persona IN (${list});

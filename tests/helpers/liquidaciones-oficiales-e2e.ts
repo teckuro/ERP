@@ -24,41 +24,18 @@ export async function loginYAbrirLiquidaciones(page: Page): Promise<void> {
   await loginNominasAdmin(page);
 
   const nominaPeriodoId = leerNominaPeriodoIdFixture();
-  if (nominaPeriodoId) {
-    await page.goto(`/remuneraciones/liquidaciones?nominaPeriodoId=${encodeURIComponent(nominaPeriodoId)}`);
-    await expect(page.locator('section.liq-workers-zone')).toBeVisible({
-      timeout: LIQUIDACIONES_E2E_TIMEOUT_MS,
-    });
-    return;
-  }
-
-  await page.goto('/remuneraciones/liquidaciones');
-  await abrirPrimeraNominaConLiquidaciones(page);
+  await page.goto(
+    nominaPeriodoId
+      ? `/remuneraciones/liquidaciones?nominaPeriodoId=${encodeURIComponent(nominaPeriodoId)}`
+      : '/remuneraciones/liquidaciones',
+  );
+  await esperarLiquidaciones(page);
 }
 
-export async function abrirPrimeraNominaConLiquidaciones(page: Page): Promise<void> {
-  const workersZone = page.locator('section.liq-workers-zone');
-  if (await workersZone.isVisible().catch(() => false)) {
-    return;
-  }
-
-  const loading = page.locator('.liq-entrada--loading');
-  if (await loading.isVisible().catch(() => false)) {
-    await expect(loading).toBeHidden({ timeout: LIQUIDACIONES_E2E_TIMEOUT_MS });
-  }
-
-  const abrir = page.getByRole('button', { name: /^Abrir liquidaciones de / }).first();
-  const sinNominas = page.getByText('No hay nóminas liquidadas o cerradas con comprobantes disponibles.');
-
-  await Promise.race([
-    abrir.waitFor({ state: 'visible', timeout: LIQUIDACIONES_E2E_TIMEOUT_MS }),
-    sinNominas.waitFor({ state: 'visible', timeout: LIQUIDACIONES_E2E_TIMEOUT_MS }),
-  ]);
-
-  if (await sinNominas.isVisible()) {
-    throw new Error('SKIP_NO_NOMINAS_LIQUIDACIONES');
-  }
-
-  await abrir.click();
-  await expect(workersZone).toBeVisible({ timeout: LIQUIDACIONES_E2E_TIMEOUT_MS });
+/** La pantalla abre sola la nómina del mes o la más reciente que tenga liquidaciones. */
+export async function esperarLiquidaciones(page: Page): Promise<void> {
+  const primera = page.getByTestId('ver-liquidacion').first();
+  const vacio = page.getByText('Todavía no hay liquidaciones');
+  await expect(primera.or(vacio).first()).toBeVisible({ timeout: LIQUIDACIONES_E2E_TIMEOUT_MS });
+  if (await vacio.isVisible()) throw new Error('SKIP_NO_NOMINAS_LIQUIDACIONES');
 }

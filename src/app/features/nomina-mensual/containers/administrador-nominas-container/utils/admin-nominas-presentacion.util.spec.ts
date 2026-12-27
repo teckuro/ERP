@@ -233,11 +233,11 @@ describe('admin-nominas-presentacion.util — sub-renglón "Avance"', () => {
 
   it('Test 37 — siguienteAccionFila nombra la acción pendiente dentro de Cierre', () => {
     expect(siguienteAccionFila(crearNominaResumen({ estado: 'calculada', proximoPaso: 'cierre' })).label)
-      .toBe('Validar y aprobar');
+      .toBe('Cerrar nómina');
     expect(siguienteAccionFila(crearNominaResumen({ estado: 'validada', proximoPaso: 'cierre' })).label)
-      .toBe('Aprobar nómina');
+      .toBe('Cerrar nómina');
     expect(siguienteAccionFila(crearNominaResumen({ estado: 'aprobada', proximoPaso: 'cierre' })).label)
-      .toBe('Generar liquidaciones');
+      .toBe('Cerrar nómina');
     expect(siguienteAccionFila(crearNominaResumen({ estado: 'liquidada', proximoPaso: 'cierre' })).label)
       .toBe('Cerrar nómina');
     expect(siguienteAccionFila(crearNominaResumen({ estado: 'dotacion_generada', proximoPaso: 'dotacion' })).label)

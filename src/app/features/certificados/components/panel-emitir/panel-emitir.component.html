@@ -1,0 +1,127 @@
+<app-panel-lateral
+  titulo="Emitir certificado"
+  subtitulo="Se llena con los datos de la ficha"
+  (cerrar)="salir()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (errorTrabajadores()) {
+    <p class="nota nota--error" role="alert">{{ errorTrabajadores() }}</p>
+  } @else if (!trabajadores()) {
+    <p class="texto" role="status">Cargando los trabajadores…</p>
+  }
+
+  <form id="form-certificado" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="certificado-persona">Trabajador</label></div>
+        <app-search-select
+          id="certificado-persona"
+          name="persona"
+          placeholder="Seleccione"
+          searchPlaceholder="Nombre o RUT"
+          ariaLabel="Trabajador"
+          ariaDescribedby="certificado-persona-error"
+          [options]="opciones()"
+          [invalid]="intentado() && !idContrato()"
+          [ngModel]="idContrato()"
+          (ngModelChange)="idContrato.set($event)"
+        />
+        <p id="certificado-persona-error" class="field-message">
+          {{ intentado() && !idContrato() ? 'Elija a la persona.' : '' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row"><label for="certificado-tipo">Certificado</label></div>
+        <select
+          id="certificado-tipo"
+          name="tipo"
+          class="employee-control"
+          aria-describedby="certificado-tipo-error"
+          [class.is-invalid]="intentado() && !tipo()"
+          [attr.aria-invalid]="intentado() && !tipo() ? 'true' : null"
+          [ngModel]="tipo()"
+          (ngModelChange)="tipo.set($event)"
+        >
+          <option value="" disabled>Seleccione</option>
+          @for (item of tipos(); track item[0]) {
+            <option [value]="item[0]">{{ item[1] }}</option>
+          }
+        </select>
+        <p id="certificado-tipo-error" class="field-message">
+          {{ intentado() && !tipo() ? 'Elija el certificado.' : '' }}
+        </p>
+      </div>
+      <div class="form-field form-field--wide">
+        <div class="field-label-row">
+          <label for="certificado-destino">Para qué lo necesita</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="certificado-destino"
+          name="destino"
+          type="text"
+          maxlength="120"
+          class="employee-control"
+          placeholder="Arriendo, crédito, visa"
+          [ngModel]="destino()"
+          (ngModelChange)="destino.set($event)"
+        />
+      </div>
+    </fieldset>
+  </form>
+
+  @if (conTermino()) {
+    <p class="nota nota--alerta" role="alert">
+      Las vacaciones pendientes se pagan en el finiquito.
+    </p>
+  } @else if (conSaldo()) {
+    @if (errorSaldo()) {
+      <p class="nota nota--error" role="alert">{{ errorSaldo() }}</p>
+    } @else if (!saldo()) {
+      <p class="texto" role="status">Calculando el saldo…</p>
+    } @else if (saldo()!.faltaSaldo) {
+      <p class="nota nota--alerta" role="alert">
+        Falta su saldo de partida de vacaciones.
+        <a routerLink="/vacaciones" [queryParams]="{ contrato: idContrato() }"
+          >Indicarlo en Vacaciones</a
+        >
+      </p>
+    } @else {
+      <dl>
+        <div class="par par--total">
+          <dt>Saldo al {{ fechaSaldo() }}</dt>
+          <dd class="sin-cortar" data-testid="saldo">{{ saldoTexto() }}</dd>
+        </div>
+      </dl>
+    }
+  }
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-certificado"
+      class="boton boton--principal"
+      data-testid="emitir-certificado"
+      [disabled]="guardando()"
+    >
+      Emitir certificado
+    </button>
+  </div>
+</app-panel-lateral>
+
+@if (descartando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Si cierra ahora, no se guarda."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir escribiendo"
+    (action)="cerrar.emit()"
+    (secondary)="descartando.set(false)"
+    (dismiss)="descartando.set(false)"
+  />
+}

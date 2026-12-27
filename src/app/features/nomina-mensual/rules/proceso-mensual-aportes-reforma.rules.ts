@@ -1,0 +1,87 @@
+import type { ReformaPrevisionalParametro } from '../../parametros-generales/models/parametro-general.model';
+
+/** Ley 21.735: primera remuneración con aporte del empleador. */
+const PERIODO_INICIO_REFORMA = '2025-08';
+/** Desde estas remuneraciones el seguro social («SIS + CEV») incluye el SIS y la RIMA entra en la base. */
+export const PERIODO_INICIO_SIS_CEV = '2026-08';
+const EDAD_SIN_APORTES = 65;
+const DIAS_MAXIMOS_RIMA = 30;
+
+/** Fila vigente el primer día del período. */
+export function resolverReformaPeriodo(
+  filas: readonly ReformaPrevisionalParametro[],
+  periodo: string,
+): ReformaPrevisionalParametro | null {
+  if (periodo < PERIODO_INICIO_REFORMA) return null;
+  const dia = `${periodo}-01`;
+  return (
+    filas
+      .filter((f) => f.vigenciaInicio <= dia && (f.vigenciaFin == null || f.vigenciaFin >= dia))
+      .sort((a, b) => b.vigenciaInicio.localeCompare(a.vigenciaInicio))[0] ?? null
+  );
+}
+
+export function requiereReforma(periodo: string): boolean {
+  return periodo >= PERIODO_INICIO_REFORMA;
+}
+
+export interface CondicionAportes {
+  periodo: string;
+  fechaNacimiento: string | null;
+  pensionado: boolean | null;
+  pensionadoInvalidezParcial: boolean | null;
+}
+
+/** Quién queda fuera del SIS y de los aportes de la reforma (cuenta individual, CRP y CEV). */
+export function resolverExclusionAportes(condicion: CondicionAportes): {
+  sis: boolean;
+  reforma: boolean;
+  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | null;
+} {
+  if (cumplio65(condicion.fechaNacimiento, condicion.periodo)) {
+    return { sis: true, reforma: true, motivo: 'EDAD_65' };
+  }
+  if (condicion.pensionadoInvalidezParcial === true) {
+    return { sis: true, reforma: false, motivo: 'INVALIDEZ_PARCIAL' };
+  }
+  if (condicion.pensionado === true) {
+    return { sis: true, reforma: true, motivo: 'PENSIONADO' };
+  }
+  return { sis: false, reforma: false, motivo: null };
+}
+
+/** 65 años cumplidos al primer día del mes. Sin fecha de nacimiento se cotiza. */
+function cumplio65(fechaNacimiento: string | null, periodo: string): boolean {
+  const partes = /^(\d{4})(-\d{2}-\d{2})/.exec(fechaNacimiento?.trim() ?? '');
+  if (!partes) return false;
+  return `${Number(partes[1]) + EDAD_SIN_APORTES}${partes[2]}` <= `${periodo}-01`;
+}
+
+/**
+ * Renta imponible del mes anterior a la licencia ÷ 30 × días de licencia (máximo 30).
+ * Ni la renta anterior ni su suma con la renta del mes superan el tope AFP.
+ */
+export function calcularRima(args: {
+  rentaMesAnterior: number;
+  diasLicencia: number;
+  baseImponible: number;
+  tope: number | null;
+}): number {
+  const dias = Math.min(args.diasLicencia, DIAS_MAXIMOS_RIMA);
+  const renta = Math.min(args.rentaMesAnterior, args.tope ?? Infinity);
+  const rima = Math.round((renta / DIAS_MAXIMOS_RIMA) * dias);
+  return args.tope == null ? rima : Math.min(rima, Math.max(0, args.tope - args.baseImponible));
+}
+
+/**
+ * Tasa de expectativa de vida (fracción). Desde 2026-08 la tasa del seguro social incluye el
+ * SIS, así que se resta; antes es solo expectativa de vida. Negativa = dato incoherente.
+ */
+export function tasaExpectativaVida(
+  seguroSocialSisCevPorcentaje: number,
+  tasaSis: number,
+  periodo: string,
+): number {
+  const total = seguroSocialSisCevPorcentaje / 100;
+  return periodo >= PERIODO_INICIO_SIS_CEV ? total - tasaSis : total;
+}

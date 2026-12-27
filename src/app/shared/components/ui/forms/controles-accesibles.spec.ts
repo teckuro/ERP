@@ -131,4 +131,21 @@ describe('accesibilidad de los controles compartidos', () => {
     expect(document.activeElement).toBe(disparador());
     expect(select.open).toBe(false);
   });
+
+  it('el calendario dice el mes que muestra y se cierra al pasar a otro campo', async () => {
+    const campo = calendario();
+    campo.focus();
+    campo.value = '14-12-2026';
+    campo.dispatchEvent(new Event('input'));
+    await actualizar();
+    const mes = el.querySelector<HTMLSelectElement>('[aria-label="Seleccionar mes"]')!;
+    expect(mes.selectedOptions[0].textContent?.trim()).toBe('diciembre');
+
+    mes.focus();
+    await actualizar();
+    expect(el.querySelector('.calendar-popover')).not.toBeNull();
+    disparador().focus();
+    await actualizar();
+    expect(el.querySelector('.calendar-popover')).toBeNull();
+  });
 });

@@ -94,7 +94,7 @@ describe('lre-export-chain (motor → snapshot → LRE)', () => {
     expect(sueldo?.codigoLreSnapshot).toBe('2101');
     expect(afp?.codigoLreSnapshot).toBe('3141');
     expect(resolverCodigoLreConcepto('BONO')).toBe('2113');
-    expect(sis?.codigoLreSnapshot).toBeNull();
+    expect(sis?.codigoLreSnapshot).toBe('4155');
 
     const conceptosConLreCatalogo = conceptos.map((c) => ({
       ...conceptoLiquidacionDesdeSnapshot(c),

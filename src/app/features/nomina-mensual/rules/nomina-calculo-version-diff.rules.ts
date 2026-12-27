@@ -64,46 +64,7 @@ export function ordenarResumenesPorVersion(
   return [...resumenes].sort((a, b) => a.versionCalculo - b.versionCalculo);
 }
 
-export function diffEntreVersionesConsecutivas(
-  resumenes: readonly ResumenCalculoVersionComparable[],
-): DiffCalculoVersionResultado[] {
-  const ordenados = ordenarResumenesPorVersion(resumenes);
-  const diffs: DiffCalculoVersionResultado[] = [];
-  for (let i = 1; i < ordenados.length; i += 1) {
-    diffs.push(compararResumenesCalculoVersion(ordenados[i - 1], ordenados[i]));
-  }
-  return diffs;
-}
-
-/** Excluye snapshots de parámetros F06; asigna versión secuencial por id de cálculo. */
+/** Los parámetros guardados de la nómina (F06) comparten tabla con los cálculos. */
 export function esSnapshotCalculoNomina(versionMotor: string): boolean {
   return versionMotor !== VERSION_MOTOR_PARAMETROS_BASE;
-}
-
-export interface SnapshotResumenCalculoInput {
-  idCalculoPeriodo?: number;
-  versionMotor: string;
-  totalTrabajadores: number;
-  totalHaberes: number;
-  totalDescuentos: number;
-  totalLiquido: number;
-}
-
-export function snapshotsAResumenesComparables(
-  snapshots: readonly SnapshotResumenCalculoInput[],
-): ResumenCalculoVersionComparable[] {
-  const calculo = snapshots.filter(
-    (s) => esSnapshotCalculoNomina(s.versionMotor) && s.idCalculoPeriodo != null,
-  );
-  const ordenados = [...calculo].sort(
-    (a, b) => (a.idCalculoPeriodo ?? 0) - (b.idCalculoPeriodo ?? 0),
-  );
-  return ordenados.map((s, index) => ({
-    idCalculoPeriodo: s.idCalculoPeriodo!,
-    versionCalculo: index + 1,
-    totalTrabajadores: Number(s.totalTrabajadores ?? 0),
-    totalHaberes: Number(s.totalHaberes ?? 0),
-    totalDescuentos: Number(s.totalDescuentos ?? 0),
-    totalLiquido: Number(s.totalLiquido ?? 0),
-  }));
 }

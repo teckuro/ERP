@@ -22,6 +22,7 @@ function crearDelegadoMock(): DelegadoModalAltaEmpleado {
     confirmarCambioHonorariosDesdeModal: vi.fn(),
     cancelarCambioModoHonorarios: vi.fn(),
     irAListadoEmpleados: vi.fn(),
+    guardarYCerrar: vi.fn().mockResolvedValue(undefined),
     pasoSugeridoError: () => null,
     mensajeErrorNormalizado: (m) => m,
     accionRecomendadaError: () => 'Revisar',

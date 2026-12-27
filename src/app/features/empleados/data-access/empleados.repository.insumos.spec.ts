@@ -72,7 +72,7 @@ function crearSupabaseFalso(tablas: Record<string, unknown[]>, rpc = vi.fn().moc
   const from = (tabla: string) => {
     const filas = tablas[tabla] ?? [];
     const builder: Record<string, unknown> = {};
-    for (const metodo of ['select', 'eq', 'in', 'order', 'limit', 'not', 'is', 'or']) {
+    for (const metodo of ['select', 'eq', 'in', 'order', 'limit', 'not', 'is', 'or', 'range']) {
       builder[metodo] = () => builder;
     }
     builder['maybeSingle'] = async () => ({ data: filas[0] ?? null, error: null });
@@ -168,6 +168,30 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     expect(fichasCongeladas).toEqual([sinCuenta(fichaEnVivo!)]);
   });
 
+  it('el listado separa el departamento del contrato y el centro de costo', async () => {
+    const crear = (departamento_empresa: { nombre: string } | null) =>
+      crearRepositorio(
+        crearSupabaseFalso({
+          vw_persona_factores: [FILAS.vw_persona_factores],
+          persona: [FILAS.persona],
+          contrato: [{ ...FILAS.contrato, departamento_empresa }],
+          remuneracion: [FILAS.remuneracion],
+          contrato_centro_costo: [
+            { ...FILAS.contrato_centro_costo, centro_costo: { nombre: 'CC Norte' } },
+          ],
+        }),
+      );
+
+    expect((await crear({ nombre: 'Operaciones' }).listar())[0]).toMatchObject({
+      departamentoEmpresa: 'Operaciones',
+      departamento: 'CC Norte',
+    });
+    expect((await crear(null).listar())[0]).toMatchObject({
+      departamentoEmpresa: 'Sin departamento',
+      departamento: 'CC Norte',
+    });
+  });
+
   it('lee las fichas ya congeladas sin llamar a la RPC que congela (CALC-SRV-01)', async () => {
     const rpc = vi.fn();
     const repository = crearRepositorio(
@@ -241,6 +265,32 @@ describe('EmpleadosRepository: insumos congelados (NOM-INSUMOS-01)', () => {
     const { bancario } = porLote[0].formValue;
     expect(bancario['numeroCuenta']).not.toBe(FILAS.cuenta_bancaria.numero_cuenta);
     expect(Number(bancario['idBanco'])).toBeGreaterThan(0);
+  });
+
+  it('un historial que no se pudo leer no se confunde con uno sin cambios', async () => {
+    const tablas = {
+      vw_persona_factores: [FILAS.vw_persona_factores],
+      persona: [FILAS.persona],
+      contrato: [FILAS.contrato],
+    };
+    const cliente = crearSupabaseFalso(tablas);
+    const conFalla = {
+      ...cliente,
+      from: (tabla: string) => {
+        const builder = cliente.from(tabla);
+        if (tabla === 'empleado_historial') {
+          builder['then'] = (ok: (v: unknown) => unknown) =>
+            Promise.resolve({ data: null, error: { message: 'sin red' } }).then(ok);
+        }
+        return builder;
+      },
+    };
+
+    const sinCambios = await crearRepositorio(cliente).obtenerPorId(2);
+    const ilegible = await crearRepositorio(conFalla).obtenerPorId(2);
+
+    expect(sinCambios?.historialConError).toBeUndefined();
+    expect(ilegible).toMatchObject({ historial: [], historialConError: true });
   });
 
   it('valoresGuardados conserva los vacíos que el formulario rellena (REQ-020)', async () => {

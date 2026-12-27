@@ -1,0 +1,55 @@
+/* El contenedor compartido de campos pone `display: block`; el panel ya se ubica solo. */
+.campos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.form-field--wide {
+  grid-column: 1 / -1;
+}
+
+.campos h3 {
+  margin: 0;
+}
+
+form + .bloque,
+.marca + .texto,
+.texto + form,
+section + .texto {
+  margin-top: 12px;
+}
+
+.marca + .texto {
+  margin-bottom: 16px;
+}
+
+.enlace-boton {
+  margin-top: 16px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: #1f4e8c;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+section,
+.enlace-boton + .bloque {
+  margin-top: 16px;
+}
+
+@media (max-width: 767px) {
+  .enlace-boton {
+    min-height: 44px;
+  }
+}

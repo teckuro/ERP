@@ -1,18 +1,16 @@
+/** Datos que conviene tener completos. Los tres primeros se necesitan para declarar. */
+export type FaltanteEmpresa = 'comuna' | 'mutual' | 'tasa' | 'representante' | 'rutRepresentante';
+
 export interface EmpresaListadoFila {
   idEmpresa: number;
-  rut: string;
-  dv: string;
   rutFormateado: string;
   razonSocial: string;
   nombreFantasia: string | null;
   comuna: string | null;
-  aplicaMutual: boolean;
-  idOrganismoMutual: number | null;
-  organismoMutualNombre: string | null;
+  mutual: Pick<OrganismoMutualCatalogo, 'codigo' | 'nombre'> | null;
   metodoDescuentoAusencias: MetodoDescuentoAusenciasEmpresa;
-  /** Datos que faltan para declarar (Libro de Remuneraciones, mutual). Vacío = completa. */
-  pendientes: string[];
-  estadoDatos: 'Completa' | 'Revisar';
+  /** Vacío: datos completos. */
+  faltan: FaltanteEmpresa[];
 }
 
 export interface EmpresaDetalle {
@@ -47,6 +45,14 @@ export interface EmpresaDetalle {
 }
 
 export type MetodoDescuentoAusenciasEmpresa = 'BASE_30' | 'DIAS_MES';
+
+/** Datos de la empresa que se confirman mes a mes en Parámetros. */
+export interface ReglasCalculoEmpresa {
+  idMutual: number;
+  /** Porcentaje que se suma a la cotización básica de la Ley 16.744. */
+  tasaAdicional: number;
+  ausencias: MetodoDescuentoAusenciasEmpresa;
+}
 
 export type EmpresaFormPayload = Omit<EmpresaDetalle, 'idEmpresa'>;
 

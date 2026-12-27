@@ -1,0 +1,47 @@
+app-hoja-comprobante {
+  display: none;
+}
+
+@media print {
+  html,
+  body.imprimiendo-comprobante {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.imprimiendo-comprobante > :not(app-hoja-comprobante) {
+    display: none !important;
+  }
+
+  body.imprimiendo-comprobante > app-hoja-comprobante {
+    display: block;
+    color: #000000;
+    font-size: 12pt;
+    line-height: 1.6;
+  }
+
+  app-hoja-comprobante h1 {
+    margin: 0 0 16px;
+    font-size: 16pt;
+  }
+
+  app-hoja-comprobante .hoja-comprobante__empresa {
+    font-weight: 600;
+  }
+
+  app-hoja-comprobante .hoja-comprobante__firmas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    margin-top: 96px;
+    text-align: center;
+  }
+
+  app-hoja-comprobante .hoja-comprobante__firmas p {
+    border-top: 1px solid #000000;
+    padding-top: 8px;
+  }
+}

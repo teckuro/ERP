@@ -1,5 +1,5 @@
 import type { LiquidacionTrabajador } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
-import type { PreviredAdvertencia } from '../models/previred-export.model';
+import type { PreviredAdvertencia, PreviredSeccionFicha } from '../models/previred-export.model';
 import { descomponerRutPrevired } from './previred-archivo-105-posicion.rules';
 import {
   parsearNombreCompletoLiquidacion,
@@ -14,7 +14,6 @@ export interface EvaluarAptitudPreviredTrabajadorInput {
 export interface AptitudPreviredTrabajadorResult {
   apto: boolean;
   bloqueos: string[];
-  revisiones: string[];
   advertencias: PreviredAdvertencia[];
 }
 
@@ -46,19 +45,23 @@ export function evaluarAptitudPreviredTrabajador(
 ): AptitudPreviredTrabajadorResult {
   const { trabajador, enriquecido } = input;
   const nombre = trabajador.nombreTrabajador?.trim() || 'Trabajador';
-  const bloqueos: string[] = [];
-  const revisiones: string[] = [];
+  const advertencias: PreviredAdvertencia[] = [];
+  const bloquear = (texto: string, seccion?: PreviredSeccionFicha) =>
+    advertencias.push({ nivel: 'bloqueo', mensaje: `${nombre}: ${texto}`, seccion });
 
   if (trabajador.idPersona == null) {
-    bloqueos.push(`${nombre}: sin persona vinculada en la liquidación.`);
+    bloquear('sin persona vinculada en la liquidación.');
   }
 
   if (!enriquecido) {
-    bloqueos.push(`${nombre}: ficha no disponible para Previred. Complete datos personales y previsionales.`);
+    bloquear(
+      'ficha no disponible para Previred. Complete datos personales y previsionales.',
+      'general',
+    );
   }
 
   if (!rutValidoPrevired(trabajador, enriquecido)) {
-    bloqueos.push(`${nombre}: RUT no válido para el archivo Previred.`);
+    bloquear('RUT no válido para el archivo Previred.', 'general');
   }
 
   const parsed = parsearNombreCompletoLiquidacion(trabajador.nombreTrabajador);
@@ -66,40 +69,32 @@ export function evaluarAptitudPreviredTrabajador(
   const nombres = enriquecido?.nombres ?? parsed.nombres;
 
   if (esPlaceholderNombre(apellidoPaterno)) {
-    bloqueos.push(`${nombre}: falta apellido paterno en ficha.`);
+    bloquear('falta apellido paterno en ficha.', 'general');
   }
   if (esPlaceholderNombre(nombres)) {
-    bloqueos.push(`${nombre}: faltan nombres en ficha.`);
+    bloquear('faltan nombres en ficha.', 'general');
   }
 
   if (!enriquecido?.sexo) {
-    bloqueos.push(`${nombre}: falta sexo registral en ficha.`);
+    bloquear('falta sexo registral en ficha.', 'general');
   }
 
   const regimen = enriquecido?.regimenPrevisional ?? 'AFP';
   if (regimen === 'AFP' && (!enriquecido?.codigoAfp || enriquecido.codigoAfp === '00')) {
-    bloqueos.push(`${nombre}: AFP no reconocida. Revise previsión en ficha.`);
+    bloquear('AFP no reconocida. Revise previsión en ficha.', 'prevision');
   }
 
   if (!enriquecido?.saludTipo) {
-    bloqueos.push(`${nombre}: falta institución de salud en ficha.`);
+    bloquear('falta institución de salud en ficha.', 'prevision');
   } else if (!enriquecido.codigoSalud || enriquecido.codigoSalud === '00') {
-    bloqueos.push(`${nombre}: salud no reconocida para Previred. Revise ficha.`);
+    bloquear('salud no reconocida para Previred. Revise ficha.', 'prevision');
   }
 
-  if (enriquecido && enriquecido.tipoTrabajador === 0) {
-    revisiones.push(`${nombre}: revise tipo de trabajador en contrato.`);
-  }
-
-  const advertencias: PreviredAdvertencia[] = [
-    ...bloqueos.map((mensaje) => ({ nivel: 'bloqueo' as const, mensaje })),
-    ...revisiones.map((mensaje) => ({ nivel: 'revision' as const, mensaje })),
-  ];
+  const bloqueos = advertencias.map((advertencia) => advertencia.mensaje);
 
   return {
     apto: bloqueos.length === 0,
     bloqueos,
-    revisiones,
     advertencias,
   };
 }

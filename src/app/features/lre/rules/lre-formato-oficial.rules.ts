@@ -1,8 +1,5 @@
 import type { LreBorradorExport, LreLineaExport } from '../models/lre-export.model';
-import {
-  LRE_COLUMNAS_OFICIALES,
-  esCodigoMontoLre,
-} from './lre-columnas-oficiales';
+import { columnasLre, esCodigoMontoLre, LRE_CODIGOS_REFORMA } from './lre-columnas-oficiales';
 
 /** Identificador de formato oficial DT (carga masiva Mi DT). */
 export const LRE_FORMATO_OFICIAL_DT = 'LRE-OFICIAL-DT-v1';
@@ -12,7 +9,7 @@ export interface LreFormatoOficialOpciones {
   rutEmpleador?: string | null;
 }
 
-const COTIZACIONES_TRABAJADOR = new Set([
+export const COTIZACIONES_TRABAJADOR: ReadonlySet<string> = new Set([
   '3141', '3143', '3144', '3146', '3147', '3151', '3154', '3155', '3156', '3157', '3158',
 ]);
 const IMPUESTOS_REMUNERACIONES = new Set([
@@ -27,14 +24,26 @@ const IMPUESTOS_INDEMNIZACIONES = new Set(['3162']);
  * Totales 5xxx se calculan desde las columnas de monto.
  */
 export function generarFormatoOficialLre(borrador: LreBorradorExport): string {
-  const porTrabajador = agruparLineasPorTrabajador(borrador.lineas);
+  const columnas = columnasLre(borrador.periodo);
+  // Un código de la reforma que no tiene columna tampoco suma en los totales.
+  const porTrabajador = agruparLineasPorTrabajador(
+    borrador.lineas.filter(
+      (linea) =>
+        !LRE_CODIGOS_REFORMA.includes(linea.codigoLre) || columnas.includes(linea.codigoLre),
+    ),
+  );
   const identificacionPorRut = new Map<string, Record<string, string>>();
   for (const t of borrador.trabajadores ?? []) {
     identificacionPorRut.set(normalizarRutLre(t.rut) || t.rut, t.identificacion);
   }
-  const headers = LRE_COLUMNAS_OFICIALES.join(';');
+  const headers = columnas.join(';');
   const filas = [...porTrabajador.values()].map((grupo) =>
-    construirFilaTrabajador(grupo.rut, grupo.montos, identificacionPorRut.get(grupo.rut)).join(';'),
+    construirFilaTrabajador(
+      columnas,
+      grupo.rut,
+      grupo.montos,
+      identificacionPorRut.get(grupo.rut),
+    ).join(';'),
   );
   return [headers, ...filas].join('\r\n');
 }
@@ -93,12 +102,13 @@ function agruparLineasPorTrabajador(
 }
 
 function construirFilaTrabajador(
+  columnas: readonly string[],
   rut: string,
   montos: Map<string, number>,
   identificacion?: Record<string, string>,
 ): string[] {
   const totales = calcularTotales(montos);
-  return LRE_COLUMNAS_OFICIALES.map((codigo) => {
+  return columnas.map((codigo) => {
     if (codigo === '1101') return rut;
     if (identificacion && codigo in identificacion) return identificacion[codigo] ?? '';
     if (totales.has(codigo)) {

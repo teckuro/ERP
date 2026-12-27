@@ -1,0 +1,241 @@
+<app-panel-lateral [titulo]="titulo()" [subtitulo]="persona()" (cerrar)="salir()">
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (editable()) {
+    @let datos = formulario();
+    @let error = errores();
+    @if (conceptoNoDisponible()) {
+      <p class="nota nota--alerta">
+        Este concepto ya no se puede asignar: no se guardarán cambios. Si no corresponde, termínelo
+        desde la lista.
+      </p>
+    }
+    <form id="form-movimiento-fijo" novalidate (ngSubmit)="enviar()">
+      <fieldset class="campos" [disabled]="guardando()">
+        @if (movimiento()) {
+          <p class="texto form-field--wide">{{ notaConcepto() }}</p>
+        } @else {
+          <div class="form-field form-field--wide">
+            <div class="field-label-row"><label for="fijo-concepto">Concepto</label></div>
+            <app-search-select
+              id="fijo-concepto"
+              name="concepto"
+              placeholder="Seleccione"
+              searchPlaceholder="Escriba el nombre"
+              ariaLabel="Concepto"
+              ariaDescribedby="fijo-concepto-nota"
+              [options]="opcionesConcepto()"
+              [invalid]="!!error.idConcepto"
+              [ngModel]="datos.idConcepto"
+              (ngModelChange)="cambiar({ idConcepto: $event })"
+            />
+            <p
+              id="fijo-concepto-nota"
+              class="field-message"
+              [class.field-message--nota]="!error.idConcepto"
+            >
+              {{ error.idConcepto || notaConcepto() }}
+            </p>
+          </div>
+        }
+        @if (contratos().length > 1) {
+          <div class="form-field form-field--wide">
+            <div class="field-label-row"><label for="fijo-contrato">Contrato</label></div>
+            <select
+              id="fijo-contrato"
+              name="contrato"
+              class="employee-control"
+              [ngModel]="datos.idContrato"
+              (ngModelChange)="cambiar({ idContrato: $event })"
+            >
+              <option [ngValue]="null">Sin contrato específico</option>
+              @for (opcion of contratos(); track opcion.idContrato) {
+                <option [ngValue]="opcion.idContrato">{{ opcion.etiqueta }}</option>
+              }
+            </select>
+          </div>
+        }
+        <div class="form-field">
+          <div class="field-label-row"><label for="fijo-tipo-valor">Se calcula en</label></div>
+          <select
+            id="fijo-tipo-valor"
+            name="tipoValor"
+            class="employee-control"
+            [ngModel]="datos.tipoValor"
+            (ngModelChange)="cambiarTipoValor($event)"
+          >
+            @for (tipo of tiposValor; track tipo.valor) {
+              <option [value]="tipo.valor">{{ tipo.etiqueta }}</option>
+            }
+          </select>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="fijo-valor">{{ etiquetaValor() }}</label>
+          </div>
+          <input
+            id="fijo-valor"
+            name="valor"
+            type="text"
+            inputmode="decimal"
+            autocomplete="off"
+            maxlength="14"
+            class="employee-control"
+            aria-describedby="fijo-valor-nota"
+            [class.is-invalid]="error.valor"
+            [attr.aria-invalid]="error.valor ? 'true' : null"
+            [ngModel]="datos.valor"
+            (ngModelChange)="cambiar({ valor: $event })"
+          />
+          <p id="fijo-valor-nota" class="field-message" [class.field-message--nota]="!error.valor">
+            {{ error.valor || notaValor() }}
+          </p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="fijo-desde">Desde</label></div>
+          <app-calendar-input
+            id="fijo-desde"
+            name="desde"
+            ariaDescribedby="fijo-desde-error"
+            [invalid]="!!error.desde"
+            [ngModel]="datos.desde"
+            (ngModelChange)="cambiar({ desde: $event ?? '' })"
+          />
+          <p id="fijo-desde-error" class="field-message">{{ error.desde }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="fijo-hasta">Hasta</label><span class="campo-opcional">(opcional)</span>
+          </div>
+          <app-calendar-input
+            id="fijo-hasta"
+            name="hasta"
+            ariaDescribedby="fijo-hasta-error"
+            [min]="datos.desde"
+            [invalid]="!!error.hasta"
+            [ngModel]="datos.hasta"
+            (ngModelChange)="cambiar({ hasta: $event ?? '' })"
+          />
+          <p id="fijo-hasta-error" class="field-message">{{ error.hasta }}</p>
+        </div>
+        @if (enCuotas()) {
+          <p class="nota form-field--wide">
+            Si es en cuotas, escriba el monto de cada una y en «Hasta» el último mes que se
+            descuenta.
+          </p>
+        }
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="fijo-periodicidad">Cada cuánto</label></div>
+          <select
+            id="fijo-periodicidad"
+            name="periodicidad"
+            class="employee-control"
+            [class.is-invalid]="error.periodicidad"
+            [ngModel]="datos.periodicidad"
+            (ngModelChange)="cambiar({ periodicidad: $event })"
+          >
+            @for (opcion of periodicidades; track opcion) {
+              <option [value]="opcion">{{ etiquetaPeriodicidad(opcion) }}</option>
+            }
+          </select>
+          <p class="field-message">{{ error.periodicidad }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="fijo-observacion">Observación</label
+            ><span class="campo-opcional">(opcional)</span>
+          </div>
+          <textarea
+            id="fijo-observacion"
+            name="observacion"
+            rows="3"
+            class="employee-control employee-control--textarea"
+            [ngModel]="datos.observacion"
+            (ngModelChange)="cambiar({ observacion: $event })"
+          ></textarea>
+        </div>
+        <label class="acuerdo form-field--wide">
+          <input
+            type="checkbox"
+            name="activo"
+            [ngModel]="datos.activo"
+            (ngModelChange)="cambiar({ activo: $event })"
+          />
+          Activo: se aplica en la nómina
+        </label>
+      </fieldset>
+    </form>
+  } @else if (movimiento(); as fila) {
+    <dl>
+      <div class="par">
+        <dt>Estado</dt>
+        <dd>{{ fila.estadoVigenciaEtiqueta }}</dd>
+      </div>
+      <div class="par">
+        <dt>Valor</dt>
+        <dd>{{ fila.valorAsignacion }}</dd>
+      </div>
+      <div class="par">
+        <dt>Desde</dt>
+        <dd>{{ fecha(fila.vigenciaInicio) }}</dd>
+      </div>
+      <div class="par">
+        <dt>Hasta</dt>
+        <dd>{{ fila.vigenciaFin ? fecha(fila.vigenciaFin) : 'Sin término' }}</dd>
+      </div>
+      <div class="par">
+        <dt>Cada cuánto</dt>
+        <dd>{{ etiquetaPeriodicidad(fila.periodicidad) }}</dd>
+      </div>
+      @for (dato of datosConcepto(); track dato.nombre) {
+        <div class="par">
+          <dt>{{ dato.nombre }}</dt>
+          <dd>{{ dato.valor }}</dd>
+        </div>
+      }
+      @if (contrato()) {
+        <div class="par">
+          <dt>Contrato</dt>
+          <dd>{{ contrato() }}</dd>
+        </div>
+      }
+      @if (fila.observacion) {
+        <div class="par">
+          <dt>Observación</dt>
+          <dd>{{ fila.observacion }}</dd>
+        </div>
+      }
+    </dl>
+  }
+
+  <div pie class="pie">
+    @if (editable()) {
+      <button
+        type="submit"
+        form="form-movimiento-fijo"
+        class="boton boton--principal"
+        data-testid="guardar-movimiento-fijo"
+        [disabled]="guardando()"
+      >
+        {{ movimiento() ? 'Guardar cambios' : 'Registrar' }}
+      </button>
+    }
+  </div>
+</app-panel-lateral>
+
+@if (descartando()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar lo que escribió?"
+    message="Si cierra ahora, no se guarda."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir escribiendo"
+    (action)="cerrar.emit()"
+    (secondary)="descartando.set(false)"
+    (dismiss)="descartando.set(false)"
+  />
+}

@@ -32,7 +32,7 @@ No hay librería de estado (NgRx u otra). El estado vive en **signals**:
 | Alcance | Dónde | Ejemplos |
 |---------|-------|----------|
 | Global | Servicios `providedIn: 'root'` en `core/` | `AuthService.currentUser`, `EmpresaActivaService.empresa`, `PeriodoActivoService.periodoYm` |
-| Módulo | `facade/` del feature (orquestadores) | `features/empleados/facade/empleado-alta-modal.orquestador.ts`, `features/parametros-generales/facade/parametros-workspace.orquestador.ts` |
+| Módulo | `facade/` del feature (orquestadores) | `features/empleados/facade/empleado-alta-modal.orquestador.ts` |
 | Pantalla | Container | `signal()` / `computed()` locales |
 
 ## Sesión y autenticación

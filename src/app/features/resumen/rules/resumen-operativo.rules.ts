@@ -458,9 +458,17 @@ export function construirResumenOperativo(input: {
   };
 }
 
+/**
+ * El anticipo adelanta parte del sueldo que la nómina mensual ya incluye
+ * completo: sumarlo contaría dos veces el mismo costo.
+ */
+function cuentaComoCosto(nomina: NominaPeriodoResumen): boolean {
+  return nomina.estado !== 'anulada' && nomina.naturaleza !== 'anticipo';
+}
+
 function sumarCostoPeriodo(nominas: readonly NominaPeriodoResumen[]): number {
   return nominas
-    .filter((n) => n.estado !== 'anulada')
+    .filter(cuentaComoCosto)
     .reduce((acc, n) => acc + (n.totalHaberes || 0), 0);
 }
 
@@ -549,7 +557,7 @@ export function construirEvolucionCosto(
 export function construirComposicionCosto(
   nominasPeriodo: readonly NominaPeriodoResumen[],
 ): ResumenComposicionCosto {
-  const vigentes = nominasPeriodo.filter((n) => n.estado !== 'anulada');
+  const vigentes = nominasPeriodo.filter(cuentaComoCosto);
   const haberes = vigentes.reduce((acc, n) => acc + (n.totalHaberes || 0), 0);
   const descuentos = vigentes.reduce((acc, n) => acc + (n.totalDescuentos || 0), 0);
   const liquido = vigentes.reduce((acc, n) => acc + (n.totalLiquido || 0), 0);

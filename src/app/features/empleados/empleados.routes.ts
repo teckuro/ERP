@@ -1,15 +1,9 @@
 import { Routes } from '@angular/router';
 
 import { crearModuloPermisoGuard } from '../../core/auth/remuneraciones-permisos.guard';
+import type { FichaEmpleadoContainer } from './containers/ficha-empleado-container/ficha-empleado-container';
 
 export const empleadosRoutes: Routes = [
-  {
-    path: '',
-    loadComponent: () =>
-      import('./containers/listado-empleados-container/listado-empleados-container').then(
-        (m) => m.ListadoEmpleadosContainer,
-      ),
-  },
   {
     path: 'nuevo',
     canActivate: [crearModuloPermisoGuard('empleados', 'editar')],
@@ -19,10 +13,22 @@ export const empleadosRoutes: Routes = [
       ),
   },
   {
-    path: ':id',
+    path: '',
     loadComponent: () =>
-      import('./containers/ficha-empleado-container/ficha-empleado-container').then(
-        (m) => m.FichaEmpleadoContainer,
+      import('./containers/listado-empleados-container/listado-empleados-container').then(
+        (m) => m.ListadoEmpleadosContainer,
       ),
+    // La ficha es un panel sobre el listado: al cerrarla se vuelve al mismo lugar.
+    children: [
+      {
+        path: ':id',
+        loadComponent: () =>
+          import('./containers/ficha-empleado-container/ficha-empleado-container').then(
+            (m) => m.FichaEmpleadoContainer,
+          ),
+        // Salir de la ficha con cambios sin guardar pide confirmación (F-13).
+        canDeactivate: [(ficha: FichaEmpleadoContainer | null) => ficha?.puedeSalir() ?? true],
+      },
+    ],
   },
 ];

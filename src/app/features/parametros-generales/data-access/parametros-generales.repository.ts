@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 
-import { Tables, TablesInsert } from '../../../core/models/database.types';
+import { Tables } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import {
@@ -9,15 +9,12 @@ import {
   IsapreParametro,
   ParametroGeneral,
   ParametroLegal,
-  ParametroGeneralUpsert,
   ParametrosGeneralesClienteConfig,
   ParametrosGeneralesClienteConfigUpsert,
   ParametrosGeneralesCatalogos,
   ParametrosGeneralesFiltro,
   ParametrosReconciliacionOficialEstado,
   ParametrosReconciliacionOrigen,
-  ParametrosReferenciaMensualInfo,
-  ParametrosReferenciaVisualMensual,
   PeriodoRemuneracionEstado,
   PeriodoRemuneracionEstadoInfo,
   TablaImpuestoUnicoParametro,
@@ -33,7 +30,6 @@ import {
 } from '../models/parametro-general.model';
 
 type ParametroGeneralRow = Tables<'parametros_generales'>;
-type ParametroGeneralInsert = TablesInsert<'parametros_generales'>;
 type AfcRow = Tables<'afc_parametro'>;
 type AfpRow = Tables<'afp'>;
 type SaludRow = Tables<'salud'>;
@@ -320,47 +316,6 @@ export class ParametrosGeneralesRepository {
     'fecha_actualizacion',
   ].join(',');
 
-  async listarPeriodos(): Promise<string[]> {
-    const seen = new Set<string>();
-    const out: string[] = [];
-
-    const { data: periodosOficiales, error: periodosError } = await this.supabaseUntyped
-      .from('periodo_remuneracion')
-      .select('codigo')
-      .order('codigo', { ascending: false });
-
-    if (periodosError) {
-      falloParametros(periodosError);
-    }
-
-    for (const row of (periodosOficiales ?? []) as { codigo?: string }[]) {
-      const periodo = String(row?.codigo ?? '').trim();
-      if (periodo && !seen.has(periodo)) {
-        seen.add(periodo);
-        out.push(periodo);
-      }
-    }
-
-    const { data: periodosLegacy, error: legacyError } = await this.supabaseUntyped
-      .from('parametros_generales')
-      .select('periodo')
-      .order('periodo', { ascending: false });
-
-    if (legacyError) {
-      falloParametros(legacyError);
-    }
-
-    for (const row of (periodosLegacy ?? []) as { periodo?: string }[]) {
-      const periodo = String(row?.periodo ?? '').trim();
-      if (periodo && !seen.has(periodo)) {
-        seen.add(periodo);
-        out.push(periodo);
-      }
-    }
-
-    return out.sort((left, right) => right.localeCompare(left));
-  }
-
   async obtenerPeriodoRemuneracion(periodo: string): Promise<PeriodoRemuneracionEstadoInfo | null> {
     const { data, error } = await this.supabaseUntyped
       .from('periodo_remuneracion')
@@ -388,35 +343,6 @@ export class ParametrosGeneralesRepository {
       fechaInicio: String(row.fecha_inicio ?? ''),
       fechaFin: String(row.fecha_fin ?? ''),
     };
-  }
-
-  /**
-   * Periodos (`YYYY-MM`, del más reciente al más antiguo) con datos en alguna tabla mensual.
-   * Las cinco consultas son independientes: se lanzan en paralelo (una sola espera de red).
-   */
-  async listarPeriodosConDatosMensuales(): Promise<string[]> {
-    const resultados = await Promise.all([
-      this.supabase.from('parametros_generales').select('periodo').not('periodo', 'is', null),
-      this.supabase.from('tramo_carga').select('periodo').not('periodo', 'is', null),
-      this.supabase.from('tramo_impuesto').select('periodo').not('periodo', 'is', null),
-      this.supabase.from('tabla_impuesto_unico').select('periodo').not('periodo', 'is', null),
-      this.supabase.from('ley_16744_parametros').select('periodo').not('periodo', 'is', null),
-    ]);
-
-    const periodos = new Set<string>();
-    for (const { data, error } of resultados) {
-      if (error) {
-        falloParametros(error);
-      }
-      for (const row of data ?? []) {
-        const periodo = String(row.periodo ?? '').slice(0, 7);
-        if (/^\d{4}-\d{2}$/.test(periodo)) {
-          periodos.add(periodo);
-        }
-      }
-    }
-
-    return [...periodos].sort((left, right) => right.localeCompare(left));
   }
 
   private normalizePeriodoRemuneracionEstado(value: unknown): PeriodoRemuneracionEstado {
@@ -557,23 +483,6 @@ export class ParametrosGeneralesRepository {
     return hydrated ?? null;
   }
 
-  async guardar(payload: ParametroGeneralUpsert): Promise<ParametroGeneral> {
-    const { data, error } = await this.supabase
-      .from('parametros_generales')
-      .upsert(this.toRow(payload), { onConflict: 'periodo' })
-      .select('*')
-      .single();
-
-    if (error) {
-      falloParametros(error);
-    }
-
-    await this.guardarConfigurables(payload);
-
-    const [hydrated] = await this.hydrateConfigurables([this.toModel(data)]);
-    return hydrated ?? this.toModel(data);
-  }
-
   async obtenerClienteConfig(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
     const { data, error } = await this.supabaseUntyped
       .from('parametros_generales_cliente')
@@ -661,32 +570,6 @@ export class ParametrosGeneralesRepository {
     const { data, error } = await this.supabaseUntyped
       .from('parametros_generales_cliente')
       .upsert(row, { onConflict: 'periodo' })
-      .select(this.clienteConfigSelect)
-      .single();
-
-    if (error) {
-      falloParametros(error);
-    }
-
-    return this.toClienteConfig(data as ParametrosGeneralesClienteConfigRow);
-  }
-
-  async registrarReconciliacionOficialCliente(input: {
-    periodo: string;
-    estado: ParametrosReconciliacionOficialEstado;
-    origen: ParametrosReconciliacionOrigen;
-    observacion?: string | null;
-  }): Promise<ParametrosGeneralesClienteConfig> {
-    const { data, error } = await this.supabaseUntyped
-      .from('parametros_generales_cliente')
-      .update({
-        estado_reconciliacion_oficial: input.estado,
-        fecha_reconciliacion_oficial: new Date().toISOString(),
-        origen_reconciliacion: input.origen,
-        observacion_reconciliacion: input.observacion ?? null,
-        fecha_actualizacion: new Date().toISOString(),
-      })
-      .eq('periodo', input.periodo)
       .select(this.clienteConfigSelect)
       .single();
 
@@ -800,168 +683,6 @@ export class ParametrosGeneralesRepository {
     return result;
   }
 
-  async obtenerReferenciaVisualMensual(
-    periodo: string,
-    catalogosActuales: ParametrosGeneralesCatalogos,
-    incluirParametrosGenerales: boolean,
-  ): Promise<ParametrosReferenciaVisualMensual> {
-    const referencias = this.emptyReferenciasMensuales();
-    const catalogos: ParametrosGeneralesCatalogos = {
-      ...catalogosActuales,
-      tramosCarga: catalogosActuales.tramosCarga,
-      tramosImpuesto: catalogosActuales.tramosImpuesto,
-      tablaImpuestoUnico: catalogosActuales.tablaImpuestoUnico,
-      ley16744Parametros: catalogosActuales.ley16744Parametros,
-    };
-
-    const [parametroGeneral, tramosCarga, tramosImpuesto, tablaImpuestoUnico, ley16744Parametros] =
-      await Promise.all([
-        incluirParametrosGenerales ? this.obtenerParametroGeneralReferenciaAnterior(periodo) : Promise.resolve(null),
-        catalogosActuales.tramosCarga.length === 0
-          ? this.listarMensualAnterior(periodo, 'tramo_carga', this.listarTramosCarga.bind(this))
-          : Promise.resolve(null),
-        catalogosActuales.tramosImpuesto.length === 0
-          ? this.listarMensualAnterior(periodo, 'tramo_impuesto', this.listarTramosImpuesto.bind(this))
-          : Promise.resolve(null),
-        catalogosActuales.tablaImpuestoUnico.length === 0
-          ? this.listarMensualAnterior(periodo, 'tabla_impuesto_unico', this.listarTablaImpuestoUnico.bind(this))
-          : Promise.resolve(null),
-        catalogosActuales.ley16744Parametros.length === 0
-          ? this.listarMensualAnterior(periodo, 'ley_16744_parametros', this.listarLey16744Parametros.bind(this))
-          : Promise.resolve(null),
-      ]);
-
-    if (parametroGeneral) {
-      referencias.parametrosGenerales = parametroGeneral.periodo;
-    }
-    if (tramosCarga) {
-      catalogos.tramosCarga = tramosCarga.rows;
-      referencias.tramosCarga = tramosCarga.periodo;
-    }
-    if (tramosImpuesto) {
-      catalogos.tramosImpuesto = tramosImpuesto.rows;
-      referencias.tramosImpuesto = tramosImpuesto.periodo;
-    }
-    if (tablaImpuestoUnico) {
-      catalogos.tablaImpuestoUnico = tablaImpuestoUnico.rows;
-      referencias.tablaImpuestoUnico = tablaImpuestoUnico.periodo;
-    }
-    if (ley16744Parametros) {
-      catalogos.ley16744Parametros = ley16744Parametros.rows;
-      referencias.ley16744Parametros = ley16744Parametros.periodo;
-    }
-
-    return { parametroGeneral, catalogos, referencias };
-  }
-
-  private emptyReferenciasMensuales(): ParametrosReferenciaMensualInfo {
-    return {
-      parametrosGenerales: null,
-      tramosCarga: null,
-      tramosImpuesto: null,
-      tablaImpuestoUnico: null,
-      ley16744Parametros: null,
-    };
-  }
-
-  private async obtenerParametroGeneralReferenciaAnterior(periodo: string): Promise<ParametroGeneral | null> {
-    const { data, error } = await this.supabaseUntyped
-      .from('parametros_generales')
-      .select(
-        [
-          'periodo',
-          'uf',
-          'utm',
-          'uta',
-          'sueldo_minimo',
-          'sueldo_minimo18_65',
-          'sueldo_minimo_menor18_mayor65',
-          'sueldo_minimo_casa_particular',
-          'ingreso_minimo_no_remuneracional',
-          'gratificacion',
-          'imm_gratificacion',
-          'tope_afp_uf',
-          'tope_afp',
-          'tope_ips_uf',
-          'tope_ips',
-          'tope_cesantia_uf',
-          'tope_cesantia',
-          'tope_apv_mensual_uf',
-          'tope_apv_mensual',
-          'tope_apv_anual_uf',
-          'tope_apv_anual',
-          'tope_deposito_convenido_anual_uf',
-          'tope_deposito_convenido_anual',
-          'tope_afpvoluntario',
-          'sis',
-          'sanna',
-          'salud_obligatoria',
-          'salud_ccaf',
-          'salud_fonasa_con_ccaf',
-          'dsctosbpordia',
-          'afc_trabajador_indefinido',
-          'afc_empleador_indefinido',
-          'afc_empleador_plazo',
-          'fecha_actualizacion',
-        ].join(','),
-      )
-      .lt('periodo', periodo)
-      .order('periodo', { ascending: false })
-      .limit(1);
-
-    if (error) {
-      falloParametros(error);
-    }
-
-    const row = ((data ?? []) as ParametroGeneralSupabaseRow[])[0] ?? null;
-    if (!row) {
-      return null;
-    }
-
-    const [hydrated] = await this.hydrateConfigurables([this.toModel(row)]);
-    return hydrated ?? null;
-  }
-
-  private async listarMensualAnterior<T>(
-    periodo: string,
-    table: string,
-    loader: (periodo: string) => Promise<T[]>,
-  ): Promise<{ periodo: string; rows: T[] } | null> {
-    const referenciaPeriodo = await this.obtenerUltimoPeriodoMensualAnterior(table, periodo);
-    if (!referenciaPeriodo) {
-      return null;
-    }
-
-    const rows = await loader(referenciaPeriodo);
-    return rows.length > 0 ? { periodo: referenciaPeriodo, rows } : null;
-  }
-
-  private async obtenerUltimoPeriodoMensualAnterior(table: string, periodo: string): Promise<string | null> {
-    const { data, error } = await this.supabaseUntyped
-      .from(table)
-      .select('periodo')
-      .not('periodo', 'is', null)
-      .lt('periodo', periodo)
-      .order('periodo', { ascending: false })
-      .limit(1);
-
-    if (error) {
-      falloParametros(error);
-    }
-
-    const row = ((data ?? []) as Array<{ periodo?: string | null }>)[0] ?? null;
-    const referencia = String(row?.periodo ?? '').slice(0, 7);
-    return /^\d{4}-\d{2}$/.test(referencia) ? referencia : null;
-  }
-
-  private async safeList<T>(loader: () => Promise<T[]>): Promise<T[]> {
-    try {
-      return await loader();
-    } catch {
-      return [];
-    }
-  }
-
   private async safeListWithError<T>(
     loader: () => Promise<T[]>,
   ): Promise<{ data: T[]; error: string | null }> {
@@ -1005,20 +726,6 @@ export class ParametrosGeneralesRepository {
   private applyVigenciaSolapaPeriodo(query: any, periodo: string): any {
     const { inicio, fin } = this.periodoMesRangoDias(periodo);
     return query.lte('vigencia_inicio', fin).or(`vigencia_fin.is.null,vigencia_fin.gte.${inicio}`);
-  }
-
-  /** Catálogo global (periodo NULL) o fila específica del mes. */
-  private catalogoGlobalOPeriodo(query: any, periodo: string): any {
-    return query.or(`periodo.is.null,periodo.eq.${periodo}`);
-  }
-
-  /**
-   * Filas del mes seleccionado (YYYY-MM) o catálogo sin mes (periodo NULL).
-   * Combina con solape de vigencia para no traer vigencias ajenas al mes cuando periodo viene NULL.
-   */
-  private applyPeriodoMesOGlobalSolapa(query: any, periodo: string): any {
-    const scoped = query.or(`periodo.eq.${periodo},periodo.is.null`);
-    return this.applyVigenciaSolapaPeriodo(scoped, periodo);
   }
 
   private async hydrateConfigurables(rows: ParametroGeneral[]): Promise<ParametroGeneral[]> {
@@ -1141,191 +848,6 @@ export class ParametrosGeneralesRepository {
       (item) => item.vigencia_fin === null || item.vigencia_fin >= vigenciaInicio,
     );
     return row ? this.toReformaPrevisional(row) : null;
-  }
-
-  private async guardarConfigurables(payload: ParametroGeneralUpsert): Promise<void> {
-    const vigenciaInicio = this.periodoToVigenciaInicio(payload.periodo);
-    await Promise.all([
-      this.guardarParametrosLegales(payload, vigenciaInicio),
-      this.guardarAfcParametros(payload, vigenciaInicio),
-      this.guardarTrabajosPesados(payload, vigenciaInicio),
-    ]);
-  }
-
-  private async guardarParametrosLegales(payload: ParametroGeneralUpsert, vigenciaInicio: string): Promise<void> {
-    const rows = [
-      this.legalRow('UF', payload.uf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('UTM', null, payload.utm, vigenciaInicio, payload.periodo),
-      this.legalRow('UTA', null, payload.uta, vigenciaInicio, payload.periodo),
-      this.legalRow('SIS', payload.sis, null, vigenciaInicio, payload.periodo),
-      this.legalRow('SANNA', payload.sanna, null, vigenciaInicio, payload.periodo),
-      this.legalRow('SUELDO_MINIMO', null, payload.sueldoMinimo ?? payload.sueldoMinimo18a65, vigenciaInicio, payload.periodo),
-      this.legalRow('SUELDO_MINIMO_18_65', null, payload.sueldoMinimo18a65 ?? payload.sueldoMinimo, vigenciaInicio, payload.periodo),
-      this.legalRow('SUELDO_MINIMO_TPC', null, payload.sueldoMinimoCasaParticular, vigenciaInicio, payload.periodo),
-      this.legalRow('SUELDO_MINIMO_NO_REM', null, payload.ingresoMinimoNoRemuneracional, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_AFP_UF', payload.topeAfpUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_AFP_PESOS', null, payload.topeAfp, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_INP_UF', payload.topeIpsUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_INP_PESOS', null, payload.topeIps, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_AFC_UF', payload.topeCesantiaUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_AFC_PESOS', null, payload.topeCesantia, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_APV_MENSUAL_UF', payload.topeApvMensualUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_APV_MENSUAL_PESOS', null, payload.topeApvMensual, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_APV_ANUAL_UF', payload.topeApvAnualUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_APV_ANUAL_PESOS', null, payload.topeApvAnual, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_DEPOSITO_CONVENIDO_ANUAL_UF', payload.topeDepositoConvenidoAnualUf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('TOPE_DEPOSITO_CONVENIDO_ANUAL_PESOS', null, payload.topeDepositoConvenidoAnual, vigenciaInicio, payload.periodo),
-      this.legalRow('SALUD_OBLIGATORIA', payload.saludObligatoria, null, vigenciaInicio, payload.periodo),
-      this.legalRow('SALUD_CCAF', payload.saludCcaf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('SALUD_FONASA_CON_CCAF', payload.saludFonasaConCcaf, null, vigenciaInicio, payload.periodo),
-      this.legalRow('AFC_EMPLEADOR_INDEFINIDO_11_ANOS_MAS', payload.afcEmpleadorIndefinidoOnceAnosMas, null, vigenciaInicio, payload.periodo),
-    ].filter((row) => row.valor_decimal !== null || row.valor_entero !== null);
-
-    const { error: deleteError } = await this.supabaseUntyped
-      .from('parametros_legales')
-      .delete()
-      .eq('vigencia_inicio', vigenciaInicio)
-      .eq('periodo', payload.periodo)
-      .in('nombre', rows.map((row) => row.nombre));
-
-    if (deleteError) {
-      falloParametros(deleteError);
-    }
-
-    if (rows.length === 0) {
-      return;
-    }
-
-    const { error } = await this.supabaseUntyped
-      .from('parametros_legales')
-      .upsert(rows, { onConflict: 'nombre,vigencia_inicio' });
-    if (error) {
-      falloParametros(error);
-    }
-  }
-
-  private legalRow(
-    nombre: string,
-    valorDecimal: number | null,
-    valorEntero: number | null,
-    vigenciaInicio: string,
-    periodo: string,
-  ) {
-    return {
-      nombre,
-      valor_decimal: valorDecimal,
-      valor_entero: valorEntero,
-      vigencia_inicio: vigenciaInicio,
-      vigencia_fin: null,
-      periodo,
-    };
-  }
-
-  private async guardarAfcParametros(payload: ParametroGeneralUpsert, vigenciaInicio: string): Promise<void> {
-    const rows = [
-      this.afcRow('INDEFINIDO', true, true, payload.afcTrabajadorIndefinido, payload.afcEmpleadorIndefinido, vigenciaInicio, payload.periodo),
-      this.afcRow('PLAZO_FIJO', true, false, 0, payload.afcEmpleadorPlazo, vigenciaInicio, payload.periodo),
-      this.afcRow('OBRA_SERVICIO', true, false, 0, payload.afcEmpleadorPlazo, vigenciaInicio, payload.periodo),
-      this.afcRow('CASA_PARTICULAR', true, false, 0, payload.afcEmpleadorCasaParticular, vigenciaInicio, payload.periodo),
-    ].filter((row) => row.tasa_trabajador !== null && row.tasa_empleador !== null);
-
-    const { error: deleteError } = await this.supabaseUntyped
-      .from('afc_parametro')
-      .delete()
-      .eq('vigencia_inicio', vigenciaInicio)
-      .eq('periodo', payload.periodo);
-
-    if (deleteError) {
-      falloParametros(deleteError);
-    }
-
-    if (rows.length === 0) {
-      return;
-    }
-
-    const { error } = await this.supabaseUntyped
-      .from('afc_parametro')
-      .upsert(rows, { onConflict: 'codigo_tipo_contrato,vigencia_inicio' });
-    if (error) {
-      falloParametros(error);
-    }
-  }
-
-  private afcRow(
-    codigoTipoContrato: string,
-    aplicaSeguro: boolean,
-    aplicaTrabajador: boolean,
-    tasaTrabajador: number | null,
-    tasaEmpleador: number | null,
-    vigenciaInicio: string,
-    periodo: string,
-  ) {
-    return {
-      codigo_tipo_contrato: codigoTipoContrato,
-      aplica_seguro: aplicaSeguro,
-      aplica_trabajador: aplicaTrabajador,
-      tasa_trabajador: tasaTrabajador,
-      tasa_empleador: tasaEmpleador,
-      vigencia_inicio: vigenciaInicio,
-      vigencia_fin: null,
-      observacion: 'Configurado desde parámetros',
-      periodo,
-    };
-  }
-
-  private async guardarTrabajosPesados(payload: ParametroGeneralUpsert, vigenciaInicio: string): Promise<void> {
-    const rows = [
-      this.trabajoPesadoRow(
-        'PESADO',
-        'Trabajo pesado',
-        payload.trabajoPesadoTrabajador,
-        payload.trabajoPesadoEmpleador,
-        vigenciaInicio,
-        payload.periodo,
-      ),
-      this.trabajoPesadoRow(
-        'MENOS_PESADO',
-        'Trabajo pesado con menor desgaste relativo',
-        payload.trabajoMenosPesadoTrabajador,
-        payload.trabajoMenosPesadoEmpleador,
-        vigenciaInicio,
-        payload.periodo,
-      ),
-    ].filter((row) => row.tasa_trabajador !== null && row.tasa_empleador !== null);
-
-    if (rows.length === 0) {
-      return;
-    }
-
-    const { error } = await this.supabaseUntyped
-      .from('trabajo_pesado_parametro')
-      .upsert(rows, { onConflict: 'codigo,periodo' });
-    if (error) {
-      falloParametros(error);
-    }
-  }
-
-  private trabajoPesadoRow(
-    codigo: string,
-    nombre: string,
-    tasaTrabajador: number | null,
-    tasaEmpleador: number | null,
-    vigenciaInicio: string,
-    periodo: string,
-  ) {
-    return {
-      codigo,
-      periodo,
-      nombre,
-      tasa_trabajador: tasaTrabajador,
-      tasa_empleador: tasaEmpleador,
-      tasa_total: tasaTrabajador !== null && tasaEmpleador !== null ? tasaTrabajador + tasaEmpleador : null,
-      requiere_dictamen_cen: true,
-      fuente: 'Configurado desde parámetros',
-      vigente: true,
-      vigencia_inicio: vigenciaInicio,
-      vigencia_fin: null,
-    };
   }
 
   private async listarAfp(periodo: string): Promise<AfpParametro[]> {
@@ -1575,42 +1097,6 @@ export class ParametrosGeneralesRepository {
       trabajoMenosPesadoEmpleador: null,
       trabajoMenosPesadoTrabajador: null,
       fechaActualizacion: row.fecha_actualizacion,
-    };
-  }
-
-  private toRow(payload: ParametroGeneralUpsert): ParametroGeneralInsert {
-    return {
-      periodo: payload.periodo,
-      uf: payload.uf,
-      utm: payload.utm,
-      uta: payload.uta,
-      sueldo_minimo: payload.sueldoMinimo,
-      sueldo_minimo18_65: payload.sueldoMinimo18a65,
-      sueldo_minimo_menor18_mayor65: payload.sueldoMinimoMenor18Mayor65,
-      sueldo_minimo_casa_particular: payload.sueldoMinimoCasaParticular,
-      ingreso_minimo_no_remuneracional: payload.ingresoMinimoNoRemuneracional,
-      tope_afp_uf: payload.topeAfpUf,
-      tope_afp: payload.topeAfp,
-      tope_ips_uf: payload.topeIpsUf,
-      tope_ips: payload.topeIps,
-      tope_cesantia_uf: payload.topeCesantiaUf,
-      tope_cesantia: payload.topeCesantia,
-      tope_apv_mensual_uf: payload.topeApvMensualUf,
-      tope_apv_mensual: payload.topeApvMensual,
-      tope_apv_anual_uf: payload.topeApvAnualUf,
-      tope_apv_anual: payload.topeApvAnual,
-      tope_deposito_convenido_anual_uf: payload.topeDepositoConvenidoAnualUf,
-      tope_deposito_convenido_anual: payload.topeDepositoConvenidoAnual,
-      tope_afpvoluntario: payload.topeAfpVoluntario,
-      sis: payload.sis,
-      sanna: payload.sanna,
-      salud_obligatoria: payload.saludObligatoria,
-      salud_ccaf: payload.saludCcaf,
-      salud_fonasa_con_ccaf: payload.saludFonasaConCcaf,
-      afc_trabajador_indefinido: payload.afcTrabajadorIndefinido,
-      afc_empleador_indefinido: payload.afcEmpleadorIndefinido,
-      afc_empleador_plazo: payload.afcEmpleadorPlazo,
-      fecha_actualizacion: payload.fechaActualizacion,
     };
   }
 

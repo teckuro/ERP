@@ -5,15 +5,11 @@ import {
 } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { PerfilAcceso } from '../models/administracion.model';
 import {
-  etiquetaEstadoUsuario,
   etiquetaRolBase,
   nombrePerfil,
-  perfilListoParaGuardar,
   cambiosUsuario,
   generarPasswordTemporal,
-  resumenAccesoUsuario,
   validarPasswordTemporal,
-  tiempoRelativo,
   validarFormularioCrearUsuario,
   validarFormularioPerfil,
   armarVistaPreviaDocumento,
@@ -26,11 +22,6 @@ describe('administracion.rules', () => {
     expect(etiquetaRolBase('otro')).toBe('Sin definir');
   });
 
-  it('etiquetaEstadoUsuario distingue activo de desactivado', () => {
-    expect(etiquetaEstadoUsuario({ desactivado: false })).toBe('Activo');
-    expect(etiquetaEstadoUsuario({ desactivado: true })).toBe('Desactivado');
-  });
-
   it('nombrePerfil resuelve nombre, sin perfil y perfil no vigente', () => {
     const perfiles = [
       { idPerfil: 1, nombre: 'Operador de remuneraciones' } as PerfilAcceso,
@@ -38,25 +29,6 @@ describe('administracion.rules', () => {
     expect(nombrePerfil(perfiles, 1)).toBe('Operador de remuneraciones');
     expect(nombrePerfil(perfiles, null)).toBe('Sin perfil asignado');
     expect(nombrePerfil(perfiles, 99)).toBe('Perfil no vigente');
-  });
-
-  it('perfilListoParaGuardar exige nombre y rol base', () => {
-    expect(perfilListoParaGuardar({ nombre: 'Operador', rolBase: 'operador_remuneraciones' })).toBe(true);
-    expect(perfilListoParaGuardar({ nombre: '  ', rolBase: 'operador_remuneraciones' })).toBe(false);
-    expect(perfilListoParaGuardar({ nombre: 'Operador', rolBase: null })).toBe(false);
-  });
-
-  it('resumenAccesoUsuario describe vigencia en lenguaje RRHH', () => {
-    expect(resumenAccesoUsuario({ desactivado: true, debeCambiarPassword: false, ultimoAcceso: null })).toContain('No puede iniciar');
-    expect(resumenAccesoUsuario({ desactivado: false, debeCambiarPassword: false, ultimoAcceso: null })).toContain('Aún no ha iniciado');
-    expect(resumenAccesoUsuario({ desactivado: false, debeCambiarPassword: false, ultimoAcceso: '2026-01-01T12:00:00Z' })).toContain('Puede iniciar');
-    expect(
-      resumenAccesoUsuario({
-        desactivado: false,
-        debeCambiarPassword: true,
-        ultimoAcceso: '2026-01-01T12:00:00Z',
-      }),
-    ).toContain('aún no cambia la contraseña temporal');
   });
 
   it('generarPasswordTemporal entrega claves válidas, distintas y sin caracteres confusos', () => {
@@ -83,11 +55,6 @@ describe('administracion.rules', () => {
       userId: 'u1',
       idPerfil: 2,
     });
-  });
-
-  it('tiempoRelativo devuelve texto legible o sin registro', () => {
-    expect(tiempoRelativo(null)).toBe('Sin registro');
-    expect(tiempoRelativo('invalid')).toBe('Sin registro');
   });
 
   it('validarFormularioCrearUsuario exige correo, nombre, password y perfil', () => {

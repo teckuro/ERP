@@ -59,7 +59,6 @@ export type IncidenciaNominaRow = Tables['incidencia_nomina']['Row'];
 export type IncidenciaNominaInsert = Tables['incidencia_nomina']['Insert'];
 
 export type EventoAuditoriaNominaRow = Tables['evento_auditoria_nomina']['Row'];
-export type EventoAuditoriaNominaInsert = Tables['evento_auditoria_nomina']['Insert'];
 
 // ---------------------------------------------------------------------------
 // nomina_periodo
@@ -393,17 +392,6 @@ export function rowRpcToEventoAuditoria(row: {
     usuarioNombre: row.usuario_nombre ?? undefined,
     motivo: row.motivo ?? undefined,
     createdAt: row.created_at,
-  };
-}
-
-export function eventoAuditoriaToInsert(
-  evento: Omit<EventoAuditoriaNomina, 'id' | 'createdAt'>,
-): EventoAuditoriaNominaInsert {
-  return {
-    id_nomina_periodo: evento.nominaPeriodoId,
-    accion: evento.accion,
-    id_usuario: evento.usuarioId ?? null,
-    motivo: evento.motivo ?? null,
   };
 }
 

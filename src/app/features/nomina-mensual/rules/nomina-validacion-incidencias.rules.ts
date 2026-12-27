@@ -89,7 +89,7 @@ export function construirResumenValidacionDesdeIncidencias(input: {
     puedeCerrar:
       !hayBloqueante
       && input.calculoVigente
-      && (input.estado === 'validada' || input.estado === 'aprobada'),
+      && (input.estado === 'aprobada' || input.estado === 'liquidada'),
     incidenciasCriticas,
     advertencias,
   };

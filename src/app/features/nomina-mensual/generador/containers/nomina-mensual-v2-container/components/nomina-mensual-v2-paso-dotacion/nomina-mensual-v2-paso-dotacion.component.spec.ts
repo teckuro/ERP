@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it, beforeEach, vi } from 'vitest';
 
 import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-periodo.models';
@@ -35,6 +36,7 @@ function configurarTestBed(servicio: Record<string, unknown>): void {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
+      provideRouter([]),
       provideErpPermisosStub(),
       { provide: NominaPeriodoService, useValue: servicio },
       {
@@ -125,7 +127,7 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
     fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
     const cmp = fixture.componentInstance;
 
-    // Render automático (zoneless): se espera cada paso para verificar el <aside> real.
+    // Render automático (zoneless): se espera cada paso para verificar el panel real.
     await fixture.whenStable();
     cmp.vista.set({ filas: [filaMock()], total: 1 });
     await fixture.whenStable();
@@ -138,11 +140,11 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
 
     await cmp.abrirDetalle('tr-1');
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('aside')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('app-panel-lateral')).not.toBeNull();
 
     cmp.cerrarDetalle();
     await fixture.whenStable();
-    expect(fixture.nativeElement.querySelector('aside')).toBeNull();
+    expect(fixture.nativeElement.querySelector('app-panel-lateral')).toBeNull();
 
     await vi.waitFor(() => expect(document.activeElement).toBe(trigger));
 
@@ -296,12 +298,16 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
       fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
       const cmp = fixture.componentInstance;
       cmp.filtro.set({ estado: 'advertencia' });
+      const cabecera = vi.fn();
+      cmp.nominaCabeceraCambiada.subscribe(cabecera);
 
       await cmp.manejarAccionMasiva({
         action: 'excluir-nomina',
         rows: [filaMock({ trabajadorId: 'tr-1' })],
         scope: 'all-filtered',
       });
+
+      expect(cabecera).toHaveBeenCalledTimes(1);
 
       expect(svc['listarIdsDotacion']).toHaveBeenCalledWith('np-1', { estado: 'advertencia' });
       expect(svc['aplicarAccionMasiva']).toHaveBeenCalledWith(
@@ -368,9 +374,12 @@ describe('NominaMensualV2PasoDotacionComponent (DOT-DET-04)', () => {
       fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
       const cmp = fixture.componentInstance;
       cmp.pickerAbierto.set(true);
+      const cabecera = vi.fn();
+      cmp.nominaCabeceraCambiada.subscribe(cabecera);
 
       await cmp.incluirTrabajadores(['tr-9', 'tr-10']);
 
+      expect(cabecera).toHaveBeenCalledTimes(1);
       expect(servicio['agregarTrabajadoresANomina']).toHaveBeenCalledWith('np-1', [
         'tr-9',
         'tr-10',
@@ -451,7 +460,7 @@ describe('NominaMensualV2PasoDotacionComponent · tamaño de página guardado', 
   });
 });
 
-describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
+describe('NominaMensualV2PasoDotacionComponent — avisos y acciones', () => {
   async function montar(resumen: Record<string, number>) {
     configurarTestBed({
       filtrarDotacion: vi.fn().mockResolvedValue({ filas: [], total: 0 }),
@@ -479,16 +488,10 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
     const nativo = fixture.nativeElement as HTMLElement;
 
     // «Agregar trabajadores» vive en la barra de la grilla, no sobre la pantalla.
-    expect(nativo.querySelector('.paso-marco__acciones')?.textContent ?? '').not.toContain(
-      'Agregar trabajadores',
-    );
     expect(nativo.querySelector('app-data-grid .data-grid-primary-action')?.textContent).toContain(
       'Agregar trabajadores',
     );
-    expect(nativo.querySelector('.paso-marco__aviso')?.textContent).toContain('bloqueados');
-    expect(nativo.querySelector('.paso-marco__metricas')?.textContent).not.toContain(
-      'con advertencia',
-    );
+    expect(nativo.querySelector('.aviso-paso')?.textContent).toContain('bloqueados');
   });
 
   it('con la dotación vacía no repite el motivo: basta el estado vacío', async () => {
@@ -500,7 +503,7 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
       bloqueados: 0,
     });
 
-    expect(fixture.nativeElement.querySelector('.paso-marco__aviso')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.aviso-paso')).toBeNull();
   });
 
   it('el aviso de bloqueo no desaparece mientras se pagina o filtra', async () => {
@@ -514,7 +517,7 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
 
     fixture.componentInstance.loading.set(true);
 
-    expect(fixture.componentInstance.avisos().map((a) => a.id)).toEqual(['motivo']);
+    expect(fixture.componentInstance.avisoBloqueo()).toContain('bloqueados');
   });
 
   it('«Agregar trabajadores» de la grilla abre el selector solo si no está cargando', async () => {
@@ -550,21 +553,15 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
     const cmp = fixture.componentInstance;
 
     cmp.errorMensaje.set('La exclusión quedó bloqueada.');
-    const [avisoAccion] = cmp.avisos();
-    expect(avisoAccion).toMatchObject({ id: 'accion', accion: 'Cerrar aviso' });
-
     await cmp.cargar(false);
-    expect(cmp.errorMensaje()).toBe('La exclusión quedó bloqueada.');
-
-    cmp.resolverAviso(avisoAccion);
-    expect(cmp.avisos()).toEqual([]);
+    fixture.detectChanges();
+    const aviso = (fixture.nativeElement as HTMLElement).querySelector('.aviso-paso--error')!;
+    expect(aviso.textContent).toContain('La exclusión quedó bloqueada.');
+    aviso.querySelector('button')!.click();
+    expect(cmp.errorMensaje()).toBeNull();
 
     cmp.errorCarga.set('No fue posible cargar la dotación.');
-    const [avisoCarga] = cmp.avisos();
-    expect(avisoCarga).toMatchObject({ id: 'carga', accion: 'Recargar lista' });
-
-    cmp.resolverAviso(avisoCarga);
-    await vi.waitFor(() => expect(cmp.loading()).toBe(false));
+    await cmp.cargar(false);
     expect(cmp.errorCarga()).toBeNull();
   });
 
@@ -580,7 +577,7 @@ describe('NominaMensualV2PasoDotacionComponent — marco del paso', () => {
     fixture.detectChanges();
 
     const boton = (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>(
-      '.paso-dotacion__icono',
+      '[data-testid="ver-dotacion"]',
     )!;
     expect(boton.title).toBe('Ver detalle');
     expect(boton.getAttribute('aria-label')).toBe('Ver detalle de Ana Pérez');

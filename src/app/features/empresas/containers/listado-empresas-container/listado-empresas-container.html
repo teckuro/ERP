@@ -1,124 +1,65 @@
-<section class="emp-list__page" aria-label="Empresas">
-  <div class="emp-list__workspace" [class.emp-list__workspace--con-detalle]="idSeleccionada() != null">
-    <div class="emp-list__grid-shell">
-      <app-data-grid
-        title=""
-        [rows]="filas()"
-        [columns]="columns"
-        [filters]="filters"
-        [filtersEnabled]="true"
-        [filtersCollapsible]="true"
-        [loading]="cargando()"
-        loadingLabel="Cargando empresas…"
-        [mensajeError]="mensajeError() ?? ''"
-        (retry)="cargar()"
-        toolbarLayout="operativa"
-        headerCountDisplay="text"
-        headerCountNoun="empresas"
-        [showRefreshAction]="true"
-        (refresh)="cargar()"
-        [showExportAction]="true"
-        [selectable]="false"
-        [trackBy]="trackEmpresa"
-        [persistenceKey]="persistenceKey"
-        [gridHeight]="'100%'"
-        emptyTitle="Aún no hay empresas"
-        emptyDescription="Las empresas se dan de alta con el script de creación. Pida al administrador del sistema que registre la suya."
-        emptyTitleWhenFiltered="No hay empresas que coincidan con los filtros."
-        emptyDescriptionWhenFiltered="Ajuste la búsqueda o limpie los filtros para ver más resultados."
-        className="emp-list__grid"
-        cardClassName="emp-list__grid-card erp-fullscreen-grid-card"
-      >
-        <ng-template appDataGridCell="razonSocial" let-row>
-          <button
-            type="button"
-            class="emp-list__nombre"
-            [class.is-selected]="row.idEmpresa === idSeleccionada()"
-            [title]="'Abrir ficha de ' + row.razonSocial"
-            (click)="seleccionar(row)"
-          >
-            {{ row.razonSocial }}
-          </button>
-          @if (row.nombreFantasia) {
-            <span class="emp-list__fantasia">{{ row.nombreFantasia }}</span>
-          }
-        </ng-template>
-        <ng-template appDataGridCell="mutual" let-row>
-          @if (!row.aplicaMutual) {
-            <span class="emp-list__muted">No aplica</span>
-          } @else {
-            {{ row.organismoMutualNombre || 'Falta organismo' }}
-          }
-        </ng-template>
-        <ng-template appDataGridCell="estado" let-row>
-          <span
-            class="emp-list__chip"
-            [class.emp-list__chip--success]="!row.pendientes.length"
-            [class.emp-list__chip--warning]="row.pendientes.length"
-            tabindex="0"
-            [title]="tituloPendientes(row)"
-            [attr.aria-label]="row.estadoDatos + '. ' + tituloPendientes(row)"
-          >
-            {{ row.estadoDatos }}
-          </span>
-        </ng-template>
-        <ng-template appDataGridCell="acciones" let-row>
-          <div class="emp-list__row-actions" (click)="$event.stopPropagation()">
-            <button
-              type="button"
-              class="emp-list__row-action"
-              (click)="seleccionar(row)"
-              [attr.aria-label]="(soloConsulta() ? 'Ver ' : 'Editar ') + row.razonSocial"
-              [title]="(soloConsulta() ? 'Ver ' : 'Editar ') + row.razonSocial"
-            >
-              <lucide-icon [name]="soloConsulta() ? 'eye' : 'pencil'" aria-hidden="true"></lucide-icon>
-            </button>
-          </div>
-        </ng-template>
-      </app-data-grid>
-    </div>
+<app-tabla-empresas
+  [empresas]="empresas()"
+  [cargando]="cargando()"
+  [mensajeError]="errorListado()"
+  [puedeEditar]="puedeEditar()"
+  (recargar)="cargar()"
+  (comoAgregar)="ayudaAgregar.set(true)"
+  (ver)="abrir($event.idEmpresa)"
+  (editar)="abrir($event.idEmpresa, true)"
+/>
 
-    @if (idSeleccionada() != null) {
-      <app-empresa-panel
-        class="emp-list__panel"
-        [model]="model()"
-        [rutCompleto]="rutCompleto()"
-        [rutRepresentante]="rutRepresentante()"
-        [organismos]="organismos()"
-        [validacion]="validacion()"
-        [pendientes]="pendientes()"
-        [tab]="tab()"
-        [cargando]="cargandoDetalle()"
-        [guardando]="guardando()"
-        [hayCambios]="hayCambios()"
-        [soloConsulta]="soloConsulta()"
-        [errorCarga]="errorCarga()"
-        [errorGuardado]="errorGuardado()"
-        [mensajeExito]="mensajeExito()"
-        (modelChange)="onModelChange($event)"
-        (rutRepresentanteChange)="onRutRepresentanteChange($event)"
-        (tabChange)="tab.set($event)"
-        (guardar)="guardar()"
-        (descartar)="descartarCambios()"
-        (cerrar)="cerrarPanel()"
-        (reintentar)="reintentarDetalle()"
-      />
-    }
-  </div>
+@if (idAbierta() !== null) {
+  <app-panel-empresa
+    [empresa]="detalle()"
+    [formulario]="formulario()"
+    [errores]="errores()"
+    [pestana]="pestana()"
+    [mutuales]="mutuales()"
+    [puedeEditar]="puedeEditar()"
+    [guardando]="guardando()"
+    [errorCarga]="errorCarga()"
+    [mensajeError]="errorGuardado()"
+    (pestanaCambia)="pestana.set($event)"
+    (editar)="editar()"
+    (cambiar)="cambiar($event)"
+    (guardar)="guardar()"
+    (cancelar)="conCambiosResueltos(dejarDeEditar)"
+    (cerrar)="conCambiosResueltos(cerrar)"
+    (reintentar)="cargarFicha()"
+  />
+}
 
-  @if (confirmacion()) {
-    <app-message-box
-      mode="modal"
-      variant="warning"
-      eyebrow="Empresas"
-      title="Cambios sin guardar"
-      message="La ficha de la empresa tiene cambios que no se han guardado. Si continúa, se perderán."
-      primaryLabel="Descartar cambios"
-      secondaryLabel="Seguir editando"
-      initialFocus="secondary"
-      (action)="descartarYContinuar()"
-      (secondary)="seguirEditando()"
-      (dismiss)="seguirEditando()"
-    />
-  }
-</section>
+@if (ayudaAgregar()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="Agregar una empresa"
+    message="Las empresas nuevas las crea el administrador técnico, para dejar listos sus permisos y parámetros. Aquí aparecerán para completar sus datos."
+    primaryLabel="Entendido"
+    (action)="ayudaAgregar.set(false)"
+    (dismiss)="ayudaAgregar.set(false)"
+  />
+}
+
+@if (confirmacion()) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    title="¿Descartar los cambios?"
+    message="Lo que escribió en esta empresa no se ha guardado."
+    primaryLabel="Descartar"
+    secondaryLabel="Seguir editando"
+    (action)="descartar()"
+    (secondary)="seguirEditando()"
+    (dismiss)="seguirEditando()"
+  />
+}
+
+<app-aviso-breve
+  [texto]="avisoBreve()"
+  [elevado]="idAbierta() !== null"
+  (cerrar)="avisoBreve.set('')"
+/>

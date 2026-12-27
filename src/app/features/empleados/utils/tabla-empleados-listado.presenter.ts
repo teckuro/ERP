@@ -2,19 +2,23 @@ import type {
   DataGridBulkActionOption,
   DataGridColumn,
   DataGridFilter,
+  DataGridResumenServidor,
+  EstadoTono,
 } from '../../../shared/components/ui/data-grid';
-import type { EmpleadoEstado, EmpleadoListado } from '../models/empleado-listado.model';
 import {
-  aptitudEmpleado,
-  esEmpleadoApto,
-  fichaRequiereAtencion,
-} from '../rules/empleado-completitud-ficha.rules';
+  SIN_DEPARTAMENTO,
+  type EmpleadoEstado,
+  type EmpleadoListado,
+} from '../models/empleado-listado.model';
+import type {
+  PaginaEmpleados,
+  VistaListadoEmpleados,
+} from '../models/empleado-listado-pagina.model';
+import { aptitudEmpleado } from '../rules/empleado-completitud-ficha.rules';
 import { ETIQUETAS_TAB_FICHA_EMPLEADO } from '../rules/ficha-empleado-presentacion.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
-import { altaPendiente } from '../rules/empleado-cambio-estado-masivo.rules';
-
-/** Pestañas del listado (E5). «En alta» reúne borradores y fichas en proceso. */
-export type VistaListadoEmpleados = 'activos' | 'alta' | 'todos';
+import { formatearClp } from '../../../shared/dominio/moneda';
+import { tituloPendiente } from '../rules/pendiente-ficha-lugar.rules';
 
 export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; label: string }[] = [
   { id: 'activos', label: 'Activos' },
@@ -22,16 +26,14 @@ export const VISTAS_LISTADO_EMPLEADOS: readonly { id: VistaListadoEmpleados; lab
   { id: 'todos', label: 'Todos' },
 ];
 
-export function empleadoEnVista(empleado: EmpleadoListado, vista: VistaListadoEmpleados): boolean {
-  const enAlta = altaPendiente(empleado) || empleado.estado === 'en_proceso';
-  switch (vista) {
-    case 'activos':
-      return empleado.estado === 'activo' && !enAlta;
-    case 'alta':
-      return enAlta;
-    case 'todos':
-      return true;
-  }
+/** Pestañas con la cantidad de personas de cada una. */
+export function vistasConCantidad(
+  cantidades: PaginaEmpleados['vistas'],
+): { id: VistaListadoEmpleados; label: string; count: number; nota?: string }[] {
+  return VISTAS_LISTADO_EMPLEADOS.map((vista) => {
+    const count = cantidades[vista.id];
+    return { ...vista, count, ...(count >= 1000 ? { nota: count.toLocaleString('es-CL') } : {}) };
+  });
 }
 
 export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
@@ -60,19 +62,6 @@ export function etiquetaEstadoEmpleado(estado: EmpleadoEstado): string {
 export function capitalizarTextoEmpleado(value: string): string {
   const texto = value.trim();
   return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-export function formatearFechaIngresoListado(value: string): string {
-  const match = value.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
-  const date = match
-    ? new Date(Number(match[3]), Number(match[2]) - 1, Number(match[1]))
-    : new Date(value);
-
-  if (Number.isNaN(date.getTime())) {
-    return value;
-  }
-
-  return formatearFecha(date);
 }
 
 const MENSAJE_FUERA_DE_NOMINA =
@@ -139,28 +128,120 @@ export function crearAccionesMasivasEstadoEmpleado(): DataGridBulkActionOption[]
   ];
 }
 
+const PASOS_ALTA = 10;
+
+const ESTADOS_FUERA_DE_NOMINA: readonly EmpleadoEstado[] = [
+  'suspendido',
+  'inactivo',
+  'desvinculado',
+  'bloqueado',
+];
+
+/** Estado que se muestra en la grilla. Si la ficha está lista o no va en su propia columna. */
+export function etiquetaEstadoListado(empleado: EmpleadoListado): string {
+  return etiquetaEstadoEmpleado(estadoVisible(empleado));
+}
+
+export function tonoEstadoListado(empleado: EmpleadoListado): EstadoTono {
+  switch (estadoVisible(empleado)) {
+    case 'activo':
+      return 'listo';
+    case 'borrador':
+    case 'en_proceso':
+      return 'pendiente';
+    case 'bloqueado':
+      return 'critico';
+    default:
+      return 'neutro';
+  }
+}
+
+function estadoVisible(empleado: EmpleadoListado): EmpleadoEstado {
+  if (empleado.pasoAltaAvanzada !== null) {
+    return 'borrador';
+  }
+  if (empleado.estado === 'activo' || ESTADOS_FUERA_DE_NOMINA.includes(empleado.estado)) {
+    return empleado.estado;
+  }
+  return empleado.estadoFicha === 'INCOMPLETO' ? 'en_proceso' : empleado.estado;
+}
+
+/** Los textos de relleno del listado («Sin cargo») se muestran como un guion. */
+function datoODash(valor: string): string {
+  return /^sin (cargo|centro de costo|fecha|rut)$/i.test(valor.trim()) || !valor.trim()
+    ? '—'
+    : valor;
+}
+
+/** Sueldo del contrato en su moneda: pesos o, si está pactado en UF u otra, con su código. */
+export function formatearSueldoListado(empleado: EmpleadoListado): string {
+  if (!empleado.sueldoBase) {
+    return '—';
+  }
+  const moneda = empleado.monedaContrato ?? 'CLP';
+  return moneda === 'CLP'
+    ? formatearClp(empleado.sueldoBase)
+    : `${moneda} ${empleado.sueldoBase.toLocaleString('es-CL', { maximumFractionDigits: 4 })}`;
+}
+
+/** Suma por moneda: los sueldos en UF no se mezclan con los pesos. */
+export function totalSueldosListado(sueldos: PaginaEmpleados['sueldos']): string {
+  const totales = Object.entries(sueldos);
+  if (totales.length === 0) {
+    return formatearClp(0);
+  }
+  return totales
+    .sort(([a], [b]) => Number(b === 'CLP') - Number(a === 'CLP') || a.localeCompare(b))
+    .map(([monedaContrato, sueldoBase]) =>
+      formatearSueldoListado({ sueldoBase, monedaContrato } as EmpleadoListado),
+    )
+    .join(' + ');
+}
+
 export function etiquetaAptitudListado(empleado: EmpleadoListado): string {
   if (empleado.pasoAltaAvanzada !== null) {
-    return 'Alta pendiente';
+    return `Paso ${Math.min(PASOS_ALTA, Math.max(0, empleado.pasoAltaAvanzada) + 1)} de ${PASOS_ALTA}`;
+  }
+
+  if (ESTADOS_FUERA_DE_NOMINA.includes(empleado.estado)) {
+    return 'Fuera de nómina';
   }
 
   switch (aptitudEmpleado(empleado)) {
     case 'apta':
-      return 'Apto';
+      return 'Al día';
     case 'por_validar':
       return 'Por validar';
     case 'no_aplica':
       return 'Honorarios';
     case 'no_apta':
-      return empleado.estado === 'en_proceso' || empleado.estado === 'borrador'
-        ? 'Ficha pendiente'
-        : 'No apto';
+      return 'Faltan datos';
   }
 }
 
-/** Etiqueta con los bloques que faltan, con los mismos nombres que usa la ficha. */
+/** La ficha pide algo a la persona (completarla o validarla): se resalta en la grilla. */
+export function fichaPideAccion(empleado: EmpleadoListado): boolean {
+  return (
+    empleado.pasoAltaAvanzada === null &&
+    ['Faltan datos', 'Por validar'].includes(etiquetaAptitudListado(empleado))
+  );
+}
+
+/** Lo primero que falta y cuántas cosas más; si no se evaluó el detalle, el estado de la ficha. */
+export function pendienteListado(empleado: EmpleadoListado): { texto: string; mas: number } {
+  const etiqueta = etiquetaAptitudListado(empleado);
+  const [primero, ...resto] = empleado.pendientes ?? [];
+  return etiqueta === 'Faltan datos' && primero
+    ? { texto: primero.texto, mas: resto.length }
+    : { texto: etiqueta, mas: 0 };
+}
+
+/** Todo lo que falta. Sin ese detalle, los bloques con los mismos nombres que usa la ficha. */
 export function detalleAptitudListado(empleado: EmpleadoListado): string {
   const etiqueta = etiquetaAptitudListado(empleado);
+  if (etiqueta === 'Faltan datos' && empleado.pendientes?.length) {
+    return `${empleado.pendientes.map(({ texto }) => texto).join('. ')}.`;
+  }
   const faltan = (empleado.completitud?.bloquesPendientes ?? []).map(
     (bloque) => ETIQUETAS_TAB_FICHA_EMPLEADO[bloque],
   );
@@ -168,205 +249,384 @@ export function detalleAptitudListado(empleado: EmpleadoListado): string {
   return faltan.length > 0 ? `${etiqueta}. Falta completar: ${faltan.join(', ')}.` : etiqueta;
 }
 
+/** «Desde 27-11-2023»; quien ya no trabaja «Ingresó 27-11-2023». */
+export function ingresoEnTexto(empleado: EmpleadoListado): string {
+  const fecha = formatearFecha(empleado.fechaIngresoIso);
+  if (!empleado.fechaIngresoIso) {
+    return 'Sin fecha de ingreso';
+  }
+  return empleado.estado === 'desvinculado' ? `Ingresó ${fecha}` : `Desde ${fecha}`;
+}
+
+export function cargoEnTexto(empleado: EmpleadoListado): string {
+  return datoODash(capitalizarTextoEmpleado(empleado.cargo));
+}
+
+export function departamentoEnTexto(empleado: EmpleadoListado): string {
+  return empleado.departamentoEmpresa ?? SIN_DEPARTAMENTO;
+}
+
+/** En `EmpleadoListado`, `departamento` guarda el nombre del centro de costo. */
+export function centroCostoEnTexto(empleado: EmpleadoListado): string {
+  return datoODash(empleado.departamento);
+}
+
+const AYUDA_DEPARTAMENTO = 'Área de la empresa donde trabaja, según su contrato.';
+const AYUDA_CENTRO_COSTO = 'A qué centro de costo se carga su sueldo.';
+
 export function crearColumnasGridTablaEmpleados(): DataGridColumn<EmpleadoListado>[] {
   return [
+    {
+      id: 'nombre',
+      header: 'Trabajador',
+      field: 'ordenNombre',
+      type: 'text',
+      width: '200px',
+      minWidth: '138px',
+      hideable: false,
+      priorityResponsive: 'primary',
+      filterable: false,
+    },
     {
       id: 'rut',
       header: 'RUT',
       field: 'rut',
       type: 'text',
-      width: '5.75rem',
-      minWidth: '5.25rem',
-      cellClass: 'whitespace-nowrap text-neutral-700',
-      priorityResponsive: 'secondary',
-      filterable: true,
-      showFilterWhenHidden: true,
-    },
-    {
-      id: 'nombre',
-      header: 'Empleado',
-      field: 'nombre',
-      type: 'text',
-      width: '14%',
-      minWidth: '8.5rem',
-      hideable: false,
-      priorityResponsive: 'primary',
-      filterable: true,
-      showFilterWhenHidden: true,
+      width: '122px',
+      visible: false,
+      cellClass: 'whitespace-nowrap',
+      priorityResponsive: 'tertiary',
+      filterable: false,
     },
     {
       id: 'cargo',
-      header: 'Cargo',
+      header: 'Cargo y departamento',
       field: 'cargo',
       type: 'text',
-      width: '9%',
-      minWidth: '6.5rem',
-      cellClass: 'text-neutral-700',
+      width: '170px',
+      minWidth: '124px',
       priorityResponsive: 'tertiary',
-      format: (value) => capitalizarTextoEmpleado(String(value ?? '')),
-      filterable: true,
-      showFilterWhenHidden: true,
     },
     {
       id: 'departamento',
       header: 'Departamento',
+      field: 'departamentoEmpresa',
+      type: 'text',
+      width: '14%',
+      minWidth: '130px',
+      visible: false,
+      cellClass: 'empleado-texto-completo',
+      ayuda: AYUDA_DEPARTAMENTO,
+      priorityResponsive: 'tertiary',
+      format: (_value, empleado) => departamentoEnTexto(empleado),
+    },
+    {
+      id: 'centroCosto',
+      header: 'Centro de costo',
       field: 'departamento',
       type: 'text',
-      width: '9%',
-      minWidth: '6.5rem',
-      cellClass: 'text-neutral-700',
+      width: '14%',
+      minWidth: '130px',
+      visible: false,
+      cellClass: 'empleado-texto-completo',
+      ayuda: AYUDA_CENTRO_COSTO,
       priorityResponsive: 'tertiary',
-      filterable: true,
-      showFilterWhenHidden: true,
+      format: (_value, empleado) => centroCostoEnTexto(empleado),
     },
     {
       id: 'fechaIngreso',
-      header: 'Fecha ingreso',
-      field: 'fechaIngreso',
+      header: 'Contrato e ingreso',
+      field: 'fechaIngresoIso',
       type: 'date',
-      width: '5.75rem',
-      minWidth: '5.4rem',
-      cellClass: 'whitespace-nowrap text-neutral-700',
-      format: (value) => formatearFechaIngresoListado(String(value ?? '')),
-      filterable: true,
-      showFilterWhenHidden: true,
-    },
-    {
-      id: 'sueldoBase',
-      header: 'Sueldo',
-      field: 'sueldoBase',
-      type: 'number',
-      width: '5.8rem',
-      minWidth: '5.35rem',
-      align: 'right',
-      cellClass: 'whitespace-nowrap font-semibold text-neutral-900',
-      format: (value) => `$ ${Number(value).toLocaleString('es-CL')}`,
-      filterable: false,
+      width: '140px',
+      minWidth: '112px',
+      priorityResponsive: 'tertiary',
+      format: (value) => formatearFecha(value as string | null | undefined),
     },
     {
       id: 'estado',
       header: 'Estado',
       field: 'estado',
       type: 'text',
-      width: '6.25rem',
-      minWidth: '5.75rem',
-      hideable: false,
-      priorityResponsive: 'secondary',
-      format: (value) => etiquetaEstadoEmpleado(value as EmpleadoEstado),
-      filterable: true,
-      showFilterWhenHidden: true,
+      width: '136px',
+      visible: false,
+      priorityResponsive: 'tertiary',
+      format: (_value, empleado) => etiquetaEstadoListado(empleado),
     },
     {
       id: 'avance',
-      header: 'Completitud',
-      align: 'left',
-      width: '6rem',
-      minWidth: '5.5rem',
+      header: 'Pendientes',
+      width: '150px',
+      minWidth: '112px',
+      ayuda:
+        'Lo que falta para que la persona entre a la nómina. Una ficha incompleta no se puede pagar.',
       sortable: false,
-      hideable: true,
+      priorityResponsive: 'secondary',
+      filterable: false,
+    },
+    {
+      id: 'sueldoBase',
+      header: 'Sueldo base',
+      field: 'sueldoBase',
+      type: 'number',
+      width: '116px',
+      minWidth: '100px',
+      align: 'right',
+      ayuda: 'Sueldo fijo del contrato, antes de bonos y descuentos.',
+      cellClass: 'whitespace-nowrap',
+      priorityResponsive: 'secondary',
+      format: (_value, empleado) => formatearSueldoListado(empleado),
+      // La suma la trae la base: aquí solo están las filas de la página.
+      total: () => '',
       filterable: false,
     },
     {
       id: 'acciones',
-      header: 'Acción',
+      header: 'Acciones',
       align: 'center',
-      width: '3.25rem',
-      minWidth: '3.25rem',
+      width: '84px',
+      minWidth: '56px',
       sortable: false,
       hideable: false,
       filterable: false,
-      cellClass: 'text-neutral-900',
     },
   ];
 }
 
-export function crearFiltrosGridTablaEmpleados(
-  options: { filtroInicial?: 'incompletas' | 'aptas' | null } = {},
-): DataGridFilter<EmpleadoListado>[] {
-  const filtroInicial = options.filtroInicial ?? null;
+/** Una columna del archivo. `con`: columnas de la grilla que la incluyen; sin ella va siempre. */
+interface ColumnaArchivo {
+  titulo: string;
+  con?: readonly string[];
+  valor: (empleado: EmpleadoListado) => string;
+}
 
+const COLUMNAS_ARCHIVO: readonly ColumnaArchivo[] = [
+  { titulo: 'RUT', valor: ({ rut }) => rut },
+  { titulo: 'Trabajador', valor: ({ nombre }) => nombre },
+  { titulo: 'Cargo', con: ['cargo'], valor: cargoEnTexto },
+  { titulo: 'Departamento', con: ['cargo', 'departamento'], valor: departamentoEnTexto },
+  { titulo: 'Centro de costo', con: ['centroCosto'], valor: centroCostoEnTexto },
+  {
+    titulo: 'Ingreso',
+    con: ['fechaIngreso'],
+    valor: ({ fechaIngresoIso }) => formatearFecha(fechaIngresoIso),
+  },
+  { titulo: 'Estado', valor: etiquetaEstadoListado },
+  { titulo: 'Sueldo base', con: ['sueldoBase'], valor: formatearSueldoListado },
+  {
+    titulo: 'Tipo de contrato',
+    con: ['fechaIngreso'],
+    valor: ({ tipoContrato }) => tipoContrato ?? '',
+  },
+];
+
+/** Filas del archivo: cada dato en su propia columna, aunque la grilla los muestre juntos. */
+export function filasArchivoEmpleados(
+  empleados: readonly EmpleadoListado[],
+  columnasVisibles: readonly string[],
+): string[][] {
+  const columnas = COLUMNAS_ARCHIVO.filter(
+    ({ con }) => !con || con.some((id) => columnasVisibles.includes(id)),
+  );
+  return [
+    columnas.map(({ titulo }) => titulo),
+    ...empleados.map((empleado) => columnas.map(({ valor }) => valor(empleado))),
+  ];
+}
+
+/** Valores de «Pendientes» que hablan de la ficha completa; los demás son un dato que falta. */
+export type SituacionFicha = 'incompletas' | 'por_validar' | 'aptas';
+
+const SITUACIONES: readonly { value: SituacionFicha; label: string }[] = [
+  { value: 'incompletas', label: 'Con pendientes' },
+  { value: 'por_validar', label: 'Por validar' },
+  { value: 'aptas', label: 'Al día' },
+];
+
+/** Los datos que faltan hoy, del que le falta a más personas al que menos. */
+function datosPendientes(
+  pendientes: PaginaEmpleados['pendientes'],
+): { value: string; label: string }[] {
+  return Object.entries(pendientes)
+    .map(([value, personas]) => ({ value, label: tituloPendiente(value), personas }))
+    .sort((a, b) => b.personas - a.personas || a.label.localeCompare(b.label, 'es'))
+    .map(({ value, label }) => ({ value, label }));
+}
+
+const ORDEN_OPCIONES = new Intl.Collator('es', { numeric: true, sensitivity: 'base' });
+
+export interface OpcionesFiltrosEmpleados {
+  filtroInicial?: 'incompletas' | 'aptas' | null;
+  /** Cuántas personas de la empresa, no solo de la pestaña, tienen cada dato pendiente. */
+  pendientes?: PaginaEmpleados['pendientes'];
+  /** Lo que se puede elegir en cada filtro, según las personas de la pestaña. */
+  opciones?: PaginaEmpleados['opciones'];
+  /** Año en curso, para los rangos de ingreso sugeridos. */
+  anio?: number;
+}
+
+/**
+ * Filtros en el orden en que se ofrecen: los tres primeros quedan a la vista. Solo usan datos que
+ * el listado ya trae.
+ */
+export function crearFiltrosGridTablaEmpleados({
+  filtroInicial = null,
+  pendientes = {},
+  opciones = {},
+  anio = new Date().getFullYear(),
+}: OpcionesFiltrosEmpleados = {}): DataGridFilter<EmpleadoListado>[] {
+  const deLaPestana = (id: string): string[] =>
+    Object.keys(opciones[id] ?? {}).sort(ORDEN_OPCIONES.compare);
   return [
     {
-      id: 'rut',
-      label: 'RUT',
-      field: 'rut',
-      type: 'text',
-      operator: 'contains',
-      normalize: 'rut',
-      placeholder: 'Buscar RUT',
-    },
-    {
-      id: 'nombre',
-      label: 'Empleado',
+      id: 'busqueda',
+      label: 'Buscar trabajador',
       field: 'nombre',
       type: 'text',
       operator: 'contains',
-      normalize: 'text',
-      matchMode: 'tokens',
-      placeholder: 'Buscar empleado',
+      placeholder: 'Nombre o RUT',
     },
     {
       id: 'situacionFicha',
-      label: 'Situación ficha',
+      label: 'Pendientes',
       field: 'estadoFicha',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todas',
-      initialValue: filtroInicial ?? undefined,
-      options: [
-        { label: 'Incompletas / no aptas', value: 'incompletas' },
-        { label: 'Aptas para nómina', value: 'aptas' },
-      ],
-      predicate: (row, value) => {
-        if (value === 'incompletas') {
-          return fichaRequiereAtencion(row);
-        }
-        if (value === 'aptas') {
-          return esEmpleadoApto(row);
-        }
-        return true;
-      },
-    },
-    {
-      id: 'estado',
-      label: 'Estado',
-      field: 'estado',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todo',
-      options: [
-        { label: 'Borrador', value: 'borrador' },
-        { label: 'En proceso', value: 'en_proceso' },
-        { label: 'Activo', value: 'activo' },
-        { label: 'Suspendido', value: 'suspendido' },
-        { label: 'Inactivo', value: 'inactivo' },
-        { label: 'Desvinculado', value: 'desvinculado' },
-        { label: 'Bloqueado', value: 'bloqueado' },
-      ],
+      type: 'multiple',
+      tema: 'Trabajo',
+      ayuda: 'Lo que falta para que la persona entre a la nómina.',
+      initialValue: filtroInicial ? [filtroInicial] : undefined,
+      options: [...SITUACIONES, ...datosPendientes(pendientes)],
+      nombreOpcion: tituloPendiente,
     },
     {
       id: 'departamento',
-      label: 'Centro de costo',
-      field: 'departamento',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todos los centros',
+      label: 'Departamento',
+      field: 'departamentoEmpresa',
+      type: 'multiple',
+      tema: 'Trabajo',
+      ayuda: AYUDA_DEPARTAMENTO,
+      options: deLaPestana('departamento'),
     },
     {
       id: 'cargo',
       label: 'Cargo',
       field: 'cargo',
-      type: 'select',
-      operator: 'equals',
-      emptyLabel: 'Todos los cargos',
+      type: 'multiple',
+      tema: 'Trabajo',
+      options: deLaPestana('cargo'),
+    },
+    {
+      id: 'centroCosto',
+      label: 'Centro de costo',
+      field: 'departamento',
+      type: 'multiple',
+      tema: 'Trabajo',
+      ayuda: AYUDA_CENTRO_COSTO,
+      options: deLaPestana('centroCosto'),
+    },
+    {
+      id: 'estado',
+      label: 'Estado',
+      field: 'estado',
+      type: 'multiple',
+      tema: 'Trabajo',
+      options: (
+        [
+          'borrador',
+          'en_proceso',
+          'activo',
+          'suspendido',
+          'inactivo',
+          'desvinculado',
+          'bloqueado',
+        ] as const
+      ).map((value) => ({ label: etiquetaEstadoEmpleado(value), value })),
+    },
+    {
+      id: 'tipoContrato',
+      label: 'Tipo de contrato',
+      field: 'tipoContrato',
+      type: 'multiple',
+      tema: 'Contrato',
+      options: deLaPestana('tipoContrato'),
     },
     {
       id: 'fechaIngreso',
-      label: 'Fecha de ingreso',
-      field: 'fechaIngreso',
+      label: 'Ingreso',
+      field: 'fechaIngresoIso',
       type: 'date-range',
       operator: 'between',
-      disallowFuture: true,
+      tema: 'Contrato',
+      rangos: [
+        { label: `Durante ${anio}`, from: `${anio}-01-01`, to: `${anio}-12-31` },
+        { label: `Durante ${anio - 1}`, from: `${anio - 1}-01-01`, to: `${anio - 1}-12-31` },
+        { label: `Antes de ${anio - 1}`, to: `${anio - 2}-12-31` },
+      ],
+    },
+    {
+      id: 'jornada',
+      label: 'Jornada',
+      field: 'jornada',
+      type: 'multiple',
+      tema: 'Contrato',
+      options: deLaPestana('jornada'),
+    },
+    {
+      id: 'regimenPrevisional',
+      label: 'Régimen previsional',
+      field: 'regimenPrevisional',
+      type: 'multiple',
+      tema: 'Previsión',
+      options: deLaPestana('regimenPrevisional'),
+    },
+    {
+      id: 'salud',
+      label: 'Salud',
+      field: 'salud',
+      type: 'multiple',
+      tema: 'Previsión',
+      options: deLaPestana('salud'),
+    },
+    {
+      id: 'sueldoBase',
+      label: 'Sueldo base',
+      field: 'sueldoBase',
+      type: 'number-range',
+      tema: 'Pago',
+      ayuda: 'Solo sueldos pactados en pesos.',
+      rangos: [
+        { label: 'Hasta $600.000', to: '600000' },
+        { label: 'De $600.001 a $1.000.000', from: '600001', to: '1000000' },
+        { label: 'De $1.000.001 a $2.000.000', from: '1000001', to: '2000000' },
+        { label: 'Más de $2.000.000', from: '2000001' },
+      ],
     },
   ];
+}
+
+/** Los rangos que sugieren los filtros, para que la base cuente a cuántas personas trae cada uno. */
+export function rangosSugeridos(
+  filtros: readonly DataGridFilter<EmpleadoListado>[],
+): Record<string, { from?: string; to?: string }[]> {
+  return Object.fromEntries(
+    filtros.flatMap(({ id, rangos }) =>
+      rangos ? [[id, rangos.map(({ from, to }) => ({ from, to }))]] : [],
+    ),
+  );
+}
+
+/** Lo que la grilla necesita saber de las personas que no están en la página. */
+export function resumenParaGrilla(
+  pagina: PaginaEmpleados,
+  vista: VistaListadoEmpleados,
+  actualizando: boolean,
+): DataGridResumenServidor {
+  return {
+    claves: pagina.ids,
+    cuentas: pagina.opciones,
+    fueraSoloPor: pagina.fueraSoloPor,
+    sinFiltros: pagina.sinFiltros,
+    sinFilas: pagina.vistas[vista] === 0,
+    totales: { sueldoBase: totalSueldosListado(pagina.sueldos) },
+    actualizando,
+  };
 }

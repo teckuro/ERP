@@ -72,17 +72,9 @@ describe('nomina-dotacion-grid.presenter', () => {
 
   describe('Contrato declarativo para app-data-grid', () => {
     it('expone clave de persistencia estable y columnas tipadas', () => {
-      expect(PERSISTENCIA_GRILLA_DOTACION).toBe('nomina-v2-dotacion-grid-v1');
+      expect(PERSISTENCIA_GRILLA_DOTACION).toBe('nomina-v2-dotacion-grid-v2');
       const ids = COLUMNAS_DOTACION.map((c) => c.id);
-      expect(ids).toEqual([
-        'nombre',
-        'rut',
-        'cargo',
-        'estado',
-        'totalIncidenciasCriticas',
-        'totalMovimientos',
-        'acciones',
-      ]);
+      expect(ids).toEqual(['nombre', 'estado', 'observaciones', 'totalMovimientos', 'acciones']);
     });
 
     it('filtro de estado deja pasar solo el estado coincidente', () => {

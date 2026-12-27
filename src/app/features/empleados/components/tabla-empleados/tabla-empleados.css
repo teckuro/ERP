@@ -1,385 +1,10 @@
-:host {
+/* La grilla ocupa todo el alto de la página. */
+:host,
+:host ::ng-deep app-data-grid.empleados-grid-shell,
+:host ::ng-deep app-data-grid.empleados-grid-shell > app-card.empleados-grid-card {
   display: flex;
-  flex-direction: column;
   flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  overflow: hidden;
-}
-
-.empleados-grid-wrap {
-  position: relative;
-  display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-}
-
-.empleados-create-menu {
-  position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
-  z-index: 60;
-  width: 18.5rem;
-  max-width: calc(100vw - 2rem);
-  overflow: hidden;
-  border: 1px solid #e5e7eb;
-  border-radius: 12px;
-  background: #ffffff;
-  box-shadow: 0 10px 22px rgba(15, 23, 42, 0.12);
-  transform-origin: top right;
-  animation: employee-menu-enter 140ms ease-out both;
-}
-
-.empleados-create-menu__header {
-  display: grid;
-  gap: 0.2rem;
-  border-bottom: 1px solid #f1f5f9;
-  background: #fbfdff;
-  padding: 0.75rem 0.9rem;
-}
-
-.empleados-create-menu__header p {
-  margin: 0;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 650;
-}
-
-.empleados-create-menu__header span {
-  color: #64748b;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.empleados-create-menu__option {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  border: 0;
-  background: #ffffff;
-  padding: 0.75rem 0.9rem;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.empleados-create-menu__option:hover {
-  background: #f8fafc;
-}
-
-.empleados-create-menu__option:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px #e8edf2;
-}
-
-.empleados-create-menu__option:disabled {
-  cursor: not-allowed;
-  opacity: 0.65;
-}
-
-.empleados-create-menu__option-copy {
-  display: grid;
-  gap: 0.15rem;
-  min-width: 0;
-}
-
-.empleados-create-menu__option-copy strong {
-  color: #0f172a;
-  font-size: 0.78rem;
-  font-weight: 700;
-}
-
-.empleados-create-menu__option-copy small {
-  color: #64748b;
-  font-size: 0.72rem;
-  font-weight: 600;
-}
-
-.empleados-create-menu-icon-wrap {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.95rem;
-  height: 1.95rem;
-  border-radius: 10px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  color: #334155;
-  flex: 0 0 auto;
-}
-
-.empleados-create-menu__option:hover .empleados-create-menu-icon-wrap {
-  border-color: #cbd5e1;
-  background: #f8fafc;
-}
-
-.empleados-create-menu-icon-wrap lucide-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  line-height: 0;
-}
-
-.empleados-create-menu-icon-wrap lucide-icon ::ng-deep svg {
-  display: block;
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
-}
-
-.empleados-create-menu-icon {
-  width: 1rem;
-  height: 1rem;
-  color: currentColor;
-}
-
-.empleados-create-menu-icon--spin {
-  animation: employee-menu-spin 950ms linear infinite;
-}
-
-.employee-name-cell {
-  display: grid;
-  min-width: 0;
-  gap: 0.28rem;
-}
-
-.employee-name-cell__title {
-  overflow: hidden;
-  margin: 0;
-  color: #0f172a;
-  font-size: 0.82rem;
-  font-weight: 600;
-  line-height: 1.2;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.employee-name-cell__link {
-  display: block;
-  text-decoration: none;
-}
-
-.employee-name-cell__link:hover,
-.employee-name-cell__link:focus-visible {
-  color: #1f4e8c;
-  text-decoration: underline;
-}
-
-.department-pill,
-.cargo-cell {
-  display: block;
-  overflow: hidden;
-  color: #334155;
-  font-size: 0.76rem;
-  font-weight: 600;
-  line-height: 1.3;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.department-pill {
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  background: #f8fafc;
-  padding: 0.38rem 0.72rem;
-}
-
-.department-pill--muted {
-  color: #64748b;
-}
-
-.cargo-cell {
-  color: #475569;
-}
-
-.status-badge {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  max-width: 7rem;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  border: 1px solid;
-  border-radius: 999px;
-  padding: 0.34rem 0.7rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  transition: background-color 150ms ease;
-}
-
-.status-badge__dot {
-  width: 0.45rem;
-  height: 0.45rem;
-  border-radius: 999px;
-  background: currentColor;
-}
-
-.row-more-action {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #64748b;
-  cursor: pointer;
-  transition: color 150ms ease;
-}
-
-.row-more-action:hover {
-  color: #0f172a;
-}
-
-.row-more-action:focus-visible {
-  outline: none;
-  border-radius: 4px;
-  box-shadow: 0 0 0 2px #e8edf2;
-}
-
-.row-more-action__icon {
-  width: 0.95rem;
-  height: 0.95rem;
-}
-
-.completion-cell {
-  display: grid;
-  width: 100%;
-  min-width: 0;
-  gap: 0.42rem;
-}
-
-.completion-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 0.65rem;
-}
-
-.completion-head span {
-  color: #0f172a;
-  font-size: 0.74rem;
-  font-weight: 600;
-  line-height: 1;
-}
-
-.completion-head small {
-  overflow: hidden;
-  color: #64748b;
-  font-size: 0.66rem;
-  font-weight: 600;
-  line-height: 1.1;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.completion-track {
-  height: 0.48rem;
-  overflow: hidden;
-  border-radius: 999px;
-  background: #e9eef5;
-}
-
-.completion-track span {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: #1f4e8c;
-}
-
-.employee-actions {
-  position: relative;
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: center;
-  min-width: 0;
-}
-
-.employee-action-menu {
-  width: 14rem;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  background: #ffffff;
-  text-align: left;
-  box-shadow: 0 16px 34px rgba(15, 23, 42, 0.14);
-  transform-origin: top right;
-  animation: employee-menu-enter 140ms ease-out both;
-}
-
-.employee-action-menu--fixed {
-  position: fixed;
-  z-index: 120;
-}
-
-.employee-action-menu__body {
-  padding: 0.35rem;
-}
-
-.employee-action-menu__item {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 0.5rem;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 0.45rem 0.55rem;
-  color: #334155;
-  font: inherit;
-  font-size: 0.72rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
-}
-
-.employee-action-menu__item:hover {
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-.employee-action-menu__item:focus-visible {
-  outline: none;
-  box-shadow: inset 0 0 0 2px #e8edf2;
-}
-
-.employee-action-menu__item--danger {
-  margin-top: 0.2rem;
-  border-top: 1px solid #f1f5f9;
-  color: #963a34;
-}
-
-.employee-action-menu__item--danger:hover {
-  background: #faf1f0;
-  color: #991b1b;
-}
-
-.employee-action-menu__item-icon {
-  width: 0.85rem;
-  height: 0.85rem;
-  flex: 0 0 auto;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
   width: 100%;
   min-width: 0;
   height: 100%;
@@ -388,324 +13,254 @@
 }
 
 :host ::ng-deep app-data-grid.empleados-grid-shell > app-card.empleados-grid-card {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 auto;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  min-height: 0;
-  max-height: 100%;
-  overflow: hidden;
   border: 0;
   border-radius: 0;
   background: #ffffff;
   box-shadow: none;
-  box-sizing: border-box;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  border-top: 1px solid #edf2f7;
+/* La barra de la grilla ya se separa sola; anula la línea global bajo el primer bloque. */
+:host ::ng-deep app-data-grid.empleados-grid-shell > app-card.empleados-grid-card > div:first-child {
+  border-bottom: 0;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div:first-child {
-  padding: 0.7rem 0.9rem 0.65rem;
-  border-bottom-color: #edf2f7;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div:first-child > div {
-  align-items: end;
-  width: 100%;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div:first-child .min-w-0 {
+.empleado-nombre {
   display: block;
-  width: 100%;
-  justify-items: initial;
-  text-align: left;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white p.text-sm {
-  font-size: 0.82rem;
-  font-weight: 600;
-  text-transform: none;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .h-8,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .h-7 {
-  height: 2.1rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white label {
-  border-radius: 999px;
-  padding-left: 0.82rem;
-  padding-right: 0.82rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .text-xs {
-  font-size: 0.7rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .lg\:justify-end {
-  gap: 0.45rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-button,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-wrap {
-  position: relative;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-button::before,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white .data-grid-toolbar-icon-wrap::before {
-  content: '';
-  position: absolute;
-  left: -0.34rem;
-  top: 50%;
-  width: 1px;
-  height: 1.2rem;
-  background: #dbe5f0;
-  transform: translateY(-50%);
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button {
-  border-color: #d6e2ef;
-  background: #ffffff;
-  color: #334155;
-  font-weight: 600;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button:hover {
-  border-color: #bfd2e6;
-  background: #f8fafc;
-  color: #0f172a;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button.data-grid-primary-action,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button.bg-blue-600 {
-  border-color: var(--erp-primary, #1f4e8c);
-  background: var(--erp-primary, #1f4e8c);
-  color: #ffffff;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button.data-grid-primary-action:hover,
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white button.bg-blue-600:hover {
-  border-color: var(--erp-primary-hover, #193f72);
-  background: var(--erp-primary-hover, #193f72);
-  color: #ffffff;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white label {
-  border-color: #d6e2ef;
-  background: #ffffff;
-  color: #334155;
-  gap: 0.5rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div.border-b.border-neutral-100.bg-white select {
-  min-width: 3.25rem;
-  border-radius: 999px;
-  background: #f8fafc;
-  padding-left: 0.55rem;
-  padding-right: 1.5rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell > app-card > div:first-child label {
-  border-radius: 0;
-  padding-left: 0;
-  padding-right: 0;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-region {
-  width: 100%;
-  min-width: 0;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll {
-  width: max-content;
-  min-width: max(100%, var(--data-grid-table-min-width, 64rem));
-  table-layout: auto;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--fit {
-  width: 100%;
-  min-width: 100%;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-body-cell,
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-head-cell {
   overflow: hidden;
-  min-width: 0;
+  color: #13233a;
+  font-weight: 400;
+  text-decoration: none;
+  text-overflow: ellipsis;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-body-cell > div {
-  min-width: 0;
+.empleado-nombre b {
+  font-weight: 640;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll .data-grid-head-cell:last-child,
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll .data-grid-body-cell:last-child {
-  position: sticky;
-  right: 0;
-  z-index: 1;
+.empleado-nombre:hover,
+.empleado-nombre:focus-visible {
+  color: #1f4e8c;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll .data-grid-head-cell:last-child {
-  z-index: 2;
-  background: var(--data-grid-head-bg);
+.empleado-primera,
+.empleado-segunda {
+  display: block;
+  overflow-wrap: anywhere;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-table-view--scroll tbody .data-grid-body-cell:last-child {
-  background: #ffffff;
+.empleado-primera {
+  color: #13233a;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-row:hover .data-grid-body-cell:last-child {
-  background: var(--data-grid-row-hover);
+.empleado-segunda {
+  color: #526075;
+  font-size: 0.867rem;
+  font-weight: 400;
+  line-height: 1.35;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-row-selected .data-grid-body-cell:last-child {
-  background: var(--data-grid-row-selected);
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-grid {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12.5rem), 1fr)) !important;
-  align-items: end;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-field {
-  min-width: 0;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-actions {
-  align-self: end;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-chips {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  padding-bottom: 0.1rem;
-  scrollbar-width: thin;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-chip {
-  flex: 0 0 auto;
+.sin-cortar {
   white-space: nowrap;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-chip {
-  border-radius: 999px;
-  background: #ffffff;
+/*
+ * Un departamento largo pasa a otra línea. En una sola, el texto más largo ensancha la tabla y el
+ * sueldo queda tapado por las acciones.
+ */
+:host ::ng-deep .empleado-texto-completo > span {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-head {
-  background: var(--data-grid-head-bg);
-  box-shadow: 0 1px 0 rgba(226, 232, 240, 1);
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-head th {
-  background: var(--data-grid-head-bg);
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell thead th {
-  padding-top: 0.62rem;
-  padding-bottom: 0.62rem;
-  color: #64748b;
-  font-size: 0.8rem;
+.empleado-sueldo {
   font-weight: 600;
-  letter-spacing: 0.04em;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell tbody td {
-  padding-top: 0.68rem;
-  padding-bottom: 0.68rem;
-  font-size: 0.78rem;
-  color: #0f172a;
-  vertical-align: middle;
+.empleado-pendiente {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: #526075;
+  font-size: 0.9rem;
+  line-height: 1.35;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-row:hover td {
-  background: var(--data-grid-row-hover);
+.empleado-pendiente lucide-icon {
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-row-selected td {
-  background: var(--data-grid-row-selected);
+.empleado-pendiente--pide {
+  color: #7c4a00;
+  font-weight: 600;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-state {
-  place-items: start center;
-  min-height: 0;
+.empleado-pendiente__mas {
+  white-space: nowrap;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer {
-  border-top-color: #e2e8f0;
-  background: #fcfdff;
-  padding: 0.65rem 0.9rem;
+/* El total de una empresa grande, con pesos y UF, ocupa dos líneas antes que ensanchar la columna. */
+:host ::ng-deep .data-grid-total__monto {
+  display: inline-block;
+  white-space: normal;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer .h-8 {
-  height: 1.9rem;
+.empleado-en-celular {
+  display: none;
 }
 
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer button,
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer span,
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer .inline-flex {
-  padding-left: 0.6rem;
-  padding-right: 0.6rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer .text-xs {
-  font-size: 0.7rem;
-}
-
-:host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-footer .gap-3 {
-  gap: 0.5rem;
-}
-
-@media (max-width: 760px) {
-  :host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-grid {
-    grid-template-columns: minmax(0, 1fr) !important;
+/* Tableta: caben todas las columnas si los títulos usan dos líneas y queda solo «Ver ficha». */
+@media (min-width: 768px) and (max-width: 900px) {
+  :host ::ng-deep app-data-grid.empleados-grid-shell {
+    --data-grid-gutter: 16px;
   }
 
-  :host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-field--wide {
-    grid-column: auto;
+  /* El ojo se entiende solo y la ayuda del sueldo queda para pantallas anchas. */
+  :host ::ng-deep .data-grid-head-cell.data-grid-actions-cell > span,
+  :host ::ng-deep .data-grid-head-cell.text-right app-tooltip {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
-  :host ::ng-deep app-data-grid.empleados-grid-shell .data-grid-filter-range {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-@keyframes employee-menu-enter {
-  from {
-    opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+  :host ::ng-deep .data-grid-table-view.data-grid-table-view--scroll {
+    min-width: 100%;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
+  :host ::ng-deep .data-grid-head-cell {
+    line-height: 1.25;
+    white-space: normal;
+  }
+
+  :host ::ng-deep .data-grid-table-view :is(.data-grid-head-cell, .data-grid-body-cell) {
+    padding-inline: 8px;
+  }
+
+  button.empleado-en-pc,
+  .hueco {
+    display: none !important;
   }
 }
 
-@keyframes employee-menu-spin {
-  to {
-    transform: rotate(360deg);
+/* Aquí el menú sigue abierto y las columnas quedan justas: sin esto, Acciones tapa el sueldo. */
+@media (min-width: 1025px) and (max-width: 1060px) {
+  :host ::ng-deep .data-grid-table-view.data-grid-table-view--scroll {
+    min-width: 100%;
+  }
+
+  :host ::ng-deep .data-grid-table-view :is(.data-grid-head-cell, .data-grid-body-cell) {
+    padding-inline: 8px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .employee-action-menu {
-    animation: none;
+/*
+ * Celular: el nombre usa toda la línea; debajo, RUT y cargo a la izquierda y sueldo a la derecha.
+ * Lo que falta o el estado va en una tercera línea solo si lo hay. Desactivar y Reactivar están en
+ * la ficha, que se abre al tocar la fila.
+ */
+@media (max-width: 767px) {
+  .empleado-en-celular {
+    display: inline;
   }
 
-  .empleados-create-menu {
-    animation: none;
+  .empleado-en-pc,
+  lucide-icon.empleado-en-pc {
+    display: none !important;
   }
 
-  .empleados-create-menu-icon--spin {
-    animation: none;
+  :host ::ng-deep .data-grid-card-list > .data-grid-mobile-card {
+    position: relative;
+    padding-right: 42px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-select {
+    z-index: 1;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-fields {
+    gap: 2px 12px;
+    padding: 0 !important;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(> dd > .empleado-nombre),
+  :host ::ng-deep .data-grid-mobile-field > dd:has(> .empleado-nombre) {
+    display: contents;
+  }
+
+  .empleado-nombre {
+    grid-column: 1 / -1;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  /* Toda la fila abre la ficha, menos la casilla. */
+  .empleado-nombre::after {
+    position: absolute;
+    inset: 0;
+    content: '';
+  }
+
+  .empleado-nombre:focus-visible {
+    outline: none;
+  }
+
+  .empleado-nombre:focus-visible::after {
+    outline: 2px solid #1f4e8c;
+    outline-offset: -2px;
+  }
+
+  .empleado-nombre + .empleado-segunda {
+    grid-column: 1;
+    overflow: hidden;
+    align-self: center;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-sueldo) {
+    grid-column: 2;
+    grid-row: 2;
+    padding: 0 !important;
+    font-size: 15px;
+    line-height: 20px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-sueldo) > dt,
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente) > dt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente) {
+    grid-row: 3;
+    padding: 3px 0 0;
+  }
+
+  /* Al día y activo es lo normal: no ocupa una línea. */
+  :host ::ng-deep .data-grid-mobile-field:has(.empleado-pendiente--listo:only-child) {
+    display: none;
+  }
+
+  :host ::ng-deep .data-grid-mobile-field > dd:has(> .empleado-pendiente) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 12px;
+  }
+
+  :host ::ng-deep .data-grid-mobile-card > .data-grid-mobile-actions {
+    position: absolute;
+    top: 50%;
+    right: 2px;
+    margin: 0 !important;
+    transform: translateY(-50%);
   }
 }

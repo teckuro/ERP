@@ -1,12 +1,14 @@
+import { empresaFicticia } from '../testing/empresas.fixtures';
 import {
-  crearEmpresaFormVacio,
   digitoVerificadorRut,
-  pendientesEmpresa,
+  faltantesEmpresa,
+  mapDetalleToFormPayload,
   validarEmpresaForm,
 } from './empresa-form.rules';
 import { comunaOficial, regionDeComuna } from './empresa-ubicacion.rules';
 
-const base = () => ({ ...crearEmpresaFormVacio(), razonSocial: 'Empresa Prueba', rut: '12345678', dv: '5' });
+const base = () =>
+  mapDetalleToFormPayload(empresaFicticia({ aplicaMutual: false, idOrganismoMutual: null }));
 
 describe('empresa-form.rules', () => {
   it('exige razón social y RUT con formato válido', () => {
@@ -42,9 +44,24 @@ describe('empresa-form.rules', () => {
     expect(validarEmpresaForm({ ...base(), comuna: 'valparaiso' }, '12.345.678-5').valido).toBe(true);
   });
 
-  it('lista lo que falta para declarar', () => {
-    expect(pendientesEmpresa({ comuna: null, aplicaMutual: true, idOrganismoMutual: null })).toHaveLength(2);
-    expect(pendientesEmpresa({ comuna: 'Ñuñoa', aplicaMutual: false, idOrganismoMutual: null })).toEqual([]);
+  it('lista lo que falta en la ficha', () => {
+    expect(faltantesEmpresa(empresaFicticia())).toEqual([]);
+    expect(
+      faltantesEmpresa(
+        empresaFicticia({
+          comuna: 'Gotham',
+          tasaAdicionalDiferenciada: null,
+          representanteLegalNombre: ' ',
+          representanteLegalRut: null,
+        }),
+      ),
+    ).toEqual(['comuna', 'tasa', 'representante', 'rutRepresentante']);
+  });
+
+  // Ley 16.744: el seguro es obligatorio; sin mutual, lo administra el ISL.
+  it('una empresa sin mutual está incompleta, y la tasa 0 es válida', () => {
+    expect(faltantesEmpresa(empresaFicticia({ aplicaMutual: false }))).toEqual(['mutual', 'tasa']);
+    expect(faltantesEmpresa(empresaFicticia({ tasaAdicionalDiferenciada: 0 }))).toEqual([]);
   });
 });
 

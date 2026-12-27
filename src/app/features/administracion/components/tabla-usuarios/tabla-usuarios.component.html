@@ -1,0 +1,62 @@
+<app-data-grid
+  title="Usuarios"
+  primaryActionLabel="Nuevo usuario"
+  [primaryActionDisabled]="cargando() || !!mensajeError()"
+  (primaryAction)="crear.emit()"
+  [columns]="columnas"
+  [rows]="usuarios()"
+  [filters]="filtros()"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="3"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="25"
+  [loading]="cargando()"
+  loadingLabel="Cargando los usuarios…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="administracion.usuarios"
+  className="administracion-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  [showExportAction]="true"
+  (export)="exportar($event)"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  emptyTitle="Aún no hay usuarios"
+  emptyDescription="Cree el primero para que pueda entrar al sistema."
+  emptyTitleWhenFiltered="Ningún usuario coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Secciones del administrador"
+    [opciones]="pestanas()"
+    activa="usuarios"
+    (elegir)="elegirVista.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" title="Ver usuario" (click)="abrir.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+    @if (fila.propio) {
+      <span class="sub">Usted</span>
+    }
+    <span class="en-movil">{{ fila.perfil }}, {{ fila.correo }}</span>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        title="Editar"
+        [attr.aria-label]="'Editar a ' + fila.nombre"
+        data-testid="editar-usuario"
+        (click)="abrir.emit(fila.id)"
+      >
+        <lucide-icon [img]="lapiz" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

@@ -1,0 +1,221 @@
+<header>
+  <h2 [id]="idTitulo">Filtros</h2>
+  <button
+    type="button"
+    class="icono"
+    aria-label="Cerrar filtros"
+    title="Cerrar"
+    (click)="cerrar.emit()"
+  >
+    <lucide-icon [img]="equis" aria-hidden="true" />
+  </button>
+</header>
+
+<div class="cuerpo" [class.dentro]="dentro()">
+  <div class="indice" (keydown)="alPulsarEnLista($event)">
+    <div class="buscar">
+      <lucide-icon [img]="lupa" aria-hidden="true" />
+      <input
+        #buscador
+        type="search"
+        autocomplete="off"
+        data-buscador
+        placeholder="Buscar un filtro u opción"
+        aria-label="Buscar un filtro u opción"
+        [value]="busca()"
+        (input)="busca.set(buscador.value)"
+      />
+    </div>
+    <div class="lista" role="group" aria-label="Filtros por tema">
+      @for (grupo of grupos(); track grupo.tema) {
+        @if (grupo.tema) {
+          <h3>{{ grupo.tema }}</h3>
+        }
+        @for (item of grupo.filtros; track item.filtro.id) {
+          <button
+            type="button"
+            class="filtro"
+            [attr.data-id]="item.filtro.id"
+            [attr.aria-current]="item.filtro.id === actual() ? 'true' : null"
+            [tabindex]="item.filtro.id === conFoco() ? 0 : -1"
+            (click)="elegirFiltro(item.filtro.id, true)"
+          >
+            <span>{{ item.filtro.label }}</span>
+            <em>{{ item.texto }}</em>
+            <lucide-icon [img]="derecha" aria-hidden="true" />
+          </button>
+          @for (opcion of item.opciones; track opcion.value) {
+            <label class="casilla" [class.nada]="!opcion.n && !opcion.elegida && conCantidades()">
+              <input
+                [type]="item.filtro.type === 'multiple' ? 'checkbox' : 'radio'"
+                [name]="'encontrada-' + item.filtro.id"
+                [checked]="opcion.elegida"
+                (change)="marcar(item.filtro, opcion.value)"
+              />
+              <span>{{ opcion.label }}</span>
+              @if (conCantidades()) {
+                <em>{{ opcion.cantidad }}</em>
+              }
+            </label>
+          }
+        }
+      } @empty {
+        <p class="aviso">Ningún filtro ni opción coincide.</p>
+      }
+    </div>
+  </div>
+
+  @if (filtro(); as f) {
+    <section
+      class="detalle"
+      [attr.aria-labelledby]="idFiltro"
+      (keydown)="alPulsarEnOpciones($event)"
+    >
+      <div class="titulo">
+        <button
+          type="button"
+          class="icono volver"
+          aria-label="Volver a todos los filtros"
+          (click)="volver()"
+        >
+          <lucide-icon [img]="izquierda" aria-hidden="true" />
+        </button>
+        <h3 [id]="idFiltro">{{ f.label }}</h3>
+        @if (puesto()) {
+          <button type="button" class="enlace" (click)="quitar(f)">Quitar</button>
+        }
+      </div>
+      @if (f.ayuda) {
+        <p class="ayuda">{{ f.ayuda }}</p>
+      }
+
+      @if (esRango(f)) {
+        <div class="rango">
+          @for (borde of bordes; track borde.id) {
+            <label>
+              {{ borde.label }}
+              @if (f.type === 'date-range') {
+                <app-calendar-input
+                  [ngModel]="borrador()[borde.id] ?? ''"
+                  (ngModelChange)="ponerBorde(f, borde.id, $event)"
+                  [min]="f.min ?? ''"
+                  [max]="fechaMaxima()(f)"
+                  [invalid]="!!error()"
+                  [ariaDescribedby]="error() ? idError : ''"
+                />
+              } @else {
+                <input
+                  #monto
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="f.formato === 'numero' ? '' : '$'"
+                  [value]="escribirNumero(f, borrador()[borde.id])"
+                  [attr.aria-invalid]="error() ? 'true' : null"
+                  [attr.aria-describedby]="error() ? idError : null"
+                  (change)="ponerNumero(f, borde.id, monto)"
+                />
+              }
+            </label>
+          }
+        </div>
+        @if (error()) {
+          <p class="error" role="alert" [id]="idError">{{ error() }}</p>
+        }
+        <div class="opciones">
+          @for (rango of rangos(); track rango.clave) {
+            <label class="casilla" [class.nada]="!rango.n && !rango.elegido && conCantidades()">
+              <input
+                type="radio"
+                [name]="'rango-' + f.id"
+                [checked]="rango.elegido"
+                (change)="cambiar.emit({ id: f.id, valor: rango.valor })"
+              />
+              <span>{{ rango.label }}</span>
+              @if (conCantidades()) {
+                <em>{{ rango.cantidad }}</em>
+              }
+            </label>
+          }
+        </div>
+      } @else if (f.type === 'date') {
+        <div class="suelto">
+          <app-calendar-input
+            [ngModel]="texto()"
+            (ngModelChange)="cambiarTexto(f, $event)"
+            [min]="f.min ?? ''"
+            [max]="fechaMaxima()(f)"
+          />
+        </div>
+      } @else if (esBusqueda(f)) {
+        <div class="suelto">
+          <input
+            #campo
+            type="text"
+            autocomplete="off"
+            [attr.aria-labelledby]="idFiltro"
+            [placeholder]="f.placeholder ?? ''"
+            [value]="texto()"
+            (change)="cambiarTexto(f, campo.value)"
+          />
+        </div>
+      } @else {
+        @if (todas().length > 8) {
+          <div class="buscar">
+            <lucide-icon [img]="lupa" aria-hidden="true" />
+            <input
+              #buscadorOpcion
+              type="search"
+              autocomplete="off"
+              data-casilla
+              [placeholder]="'Buscar ' + f.label.toLowerCase()"
+              [attr.aria-label]="'Buscar ' + f.label.toLowerCase()"
+              [value]="buscaOpcion()"
+              (input)="buscaOpcion.set(buscadorOpcion.value)"
+            />
+          </div>
+          @if (f.type === 'multiple' && buscaOpcion().trim() && encontradas().length > 1) {
+            <button type="button" class="enlace encontradas" (click)="elegirEncontradas(f)">
+              {{
+                encontradas().length === 2
+                  ? 'Elegir las dos encontradas'
+                  : 'Elegir las ' + encontradas().length + ' encontradas'
+              }}
+            </button>
+          }
+        }
+        <div class="opciones">
+          @for (opcion of encontradas(); track opcion.value) {
+            <label class="casilla" [class.nada]="!opcion.n && !opcion.elegida && conCantidades()">
+              <input
+                data-casilla
+                [type]="f.type === 'multiple' ? 'checkbox' : 'radio'"
+                [name]="'opcion-' + f.id"
+                [checked]="opcion.elegida"
+                (change)="marcar(f, opcion.value)"
+              />
+              <span>{{ opcion.label }}</span>
+              @if (conCantidades()) {
+                <em>{{ opcion.cantidad }}</em>
+              }
+            </label>
+          } @empty {
+            <p class="aviso">
+              {{
+                buscaOpcion() ? 'No hay opciones con ese nombre.' : 'No hay opciones para elegir.'
+              }}
+            </p>
+          }
+        </div>
+      }
+    </section>
+  }
+</div>
+
+<footer>
+  @if (algunoPuesto()) {
+    <button type="button" class="enlace" (click)="quitarLosPuestos()">Quitar todos</button>
+  }
+  <button type="button" class="ver" data-ver (click)="cerrar.emit()">{{ textoVer() }}</button>
+  <p class="solo-lector" aria-live="polite">{{ anuncio() }}</p>
+</footer>

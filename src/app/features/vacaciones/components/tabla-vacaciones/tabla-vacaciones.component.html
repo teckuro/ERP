@@ -1,0 +1,183 @@
+@if (pestana() === 'saldos') {
+  <app-data-grid
+    title="Vacaciones"
+    [primaryActionLabel]="puedeEditar() ? 'Registrar vacaciones' : ''"
+    [primaryActionDisabled]="cargando()"
+    (primaryAction)="registrar.emit([])"
+    [columns]="columnasSaldos"
+    [rows]="filasSaldos()"
+    [filters]="filtrosSaldos()"
+    [filtersEnabled]="true"
+    [filtrosPrincipales]="3"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando las vacaciones…"
+    [mensajeError]="mensajeError()"
+    [selectable]="puedeEditar() && filasSaldos().length > 0"
+    selectionLabel="personas"
+    [accionesSeleccion]="accionesSeleccion"
+    (bulkAction)="darVacaciones($event)"
+    [trackBy]="porId"
+    persistenceKey="vacaciones-saldos.v1"
+    className="vacaciones-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (export)="exportar($event)"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+    emptyTitle="Aún no hay trabajadores con contrato"
+    [emptyDescription]="'Aparecen aquí al registrar su contrato en Empleados.'"
+    emptyTitleWhenFiltered="Ningún trabajador coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de vacaciones"
+      [opciones]="pestanas()"
+      [activa]="pestana()"
+      [deshabilitado]="cargando()"
+      (elegir)="pestanaCambia.emit($any($event))"
+    />
+    <button
+      erpGridHerramientas
+      type="button"
+      title="Feriados de la empresa"
+      aria-label="Feriados de la empresa"
+      data-testid="feriados-empresa"
+      [disabled]="cargando()"
+      (click)="feriados.emit()"
+    >
+      <lucide-icon [img]="calendario" aria-hidden="true" />
+    </button>
+    <ng-template appDataGridCell="nombre" let-fila>
+      <button type="button" class="nombre" title="Ver detalle" (click)="verPersona.emit(fila.id)">
+        {{ fila.nombre }}
+      </button>
+      <span class="area">{{ fila.area }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="saldo" let-fila>
+      <span class="en-escritorio saldo">{{ dias(fila.saldo) }}</span>
+      <strong class="en-movil">{{ enDias(fila.saldo) }}</strong>
+    </ng-template>
+    <ng-template appDataGridCell="situacion" let-fila>
+      <app-estado-fila [tono]="tonoSituacion(fila)">{{ fila.situacionTexto }}</app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          title="Ver detalle"
+          [attr.aria-label]="'Ver el detalle de ' + fila.nombre"
+          data-testid="ver-persona"
+          (click)="verPersona.emit(fila.id)"
+        >
+          <lucide-icon [img]="ojo" />
+        </button>
+        @if (puedeEditar()) {
+          <button
+            type="button"
+            title="Registrar vacaciones"
+            [attr.aria-label]="'Registrar vacaciones de ' + fila.nombre"
+            data-testid="registrar-persona"
+            (click)="registrar.emit([fila.id])"
+          >
+            <lucide-icon [img]="mas" />
+          </button>
+        }
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+} @else {
+  <app-data-grid
+    title="Vacaciones"
+    [primaryActionLabel]="puedeEditar() ? 'Registrar vacaciones' : ''"
+    [primaryActionDisabled]="cargando()"
+    (primaryAction)="registrar.emit([])"
+    [columns]="columnasSolicitudes"
+    [rows]="filasSolicitudes()"
+    [filters]="filtrosSolicitudes()"
+    [filtersEnabled]="true"
+    [filtrosPrincipales]="3"
+    [deferFiltersWhenRowsEmpty]="true"
+    gridHeight="100%"
+    [maxItems]="10"
+    [pageSizeOptions]="tamanos"
+    [loading]="cargando()"
+    loadingLabel="Cargando las vacaciones…"
+    [mensajeError]="mensajeError()"
+    [trackBy]="porId"
+    persistenceKey="vacaciones-solicitudes.v1"
+    className="vacaciones-grid"
+    cardClassName="erp-fullscreen-grid-card"
+    [showExportAction]="true"
+    (export)="exportar($event)"
+    (refresh)="recargar.emit()"
+    (retry)="recargar.emit()"
+    emptyTitle="Aún no hay solicitudes"
+    [emptyDescription]="
+      puedeEditar()
+        ? 'Registre la primera con el botón de arriba.'
+        : 'Aquí aparecen las que se registren.'
+    "
+    emptyTitleWhenFiltered="Ninguna solicitud coincide con los filtros"
+    emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+  >
+    <app-grid-pestanas
+      erpGridPestanas
+      aria-label="Vistas de vacaciones"
+      [opciones]="pestanas()"
+      [activa]="pestana()"
+      [deshabilitado]="cargando()"
+      (elegir)="pestanaCambia.emit($any($event))"
+    />
+    <button
+      erpGridHerramientas
+      type="button"
+      title="Feriados de la empresa"
+      aria-label="Feriados de la empresa"
+      data-testid="feriados-empresa"
+      [disabled]="cargando()"
+      (click)="feriados.emit()"
+    >
+      <lucide-icon [img]="calendario" aria-hidden="true" />
+    </button>
+    <ng-template appDataGridCell="nombre" let-fila>
+      <button
+        type="button"
+        class="nombre"
+        title="Ver solicitud"
+        (click)="verSolicitud.emit(fila.id)"
+      >
+        {{ fila.nombre }}
+      </button>
+      <span class="area">{{ fila.area }}</span>
+      <span class="en-movil">{{ periodo(fila) }}</span>
+    </ng-template>
+    <ng-template appDataGridCell="dias" let-fila>
+      <span class="en-escritorio">{{ fila.dias }}</span>
+      <strong class="en-movil">{{ enDias(fila.dias) }}</strong>
+    </ng-template>
+    <ng-template appDataGridCell="estado" let-fila>
+      <app-estado-fila [tono]="tonoEstado(fila)">{{ fila.estadoTexto }}</app-estado-fila>
+    </ng-template>
+    <ng-template appDataGridCell="acciones" let-fila>
+      <app-acciones-fila>
+        <button
+          type="button"
+          [title]="porResponder(fila) ? 'Responder' : 'Ver solicitud'"
+          [attr.aria-label]="
+            (porResponder(fila) ? 'Responder la solicitud de ' : 'Ver la solicitud de ') +
+            fila.nombre
+          "
+          data-testid="ver-solicitud"
+          (click)="verSolicitud.emit(fila.id)"
+        >
+          <lucide-icon [img]="porResponder(fila) ? lapiz : ojo" />
+        </button>
+      </app-acciones-fila>
+    </ng-template>
+  </app-data-grid>
+}

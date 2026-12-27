@@ -1,0 +1,163 @@
+<app-panel-lateral
+  titulo="Crear archivo de pago"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (!pagos().length) {
+    <p class="nota nota--error" role="alert">No hay pagos listos para enviar.</p>
+  }
+  @if (fuera()) {
+    <span class="marca">{{ textoFuera() }}</span>
+    <p class="texto">Les falta autorización o cuenta bancaria.</p>
+  }
+
+  <form id="form-archivo" novalidate (ngSubmit)="enviar()">
+    <fieldset class="campos" [disabled]="guardando()">
+      @if (agregando()) {
+        <h3 class="form-field--wide">Agregar cuenta</h3>
+        <div class="form-field">
+          <div class="field-label-row"><label for="cuenta-banco">Banco</label></div>
+          <select
+            id="cuenta-banco"
+            name="banco"
+            class="employee-control"
+            [attr.aria-invalid]="erroresCuenta().banco ? 'true' : null"
+            [ngModel]="banco()"
+            (ngModelChange)="banco.set($event)"
+          >
+            <option [ngValue]="null" disabled>Seleccione</option>
+            @for (opcion of catalogos()?.bancos; track opcion.id) {
+              <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+          <p class="field-message">{{ erroresCuenta().banco }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="cuenta-tipo">Tipo de cuenta</label></div>
+          <select
+            id="cuenta-tipo"
+            name="tipo"
+            class="employee-control"
+            [attr.aria-invalid]="erroresCuenta().tipo ? 'true' : null"
+            [ngModel]="tipo()"
+            (ngModelChange)="tipo.set($event)"
+          >
+            <option [ngValue]="null" disabled>Seleccione</option>
+            @for (opcion of catalogos()?.tipos; track opcion.id) {
+              <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
+            }
+          </select>
+          <p class="field-message">{{ erroresCuenta().tipo }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="cuenta-numero">Número</label></div>
+          <input
+            id="cuenta-numero"
+            name="numero"
+            type="text"
+            inputmode="numeric"
+            autocomplete="off"
+            maxlength="30"
+            class="employee-control"
+            [attr.aria-invalid]="erroresCuenta().numero ? 'true' : null"
+            [ngModel]="numero()"
+            (ngModelChange)="numero.set($event)"
+          />
+          <p class="field-message">{{ erroresCuenta().numero }}</p>
+        </div>
+      } @else {
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="archivo-cuenta">Cuenta de la empresa</label>
+          </div>
+          <select
+            id="archivo-cuenta"
+            name="cuenta"
+            class="employee-control"
+            [ngModel]="idCuenta()"
+            (ngModelChange)="idCuenta.set($event)"
+          >
+            @for (cuenta of cuentas(); track cuenta.id) {
+              <option [ngValue]="cuenta.id">{{ cuenta.nombre }}</option>
+            }
+          </select>
+          <p class="field-message">{{ errores().cuenta }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="archivo-fecha">Fecha de pago</label></div>
+          <app-calendar-input
+            id="archivo-fecha"
+            name="fecha"
+            [min]="hoy()"
+            [max]="maximo()"
+            [invalid]="!!errores().fecha"
+            [ngModel]="fecha()"
+            (ngModelChange)="fecha.set($event ?? '')"
+          />
+          <p class="field-message">{{ errores().fecha }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="archivo-glosa">Texto en la cartola</label></div>
+          <input
+            id="archivo-glosa"
+            name="glosa"
+            type="text"
+            class="employee-control"
+            [maxlength]="largoGlosa"
+            [attr.aria-invalid]="errores().glosa ? 'true' : null"
+            [ngModel]="glosa()"
+            (ngModelChange)="glosa.set($event)"
+          />
+          <p class="field-message">{{ errores().glosa }}</p>
+        </div>
+      }
+    </fieldset>
+  </form>
+
+  @if (!agregando()) {
+    <button type="button" class="enlace-boton" data-testid="otra-cuenta" (click)="abrirCuenta()">
+      Agregar cuenta
+    </button>
+    <section class="bloque">
+      <h3>Por banco de destino</h3>
+      <dl>
+        @for (grupo of bancos(); track grupo.banco) {
+          <div class="par">
+            <dt>
+              {{ grupo.banco }}
+              <small>{{ textoCantidad(grupo.cantidad) }}</small>
+            </dt>
+            <dd class="sin-cortar">{{ clp(grupo.total) }}</dd>
+          </div>
+        }
+        <div class="par par--total">
+          <dt>Total</dt>
+          <dd class="sin-cortar">{{ clp(total()) }}</dd>
+        </div>
+      </dl>
+    </section>
+    <p class="texto">
+      Crear el archivo no mueve dinero: debe subirlo y autorizarlo en el sitio de su banco.
+    </p>
+  }
+
+  <div pie class="pie">
+    <button
+      type="submit"
+      form="form-archivo"
+      class="boton boton--principal"
+      data-testid="guardar-archivo"
+      [disabled]="guardando()"
+    >
+      {{ agregando() ? 'Agregar cuenta' : 'Crear archivo' }}
+    </button>
+    @if (agregando() && cuentas().length) {
+      <button type="button" class="boton" [disabled]="guardando()" (click)="agregando.set(false)">
+        Cancelar
+      </button>
+    }
+  </div>
+</app-panel-lateral>

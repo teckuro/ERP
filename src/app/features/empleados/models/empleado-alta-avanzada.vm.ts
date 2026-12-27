@@ -1,7 +1,7 @@
 import type { MessageBoxSection, MessageBoxVariant } from '../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { EmpleadoFormTabId } from './empleado-form.manifest';
 import type { CondicionTrabajadorControlName } from './empleado-perfil-laboral.model';
-import type { FaltanteFichaEmpleado } from './ficha-empleado.vm';
+import type { FaltanteFichaEmpleado } from '../rules/ficha-empleado-presentacion.rules';
 
 export type IdPestana = EmpleadoFormTabId;
 
@@ -17,10 +17,10 @@ export type TipoModalAccionAvanzada =
   | 'coherence-decision'
   | 'draft-invalid'
   | 'draft-catalog-wait'
-  | 'draft-success'
   | 'finish-invalid'
   | 'finish-confirm'
   | 'honorarios-confirm'
+  | 'close-confirm'
   | 'basic-success'
   | 'basic-error'
   | 'basic-duplicate-rut'
@@ -36,6 +36,7 @@ export type AccionModalAccionAvanzada =
   | 'focus-draft-minimum'
   | 'focus-first-blocking'
   | 'execute-finish'
+  | 'save-and-close'
   | 'confirm-honorarios'
   | 'cancel-honorarios';
 
@@ -127,14 +128,7 @@ export interface GrupoMapaAsistente {
   stepIndexes: readonly number[];
 }
 
-export interface FilaRegistroPendienteBitacoraAlta {
-  stepIndex: number;
-  label: string;
-  kind: TipoUiPasoAsistente;
-  stateLabel: string;
-}
-
-/** Revisión normativa visible en consola (coherencia o aplicabilidad). */
+/** Revisión normativa visible en los pendientes (coherencia o aplicabilidad). */
 export interface RevisionNormativaBitacoraAlta {
   id: string;
   origen: 'coherencia' | 'aplicabilidad';
@@ -149,24 +143,15 @@ export interface RevisionNormativaBitacoraAlta {
   controlPath?: string;
 }
 
-/** Pendiente de cierre del acta (accionable desde la bitácora). */
-export interface PendienteCierreBitacoraAlta {
-  id: string;
-  mensaje: string;
-  wizardStep: number;
-  controlPath?: string;
-  fieldLabel?: string;
+/** Datos que faltan en un paso del alta. */
+export interface PasoPendienteAlta {
+  stepIndex: number;
+  label: string;
+  datos: readonly ItemCampoModalAccionAvanzada[];
 }
 
-/** Vista de la consola flotante de pendientes (alta avanzada). */
-export interface VmConsolaBitacoraAlta {
-  visible: boolean;
-  expandedByDefault: boolean;
-  collapsedLabel: string;
-  motivoPrincipal: string;
-  faltantes: readonly FaltanteFichaEmpleado[];
-  revisionesNormativas: readonly RevisionNormativaBitacoraAlta[];
-  registrosPendientes: readonly FilaRegistroPendienteBitacoraAlta[];
-  pendientesCierre: readonly PendienteCierreBitacoraAlta[];
-  totalVisible: number;
+/** Panel «Pendientes del alta». */
+export interface VmPendientesAlta {
+  pasos: readonly PasoPendienteAlta[];
+  revisiones: readonly RevisionNormativaBitacoraAlta[];
 }

@@ -41,21 +41,20 @@ describe('licencias-medicas.mapper', () => {
   it('mapea ingreso de correo', () => {
     const ingreso = mapRowToLicenciaIngreso({
       id_ingreso: 1,
-      id_empresa: 1,
       remitente: 'compin@ejemplo.cl',
       asunto: 'Licencia',
       cuerpo_texto: 'Texto',
-      cuerpo_html: null,
-      adjuntos: [],
-      message_id: 'msg-1',
       recibido_en: '2026-04-08T12:00:00Z',
-      id_licencia: null,
-      estado: 'pendiente_revision',
-      fecha_creacion: '2026-04-08T12:00:00Z',
     });
 
-    expect(ingreso.remitente).toBe('compin@ejemplo.cl');
-    expect(ingreso.messageId).toBe('msg-1');
+    expect(ingreso).toMatchObject({ remitente: 'compin@ejemplo.cl', cuerpoTexto: 'Texto' });
+  });
+
+  it('una nueva es manual, y al cambiar una existente no se pierde por dónde llegó', () => {
+    expect(mapGuardarLicenciaToRpc({ folio: '3-1' })).toMatchObject({ p_origen: 'manual' });
+    expect(mapGuardarLicenciaToRpc({ idLicencia: 2, estado: 'rechazada' })).toMatchObject({
+      p_origen: null,
+    });
   });
 
   it('mapea guardar a RPC', () => {

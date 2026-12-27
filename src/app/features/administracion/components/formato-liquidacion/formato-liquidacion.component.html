@@ -1,0 +1,119 @@
+<section class="formato" aria-label="Formato de liquidación">
+  <form class="opciones-formato" novalidate (ngSubmit)="guardar.emit()">
+    <h3>Qué muestra la liquidación</h3>
+    <p class="texto">Se aplica a las que se vean o impriman desde ahora.</p>
+    @if (mensajeError()) {
+      <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+    }
+    <fieldset class="campos" [disabled]="ocupado()">
+      <div class="logo">
+        @if (config().logoUrl; as logo) {
+          @if (!logoRoto()) {
+            <img [src]="logo" alt="Logo de la empresa" />
+          }
+        }
+        <label class="boton subir">
+          {{ textoLogo() }}
+          <input
+            type="file"
+            accept="image/png,image/jpeg"
+            aria-describedby="logo-nota"
+            data-testid="subir-logo"
+            (change)="alElegirArchivo($event)"
+          />
+        </label>
+        @if (config().logoUrl) {
+          <button type="button" class="boton" (click)="cambiar.emit({ logoUrl: null })">
+            Quitar
+          </button>
+        }
+        <p id="logo-nota" class="field-message" [class.field-message--nota]="!logoRoto()">
+          {{
+            logoRoto() ? 'No se pudo mostrar el logo. Vuelva a subirlo.' : 'PNG o JPG, máximo 1 MB.'
+          }}
+        </p>
+      </div>
+      <div>
+        @for (marca of marcas; track marca.id) {
+          <div class="form-field--checkbox">
+            <label class="employee-checkbox-row">
+              <input
+                type="checkbox"
+                [name]="marca.id"
+                [ngModel]="config()[marca.id]"
+                (ngModelChange)="marcar(marca.id, $event)"
+              />
+              {{ marca.nombre }}
+            </label>
+          </div>
+        }
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="formato-firma">Nombre bajo la firma</label>
+          <span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="formato-firma"
+          name="firma"
+          type="text"
+          autocomplete="off"
+          maxlength="120"
+          class="employee-control"
+          [ngModel]="config().nombreFirmaEmpleador ?? ''"
+          (ngModelChange)="cambiar.emit({ nombreFirmaEmpleador: $event || null })"
+        />
+      </div>
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="formato-pie">Mensaje al pie</label>
+          <span class="campo-opcional">(opcional)</span>
+        </div>
+        <textarea
+          id="formato-pie"
+          name="pie"
+          rows="3"
+          maxlength="400"
+          placeholder="Por ejemplo, un saludo de fin de año"
+          class="employee-control mensaje"
+          [ngModel]="config().textoPie ?? ''"
+          (ngModelChange)="cambiar.emit({ textoPie: $event || null })"
+        ></textarea>
+      </div>
+    </fieldset>
+    @if (modificado()) {
+      <div class="pie guardar">
+        <button
+          type="submit"
+          class="boton boton--principal"
+          data-testid="guardar-formato"
+          [disabled]="ocupado()"
+        >
+          Guardar
+        </button>
+        <button
+          type="button"
+          class="boton"
+          data-testid="descartar-formato"
+          [disabled]="ocupado()"
+          (click)="descartar.emit()"
+        >
+          Descartar
+        </button>
+      </div>
+    }
+  </form>
+
+  <div class="ejemplo">
+    <div class="ejemplo__cabecera">
+      <p class="texto">Ejemplo con datos ficticios</p>
+      <button type="button" class="boton" (click)="imprimir()">Imprimir ejemplo</button>
+    </div>
+    <app-admin-documento-preview-sheet
+      [vista]="vista()"
+      [logoRoto]="logoRoto()"
+      [parametros]="parametros()"
+      (logoError)="errorLogo.emit()"
+    />
+  </div>
+</section>

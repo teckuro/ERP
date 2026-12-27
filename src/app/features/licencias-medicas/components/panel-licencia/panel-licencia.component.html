@@ -1,0 +1,326 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  (cerrar)="!guardando() && cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+
+  @if (correo(); as mensaje) {
+    <section class="bloque">
+      <h3>Correo de origen</h3>
+      <p class="texto">{{ mensaje.asunto || 'Sin asunto' }}, de {{ mensaje.remitente }}</p>
+      @if (mensaje.cuerpoTexto) {
+        <details class="correo">
+          <summary>Leer el correo</summary>
+          <p>{{ mensaje.cuerpoTexto }}</p>
+        </details>
+      }
+    </section>
+  }
+
+  @if (editable()) {
+    @let datosFormulario = formulario();
+    @let error = errores();
+    @if (licencia()?.origen === 'correo' && licencia()?.idPersona === null) {
+      <span class="marca">No se reconoció a la persona en el correo</span>
+    }
+    <form id="form-licencia" novalidate (ngSubmit)="enviar()">
+      <fieldset class="campos" [disabled]="guardando()">
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="licencia-persona">Persona</label></div>
+          <app-search-select
+            id="licencia-persona"
+            name="persona"
+            placeholder="Seleccione"
+            searchPlaceholder="Nombre o RUT"
+            ariaLabel="Persona"
+            ariaDescribedby="licencia-persona-nota"
+            [options]="opcionesPersona()"
+            [invalid]="!!error.idPersona"
+            [ngModel]="datosFormulario.idPersona"
+            (ngModelChange)="cambiar({ idPersona: $event })"
+          />
+          <p
+            id="licencia-persona-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.idPersona"
+          >
+            {{ error.idPersona || notaPersona() }}
+          </p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="licencia-tipo">Tipo</label></div>
+          <select
+            id="licencia-tipo"
+            name="tipo"
+            class="employee-control"
+            [class.is-invalid]="error.tipo"
+            aria-describedby="licencia-tipo-error"
+            [ngModel]="datosFormulario.tipo"
+            (ngModelChange)="cambiar({ tipo: $event })"
+          >
+            <option value="">Seleccione</option>
+            @for (tipo of tipos; track tipo.id) {
+              <option [value]="tipo.id">{{ tipo.nombre }}</option>
+            }
+          </select>
+          <p id="licencia-tipo-error" class="field-message">{{ error.tipo }}</p>
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row"><label for="licencia-folio">Folio</label></div>
+          <input
+            id="licencia-folio"
+            name="folio"
+            type="text"
+            autocomplete="off"
+            maxlength="40"
+            class="employee-control"
+            [class.is-invalid]="error.folio"
+            aria-describedby="licencia-folio-nota"
+            [ngModel]="datosFormulario.folio"
+            (ngModelChange)="cambiar({ folio: $event })"
+          />
+          <p
+            id="licencia-folio-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.folio"
+          >
+            {{ error.folio || 'Está en el encabezado de la licencia.' }}
+          </p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="licencia-desde">Desde</label></div>
+          <app-calendar-input
+            id="licencia-desde"
+            name="desde"
+            ariaDescribedby="licencia-desde-error"
+            [invalid]="!!error.desde"
+            [ngModel]="datosFormulario.desde"
+            (ngModelChange)="cambiar({ desde: $event ?? '' })"
+          />
+          <p id="licencia-desde-error" class="field-message">{{ error.desde }}</p>
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label for="licencia-hasta">Hasta</label></div>
+          <app-calendar-input
+            id="licencia-hasta"
+            name="hasta"
+            ariaDescribedby="licencia-hasta-nota"
+            [min]="datosFormulario.desde"
+            [invalid]="!!error.hasta"
+            [ngModel]="datosFormulario.hasta"
+            (ngModelChange)="cambiar({ hasta: $event ?? '' })"
+          />
+          <p
+            id="licencia-hasta-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.hasta"
+          >
+            {{ error.hasta || notaDias() }}
+          </p>
+        </div>
+        <div class="form-field form-field--wide">
+          <ng-container [ngTemplateOutlet]="campoSubsidio" />
+        </div>
+        <div class="form-field form-field--wide">
+          <div class="field-label-row">
+            <label for="licencia-nota">Nota interna</label
+            ><span class="campo-opcional">(opcional)</span>
+          </div>
+          <input
+            id="licencia-nota"
+            name="nota"
+            type="text"
+            autocomplete="off"
+            maxlength="500"
+            class="employee-control"
+            [ngModel]="datosFormulario.nota"
+            (ngModelChange)="cambiar({ nota: $event })"
+          />
+        </div>
+      </fieldset>
+    </form>
+
+    @if (cruce()) {
+      <div class="cruce" role="alert">
+        <span class="marca">Se cruza con otra licencia del {{ cruce() }}</span>
+        <p class="texto">Corrija las fechas para continuar.</p>
+      </div>
+    } @else if (efecto(); as enNomina) {
+      <section class="bloque efecto">
+        <h3>En la nómina</h3>
+        <p class="texto">{{ enNomina.texto }}</p>
+        @if (enNomina.alerta) {
+          <p class="nota nota--alerta">{{ enNomina.alerta }}</p>
+        }
+      </section>
+    }
+    @if (!puedeVincular()) {
+      <p class="nota efecto">Para vincularla a la nómina necesita permiso de Movimientos.</p>
+    }
+  } @else {
+    @if (motivoRechazo()) {
+      <span class="marca">{{ motivoRechazo() }}</span>
+    }
+    <dl>
+      @for (dato of datos(); track dato.nombre) {
+        <div class="par">
+          <dt>{{ dato.nombre }}</dt>
+          <dd>
+            {{ dato.valor }}
+            @if (dato.detalle) {
+              <small>{{ dato.detalle }}</small>
+            }
+          </dd>
+        </div>
+      }
+    </dl>
+    @if (editaSubsidio()) {
+      <form id="form-subsidio" class="campos" novalidate (ngSubmit)="guardarSubsidio()">
+        <div class="form-field form-field--wide">
+          <ng-container [ngTemplateOutlet]="campoSubsidio" />
+        </div>
+      </form>
+    }
+    @if (liquidados(); as meses) {
+      <p class="nota efecto">
+        Ya está en las liquidaciones de {{ meses }}. Para cambiarla, rectifique esa nómina.
+      </p>
+    }
+  }
+
+  @if (editable()) {
+    <div pie class="pie">
+      @if (puedeVincular()) {
+        <button
+          type="submit"
+          form="form-licencia"
+          class="boton boton--principal"
+          data-testid="vincular-licencia"
+          [disabled]="guardando()"
+        >
+          Vincular a la nómina
+        </button>
+      }
+      <button
+        type="button"
+        class="boton"
+        title="Queda por revisar y no descuenta días"
+        data-testid="guardar-licencia"
+        [disabled]="guardando()"
+        (click)="guardarParaDespues()"
+      >
+        Guardar
+      </button>
+      @if (licencia()) {
+        <button
+          type="button"
+          class="boton"
+          data-testid="rechazar-licencia"
+          [disabled]="guardando()"
+          (click)="preguntar('rechazar')"
+        >
+          Rechazar
+        </button>
+      }
+    </div>
+  } @else if (puedeEditar() && estado() === 'rechazada') {
+    <div pie class="pie">
+      <button
+        type="button"
+        class="boton"
+        data-testid="reabrir-licencia"
+        [disabled]="guardando()"
+        (click)="reabrir.emit()"
+      >
+        Volver a revisar
+      </button>
+    </div>
+  } @else if (subsidioCambio() || puedeDesvincular()) {
+    <div pie class="pie">
+      @if (subsidioCambio()) {
+        <button
+          type="submit"
+          form="form-subsidio"
+          class="boton boton--principal"
+          data-testid="guardar-subsidio"
+          [disabled]="guardando()"
+        >
+          Guardar subsidio
+        </button>
+      }
+      @if (puedeDesvincular()) {
+        <button
+          type="button"
+          class="boton"
+          data-testid="desvincular-licencia"
+          [disabled]="guardando()"
+          (click)="preguntar('desvincular')"
+        >
+          Desvincular de la nómina
+        </button>
+      }
+    </div>
+  }
+</app-panel-lateral>
+
+<ng-template #campoSubsidio>
+  <div class="field-label-row">
+    <label for="licencia-subsidio">Subsidio informado</label
+    ><span class="campo-opcional">(opcional)</span>
+  </div>
+  <input
+    id="licencia-subsidio"
+    name="subsidio"
+    type="text"
+    inputmode="numeric"
+    autocomplete="off"
+    maxlength="12"
+    class="employee-control"
+    aria-describedby="licencia-subsidio-nota"
+    [disabled]="guardando()"
+    [ngModel]="formulario().subsidio"
+    (ngModelChange)="cambiarSubsidio($event)"
+    [ngModelOptions]="{ standalone: true }"
+  />
+  <p id="licencia-subsidio-nota" class="field-message field-message--nota">
+    {{ notaSubsidio() }}
+  </p>
+</ng-template>
+
+@if (confirmando(); as accion) {
+  <app-message-box
+    variant="decision"
+    mode="modal"
+    width="sm"
+    [title]="accion === 'rechazar' ? 'Rechazar licencia' : '¿Desvincular esta licencia?'"
+    [message]="
+      accion === 'rechazar'
+        ? 'No afectará la nómina. Queda en el listado con su motivo.'
+        : 'Los días vuelven a pagarse como trabajados hasta que la vincule de nuevo. Si la nómina ya se calculó, vuelva a calcularla.'
+    "
+    [primaryLabel]="accion === 'rechazar' ? 'Rechazar' : 'Desvincular'"
+    secondaryLabel="Cancelar"
+    (action)="confirmar()"
+    (secondary)="confirmando.set(null)"
+    (dismiss)="confirmando.set(null)"
+  >
+    @if (accion === 'rechazar') {
+      <div class="motivo">
+        <label for="licencia-motivo">Motivo</label>
+        <textarea
+          id="licencia-motivo"
+          rows="2"
+          maxlength="500"
+          aria-describedby="licencia-motivo-error"
+          [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+          [ngModel]="motivo()"
+          (ngModelChange)="motivo.set($event); errorMotivo.set('')"
+        ></textarea>
+        <p id="licencia-motivo-error" role="alert">{{ errorMotivo() }}</p>
+      </div>
+    }
+  </app-message-box>
+}

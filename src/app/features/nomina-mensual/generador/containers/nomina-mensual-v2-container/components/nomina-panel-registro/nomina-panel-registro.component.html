@@ -1,0 +1,107 @@
+<app-panel-lateral
+  [titulo]="titulo()"
+  [subtitulo]="subtitulo()"
+  [conVolver]="viendoParametros()"
+  (volver)="viendoParametros.set(false)"
+  (cerrar)="cerrar.emit()"
+>
+  @if (viendoParametros()) {
+    @if (errorParametros()) {
+      <p class="nota nota--error" role="alert">{{ errorParametros() }}</p>
+    } @else if (gruposParametros(); as grupos) {
+      <p class="texto">Son los valores que usa el cálculo de esta nómina.</p>
+      @for (grupo of grupos; track grupo.titulo) {
+        <section class="bloque">
+          <h3>{{ grupo.titulo }}</h3>
+          <dl>
+            @for (fila of grupo.filas; track fila.id) {
+              <div class="par">
+                <dt>
+                  {{ fila.nombre }}
+                  <small>{{ fila.fuente }}</small>
+                </dt>
+                <dd>{{ fila.valor }}</dd>
+              </div>
+            }
+          </dl>
+        </section>
+      } @empty {
+        <p class="nota">No quedaron valores guardados para esta nómina.</p>
+      }
+    } @else {
+      <p class="texto" role="status">Cargando los valores…</p>
+    }
+  } @else {
+    @if (vista() === 'detalle') {
+      <dl>
+        @for (dato of datos(); track dato.etiqueta) {
+          <div class="par">
+            <dt>{{ dato.etiqueta }}</dt>
+            <dd>{{ dato.valor }}</dd>
+          </div>
+        }
+        <div class="par par--total">
+          <dt>Líquido a pagar</dt>
+          <dd class="sin-cortar">{{ liquido() }}</dd>
+        </div>
+      </dl>
+    }
+    @if (error()) {
+      <p class="nota nota--error bloque" role="alert">
+        {{ error() }}
+        <button type="button" class="boton" (click)="reintentar.emit()">Reintentar</button>
+      </p>
+    } @else if (auditoria() === null) {
+      <p class="texto bloque" role="status">Cargando el historial…</p>
+    }
+    @if (vista() === 'pasos') {
+      @for (paso of pasos(); track paso.paso) {
+        <section class="bloque">
+          <h3>{{ paso.titulo }}</h3>
+          <p class="texto">Qué se controla: {{ paso.control }}.</p>
+          <ul>
+            @for (registro of paso.registros; track registro.id) {
+              <li class="par">
+                <span>
+                  {{ registro.texto }}
+                  <small>{{ registro.detalle }}</small>
+                  @if (registro.motivo) {
+                    <small>{{ registro.motivo }}</small>
+                  }
+                </span>
+              </li>
+            } @empty {
+              @if (auditoria() !== null) {
+                <li class="par"><span>Sin registros aún</span></li>
+              }
+            }
+          </ul>
+          @if (paso.paso === 'parameters' && idParametros() !== null) {
+            <button type="button" class="boton" (click)="verParametros()">
+              Ver los valores guardados
+            </button>
+          }
+        </section>
+      }
+    } @else if (auditoria() !== null) {
+      <section class="bloque">
+        <h3>Historial</h3>
+        <ul>
+          @for (fila of historial(); track fila.id) {
+            <li class="par">
+              <span>
+                {{ fila.accion }}
+                <small>{{ fila.usuario }}, {{ fila.fechaCorta }}</small>
+                @if (fila.motivo) {
+                  <small>{{ fila.motivo }}</small>
+                }
+              </span>
+            </li>
+          } @empty {
+            <li class="par"><span>Sin registros aún</span></li>
+          }
+        </ul>
+      </section>
+    }
+  }
+</app-panel-lateral>

@@ -125,6 +125,47 @@ describe('previred-exportacion-modal.presenter', () => {
     expect(secciones[1].title).toBe('Acción recomendada');
   });
 
+  it('un bloqueo por cálculo incompleto pide recalcular, no completar la ficha', () => {
+    const secciones = seccionesModalPreviredExportacion({
+      borrador: borrador(),
+      archivo105: archivo105({ listoParaEnvio105: false }),
+      errorCarga: null,
+      avisoFaseBd: null,
+      feedbackDescarga: null,
+      bloqueos: [
+        { nivel: 'bloqueo', mensaje: 'Ana Pérez: faltan el SIS.', recalcular: true },
+      ],
+      revisiones: [],
+      puedeDescargar: false,
+      tieneBloqueo: true,
+    });
+
+    expect(secciones[0].title).toBe('Falta corregir');
+    expect(secciones[1].text).toContain('calcular la nómina');
+  });
+
+  it('con fichas incompletas y cálculo incompleto pide ambas cosas, la ficha primero', () => {
+    const secciones = seccionesModalPreviredExportacion({
+      borrador: borrador(),
+      archivo105: archivo105({ listoParaEnvio105: false }),
+      errorCarga: null,
+      avisoFaseBd: null,
+      feedbackDescarga: null,
+      bloqueos: [
+        { nivel: 'bloqueo', mensaje: 'Ana Prueba: falta el sexo.', seccion: 'general' },
+        { nivel: 'bloqueo', mensaje: 'Luis Prueba: falta el SIS.', recalcular: true },
+        { nivel: 'bloqueo', mensaje: 'Indique la mutual en Empresas.', empresa: true },
+      ],
+      revisiones: [],
+      puedeDescargar: false,
+      tieneBloqueo: true,
+    });
+
+    expect(secciones[1].text).toBe(
+      'Indique la mutual en Empresas; después, complete las fichas en Empleados; después, vuelva a calcular la nómina y genere las liquidaciones.',
+    );
+  });
+
   it('mensaje listo con observaciones distingue descarga de revisión', () => {
     const mensaje = mensajeModalPreviredExportacion({
       errorCarga: null,

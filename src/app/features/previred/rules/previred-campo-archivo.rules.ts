@@ -1,4 +1,5 @@
 import type { LiquidacionConcepto } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import { COTIZACIONES_TRABAJADOR } from '../../lre/rules/lre-formato-oficial.rules';
 
 /** Destino especial: enrutar cotización salud según tipo institución. */
 export type PreviredDestinoCampoSalud = 'SALUD_FONASA' | 'SALUD_ISAPRE_OBLIGATORIA';
@@ -16,12 +17,16 @@ export interface AgregarConceptosCampoArchivoInput {
   catalogo: readonly CatalogoCampoArchivoEntrada[];
   saludTipo: 'FONASA' | 'ISAPRE' | null;
   incluirAportesEmpleador: boolean;
+  /** Mutual de la empresa en código Previred; `00` es ISL. */
+  codigoMutual: string;
 }
 
 export interface AgregarConceptosCampoArchivoResult {
   montosPorCampo: Record<number, number>;
   conceptosSinCampo: number;
   conceptosAgregados: number;
+  /** Cotizaciones y aportes con monto que no llegan a ningún campo del archivo. */
+  conceptosPerdidos: LiquidacionConcepto[];
 }
 
 /** Mapeo estático LRE → campo Previred (fallback si BD no tiene columna). */
@@ -31,6 +36,10 @@ export const MAPEO_LRE_CAMPO_PREVIRED_ESTATICO: Readonly<Record<string, Previred
   '3151': 101,
   '4151': 102,
   '4155': 29,
+  '4158': 95,
+  '4159': 94,
+  // La cuenta individual que paga la empresa se suma a la cotización AFP del trabajador.
+  '4160': 28,
   '2311': 22,
   '3161': 0,
 };
@@ -68,16 +77,32 @@ function esAporteReferenciaEmpleador(concepto: LiquidacionConcepto): boolean {
   return concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
 }
 
+/** Accidentes del trabajo y SANNA: van a la mutual (98) o al ISL (71) según la empresa. */
+const CODIGO_LRE_ACCIDENTES_SANNA = '4152';
+
+/** Lo que se entera en Previred: aportes de la empresa y cotizaciones del trabajador. */
+function debeLlegarAlArchivo(concepto: LiquidacionConcepto): boolean {
+  return (
+    esAporteReferenciaEmpleador(concepto) ||
+    COTIZACIONES_TRABAJADOR.has(concepto.codigoLre?.trim() ?? '')
+  );
+}
+
 function resolverDestinoCampo(
   concepto: LiquidacionConcepto,
   catalogo: ReadonlyMap<string, CatalogoCampoArchivoEntrada>,
   saludTipo: 'FONASA' | 'ISAPRE' | null,
+  codigoMutual: string,
 ): number | null {
   const codigoLre = concepto.codigoLre?.trim();
+  if (codigoLre === CODIGO_LRE_ACCIDENTES_SANNA) {
+    return codigoMutual === '00' ? 71 : 98;
+  }
   if (codigoLre) {
     const entrada = catalogo.get(codigoLre);
     if (entrada?.destinoSalud) {
-      return entrada.destinoSalud === 'SALUD_FONASA' ? 70 : 80;
+      // El catálogo solo marca que es salud: el campo depende de la institución de la persona.
+      return entrada.destinoSalud === 'SALUD_FONASA' && saludTipo === 'FONASA' ? 70 : 80;
     }
     if (entrada?.campoArchivo != null && entrada.campoArchivo > 0) {
       return entrada.campoArchivo;
@@ -110,6 +135,7 @@ export function agregarConceptosACamposPrevired(
   const montosPorCampo: Record<number, number> = {};
   let conceptosSinCampo = 0;
   let conceptosAgregados = 0;
+  const conceptosPerdidos: LiquidacionConcepto[] = [];
 
   for (const concepto of input.conceptos) {
     if (concepto.monto === 0) continue;
@@ -117,8 +143,9 @@ export function agregarConceptosACamposPrevired(
       if (concepto.codigo?.trim().toUpperCase() !== 'SIS_EMPLEADOR') continue;
     }
 
-    const destino = resolverDestinoCampo(concepto, indice, input.saludTipo);
+    const destino = resolverDestinoCampo(concepto, indice, input.saludTipo, input.codigoMutual);
     if (destino == null) {
+      if (debeLlegarAlArchivo(concepto)) conceptosPerdidos.push(concepto);
       if (concepto.monto !== 0 && concepto.codigoLre?.trim()) {
         conceptosSinCampo++;
       }
@@ -129,7 +156,7 @@ export function agregarConceptosACamposPrevired(
     conceptosAgregados++;
   }
 
-  return { montosPorCampo, conceptosSinCampo, conceptosAgregados };
+  return { montosPorCampo, conceptosSinCampo, conceptosAgregados, conceptosPerdidos };
 }
 
 export function aplicarRentasImponiblesPrevired(input: {
@@ -168,28 +195,17 @@ export function aplicarRentasImponiblesPrevired(input: {
     montos[97] = base;
   }
 
-  if (input.regimenPrevisional === 'INP' || input.regimenPrevisional === 'IPS') {
+  // El 64 es obligatorio si se informa IPS, Fonasa (70) o ISL (71).
+  if (
+    input.regimenPrevisional === 'INP' ||
+    input.regimenPrevisional === 'IPS' ||
+    (input.saludTipo === 'FONASA' && (montos[70] ?? 0) > 0) ||
+    (montos[71] ?? 0) > 0
+  ) {
     montos[64] = base;
   }
 
   return montos;
-}
-
-export function calcularExpectativaVidaPrevired(input: {
-  baseImponible: number;
-  regimenPrevisional: string;
-  tipoTrabajador: number;
-  montoConcepto: number | null;
-  tasaParametro: number | null;
-}): number {
-  if (input.montoConcepto != null && input.montoConcepto > 0) {
-    return Math.round(input.montoConcepto);
-  }
-  if (input.regimenPrevisional !== 'AFP' || input.tipoTrabajador !== 0) {
-    return 0;
-  }
-  const tasa = input.tasaParametro ?? 0.009;
-  return Math.round(Math.max(0, input.baseImponible) * tasa);
 }
 
 export function camposPreviredRequeridosCubiertos(montos: Record<number, number>): boolean {

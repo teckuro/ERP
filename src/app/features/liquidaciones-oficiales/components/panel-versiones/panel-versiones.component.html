@@ -1,0 +1,111 @@
+<app-panel-lateral titulo="Versiones e historial" [subtitulo]="periodo()" (cerrar)="cerrar.emit()">
+  <app-grid-pestanas
+    pestanas
+    aria-label="Versiones e historial"
+    [opciones]="pestanas"
+    [activa]="pestana()"
+    (elegir)="cambiar($any($event))"
+  />
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  @if (pestana() === 'versiones') {
+    @if (puedeGenerar()) {
+      <p class="nota nota--alerta">
+        La nómina está reabierta. Genere una versión nueva para que las liquidaciones tomen el
+        cálculo corregido.
+      </p>
+    }
+    @for (version of versiones(); track version.idLiquidacionPeriodo) {
+      <button
+        type="button"
+        class="fila"
+        [class.fila--activa]="version.idLiquidacionPeriodo === idActiva()"
+        [attr.aria-current]="version.idLiquidacionPeriodo === idActiva() ? 'true' : null"
+        title="Ver esta versión en el listado"
+        (click)="elegir.emit(version.idLiquidacionPeriodo)"
+      >
+        <span class="fila__texto">
+          <strong>{{ 'Versión ' + version.version }}</strong>
+          <small>{{ fechaHora(version.fechaGeneracion) }}</small>
+          <app-estado-fila [tono]="version.clasificacion === 'superada' ? 'neutro' : 'listo'">
+            {{ version.etiquetaClasificacion }}
+          </app-estado-fila>
+        </span>
+        <span class="fila__monto">
+          {{ pesos(version.totalLiquido) }}
+          <small>
+            {{ version.totalTrabajadores }}
+            {{ version.totalTrabajadores === 1 ? 'persona' : 'personas' }}
+          </small>
+        </span>
+      </button>
+    } @empty {
+      <p class="vacio">Esta nómina todavía no tiene liquidaciones.</p>
+    }
+    @if (cambios(); as c) {
+      <section class="bloque">
+        <h3>Cambios frente a la versión {{ c.anterior }}</h3>
+        <dl>
+          @for (campo of c.campos; track campo.id) {
+            <div class="par">
+              <dt>
+                {{ campo.label }}
+                <small>Antes {{ campo.anterior }}</small>
+              </dt>
+              <dd class="sin-cortar">
+                {{ campo.actual }}
+                <small>{{ campo.delta }}</small>
+              </dd>
+            </div>
+          }
+        </dl>
+      </section>
+    }
+  } @else if (errorHistorial()) {
+    <p class="nota nota--error" role="alert">{{ errorHistorial() }}</p>
+    <button type="button" class="boton" (click)="verHistorial.emit()">Reintentar</button>
+  } @else if (historial(); as movimientos) {
+    @if (movimientos.length) {
+      <ul>
+        @for (movimiento of visibles(); track movimiento.id) {
+          <li class="par">
+            <span>
+              {{ movimiento.trabajador }}
+              <small>
+                {{ movimiento.accion }}{{ movimiento.detalle ? ', ' + movimiento.detalle : '' }}
+              </small>
+            </span>
+            <span class="sin-cortar">
+              {{ movimiento.fecha }}
+              <small>{{ movimiento.usuario }}</small>
+            </span>
+          </li>
+        }
+      </ul>
+      @if (quedan() > 0) {
+        <button type="button" class="boton ver-mas" (click)="verMas()">
+          Ver más ({{ quedan() }})
+        </button>
+      }
+    } @else {
+      <p class="vacio">Todavía no se ha hecho nada con estas liquidaciones.</p>
+    }
+  } @else {
+    <p class="vacio" role="status">Cargando el historial…</p>
+  }
+
+  @if (puedeGenerar()) {
+    <div pie class="pie">
+      <button
+        type="button"
+        class="boton boton--principal"
+        data-testid="generar-version"
+        [disabled]="ocupado()"
+        (click)="generar.emit()"
+      >
+        {{ versiones().length ? 'Generar versión nueva' : 'Generar liquidaciones' }}
+      </button>
+    </div>
+  }
+</app-panel-lateral>

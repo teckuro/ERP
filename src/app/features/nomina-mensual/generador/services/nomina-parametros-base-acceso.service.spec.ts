@@ -38,10 +38,4 @@ describe('NominaParametrosBaseAccesoService', () => {
     });
     expect(accion.label).toBe('Revisar y continuar');
   });
-
-  it('bloquea recarga para no admin con base', () => {
-    const service = TestBed.inject(NominaParametrosBaseAccesoService);
-    const evaluacion = service.evaluarIntentoRecarga(true, '2026-05');
-    expect(evaluacion.accion).toBe('bloquear');
-  });
 });
