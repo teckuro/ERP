@@ -2,8 +2,10 @@
   [titulo]="titulo()"
   [subtitulo]="finiquito().trabajador.nombre"
   [conVolver]="true"
-  (volver)="salir('volver')"
-  (cerrar)="salir('cerrar')"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
 >
   @let error = errores();
   @if (mensajeError()) {
@@ -133,18 +135,3 @@
     </button>
   </div>
 </app-panel-lateral>
-
-@if (descartando()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar lo que escribió?"
-    message="Si cierra ahora, no se guarda."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir escribiendo"
-    (action)="descartar()"
-    (secondary)="descartando.set(null)"
-    (dismiss)="descartando.set(null)"
-  />
-}

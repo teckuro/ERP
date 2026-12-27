@@ -25,6 +25,7 @@ import {
   UserMinus,
 } from 'lucide-angular/src/icons';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -98,7 +99,6 @@ interface ConfirmacionFicha {
   cancelar: string;
   peligro?: boolean;
   alConfirmar: () => void;
-  alCancelar?: () => void;
 }
 
 /** Ficha de un trabajador: panel sobre el listado, con lectura y edición por pestaña. */
@@ -118,7 +118,6 @@ interface ConfirmacionFicha {
     ReactiveFormsModule,
     RouterLink,
   ],
-  host: { '(window:beforeunload)': 'avisarAntesDeCerrarPestana($event)' },
   templateUrl: './ficha-empleado-container.html',
   styleUrl: './ficha-empleado-container.css',
 })
@@ -130,6 +129,7 @@ export class FichaEmpleadoContainer implements OnInit {
   private readonly formService = inject(EmpleadosFormOrchestratorService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -311,6 +311,7 @@ export class FichaEmpleadoContainer implements OnInit {
   private invalidosAlAbrir = new Set<AbstractControl>();
 
   constructor() {
+    this.cambiosSinGuardar.registrar(() => this.hayCambios());
     effect(() => {
       const id = this.empleado()?.id;
       const periodo = this.periodoActivo.periodoYm();
@@ -331,7 +332,7 @@ export class FichaEmpleadoContainer implements OnInit {
     await this.abrirPersona();
   }
 
-  /** La ruta ya preguntó por los cambios sin guardar (`puedeSalir`). */
+  /** La ruta ya preguntó por los cambios sin guardar (`cambiosSinGuardarGuard`). */
   irA(id: number | null): void {
     if (id === null || this.guardando() || this.validando() || this.confirmacion()) return;
     void this.router.navigate(['/empleados', id]);
@@ -480,25 +481,7 @@ export class FichaEmpleadoContainer implements OnInit {
   }
 
   cancelarConfirmacion(): void {
-    const pendiente = this.confirmacion();
     this.confirmacion.set(null);
-    pendiente?.alCancelar?.();
-  }
-
-  avisarAntesDeCerrarPestana(evento: BeforeUnloadEvent): void {
-    if (this.hayCambios()) evento.preventDefault();
-  }
-
-  /** Lo consulta la ruta antes de ir a otra pantalla (F-13). */
-  puedeSalir(): boolean | Promise<boolean> {
-    if (this.guardando() || this.validando()) return false;
-    if (!this.hayCambios()) return true;
-    return new Promise((resolver) =>
-      this.siNoHayCambios(
-        () => resolver(true),
-        () => resolver(false),
-      ),
-    );
   }
 
   guardar(): void {
@@ -663,23 +646,12 @@ export class FichaEmpleadoContainer implements OnInit {
     return (this.editando() || this.arreglo() !== null) && this.form.dirty;
   }
 
-  private siNoHayCambios(continuar: () => void, alCancelar?: () => void): void {
+  private siNoHayCambios(continuar: () => void): void {
     if (this.guardando()) return;
-    if (!this.hayCambios()) {
+    const hayCambios = this.hayCambios();
+    this.cambiosSinGuardar.antesDePerder(hayCambios, () => {
+      if (hayCambios) this.dejarDeEditar();
       continuar();
-      return;
-    }
-    this.confirmacion.set({
-      titulo: 'Hay cambios sin guardar',
-      mensaje: 'Si continúa, se pierde lo que escribió en esta ficha.',
-      confirmar: 'Descartar cambios',
-      cancelar: 'Seguir editando',
-      peligro: true,
-      alConfirmar: () => {
-        this.dejarDeEditar();
-        continuar();
-      },
-      ...(alCancelar ? { alCancelar } : {}),
     });
   }
 

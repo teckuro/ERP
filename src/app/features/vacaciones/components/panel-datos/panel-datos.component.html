@@ -2,8 +2,10 @@
   titulo="Datos de vacaciones"
   [subtitulo]="persona().nombre"
   [conVolver]="true"
-  (volver)="!guardando() && volver.emit()"
-  (cerrar)="!guardando() && cerrar.emit()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (volver)="volver.emit()"
+  (cerrar)="cerrar.emit()"
 >
   @let datos = formulario();
   @let error = errores();

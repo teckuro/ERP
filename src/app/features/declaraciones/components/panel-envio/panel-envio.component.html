@@ -1,6 +1,9 @@
 <app-panel-lateral
+  #panel
   [titulo]="envio() ? 'Corregir el envío' : 'Registrar envío'"
   [subtitulo]="subtitulo()"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
   (cerrar)="cerrar.emit()"
 >
   @if (mensajeError()) {
@@ -51,7 +54,7 @@
     >
       {{ envio() ? 'Guardar' : 'Registrar envío' }}
     </button>
-    <button type="button" class="boton" [disabled]="guardando()" (click)="cerrar.emit()">
+    <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
       Cancelar
     </button>
   </div>

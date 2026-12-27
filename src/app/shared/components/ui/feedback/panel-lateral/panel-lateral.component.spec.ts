@@ -1,6 +1,7 @@
 import { Component, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
+import { CambiosSinGuardarService } from '../../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { PanelLateralComponent } from './panel-lateral.component';
 
 @Component({
@@ -13,6 +14,8 @@ import { PanelLateralComponent } from './panel-lateral.component';
         subtitulo="2 pasos"
         [amplio]="amplio()"
         [conVolver]="conVolver()"
+        [conCambios]="conCambios()"
+        [ocupado]="ocupado()"
         (volver)="volvio.set(true)"
         (cerrar)="abierto.set(false)"
       >
@@ -27,6 +30,8 @@ class AnfitrionComponent {
   readonly amplio = signal(false);
   readonly conVolver = signal(false);
   readonly volvio = signal(false);
+  readonly conCambios = signal(false);
+  readonly ocupado = signal(false);
 }
 
 describe('PanelLateralComponent', () => {
@@ -63,6 +68,48 @@ describe('PanelLateralComponent', () => {
 
     expect(panel()).toBeNull();
     expect((document.activeElement as HTMLElement).id).toBe('origen');
+  });
+
+  describe('con cambios sin guardar', () => {
+    const cambios = () => TestBed.inject(CambiosSinGuardarService);
+    beforeEach(() => {
+      fixture.componentInstance.conCambios.set(true);
+      fixture.componentInstance.conVolver.set(true);
+      fixture.detectChanges();
+    });
+
+    it.each([
+      ['la X', () => host().querySelector<HTMLElement>('[aria-label="Cerrar"]')?.click()],
+      ['el fondo', () => host().querySelector<HTMLElement>('.panel-lateral__fondo')?.click()],
+      ['Escape', () => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))],
+    ])('%s pregunta; seguir lo deja abierto y descartar lo cierra', (_, cerrar) => {
+      cerrar();
+      cambios().seguirEditando();
+      fixture.detectChanges();
+      expect(panel()).not.toBeNull();
+
+      cerrar();
+      expect(cambios().pregunta()).not.toBeNull();
+      cambios().descartar();
+      fixture.detectChanges();
+      expect(panel()).toBeNull();
+      expect(cambios().hayCambios()).toBe(false);
+    });
+
+    it('volver también pregunta', () => {
+      host().querySelector<HTMLElement>('[aria-label="Volver"]')?.click();
+      expect(fixture.componentInstance.volvio()).toBe(false);
+      cambios().descartar();
+      expect(fixture.componentInstance.volvio()).toBe(true);
+    });
+
+    it('mientras guarda no cierra ni pregunta', () => {
+      fixture.componentInstance.ocupado.set(true);
+      fixture.detectChanges();
+      host().querySelector<HTMLElement>('.panel-lateral__fondo')?.click();
+      expect(cambios().pregunta()).toBeNull();
+      expect(panel()).not.toBeNull();
+    });
   });
 
   it('la flecha aparece solo si hay a dónde volver y no cierra el panel', () => {

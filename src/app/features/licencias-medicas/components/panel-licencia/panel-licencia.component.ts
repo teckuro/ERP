@@ -91,7 +91,11 @@ export class PanelLicenciaComponent {
   readonly cerrar = output<void>();
 
   readonly tipos = LICENCIA_MEDICA_TIPOS.map((id) => ({ id, nombre: ETIQUETAS_TIPO_LICENCIA[id] }));
-  readonly formulario = linkedSignal(() => formularioDesdeLicencia(this.licencia()));
+  private readonly inicial = computed(() => formularioDesdeLicencia(this.licencia()));
+  readonly formulario = linkedSignal(() => this.inicial());
+  readonly conCambios = computed(
+    () => JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly errores = signal<ErroresLicencia>({});
   readonly confirmando = signal<'rechazar' | 'desvincular' | null>(null);
   readonly motivo = signal('');

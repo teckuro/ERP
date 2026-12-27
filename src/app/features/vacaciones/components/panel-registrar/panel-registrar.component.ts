@@ -89,16 +89,25 @@ export class PanelRegistrarComponent {
   readonly registrar = output<RegistroVacaciones>();
   readonly cerrar = output<void>();
 
-  readonly idElegido = linkedSignal<number | null>(() => {
+  private readonly idInicial = computed(() => {
     const ids = this.idsIniciales();
     return ids.length === 1 ? ids[0] : null;
   });
+  readonly idElegido = linkedSignal<number | null>(() => this.idInicial());
   readonly desde = signal('');
   readonly hasta = signal('');
   readonly comentario = signal('');
   readonly cierre = signal(false);
   readonly acuerdo = signal(false);
   readonly errores = signal<Errores>({});
+  readonly conCambios = computed(
+    () =>
+      this.idElegido() !== this.idInicial() ||
+      !!this.desde() ||
+      !!this.hasta() ||
+      !!this.comentario().trim() ||
+      this.cierre(),
+  );
 
   readonly varias = computed(() => this.idsIniciales().length > 1);
   private readonly porId = computed(

@@ -170,7 +170,8 @@ ngOnDestroy(): void {
 - `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
 - El contenido usa las piezas de `panel-piezas.css` (pares, bloques, notas, listas y botones del pie), agregado a `styleUrls`.
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
-- Con cambios sin guardar, el container pregunta antes de cerrar. Ejemplo: `ficha-empleado-container`.
+- `[conCambios]` y `[ocupado]` (guardando) son obligatorios si el panel tiene un formulario (F-13): con cambios, la X, el fondo, Escape, volver y salir de la pantalla preguntan antes; guardando, no se cierra. El «Cancelar» del pie llama a `panel.pedirCerrar()`, con `#panel` en el componente. Ejemplo: `panel-envio`.
+- No escriba otra ventana de «¿Descartar?»: hay una sola, en el marco. Un formulario fuera del panel se anota con `inject(CambiosSinGuardarService).registrar(() => hayCambios)` y usa `antesDePerder(...)` en sus botones. Ejemplo: `administracion-container`.
 
 ## `app-aviso-breve`
 

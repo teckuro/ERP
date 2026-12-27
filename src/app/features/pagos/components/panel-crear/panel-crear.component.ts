@@ -68,9 +68,10 @@ export class PanelCrearArchivoComponent implements OnInit {
   readonly pedirCatalogos = output<void>();
   readonly cerrar = output<void>();
 
-  readonly idCuenta = linkedSignal<number | null>(
+  private readonly cuentaSugerida = computed(
     () => this.cuentaNueva() ?? this.cuentas()[0]?.id ?? null,
   );
+  readonly idCuenta = linkedSignal<number | null>(() => this.cuentaSugerida());
   readonly agregando = linkedSignal(() => {
     this.cuentaNueva();
     return this.cuentas().length === 0;
@@ -82,6 +83,14 @@ export class PanelCrearArchivoComponent implements OnInit {
   readonly tipo = signal<number | null>(null);
   readonly numero = signal('');
   readonly erroresCuenta = signal<ErroresCuenta>({});
+  readonly conCambios = computed(
+    () =>
+      this.idCuenta() !== this.cuentaSugerida() ||
+      this.fecha() !== this.hoy() ||
+      this.glosa() !== glosaSugerida(this.pagos()) ||
+      (this.agregando() &&
+        (this.banco() !== null || this.tipo() !== null || !!this.numero().trim())),
+  );
 
   readonly largoGlosa = LARGO_GLOSA;
   readonly clp = formatearClp;

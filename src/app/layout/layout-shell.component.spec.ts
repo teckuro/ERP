@@ -15,7 +15,7 @@ describe('LayoutShellComponent', () => {
   let navUi: ShellNavUiService;
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }]), provideErpPermisosStub()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }, { path: 'bloqueada', component: PaginaVacia, canActivate: [() => false] }]), provideErpPermisosStub()] });
     navUi = TestBed.inject(ShellNavUiService);
     shell = TestBed.runInInjectionContext(() => new LayoutShellComponent());
   });
@@ -39,6 +39,12 @@ describe('LayoutShellComponent', () => {
     shell.onEscape();
 
     expect(navUi.mobileNavOpen()).toBe(true);
+  });
+
+  it('si no se sale de la pantalla, el menú se cierra igual', async () => {
+    navUi.openNav();
+    await TestBed.inject(Router).navigateByUrl('/bloqueada');
+    expect(navUi.mobileNavOpen()).toBe(false);
   });
 
   it('la pantalla conserva su cabecera al cambiar la query y la suelta al cambiar de pantalla', async () => {

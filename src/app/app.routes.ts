@@ -2,11 +2,10 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { adminSistemaGuard } from './core/auth/admin-sistema.guard';
 import { authChildGuard } from './core/auth/auth.guard';
-import { salirConCambiosGuard } from './core/auth/salir-con-cambios.guard';
 import {
   crearModuloPermisoGuard,
 } from './core/auth/remuneraciones-permisos.guard';
-import type { AdministracionContainer } from './features/administracion/containers/administracion-container/administracion-container';
+import { conAvisoDeCambios } from './core/cambios-sin-guardar/cambios-sin-guardar.guard';
 import { LayoutShellComponent } from './layout/layout-shell.component';
 
 export const routes: Routes = [
@@ -28,7 +27,7 @@ export const routes: Routes = [
     path: '',
     component: LayoutShellComponent,
     canActivateChild: [authChildGuard],
-    children: [
+    children: conAvisoDeCambios([
       {
         path: '',
         pathMatch: 'full',
@@ -230,9 +229,6 @@ export const routes: Routes = [
           import(
             './features/administracion/containers/administracion-container/administracion-container'
           ).then((m) => m.AdministracionContainer),
-        canDeactivate: [
-          salirConCambiosGuard((componente: AdministracionContainer) => componente.puedeSalir()),
-        ],
       },
       {
         path: 'empresas',
@@ -244,6 +240,6 @@ export const routes: Routes = [
         path: '**',
         loadComponent: () => import('./pages/no-encontrada.page').then((m) => m.NoEncontradaPage),
       },
-    ],
+    ]),
   },
 ];

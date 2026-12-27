@@ -10,6 +10,7 @@ import {
 import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { VacacionesService } from '../../../vacaciones/services/vacaciones.service';
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
@@ -509,12 +510,13 @@ describe('FichaEmpleadoContainer', () => {
       await abrirArreglo();
       await escribirHoras('40');
 
+      const cambios = TestBed.inject(CambiosSinGuardarService);
       ficha.cancelarArreglo();
-      expect(ficha.confirmacion()?.titulo).toBe('Hay cambios sin guardar');
-      ficha.cancelarConfirmacion();
+      expect(cambios.pregunta()).not.toBeNull();
+      cambios.seguirEditando();
       ficha.elegirPestana('prevision');
       expect(ficha.pestana()).toBe('trabajo');
-      ficha.confirmar();
+      cambios.descartar();
       await ver();
 
       expect(ficha.pestana()).toBe('prevision');
@@ -628,18 +630,15 @@ describe('FichaEmpleadoContainer', () => {
 
     it('ir a otra pantalla con cambios pregunta antes (F-13)', async () => {
       await abrir(fichaDePrueba());
-      expect(ficha.puedeSalir()).toBe(true);
+      const cambios = TestBed.inject(CambiosSinGuardarService);
+      expect(cambios.puedeSalir()).toBe(true);
       ficha.editar();
       escribir(contrato().cargo, 'Jefa');
 
-      const seguir = ficha.puedeSalir();
-      ficha.cancelarConfirmacion();
+      const seguir = cambios.puedeSalir();
+      cambios.seguirEditando();
       await expect(seguir).resolves.toBe(false);
       expect(contrato().cargo.value).toBe('Jefa');
-
-      const salir = ficha.puedeSalir();
-      ficha.confirmar();
-      await expect(salir).resolves.toBe(true);
     });
 
     it('sin cambios no llama al servicio', async () => {
@@ -734,14 +733,15 @@ describe('FichaEmpleadoContainer', () => {
 
       ficha.elegirPestana('prevision');
       expect(ficha.pestana()).toBe('trabajo');
-      expect(ficha.confirmacion()?.titulo).toBe('Hay cambios sin guardar');
-      ficha.confirmacion.set(null);
+      const cambios = TestBed.inject(CambiosSinGuardarService);
+      expect(cambios.pregunta()).not.toBeNull();
+      cambios.seguirEditando();
 
       ficha.cerrar();
       expect(navegar).not.toHaveBeenCalled();
       expect(contrato().cargo.value).toBe('Jefa');
 
-      ficha.confirmar();
+      cambios.descartar();
       expect(navegar).toHaveBeenCalledWith(['/empleados']);
       expect(contrato().cargo.value).toBe('Analista');
     });
@@ -825,7 +825,6 @@ describe('FichaEmpleadoContainer', () => {
       ficha.guardando.set(true);
       ficha.irA(7);
       expect(navegar).not.toHaveBeenCalled();
-      expect(ficha.puedeSalir()).toBe(false);
     });
   });
 

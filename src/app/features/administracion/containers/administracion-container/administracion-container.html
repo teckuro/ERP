@@ -103,19 +103,4 @@
   <app-panel-cambio [cambio]="cambio" (cerrar)="cerrarPanel()" />
 }
 
-@if (confirmacion()) {
-  <app-message-box
-    variant="decision"
-    mode="modal"
-    width="sm"
-    title="¿Descartar los cambios?"
-    message="Lo que cambió en el formato de la liquidación no se ha guardado."
-    primaryLabel="Descartar"
-    secondaryLabel="Seguir editando"
-    (action)="descartar()"
-    (secondary)="seguirEditando()"
-    (dismiss)="seguirEditando()"
-  />
-}
-
 <app-aviso-breve [texto]="avisoBreve()" [elevado]="!!panel()" (cerrar)="avisoBreve.set('')" />

@@ -1,7 +1,8 @@
 import { Component, HostListener, inject, signal } from '@angular/core';
-import { NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { AvisoCambiosSinGuardarComponent } from './aviso-cambios-sin-guardar.component';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { AvisoBreveComponent } from '../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
@@ -20,6 +21,7 @@ import {
   selector: 'app-layout-shell',
   standalone: true,
   imports: [
+    AvisoCambiosSinGuardarComponent,
     RouterOutlet,
     SidebarComponent,
     HeaderComponent,
@@ -77,6 +79,7 @@ import {
       <app-aviso-breve texto="No se pudo abrir el panel. Recargue la página." />
     }
     <app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />
+    <app-aviso-cambios-sin-guardar />
   `,
   styles: [
     `
@@ -240,6 +243,9 @@ export class LayoutShellComponent {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.shellContext.beginNavigationTransition();
+      } else if (event instanceof NavigationCancel) {
+        // Prefirió seguir editando: en celular el menú tapaba el formulario.
+        this.navUi.closeNav();
       } else if (event instanceof NavigationEnd) {
         this.navUi.closeNav();
         // Un cambio de query (p. ej. un filtro) no suelta la cabecera; cambiar de pantalla, sí.

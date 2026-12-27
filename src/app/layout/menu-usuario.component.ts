@@ -15,6 +15,7 @@ import { ChevronUpIcon, KeyRoundIcon, LucideAngularModule, PowerIcon } from 'luc
 
 import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { AuthService } from '../core/auth/auth.service';
+import { CambiosSinGuardarService } from '../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { etiquetaRolRemuneraciones } from '../core/auth/erp-permisos-remuneraciones.rules';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { CerrarSesionService } from './cerrar-sesion.service';
@@ -244,6 +245,7 @@ export class MenuUsuarioComponent {
   private readonly boton = viewChild.required<ElementRef<HTMLButtonElement>>('boton');
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
   protected readonly cierre = inject(CerrarSesionService);
+  private readonly cambios = inject(CambiosSinGuardarService);
 
   protected readonly abierto = signal(false);
   protected readonly error = signal('');
@@ -317,6 +319,8 @@ export class MenuUsuarioComponent {
 
   protected async cerrarSesion(): Promise<void> {
     this.error.set('');
+    // Se pregunta antes: sin sesión ya no se podría guardar.
+    if (!(await this.cambios.puedeSalir())) return;
     try {
       await this.cierre.cerrar();
     } catch {

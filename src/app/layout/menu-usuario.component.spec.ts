@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { AuthService } from '../core/auth/auth.service';
 import { provideErpPermisosStub } from '../core/auth/testing/erp-permisos.stub';
+import { CambiosSinGuardarService } from '../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import {
   esCuentaDemo,
@@ -115,6 +116,24 @@ describe('MenuUsuarioComponent', () => {
     expect(logout).toHaveBeenCalledTimes(1);
     expect(limpiar).toHaveBeenCalledTimes(1);
     expect(TestBed.inject(Router).navigateByUrl).toHaveBeenCalledWith('/login');
+  });
+
+  it('con algo escrito pregunta antes: seguir editando conserva la sesión', async () => {
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    TestBed.runInInjectionContext(() => cambios.registrar(() => true));
+    await abrir();
+    opciones()[1].click();
+    await fixture.whenStable();
+    expect(cambios.pregunta()).not.toBeNull();
+    expect(logout).not.toHaveBeenCalled();
+    cambios.seguirEditando();
+    await fixture.whenStable();
+    expect(logout).not.toHaveBeenCalled();
+
+    opciones()[1].click();
+    await fixture.whenStable();
+    cambios.descartar();
+    await vi.waitFor(() => expect(logout).toHaveBeenCalledTimes(1));
   });
 
   it('si no se pudo cerrar la sesión lo dice', async () => {

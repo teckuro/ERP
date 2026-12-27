@@ -98,8 +98,11 @@
 
 @if (modalManualAbierto()) {
   <app-panel-lateral
+    #panelManual
     titulo="Agregar movimiento"
     [subtitulo]="trabajadorPreseleccionadoModal()?.nombre ?? 'Solo para esta nómina'"
+    [conCambios]="manualConCambios()"
+    [ocupado]="aplicando()"
     (cerrar)="cerrarModalManual()"
   >
     @if (errorManual()) {
@@ -173,7 +176,12 @@
       </fieldset>
     </form>
     <div pie class="pie">
-      <button type="button" class="boton" [disabled]="aplicando()" (click)="cerrarModalManual()">
+      <button
+        type="button"
+        class="boton"
+        [disabled]="aplicando()"
+        (click)="panelManual.pedirCerrar()"
+      >
         Cancelar
       </button>
       <button
