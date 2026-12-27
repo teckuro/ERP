@@ -2,6 +2,7 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   ElementRef,
   inject,
   Injector,
@@ -9,7 +10,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
@@ -56,9 +57,9 @@ const SALIDA_MS = 160;
       <form class="pila" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (contrasenaGuardada) {
           <app-acceso-nota tipo="listo" texto="Contraseña guardada." />
-        } @else if (pantallaPedida) {
+        } @else if (pantallaPedida()) {
           <p class="sub sub--titulo">
-            Ingrese para abrir <strong>{{ pantallaPedida }}</strong>.
+            Ingrese para abrir <strong>{{ pantallaPedida() }}</strong>.
           </p>
         }
 
@@ -152,8 +153,10 @@ export class LoginPage implements OnInit {
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);
   private readonly estadoNavegacion = this.router.currentNavigation()?.extras.state;
-  private readonly retorno = rutaRetorno(
-    inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl'),
+  /** Angular reutiliza la página si solo cambia el destino: se lee siempre el vigente. */
+  private readonly parametros = toSignal(inject(ActivatedRoute).queryParamMap);
+  private readonly retorno = computed(() =>
+    rutaRetorno(this.parametros()?.get('returnUrl') ?? null),
   );
   private readonly correoGuardado = leerCorreoRecordado();
   private readonly correoInicial = correoDeEstado(this.estadoNavegacion) || this.correoGuardado;
@@ -178,7 +181,7 @@ export class LoginPage implements OnInit {
   protected readonly recordar = signal(this.cuenta() !== '');
 
   protected readonly contrasenaGuardada = this.estadoNavegacion?.['contrasenaGuardada'] === true;
-  protected readonly pantallaPedida = nombrePantalla(this.retorno);
+  protected readonly pantallaPedida = computed(() => nombrePantalla(this.retorno()));
   /** La cuenta demo es solo para la base de pruebas. */
   protected readonly mostrarDemo = getEtiquetaAmbiente() === 'dev';
 
@@ -202,7 +205,7 @@ export class LoginPage implements OnInit {
   async ngOnInit(): Promise<void> {
     if (this.auth.loginCooldownRemainingSec() > 0) this.esperar();
     const session = await this.auth.getSession();
-    if (session?.user) await this.router.navigateByUrl(this.retorno);
+    if (session?.user) await this.router.navigateByUrl(this.retorno());
   }
 
   protected cambiarRecordar(evento: Event): void {
@@ -259,7 +262,7 @@ export class LoginPage implements OnInit {
     if (!esDemo) recordarCorreo(this.recordar() ? correo : '');
     try {
       await this.mostrarSalida();
-      await this.router.navigateByUrl(this.retorno);
+      await this.router.navigateByUrl(this.retorno());
     } finally {
       this.saliendo.set(false);
       this.isSubmitting.set(false);

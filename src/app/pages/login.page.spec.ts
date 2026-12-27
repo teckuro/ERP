@@ -254,6 +254,15 @@ describe('LoginPage', () => {
     expect(router.url).toBe('/');
   });
 
+  it('si cambia el destino sin salir de la página, usa el último', async () => {
+    await abrir('/login?returnUrl=%2Fotra');
+    await router.navigateByUrl('/login?returnUrl=%2Fempleados');
+    await refrescar();
+    expect(texto()).toContain('Ingrese para abrir Empleados.');
+    await enviar('rrhh@empresa.cl', 'secret');
+    expect(router.url).toBe('/empleados');
+  });
+
   it('con la sesión abierta pasa de largo', async () => {
     auth.getSession.mockResolvedValue({ user: { id: 'u1' } });
     await abrir();
