@@ -41,6 +41,11 @@ class MarcoComponent {}
 
 describe('Cambios sin guardar (F-13)', () => {
   const conSesion = signal(true);
+  const cierreAjeno = signal(false);
+  const auth = {
+    currentUser: () => (conSesion() ? { id: 'u1' } : null),
+    cierreEnOtraPestana: cierreAjeno,
+  };
 
   async function abrir() {
     TestBed.configureTestingModule({
@@ -51,7 +56,7 @@ describe('Cambios sin guardar (F-13)', () => {
             { path: 'grupo', children: [{ path: 'otra', component: OtraComponent }] },
           ]),
         ),
-        { provide: AuthService, useValue: { isAuthenticated: conSesion } },
+        { provide: AuthService, useValue: auth },
       ],
     });
     const fixture = TestBed.createComponent(MarcoComponent);
@@ -70,6 +75,7 @@ describe('Cambios sin guardar (F-13)', () => {
   beforeEach(() => {
     escrito.set(true);
     conSesion.set(true);
+    cierreAjeno.set(false);
   });
 
   it('sin cambios sale sin preguntar', async () => {
@@ -116,6 +122,12 @@ describe('Cambios sin guardar (F-13)', () => {
   it('sin sesión no pregunta: ya no se podría guardar', async () => {
     const { router } = await abrir();
     conSesion.set(false);
+    expect(await router.navigateByUrl('/grupo/otra')).toBe(true);
+  });
+
+  it('si entró otra persona en otra pestaña tampoco pregunta', async () => {
+    const { router } = await abrir();
+    cierreAjeno.set(true);
     expect(await router.navigateByUrl('/grupo/otra')).toBe(true);
   });
 
@@ -167,7 +179,7 @@ describe('Cambios sin guardar (F-13)', () => {
         { provide: Location, useClass: Location },
         { provide: LocationStrategy, useClass: PathLocationStrategy },
         { provide: APP_BASE_HREF, useValue: '/' },
-        { provide: AuthService, useValue: { isAuthenticated: conSesion } },
+        { provide: AuthService, useValue: auth },
       ],
     });
     const router = TestBed.inject(Router);

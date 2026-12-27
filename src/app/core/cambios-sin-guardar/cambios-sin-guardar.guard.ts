@@ -1,13 +1,13 @@
 import { inject } from '@angular/core';
-import { withRouterConfig, type CanDeactivateFn, type Routes } from '@angular/router';
+import { withRouterConfig, type Routes } from '@angular/router';
 
-import { AuthService } from '../auth/auth.service';
+import { salirConCambiosGuard } from '../auth/salir-con-cambios.guard';
 import { CambiosSinGuardarService } from './cambios-sin-guardar.service';
 
 /** Pregunta antes de dejar una pantalla con cambios sin guardar (F-13). */
-export const cambiosSinGuardarGuard: CanDeactivateFn<unknown> = () =>
-  // Sin sesión ya no hay cómo guardar: preguntar solo retrasaría la salida.
-  inject(AuthService).isAuthenticated() ? inject(CambiosSinGuardarService).puedeSalir() : true;
+export const cambiosSinGuardarGuard = salirConCambiosGuard<unknown>(() =>
+  inject(CambiosSinGuardarService).puedeSalir(),
+);
 
 /**
  * Pone el guard en cada pantalla, para que una nueva no pueda quedar sin él. Las rutas con

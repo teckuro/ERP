@@ -173,28 +173,18 @@ describe('SidebarComponent', () => {
     expect(aside.classList.contains('erp-sidebar--open')).toBe(false);
   });
 
-  it('expone Salir con nombre accesible (lo usan los e2e)', () => {
-    const salir = fixture.nativeElement.querySelector('.erp-sidebar__logout') as HTMLButtonElement;
-    expect(salir.getAttribute('aria-label')).toBe('Salir');
-  });
-
-  it('la empresa va arriba; el usuario y Salir, al final del menú, también plegado', () => {
-    const salir = () =>
-      [...fixture.nativeElement.querySelectorAll('.erp-sidebar__logout')] as HTMLButtonElement[];
-    const usuario = () => fixture.nativeElement.querySelector('.erp-sidebar__user') as HTMLElement;
+  it('la empresa va arriba y el usuario al final del menú, también plegado', () => {
     const aside = fixture.nativeElement.querySelector('.erp-sidebar') as HTMLElement;
-    const menu = fixture.nativeElement.querySelector('.erp-sidebar nav') as HTMLElement;
+    const menu = aside.querySelector('nav')!;
+    const usuario = () => aside.querySelector('app-menu-usuario button') as HTMLButtonElement;
     const vaAntes = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(salir()).toHaveLength(1);
-    expect(usuario().contains(salir()[0])).toBe(true);
     expect(vaAntes(aside.querySelector('.erp-sidebar__brand')!, menu)).toBe(true);
     expect(vaAntes(menu, usuario())).toBe(true);
+    expect(usuario().getAttribute('aria-label')).toContain('Su cuenta: RRHH Demo');
+    expect(usuario().getAttribute('title')).toBeNull();
 
     TestBed.inject(ShellNavUiService).toggleNavCollapsed();
     fixture.detectChanges();
-    expect(salir()).toHaveLength(1);
-    expect(salir()[0].getAttribute('aria-label')).toBe('Salir');
-    expect(usuario().contains(salir()[0])).toBe(true);
     expect(usuario().getAttribute('title')).toContain('RRHH Demo');
   });
 
@@ -263,14 +253,6 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
     expect(navUi.mobileNavOpen()).toBe(false);
     expect(aside.classList.contains('erp-sidebar--collapsed')).toBe(true);
-  });
-
-  it('Salir usa un ícono distinto de los de colapsar y expandir', () => {
-    const { logOutIcon, collapseIcon, expandIcon } = fixture.componentInstance;
-    expect(logOutIcon).not.toBe(collapseIcon);
-    expect(logOutIcon).not.toBe(expandIcon);
-    const salir = fixture.nativeElement.querySelector('.erp-sidebar__logout') as HTMLButtonElement;
-    expect(salir.getAttribute('title')).toBe('Cerrar sesión');
   });
 
   it('el drawer móvil ignora el modo solo íconos de escritorio', () => {

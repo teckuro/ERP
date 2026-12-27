@@ -31,12 +31,12 @@ test.describe('Contraseña temporal', () => {
 
     await page.goto('/administracion');
     await expect(page).toHaveURL(/\/actualizar-contrasena$/);
-    await expect(page.getByText('Ingresó con una contraseña temporal')).toBeVisible();
+    await expect(page.getByText('Entró con una contraseña temporal')).toBeVisible();
 
-    await page.getByLabel('Nueva contraseña', { exact: true }).fill('clave-ficticia-1');
-    await page.getByLabel('Repítala').fill('clave-ficticia-1');
-    await page.getByRole('button', { name: 'Guardar contraseña' }).click();
-    await expect(page.getByRole('alert')).toContainText('distinta de la temporal');
+    await page.getByLabel('Contraseña nueva', { exact: true }).fill('clave-ficticia-1');
+    await page.getByLabel('Repítala', { exact: true }).fill('clave-ficticia-1');
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
+    await expect(page.getByRole('alert')).toContainText('distinta de la anterior');
 
     await page.getByRole('button', { name: 'Cancelar' }).click();
     await expect(page).toHaveURL(/\/login/);
