@@ -236,4 +236,80 @@ describe('proceso-mensual-motor-rectificacion.rules', () => {
     expect(resultado.estado).toBe('con_bloqueos');
     expect(resultado.liquidaciones[0]?.issues.some((i) => i.codigo === 'TRABAJADOR_NO_EN_ORIGEN')).toBe(true);
   });
+
+  describe('origen cerrado cuando el cálculo guardaba centavos', () => {
+    const rectificar = (orig: LiquidacionCalculada, rect: LiquidacionCalculada) =>
+      generarCalculoRectificacionPeriodo({
+        periodo: '2026-06',
+        snapshotOrigen: snapshotOrigen([orig]),
+        resultadoRectificado: {
+          periodo: '2026-06',
+          estado: 'calculado_preliminar',
+          generadoEn: '2026-06-01',
+          resumen: {
+            totalTrabajadoresCalculados: 1,
+            totalBloqueados: 0,
+            totalConAdvertencias: 0,
+            totalHaberes: rect.totalHaberes,
+            totalDescuentos: rect.totalDescuentos,
+            totalLiquidoPreliminar: rect.liquidoAPago,
+          },
+          liquidaciones: [rect],
+          issues: [],
+        },
+        nominaOrigenId: 'origen-1',
+        versionCalculoOrigen: 1,
+        generadoEn: '2026-06-02',
+      }).liquidaciones;
+
+    // Sin cambios reales: solo se mueven los centavos del cálculo antiguo.
+    const origen = liquidacion({
+      idPersona: 4,
+      haberesImponibles: [linea('SUELDO', 426_666.67), linea('GRATIFICACION', 106_666.67)],
+      baseImponiblePrevisional: 533_333.34,
+      totalHaberes: 533_333.34,
+      liquidoAPago: 533_333.34,
+      cotizacionSis: 8_000.5,
+    });
+    const rectificado = liquidacion({
+      idPersona: 4,
+      haberesImponibles: [linea('SUELDO', 426_667), linea('GRATIFICACION', 106_667)],
+      baseImponiblePrevisional: 533_334,
+      totalHaberes: 533_334,
+      liquidoAPago: 533_334,
+      cotizacionSis: 8_000,
+    });
+
+    it('no rectifica a quien solo cambia por el redondeo', () => {
+      expect(rectificar(origen, rectificado)).toEqual([]);
+    });
+
+    it('con un cambio real, deja solo ese cambio y el líquido cuadra con las líneas', () => {
+      const [liq] = rectificar(origen, {
+        ...rectificado,
+        haberesImponibles: [...rectificado.haberesImponibles, linea('BONO', 50_000)],
+        baseImponiblePrevisional: 583_334,
+        totalHaberes: 583_334,
+        liquidoAPago: 583_334,
+        cotizacionSis: 8_750,
+      });
+
+      expect(liq.haberesImponibles.map((l) => [l.codigo, l.monto])).toEqual([['BONO', 50_000]]);
+      expect(liq.totalHaberes).toBe(50_000);
+      expect(liq.liquidoAPago).toBe(50_000);
+      expect(liq.cotizacionSis).toBe(749);
+    });
+
+    it('con el origen en pesos enteros, un peso de diferencia sí se rectifica', () => {
+      const [liq] = rectificar(rectificado, {
+        ...rectificado,
+        haberesImponibles: [linea('SUELDO', 426_668), linea('GRATIFICACION', 106_667)],
+        totalHaberes: 533_335,
+        liquidoAPago: 533_335,
+      });
+
+      expect(liq.haberesImponibles[0].monto).toBe(1);
+      expect(liq.liquidoAPago).toBe(1);
+    });
+  });
 });
