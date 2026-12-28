@@ -1236,17 +1236,21 @@ export class ProcesoMensualService {
     );
   }
 
+  /** `asegurarCargada` devuelve null si la lectura falla: sin empresa el cálculo se detiene. */
+  private async exigirEmpresaActiva() {
+    const empresa = await this.empresaActiva.asegurarCargada();
+    if (!empresa) {
+      throw new Error('No fue posible leer los datos de la empresa. Intente calcular nuevamente.');
+    }
+    return empresa;
+  }
+
   /**
-   * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
-   * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
-   */
-  /**
-   * CONC-02: sin valor o sin empresa se usa BASE_30, el criterio histórico del motor. Si la lectura
-   * falla, el cálculo se detiene: seguir con un método supuesto puede cambiar los sueldos.
+   * CONC-02: sin valor se usa BASE_30, el criterio histórico del motor. Si la lectura falla, el
+   * cálculo se detiene: seguir con un método supuesto puede cambiar los sueldos.
    */
   private async cargarMetodoDescuentoAusencias(): Promise<MetodoDescuentoAusencias> {
-    const empresa = await this.empresaActiva.asegurarCargada();
-    if (!empresa) return 'BASE_30';
+    const empresa = await this.exigirEmpresaActiva();
     return normalizarMetodoDescuentoAusencias(
       await this.empresas.obtenerMetodoDescuentoAusencias(empresa.idEmpresa),
     );
@@ -1254,8 +1258,8 @@ export class ProcesoMensualService {
 
   /** Si no se puede leer, el cálculo se detiene: sin la tasa adicional el aporte quedaría corto. */
   private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {
-    const empresa = await this.empresaActiva.asegurarCargada();
-    return empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
+    const empresa = await this.exigirEmpresaActiva();
+    return await this.empresas.obtenerDatosLey16744(empresa.idEmpresa);
   }
 
   private async resolverUsuarioActual() {

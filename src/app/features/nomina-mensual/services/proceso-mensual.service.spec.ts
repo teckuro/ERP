@@ -716,6 +716,14 @@ describe('ProcesoMensualService', () => {
     await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('sin red');
   });
 
+  it('si no se puede leer la empresa, el cálculo se detiene en vez de seguir sin su mutual', async () => {
+    // asegurarCargada devuelve null, sin lanzar, cuando la consulta falla.
+    empresaActiva.asegurarCargada.mockResolvedValue(null);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('datos de la empresa');
+  });
+
   it('CONC-02: si no se puede leer el método de ausencias, el cálculo se detiene', async () => {
     empresas.obtenerMetodoDescuentoAusencias.mockRejectedValue(new Error('No tiene permisos'));
     const svc = TestBed.inject(ProcesoMensualService);
