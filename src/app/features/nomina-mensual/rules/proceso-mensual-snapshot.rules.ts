@@ -448,6 +448,8 @@ function mapConceptoSnapshotToLinea(concepto: NominaCalculoConceptoSnapshot): Li
     origen: concepto.origen,
     imponible: concepto.imponible,
     tributable: concepto.tributable,
+    codigoLre: concepto.codigoLreSnapshot,
+    idConcepto: concepto.idConcepto,
   };
 }
 
