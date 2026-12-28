@@ -56,6 +56,41 @@ describe('presentarRegistro', () => {
     ).toMatchObject({ titulo: 'Nómina reabierta', sobre: 'Noviembre 2026', quien: 'Sistema' });
   });
 
+  it('nombra los parámetros oficiales, el mes y la carga automática', () => {
+    const oficial = { pantalla: 'Parámetros', idActor: null };
+    expect(
+      presentar({
+        ...oficial,
+        tabla: 'afp_vigencia',
+        sobre: 'Cuprum · 2026-12',
+        antes: { comision: 1.44 },
+        despues: { comision: 1.5 },
+      }),
+    ).toMatchObject({
+      titulo: 'Tasa de AFP modificada',
+      sobre: 'Cuprum · Diciembre 2026',
+      quien: 'Sistema',
+      datos: [{ nombre: 'Comisión', valor: 'De 1,44 a 1,5' }],
+    });
+    expect(
+      presentar({
+        tabla: 'parametros_generales',
+        accion: 'crear',
+        sobre: '2027-01',
+        antes: {},
+        despues: {},
+      }),
+    ).toMatchObject({
+      titulo: 'Valores oficiales del mes cargados',
+      sobre: 'Enero 2027',
+      quien: 'Persona Uno',
+      datos: [],
+    });
+    expect(
+      presentar({ ...oficial, tabla: 'afc_parametro', sobre: 'CASA_PARTICULAR · 2026-12' }).sobre,
+    ).toBe('Casa particular · Diciembre 2026');
+  });
+
   it('distingue un cambio de estado del resto de la ficha', () => {
     const persona = {
       tabla: 'persona',
