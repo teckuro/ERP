@@ -80,6 +80,11 @@ export const MIGRACIONES = [
       WHERE table_schema = 'public' AND table_name = 'salud_trabajador'
         AND column_name IN ('valor_plan', 'adicional_auge_ges') AND numeric_scale = 4) = 2`,
   },
+  {
+    version: '20261231160000',
+    nombre: 'hist02_historial_parametros_oficiales',
+    presente: trigger('trg_historial_oficial_registrar'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
