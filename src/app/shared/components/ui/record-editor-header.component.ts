@@ -72,7 +72,7 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
         padding: 0.25rem 0.7rem;
         border: 1px solid;
         border-radius: 999px;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 500;
         line-height: 1;
       }

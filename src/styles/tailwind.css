@@ -4,6 +4,8 @@
 @import 'tw-animate-css';
 
 @theme {
+  /* 12 px, el mínimo de la app (1rem = 15 px). De fábrica son 0.75rem: 11 px. */
+  --text-xs: 0.8rem;
   --color-blue-50: #eff6ff;
   --color-blue-100: #e9eef5;
   --color-blue-500: #3b63c4;

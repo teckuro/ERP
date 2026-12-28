@@ -128,7 +128,7 @@ const ARROW_EDGE_PADDING = 8;
         background: var(--erp-field-help-tip-bg);
         color: var(--erp-field-help-tip-text, #111827);
         font-family: inherit;
-        font-size: var(--erp-text-xs, 0.665rem);
+        font-size: var(--erp-text-xs, 0.8rem);
         font-weight: 500;
         line-height: 1.35;
         text-align: left;

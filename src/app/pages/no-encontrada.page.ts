@@ -87,7 +87,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
 
       .nf-code {
         margin: 16px 0 0;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;

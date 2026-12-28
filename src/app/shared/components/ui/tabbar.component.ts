@@ -249,7 +249,7 @@ export interface TabbarItem {
       }
 
       .tabbar-description {
-        font-size: 0.68rem;
+        font-size: 0.8rem;
         line-height: 1.25;
         color: rgba(100, 116, 139, 0.92);
       }
@@ -263,7 +263,7 @@ export interface TabbarItem {
       }
 
       .is-focus-active-mode .tabbar-button:not(.is-active) .tabbar-label {
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         max-width: calc(min(var(--tab-collapsed-width), 150px) - 1.8rem);
       }
 

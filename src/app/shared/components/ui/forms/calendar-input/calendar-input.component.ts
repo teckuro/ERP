@@ -225,7 +225,7 @@ interface CalendarDay {
         width: 3.9rem;
         padding: 0 0.55rem 0 0.55rem;
         color: #64748b;
-        font-size: 0.72rem;
+        font-size: 0.8rem;
         font-weight: 600;
         line-height: 1;
         border-right: 1px solid #edf2f7;
@@ -261,7 +261,7 @@ interface CalendarDay {
         padding: 0 0.5rem;
         color: #111827;
         font: inherit;
-        font-size: var(--erp-text-sm, 0.72rem);
+        font-size: var(--erp-text-sm, 0.8rem);
         font-weight: 400;
         outline: none;
       }
@@ -308,7 +308,7 @@ interface CalendarDay {
         padding: 0;
         background: transparent;
         color: #64748b;
-        font-size: 0.47rem;
+        font-size: 0.8rem;
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -459,7 +459,7 @@ interface CalendarDay {
         height: 22px;
         place-items: center;
         color: #6b7280;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
       }
 

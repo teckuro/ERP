@@ -80,7 +80,7 @@ export interface RecordBreadcrumbItem {
         align-items: center;
         gap: 0.35rem;
         color: #647084;
-        font-size: 0.76rem;
+        font-size: 0.8rem;
         font-weight: 550;
         line-height: 1.25rem;
       }

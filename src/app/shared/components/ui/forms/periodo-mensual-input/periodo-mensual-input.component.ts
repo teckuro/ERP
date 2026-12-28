@@ -269,7 +269,7 @@ import {
 
       .periodo-mensual__panel-hint {
         margin: 0;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.4;
         color: var(--erp-text-muted, #64748b);
       }
@@ -383,7 +383,7 @@ import {
 
       .periodo-mensual__year-search input::placeholder {
         color: var(--erp-text-muted, #94a3b8);
-        font-size: 11px;
+        font-size: 12px;
       }
 
       .periodo-mensual__year-list {
@@ -427,7 +427,7 @@ import {
       .periodo-mensual__year-empty {
         margin: 0;
         padding: 4px 8px;
-        font-size: 11px;
+        font-size: 12px;
         color: var(--erp-text-muted, #64748b);
       }
 
@@ -453,7 +453,7 @@ import {
         border-radius: 0;
         background: #f8fafc;
         color: var(--erp-text-strong, #0f172a);
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 600;
         letter-spacing: 0.03em;
         text-transform: uppercase;
@@ -486,7 +486,7 @@ import {
       }
 
       .periodo-mensual__hint {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.4;
         color: var(--erp-text-muted, #6b7280);
       }

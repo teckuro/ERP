@@ -222,7 +222,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         padding: 0 4px 0 8px;
         color: #8a94a6;
         font: inherit;
-        font-size: var(--erp-text-sm, 0.72rem);
+        font-size: var(--erp-text-sm, 0.8rem);
         font-weight: 500;
         text-align: left;
         transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -374,7 +374,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         padding: 0 0 0 8px;
         color: #172033;
         font: inherit;
-        font-size: var(--erp-text-sm, 0.72rem);
+        font-size: var(--erp-text-sm, 0.8rem);
         font-weight: 500;
         outline: none;
       }

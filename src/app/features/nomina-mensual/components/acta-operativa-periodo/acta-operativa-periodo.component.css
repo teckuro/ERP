@@ -35,7 +35,7 @@
 .nom-acta__period {
   margin: 0 0 4px;
   color: #64748b;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
@@ -50,7 +50,7 @@
 .nom-acta__kicker {
   margin: 5px 0 0;
   color: #475569;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
@@ -122,7 +122,7 @@
 .nom-acta__context-label {
   margin: 0;
   color: #64748b;
-  font-size: 0.7rem;
+  font-size: 0.8rem;
   font-weight: 700;
 }
 
@@ -157,7 +157,7 @@
 .nom-acta__section-kicker {
   margin: 0 0 3px;
   color: #64748b;
-  font-size: 0.6875rem;
+  font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -215,7 +215,7 @@
   background: #f8fafc;
   padding: 2px 7px;
   color: #475569;
-  font-size: 0.6875rem;
+  font-size: 0.8rem;
   font-weight: 800;
   text-align: center;
 }
@@ -275,7 +275,7 @@
 .nom-acta__evidence-item small {
   margin-top: 1px;
   color: #64748b;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   line-height: 1.35;
 }
 
