@@ -247,6 +247,14 @@ export function calcularTrabajador(args: {
   }
   const gratificacionLegal = redondear(gratificacionRecurrente + gratificacionAutomatica);
 
+  // La ficha la guarda, pero el motor no la calcula: se avisa salvo que ya venga como haber.
+  if (
+    trabajador.semanaCorridaActiva === true &&
+    !haberesImponibles.some((h) => esConceptoSemanaCorrida(h.codigo, h.descripcion))
+  ) {
+    pushIssue(issues, 'SEMANA_CORRIDA_NO_CALCULADA', 'ADVERTENCIA', 'Su ficha tiene semana corrida y no se calcula sola. Si le corresponde este mes, agréguela como movimiento.', 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
+  }
+
   const asignacionFamiliar = calcularAsignacionFamiliar(input.catalogos.tramosCarga, trabajador, issues, trazabilidad);
   if (asignacionFamiliar > 0) {
     haberesNoImponibles.push({
@@ -468,6 +476,9 @@ export function calcularTrabajador(args: {
   }
   if (impuesto.monto > 0) {
     descuentosLegales.push({ codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico preliminar', monto: impuesto.monto, origen: 'tabla_impuesto_unico' });
+    if (trabajador.zonaExtremaActiva === true) {
+      pushIssue(issues, 'ZONA_EXTREMA_NO_REBAJADA', 'ADVERTENCIA', 'Su ficha tiene zona extrema, pero el impuesto se calculó sin esa rebaja.', 'empleados', trabajador.idPersona, 'zonaExtremaActiva');
+    }
   }
   if (impuesto.tramo) {
     pushTraza(trazabilidad, 'IMPUESTO_UNICO_TRAMO', 'parametros', 'tabla_impuesto_unico', 'desde/hasta', `${impuesto.tramo.desde}/${impuesto.tramo.hasta ?? 'sin_tope'}`, 'baseTributable dentro de tramo', impuesto.tramo.tramo, impuesto.tramo.vigenciaInicio, impuesto.tramo.vigenciaFin);
@@ -607,6 +618,14 @@ function calcularGratificacionArticulo50(
     return 0;
   }
   const modalidad = normalizar(trabajador.tipoGratificacion);
+  // «Proporcional» dice como se prorratea el tope; no convierte en art. 50 a quien tiene otra modalidad.
+  if (modalidad.includes('ART_47') || modalidad === 'VOLUNTARIA') {
+    const mensaje = modalidad === 'VOLUNTARIA'
+      ? 'Su gratificación es voluntaria y no se calcula sola. Si la recibe este mes, agréguela como movimiento.'
+      : 'Su gratificación es del artículo 47, según las utilidades del año, y no se calcula sola. Agréguela como movimiento cuando corresponda.';
+    pushIssue(issues, 'GRATIFICACION_NO_AUTOMATICA', 'ADVERTENCIA', mensaje, 'empleados', trabajador.idPersona, 'tipoGratificacion');
+    return 0;
+  }
   const habilitada = trabajador.gratificacionProporcional === true
     || modalidad.includes('ART_50')
     || modalidad.includes('ART50')
@@ -686,6 +705,10 @@ export function resolverTopePesos(parametros: ParametroGeneral | null, tipo: 'af
 function esConceptoGratificacion(codigo: string, descripcion: string): boolean {
   const v = normalizar(`${codigo} ${descripcion}`);
   return v.includes('GRATIFIC');
+}
+
+function esConceptoSemanaCorrida(codigo: string, descripcion: string): boolean {
+  return /SEMANA[\s_-]*CORRIDA/.test(normalizar(`${codigo} ${descripcion}`));
 }
 
 function resolverAfp(afps: AfpParametro[], idAfp: number | null): AfpParametro | null {

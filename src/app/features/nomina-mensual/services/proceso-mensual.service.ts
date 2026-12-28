@@ -1127,7 +1127,7 @@ export class ProcesoMensualService {
   ): Promise<MotorCalculoInput> {
     const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos, monedas] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo, trabajadorIds),
-      this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
+      this.parametrosGenerales.obtenerParaCalculo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
       this.empleados.listarParaNomina(periodo),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
@@ -1252,13 +1252,10 @@ export class ProcesoMensualService {
     );
   }
 
+  /** Si no se puede leer, el cálculo se detiene: sin la tasa adicional el aporte quedaría corto. */
   private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {
-    try {
-      const empresa = await this.empresaActiva.asegurarCargada();
-      return empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
-    } catch {
-      return null;
-    }
+    const empresa = await this.empresaActiva.asegurarCargada();
+    return empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
   }
 
   private async resolverUsuarioActual() {

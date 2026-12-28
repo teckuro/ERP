@@ -46,6 +46,52 @@ describe('ParametrosGeneralesService (caché de lectura, G3)', () => {
     expect(repo['listarCatalogos']).toHaveBeenCalledTimes(1);
   });
 
+  describe('obtenerParaCalculo', () => {
+    const conDatos = (oficial: unknown, delMes: unknown, anterior: unknown) => {
+      repo['obtenerUltimoHastaPeriodo'].mockResolvedValue(oficial);
+      repo['obtenerClienteConfig'].mockResolvedValue(delMes);
+      repo['obtenerUltimaClienteConfigHastaPeriodo'] = vi.fn().mockResolvedValue(anterior);
+    };
+    const oficial = { periodo: '2026-07', uf: 39000, gratificacion: true };
+
+    it.each([
+      ['la del mes manda', { gratificacion: false }, { gratificacion: true }, false],
+      ['sin confirmar el mes, la última confirmada', null, { gratificacion: false }, false],
+      [
+        'con el mes sin responder, la última',
+        { gratificacion: null },
+        { gratificacion: false },
+        false,
+      ],
+      ['sin ninguna, el valor oficial', null, null, true],
+    ])('gratificación: %s', async (_caso, delMes, anterior, esperado) => {
+      conDatos(oficial, delMes, anterior);
+      expect(await service.obtenerParaCalculo('2026-07')).toEqual({
+        ...oficial,
+        gratificacion: esperado,
+      });
+    });
+
+    it('sin valores oficiales no inventa una fila', async () => {
+      conDatos(null, { gratificacion: true }, null);
+      expect(await service.obtenerParaCalculo('2026-07')).toBeNull();
+    });
+
+    it('si no se puede leer la configuración de la empresa, falla', async () => {
+      conDatos(oficial, null, null);
+      repo['obtenerClienteConfig'].mockRejectedValue(new Error('sin red'));
+      await expect(service.obtenerParaCalculo('2026-07')).rejects.toThrow('sin red');
+    });
+
+    it('guardar la configuración se nota en el cálculo siguiente', async () => {
+      conDatos(oficial, { gratificacion: true }, null);
+      await service.obtenerParaCalculo('2026-07');
+      await service.guardarClienteConfig({} as never);
+      repo['obtenerClienteConfig'].mockResolvedValue({ gratificacion: false });
+      expect((await service.obtenerParaCalculo('2026-07'))?.gratificacion).toBe(false);
+    });
+  });
+
   it('no mezcla períodos ni empresas', async () => {
     await service.obtenerClienteConfig('2026-07');
     await service.obtenerClienteConfig('2026-08');

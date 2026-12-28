@@ -12,6 +12,7 @@ import type {
   ParametroGeneral,
   ParametrosGeneralesClienteConfig,
 } from '../../parametros-generales/models/parametro-general.model';
+import { ParametrosGeneralesRepository } from '../../parametros-generales/data-access/parametros-generales.repository';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type { MovimientoNomina } from '../models/movimiento-nomina.models';
 import type { HaberDescuentoAsignacionPrevalidacionMensualFila } from '../../haberes-descuentos/models/haber-descuento-asignacion.model';
@@ -163,6 +164,7 @@ const catalogosMock = {
 describe('ProcesoMensualService', () => {
   let parametros: {
     obtenerUltimoHastaPeriodo: ReturnType<typeof vi.fn>;
+    obtenerParaCalculo: ReturnType<typeof vi.fn>;
     obtenerPeriodoRemuneracion: ReturnType<typeof vi.fn>;
     obtenerClienteConfig: ReturnType<typeof vi.fn>;
     listarCatalogos: ReturnType<typeof vi.fn>;
@@ -204,8 +206,11 @@ describe('ProcesoMensualService', () => {
   let empresaActiva: { asegurarCargada: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
+    // La prevalidación y el cálculo parten de la misma fila del período.
+    const leerFilaPeriodo = vi.fn().mockResolvedValue(filaPgMock);
     parametros = {
-      obtenerUltimoHastaPeriodo: vi.fn().mockResolvedValue(filaPgMock),
+      obtenerUltimoHastaPeriodo: leerFilaPeriodo,
+      obtenerParaCalculo: leerFilaPeriodo,
       obtenerPeriodoRemuneracion: vi.fn().mockResolvedValue({
         codigo: '2026-05',
         estado: 'cargado',
@@ -669,6 +674,22 @@ describe('ProcesoMensualService', () => {
     expect(r.liquidaciones.map((l) => l.cotizacionSalud)).toEqual([189_430, 189_430]);
   });
 
+  it('la semana corrida de la ficha llega al cálculo como aviso', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (
+      id: number,
+    ) => Promise<{ formValue: { contrato: Record<string, unknown> } }>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    fichas[0].formValue.contrato['semanaCorridaActiva'] = true;
+    empleados.congelarFichasNomina.mockResolvedValue(fichas);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    expect(
+      r.liquidaciones.map((l) => l.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_NO_CALCULADA')),
+    ).toEqual([true, false]);
+  });
+
   it('si no se pueden leer las monedas, el cálculo se detiene', async () => {
     empleados.listarMonedas.mockRejectedValue(new Error('sin red'));
     const svc = TestBed.inject(ProcesoMensualService);
@@ -683,13 +704,79 @@ describe('ProcesoMensualService', () => {
     await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('No tiene permisos');
   });
 
-  it('no bloquea el cálculo si falla la lectura de la mutual', async () => {
+  describe('gratificación según la empresa', () => {
+    // El valor oficial del mes siempre viene en `true`; quien decide es la empresa.
+    let repositorio: Record<string, ReturnType<typeof vi.fn>>;
+
+    beforeEach(async () => {
+      const fichas = await Promise.all(
+        [1, 2].map((id) => (empleados.obtenerPorId as (id: number) => Promise<unknown>)(id)),
+      );
+      for (const ficha of fichas as { formValue: { contrato: Record<string, unknown> } }[]) {
+        ficha.formValue.contrato['tipoGratificacion'] = 'ART_50';
+      }
+      empleados.congelarFichasNomina.mockResolvedValue(fichas);
+      repositorio = {
+        obtenerUltimoHastaPeriodo: vi
+          .fn()
+          .mockResolvedValue({ ...filaPgMock, gratificacion: true, immGratificacion: 4.75 }),
+        obtenerPeriodoRemuneracion: parametros.obtenerPeriodoRemuneracion,
+        obtenerClienteConfig: vi.fn().mockResolvedValue(clienteConfigMock),
+        obtenerUltimaClienteConfigHastaPeriodo: vi.fn().mockResolvedValue(null),
+        listarCatalogos: parametros.listarCatalogos,
+        listar: vi.fn().mockResolvedValue([]),
+      };
+      TestBed.overrideProvider(EmpresaActivaService, {
+        useValue: { ...empresaActiva, empresaActivaId: () => 7 },
+      });
+      TestBed.overrideProvider(ParametrosGeneralesRepository, { useValue: repositorio });
+      TestBed.overrideProvider(ParametrosGeneralesService, {
+        useFactory: () => new ParametrosGeneralesService(),
+      });
+    });
+
+    const imponibles = async () => {
+      const svc = TestBed.inject(ProcesoMensualService);
+      const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+      return r.liquidaciones.map((l) => l.baseImponiblePrevisional);
+    };
+
+    it('si la empresa no paga, nadie recibe gratificación', async () => {
+      repositorio['obtenerClienteConfig'].mockResolvedValue({
+        ...clienteConfigMock,
+        gratificacion: false,
+      });
+
+      expect(await imponibles()).toEqual([800_000, 800_000]);
+    });
+
+    it('si el mes aún no está confirmado, vale lo último que confirmó la empresa', async () => {
+      repositorio['obtenerClienteConfig'].mockResolvedValue(null);
+      repositorio['obtenerUltimaClienteConfigHastaPeriodo'].mockResolvedValue({
+        ...clienteConfigMock,
+        periodo: '2026-04',
+        gratificacion: false,
+      });
+
+      expect(await imponibles()).toEqual([800_000, 800_000]);
+    });
+
+    it('si la empresa paga, se suma con su tope mensual', async () => {
+      repositorio['obtenerClienteConfig'].mockResolvedValue({
+        ...clienteConfigMock,
+        gratificacion: true,
+      });
+
+      // 800.000 + mín(25 %, 500.000 × 4,75 / 12)
+      expect(await imponibles()).toEqual([997_917, 997_917]);
+    });
+  });
+
+  it('si no se puede leer la tasa de accidentes de la empresa, el cálculo se detiene', async () => {
     empresas.obtenerDatosLey16744.mockRejectedValueOnce(new Error('red'));
     const svc = TestBed.inject(ProcesoMensualService);
 
-    const r = await svc.generarCalculoPeriodo('2026-05');
-
-    expect(r.liquidaciones.length).toBe(2);
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('red');
   });
 
   it('construye calculo desde entradas canonicas sin alterar resultados legales en MOTOR-04', async () => {
