@@ -18,7 +18,6 @@ import {
   primerDiaSqlDesdeYm,
   ultimoDiaSqlDesdeYm,
 } from '../../../../../core/services/periodo-activo.service';
-import { MessageBoxComponent } from '../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { normalizarTexto } from '../../../../../shared/dominio/busqueda';
 import { leerNumero, numeroEditable } from '../../../../../shared/dominio/numero';
 import { PanelLateralComponent } from '../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
@@ -76,7 +75,6 @@ interface FilaPersona extends PersonaMovimientos {
     CalendarInputComponent,
     FormsModule,
     LucideAngularModule,
-    MessageBoxComponent,
     PanelLateralComponent,
     SearchSelectComponent,
   ],
@@ -124,8 +122,8 @@ export class PanelRegistroMovimientoComponent implements OnInit {
   readonly cantidadTexto = signal('');
   readonly busqueda = signal('');
   readonly intento = signal(false);
-  readonly confirmarSalida = signal<'cerrar' | 'volver' | null>(null);
   private readonly inicial = signal('');
+  readonly conCambios = computed(() => this.huella() !== this.inicial());
 
   readonly editando = computed(() => this.movimiento() !== null);
   readonly titulo = computed(() =>
@@ -345,27 +343,6 @@ export class PanelRegistroMovimientoComponent implements OnInit {
     }
     if (errores.cantidad || errores.hasta) this.masDatosAbierto.set(true);
     setTimeout(() => this.enfocar(primero));
-  }
-
-  /** Al cerrar con datos escritos se pregunta antes de perderlos. */
-  salir(como: 'cerrar' | 'volver'): void {
-    if (this.guardando()) return;
-    if (this.huella() !== this.inicial()) {
-      this.confirmarSalida.set(como);
-      return;
-    }
-    this.emitirSalida(como);
-  }
-
-  descartar(): void {
-    const como = this.confirmarSalida();
-    this.confirmarSalida.set(null);
-    if (como) this.emitirSalida(como);
-  }
-
-  private emitirSalida(como: 'cerrar' | 'volver'): void {
-    if (como === 'cerrar') this.cerrar.emit();
-    else this.volver.emit();
   }
 
   private huella(): string {

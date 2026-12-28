@@ -1,6 +1,8 @@
 <app-panel-lateral
   [titulo]="fila().nombre"
   [subtitulo]="fila().departamento + ', ' + fila().rut"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
   (cerrar)="cerrar.emit()"
 >
   @if (mensajeError()) {

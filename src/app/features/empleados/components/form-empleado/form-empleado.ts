@@ -19,6 +19,7 @@ import { ActivatedRoute, Router } from "@angular/router";
 import { LucideAngularModule } from "lucide-angular";
 import { Check } from "lucide-angular/src/icons";
 
+import { CambiosSinGuardarService } from "../../../../core/cambios-sin-guardar/cambios-sin-guardar.service";
 import { BancarioComponent } from "../secciones/bancario/bancario";
 import { ContratoComponent } from "../secciones/contrato/contrato";
 import { DatosPersonalesComponent } from "../secciones/datos-personales/datos-personales";
@@ -264,6 +265,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   readonly idsBloquesPaso = idsBloquesPasoFormularioEmpleado;
 
   constructor() {
+    inject(CambiosSinGuardarService).registrar(() => this.form.dirty);
     this.form.events
       .pipe(takeUntilDestroyed())
       .subscribe(() => this.edicion.update((n) => n + 1));
@@ -804,6 +806,8 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   }
 
   irAListadoEmpleados(): void {
+    // Aquí ya se guardó o se aceptó cerrar sin guardar: la ruta no vuelve a preguntar.
+    this.form.markAsPristine();
     this.mensajeExito.set(null);
     this.flujoExito.set(null);
     this.idEmpleadoCreado.set(null);

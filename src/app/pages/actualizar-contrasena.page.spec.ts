@@ -10,9 +10,13 @@ function createAuthMock() {
     esperarSesionRecuperacion: vi.fn().mockResolvedValue(true),
     actualizarContrasena: vi.fn().mockResolvedValue(undefined),
     logout: vi.fn().mockResolvedValue(undefined),
+    login: vi.fn().mockResolvedValue(undefined),
+    currentEmail: vi.fn().mockReturnValue('rrhh@empresa.cl'),
     debeCambiarPassword: vi.fn().mockReturnValue(false),
   };
 }
+
+const GUARDADA = { state: { contrasenaGuardada: true, correo: 'rrhh@empresa.cl' } };
 
 async function setup(auth = createAuthMock()) {
   TestBed.configureTestingModule({
@@ -46,8 +50,9 @@ describe('ActualizarContrasenaPage', () => {
     auth.esperarSesionRecuperacion.mockResolvedValue(false);
     const { fixture, comprobando } = await setup(auth);
 
-    expect(comprobando).toContain('Comprobando el enlace');
-    expect(texto(fixture)).toContain('El enlace ya no sirve');
+    expect(comprobando).toContain('Comprobando enlace');
+    expect(comprobando).toContain('Pedir otro');
+    expect(texto(fixture)).toContain('El enlace venció');
     expect(fixture.nativeElement.querySelector('form')).toBeNull();
     expect(fixture.nativeElement.querySelector('a.boton').getAttribute('href')).toBe(
       '/recuperar-contrasena',
@@ -61,26 +66,29 @@ describe('ActualizarContrasenaPage', () => {
     const auth = createAuthMock();
     auth.debeCambiarPassword.mockReturnValue(true);
     const { fixture } = await setup(auth);
-    expect(texto(fixture)).toContain('Ingresó con una contraseña temporal');
+    expect(texto(fixture)).toContain('Entró con una contraseña temporal');
   });
 
   it('marca los requisitos mientras se escribe', async () => {
     const { fixture } = await setup();
-    expect(texto(fixture)).toContain('Falta: al menos 8 caracteres');
+    expect(texto(fixture)).toContain('8 o más caracteres, falta');
 
     fixture.componentInstance.form.controls.password.setValue('solo-letras');
     fixture.detectChanges();
-    expect(texto(fixture)).toContain('Listo: al menos 8 caracteres');
-    expect(texto(fixture)).toContain('Falta: una letra y un número');
+    expect(texto(fixture)).toContain('8 o más caracteres, cumplido');
+    expect(texto(fixture)).toContain('Letra y número, falta');
   });
 
   it('no guarda si faltan requisitos o no coinciden', async () => {
     const { fixture, auth } = await setup();
     await enviar(fixture, 'solo-letras');
-    expect(texto(fixture)).toContain('Complete los requisitos.');
+    expect(texto(fixture)).toContain('Faltan requisitos.');
+
+    await enviar(fixture, 'nueva-clave1', '');
+    expect(texto(fixture)).toContain('Repita la contraseña.');
 
     await enviar(fixture, 'nueva-clave1', 'otra-clave1');
-    expect(texto(fixture)).toContain('Las contraseñas no son iguales.');
+    expect(texto(fixture)).toContain('No son iguales.');
     expect(auth.actualizarContrasena).not.toHaveBeenCalled();
   });
 
@@ -89,7 +97,7 @@ describe('ActualizarContrasenaPage', () => {
     await enviar(fixture, 'nueva-clave1');
     expect(auth.actualizarContrasena).toHaveBeenCalledWith('nueva-clave1');
     expect(auth.logout).toHaveBeenCalled();
-    expect(navegar).toHaveBeenCalledWith('/login', { state: { contrasenaGuardada: true } });
+    expect(navegar).toHaveBeenCalledWith('/login', GUARDADA);
   });
 
   it('si falla solo el cierre de sesión, la contraseña igual quedó guardada', async () => {
@@ -97,15 +105,48 @@ describe('ActualizarContrasenaPage', () => {
     auth.logout.mockRejectedValue(new Error('sin red'));
     const { fixture, navegar } = await setup(auth);
     await enviar(fixture, 'nueva-clave1');
-    expect(navegar).toHaveBeenCalledWith('/login', { state: { contrasenaGuardada: true } });
+    expect(navegar).toHaveBeenCalledWith('/login', GUARDADA);
+  });
+
+  it('con contraseña temporal entra directo al guardar', async () => {
+    const auth = createAuthMock();
+    auth.debeCambiarPassword.mockReturnValue(true);
+    const { fixture, navegar } = await setup(auth);
+    await enviar(fixture, 'nueva-clave1');
+    expect(auth.login).toHaveBeenCalledWith('rrhh@empresa.cl', 'nueva-clave1');
+    expect(auth.logout).not.toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith('/');
+  });
+
+  it('con temporal, si no logra entrar vuelve a ingresar con el aviso', async () => {
+    const auth = createAuthMock();
+    auth.debeCambiarPassword.mockReturnValue(true);
+    auth.login.mockRejectedValue(new Error('sin red'));
+    const { fixture, navegar } = await setup(auth);
+    await enviar(fixture, 'nueva-clave1');
+    expect(auth.logout).toHaveBeenCalled();
+    expect(navegar).toHaveBeenCalledWith('/login', GUARDADA);
+  });
+
+  it('una contraseña igual a la anterior se marca en su campo', async () => {
+    const auth = createAuthMock();
+    auth.actualizarContrasena.mockRejectedValue(
+      new Error('La nueva contraseña debe ser distinta de la anterior.'),
+    );
+    const { fixture } = await setup(auth);
+    await enviar(fixture, 'nueva-clave1');
+    expect(texto(fixture)).toContain('Use una distinta de la anterior.');
+    expect(fixture.nativeElement.querySelector('#new-password').getAttribute('aria-invalid')).toBe(
+      'true',
+    );
   });
 
   it('muestra el motivo del rechazo y conserva lo escrito', async () => {
     const auth = createAuthMock();
-    auth.actualizarContrasena.mockRejectedValue(new Error('Debe ser distinta de la anterior.'));
+    auth.actualizarContrasena.mockRejectedValue(new Error('No fue posible guardar.'));
     const { fixture, navegar } = await setup(auth);
     await enviar(fixture, 'nueva-clave1');
-    expect(texto(fixture)).toContain('Debe ser distinta de la anterior.');
+    expect(texto(fixture)).toContain('No fue posible guardar.');
     expect(fixture.nativeElement.querySelector('#new-password').value).toBe('nueva-clave1');
     expect(navegar).not.toHaveBeenCalled();
   });

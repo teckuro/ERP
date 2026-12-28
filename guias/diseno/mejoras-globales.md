@@ -2,7 +2,7 @@
 
 Incumplimientos que ya existen. **No se copian** en código nuevo. Los de la primera tabla tocan componentes compartidos o estilos globales: se hacen solo con el OK explícito del usuario, uno por cambio.
 
-Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-7, G-18 y G-19 se midieron sobre `acb28a0` (25-12-2026).
+Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-18 y G-19 se midieron sobre `acb28a0` (25-12-2026).
 
 ## Componentes y estilos compartidos
 
@@ -10,7 +10,6 @@ Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-7, G-18 y G-19 
 |--------|--------------|-------|------------------|---------|
 | G-5 | Anillo de foco `--erp-primary-ring`: 1,3:1 sobre blanco. | A-7 | [Receta de foco](tokens.md#foco) en botones, campos y grilla. | Componentes compartidos |
 | G-6 | Bordes de campos por debajo de 3:1: `#98a3b3` (2,6:1) en filtros y formularios, y restos de `#e5e7eb` y `#cbd5e1`. | A-12 | Token `--erp-field-border` con `#7c8798` (3,6:1), que ya usan los botones del panel. | Global: cambia el aspecto de todos los formularios |
-| G-7 | Solo Empresas y Administrador tienen `canDeactivate`. En las demás, al cambiar de ruta se pierden los cambios. | F-13 | Guard funcional compartido con una interfaz `tieneCambiosSinGuardar()`. | `core/` y rutas con formulario |
 | G-9 | No hay enlace «Saltar al contenido», y el foco no va al contenido al cambiar de ruta. | A-5 | Enlace en el shell y `tabindex="-1"` en `main`. | `layout-shell` |
 | G-10 | El título de la pestaña del navegador es siempre «Demo ERP Remuneraciones». | N-1 | Actualizarlo con el `pageTitle` del shell. | `layout/` |
 | G-11 | Los colores de estado no tienen token global; cada módulo los repite. | V-2 | `--erp-ok-*`, `--erp-review-*`, `--erp-danger-*` e `--erp-info-*` en `:root`. | Global |
@@ -23,10 +22,9 @@ Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-7, G-18 y G-19 
 Orden sugerido:
 
 1. **G-15, G-16, G-17** — pequeños y sin cambio visual.
-2. **G-7** — evita perder datos.
-3. **G-5, G-9, G-10, G-11** — cambios visibles y acotados.
-4. **G-19 y G-18** — unifican las pantallas; G-18 incluye a G-11.
-5. **G-6** — cambia el aspecto de todos los formularios; conviene ver una muestra antes.
+2. **G-5, G-9, G-10, G-11** — cambios visibles y acotados.
+3. **G-19 y G-18** — unifican las pantallas; G-18 incluye a G-11.
+4. **G-6** — cambia el aspecto de todos los formularios; conviene ver una muestra antes.
 
 ## Hechas
 
@@ -42,6 +40,7 @@ Los códigos no se reutilizan.
 | G-13 | `aria-sort` está en el `<th>`. |
 | G-4 | `app-message-box mode="modal"` retiene Tab con `retenerFoco()` (`ui/feedback/trampa-foco.util.ts`). Con varios abiertos, solo el último. Sin botones, el foco queda en el panel. |
 | G-14 | En `app-search-select`, al elegir, Escape y Tab devuelven el foco al campo. Escape cierra solo la lista, no el modal que la contiene. |
+| G-7 | Una sola pregunta por cambios sin guardar para todo el sistema (`core/cambios-sin-guardar/`): al cerrar un panel, al salir de la pantalla y al cerrar la pestaña. `conAvisoDeCambios` pone el guard en todas las rutas. |
 
 ## Deuda por módulo
 

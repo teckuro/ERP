@@ -215,6 +215,15 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     const categoria = this.borradorManual().categoria;
     return categoria === 'haber' || categoria === 'descuento';
   });
+  readonly manualConCambios = computed(() => {
+    const { trabajadorId, monto, glosa } = this.borradorManual();
+    return (
+      trabajadorId !== (this.trabajadorPreseleccionadoModal()?.trabajadorId ?? '') ||
+      this.conceptoElegido() !== null ||
+      monto !== BORRADOR_MANUAL_INICIAL.monto ||
+      !!glosa?.trim()
+    );
+  });
   readonly puedeGuardarManual = computed(() => {
     const b = this.borradorManual();
     if (!b.trabajadorId) return false;

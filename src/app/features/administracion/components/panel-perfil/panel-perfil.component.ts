@@ -78,7 +78,11 @@ export class PanelPerfilComponent {
     }),
   );
 
-  readonly formulario = linkedSignal(() => formularioPerfil(this.perfil()?.perfil ?? null));
+  private readonly inicial = computed(() => formularioPerfil(this.perfil()?.perfil ?? null));
+  readonly formulario = linkedSignal(() => this.inicial());
+  readonly conCambios = computed(
+    () => JSON.stringify(this.formulario()) !== JSON.stringify(this.inicial()),
+  );
   readonly errores = signal<ErroresPerfil>({});
   readonly confirmando = signal(false);
 

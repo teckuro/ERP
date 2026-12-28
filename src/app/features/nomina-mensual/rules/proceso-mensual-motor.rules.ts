@@ -34,6 +34,9 @@ import {
   tasaExpectativaVida,
 } from './proceso-mensual-aportes-reforma.rules';
 
+/** Art. 84 inc. 3° DL 3.500: tope de salud que no paga impuesto, sobre el límite imponible. */
+const TASA_SALUD_TRIBUTARIA = 0.07;
+
 export function generarCalculoPreliminarPeriodo(
   input: MotorCalculoInput,
   generadoEn: string,
@@ -108,7 +111,7 @@ export function calcularTrabajador(args: {
   const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);
   const prorrateaSueldo = fraccion.dias < fraccion.divisor;
   const prorratear = (monto: number): number =>
-    prorrateaSueldo ? redondear((monto * fraccion.dias) / fraccion.divisor) : monto;
+    redondear(prorrateaSueldo ? (monto * fraccion.dias) / fraccion.divisor : monto);
 
   const sueldoBase = trabajador.sueldoBase ?? 0;
   const sueldoBaseProrrateado = prorratear(sueldoBase);
@@ -356,7 +359,7 @@ export function calcularTrabajador(args: {
   }
 
   const salud = resolverSalud(input.catalogos.saludInstituciones, input.catalogos.isapres, trabajador.idSalud);
-  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo?.saludObligatoria ?? null, issues);
+  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
   if (saludCalc.monto > 0) {
     descuentosLegales.push({ codigo: 'SALUD', descripcion: saludCalc.descripcion, monto: saludCalc.monto, origen: saludCalc.origen });
     pushTraza(trazabilidad, 'SALUD_PARAMETRO_APLICADO', 'parametros', saludCalc.origenTabla, saludCalc.campo, saludCalc.valorEntrada, saludCalc.formula, saludCalc.monto, salud?.vigenciaInicio, salud?.vigenciaFin);
@@ -428,7 +431,13 @@ export function calcularTrabajador(args: {
   }
 
   const haberesTributables = sumar([...haberesImponibles, ...haberesNoImponibles].filter((h) => h.tributable !== false).map((h) => h.monto));
-  const descuentosLegalesTributarios = cotizacionAfp + saludCalc.monto + cotizacionAfc;
+  // Art. 84 inc. 3° DL 3.500: la salud rebaja el impuesto hasta el 7 % del tope imponible.
+  const topeSaludTributario = topePrevisional == null ? null : redondear(topePrevisional.valor * TASA_SALUD_TRIBUTARIA);
+  const saludTributaria = topeSaludTributario == null ? saludCalc.monto : Math.min(saludCalc.monto, topeSaludTributario);
+  if (topePrevisional != null && saludTributaria < saludCalc.monto) {
+    pushTraza(trazabilidad, 'SALUD_TOPE_TRIBUTARIO', 'parametros', 'parametros_generales', topePrevisional.campo, saludCalc.monto, 'min(cotizacion salud, 7% del tope imponible)', saludTributaria, input.parametrosPeriodo?.periodo ?? null, null);
+  }
+  const descuentosLegalesTributarios = cotizacionAfp + saludTributaria + cotizacionAfc;
   const baseTributable = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
   pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - salud - AFC)', baseTributable);
 
@@ -680,15 +689,16 @@ function calcularSalud(
   base: number,
   salud: IsapreParametro | null,
   trabajador: TrabajadorMotorCalculoSnapshot,
-  tasaLegalParametro: number | null,
+  parametros: ParametroGeneral | null,
   issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
 ): { monto: number; descripcion: string; origen: string; origenTabla: string; campo: string; valorEntrada: number | string | null; formula: string } {
   if (!salud) {
     pushIssue(issues, 'FALTA_SALUD', 'BLOQUEO', 'Falta institucion de salud vigente del trabajador.', 'salud', trabajador.idPersona, 'idSalud');
     return { monto: 0, descripcion: 'Salud', origen: 'salud', origenTabla: 'salud', campo: 'id_salud', valorEntrada: null, formula: 'sin calculo' };
   }
   const tipo = normalizar(`${salud.tipo ?? ''} ${salud.codigo ?? ''} ${salud.nombre}`);
-  const tasaLegal = normalizarTasa(tasaLegalParametro ?? salud.porcentajeCotizacion ?? 0.07) ?? 0.07;
+  const tasaLegal = normalizarTasa(parametros?.saludObligatoria ?? salud.porcentajeCotizacion ?? 0.07) ?? 0.07;
   const legal = redondear(base * tasaLegal);
   if (tipo.includes('FONASA')) {
     return { monto: legal, descripcion: 'Cotizacion salud Fonasa', origen: 'salud', origenTabla: 'salud/parametros_generales', campo: 'porcentaje_cotizacion/salud_obligatoria', valorEntrada: tasaLegal, formula: 'baseImponiblePrevisional * tasa legal salud' };
@@ -697,7 +707,42 @@ function calcularSalud(
     pushIssue(issues, 'SALUD_PLAN_INSUFICIENTE', 'BLOQUEO', 'Isapre sin valor de plan suficiente. No se inventa cotizacion.', 'salud_plan', trabajador.idPersona, 'valorPlan');
     return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: null, formula: 'sin calculo' };
   }
-  return { monto: Math.max(legal, trabajador.valorPlanSalud), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
+  const plan = resolverPlanSaludEnPesos(trabajador, trabajador.valorPlanSalud, parametros, issues, trazabilidad);
+  if (plan == null) {
+    return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'sin cálculo' };
+  }
+  return { monto: Math.max(legal, plan), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
+}
+
+/**
+ * Cotización pactada en pesos: plan más GES (siempre en UF), con la UF del período. `null`, con
+ * bloqueo, si falta la moneda del plan o la UF.
+ */
+function resolverPlanSaludEnPesos(
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  valorPlan: number,
+  parametros: ParametroGeneral | null,
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number | null {
+  const moneda = trabajador.monedaPlanSalud;
+  if (moneda !== 'CLP' && moneda !== 'UF') {
+    pushIssue(issues, 'SALUD_PLAN_SIN_MONEDA', 'BLOQUEO', 'Falta la moneda del plan de isapre (pesos o UF).', 'salud_plan', trabajador.idPersona, 'idMonedaPlan');
+    return null;
+  }
+  const ges = Math.max(0, trabajador.adicionalGesUf ?? 0);
+  const enPesos = moneda === 'CLP' ? valorPlan : 0;
+  const enUf = (moneda === 'UF' ? valorPlan : 0) + ges;
+  if (enUf === 0) return redondear(enPesos);
+
+  const uf = parametros?.uf ?? null;
+  if (uf == null || !Number.isFinite(uf) || uf <= 0) {
+    pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', 'Falta el valor de la UF del período para convertir el plan de isapre.', 'parametros_generales', parametros?.periodo ?? null, 'uf');
+    return null;
+  }
+  const pactada = redondear(enPesos + enUf * uf);
+  pushTraza(trazabilidad, 'SALUD_PLAN_CONVERTIDO_UF', 'parametros', 'parametros_generales', 'uf', uf, `plan ${valorPlan} ${moneda} + GES ${ges} UF`, pactada, parametros?.periodo ?? null, null);
+  return pactada;
 }
 
 function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[]): {
@@ -784,8 +829,13 @@ function sumar(values: number[]): number {
   return redondear(values.reduce((acc, v) => acc + (Number.isFinite(v) ? v : 0), 0));
 }
 
+/**
+ * Cada monto queda en pesos enteros: el peso no tiene centavos y así el pago, Previred y el
+ * Libro, que solo aceptan enteros, suman lo mismo que la liquidación. El margen corrige la
+ * imprecisión de los decimales (un ,5 exacto que queda en ,4999999).
+ */
 function redondear(v: number): number {
-  return Math.round((v + Number.EPSILON) * 100) / 100;
+  return Math.round(v + 1e-6);
 }
 
 function normalizar(v: string | null | undefined): string {

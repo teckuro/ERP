@@ -24,7 +24,7 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 ## Cómo verlo
 
 - Local: `npm run start` (base de pruebas; requiere `.env.staging`).
-- Sin credenciales: la versión de `develop` desplegada, con «Entrar como demo» (solo consulta). El repositorio es público, así que la dirección la entrega quien hace el encargo.
+- Sin credenciales: la versión de `develop` desplegada, con «Ver demo» (solo consulta). El repositorio es público, así que la dirección la entrega quien hace el encargo.
 - Capturas: `ERP_CAPTURAS_URL=<dirección> node scripts/capturas.mjs /empleados /pagos`. Quedan en `tmp/capturas/`, en PC (1366 × 768), tableta (768 × 1024) y celular (390 × 844). En la nube agregue `ERP_CHROMIUM=/opt/pw-browsers/chromium`.
 - **Nunca** en producción: ver o imprimir una liquidación oficial ya deja un registro.
 

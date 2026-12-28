@@ -39,17 +39,30 @@ async function invocar(nominaPeriodoId, modo) {
   return { status: error.context?.status ?? 0, data: await error.context?.json?.().catch(() => null) };
 }
 
-const { data: nominas, error } = await cliente.from('nomina_periodo').select('id, estado').order('id');
+const { data: nominas, error } = await cliente.from('nomina_periodo').select('id, periodo, estado').order('periodo');
 if (error) fail(`nomina_periodo → ${error.message}`);
 
+// Se comparan todas antes de fallar: una diferencia no debe ocultar las demás.
 let comparadas = 0;
+const conDiferencia = [];
 for (const nomina of nominas) {
   const r = await invocar(nomina.id, 'comparar');
   if (r.status === 409) continue; // Sin cálculo guardado.
-  if (r.status !== 200) fail(`comparar (${nomina.estado}) respondió ${r.status}: ${r.data?.error}`);
-  const coincide = r.data?.coincide ?? r.data?.comparacion?.coincide;
-  if (coincide !== true) fail(`comparar (${nomina.estado}): el servidor calcula otro resultado`);
+  if (r.status !== 200) fail(`comparar ${nomina.periodo} (${nomina.estado}) respondió ${r.status}: ${r.data?.error}`);
+  const comparacion = r.data?.comparacion ?? r.data;
   comparadas += 1;
+  if (comparacion?.coincide !== true) {
+    const { guardado, servidor } = comparacion?.totales ?? {};
+    conDiferencia.push(
+      `${nomina.periodo} (${nomina.estado}): líquido guardado ${guardado?.liquido}, servidor ${servidor?.liquido}`,
+    );
+  }
+}
+if (conDiferencia.length > 0) {
+  fail(
+    `${conDiferencia.length} de ${comparadas} nómina(s) dan otro resultado. Si un parámetro se corrigió ` +
+      `después del cálculo, hay que recalcularlas:\n  ${conDiferencia.join('\n  ')}`,
+  );
 }
 if (comparadas === 0) fail('No hay nóminas calculadas para comparar');
 ok(`${comparadas} nómina(s) recalculadas en el servidor coinciden con lo guardado`);

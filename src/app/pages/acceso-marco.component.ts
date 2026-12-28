@@ -1,57 +1,59 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  input,
+  output,
+  viewChild,
+} from '@angular/core';
 
 import { getSupportMailtoHref } from '../config/runtime-config';
+import { AccesoMesComponent } from './acceso-mes.component';
 
-/** Marco común de ingresar, recuperar y crear contraseña: franja con los plazos y formulario. */
+/** Marco común de ingresar, recuperar y crear contraseña: el formulario y, detrás, el mes. */
 @Component({
   selector: 'app-acceso-marco',
   standalone: true,
+  imports: [AccesoMesComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrl: './acceso.css',
+  styleUrl: './acceso-marco.css',
   template: `
-    <div class="acceso">
-      <section class="franja" aria-label="ERP Remuneraciones">
-        <p class="franja__marca">ERP Remuneraciones</p>
-        <div>
-          <p class="franja__lema">El mes completo, hasta que todo queda pagado y declarado.</p>
-          <dl class="franja__plazos">
-            @for (plazo of plazos; track plazo.tarea) {
-              <div>
-                <dt>{{ plazo.tarea }}</dt>
-                <dd>{{ plazo.cuando }}</dd>
-              </div>
-            }
-          </dl>
-        </div>
-      </section>
-
-      <main class="formulario" aria-labelledby="acceso-titulo">
-        <div class="formulario__columna">
-          <h1 id="acceso-titulo">{{ titulo() }}</h1>
-          <p class="bajada" role="status">{{ bajada() }}</p>
-          @if (error()) {
-            <p class="aviso-error" role="alert">{{ error() }}</p>
-          }
+    <div class="acceso" [class.saliendo]="saliendo()">
+      <main class="hoja" aria-labelledby="acceso-titulo">
+        <p class="marca">ERP Remuneraciones</p>
+        <div class="contenido">
+          <h1 #encabezado id="acceso-titulo" tabindex="-1" [class.sr]="tituloOculto()">
+            {{ titulo() }}
+          </h1>
           <ng-content></ng-content>
-          <p class="ayuda">
-            ¿Problemas para entrar?
-            <a [href]="soporteHref">Escriba al administrador</a>
-          </p>
         </div>
       </main>
+      <div class="extras">
+        @if (conDemo()) {
+          <button type="button" [disabled]="demoDetenida()" (click)="demo.emit()">Ver demo</button>
+        }
+        <a [href]="soporteHref" aria-label="Ayuda: escribir al administrador">Ayuda</a>
+      </div>
+      <app-acceso-mes />
+      <p class="sr" role="status">{{ anuncio() }}</p>
     </div>
   `,
 })
 export class AccesoMarcoComponent {
   readonly titulo = input.required<string>();
-  readonly bajada = input.required<string>();
-  readonly error = input<string | null>(null);
+  readonly tituloOculto = input(false);
+  /** Texto solo para el lector de pantalla cuando algo cambia. */
+  readonly anuncio = input('');
+  readonly conDemo = input(false);
+  readonly demoDetenida = input(false);
+  /** Al entrar, el mes baja y el formulario se apaga. */
+  readonly saliendo = input(false);
+  readonly demo = output<void>();
 
   protected readonly soporteHref = getSupportMailtoHref();
+  private readonly encabezado = viewChild.required<ElementRef<HTMLElement>>('encabezado');
 
-  protected readonly plazos = [
-    { tarea: 'Pagar los sueldos', cuando: 'último día hábil' },
-    { tarea: 'Declarar en Previred', cuando: 'día 13' },
-    { tarea: 'Enviar el libro a la DT', cuando: '15.º día hábil' },
-  ] as const;
+  enfocarTitulo(): void {
+    this.encabezado().nativeElement.focus({ preventScroll: true });
+  }
 }

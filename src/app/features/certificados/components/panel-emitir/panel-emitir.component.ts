@@ -12,7 +12,6 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { SearchSelectComponent } from '../../../../shared/components/ui/forms/search-select.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
@@ -29,13 +28,7 @@ import { opcionesTrabajador } from '../../presenters/certificados-vista.presente
 /** Qué se necesita para emitir: la persona, el certificado y para qué. */
 @Component({
   selector: 'app-panel-emitir',
-  imports: [
-    FormsModule,
-    MessageBoxComponent,
-    PanelLateralComponent,
-    RouterLink,
-    SearchSelectComponent,
-  ],
+  imports: [FormsModule, PanelLateralComponent, RouterLink, SearchSelectComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',
@@ -65,7 +58,9 @@ export class PanelEmitirComponent implements OnInit {
   readonly tipo = signal<TipoCertificado | ''>('');
   readonly destino = signal('');
   readonly intentado = signal(false);
-  readonly descartando = signal(false);
+  readonly conCambios = computed(
+    () => this.idContrato() !== this.idInicial() || !!this.tipo() || !!this.destino().trim(),
+  );
 
   readonly opciones = computed(() => opcionesTrabajador(this.trabajadores() ?? []));
   readonly tipos = computed(() =>
@@ -117,13 +112,5 @@ export class PanelEmitirComponent implements OnInit {
       destino: this.destino(),
       dias: tipo === 'vacaciones' ? this.saldo()!.dias : null,
     });
-  }
-
-  salir(): void {
-    if (this.guardando()) return;
-    const escrito =
-      this.idContrato() !== this.idInicial() || !!this.tipo() || !!this.destino().trim();
-    if (escrito) this.descartando.set(true);
-    else this.cerrar.emit();
   }
 }
