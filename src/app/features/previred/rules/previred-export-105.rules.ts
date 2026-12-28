@@ -6,6 +6,7 @@ import {
   calcularRima,
   PERIODO_INICIO_SIS_CEV,
 } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
+import { cumpleOnceAniosCesantia } from '../../nomina-mensual/rules/proceso-mensual-afc.rules';
 import { formatearClp } from '../../../shared/dominio/moneda';
 import type { PreviredAdvertencia, PreviredTrabajadorFila } from '../models/previred-export.model';
 import {
@@ -72,7 +73,7 @@ export interface PreviredTrabajadorLiquidacionInput {
   enriquecido: PreviredTrabajadorEnriquecido | null;
   novedades: readonly NovedadMensual[];
   rentaImponibleMesAnterior: number | null;
-  /** La misma renta sin el tope AFP. Sin valor, no se controla la cesantía de los días de licencia. */
+  /** La misma renta sin el tope AFP. Sin valor, la base de cesantía sale del aporte de la empresa. */
   rentaCesantiaMesAnterior?: number | null;
 }
 
@@ -103,7 +104,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   enriquecido: PreviredTrabajadorEnriquecido | null;
   novedades: readonly NovedadMensual[];
   rentaImponibleMesAnterior: number | null;
-  /** La misma renta sin el tope AFP. Sin valor, no se controla la cesantía de los días de licencia. */
+  /** La misma renta sin el tope AFP. Sin valor, la base de cesantía sale del aporte de la empresa. */
   rentaCesantiaMesAnterior?: number | null;
   catalogoCampoArchivo: readonly CatalogoCampoArchivoEntrada[];
   parametrosEmpresa: PreviredParametrosEmpresa;
@@ -192,6 +193,22 @@ export function construirRegistro105DesdeLiquidacion(input: {
         })
       : 0;
 
+  const tasaCesantia = tasaCesantiaEmpresa(
+    enriquecido.tipoContrato,
+    enriquecido.fechaIngreso,
+    input.periodo,
+  );
+  const cesantiaEmpresa = agregacion.montosPorCampo[102] ?? 0;
+  // Con la renta del contrato, o en una rectificación (solo diferencias), los días de licencia no se
+  // conocen aquí: la renta que se cotizó sale del aporte.
+  const rentaCesantia =
+    !input.rentaCesantiaMesAnterior &&
+    tasaCesantia != null &&
+    cesantiaEmpresa > 0 &&
+    !calzaCesantia(cesantiaEmpresa, cesantiaMes, tasaCesantia)
+      ? Math.round(cesantiaEmpresa / tasaCesantia)
+      : cesantiaMes + cesantiaLicencia;
+
   const creditoSocial = sumarPorCodigoLre(input.conceptos, [CODIGO_LRE_CREDITO_CAJA]);
   const tasaSaludCcaf = input.parametrosEmpresa.tasaSaludCcaf ?? null;
   const montosPorCampo = aplicarRentasImponiblesPrevired({
@@ -204,7 +221,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
       creditoSocial,
     }),
     baseImponible,
-    baseCesantia: cesantiaMes + cesantiaLicencia,
+    baseCesantia: rentaCesantia,
     regimenPrevisional: regimen,
     saludTipo,
     ccafCodigoPrevired: codigoCcaf,
@@ -323,11 +340,10 @@ export function construirRegistro105DesdeLiquidacion(input: {
     }),
     ...advertenciasCesantiaLicencia({
       nombre,
-      tipoContrato: enriquecido.tipoContrato ?? null,
-      cesantiaMes,
-      cesantiaLicencia,
-      trabajador: montosPorCampo[101] ?? 0,
-      empresa: montosPorCampo[102] ?? 0,
+      renta: rentaCesantia,
+      licencia: cesantiaLicencia,
+      tasa: tasaCesantia,
+      empresa: cesantiaEmpresa,
       conSeguro: enriquecido.seguroCesantia,
     }),
   );
@@ -502,7 +518,7 @@ function advertenciasLicencia(input: {
     return [
       {
         nivel: 'revision',
-        mensaje: `${input.nombre}: no se conoce la renta imponible del mes anterior a la licencia. Complete ese campo y la cesantía de la empresa en Previred.`,
+        mensaje: `${input.nombre}: no se conoce la renta imponible del mes anterior a la licencia. Complete ese campo en Previred.`,
       },
     ];
   }
@@ -530,26 +546,15 @@ function advertenciasLicencia(input: {
 /** Una nómina calculada sin la cesantía de los días de licencia no calza con el campo 100. */
 function advertenciasCesantiaLicencia(input: {
   nombre: string;
-  tipoContrato: string | null;
-  cesantiaMes: number;
-  cesantiaLicencia: number;
-  trabajador: number;
+  renta: number;
+  licencia: number;
+  tasa: number | null;
   empresa: number;
   conSeguro: boolean;
 }): PreviredAdvertencia[] {
-  const sinAporte = input.empresa === 0;
-  if (!input.tipoContrato || input.cesantiaLicencia === 0) return [];
-  if (sinAporte && !input.conSeguro) return [];
-  // Con 11 años la persona ya no cotiza; con licencia de todo el mes tampoco, y no se distingue.
-  const tasas =
-    input.tipoContrato !== 'INDEFINIDO'
-      ? [TASA_CESANTIA_PLAZO]
-      : [
-          ...(input.trabajador > 0 || input.cesantiaMes === 0 ? [TASA_CESANTIA_INDEFINIDO] : []),
-          ...(input.trabajador > 0 ? [] : [TASA_CESANTIA_ONCE_ANIOS]),
-        ];
-  const renta = input.cesantiaMes + input.cesantiaLicencia;
-  return tasas.some((tasa) => Math.abs(input.empresa - renta * tasa) <= TOLERANCIA_CESANTIA)
+  if (input.licencia === 0 || input.tasa == null) return [];
+  if (input.empresa === 0 && !input.conSeguro) return [];
+  return calzaCesantia(input.empresa, input.renta, input.tasa)
     ? []
     : [
         {
@@ -558,6 +563,22 @@ function advertenciasCesantiaLicencia(input: {
           recalcular: true,
         },
       ];
+}
+
+function calzaCesantia(aporte: number, renta: number, tasa: number): boolean {
+  return Math.abs(aporte - renta * tasa) <= TOLERANCIA_CESANTIA;
+}
+
+function tasaCesantiaEmpresa(
+  tipoContrato: string | null | undefined,
+  fechaIngreso: string | null | undefined,
+  periodo: string,
+): number | null {
+  if (!tipoContrato) return null;
+  if (tipoContrato !== 'INDEFINIDO') return TASA_CESANTIA_PLAZO;
+  return cumpleOnceAniosCesantia(fechaIngreso, periodo)
+    ? TASA_CESANTIA_ONCE_ANIOS
+    : TASA_CESANTIA_INDEFINIDO;
 }
 
 function enumerar(textos: readonly string[]): string {

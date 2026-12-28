@@ -571,7 +571,7 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     expect(fila.advertencias).toEqual([
       expect.objectContaining({
         nivel: 'revision',
-        mensaje: expect.stringContaining('Complete ese campo y la cesantía de la empresa'),
+        mensaje: expect.stringContaining('Complete ese campo en Previred'),
       }),
     ]);
   });
@@ -606,18 +606,19 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     // AFC y formato 105 (campos 100 a 102): 102 = 100 × tasa, con tolerancia 0.
     // 600.000 del mes + 900.000 ÷ 30 × 10 de licencia = 900.000.
     it.each([
-      ['al día', 'INDEFINIDO', 600_000, 3_600, 21_600, false],
-      ['calculada sin los días de licencia', 'INDEFINIDO', 600_000, 3_600, 14_400, true],
-      ['11 años', 'INDEFINIDO', 600_000, 0, 7_200, false],
-      ['plazo fijo', 'PLAZO_FIJO', 600_000, 0, 27_000, false],
-      ['plazo fijo sin los días de licencia', 'PLAZO_FIJO', 600_000, 0, 18_000, true],
-    ])('con licencia: %s', (_caso, tipoContrato, base, persona, empresa, bloquea) => {
+      ['al día', 'INDEFINIDO', '2020-01-01', 3_600, 21_600, false],
+      ['calculada sin los días de licencia', 'INDEFINIDO', '2020-01-01', 3_600, 14_400, true],
+      ['11 años', 'INDEFINIDO', '2010-01-01', 0, 7_200, false],
+      ['plazo fijo', 'PLAZO_FIJO', '2026-01-01', 0, 27_000, false],
+      ['plazo fijo sin los días de licencia', 'PLAZO_FIJO', '2026-01-01', 0, 18_000, true],
+    ])('con licencia: %s', (_caso, tipoContrato, fechaIngreso, persona, empresa, bloquea) => {
+      const base = 600_000;
       const { campo, fila } = generar({
         baseImponible: base,
         novedades: [licencia(10)],
         rentaMesAnterior: 900_000,
         rentaCesantia: 900_000,
-        enriquecido: { tipoContrato, seguroCesantia: true },
+        enriquecido: { tipoContrato, fechaIngreso, seguroCesantia: true },
         conceptos: [
           ...COMPLETOS,
           { ...AFC, monto: persona },
@@ -655,6 +656,19 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
         empresa: { topeCesantia: 800_000 },
       });
       expect(campo(806, 813)).toBe('00800000');
+    });
+
+    // Renta del contrato, o rectificación que cambia los días de licencia: 21.600 ÷ 2,4 % = 900.000.
+    it.each([
+      ['trae los días de licencia', 21_600, '00900000'],
+      ['calza con la renta del mes', 14_400, '00600000'],
+    ])('sin renta anterior, si el aporte %s', (_caso, empresa, esperado) => {
+      const { campo } = generar({
+        baseImponible: 600_000,
+        conceptos: [...COMPLETOS, { ...AFC_EMPRESA, monto: empresa }, sueldo(600_000)],
+        enriquecido: { tipoContrato: 'INDEFINIDO', seguroCesantia: true },
+      });
+      expect(campo(806, 813)).toBe(esperado);
     });
 
     it('bloquea la licencia de mes completo que no trae el aporte de la empresa', () => {

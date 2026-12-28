@@ -400,9 +400,14 @@ export function calcularTrabajador(args: {
   const tasaAfcEmpleador = afcResuelta.estado === 'aplica' ? normalizarTasa(afcResuelta.tasaEmpleador) : null;
   let licenciaAfc = 0;
   if (tasaAfcEmpleador != null && diasLicenciaMedica > 0) {
-    const rentaAnterior = input.rentasCesantiaMesAnterior?.get(trabajador.idPersona)
+    const rentaConocida = input.rentasCesantiaMesAnterior?.get(trabajador.idPersona)
       ?? input.rentasImponiblesMesAnterior?.get(trabajador.idPersona)
       ?? 0;
+    // Sin mes anterior manda la renta del contrato (SUSESO).
+    const rentaAnterior = rentaConocida > 0 ? rentaConocida : rentaMensualContrato(input, trabajador);
+    if (rentaConocida <= 0) {
+      pushIssue(issues, 'AFC_LICENCIA_RENTA_CONTRATO', 'ADVERTENCIA', 'Sin renta imponible del mes anterior a la licencia: el seguro de cesantía de la empresa usa la renta del contrato por esos días.', 'nomina_liquidacion_trabajador', trabajador.idPersona, 'base_imponible');
+    }
     if (rentaAnterior > 0) {
       licenciaAfc = calcularRima({
         rentaMesAnterior: rentaAnterior,
@@ -411,8 +416,6 @@ export function calcularTrabajador(args: {
         tope: topeAfc?.valor ?? null,
       });
       pushTraza(trazabilidad, 'AFC_LICENCIA_APLICADA', 'motor', 'nomina_liquidacion_trabajador', 'base_imponible', `${rentaAnterior} / 30 * ${diasLicenciaMedica}`, 'min(renta mes anterior / 30 * min(dias licencia, 30), tope cesantia - baseAfc)', licenciaAfc);
-    } else {
-      pushIssue(issues, 'AFC_LICENCIA_SIN_RENTA', 'ADVERTENCIA', 'Sin renta imponible del mes anterior a la licencia: el seguro de cesantía de la empresa queda sin los días de licencia.', 'nomina_liquidacion_trabajador', trabajador.idPersona, 'base_imponible');
     }
   }
   const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear((baseAfc + licenciaAfc) * tasaAfcEmpleador);
@@ -518,6 +521,15 @@ export function calcularTrabajador(args: {
     trazabilidad,
     estado,
   };
+}
+
+/** Lo imponible de un mes completo según el contrato: sueldo, haberes fijos y gratificación. */
+function rentaMensualContrato(input: MotorCalculoInput, trabajador: TrabajadorMotorCalculoSnapshot): number {
+  const mesCompleto = calcularTrabajador({
+    input: { ...input, entradasMensuales: [] },
+    trabajador: { ...trabajador, fechaIngreso: null, fechaRetiro: null },
+  });
+  return sumar(mesCompleto.haberesImponibles.map((h) => h.monto));
 }
 
 function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {

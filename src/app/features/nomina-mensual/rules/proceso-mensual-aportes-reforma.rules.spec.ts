@@ -424,11 +424,17 @@ describe('licencia médica: seguro de cesantía de la empresa', () => {
     expect(cesantia(caso)).toEqual(esperado);
   });
 
-  it('sin renta anterior aporta solo por los días trabajados y advierte', () => {
-    const l = calcular({ diasLicencia: 12 });
-    expect(l.cotizacionAfcEmpleador).toBe(14_400);
+  // SUSESO: si no hay remuneración del mes anterior, se usa la estipulada en el contrato.
+  it.each<[string, Caso, number]>([
+    ['licencia parcial', { diasLicencia: 12 }, 24_000],
+    ['mes completo', { diasLicencia: 30 }, 24_000],
+    // Del 10 al 30 son 21 días: 9 trabajados (300.000) y 12 de licencia (400.000).
+    ['ingresó este mes', { diasLicencia: 12, trabajador: { fechaIngreso: '2026-09-10' } }, 16_800],
+  ])('sin renta anterior usa la del contrato y advierte: %s', (_caso, caso, esperado) => {
+    const l = calcular(caso);
+    expect(l.cotizacionAfcEmpleador).toBe(esperado);
     expect(l.issues).toContainEqual(
-      expect.objectContaining({ codigo: 'AFC_LICENCIA_SIN_RENTA', severidad: 'ADVERTENCIA' }),
+      expect.objectContaining({ codigo: 'AFC_LICENCIA_RENTA_CONTRATO', severidad: 'ADVERTENCIA' }),
     );
   });
 });
