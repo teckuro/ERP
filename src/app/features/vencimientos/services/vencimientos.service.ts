@@ -22,6 +22,7 @@ import { VacacionesService } from '../../vacaciones/services/vacaciones.service'
 import { RecordatoriosRepository } from '../data-access/recordatorios.repository';
 import { VencimientosRepository } from '../data-access/vencimientos.repository';
 import type {
+  AccesoVencimientos,
   DeclaracionMes,
   EntradaVencimientos,
   LicenciaPorTramitar,
@@ -30,13 +31,6 @@ import type {
   VacacionesPendientes,
 } from '../models/vencimiento.model';
 import { DIAS_CONTRATO_ATRAS, moverPeriodo } from '../rules/vencimientos.rules';
-
-/** Qué puede ver el perfil; sin «Ver», la fuente no se pide. */
-export interface AccesoVencimientos {
-  nomina: boolean;
-  empleados: boolean;
-  licencias: boolean;
-}
 
 export interface CargaVencimientos {
   entrada: EntradaVencimientos;

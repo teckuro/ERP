@@ -21,6 +21,13 @@ export interface Vencimiento {
   idRecordatorio?: number;
 }
 
+/** Qué puede ver el perfil; sin «Ver», la fuente no se pide. */
+export interface AccesoVencimientos {
+  nomina: boolean;
+  empleados: boolean;
+  licencias: boolean;
+}
+
 export type TipoContrato = Database['public']['Enums']['tipo_contrato_enum'];
 
 /** Previred y Libro de un mes con nómina legal. */

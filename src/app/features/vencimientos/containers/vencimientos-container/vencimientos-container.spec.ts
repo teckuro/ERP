@@ -1,5 +1,6 @@
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
-import { Router } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, Router } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
@@ -37,6 +38,7 @@ describe('VencimientosContainer', () => {
     eliminarRecordatorio: vi.fn(),
   };
   const navigate = vi.fn();
+  const query = new BehaviorSubject(convertToParamMap({}));
   const el = () => fixture.nativeElement as HTMLElement;
   const contexto = () => TestBed.inject(ShellPageContextService).context();
   const esperar = async () => {
@@ -47,6 +49,7 @@ describe('VencimientosContainer', () => {
   beforeEach(() => {
     localStorage.clear();
     vi.resetAllMocks();
+    query.next(convertToParamMap({}));
     servicio.cargar.mockResolvedValue(carga());
   });
 
@@ -56,6 +59,7 @@ describe('VencimientosContainer', () => {
       providers: [
         provideErpPermisosStub({ soloConsulta }),
         { provide: Router, useValue: { navigate } },
+        { provide: ActivatedRoute, useValue: { queryParamMap: query } },
         { provide: VencimientosService, useValue: servicio },
       ],
     });
@@ -79,6 +83,7 @@ describe('VencimientosContainer', () => {
       queryParams: { licencia: '1' },
     });
     expect(contexto().aviso?.accion?.label).toBe('Resolver');
+    expect(contexto().aviso?.yaEnCampana).toBe(true);
   });
 
   it('dice qué no se pudo leer y no muestra «al día»', async () => {
@@ -175,6 +180,18 @@ describe('VencimientosContainer', () => {
     expect(el().textContent).toContain('Sin detalle');
     expect(el().querySelector('[data-testid="marcar-recordatorio"]')).toBeNull();
     expect(el().querySelector('[data-testid="eliminar-recordatorio"]')).toBeNull();
+  });
+
+  it('abre el recordatorio que viene de la campana, también si ya estaba en la pantalla', async () => {
+    servicio.cargar.mockResolvedValue(conRecordatorio());
+    const container = await crear();
+    query.next(convertToParamMap({ recordatorio: '5' }));
+    await esperar();
+    expect(container.panel()).toEqual({ tipo: 'recordatorio', id: 5 });
+    expect(navigate).toHaveBeenCalledWith(
+      [],
+      expect.objectContaining({ queryParams: { recordatorio: null } }),
+    );
   });
 
   it('marca como listo y vuelve a leer', async () => {
