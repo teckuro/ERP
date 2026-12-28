@@ -28,6 +28,8 @@ export interface PreviredTrabajadorEnriquecido {
   /** Pensionado de vejez o por invalidez total. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Marca de la ficha; cuenta como exento solo si además no se le descontó AFP. */
+  exentoCotizacionPension?: boolean;
   /** Solo lo usa el Libro (1108); para Previred cuenta como `pensionado`. */
   pensionadoInvalidezTotal?: boolean;
   /** Nombres de la ficha, para mostrar en pantalla. */
@@ -194,7 +196,11 @@ export function mapearTipoTrabajadorPrevired(
 export function resolverTipoTrabajadorPrevired(
   trabajador: Pick<
     PreviredTrabajadorEnriquecido,
-    'tipoTrabajador' | 'fechaNacimiento' | 'pensionado' | 'pensionadoInvalidezParcial'
+    | 'tipoTrabajador'
+    | 'fechaNacimiento'
+    | 'pensionado'
+    | 'pensionadoInvalidezParcial'
+    | 'exentoCotizacionPension'
   >,
   periodo: string,
   cotizaAfp: boolean,
@@ -207,6 +213,9 @@ export function resolverTipoTrabajadorPrevired(
       pensionadoInvalidezParcial: false,
     }).motivo === 'EDAD_65';
   const parcial = trabajador.pensionadoInvalidezParcial === true;
+  const exento = trabajador.exentoCotizacionPension === true && !cotizaAfp;
+  // Previred: «exento de cotizar» (mujer desde los 60) no lleva SIS ni los aportes nuevos.
+  if (exento && !mayor65 && trabajador.pensionado !== true) return 8;
   // Con 65 años, la invalidez parcial deja de cotizar como tal: es un pensionado.
   if (parcial && !mayor65) return 9;
   if (parcial || trabajador.pensionado === true) return cotizaAfp ? 1 : 2;
@@ -303,6 +312,7 @@ export function mapearFilaPersonaFactores(
     pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     pensionadoInvalidezParcial: condiciones.has('PENSIONADO_INVALIDEZ_PARCIAL'),
     pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
+    exentoCotizacionPension: condiciones.has('EXENTO_COTIZACION_PENSION'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
     tipoContrato: row.codigo_tipo_contrato ?? null,

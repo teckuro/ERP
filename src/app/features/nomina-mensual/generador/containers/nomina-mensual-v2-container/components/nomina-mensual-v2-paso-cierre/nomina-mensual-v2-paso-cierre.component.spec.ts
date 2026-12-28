@@ -71,7 +71,11 @@ function resumenMock(parcial: Partial<ResumenValidacionNomina> = {}): ResumenVal
   };
 }
 
-const verificaciones = { obtenerUltima: vi.fn(), listarIdentidades: vi.fn() };
+const verificaciones = {
+  obtenerUltima: vi.fn(),
+  listarIdentidades: vi.fn(),
+  listarLiquidosNegativos: vi.fn(),
+};
 const verificacionDistinta = (idCalculoPeriodo: number) => ({
   nominaPeriodoId: 'np-1',
   idCalculoPeriodo,
@@ -89,6 +93,7 @@ function configurarTestBed(
   TestBed.resetTestingModule();
   verificaciones.obtenerUltima.mockReset().mockResolvedValue(null);
   verificaciones.listarIdentidades.mockReset().mockResolvedValue([]);
+  verificaciones.listarLiquidosNegativos.mockReset().mockResolvedValue([]);
   TestBed.configureTestingModule({
     providers: [
       { provide: NominaCalculoVerificacionRepository, useValue: verificaciones },
@@ -230,6 +235,20 @@ describe('NominaMensualV2PasoCierreComponent (CIE-ENUM-01)', () => {
         puedeValidar: false,
       });
       expect(cmp.accionPropia()?.etiqueta).toBe('Resolver 2 observaciones');
+    });
+
+    it('M6: con un líquido negativo no deja cerrar y dice por qué', async () => {
+      const { cmp } = await crear('calculada');
+      verificaciones.listarLiquidosNegativos.mockResolvedValue(['Ana Rojas']);
+      cmp.recargar();
+      await vi.waitFor(() =>
+        expect(cmp.accionPropia()?.bloqueada).toBe(
+          'Falta un requisito: líquidos sin montos negativos.',
+        ),
+      );
+      expect(verificaciones.listarLiquidosNegativos).toHaveBeenCalledWith(10);
+      cmp.solicitarCierre();
+      expect(cmp.confirmarCierreVisible()).toBe(false);
     });
 
     it('si falta un permiso del camino no parte: lo dice en el botón', async () => {

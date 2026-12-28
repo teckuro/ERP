@@ -33,6 +33,8 @@ export interface LreDatosTrabajador {
   /** Letra del tramo de asignación familiar con que se calculó. */
   tramoAsignacionFamiliar?: string | null;
   tipoJornadaNombre: string | null;
+  /** Art. 22 inc. 2° del Código del Trabajo: 1107 informa 701. */
+  excluidoLimiteJornada?: boolean;
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
   diasLicencia: number;
@@ -50,6 +52,8 @@ export interface LreDatosTrabajador {
   /** 1108 y 1109: condiciones activas del contrato. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Exento de AFP en la liquidación del mes (art. 69 DL 3.500). */
+  exentoAfp?: boolean;
   pensionadoInvalidezTotal?: boolean;
   /** 1122: renta imponible del mes anterior a la licencia y la del mes. */
   rentaImponibleMesAnterior?: number | null;
@@ -330,7 +334,7 @@ export function construirIdentificacionLre(input: {
   valores.set('1170', '1');
   valores.set('1146', '0');
 
-  const jornada = codigoJornadaLre(t.tipoJornadaNombre);
+  const jornada = t.excluidoLimiteJornada ? '701' : codigoJornadaLre(t.tipoJornadaNombre);
   valores.set('1107', jornada ?? '');
   if (!jornada) pendiente('1107', 'Tipo de jornada', 'Falta el tipo de jornada en el contrato.');
 
@@ -409,6 +413,7 @@ export function construirIdentificacionLre(input: {
       fechaNacimiento: t.fechaNacimiento ?? null,
       pensionado: t.pensionado ?? null,
       pensionadoInvalidezParcial: t.pensionadoInvalidezParcial ?? null,
+      exentoAfp: t.exentoAfp,
     }).reforma;
     if (enAfp && cotiza && t.diasLicencia > 0 && !input.soloDiferencias) {
       if (t.rentaImponibleMesAnterior) {

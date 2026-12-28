@@ -555,6 +555,80 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.issues.some((i) => i.codigo === 'IMM_PROPORCIONAL_APLICADO')).toBe(true);
   });
 
+  it('L4: un menor de 18 con el mínimo de su tramo no queda bloqueado', () => {
+    const calcular = (fechaNacimiento: string) =>
+      generarCalculoPreliminarPeriodo(
+        input({
+          parametrosPeriodo: parametros({ sueldoMinimoMenor18Mayor65: 402_082 }),
+          trabajadores: [{ ...input().trabajadores[0], sueldoBase: 402_082, fechaNacimiento }],
+        }),
+        'now',
+      ).liquidaciones[0].issues.map((i) => i.codigo);
+    expect(calcular('2009-01-01')).not.toContain('SUELDO_BASE_BAJO_IMM');
+    expect(calcular('1950-01-01')).not.toContain('SUELDO_BASE_BAJO_IMM');
+    expect(calcular('1990-01-01')).toContain('SUELDO_BASE_BAJO_IMM');
+  });
+
+  it('L4: la jornada parcial se compara con el mínimo de su tramo', () => {
+    const codigos = generarCalculoPreliminarPeriodo(
+      input({
+        parametrosPeriodo: parametros({ sueldoMinimoMenor18Mayor65: 420_000 }),
+        trabajadores: [
+          {
+            ...input().trabajadores[0],
+            sueldoBase: 210_000,
+            horasSemanales: 21,
+            fechaNacimiento: '2009-01-01',
+          },
+        ],
+      }),
+      'now',
+    ).liquidaciones[0].issues.map((i) => i.codigo);
+    expect(codigos).not.toContain('SUELDO_BASE_BAJO_IMM_PROPORCIONAL');
+  });
+
+  describe('M6: descuentos que superan el sueldo', () => {
+    const calcular = (monto: number) =>
+      generarCalculoPreliminarPeriodo(
+        input({
+          recurrentes: [
+            recurrente({
+              codigoConcepto: 'PRESTAMO',
+              nombreConcepto: 'Préstamo',
+              tipoConcepto: 'DESCUENTO',
+              naturalezaConcepto: 'NO_IMPONIBLE',
+              imponible: false,
+              tributable: false,
+              codigoLre: '3188',
+              monto,
+            }),
+          ],
+        }),
+        'now',
+      );
+    const codigos = (monto: number) => calcular(monto).liquidaciones[0].issues.map((i) => i.codigo);
+
+    it('un líquido negativo se advierte y el cálculo igual se puede guardar', () => {
+      const resultado = calcular(900_000);
+      expect(resultado.liquidaciones[0].liquidoAPago).toBeLessThan(0);
+      expect(resultado.liquidaciones[0].issues).toContainEqual(
+        expect.objectContaining({ codigo: 'LIQUIDO_NEGATIVO', severidad: 'ADVERTENCIA' }),
+      );
+      expect(resultado.estado).toBe('calculado_preliminar');
+    });
+
+    it('un líquido en cero no es negativo', () => {
+      const sinDescuento = calcular(1).liquidaciones[0].liquidoAPago + 1;
+      expect(calcular(sinDescuento).liquidaciones[0].liquidoAPago).toBe(0);
+      expect(codigos(sinDescuento)).not.toContain('LIQUIDO_NEGATIVO');
+    });
+
+    it('avisa al pasar el 15 % de la remuneración', () => {
+      expect(codigos(120_000)).not.toContain('TOPE_DESCUENTOS_SUPERADO');
+      expect(codigos(120_001)).toContain('TOPE_DESCUENTOS_SUPERADO');
+    });
+  });
+
   it('jornada > 30 exige IMM completo', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], horasSemanales: 31, sueldoBase: 300000 }],
@@ -1059,6 +1133,255 @@ describe('plan de isapre pactado en UF', () => {
       );
       expect(liq.cotizacionSalud).toBe(239400);
       expect(liq.baseTributable).toBe(5_000_000 - liq.cotizacionAfp - liq.cotizacionAfc - 239400);
+    });
+  });
+
+  describe('L3: horas extra calculadas desde las horas (art. 32 CT)', () => {
+    const horasExtra = (over: Partial<EntradaMensualMotor> = {}) =>
+      entradaMotor({
+        cantidad: 10,
+        unidad: 'horas',
+        monto: null,
+        metadata: { codigoConcepto: 'HORAS_EXTRAS', nombreConcepto: 'Horas extras', codigoMotor: 'HORA_EXTRA' },
+        ...over,
+      });
+    const calcular = (over: Partial<MotorCalculoInput> = {}) =>
+      generarCalculoPreliminarPeriodo(input({ entradasMensuales: [horasExtra()], ...over }), 'now').liquidaciones[0];
+    const linea = (liq: ReturnType<typeof calcular>) =>
+      liq.haberesImponibles.find((h) => h.codigo === 'HORAS_EXTRAS')?.monto;
+
+    it('paga 10 horas con el sueldo base, la jornada y el 50 % de recargo', () => {
+      const liq = calcular();
+
+      // 800.000 / 30 * 28 / (42 * 4) * 1,5 * 10
+      expect(linea(liq)).toBe(66_667);
+      expect(liq.baseImponiblePrevisional).toBe(866_667);
+      expect(liq.trazabilidad.find((t) => t.codigo === 'HORAS_EXTRA_CALCULADAS')?.valorResultado).toBe(66_667);
+      expect(liq.issues.some((i) => i.codigo === 'ENTRADA_SIN_MONTO')).toBe(false);
+    });
+
+    it('con un monto escrito, se paga ese monto', () => {
+      expect(linea(calcular({ entradasMensuales: [horasExtra({ monto: 30_000 })] }))).toBe(30_000);
+    });
+
+    it('un haber recurrente entra en el valor de la hora solo si el concepto lo marca', () => {
+      const con = (afectoHorasExtra: boolean) =>
+        linea(calcular({ recurrentes: [recurrente({ monto: 80_000, tipoValor: 'FIJO', afectoHorasExtra })] }));
+
+      expect(con(true)).toBe(73_333); // sobre 880.000
+      expect(con(false)).toBe(66_667);
+    });
+
+    it('las ausencias del mes no bajan el valor de la hora', () => {
+      const ausencia = entradaMotor({ idEntrada: 'novedad:2', tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 15, unidad: 'dias', monto: null });
+
+      expect(linea(calcular({ entradasMensuales: [horasExtra(), ausencia] }))).toBe(66_667);
+    });
+
+    it('sin jornada semanal bloquea en vez de pagar de menos', () => {
+      const liq = calcular({ trabajadores: [{ ...input().trabajadores[0], horasSemanales: null }] });
+
+      expect(liq.estado).toBe('con_bloqueos');
+      expect(liq.issues).toContainEqual(expect.objectContaining({ codigo: 'HORAS_EXTRA_SIN_JORNADA', severidad: 'BLOQUEO' }));
+      expect(linea(liq)).toBeUndefined();
+    });
+
+    it('otro concepto sin monto, aunque venga en horas, sigue avisando', () => {
+      const liq = calcular({ entradasMensuales: [horasExtra({ metadata: { codigoConcepto: 'BONO_TURNO' } })] });
+
+      expect(liq.issues.some((i) => i.codigo === 'ENTRADA_SIN_MONTO')).toBe(true);
+    });
+  });
+
+  describe('M7: trabajo pesado (Ley 19.404)', () => {
+    const tasa = (codigo: string, tasaTrabajador: number, tasaEmpleador: number) => ({
+      idTrabajoPesadoParametro: 1, codigo, periodo: '2026-05', nombre: codigo, tasaTrabajador, tasaEmpleador,
+      tasaTotal: tasaTrabajador + tasaEmpleador, requiereDictamenCen: true, fuente: null, vigente: true,
+      vigenciaInicio: '2026-01-01', vigenciaFin: null,
+    });
+    const trabajosPesados = [tasa('PESADO', 2, 2), tasa('MENOS_PESADO', 1, 1)];
+    const calcular = (tipoTrabajoPesado: 'PESADO' | 'MENOS_PESADO' | null, over: Partial<ParametrosGeneralesCatalogos> = {}) =>
+      generarCalculoPreliminarPeriodo(input({
+        catalogos: catalogos({ trabajosPesados, ...over }),
+        trabajadores: [{ ...input().trabajadores[0], tipoTrabajoPesado }],
+      }), 'now').liquidaciones[0];
+
+    it.each([['PESADO', 16_000], ['MENOS_PESADO', 8_000]] as const)('%s cotiza lo mismo trabajador y empresa', (tipo, monto) => {
+      const sin = calcular(null);
+      const liq = calcular(tipo);
+
+      expect(liq.descuentosLegales.find((d) => d.codigo === 'TRABAJO_PESADO')?.monto).toBe(monto);
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(monto);
+      expect(liq.liquidoAPago).toBe(sin.liquidoAPago - monto);
+      // Art. 18 del DL 3.500: la cotización del art. 17 bis no paga impuesto.
+      expect(liq.baseTributable).toBe(sin.baseTributable - monto);
+    });
+
+    it('sin calificación no cambia nada', () => {
+      const liq = calcular(null);
+
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(0);
+      expect(liq.descuentosLegales.some((d) => d.codigo === 'TRABAJO_PESADO')).toBe(false);
+    });
+
+    it('usa la base con tope imponible', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ topeAfp: 500_000 }),
+        catalogos: catalogos({ trabajosPesados }),
+        trabajadores: [{ ...input().trabajadores[0], tipoTrabajoPesado: 'PESADO' }],
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(10_000);
+    });
+
+    it('sin la tasa del período bloquea', () => {
+      const liq = calcular('PESADO', { trabajosPesados: [] });
+
+      expect(liq.estado).toBe('con_bloqueos');
+      expect(liq.issues.some((i) => i.codigo === 'FALTA_TRABAJO_PESADO' && i.severidad === 'BLOQUEO')).toBe(true);
+    });
+  });
+
+  describe('M7: APV de la ficha', () => {
+    type Apv = NonNullable<MotorCalculoInput['trabajadores'][number]['apv']>;
+    const calcular = (apv: Partial<Apv> | null, over: Partial<MotorCalculoInput> = {}) =>
+      generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ topeApvMensual: 1_900_000 }),
+        trabajadores: [{
+          ...input().trabajadores[0],
+          apv: apv && { idInstitucion: 2, valor: 50_000, moneda: 'CLP', regimen: 'B', ...apv },
+        }],
+        ...over,
+      }), 'now').liquidaciones[0];
+    const sin = calcular(null);
+    const linea = (liq: typeof sin) => liq.descuentosVoluntarios.find((d) => d.codigo === 'APV');
+
+    it('régimen B: descuenta del líquido y rebaja el impuesto', () => {
+      const liq = calcular({ regimen: 'B' });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: '3156' });
+      expect(liq.liquidoAPago).toBe(sin.liquidoAPago - 50_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 50_000);
+    });
+
+    it('régimen A: descuenta del líquido sin rebajar el impuesto', () => {
+      const liq = calcular({ regimen: 'A' });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: '3155' });
+      expect(liq.baseTributable).toBe(sin.baseTributable);
+    });
+
+    it('sin régimen descuenta, no rebaja y avisa', () => {
+      const liq = calcular({ regimen: null });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: null });
+      expect(liq.baseTributable).toBe(sin.baseTributable);
+      expect(liq.issues.some((i) => i.codigo === 'APV_SIN_REGIMEN' && i.severidad === 'ADVERTENCIA')).toBe(true);
+    });
+
+    it('la rebaja no pasa del tope mensual de 50 UF', () => {
+      const liq = calcular({ valor: 60_000 }, { parametrosPeriodo: parametros({ topeApvMensual: 40_000 }) });
+
+      expect(linea(liq)?.monto).toBe(60_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 40_000);
+    });
+
+    it('convierte la UF del período, y sin ella bloquea', () => {
+      expect(linea(calcular({ valor: 2, moneda: 'UF' }))?.monto).toBe(76_000);
+      const sinUf = calcular({ valor: 2, moneda: 'UF' }, { parametrosPeriodo: parametros({ uf: null }) });
+      expect(sinUf.issues.some((i) => i.codigo === 'FALTA_VALOR_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+    });
+
+    it('sin moneda bloquea: no se suponen pesos', () => {
+      const liq = calcular({ moneda: null });
+
+      expect(liq.issues.some((i) => i.codigo === 'APV_SIN_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+      expect(linea(liq)).toBeUndefined();
+    });
+
+    it('si ya viene como descuento recurrente, no se descuenta dos veces', () => {
+      const liq = calcular({}, {
+        recurrentes: [recurrente({ tipoConcepto: 'DESCUENTO', codigoConcepto: 'AHORRO', nombreConcepto: 'Ahorro previsional voluntario', monto: 50_000, tipoValor: 'FIJO', codigoLre: '3156' })],
+      });
+
+      expect(liq.totalDescuentos).toBe(sin.totalDescuentos + 50_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 50_000);
+      expect(liq.issues.some((i) => i.codigo === 'APV_YA_INFORMADO')).toBe(true);
+    });
+
+    it('en un mes sin remuneración no se descuenta', () => {
+      const liq = calcular({}, {
+        entradasMensuales: [entradaMotor({ tipoEntrada: 'licencia', categoria: 'licencia_medica', tipoMovimiento: 'informativo', cantidad: 31, unidad: 'dias', monto: null })],
+      });
+
+      expect(linea(liq)).toBeUndefined();
+      expect(liq.issues.some((i) => i.codigo === 'LIQUIDO_NEGATIVO')).toBe(false);
+    });
+
+    it('«No Cotiza A.P.V.» equivale a no tener APV', () => {
+      const liq = calcular({ idInstitucion: 1 }, {
+        catalogos: catalogos({ apvInstituciones: [{ idInstitucionApv: 1, codigo: '000', nombre: 'No Cotiza A.P.V.', vigente: true, periodo: null }] }),
+      });
+
+      expect(liq.totalDescuentos).toBe(sin.totalDescuentos);
+    });
+
+    it('no cuenta para el tope del 15 % de los descuentos acordados', () => {
+      expect(calcular({ valor: 300_000 }).issues.some((i) => i.codigo === 'TOPE_DESCUENTOS_SUPERADO')).toBe(false);
+    });
+  });
+
+  describe('L3, M6 y M7 según la configuración de la empresa', () => {
+    // Mayo: 3 días de ausencia, 10 horas extra, trabajo pesado, APV en régimen B y un préstamo.
+    const calcular = (
+      gratificacion: boolean,
+      metodoDescuentoAusencias: 'BASE_30' | 'DIAS_MES',
+      prestamo: number,
+    ) =>
+      generarCalculoPreliminarPeriodo(input({
+        metodoDescuentoAusencias,
+        parametrosPeriodo: parametros({ gratificacion, topeApvMensual: 1_900_000 }),
+        catalogos: catalogos({
+          trabajosPesados: [{
+            idTrabajoPesadoParametro: 1, codigo: 'PESADO', periodo: '2026-05', nombre: 'Pesado', tasaTrabajador: 2,
+            tasaEmpleador: 2, tasaTotal: 4, requiereDictamenCen: true, fuente: null, vigente: true,
+            vigenciaInicio: '2026-01-01', vigenciaFin: null,
+          }],
+        }),
+        trabajadores: [{
+          ...input().trabajadores[0],
+          tipoGratificacion: 'ART_50',
+          tipoTrabajoPesado: 'PESADO',
+          apv: { idInstitucion: 2, valor: 50_000, moneda: 'CLP', regimen: 'B' },
+        }],
+        entradasMensuales: [
+          entradaMotor({ cantidad: 10, unidad: 'horas', monto: null, metadata: { codigoConcepto: 'HORAS_EXTRAS' } }),
+          entradaMotor({ idEntrada: 'novedad:2', tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 3, unidad: 'dias', monto: null }),
+        ],
+        recurrentes: [recurrente({
+          codigoConcepto: 'PRESTAMO', nombreConcepto: 'Préstamo', tipoConcepto: 'DESCUENTO',
+          naturalezaConcepto: 'NO_IMPONIBLE', imponible: false, tributable: false, codigoLre: '3188', monto: prestamo,
+        })],
+      }), 'now').liquidaciones[0];
+
+    // sueldo pagado + 66.667 de horas extra, y 25 % más si la empresa paga gratificación
+    it.each([
+      [false, 'BASE_30', 786_667, 15_733],
+      [false, 'DIAS_MES', 789_248, 15_785],
+      [true, 'BASE_30', 983_334, 19_667],
+      [true, 'DIAS_MES', 986_560, 19_731],
+    ] as const)('gratificación %s y ausencias %s', (gratificacion, metodo, imponible, trabajoPesado) => {
+      const tope = Math.floor(imponible * 0.15);
+      const liq = calcular(gratificacion, metodo, tope);
+      const avisa = (l: typeof liq) => l.issues.some((i) => i.codigo === 'TOPE_DESCUENTOS_SUPERADO');
+
+      // La hora extra vale lo mismo en todas: no depende de estas dos opciones.
+      expect(liq.haberesImponibles.find((h) => h.codigo === 'HORAS_EXTRAS')?.monto).toBe(66_667);
+      expect(liq.baseImponiblePrevisional).toBe(imponible);
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(trabajoPesado);
+      expect(liq.descuentosVoluntarios.find((d) => d.codigo === 'APV')?.monto).toBe(50_000);
+      expect(avisa(liq)).toBe(false);
+      expect(avisa(calcular(gratificacion, metodo, tope + 1))).toBe(true);
     });
   });
 });

@@ -29,7 +29,6 @@ import type {
 } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
-import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import { esPeriodoRemuneracionValido, formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
@@ -76,9 +75,10 @@ import {
   presentarHistorial,
   type MovimientoLiquidacion,
 } from '../../presenters/liquidaciones-revision-historial.presenter';
-import type {
-  DatosPagoLiquidacion,
-  LiquidacionAccionLote,
+import {
+  diaEnSantiago,
+  type DatosPagoLiquidacion,
+  type LiquidacionAccionLote,
 } from '../../rules/liquidaciones-pago.rules';
 import {
   ImpresionLiquidacionesService,
@@ -234,7 +234,7 @@ export class LiquidacionesOficialesContainer {
     const ids = new Set(panel.ids);
     return { filas: this.filas().filter((fila) => ids.has(fila.id)), desde: panel.desde };
   });
-  readonly hoy = fechaLocalIso(new Date());
+  readonly hoy = diaEnSantiago(new Date());
 
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => this.contextoShell());

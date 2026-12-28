@@ -1,0 +1,33 @@
+/* Cinco datos: más juntos que en el ingreso, para que el botón se vea sin desplazarse. */
+.pila {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.pila > * {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+@container acceso (min-width: 600px) {
+  .pila > .medio {
+    grid-column: auto;
+  }
+}
+
+.acepta {
+  align-items: flex-start;
+  margin: 0;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+
+.trampa {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

@@ -95,6 +95,8 @@ export interface EmpleadoFichaDetalle extends EmpleadoListado {
   formValue: ValoresFichaEmpleado;
   /** Para evaluar la ficha: los datos vacíos siguen vacíos (REQ-020). */
   valoresGuardados: ValoresFichaEmpleado;
+  /** Parte del costo que lleva el centro de costo del contrato. */
+  porcentajeCentroCosto?: number | null;
 }
 
 export interface EmpleadoHistorialCambio {

@@ -390,6 +390,20 @@ describe('HaberesDescuentosService', () => {
     expect(repository.cerrarAsignacion).toHaveBeenCalled();
   });
 
+  it('reconoce horas extra por el código o por el código del motor', async () => {
+    const responder = (datos: object | null) =>
+      repository.obtenerConceptoParaAsignacion.mockResolvedValue(datos);
+
+    responder({ ...conceptoAsignable(), codigo: 'HORAS_EXTRAS' });
+    expect(await service.esConceptoDeHorasExtra(10)).toBe(true);
+    responder({ ...conceptoAsignable(), codigoMotor: 'HORA_EXTRA' });
+    expect(await service.esConceptoDeHorasExtra(10)).toBe(true);
+    responder(conceptoAsignable());
+    expect(await service.esConceptoDeHorasExtra(10)).toBe(false);
+    responder(null);
+    expect(await service.esConceptoDeHorasExtra(10)).toBe(false);
+  });
+
   describe('resolverSnapshotConceptoParaMovimientoVariableManual', () => {
     const refMayo2026 = new Date(2026, 4, 1, 0, 0, 0, 0);
 

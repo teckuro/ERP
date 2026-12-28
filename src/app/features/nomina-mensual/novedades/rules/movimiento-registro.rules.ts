@@ -12,6 +12,7 @@ import {
   type HaberDescuentoAsignacionPayload,
   type PeriodicidadHd,
 } from '../../../haberes-descuentos/models/haber-descuento-asignacion.model';
+import { esConceptoHorasExtra } from '../../../haberes-descuentos/rules/concepto-horas-extra.rules';
 import {
   esCodigoMotivoAusencia,
   requiereFolioLicencia,
@@ -170,9 +171,18 @@ export function conceptoDescuenta(
   return concepto?.tipo === 'DESCUENTO';
 }
 
+/** Un movimiento del mes de horas extra: se piden las horas y el monto lo calcula la nómina. */
+export function seRegistraEnHoras(
+  formulario: Pick<FormularioMovimiento, 'tipo'>,
+  concepto: Pick<ConceptoListado, 'codigo' | 'codigoMotor'> | null | undefined,
+): boolean {
+  return formulario.tipo === 'mes' && esConceptoHorasExtra(concepto);
+}
+
 export function validarFormularioMovimiento(
   formulario: FormularioMovimiento,
   periodo: string,
+  concepto: Pick<ConceptoListado, 'codigo' | 'codigoMotor'> | null = null,
 ): ErroresFormularioMovimiento {
   const errores: ErroresFormularioMovimiento = {};
   if (formulario.personas.length === 0) errores.personas = 'Elija al menos a una persona.';
@@ -180,10 +190,11 @@ export function validarFormularioMovimiento(
     validarAusencia(formulario, periodo, errores);
   } else {
     if (!formulario.idConcepto) errores.idConcepto = 'Elija un concepto.';
-    const errorMonto = validarMonto(formulario);
+    const enHoras = seRegistraEnHoras(formulario, concepto);
+    const errorMonto = enHoras && formulario.monto == null ? '' : validarMonto(formulario);
     if (errorMonto) errores.monto = errorMonto;
     if (formulario.tipo === 'repite') validarDuracion(formulario, errores);
-    else validarDelMes(formulario, periodo, errores);
+    else validarDelMes(formulario, periodo, enHoras, errores);
   }
   return errores;
 }
@@ -205,12 +216,18 @@ function validarMonto(formulario: FormularioMovimiento): string {
 function validarDelMes(
   formulario: FormularioMovimiento,
   periodo: string,
+  enHoras: boolean,
   errores: ErroresFormularioMovimiento,
 ): void {
   if (formulario.fecha && !formulario.fecha.startsWith(periodo)) {
     errores.fecha = `Debe ser un día de ${mesCortoDesdeYm(periodo).toLowerCase()}.`;
   }
-  if (formulario.unidad && !((formulario.cantidad ?? 0) > 0)) {
+  if (enHoras) {
+    // Un registro antiguo con solo el monto sigue siendo válido.
+    const faltan =
+      formulario.cantidad == null ? formulario.monto == null : !(formulario.cantidad > 0);
+    if (faltan) errores.cantidad = 'Escriba las horas.';
+  } else if (formulario.unidad && !((formulario.cantidad ?? 0) > 0)) {
     errores.cantidad = 'Escriba la cantidad.';
   } else if (formulario.cantidad != null && !(formulario.cantidad > 0)) {
     errores.cantidad = 'Debe ser mayor que 0.';
@@ -279,7 +296,7 @@ export function novedadDesdeFormulario(
   formulario: FormularioMovimiento,
   idPersona: number,
   periodo: string,
-  concepto: Pick<ConceptoListado, 'tipo'> | null,
+  concepto: Pick<ConceptoListado, 'tipo' | 'codigo' | 'codigoMotor'> | null,
   original: NovedadMensual | null = null,
 ): CrearNovedadMensualInput {
   const comun = {
@@ -317,7 +334,12 @@ export function novedadDesdeFormulario(
         ? 'descuento'
         : 'haber',
     cantidad: formulario.cantidad,
-    unidad: formulario.cantidad == null ? null : formulario.unidad || null,
+    unidad:
+      formulario.cantidad == null
+        ? null
+        : seRegistraEnHoras(formulario, concepto)
+          ? 'horas'
+          : formulario.unidad || null,
     monto: formulario.monto,
     fechaEvento: formulario.fecha || null,
     codigoMotivoAusencia: null,

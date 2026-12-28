@@ -243,6 +243,7 @@ function mapTrabajador(liq: MotorCalculoPeriodoResultado['liquidaciones'][number
       mapConcepto({ codigo: 'RENTABILIDAD_PROTEGIDA', descripcion: 'Rentabilidad protegida', monto: liq.cotizacionRentabilidadProtegida ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
       mapConcepto({ codigo: 'EXPECTATIVA_VIDA', descripcion: 'Expectativa de vida', monto: liq.cotizacionExpectativaVida ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
       mapConcepto({ codigo: 'CUENTA_INDIVIDUAL_EMPLEADOR', descripcion: 'Cuenta individual empleador', monto: liq.cotizacionCuentaIndividualEmpleador ?? 0, origen: 'reforma_previsional_parametro', imponible: false, tributable: false }, 'cotizacion', false),
+      mapConcepto({ codigo: 'TRABAJO_PESADO_EMPLEADOR', descripcion: 'Trabajo pesado empleador', monto: liq.cotizacionTrabajoPesadoEmpleador ?? 0, origen: 'trabajo_pesado_parametro', imponible: false, tributable: false }, 'cotizacion', false),
     ].filter((c) => c.monto !== 0),
     issues: liq.issues.map(mapIssue),
     trazabilidad: liq.trazabilidad.map(mapTrazabilidad),
@@ -422,6 +423,7 @@ export function mapTrabajadorSnapshotToLiquidacion(
     cotizacionRentabilidadProtegida: sumarCotizacion(trabajador, 'RENTABILIDAD_PROTEGIDA'),
     cotizacionExpectativaVida: sumarCotizacion(trabajador, 'EXPECTATIVA_VIDA'),
     cotizacionCuentaIndividualEmpleador: sumarCotizacion(trabajador, 'CUENTA_INDIVIDUAL_EMPLEADOR'),
+    cotizacionTrabajoPesadoEmpleador: sumarCotizacion(trabajador, 'TRABAJO_PESADO_EMPLEADOR'),
     impuestoUnico: trabajador.impuestoUnico,
     totalHaberes: trabajador.totalHaberesImponibles + trabajador.totalHaberesNoImponibles,
     totalDescuentos:

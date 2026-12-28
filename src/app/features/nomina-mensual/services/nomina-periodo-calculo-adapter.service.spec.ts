@@ -80,6 +80,39 @@ describe('NominaPeriodoCalculoAdapterService', () => {
     });
   });
 
+  it('M24: calcula una dotación de más de 500 personas', async () => {
+    const ids = Array.from({ length: 1_200 }, (_, i) => i + 1);
+    const generarCalculoPeriodo = vi.fn().mockResolvedValue({ liquidaciones: [] });
+    TestBed.configureTestingModule({
+      providers: [
+        NominaPeriodoCalculoAdapterService,
+        {
+          provide: NominaPeriodoService,
+          useValue: {
+            obtenerNomina: vi.fn().mockResolvedValue({
+              id: 'nom-1',
+              periodo: '2026-06',
+              trabajadorIds: ids.map(String),
+              naturaleza: 'liquidacion_legal',
+            }),
+            listarMovimientos: vi.fn().mockResolvedValue([]),
+          },
+        },
+        { provide: ProcesoMensualService, useValue: { generarCalculoPeriodo } },
+        { provide: NominaCalculoSnapshotRepository, useValue: {} },
+        { provide: NominaPlantillaCicloService, useValue: {} },
+        {
+          provide: NominaConsolidacionRepository,
+          useValue: { listarAnticipos: vi.fn().mockResolvedValue(new Map()) },
+        },
+      ],
+    });
+
+    await TestBed.inject(NominaPeriodoCalculoAdapterService).calcularResultado('nom-1');
+
+    expect(generarCalculoPeriodo).toHaveBeenCalledWith('2026-06', ids, expect.anything());
+  });
+
   it('pide la comparación en el servidor solo después de guardar, y calcularResultado no guarda', async () => {
     const nominas = {
       obtenerNomina: vi.fn().mockResolvedValue({

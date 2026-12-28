@@ -16,6 +16,7 @@ import {
   type HaberDescuentoAsignacionListado,
   type HaberDescuentoAsignacionPrevalidacionMensualFila,
 } from '../../../haberes-descuentos/models/haber-descuento-asignacion.model';
+import { esConceptoHorasExtra } from '../../../haberes-descuentos/rules/concepto-horas-extra.rules';
 import { normalizarTasaNomina } from '../../rules/proceso-mensual-motor.rules';
 import {
   esRegistroAusenciaLicencia,
@@ -32,6 +33,7 @@ import type {
   VistaMovimientos,
 } from '../models/movimiento-vista.model';
 import type { NovedadMensual } from '../models/novedad-mensual.model';
+import { vieneSoloEnHoras } from '../rules/novedades-mensuales.rules';
 import { novedadPorAutorizar } from '../rules/novedades-mensuales.rules';
 import { fechaHastaDesdeCantidad } from '../utils/novedades-ausencia-rango.util';
 
@@ -124,10 +126,10 @@ function presentarNovedad(
   const esAusencia = esRegistroAusenciaLicencia(novedad.categoria);
   const estado = estadoNovedad(novedad);
   const descuenta = novedad.tipoMovimiento === 'descuento';
+  const concepto = novedad.idConcepto != null ? conceptos.get(novedad.idConcepto) : undefined;
   const nombre = esAusencia
     ? etiquetaMotivoAusencia(novedad.codigoMotivoAusencia) || 'Ausencia'
-    : ((novedad.idConcepto != null ? conceptos.get(novedad.idConcepto)?.nombre : undefined) ??
-      'Concepto no disponible');
+    : (concepto?.nombre ?? 'Concepto no disponible');
   const dias = esAusencia ? novedad.cantidad : null;
   return completar(
     {
@@ -140,8 +142,13 @@ function presentarNovedad(
       detalle: esAusencia ? rangoAusencia(novedad) : detalleDelMes(novedad),
       descuenta,
       monto: esAusencia ? null : novedad.monto,
-      montoTexto:
-        esAusencia || novedad.monto == null ? SIN_DATO : montoConSigno(novedad.monto, descuenta),
+      montoTexto: esAusencia
+        ? SIN_DATO
+        : novedad.monto != null
+          ? montoConSigno(novedad.monto, descuenta)
+          : vieneSoloEnHoras(novedad) && esConceptoHorasExtra(concepto)
+            ? 'Al calcular'
+            : SIN_DATO,
       dias,
       efecto: esAusencia ? efectoAusencia(novedad) : '',
       estado,

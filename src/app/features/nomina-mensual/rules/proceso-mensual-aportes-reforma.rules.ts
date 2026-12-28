@@ -5,6 +5,7 @@ const PERIODO_INICIO_REFORMA = '2025-08';
 /** Desde estas remuneraciones el seguro social («SIS + CEV») incluye el SIS y la RIMA entra en la base. */
 export const PERIODO_INICIO_SIS_CEV = '2026-08';
 const EDAD_SIN_APORTES = 65;
+const EDAD_EXENCION_AFP_MUJER = 60;
 const DIAS_MAXIMOS_RIMA = 30;
 
 /** Fila vigente el primer día del período. */
@@ -30,16 +31,22 @@ export interface CondicionAportes {
   fechaNacimiento: string | null;
   pensionado: boolean | null;
   pensionadoInvalidezParcial: boolean | null;
+  /** Se acogió por escrito a la exención del art. 69 DL 3.500. */
+  exentoAfp?: boolean;
 }
 
 /** Quién queda fuera del SIS y de los aportes de la reforma (cuenta individual, CRP y CEV). */
 export function resolverExclusionAportes(condicion: CondicionAportes): {
   sis: boolean;
   reforma: boolean;
-  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | null;
+  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | 'EXENTO_ART_69' | null;
 } {
-  if (cumplio65(condicion.fechaNacimiento, condicion.periodo)) {
+  if (cumplioEdad(condicion.fechaNacimiento, condicion.periodo, EDAD_SIN_APORTES)) {
     return { sis: true, reforma: true, motivo: 'EDAD_65' };
+  }
+  // SP, oficio 24.851 de 2025: con la exencion la empresa no paga SIS ni los aportes de la Ley 21.735.
+  if (condicion.exentoAfp) {
+    return { sis: true, reforma: true, motivo: 'EXENTO_ART_69' };
   }
   if (condicion.pensionadoInvalidezParcial === true) {
     return { sis: true, reforma: false, motivo: 'INVALIDEZ_PARCIAL' };
@@ -50,11 +57,30 @@ export function resolverExclusionAportes(condicion: CondicionAportes): {
   return { sis: false, reforma: false, motivo: null };
 }
 
-/** 65 años cumplidos al primer día del mes. Sin fecha de nacimiento se cotiza. */
-function cumplio65(fechaNacimiento: string | null, periodo: string): boolean {
+/**
+ * Art. 69 DL 3.500: pensionados por vejez o invalidez total, hombres de 65 y mujeres de 60 no
+ * están obligados a cotizar en la AFP (10 % y comisión); la salud sí. No es automático: deben pedirlo
+ * por escrito y no es retroactivo, así que exige la marca de la ficha, su respaldo y su fecha.
+ */
+export function puedeEximirseDeAfp(persona: {
+  periodo: string;
+  fechaNacimiento: string | null;
+  sexo: string | null;
+  pensionado: boolean | null;
+}): boolean {
+  const edad = persona.sexo?.trim().toUpperCase().startsWith('F')
+    ? EDAD_EXENCION_AFP_MUJER
+    : EDAD_SIN_APORTES;
+  return (
+    persona.pensionado === true || cumplioEdad(persona.fechaNacimiento, persona.periodo, edad)
+  );
+}
+
+/** Edad cumplida al primer día del mes. Sin fecha de nacimiento se cotiza. */
+function cumplioEdad(fechaNacimiento: string | null, periodo: string, edad: number): boolean {
   const partes = /^(\d{4})(-\d{2}-\d{2})/.exec(fechaNacimiento?.trim() ?? '');
   if (!partes) return false;
-  return `${Number(partes[1]) + EDAD_SIN_APORTES}${partes[2]}` <= `${periodo}-01`;
+  return `${Number(partes[1]) + edad}${partes[2]}` <= `${periodo}-01`;
 }
 
 /**

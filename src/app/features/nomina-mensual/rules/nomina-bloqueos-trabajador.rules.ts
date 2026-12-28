@@ -40,6 +40,10 @@ const enFicha = (seccion: SeccionCorregibleFicha, mensaje: string): ProblemaTrab
 const PROBLEMAS_FICHA: Readonly<Record<string, ProblemaTrabajador>> = {
   FALTA_CONTRATO: enFicha('laboral', 'Falta el contrato vigente o su tipo.'),
   JORNADA_SUPERA_MAXIMO_LEGAL: enFicha('laboral', 'La jornada semanal supera el máximo legal.'),
+  HORAS_EXTRA_SIN_JORNADA: enFicha(
+    'laboral',
+    'Falta la jornada semanal para calcular las horas extra.',
+  ),
   FALTA_SUELDO_BASE: enFicha('remuneracion', 'Falta el sueldo base.'),
   SUELDO_BASE_BAJO_IMM: enFicha(
     'remuneracion',
@@ -53,6 +57,7 @@ const PROBLEMAS_FICHA: Readonly<Record<string, ProblemaTrabajador>> = {
   FALTA_SALUD: enFicha('prevision', 'Falta la institución de salud.'),
   SALUD_PLAN_INSUFICIENTE: enFicha('prevision', 'Falta el valor del plan de isapre.'),
   SALUD_PLAN_SIN_MONEDA: enFicha('prevision', 'Falta la moneda del plan de isapre.'),
+  APV_SIN_MONEDA: enFicha('prevision', 'Falta la moneda del APV.'),
 };
 
 /**

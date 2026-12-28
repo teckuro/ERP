@@ -1,3 +1,4 @@
+import { formatearFecha } from '../../dominio/fecha';
 import type {
   LiquidacionDocumentoDetalleVm,
   LiquidacionDocumentoLineaVm,
@@ -60,6 +61,13 @@ function textoApvDetalle(trabajador: LiquidacionDocumentoTrabajadorVm): string {
   return apv;
 }
 
+/** Una fecha guardada (`aaaa-mm-dd`) se imprime como `dd-mm-aaaa`; otro texto queda igual. */
+function fechaVisible(fecha: string | null | undefined): string | null {
+  const texto = fecha?.trim();
+  if (!texto) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(texto) ? formatearFecha(texto) : texto;
+}
+
 function sanitizarTrabajador(trabajador: LiquidacionDocumentoTrabajadorVm): LiquidacionDocumentoTrabajadorVm {
   return {
     ...trabajador,
@@ -71,7 +79,8 @@ function sanitizarTrabajador(trabajador: LiquidacionDocumentoTrabajadorVm): Liqu
     mutual: trabajador.mutual?.trim() || null,
     apv: trabajador.apv?.trim() || null,
     ccaf: trabajador.ccaf?.trim() || null,
-    fechaIngreso: trabajador.fechaIngreso?.trim() || null,
+    fechaIngreso: fechaVisible(trabajador.fechaIngreso),
+    fechaTermino: fechaVisible(trabajador.fechaTermino),
     sueldoBase: montoPositivo(trabajador.sueldoBase),
     diasTrabajados: montoPositivo(trabajador.diasTrabajados),
     tasaAfp:
@@ -164,13 +173,15 @@ export function sanitizarLiquidacionDocumentoSheetVm(
   const aporteRentabilidadProtegida = montoPositivo(vm.cotizacionRentabilidadProtegida);
   const aporteExpectativaVida = montoPositivo(vm.cotizacionExpectativaVida);
   const aporteCuentaIndividual = montoPositivo(vm.cotizacionCuentaIndividualEmpleador);
+  const aporteTrabajoPesado = montoPositivo(vm.cotizacionTrabajoPesadoEmpleador);
   const totalAportesEmpleador =
     (aporteSis ?? 0) +
     (aporteSanna ?? 0) +
     (aporteMutual ?? 0) +
     (aporteRentabilidadProtegida ?? 0) +
     (aporteExpectativaVida ?? 0) +
-    (aporteCuentaIndividual ?? 0);
+    (aporteCuentaIndividual ?? 0) +
+    (aporteTrabajoPesado ?? 0);
 
   return {
     ...vm,
@@ -255,6 +266,7 @@ export function sanitizarLiquidacionDocumentoSheetVm(
     aporteRentabilidadProtegida,
     aporteExpectativaVida,
     aporteCuentaIndividual,
+    aporteTrabajoPesado,
     totalAportesEmpleador,
     valorFechaPago: fechaDocumento(vm.fechaPago),
     periodoTitulo: capitalizar(vm.periodoLabel),

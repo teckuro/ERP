@@ -8,6 +8,7 @@ import { provideErpPermisosStub } from '../core/auth/testing/erp-permisos.stub';
 import { CambiosSinGuardarService } from '../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import {
+  avisoVencimientoDemo,
   esCuentaDemo,
   inicialesDe,
   nombreVisible,
@@ -147,10 +148,25 @@ describe('MenuUsuarioComponent', () => {
 });
 
 describe('reglas de la cuenta', () => {
+  it('cuenta los días que quedan', () => {
+    const vence = '2026-12-31T12:00:00Z';
+    expect(avisoVencimientoDemo(vence, new Date('2026-12-17T12:00:01Z'))).toContain(
+      'Quedan 14 días',
+    );
+    expect(avisoVencimientoDemo(vence, new Date('2026-12-31T11:00:00Z'))).toContain('Queda 1 día');
+    expect(avisoVencimientoDemo(vence, new Date(vence))).toBe('Su demo terminó.');
+  });
+
+  it('no avisa en una cuenta que no es demo', () => {
+    expect(avisoVencimientoDemo(undefined, new Date())).toBeNull();
+    expect(avisoVencimientoDemo('mañana', new Date())).toBeNull();
+  });
+
   it('la demo es solo la cuenta de pruebas en el ambiente de pruebas', () => {
     expect(esCuentaDemo('demo@demo.cl', 'dev')).toBe(true);
     expect(esCuentaDemo('demo@demo.cl', null)).toBe(false);
     expect(esCuentaDemo('otra@demo.cl', 'dev')).toBe(false);
+    expect(esCuentaDemo('ana@empresa.test', 'dev', { demo_vence: '2026-12-31' })).toBe(true);
   });
 
   it('nombre e iniciales, con y sin nombre completo', () => {

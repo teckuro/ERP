@@ -175,6 +175,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     excluidoLimiteJornada: false,
     causalExclusionJornada: null,
     justificacionExclusionJornada: null,
+    tipoTrabajoPesado: null,
     casaParticularModalidad: null,
     casaParticularLabores: null,
     casaParticularDomicilioEspecifico: null,
@@ -224,6 +225,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     idMonedaApv: null,
     montoApv: null,
     idFormaPagoApv: null,
+    regimenApv: null,
     depositoConvenidoApvi: null,
     idBanco: fb.idBanco,
     idTipoCuentaBancaria: fb.idTipoCuentaBancaria,
@@ -289,6 +291,7 @@ export function mapEmpleadoFormToPayload(
     justificacionExclusionJornada: rawValue.contrato.excluidoLimiteJornada
       ? rawValue.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado: rawValue.contrato.tipoTrabajoPesado,
     casaParticularModalidad: rawValue.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? rawValue.contrato.casaParticularModalidad
       : null,
@@ -412,6 +415,7 @@ export function mapEmpleadoFormToPayload(
     idFormaPagoApv: tieneApvi
       ? requireSelection(rawValue.previsionSalud.idFormaPagoApv, 'la forma de pago APVI')
       : null,
+    regimenApv: tieneApvi ? rawValue.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi
       ? requireNumber(rawValue.previsionSalud.depositoConvenidoApvi, 'el depósito convenido APVI')
       : null,
@@ -460,6 +464,7 @@ export function mapEmpleadoFormToPayloadBasico(form: EmpleadoFormGroup): CrearEm
     excluidoLimiteJornada: false,
     causalExclusionJornada: null,
     justificacionExclusionJornada: null,
+    tipoTrabajoPesado: null,
     casaParticularModalidad: null,
     casaParticularLabores: null,
     casaParticularDomicilioEspecifico: null,
@@ -508,6 +513,7 @@ export function mapEmpleadoFormToPayloadBasico(form: EmpleadoFormGroup): CrearEm
     idMonedaApv: null,
     montoApv: null,
     idFormaPagoApv: null,
+    regimenApv: null,
     depositoConvenidoApvi: null,
     idBanco: 0,
     idTipoCuentaBancaria: 0,
@@ -577,6 +583,7 @@ export function mapEmpleadoFormToPayloadBorrador(
     justificacionExclusionJornada: rawValue.contrato.excluidoLimiteJornada
       ? rawValue.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado: rawValue.contrato.tipoTrabajoPesado,
     casaParticularModalidad: rawValue.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? rawValue.contrato.casaParticularModalidad
       : null,
@@ -651,6 +658,7 @@ export function mapEmpleadoFormToPayloadBorrador(
     idMonedaApv: tieneApvi ? rawValue.previsionSalud.idMonedaApv : null,
     montoApv: tieneApvi ? rawValue.previsionSalud.montoApv : null,
     idFormaPagoApv: tieneApvi ? rawValue.previsionSalud.idFormaPagoApv : null,
+    regimenApv: tieneApvi ? rawValue.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi ? rawValue.previsionSalud.depositoConvenidoApvi : null,
     idBanco: fb.idBanco,
     idTipoCuentaBancaria: fb.idTipoCuentaBancaria,

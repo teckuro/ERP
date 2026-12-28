@@ -244,6 +244,7 @@ export type Database = {
           id_institucion_apv: number
           id_moneda: number
           monto: number
+          regimen_tributario: string | null
           vigencia_fin: string | null
           vigencia_inicio: string
         }
@@ -256,6 +257,7 @@ export type Database = {
           id_institucion_apv: number
           id_moneda: number
           monto: number
+          regimen_tributario?: string | null
           vigencia_fin?: string | null
           vigencia_inicio: string
         }
@@ -267,6 +269,7 @@ export type Database = {
           id_institucion_apv?: number
           id_moneda?: number
           monto?: number
+          regimen_tributario?: string | null
           vigencia_fin?: string | null
           vigencia_inicio?: string
         }
@@ -852,6 +855,7 @@ export type Database = {
           justificacion_exclusion_jornada: string | null
           relacion_laboral: string
           seguro_cesantia: boolean
+          tipo_trabajo_pesado: string | null
         }
         ComputedFields: never
         Insert: {
@@ -883,6 +887,7 @@ export type Database = {
           justificacion_exclusion_jornada?: string | null
           relacion_laboral?: string
           seguro_cesantia?: boolean
+          tipo_trabajo_pesado?: string | null
         }
         Update: {
           cargo?: string | null
@@ -913,6 +918,7 @@ export type Database = {
           justificacion_exclusion_jornada?: string | null
           relacion_laboral?: string
           seguro_cesantia?: boolean
+          tipo_trabajo_pesado?: string | null
         }
         Relationships: [
           {

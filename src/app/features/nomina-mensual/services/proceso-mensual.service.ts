@@ -3,7 +3,10 @@ import { inject, Injectable } from '@angular/core';
 
 import { resolverUsuarioResponsableActual } from '../../../core/auth/auth-user-label';
 import { injectSupabase } from '../../../core/services/supabase.service';
-import type { HaberDescuentoAsignacionPrevalidacionMensualFila } from '../../haberes-descuentos/models/haber-descuento-asignacion.model';
+import type {
+  ConceptoMantenimientoFila,
+  HaberDescuentoAsignacionPrevalidacionMensualFila,
+} from '../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import { EmpleadosService } from '../../empleados/services/empleados.service';
 import type { EmpleadoListado } from '../../empleados/models/empleado-listado.model';
 import { HaberesDescuentosService } from '../../haberes-descuentos/services/haberes-descuentos.service';
@@ -101,6 +104,9 @@ import {
   mergeBorradorPersistContexts,
   resolvePrevalidacionDiagnosticoRehidratacion,
 } from '../rules/proceso-mensual-borrador-snapshot.rules';
+
+const MENSAJE_CONCEPTOS_NO_DISPONIBLES =
+  'No se pudieron leer los conceptos de haberes y descuentos. La nómina no se calculó. Intente nuevamente.';
 
 function asArray<T>(value: readonly T[] | null | undefined): T[] {
   return Array.isArray(value) ? [...value] : [];
@@ -1123,6 +1129,21 @@ export class ProcesoMensualService {
     }
   }
 
+  /**
+   * M9: sin el catálogo, colación o movilización se tomarían como imponibles. Si no se puede
+   * leer o llega vacío, el cálculo se detiene en vez de suponer la clasificación.
+   */
+  private async leerConceptosParaCalculo(): Promise<ConceptoMantenimientoFila[]> {
+    let conceptos: ConceptoMantenimientoFila[];
+    try {
+      conceptos = asArray(await this.haberesDescuentos.listarConceptosMantenimiento());
+    } catch {
+      throw new Error(MENSAJE_CONCEPTOS_NO_DISPONIBLES);
+    }
+    if (conceptos.length === 0) throw new Error(MENSAJE_CONCEPTOS_NO_DISPONIBLES);
+    return conceptos;
+  }
+
   private async construirInputMotorPeriodo(
     periodo: string,
     trabajadorIds?: readonly number[],
@@ -1135,7 +1156,7 @@ export class ProcesoMensualService {
       this.empleados.listarParaNomina(periodo),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
       // Clasificación imponible/tributable por concepto para novedades y movimientos.
-      this.haberesDescuentos.listarConceptosMantenimiento().catch(() => []),
+      this.leerConceptosParaCalculo(),
       // Si no se pueden leer, el cálculo se detiene: un plan en UF no puede tomarse como pesos.
       this.empleados.listarMonedas(),
     ]);
@@ -1185,7 +1206,7 @@ export class ProcesoMensualService {
     }
 
     const entradasMensuales = construirEntradasMensualesMotor(
-      aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
+      aplicarClasificacionConceptos(entradasPeriodo, conceptos),
     );
     // Renta anterior a la licencia (cesantía, SIS y expectativa de vida): solo de quienes la tienen este mes.
     const conLicencia = trabajadores

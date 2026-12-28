@@ -53,7 +53,7 @@ function esAporteReferenciaEmpleador(concepto: LiquidacionConcepto): boolean {
 function esDescuentoLegal(concepto: LiquidacionConcepto): boolean {
   if (concepto.tipo === 'impuesto') return true;
   const texto = `${concepto.codigo ?? ''} ${concepto.codigoLre ?? ''} ${concepto.nombre}`.toLowerCase();
-  return /afp|salud|fonasa|isapre|afc|cesant|impuesto|sanna|ley\s*16|sis\b|previsi/.test(texto);
+  return /afp|salud|fonasa|isapre|afc|cesant|impuesto|sanna|ley\s*16|sis\b|previsi|trabajo[ _]pesado/.test(texto);
 }
 
 function numeroMetadata(metadata: Record<string, unknown>, clave: string): number {
@@ -67,11 +67,12 @@ function textoConcepto(concepto: LiquidacionConcepto): string {
 
 function clasificarAporteEmpleador(
   concepto: LiquidacionConcepto,
-): 'afc_empleador' | 'sis' | 'sanna' | 'mutual' | 'crp' | 'cev' | 'cuenta' | null {
+): 'afc_empleador' | 'sis' | 'sanna' | 'mutual' | 'crp' | 'cev' | 'cuenta' | 'pesado' | null {
   const texto = textoConcepto(concepto);
   if (/\b4158\b|rentabilidad[ _]protegida/.test(texto)) return 'crp';
   if (/\b4159\b|expectativa[ _](de[ _])?vida/.test(texto)) return 'cev';
   if (/\b4160\b|cuenta[ _]individual/.test(texto)) return 'cuenta';
+  if (/\b4154\b|trabajo[ _]pesado/.test(texto)) return 'pesado';
   if (/\b4151\b|afc empleador/.test(texto)) return 'afc_empleador';
   if (/\bsis\b/.test(texto)) return 'sis';
   if (/sanna/.test(texto)) return 'sanna';
@@ -87,6 +88,7 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
   cotizacionRentabilidadProtegida: number;
   cotizacionExpectativaVida: number;
   cotizacionCuentaIndividualEmpleador: number;
+  cotizacionTrabajoPesadoEmpleador: number;
 } {
   let cotizacionAfcEmpleador = 0;
   let cotizacionSis = 0;
@@ -95,6 +97,7 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
   let cotizacionRentabilidadProtegida = 0;
   let cotizacionExpectativaVida = 0;
   let cotizacionCuentaIndividualEmpleador = 0;
+  let cotizacionTrabajoPesadoEmpleador = 0;
 
   for (const concepto of conceptos) {
     if (!esAporteReferenciaEmpleador(concepto) || concepto.monto === 0) continue;
@@ -106,6 +109,7 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
     else if (tipo === 'crp') cotizacionRentabilidadProtegida += concepto.monto;
     else if (tipo === 'cev') cotizacionExpectativaVida += concepto.monto;
     else if (tipo === 'cuenta') cotizacionCuentaIndividualEmpleador += concepto.monto;
+    else if (tipo === 'pesado') cotizacionTrabajoPesadoEmpleador += concepto.monto;
   }
 
   return {
@@ -116,6 +120,7 @@ function acumularAportesEmpleador(conceptos: readonly LiquidacionConcepto[]): {
     cotizacionRentabilidadProtegida,
     cotizacionExpectativaVida,
     cotizacionCuentaIndividualEmpleador,
+    cotizacionTrabajoPesadoEmpleador,
   };
 }
 
@@ -201,6 +206,7 @@ export function mapLiquidacionOficialAPreview(
     cotizacionRentabilidadProtegida: aportes.cotizacionRentabilidadProtegida,
     cotizacionExpectativaVida: aportes.cotizacionExpectativaVida,
     cotizacionCuentaIndividualEmpleador: aportes.cotizacionCuentaIndividualEmpleador,
+    cotizacionTrabajoPesadoEmpleador: aportes.cotizacionTrabajoPesadoEmpleador,
     impuestoUnico: descuentosLegales
       .filter((d) => /impuesto/i.test(d.descripcion))
       .reduce((sum, d) => sum + d.monto, 0),

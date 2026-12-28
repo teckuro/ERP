@@ -84,6 +84,8 @@ export function mapFichaRawToPayload(
     justificacionExclusionJornada: raw.contrato.excluidoLimiteJornada
       ? raw.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado:
+      raw.contrato.relacionLaboral === 'HONORARIOS' ? null : raw.contrato.tipoTrabajoPesado,
     casaParticularModalidad: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? raw.contrato.casaParticularModalidad
       : null,
@@ -165,6 +167,7 @@ export function mapFichaRawToPayload(
     idMonedaApv: tieneApvi ? raw.previsionSalud.idMonedaApv : null,
     montoApv: tieneApvi ? raw.previsionSalud.montoApv : null,
     idFormaPagoApv: tieneApvi ? raw.previsionSalud.idFormaPagoApv : null,
+    regimenApv: tieneApvi ? raw.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi ? raw.previsionSalud.depositoConvenidoApvi : null,
     idBanco: raw.bancario.idBanco ?? 0,
     idTipoCuentaBancaria: raw.bancario.idTipoCuentaBancaria ?? 0,

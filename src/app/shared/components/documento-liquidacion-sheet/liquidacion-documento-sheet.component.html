@@ -76,6 +76,12 @@
             }
           </td>
         </tr>
+        @if (vista().trabajador.fechaTermino; as termino) {
+          <tr>
+            <th scope="row">Fecha de término</th>
+            <td colspan="3">{{ termino }}</td>
+          </tr>
+        }
         <tr>
           <th scope="row">AFP</th>
           <td>{{ vista().textoAfpDetalle }}</td>
@@ -251,6 +257,9 @@
           }
           @if (vista().aporteCuentaIndividual) {
             <div><dt>Cuenta individual empleador</dt><dd>${{ vista().aporteCuentaIndividual | number:'1.0-0' }}</dd></div>
+          }
+          @if (vista().aporteTrabajoPesado) {
+            <div><dt>Trabajo pesado empleador</dt><dd>${{ vista().aporteTrabajoPesado | number:'1.0-0' }}</dd></div>
           }
         </dl>
       </div>

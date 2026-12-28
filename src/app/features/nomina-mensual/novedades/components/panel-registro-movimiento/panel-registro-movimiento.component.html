@@ -13,6 +13,36 @@
   @let datos = formulario();
   @let error = errores();
   <form id="registro-movimiento" novalidate (ngSubmit)="enviar()">
+    <ng-template #campoMonto>
+      <div class="form-field" data-campo="monto">
+        <div class="field-label-row">
+          <label for="mov-monto">{{ etiquetaMonto() }}</label>
+          @if (enHoras()) {
+            <span class="campo-opcional">(opcional)</span>
+          }
+        </div>
+        <input
+          id="mov-monto"
+          name="monto"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          maxlength="14"
+          class="employee-control"
+          [class.is-invalid]="error.monto"
+          [placeholder]="datos.tipoValor === 'FIJO' ? '80000' : '1,5'"
+          [ngModel]="montoTexto()"
+          (ngModelChange)="cambiarMonto($event)"
+        />
+        @if (error.monto) {
+          <p class="field-message">{{ error.monto }}</p>
+        } @else {
+          <p class="field-message field-message--nota">
+            {{ enHoras() ? 'Solo si ya lo calculó: se paga este monto.' : notaMonto() }}
+          </p>
+        }
+      </div>
+    </ng-template>
     @if (!editando()) {
       <div class="campos">
         <fieldset class="campo-opciones ancho">
@@ -196,29 +226,33 @@
             </select>
           </div>
         }
-        <div class="form-field" data-campo="monto">
-          <div class="field-label-row">
-            <label for="mov-monto">{{ etiquetaMonto() }}</label>
+        @if (enHoras()) {
+          <div class="form-field" data-campo="cantidad">
+            <div class="field-label-row">
+              <label for="mov-horas">{{ editando() ? 'Horas' : 'Horas por persona' }}</label>
+            </div>
+            <input
+              id="mov-horas"
+              name="horas"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              maxlength="8"
+              placeholder="Ej.: 6"
+              class="employee-control"
+              [class.is-invalid]="error.cantidad"
+              [ngModel]="cantidadTexto()"
+              (ngModelChange)="cambiarCantidad($event)"
+            />
+            @if (error.cantidad) {
+              <p class="field-message">{{ error.cantidad }}</p>
+            } @else {
+              <p class="field-message field-message--nota">{{ notaHoras() }}</p>
+            }
           </div>
-          <input
-            id="mov-monto"
-            name="monto"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            maxlength="14"
-            class="employee-control"
-            [class.is-invalid]="error.monto"
-            [placeholder]="datos.tipoValor === 'FIJO' ? '80000' : '1,5'"
-            [ngModel]="montoTexto()"
-            (ngModelChange)="cambiarMonto($event)"
-          />
-          @if (error.monto) {
-            <p class="field-message">{{ error.monto }}</p>
-          } @else {
-            <p class="field-message field-message--nota">{{ notaMonto() }}</p>
-          }
-        </div>
+        } @else {
+          <ng-container [ngTemplateOutlet]="campoMonto" />
+        }
         @if (datos.tipo === 'mes') {
           <div class="form-field" data-campo="fecha">
             <div class="field-label-row">
@@ -295,42 +329,46 @@
           </div>
         }
         @if (datos.tipo === 'mes') {
-          <div class="form-field" data-campo="cantidad">
-            <div class="field-label-row"><label for="mov-cantidad">Cantidad</label></div>
-            <input
-              id="mov-cantidad"
-              name="cantidad"
-              type="text"
-              inputmode="decimal"
-              maxlength="8"
-              placeholder="Ej.: 6"
-              class="employee-control"
-              [class.is-invalid]="error.cantidad"
-              [ngModel]="cantidadTexto()"
-              (ngModelChange)="cambiarCantidad($event)"
-            />
-            @if (error.cantidad) {
-              <p class="field-message">{{ error.cantidad }}</p>
-            } @else {
-              <p class="field-message field-message--nota">Solo informa: no cambia el monto.</p>
-            }
-          </div>
-          <div class="form-field">
-            <div class="field-label-row"><label for="mov-unidad">En qué se mide</label></div>
-            <select
-              id="mov-unidad"
-              name="unidad"
-              class="employee-control"
-              [ngModel]="datos.unidad"
-              (ngModelChange)="cambiar({ unidad: $event })"
-            >
-              <option value="">Sin unidad</option>
-              <option value="horas">Horas</option>
-              <option value="dias">Días</option>
-              <option value="porcentaje">Porcentaje</option>
-              <option value="pesos">Pesos</option>
-            </select>
-          </div>
+          @if (enHoras()) {
+            <ng-container [ngTemplateOutlet]="campoMonto" />
+          } @else {
+            <div class="form-field" data-campo="cantidad">
+              <div class="field-label-row"><label for="mov-cantidad">Cantidad</label></div>
+              <input
+                id="mov-cantidad"
+                name="cantidad"
+                type="text"
+                inputmode="decimal"
+                maxlength="8"
+                placeholder="Ej.: 6"
+                class="employee-control"
+                [class.is-invalid]="error.cantidad"
+                [ngModel]="cantidadTexto()"
+                (ngModelChange)="cambiarCantidad($event)"
+              />
+              @if (error.cantidad) {
+                <p class="field-message">{{ error.cantidad }}</p>
+              } @else {
+                <p class="field-message field-message--nota">Solo informa: no cambia el monto.</p>
+              }
+            </div>
+            <div class="form-field">
+              <div class="field-label-row"><label for="mov-unidad">En qué se mide</label></div>
+              <select
+                id="mov-unidad"
+                name="unidad"
+                class="employee-control"
+                [ngModel]="datos.unidad"
+                (ngModelChange)="cambiar({ unidad: $event })"
+              >
+                <option value="">Sin unidad</option>
+                <option value="horas">Horas</option>
+                <option value="dias">Días</option>
+                <option value="porcentaje">Porcentaje</option>
+                <option value="pesos">Pesos</option>
+              </select>
+            </div>
+          }
         }
         @if (datos.tipo === 'repite') {
           <div class="form-field" data-campo="hasta">

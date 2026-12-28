@@ -690,6 +690,30 @@ describe('ProcesoMensualService', () => {
     ).toEqual([true, false]);
   });
 
+  it('la exención de AFP y la jornada sin límite de la ficha llegan al cálculo', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (
+      id: number,
+    ) => Promise<{ formValue: Record<string, Record<string, unknown>> }>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    for (const { formValue } of fichas) formValue['contrato']['horasSemanales'] = 45;
+    fichas[0].formValue['contrato']['excluidoLimiteJornada'] = true;
+    fichas[0].formValue['perfilLaboral'] = {
+      pensionado: true,
+      exentoCotizacionPension: true,
+      respaldoRegistrado: true,
+      vigenciaInicio: '2026-05-10',
+    };
+    empleados.congelarFichasNomina.mockResolvedValue(fichas);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    expect(r.liquidaciones.map((l) => l.cotizacionAfp)).toEqual([0, 80_000]);
+    expect(
+      r.liquidaciones.map((l) => l.issues.some((i) => i.codigo === 'JORNADA_SUPERA_MAXIMO_LEGAL')),
+    ).toEqual([false, true]);
+  });
+
   it('si no se pueden leer las monedas, el cálculo se detiene', async () => {
     empleados.listarMonedas.mockRejectedValue(new Error('sin red'));
     const svc = TestBed.inject(ProcesoMensualService);
@@ -961,6 +985,23 @@ describe('ProcesoMensualService', () => {
     expect(r.liquidaciones[0].haberesNoImponibles).toContainEqual(
       expect.objectContaining({ codigo: 'COLACION', descripcion: 'Colación', codigoLre: '2302', monto: 20000 }),
     );
+  });
+
+  it('M9: sin poder leer los conceptos, el cálculo se detiene con un mensaje claro', async () => {
+    haberes.listarConceptosMantenimiento.mockRejectedValue(new Error('detalle interno'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(
+      svc.generarCalculoPeriodo('2026-05', [1], { nominaPeriodoId: 'nom-1' }),
+    ).rejects.toThrow('No se pudieron leer los conceptos de haberes y descuentos. La nómina no se calculó.');
+    expect(svc.obtenerResultadoCalculoPeriodo('nom-1')).toBeNull();
+  });
+
+  it('M9: un catálogo de conceptos vacío también detiene el cálculo', async () => {
+    haberes.listarConceptosMantenimiento.mockResolvedValue([]);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05', [1])).rejects.toThrow('La nómina no se calculó');
   });
 
   it('un movimiento manual de concepto no imponible no infla la base imponible', async () => {

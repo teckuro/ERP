@@ -337,6 +337,16 @@ function gruposTrabajo(
                   'contrato.diasSemanales',
                 ),
             opcional(
+              'Trabajo pesado',
+              contrato.tipoTrabajoPesado === 'PESADO'
+                ? 'Sí'
+                : contrato.tipoTrabajoPesado === 'MENOS_PESADO'
+                  ? 'Menos pesado'
+                  : '',
+              '',
+              'contrato.tipoTrabajoPesado',
+            ),
+            opcional(
               'Distribución',
               contrato.distribucionJornada,
               '',
@@ -544,6 +554,12 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
               etiqueta(catalogos.formasPagoApv, prevision.idFormaPagoApv),
               '',
               'previsionSalud.idFormaPagoApv',
+            ),
+            opcional(
+              'Régimen tributario',
+              prevision.regimenApv ? `Régimen ${prevision.regimenApv}` : '',
+              '',
+              'previsionSalud.regimenApv',
             ),
             opcional(
               'Depósito convenido',

@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarErrorSupabaseRepositorio } from '../../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../../shared/dominio/paginacion';
 import type {
   ActualizarNovedadMensualInput,
   CambiarEstadoNovedadMensualInput,
@@ -24,14 +25,17 @@ export class NovedadesMensualesRepository {
   private readonly supabase = injectSupabase();
 
   async listarPorPeriodo(periodo: string): Promise<NovedadMensual[]> {
-    const { data, error } = await this.supabase
-      .from('novedad_remuneracion_periodo')
-      .select(SELECT_NOVEDAD)
-      .eq('periodo', periodo.trim())
-      .order('id_novedad_remuneracion_periodo', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('novedad_remuneracion_periodo')
+        .select(SELECT_NOVEDAD)
+        .eq('periodo', periodo.trim())
+        .order('id_novedad_remuneracion_periodo', { ascending: true })
+        .range(desde, hasta),
+    );
 
     if (error) lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del período');
-    return (data ?? []).map((row) => mapRowToNovedadMensual(row));
+    return data.map((row) => mapRowToNovedadMensual(row));
   }
 
   async listarPorPeriodoYPersona(periodo: string, idPersona: number): Promise<NovedadMensual[]> {

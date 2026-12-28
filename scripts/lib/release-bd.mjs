@@ -81,9 +81,39 @@ export const MIGRACIONES = [
         AND column_name IN ('valor_plan', 'adicional_auge_ges') AND numeric_scale = 4) = 2`,
   },
   {
+    version: '20261231150000',
+    nombre: 'liq02_centro_costo_y_fecha_pago',
+    presente: trigger('trg_nomina_liquidacion_trabajador_fecha_pago'),
+  },
+  {
+    version: '20261231160000',
+    nombre: 'hist02_historial_parametros_oficiales',
+    presente: trigger('trg_historial_oficial_registrar'),
+  },
+  {
+    version: '20270101120000',
+    nombre: 'rect01_rectificar_aportes_y_a_la_baja',
+    presente: `${cuerpo('generar_liquidaciones_nomina', 'where cc.id_calculo_trabajador = t.id_calculo_trabajador')}
+      AND EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'chk_nomina_calc_periodo_totales'
+        AND POSITION('total_haberes' IN pg_get_constraintdef(oid)) = 0)`,
+  },
+  {
     version: '20270102120000',
     nombre: 'ant01_descontar_anticipos',
     presente: trigger('trg_nomina_anticipos_proteger'),
+  },
+  {
+    version: '20270103120000',
+    nombre: 'nom_neg01_liquido_negativo',
+    presente: trigger('trg_nomina_liquido_negativo'),
+  },
+  {
+    version: '20270103130000',
+    nombre: 'nom_apv01_trabajo_pesado_y_regimen_apv',
+    presente: `(SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND (table_name, column_name) IN
+          (('contrato', 'tipo_trabajo_pesado'), ('apv', 'regimen_tributario'))) = 2`,
   },
 ];
 

@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { Router, Routes } from '@angular/router';
 import { adminSistemaGuard } from './core/auth/admin-sistema.guard';
 import { authChildGuard } from './core/auth/auth.guard';
+import { demoDisponibleGuard } from './core/auth/demo-disponible.guard';
 import {
   crearModuloPermisoGuard,
 } from './core/auth/remuneraciones-permisos.guard';
@@ -21,6 +22,16 @@ export const routes: Routes = [
     path: 'actualizar-contrasena',
     loadComponent: () =>
       import('./pages/actualizar-contrasena.page').then((m) => m.ActualizarContrasenaPage),
+  },
+  {
+    path: 'usar-demo',
+    canActivate: [demoDisponibleGuard],
+    loadComponent: () => import('./pages/usar-demo.page').then((m) => m.UsarDemoPage),
+  },
+  {
+    path: 'abrir-demo',
+    canActivate: [demoDisponibleGuard],
+    loadComponent: () => import('./pages/abrir-demo.page').then((m) => m.AbrirDemoPage),
   },
   {
     path: '',
