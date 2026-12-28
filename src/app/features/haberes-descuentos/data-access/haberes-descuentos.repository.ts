@@ -213,9 +213,7 @@ export class HaberesDescuentosRepository {
   } | null> {
     const { data, error } = await this.supabase
       .from('concepto')
-      .select(
-        'codigo, codigo_motor, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin',
-      )
+      .select('codigo, codigo_motor, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')
       .eq('id_concepto', idConcepto)
       .maybeSingle();
 
