@@ -44,7 +44,7 @@ describe('M6: topes del art. 58 del Código del Trabajo', () => {
   });
 
   it.each([
-    ['anticipo', { codigo: 'ANTICIPO', descripcion: 'Anticipo de remuneracion', codigoLre: null }],
+    ['anticipo', { codigo: 'ANTICIPO', descripcion: 'Anticipo de remuneración', codigoLre: null }],
     ['anticipo de una nómina', { codigo: 'ANTICIPO_NOMINA', origen: 'nomina_anticipo' }],
     ['cuota sindical', { codigo: 'CUOTA', descripcion: 'Cuota mensual', codigoLre: '3171' }],
     ['última cuota sindical', { codigo: 'CUOTA', descripcion: 'Cuota mensual', codigoLre: '3180' }],

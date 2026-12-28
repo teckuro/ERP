@@ -129,7 +129,7 @@ function pushMsg(
   dest.push({ codigo, area, severidad, texto });
 }
 
-/** Solo parámetros del período impiden generar la nómina tras verificar. */
+/** Solo parámetros del período, conceptos y dotación impiden generar la nómina tras verificar. */
 const CODIGOS_BLOQUEO_GENERACION_NOMINA = new Set([
   'PERIODO_FORMATO_INVALIDO',
   'PARAMETROS_LECTURA_ERROR',
@@ -139,6 +139,8 @@ const CODIGOS_BLOQUEO_GENERACION_NOMINA = new Set([
   'PARAMETROS_CONFIG_CLIENTE_INCOMPLETA',
   'PARAMETROS_COMPLETITUD_PENDIENTE',
   'PARAMETROS_RECONCILIACION_PENDIENTE',
+  'CONCEPTOS_LECTURA',
+  'CONCEPTOS_VACIO',
   'TRABAJADORES_BLOQUEADOS_NOMINA',
   'EMPLEADOS_SIN_ACTIVOS_APTOS',
   'ENTRADAS_BLOQUEANTES',
