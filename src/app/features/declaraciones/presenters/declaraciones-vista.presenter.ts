@@ -12,6 +12,7 @@ import type {
 } from '../../lre/models/lre-export.model';
 import { ETIQUETAS_IDENTIFICACION_LRE } from '../../lre/presenters/lre-export.presenter';
 import type {
+  MovimientoInformadoPrevired,
   PreviredAdvertencia,
   PreviredTrabajadorFila,
 } from '../../previred/models/previred-export.model';
@@ -118,8 +119,17 @@ export function presentarPrevired(
   );
 }
 
+function notaMovimiento({
+  codigo,
+  desde,
+  hasta,
+}: MovimientoInformadoPrevired): string | undefined {
+  if (!codigo || (!desde && !hasta)) return undefined;
+  const fechas = desde && hasta ? `del ${desde} al ${hasta}` : `el ${desde || hasta}`;
+  return `Código ${codigo}, ${fechas}`;
+}
+
 export function bloquesPrevired(t: PreviredTrabajadorFila): BloqueDeclaracion[] {
-  const { codigo, desde, hasta } = t.movimiento;
   return [
     {
       titulo: 'Lo que se informa a Previred',
@@ -128,11 +138,12 @@ export function bloquesPrevired(t: PreviredTrabajadorFila): BloqueDeclaracion[] 
         { nombre: 'Días trabajados', valor: String(t.diasTrabajados ?? 30) },
         { nombre: 'AFP', valor: t.afp ?? '—' },
         { nombre: 'Salud', valor: t.salud ?? '—' },
-        {
+        ...[t.movimiento, ...t.otrosMovimientos].map((movimiento) => ({
           nombre: 'Movimiento',
-          valor: ETIQUETAS_MOVIMIENTO_PREVIRED[codigo] ?? `Código ${codigo}`,
-          nota: codigo && desde ? `Código ${codigo}, del ${desde} al ${hasta}` : undefined,
-        },
+          valor:
+            ETIQUETAS_MOVIMIENTO_PREVIRED[movimiento.codigo] ?? `Código ${movimiento.codigo}`,
+          nota: notaMovimiento(movimiento),
+        })),
       ],
     },
     {

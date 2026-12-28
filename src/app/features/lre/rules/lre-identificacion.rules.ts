@@ -30,6 +30,8 @@ export interface LreDatosTrabajador {
   saludNombre: string | null;
   seguroCesantia: boolean | null;
   cargas: number | null;
+  /** Letra del tramo de asignación familiar con que se calculó. */
+  tramoAsignacionFamiliar?: string | null;
   tipoJornadaNombre: string | null;
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
@@ -372,7 +374,9 @@ export function construirIdentificacionLre(input: {
   valores.set('1111', String(cargas));
   valores.set('1112', '0');
   valores.set('1113', '0');
-  valores.set('1114', cargas > 0 ? 'S' : 'D');
+  // A, B o C según la renta; D es sin derecho y S, sin información (Suplemento LRE, 1114).
+  const tramo = t.tramoAsignacionFamiliar?.trim().toUpperCase() ?? '';
+  valores.set('1114', cargas === 0 ? 'D' : /^[ABCD]$/.test(tramo) ? tramo : 'S');
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 

@@ -20,6 +20,7 @@ export interface PreviredTrabajadorEnriquecido {
   cargasSimples: number;
   cargasMaternales: number;
   cargasInvalidas: number;
+  /** Tabla de Previred: A, B o C; D es sin derecho. */
   tramoAsignacionFamiliar: string;
   centroCosto: string | null;
   /** Condición del trabajador: la misma que usa el motor para excluir aportes. */
@@ -32,10 +33,14 @@ export interface PreviredTrabajadorEnriquecido {
   /** Nombres de la ficha, para mostrar en pantalla. */
   afpNombre?: string | null;
   saludNombre?: string | null;
+  tipoContrato?: string | null;
+  fechaIngreso?: string | null;
+  fechaRetiro?: string | null;
 }
 
 export interface PreviredDatosEmpresa {
-  codigoCcaf: string;
+  /** `00`, sin caja; `null`, la caja elegida no se reconoce. */
+  codigoCcaf: string | null;
   /** `00` es ISL; `null`, sin dato o mutual no reconocida. */
   codigoMutual: string | null;
 }
@@ -45,6 +50,10 @@ export interface PreviredParametrosEmpresa extends PreviredDatosEmpresa {
   tasaSis?: number | null;
   /** Tope imponible AFP del período, en pesos. */
   topeImponible: number | null;
+  /** Tope del seguro de cesantía del período, en pesos. */
+  topeCesantia?: number | null;
+  /** Parte del 7 % de Fonasa que recibe la caja, como fracción. */
+  tasaSaludCcaf?: number | null;
 }
 
 export interface PreviredDatosPersonaFactoresRow {
@@ -68,6 +77,9 @@ export interface PreviredDatosPersonaFactoresRow {
   salud_nombre_full: string | null;
   seguro_cesantia: boolean | null;
   cargas: number | null;
+  codigo_tipo_contrato?: string | null;
+  fingreso?: string | null;
+  fretiro?: string | null;
 }
 
 const MAPEO_AFP_NOMBRE: Readonly<Record<string, string>> = {
@@ -133,9 +145,17 @@ export function mapearCodigoSaludDesdeNombre(
   return '00';
 }
 
-export function mapearCodigoCcafPrevired(codigoErp: string | null | undefined): string {
-  if (!codigoErp?.trim()) return '00';
-  return MAPEO_CCAF_ERP_PREVIRED[codigoErp.trim().toUpperCase()] ?? '00';
+/** Código de la caja elegida; `null` si no se reconoce: no se declara «sin caja» por error. */
+export function mapearCodigoCcafPrevired(codigoErp: string | null | undefined): string | null {
+  return MAPEO_CCAF_ERP_PREVIRED[codigoErp?.trim().toUpperCase() ?? ''] ?? null;
+}
+
+/** Campo 11: AFP, INP (ex caja, hoy IPS) o SIP (sin institución previsional). */
+export function codigoRegimenPrevired(
+  regimen: PreviredTrabajadorEnriquecido['regimenPrevisional'],
+): 'AFP' | 'INP' | 'SIP' {
+  if (regimen === 'AFP') return 'AFP';
+  return regimen === 'IPS' || regimen === 'INP' ? 'INP' : 'SIP';
 }
 
 export function mapearCodigoMutualPrevired(codigoErp: string | null | undefined): string | null {
@@ -236,6 +256,7 @@ export function mapearFilaPersonaFactores(
   row: PreviredDatosPersonaFactoresRow,
   fallbackNombreCompleto?: string | null,
   condiciones: ReadonlySet<string> = new Set(),
+  tramo: string | null = null,
 ): PreviredTrabajadorEnriquecido | null {
   if (row.id_persona == null) return null;
 
@@ -250,6 +271,8 @@ export function mapearFilaPersonaFactores(
         ? 'ISAPRE'
         : null;
 
+  const cargas = Math.min(13, Math.max(0, Number(row.cargas ?? 0)));
+  const letraTramo = tramo?.trim().toUpperCase() ?? '';
   const sexoRaw = (row.sexo ?? '').trim().toUpperCase();
   const sexo: 'M' | 'F' | null = sexoRaw === 'M' || sexoRaw === 'F' ? sexoRaw : null;
 
@@ -270,10 +293,11 @@ export function mapearFilaPersonaFactores(
     saludTipo,
     codigoSalud: mapearCodigoSaludDesdeNombre(row.salud_nombre_full, saludTipo),
     seguroCesantia: row.seguro_cesantia === true,
-    cargasSimples: Math.min(13, Math.max(0, Number(row.cargas ?? 0))),
+    cargasSimples: cargas,
     cargasMaternales: 0,
     cargasInvalidas: 0,
-    tramoAsignacionFamiliar: 'D',
+    // Sin cargas o sin tramo no hay monto que informar: D, sin derecho.
+    tramoAsignacionFamiliar: cargas > 0 && /^[ABC]$/.test(letraTramo) ? letraTramo : 'D',
     centroCosto: null,
     fechaNacimiento: row.fecha_nacimiento ?? null,
     pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
@@ -281,6 +305,9 @@ export function mapearFilaPersonaFactores(
     pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
+    tipoContrato: row.codigo_tipo_contrato ?? null,
+    fechaIngreso: row.fingreso ?? null,
+    fechaRetiro: row.fretiro ?? null,
   };
 }
 

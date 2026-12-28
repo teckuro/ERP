@@ -68,6 +68,16 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
+  it.each([
+    [1, 'A', 'A'],
+    [2, null, 'S'],
+    [0, 'A', 'D'],
+  ])('1114: con %i cargas y tramo %s informa %s', (cargas, tramoAsignacionFamiliar, letra) => {
+    const trabajador = { ...trabajadorCompleto, cargas, tramoAsignacionFamiliar };
+    const { valores } = construirIdentificacionLre({ periodo: '2026-05', trabajador, empresa });
+    expect(valores.get('1114')).toBe(letra);
+  });
+
   it('sin días en la liquidación los calcula: ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

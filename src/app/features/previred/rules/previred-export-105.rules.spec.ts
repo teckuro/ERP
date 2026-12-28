@@ -7,6 +7,7 @@ import { construirArchivo105Previred } from './previred-export-105.rules';
 import {
   mapearFilaPersonaFactores,
   mapearTipoTrabajadorPrevired,
+  type PreviredParametrosEmpresa,
   type PreviredTrabajadorEnriquecido,
 } from './previred-trabajador-datos.rules';
 
@@ -64,6 +65,7 @@ describe('previred-export-105.rules', () => {
         codigoCcaf: '01',
         codigoMutual: '01',
         topeImponible: null,
+        tasaSaludCcaf: 0.042,
       },
       trabajadores: [
         {
@@ -297,16 +299,19 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       baseImponible?: number;
       periodo?: string;
       catalogo?: { codigoLre: string; campoArchivo: number | null }[];
+      caja?: string | null;
+      empresa?: Partial<PreviredParametrosEmpresa>;
     } = {},
   ) {
     const archivo = construirArchivo105Previred({
       periodo: opciones.periodo ?? '2026-09',
       catalogoCampoArchivo: opciones.catalogo ?? [],
       parametrosEmpresa: {
-        codigoCcaf: '00',
+        codigoCcaf: opciones.caja === undefined ? '00' : opciones.caja,
         codigoMutual: opciones.mutual === undefined ? '01' : opciones.mutual,
         topeImponible: null,
         tasaSis: opciones.tasaSis ?? null,
+        ...opciones.empresa,
       },
       trabajadores: [
         {
@@ -567,5 +572,188 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
         mensaje: expect.stringContaining('Complete ese campo en Previred'),
       }),
     ]);
+  });
+
+  describe('seguro de cesantía (M15)', () => {
+    const AFC = concepto('Seguro de cesantía', '3151', 30_000, 'descuento');
+    const AFC_EMPRESA = concepto('AFC empleador', '4151', 120_000);
+    const sueldo = (monto: number, clasificacion = 'haber_imponible_tributable') => ({
+      ...concepto('Sueldo base', '2101', monto, 'haber'),
+      clasificacion,
+    });
+
+    it.each([
+      ['entre los dos topes informa todo el sueldo', 5_000_000, '05000000'],
+      ['sobre el tope de cesantía informa ese tope', 7_000_000, '05500000'],
+    ])('%s', (_caso, monto, esperado) => {
+      const { campo } = generar({
+        baseImponible: 3_700_000,
+        conceptos: [
+          ...COMPLETOS,
+          AFC,
+          AFC_EMPRESA,
+          sueldo(monto),
+          sueldo(200_000, 'haber_no_imponible'),
+        ],
+        empresa: { topeCesantia: 5_500_000 },
+      });
+      expect(campo(175, 182)).toBe('03700000'); // 27: tope AFP
+      expect(campo(806, 813)).toBe(esperado); // 100
+    });
+
+    it('sin seguro no informa renta, aunque la ficha diga que lo tiene', () => {
+      const { campo } = generar({ enriquecido: { seguroCesantia: true } });
+      expect(campo(806, 813)).toBe('00000000');
+    });
+  });
+
+  describe('asignación familiar (M14)', () => {
+    const ASIGNACION = concepto('Asignación familiar', '2311', 13_870, 'haber');
+
+    it('informa la letra del tramo con que se pagó', () => {
+      const { campo, fila } = generar({
+        conceptos: [...COMPLETOS, ASIGNACION],
+        enriquecido: { cargasSimples: 1, tramoAsignacionFamiliar: 'B' },
+      });
+      expect(campo(149, 149)).toBe('B'); // 18
+      expect(campo(154, 159)).toBe('013870'); // 22
+      expect(campo(600, 607)).toBe('00013870'); // 73, sin caja
+      expect(fila.advertencias).toEqual([]);
+    });
+
+    it('bloquea el monto sin tramo: Previred lo rechaza con D', () => {
+      const { fila } = generar({ conceptos: [...COMPLETOS, ASIGNACION] });
+      expect(fila.advertencias).toEqual([
+        expect.objectContaining({ nivel: 'bloqueo', seccion: 'laboral' }),
+      ]);
+    });
+
+    it.each([
+      [1, 'B', 'B'],
+      [0, 'B', 'D'],
+      [2, null, 'D'],
+    ])('ficha con %i cargas y tramo %s', (cargas, tramo, letra) => {
+      const base = {
+        id_persona: 1,
+        id_contrato: 1,
+        rut: null,
+        dv: null,
+        apellido_paterno: null,
+        apellido_materno: null,
+        nombres: null,
+        sexo: null,
+        id_pais: null,
+        pais: null,
+        tipo_prevision: null,
+        regimen_previsional_nombre: null,
+        afp_nombre: null,
+        tipo_jornada_nombre: null,
+        tipo_trabajador_nombre: null,
+        salud_tipo: null,
+        salud_nombre_full: null,
+        seguro_cesantia: null,
+        cargas,
+      };
+      expect(mapearFilaPersonaFactores(base, null, new Set(), tramo)?.tramoAsignacionFamiliar).toBe(
+        letra,
+      );
+    });
+  });
+
+  describe('caja de compensación (M17)', () => {
+    const CREDITO = concepto('Crédito social', '3110', 25_000, 'descuento');
+
+    it('reparte la salud, informa el crédito y lo suma a lo que se paga', () => {
+      const { campo, fila } = generar({
+        caja: '01',
+        empresa: { tasaSaludCcaf: 0.042 },
+        conceptos: [...COMPLETOS, CREDITO],
+      });
+      expect(campo(576, 583)).toBe('00028000'); // 70
+      expect(campo(675, 676)).toBe('01'); // 83
+      expect(campo(677, 684)).toBe('01000000'); // 84
+      expect(campo(685, 692)).toBe('00025000'); // 85
+      expect(campo(725, 732)).toBe('00042000'); // 90
+      expect(fila.advertencias).toEqual([]);
+      expect(fila.cotizaciones).toContainEqual(
+        expect.objectContaining({ nombre: 'Crédito social', monto: 25_000 }),
+      );
+    });
+
+    it('bloquea si falta la parte de la caja o si la caja no se reconoce', () => {
+      expect(generar({ caja: '01' }).fila.advertencias[0]).toMatchObject({ nivel: 'bloqueo' });
+      const { archivo } = generar({ caja: null });
+      expect(archivo.listoParaEnvio105).toBe(false);
+      expect(archivo.advertencias[0].mensaje).toContain('caja de compensación');
+    });
+
+    it('sin caja avisa que el crédito no va en el archivo', () => {
+      const { campo, fila } = generar({ conceptos: [...COMPLETOS, CREDITO] });
+      expect(campo(685, 692)).toBe('00000000');
+      expect(fila.advertencias).toEqual([expect.objectContaining({ nivel: 'revision' })]);
+    });
+  });
+
+  it('agrega una línea 01 por cada otro movimiento, sin repetir días ni montos (M12)', () => {
+    const { archivo, fila, linea } = generar({
+      novedades: [licencia(10)],
+      rentaMesAnterior: 1_000_000,
+      enriquecido: {
+        tipoContrato: 'PLAZO_FIJO',
+        fechaIngreso: '2026-09-01',
+        fechaRetiro: '2026-09-25',
+      },
+    });
+    const lineas = archivo.contenido.split('\r\n').filter(Boolean);
+    expect(lineas.map((l) => l.length)).toEqual([861, 861, 861]);
+    const campos = lineas.map((l) => [l.slice(124, 126), l.slice(126, 128), l.slice(128, 148)]);
+    expect(campos).toEqual([
+      ['00', '03', '01-09-202610-09-2026'],
+      ['01', '07', '01-09-2026          '],
+      ['01', '02', '          25-09-2026'],
+    ]);
+    expect(lineas[1].slice(0, 122)).toBe(linea.slice(0, 122));
+    expect(lineas[1].slice(122, 124)).toBe('00'); // 13
+    expect(lineas[1].slice(172, 174)).toBe('33'); // 26
+    // 27 a 74, 84 a 92 y 97 a 102: ninguna renta ni monto.
+    for (const [inicio, fin] of [
+      [174, 214],
+      [534, 562],
+      [567, 615],
+      [676, 748],
+      [756, 784],
+      [786, 829],
+    ]) {
+      expect(lineas[1].slice(inicio, fin)).toMatch(/^0*$/);
+    }
+    expect(archivo).toMatchObject({ totalLineas: 3, totalTrabajadores: 1 });
+    expect(archivo.listoParaEnvio105).toBe(true);
+    expect(fila.otrosMovimientos).toEqual([
+      { codigo: 7, desde: '01-09-2026', hasta: '' },
+      { codigo: 2, desde: '', hasta: '25-09-2026' },
+    ]);
+  });
+
+  it('bloquea las diferencias a la baja en vez de informarlas en 0', () => {
+    const { archivo, fila } = generar({
+      conceptos: [
+        ...COMPLETOS.filter((c) => c !== AFP),
+        concepto('AFP', '3141', -5_000, 'descuento'),
+      ],
+    });
+    expect(fila.advertencias[0]).toMatchObject({
+      nivel: 'bloqueo',
+      mensaje: expect.stringContaining('montos negativos'),
+    });
+    expect(archivo.listoParaEnvio105).toBe(false);
+  });
+
+  it.each([
+    ['AFP', 'AFP'],
+    ['IPS', 'INP'],
+    ['SIP', 'SIP'],
+    ['NINGUNA', 'SIP'],
+  ] as const)('campo 11: régimen %s se informa como %s', (regimenPrevisional, codigo) => {
+    expect(generar({ enriquecido: { regimenPrevisional } }).campo(119, 121)).toBe(codigo);
   });
 });
