@@ -33,15 +33,17 @@ const fuentes = (datos: Partial<FuentesMovimientos> = {}): FuentesMovimientos =>
 
 describe('presentarMovimientos', () => {
   it('horas extra sin monto dice que se calcula después', () => {
-    const [movimiento] = presentarMovimientos(
-      fuentes({ novedades: [novedadFicticia({ cantidad: 6, unidad: 'horas', monto: null })] }),
-    );
+    const novedades = [novedadFicticia({ cantidad: 6, unidad: 'horas', monto: null })];
+    const conceptos = [conceptoFicticio({ codigo: 'HORAS_EXTRAS' })];
+    const [movimiento] = presentarMovimientos(fuentes({ novedades, conceptos }));
 
     expect(movimiento).toMatchObject({
       detalle: '6 horas',
       monto: null,
       montoTexto: 'Al calcular',
     });
+    const [otroConcepto] = presentarMovimientos(fuentes({ novedades }));
+    expect(otroConcepto.montoTexto).not.toBe('Al calcular');
   });
 
   it('une lo del mes, lo que se repite y las ausencias con su signo', () => {

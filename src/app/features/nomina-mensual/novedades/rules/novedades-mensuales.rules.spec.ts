@@ -258,7 +258,7 @@ describe('novedades-mensuales.rules', () => {
     expect(result.errores.some((e) => e.codigo === 'NOVEDAD_FOLIO_LICENCIA_REQUERIDO')).toBe(true);
   });
 
-  it('autoriza sin monto un haber que viene en horas, no uno sin horas ni un descuento', () => {
+  it('autoriza sin monto solo las horas extra informadas en horas', () => {
     const base = {
       periodo: '2026-12',
       idPersona: 1,
@@ -269,12 +269,14 @@ describe('novedades-mensuales.rules', () => {
       unidad: 'horas',
       monto: null,
     };
-    const codigos = (datos: object) =>
-      validarNovedadMensualInput({ ...base, ...datos }, { paraAprobacion: true }).errores.map(
-        (e) => e.codigo,
-      );
+    const codigos = (datos: object, esHorasExtra = true) =>
+      validarNovedadMensualInput(
+        { ...base, ...datos },
+        { paraAprobacion: true, esHorasExtra },
+      ).errores.map((e) => e.codigo);
 
     expect(codigos({})).toEqual([]);
+    expect(codigos({}, false)).toContain('NOVEDAD_MONTO_REQUERIDO');
     expect(codigos({ cantidad: null })).toContain('NOVEDAD_MONTO_REQUERIDO');
     expect(codigos({ unidad: 'dias' })).toContain('NOVEDAD_MONTO_REQUERIDO');
     expect(codigos({ tipoMovimiento: 'descuento' })).toContain('NOVEDAD_MONTO_REQUERIDO');

@@ -24,6 +24,7 @@ import {
   esConceptoReservadoContrato,
   motivoConceptoReservadoContrato,
 } from '../rules/concepto-contrato-reservado.rules';
+import { esConceptoHorasExtra } from '../rules/concepto-horas-extra.rules';
 
 /** Snapshot alineado a `MovimientoVariableConceptoSnapshot` (evita dependencia circular con movimientos-variables). */
 export type SnapshotConceptoMovimientoVariable = {
@@ -198,6 +199,11 @@ export class HaberesDescuentosService {
       codigo: meta.codigo ?? null,
       nombre: meta.nombre ?? null,
     };
+  }
+
+  /** Mismo criterio con que la nómina calcula el monto desde las horas. */
+  async esConceptoDeHorasExtra(idConcepto: number): Promise<boolean> {
+    return esConceptoHorasExtra(await this.repository.obtenerConceptoParaAsignacion(idConcepto));
   }
 
   private async validarContratoPersona(

@@ -60,6 +60,7 @@ describe('NovedadesMensualesService', () => {
   };
   let haberesDescuentosService: {
     resolverSnapshotConceptoParaMovimientoVariableManual: ReturnType<typeof vi.fn>;
+    esConceptoDeHorasExtra: ReturnType<typeof vi.fn>;
   };
 
   beforeEach(() => {
@@ -74,6 +75,7 @@ describe('NovedadesMensualesService', () => {
       eliminarSoloBorrador: vi.fn(),
     };
     haberesDescuentosService = {
+      esConceptoDeHorasExtra: vi.fn().mockResolvedValue(false),
       resolverSnapshotConceptoParaMovimientoVariableManual: vi.fn().mockResolvedValue({
         tipo: 'HABER',
         calculoAutomatico: false,
@@ -113,6 +115,27 @@ describe('NovedadesMensualesService', () => {
     expect(arg.periodo).toBe('2026-05');
     expect(arg.moneda).toBe('CLP');
     expect(haberesDescuentosService.resolverSnapshotConceptoParaMovimientoVariableManual).toHaveBeenCalled();
+  });
+
+  it('sin monto solo autoriza horas si el concepto es de horas extra', async () => {
+    const enHoras = { monto: null, cantidad: 6, unidad: 'horas' };
+    const aprobada = { estado: 'aprobada' as const, aprobadoPor: 'usuario-1' };
+    repository.obtenerPorId.mockResolvedValue(
+      novedad({ ...enHoras, estado: 'pendiente_revision' }),
+    );
+
+    await expect(service.crearNovedad(crearInput(enHoras), aprobada)).rejects.toThrow('monto');
+    await expect(service.autorizarNovedad(1, 'usuario-1')).rejects.toThrow('monto');
+    await expect(service.aprobarNovedad(1, 'usuario-1')).rejects.toThrow('monto');
+    expect(repository.crear).not.toHaveBeenCalled();
+    expect(repository.cambiarEstado).not.toHaveBeenCalled();
+
+    haberesDescuentosService.esConceptoDeHorasExtra.mockResolvedValue(true);
+    await service.crearNovedad(crearInput(enHoras), aprobada);
+    await service.autorizarNovedad(1, 'usuario-1');
+    expect(haberesDescuentosService.esConceptoDeHorasExtra).toHaveBeenCalledWith(20);
+    expect(repository.crear).toHaveBeenCalledTimes(1);
+    expect(repository.cambiarEstado).toHaveBeenCalledTimes(1);
   });
 
   it('aprobar valida transicion', async () => {

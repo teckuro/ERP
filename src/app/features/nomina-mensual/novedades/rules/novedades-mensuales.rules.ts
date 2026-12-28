@@ -58,6 +58,8 @@ export interface ResultadoValidacionNovedadMensual {
 export interface ValidarNovedadMensualOpciones {
   paraAprobacion?: boolean;
   concepto?: ConceptoReservadoContratoInput | null;
+  /** El concepto es de horas extra: con las horas basta, porque el monto lo calcula la nómina. */
+  esHorasExtra?: boolean;
 }
 
 export type NovedadMensualValidacionInput = Partial<CrearNovedadMensualInput> & {
@@ -140,11 +142,16 @@ export function requiereMonto(
   );
 }
 
-/** Las horas extra se registran en horas: su monto lo calcula la nómina. */
-function vieneEnHoras(
-  input: Pick<NovedadMensualValidacionInput, 'cantidad' | 'unidad' | 'tipoMovimiento'>,
+/** Haber en horas y sin monto: solo se puede autorizar si el concepto es de horas extra. */
+export function vieneSoloEnHoras(
+  input: Pick<NovedadMensualValidacionInput, 'cantidad' | 'unidad' | 'tipoMovimiento' | 'monto'>,
 ): boolean {
-  return input.tipoMovimiento === 'haber' && input.unidad === 'horas' && (input.cantidad ?? 0) > 0;
+  return (
+    input.monto == null &&
+    input.tipoMovimiento === 'haber' &&
+    input.unidad === 'horas' &&
+    (input.cantidad ?? 0) > 0
+  );
 }
 
 export function puedeEditarNovedad(novedad: Pick<NovedadMensual, 'estado'>): ResultadoValidacionNovedadMensual {
@@ -287,7 +294,8 @@ export function validarNovedadMensualInput(
     if (requiereCantidad(categoria, tipoMovimiento) && input.cantidad == null) {
       errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'El movimiento necesita una cantidad para autorizarse.'));
     }
-    if (requiereMonto(categoria, tipoMovimiento) && input.monto == null && !vieneEnHoras(input)) {
+    const calculaNomina = options.esHorasExtra === true && vieneSoloEnHoras(input);
+    if (requiereMonto(categoria, tipoMovimiento) && input.monto == null && !calculaNomina) {
       errores.push(error('NOVEDAD_MONTO_REQUERIDO', 'El movimiento necesita un monto para autorizarse.'));
     }
     if (requiereMotivoAusencia(categoria) && esMotivoLicenciaMedicaMotor(input.codigoMotivoAusencia) && !input.referenciaExterna?.trim()) {
