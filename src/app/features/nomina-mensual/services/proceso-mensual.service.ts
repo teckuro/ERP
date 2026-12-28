@@ -73,7 +73,6 @@ import {
   mapResultadoMotorToSnapshotPayload,
   validarResultadoSnapshotPreliminar,
 } from '../rules/proceso-mensual-snapshot.rules';
-import { PERIODO_INICIO_SIS_CEV } from '../rules/proceso-mensual-aportes-reforma.rules';
 import { RentaImponibleMesAnteriorService } from './renta-imponible-mes-anterior.service';
 import { aislarConsultaSoloParametros } from '../rules/proceso-mensual-parametros-refresh.rules';
 import { revisarGruposParametrosMinimos } from '../rules/proceso-mensual-parametros-minimos.rules';
@@ -1185,14 +1184,12 @@ export class ProcesoMensualService {
     const entradasMensuales = construirEntradasMensualesMotor(
       aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
     );
-    // RIMA (desde 2026-08): solo se consulta por quienes tienen licencia médica este mes.
-    const conLicencia = periodo < PERIODO_INICIO_SIS_CEV
-      ? []
-      : trabajadores
-        .map((t) => t.idPersona)
-        .filter((id) => calcularDiasLicenciaMedicaEntradas(entradasMensuales.filter((e) => e.idPersona === id)) > 0);
-    const rentasImponiblesMesAnterior = conLicencia.length > 0
-      ? await this.rentasAnteriores.obtener(periodo, conLicencia)
+    // Renta anterior a la licencia (cesantía, SIS y expectativa de vida): solo de quienes la tienen este mes.
+    const conLicencia = trabajadores
+      .map((t) => t.idPersona)
+      .filter((id) => calcularDiasLicenciaMedicaEntradas(entradasMensuales.filter((e) => e.idPersona === id)) > 0);
+    const rentas = conLicencia.length > 0
+      ? await this.rentasAnteriores.obtenerConCesantia(periodo, conLicencia)
       : undefined;
 
     return {
@@ -1204,7 +1201,9 @@ export class ProcesoMensualService {
       trabajadores,
       recurrentes: recurrentesFiltrados,
       entradasMensuales,
-      ...(rentasImponiblesMesAnterior ? { rentasImponiblesMesAnterior } : {}),
+      ...(rentas
+        ? { rentasImponiblesMesAnterior: rentas.imponibles, rentasCesantiaMesAnterior: rentas.cesantia }
+        : {}),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
       metodoDescuentoAusencias,
     };

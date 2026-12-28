@@ -394,11 +394,30 @@ export function calcularTrabajador(args: {
     descuentosLegales.push({ codigo: 'AFC', descripcion: 'Seguro de cesantia trabajador', monto: cotizacionAfc, origen: 'afc_parametro' });
     pushTraza(trazabilidad, 'AFC_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_trabajador', tasaAfc, 'baseAfc * tasaTrabajador', cotizacionAfc, afc?.vigenciaInicio, afc?.vigenciaFin);
   }
-  // Aporte empleador al seguro de cesantía (Ley 19.728): misma base AFC; no afecta el líquido.
+  // Aporte empleador al seguro de cesantía (Ley 19.728); no afecta el líquido. Con licencia médica la
+  // empresa sigue aportando por esos días, sobre la renta del mes anterior (AFC). El 0,6 % del trabajador
+  // por esos días lo paga quien paga el subsidio: su descuento va solo sobre la renta del mes.
   const tasaAfcEmpleador = afcResuelta.estado === 'aplica' ? normalizarTasa(afcResuelta.tasaEmpleador) : null;
-  const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear(baseAfc * tasaAfcEmpleador);
+  let licenciaAfc = 0;
+  if (tasaAfcEmpleador != null && diasLicenciaMedica > 0) {
+    const rentaAnterior = input.rentasCesantiaMesAnterior?.get(trabajador.idPersona)
+      ?? input.rentasImponiblesMesAnterior?.get(trabajador.idPersona)
+      ?? 0;
+    if (rentaAnterior > 0) {
+      licenciaAfc = calcularRima({
+        rentaMesAnterior: rentaAnterior,
+        diasLicencia: diasLicenciaMedica,
+        baseImponible: baseAfc,
+        tope: topeAfc?.valor ?? null,
+      });
+      pushTraza(trazabilidad, 'AFC_LICENCIA_APLICADA', 'motor', 'nomina_liquidacion_trabajador', 'base_imponible', `${rentaAnterior} / 30 * ${diasLicenciaMedica}`, 'min(renta mes anterior / 30 * min(dias licencia, 30), tope cesantia - baseAfc)', licenciaAfc);
+    } else {
+      pushIssue(issues, 'AFC_LICENCIA_SIN_RENTA', 'ADVERTENCIA', 'Sin renta imponible del mes anterior a la licencia: el seguro de cesantía de la empresa queda sin los días de licencia.', 'nomina_liquidacion_trabajador', trabajador.idPersona, 'base_imponible');
+    }
+  }
+  const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear((baseAfc + licenciaAfc) * tasaAfcEmpleador);
   if (cotizacionAfcEmpleador > 0) {
-    pushTraza(trazabilidad, 'AFC_EMPLEADOR_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_empleador', tasaAfcEmpleador, 'baseAfc * tasaEmpleador', cotizacionAfcEmpleador, afc?.vigenciaInicio, afc?.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
+    pushTraza(trazabilidad, 'AFC_EMPLEADOR_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_empleador', tasaAfcEmpleador, licenciaAfc > 0 ? '(baseAfc + renta de los dias de licencia) * tasaEmpleador' : 'baseAfc * tasaEmpleador', cotizacionAfcEmpleador, afc?.vigenciaInicio, afc?.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
   }
 
   // parametros_generales.sanna se guarda e ingresa en porcentaje (0.03 = 0,03 %, Ley 21.063).

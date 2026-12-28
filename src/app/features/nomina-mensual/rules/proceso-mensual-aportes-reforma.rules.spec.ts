@@ -79,7 +79,10 @@ interface Caso {
   filas?: ReformaPrevisionalParametro[];
   diasLicencia?: number;
   rentaAnterior?: number;
+  rentaCesantia?: number;
   topeAfp?: number | null;
+  topeCesantia?: number;
+  metodoAusencias?: MotorCalculoInput['metodoDescuentoAusencias'];
   sis?: number | null;
 }
 
@@ -129,6 +132,16 @@ function input(caso: Caso = {}): MotorCalculoInput {
         vigenciaInicio: `${periodo}-01`,
         vigenciaFin: null,
       },
+      {
+        codigoTipoContrato: 'PLAZO_FIJO',
+        aplicaSeguro: true,
+        aplicaTrabajador: false,
+        tasaTrabajador: 0,
+        tasaEmpleador: 3,
+        periodo,
+        vigenciaInicio: `${periodo}-01`,
+        vigenciaFin: null,
+      },
     ],
   } as unknown as ParametrosGeneralesCatalogos;
   const licencia = caso.diasLicencia
@@ -159,14 +172,20 @@ function input(caso: Caso = {}): MotorCalculoInput {
       saludObligatoria: 7,
       gratificacion: false,
       topeAfp: caso.topeAfp ?? null,
+      topeCesantia: caso.topeCesantia ?? null,
+      afcEmpleadorIndefinidoOnceAnosMas: 0.8,
     } as unknown as ParametroGeneral,
     catalogos,
     trabajadores: [trabajador(caso.trabajador)],
     recurrentes: [],
     entradasMensuales: licencia,
     empresaLey16744: null,
+    metodoDescuentoAusencias: caso.metodoAusencias,
     ...(caso.rentaAnterior != null
       ? { rentasImponiblesMesAnterior: new Map([[1, caso.rentaAnterior]]) }
+      : {}),
+    ...(caso.rentaCesantia != null
+      ? { rentasCesantiaMesAnterior: new Map([[1, caso.rentaCesantia]]) }
       : {}),
   };
 }
@@ -331,6 +350,85 @@ describe('licencia médica: SIS y expectativa de vida sobre RI + RIMA (desde 202
   it('la RIMA no cambia el líquido', () => {
     expect(calcular({ diasLicencia: 12, rentaAnterior: 1_000_000 }).liquidoAPago).toBe(
       calcular({ diasLicencia: 12 }).liquidoAPago,
+    );
+  });
+});
+
+/**
+ * AFC, «Qué debo hacer cuando un trabajador presenta una licencia médica»: la empresa aporta por
+ * los días trabajados sobre la renta del mes y por los de licencia sobre la del mes anterior. El
+ * 0,6 % del trabajador va solo sobre los días trabajados.
+ */
+describe('licencia médica: seguro de cesantía de la empresa', () => {
+  const cesantia = (caso: Caso) => {
+    const l = calcular(caso);
+    return [l.cotizacionAfc, l.cotizacionAfcEmpleador];
+  };
+
+  it.each<[string, Caso, [number, number]]>([
+    ['sin licencia', {}, [6_000, 24_000]],
+    ['parcial, misma renta', { diasLicencia: 12, rentaAnterior: 1_000_000 }, [3_600, 24_000]],
+    ['parcial, otra renta', { diasLicencia: 12, rentaAnterior: 1_500_000 }, [3_600, 28_800]],
+    ['mes completo', { diasLicencia: 30, rentaAnterior: 1_000_000 }, [0, 24_000]],
+    [
+      'antes de 2026-08 también',
+      { periodo: '2026-07', diasLicencia: 12, rentaAnterior: 1_000_000 },
+      [3_600, 24_000],
+    ],
+    [
+      'usa la renta sin el tope AFP',
+      { diasLicencia: 15, rentaAnterior: 1_000_000, rentaCesantia: 2_000_000 },
+      [3_000, 36_000],
+    ],
+    [
+      'la suma no pasa el tope de cesantía',
+      { diasLicencia: 12, rentaAnterior: 3_000_000, topeCesantia: 900_000 },
+      [3_600, 21_600],
+    ],
+    [
+      '65 años sin pensión: sigue con seguro',
+      {
+        diasLicencia: 12,
+        rentaAnterior: 1_000_000,
+        trabajador: { fechaNacimiento: '1960-01-15' },
+      },
+      [3_600, 24_000],
+    ],
+    [
+      'plazo fijo: todo lo paga la empresa',
+      { diasLicencia: 12, rentaAnterior: 1_000_000, trabajador: { tipoContrato: 'PLAZO_FIJO' } },
+      [0, 30_000],
+    ],
+    [
+      '11 años con la empresa',
+      { diasLicencia: 12, rentaAnterior: 1_000_000, trabajador: { fechaIngreso: '2010-01-01' } },
+      [0, 8_000],
+    ],
+    // Octubre: 1.000.000 × 19 ÷ 31 = 612.903 del mes, más 400.000 de licencia (siempre sobre 30).
+    [
+      'empresa que descuenta por días del mes',
+      {
+        periodo: '2026-10',
+        diasLicencia: 12,
+        rentaAnterior: 1_000_000,
+        metodoAusencias: 'DIAS_MES',
+      },
+      [3_677, 24_310],
+    ],
+    [
+      'pensionado: sin seguro',
+      { diasLicencia: 12, rentaAnterior: 1_000_000, trabajador: { pensionado: true } },
+      [0, 0],
+    ],
+  ])('%s', (_caso, caso, esperado) => {
+    expect(cesantia(caso)).toEqual(esperado);
+  });
+
+  it('sin renta anterior aporta solo por los días trabajados y advierte', () => {
+    const l = calcular({ diasLicencia: 12 });
+    expect(l.cotizacionAfcEmpleador).toBe(14_400);
+    expect(l.issues).toContainEqual(
+      expect.objectContaining({ codigo: 'AFC_LICENCIA_SIN_RENTA', severidad: 'ADVERTENCIA' }),
     );
   });
 });
