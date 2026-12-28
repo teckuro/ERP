@@ -1126,7 +1126,7 @@ export class ProcesoMensualService {
     trabajadorIds?: readonly number[],
     opciones: OpcionesCalculoMotor = {},
   ): Promise<MotorCalculoInput> {
-    const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos] = await Promise.all([
+    const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos, monedas] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo, trabajadorIds),
       this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
@@ -1134,6 +1134,8 @@ export class ProcesoMensualService {
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
       // Clasificación imponible/tributable por concepto para novedades y movimientos.
       this.haberesDescuentos.listarConceptosMantenimiento().catch(() => []),
+      // Si no se pueden leer, el cálculo se detiene: un plan en UF no puede tomarse como pesos.
+      this.empleados.listarMonedas(),
     ]);
     const [empresaRow, metodoDescuentoAusencias] = await Promise.all([
       this.cargarEmpresaLey16744(),
@@ -1155,7 +1157,7 @@ export class ProcesoMensualService {
       opciones.nominaPeriodoId ?? null,
       opciones.insumosFicha ?? 'congelar',
     );
-    const trabajadores = fichas.filter((f): f is NonNullable<typeof f> => f != null).map(trabajadorSnapshotDesdeFicha);
+    const trabajadores = fichas.filter((f): f is NonNullable<typeof f> => f != null).map((ficha) => trabajadorSnapshotDesdeFicha(ficha, monedas));
 
     let recurrentesFiltrados = alcance
       ? recurrentes.filter((fila) => alcance.has(fila.asignacion.idPersona))

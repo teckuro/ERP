@@ -166,6 +166,8 @@ function input(over: Partial<MotorCalculoInput> = {}): MotorCalculoInput {
       idAfp: 1,
       idSalud: 1,
       valorPlanSalud: null,
+      monedaPlanSalud: null,
+      adicionalGesUf: null,
       horasSemanales: 42,
       cargasFamiliares: 0,
       idTramoCarga: null,
@@ -932,7 +934,7 @@ describe('montos en pesos enteros', () => {
       catalogos: catalogos({
         isapres: [{ ...catalogos().saludInstituciones[0], idSalud: 2, codigo: 'ISAPRE', nombre: 'Isapre Uno', tipo: 'ISAPRE' }],
       }),
-      trabajadores: [{ ...input().trabajadores[0], sueldoBase: 800000.4, idSalud: 2, valorPlanSalud: 98765.5 }],
+      trabajadores: [{ ...input().trabajadores[0], sueldoBase: 800000.4, idSalud: 2, valorPlanSalud: 98765.5, monedaPlanSalud: 'CLP' }],
     }), 'now').liquidaciones;
 
     expect(liq.baseImponiblePrevisional).toBe(800000);
@@ -947,5 +949,107 @@ describe('montos en pesos enteros', () => {
     }), 'now').liquidaciones;
 
     expect(liq.cotizacionAfp).toBe(101);
+  });
+});
+
+describe('plan de isapre pactado en UF', () => {
+  const conIsapre = (
+    plan: {
+      valorPlanSalud: number;
+      monedaPlanSalud: 'CLP' | 'UF' | null;
+      adicionalGesUf?: number;
+      sueldoBase?: number;
+    },
+    uf: number | null = 38000,
+    topeAfpUf: number | null = null,
+  ) =>
+    generarCalculoPreliminarPeriodo(input({
+      parametrosPeriodo: parametros({ uf, topeAfpUf }),
+      catalogos: catalogos({
+        isapres: [{ ...catalogos().saludInstituciones[0], idSalud: 2, codigo: 'ISAPRE', nombre: 'Isapre Uno', tipo: 'ISAPRE' }],
+      }),
+      trabajadores: [{ ...input().trabajadores[0], idSalud: 2, ...plan }],
+    }), 'now').liquidaciones[0];
+
+  it('se convierte con la UF del período y se descuenta completo si supera el 7 %', () => {
+    // 4,2 UF * 38.000 = 159.600 ; el 7 % de 800.000 son 56.000.
+    const liq = conIsapre({ valorPlanSalud: 4.2, monedaPlanSalud: 'UF' });
+
+    expect(liq.cotizacionSalud).toBe(159600);
+    expect(liq.descuentosLegales.find((d) => d.codigo === 'SALUD')?.monto).toBe(159600);
+    expect(liq.trazabilidad.find((t) => t.codigo === 'SALUD_PLAN_CONVERTIDO_UF')).toMatchObject({
+      valorEntrada: 38000,
+      valorResultado: 159600,
+    });
+    expect(liq.issues.some((i) => i.severidad === 'BLOQUEO')).toBe(false);
+  });
+
+  it('si el plan vale menos que el 7 %, se descuenta el 7 %', () => {
+    expect(conIsapre({ valorPlanSalud: 1.2, monedaPlanSalud: 'UF' }).cotizacionSalud).toBe(56000);
+  });
+
+  it('un plan en pesos no se convierte', () => {
+    const liq = conIsapre({ valorPlanSalud: 90000, monedaPlanSalud: 'CLP' });
+    expect(liq.cotizacionSalud).toBe(90000);
+    expect(liq.trazabilidad.some((t) => t.codigo === 'SALUD_PLAN_CONVERTIDO_UF')).toBe(false);
+  });
+
+  it.each([null, 0])('sin valor de la UF (%s) se bloquea en vez de descontar de menos', (uf) => {
+    const liq = conIsapre({ valorPlanSalud: 4.2, monedaPlanSalud: 'UF' }, uf);
+    expect(liq.cotizacionSalud).toBe(0);
+    expect(liq.issues.some((i) => i.codigo === 'FALTA_VALOR_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+  });
+
+  // Circular del FUN (Superintendencia de Salud): cotización pactada = plan + GES.
+  it('el GES en UF se suma al plan, en UF o en pesos', () => {
+    // (4,2 + 0,785) * 38.000 = 189.430 ; 90.000 + 0,785 * 38.000 = 119.830.
+    expect(conIsapre({ valorPlanSalud: 4.2, monedaPlanSalud: 'UF', adicionalGesUf: 0.785 }).cotizacionSalud).toBe(189430);
+    expect(conIsapre({ valorPlanSalud: 90000, monedaPlanSalud: 'CLP', adicionalGesUf: 0.785 }).cotizacionSalud).toBe(119830);
+  });
+
+  it('un plan en pesos con GES y sin valor de la UF se bloquea', () => {
+    const liq = conIsapre({ valorPlanSalud: 90000, monedaPlanSalud: 'CLP', adicionalGesUf: 0.785 }, null);
+    expect(liq.cotizacionSalud).toBe(0);
+    expect(liq.issues.some((i) => i.codigo === 'FALTA_VALOR_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+  });
+
+  it('un plan en pesos sin GES no necesita la UF', () => {
+    expect(conIsapre({ valorPlanSalud: 90000, monedaPlanSalud: 'CLP', adicionalGesUf: 0 }, null).cotizacionSalud).toBe(90000);
+  });
+
+  it('sin la moneda del plan se bloquea: no se suponen pesos', () => {
+    const liq = conIsapre({ valorPlanSalud: 4.2, monedaPlanSalud: null });
+    expect(liq.cotizacionSalud).toBe(0);
+    expect(liq.issues.some((i) => i.codigo === 'SALUD_PLAN_SIN_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+  });
+
+  // Art. 84 inc. 3° del DL 3.500 y Oficio SII 2406 de 2016.
+  describe('tope de la rebaja de salud en el impuesto único', () => {
+    // Tope: 90 UF * 38.000 * 7 % = 239.400. AFP 88.800 y AFC 4.800 sobre 800.000.
+    it('lo que supera el 7 % del tope imponible se descuenta, pero no rebaja la base', () => {
+      const liq = conIsapre({ valorPlanSalud: 10, monedaPlanSalud: 'UF' }, 38000, 90);
+      expect(liq.cotizacionSalud).toBe(380000);
+      expect(liq.baseTributable).toBe(800000 - 88800 - 4800 - 239400);
+      expect(liq.trazabilidad.find((t) => t.codigo === 'SALUD_TOPE_TRIBUTARIO')?.valorResultado).toBe(239400);
+    });
+
+    it('el tope es el legal, no el 7 % del sueldo: bajo él se rebaja el plan completo', () => {
+      const liq = conIsapre({ valorPlanSalud: 4.2, monedaPlanSalud: 'UF' }, 38000, 90);
+      expect(liq.baseTributable).toBe(800000 - 88800 - 4800 - 159600);
+      expect(liq.trazabilidad.some((t) => t.codigo === 'SALUD_TOPE_TRIBUTARIO')).toBe(false);
+    });
+
+    it('también limita los planes en pesos', () => {
+      const liq = conIsapre({ valorPlanSalud: 300000, monedaPlanSalud: 'CLP' }, 38000, 90);
+      expect(liq.baseTributable).toBe(800000 - 88800 - 4800 - 239400);
+    });
+
+    it('con un sueldo sobre el tope, el 7 % legal completo rebaja la base', () => {
+      const liq = conIsapre(
+        { valorPlanSalud: 1, monedaPlanSalud: 'UF', sueldoBase: 5_000_000 }, 38000, 90,
+      );
+      expect(liq.cotizacionSalud).toBe(239400);
+      expect(liq.baseTributable).toBe(5_000_000 - liq.cotizacionAfp - liq.cotizacionAfc - 239400);
+    });
   });
 });

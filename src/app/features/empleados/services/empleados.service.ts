@@ -324,6 +324,11 @@ export class EmpleadosService {
     return this.empleadosRepository.actualizarEstadoPersonas(ids, estado);
   }
 
+  /** Monedas del catálogo: el cálculo las usa para saber en qué está pactado el plan de isapre. */
+  async listarMonedas(): Promise<CatalogosFichaPayload['monedas']> {
+    return (await this.empleadosRepository.obtenerCatalogosCompletitud()).monedas;
+  }
+
   /**
    * Personas a las que les falta la fecha de término o la causal (Tabla N°1 DT) en el contrato:
    * sin ellas no se pueden desvincular, porque el LRE y el finiquito las exigen.

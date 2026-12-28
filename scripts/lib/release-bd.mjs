@@ -73,6 +73,13 @@ export const MIGRACIONES = [
     nombre: 'calc_atom01_guardar_calculo_en_un_paso',
     presente: cuerpo('guardar_nomina_calculo_snapshot', 'transicionar_nomina_periodo'),
   },
+  {
+    version: '20261231120000',
+    nombre: 'salud01_plan_isapre_con_decimales',
+    presente: `(SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'salud_trabajador'
+        AND column_name IN ('valor_plan', 'adicional_auge_ges') AND numeric_scale = 4) = 2`,
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

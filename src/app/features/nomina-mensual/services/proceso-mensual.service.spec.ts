@@ -173,6 +173,7 @@ describe('ProcesoMensualService', () => {
     obtenerPorId: ReturnType<typeof vi.fn>;
     congelarFichasNomina: ReturnType<typeof vi.fn>;
     leerFichasCongeladasNomina: ReturnType<typeof vi.fn>;
+    listarMonedas: ReturnType<typeof vi.fn>;
   };
   let haberes: {
     listarConceptosMantenimiento: ReturnType<typeof vi.fn>;
@@ -218,6 +219,10 @@ describe('ProcesoMensualService', () => {
       listarParaNomina: vi.fn(),
       congelarFichasNomina: vi.fn().mockResolvedValue([]),
       leerFichasCongeladasNomina: vi.fn().mockResolvedValue([]),
+      listarMonedas: vi.fn().mockResolvedValue([
+        { value: 1, label: 'Peso chileno', codigo: 'CLP' },
+        { value: 2, label: 'Unidad de Fomento', codigo: 'UF' },
+      ]),
       listar: vi.fn().mockResolvedValue([
         { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
         { id: 2, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 20, estadoFicha: 'VALIDO' },
@@ -641,6 +646,34 @@ describe('ProcesoMensualService', () => {
     await svc.generarCalculoPeriodo('2026-05');
 
     expect(empresas.obtenerDatosLey16744).toHaveBeenCalledWith(7);
+  });
+
+  it('el plan de isapre en UF y el GES de la ficha llegan al cálculo convertidos a pesos', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (
+      id: number,
+    ) => Promise<{ formValue: { previsionSalud: Record<string, unknown> } }>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    for (const { formValue } of fichas) {
+      Object.assign(formValue.previsionSalud, { idSalud: 77, valorPlan: 4.2, idMonedaPlan: 2, adicionalAugeGes: 0.785 });
+    }
+    empleados.congelarFichasNomina.mockResolvedValue(fichas);
+    parametros.listarCatalogos.mockResolvedValue({
+      ...catalogosMock,
+      isapres: [{ idSalud: 77, codigo: 'ISAPRE', nombre: 'Isapre Uno', tipo: 'ISAPRE', vigente: true }],
+    });
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    // (4,2 + 0,785 de GES) * 38.000
+    expect(r.liquidaciones.map((l) => l.cotizacionSalud)).toEqual([189_430, 189_430]);
+  });
+
+  it('si no se pueden leer las monedas, el cálculo se detiene', async () => {
+    empleados.listarMonedas.mockRejectedValue(new Error('sin red'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('sin red');
   });
 
   it('CONC-02: si no se puede leer el método de ausencias, el cálculo se detiene', async () => {
