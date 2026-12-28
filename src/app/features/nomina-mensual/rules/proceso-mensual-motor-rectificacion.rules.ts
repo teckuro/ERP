@@ -5,6 +5,7 @@ import type {
   MotorCalculoPeriodoResultado,
   NominaSnapshotCompletoView,
 } from '../models/proceso-mensual.model';
+import { avisosAnticipoEnRectificacion } from './proceso-mensual-motor-descuento-anticipo.rules';
 import { mapTrabajadorSnapshotToLiquidacion } from './proceso-mensual-snapshot.rules';
 
 function redondear(monto: number): number {
@@ -139,7 +140,7 @@ function calcularTrabajadorRectificacion(args: {
   versionCalculoOrigen: number;
 }): LiquidacionCalculada | null {
   const { periodo, trabajadorRectificado, trabajadorOrigen, nominaOrigenId, versionCalculoOrigen } = args;
-  const issues: MotorCalculoIssue[] = [...trabajadorRectificado.issues];
+  let issues: MotorCalculoIssue[] = [...trabajadorRectificado.issues];
 
   if (!trabajadorOrigen) {
     issues.push({
@@ -169,6 +170,11 @@ function calcularTrabajadorRectificacion(args: {
   // Bases y líquido suman varias líneas: arrastran hasta un peso por cada una.
   const margenSuma = conCentavos ? lineasDe(trabajadorOrigen).length : 0;
   const lineas = clasificarLineasDiff(trabajadorOrigen, trabajadorRectificado, margen);
+  issues = avisosAnticipoEnRectificacion(
+    issues,
+    trabajadorRectificado.descuentosVoluntarios,
+    lineas.descuentosVoluntarios,
+  );
   const totalHaberes = redondear(
     sumarLineas(lineas.haberesImponibles) + sumarLineas(lineas.haberesNoImponibles),
   );

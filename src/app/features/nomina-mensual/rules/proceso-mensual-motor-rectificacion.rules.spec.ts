@@ -91,6 +91,59 @@ function snapshotOrigen(trabajadores: LiquidacionCalculada[]): NominaSnapshotCom
 }
 
 describe('proceso-mensual-motor-rectificacion.rules', () => {
+  it('no avisa un anticipo que la original ya había descontado', () => {
+    const anticipoNomina = { ...linea('ANTICIPO_NOMINA', 450_000), origen: 'nomina_anticipo' };
+    const aviso = {
+      codigo: 'ANTICIPO_DESCONTADO',
+      severidad: 'INFO' as const,
+      mensaje: 'Anticipo descontado.',
+      origen: 'nomina_anticipo',
+    };
+    const base = {
+      idPersona: 1,
+      descuentosVoluntarios: [anticipoNomina],
+      totalDescuentos: 450_000,
+    };
+    const origen = snapshotOrigen([
+      liquidacion({ ...base, haberesImponibles: [linea('SUELDO', 1_000_000)], liquidoAPago: 550_000 }),
+    ]);
+    const [trabajador] = origen.trabajadores;
+    trabajador.totalDescuentosLegales = 0;
+    trabajador.conceptos.push({
+      ...trabajador.conceptos[0],
+      tipo: 'descuento',
+      trazabilidadJson: { codigo: 'ANTICIPO_NOMINA' },
+      monto: 450_000,
+      origen: 'nomina_anticipo',
+    });
+    const r = generarCalculoRectificacionPeriodo({
+      periodo: '2026-06',
+      snapshotOrigen: origen,
+      resultadoRectificado: {
+        periodo: '2026-06',
+        estado: 'calculado_preliminar',
+        generadoEn: '2026-06-30',
+        resumen: {} as never,
+        liquidaciones: [
+          liquidacion({
+            ...base,
+            haberesImponibles: [linea('SUELDO', 1_030_000)],
+            liquidoAPago: 580_000,
+            issues: [aviso],
+          }),
+        ],
+        issues: [aviso],
+      },
+      nominaOrigenId: 'n-1',
+      versionCalculoOrigen: 1,
+      generadoEn: '2026-06-30',
+    });
+    expect(r.liquidaciones[0].liquidoAPago).toBe(30_000);
+    expect(r.liquidaciones[0].descuentosVoluntarios).toEqual([]);
+    expect(r.liquidaciones[0].issues).toEqual([]);
+    expect(r.issues).toEqual([]);
+  });
+
   it('emite diferencia positiva por concepto', () => {
     const orig = liquidacion({
       idPersona: 1,
