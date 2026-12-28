@@ -123,7 +123,7 @@ export class PreviredExportService {
         nombresFallback,
         fichasCierre,
       ),
-      this.rentasAnteriores.obtener(nomina.periodo, conLicencia),
+      this.rentasAnteriores.obtenerConCesantia(nomina.periodo, conLicencia),
     ]);
     const { porClave: enriquecidosPorClave, porPersona: enriquecidosPorPersona } = enriquecimiento;
 
@@ -156,7 +156,12 @@ export class PreviredExportService {
           enriquecido,
           novedades: idPersona != null ? (novedadesPorPersona.get(idPersona) ?? []) : [],
           rentaImponibleMesAnterior:
-            idPersona != null ? (rentasMesAnterior.get(idPersona) ?? null) : null,
+            idPersona != null ? (rentasMesAnterior.imponibles.get(idPersona) ?? null) : null,
+          // Una rectificación trae solo diferencias: su base de cesantía también.
+          rentaCesantiaMesAnterior:
+            idPersona != null && nomina.naturaleza === 'liquidacion_legal'
+              ? (rentasMesAnterior.cesantia.get(idPersona) ?? null)
+              : null,
         };
       }),
     });

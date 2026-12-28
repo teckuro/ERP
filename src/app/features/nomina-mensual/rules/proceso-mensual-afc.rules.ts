@@ -72,10 +72,7 @@ export function resolverAfcTrabajador(entrada: AfcTrabajadorEntrada): AfcTrabaja
   const tasaTrabajadorBase = parametro.aplicaTrabajador === false ? 0 : parametro.tasaTrabajador;
   const onceAniosOMas =
     normalizar(parametro.codigoTipoContrato) === 'INDEFINIDO' &&
-    !!entrada.fechaIngreso &&
-    !!finPeriodo &&
-    aniosCumplidos(maxFecha(entrada.fechaIngreso, INICIO_SEGURO_CESANTIA), finPeriodo) >=
-      ANIOS_TOPE_COTIZACION;
+    cumpleOnceAniosCesantia(entrada.fechaIngreso, entrada.periodo);
 
   if (onceAniosOMas) {
     return {
@@ -94,6 +91,20 @@ export function resolverAfcTrabajador(entrada: AfcTrabajadorEntrada): AfcTrabaja
     tasaEmpleador: parametro.tasaEmpleador,
     onceAniosOMas,
   };
+}
+
+/** 11 años o más con la empresa, contados desde que rige el seguro. */
+export function cumpleOnceAniosCesantia(
+  fechaIngreso: string | null | undefined,
+  periodo: string,
+): boolean {
+  const finPeriodo = ultimoDiaPeriodo(periodo);
+  return (
+    !!fechaIngreso &&
+    !!finPeriodo &&
+    aniosCumplidos(maxFecha(fechaIngreso, INICIO_SEGURO_CESANTIA), finPeriodo) >=
+      ANIOS_TOPE_COTIZACION
+  );
 }
 
 export function buscarParametroAfc(

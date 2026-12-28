@@ -59,7 +59,8 @@ function cumplio65(fechaNacimiento: string | null, periodo: string): boolean {
 
 /**
  * Renta imponible del mes anterior a la licencia ÷ 30 × días de licencia (máximo 30).
- * Ni la renta anterior ni su suma con la renta del mes superan el tope AFP.
+ * Ni la renta anterior ni su suma con la renta del mes superan el tope: el de AFP o, para el
+ * seguro de cesantía, el suyo.
  */
 export function calcularRima(args: {
   rentaMesAnterior: number;

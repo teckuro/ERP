@@ -310,6 +310,8 @@ export interface MotorCalculoInput {
   empresaLey16744: EmpresaLey16744CalculoSnapshot | null;
   /** Renta imponible del último mes sin licencia, por idPersona (base de la RIMA). */
   rentasImponiblesMesAnterior?: ReadonlyMap<number, number>;
+  /** La misma renta sin rebajarla al tope AFP: el tope del seguro de cesantía es más alto. */
+  rentasCesantiaMesAnterior?: ReadonlyMap<number, number>;
   /**
    * CONC-02: método de descuento de ausencias de la empresa. Sin valor se usa BASE_30
    * (criterio histórico), de modo que un cálculo anterior se reproduce igual.

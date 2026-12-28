@@ -294,6 +294,7 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       mutual?: string | null;
       novedades?: NovedadMensual[];
       rentaMesAnterior?: number;
+      rentaCesantia?: number;
       tasaSis?: number;
       enriquecido?: Partial<PreviredTrabajadorEnriquecido>;
       baseImponible?: number;
@@ -320,6 +321,7 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
           enriquecido: ficha(opciones.enriquecido),
           novedades: opciones.novedades ?? [],
           rentaImponibleMesAnterior: opciones.rentaMesAnterior ?? null,
+          rentaCesantiaMesAnterior: opciones.rentaCesantia ?? null,
         },
       ],
     });
@@ -599,6 +601,86 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       });
       expect(campo(175, 182)).toBe('03700000'); // 27: tope AFP
       expect(campo(806, 813)).toBe(esperado); // 100
+    });
+
+    // AFC y formato 105 (campos 100 a 102): 102 = 100 × tasa, con tolerancia 0.
+    // 600.000 del mes + 900.000 ÷ 30 × 10 de licencia = 900.000.
+    it.each([
+      ['al día', 'INDEFINIDO', '2020-01-01', 3_600, 21_600, false],
+      ['calculada sin los días de licencia', 'INDEFINIDO', '2020-01-01', 3_600, 14_400, true],
+      ['11 años', 'INDEFINIDO', '2010-01-01', 0, 7_200, false],
+      ['plazo fijo', 'PLAZO_FIJO', '2026-01-01', 0, 27_000, false],
+      ['plazo fijo sin los días de licencia', 'PLAZO_FIJO', '2026-01-01', 0, 18_000, true],
+    ])('con licencia: %s', (_caso, tipoContrato, fechaIngreso, persona, empresa, bloquea) => {
+      const base = 600_000;
+      const { campo, fila } = generar({
+        baseImponible: base,
+        novedades: [licencia(10)],
+        rentaMesAnterior: 900_000,
+        rentaCesantia: 900_000,
+        enriquecido: { tipoContrato, fechaIngreso, seguroCesantia: true },
+        conceptos: [
+          ...COMPLETOS,
+          { ...AFC, monto: persona },
+          { ...AFC_EMPRESA, monto: empresa },
+          sueldo(base),
+        ],
+      });
+      expect(campo(806, 813)).toBe('00900000'); // 100
+      expect(fila.advertencias.some((a) => a.mensaje.includes('días de licencia'))).toBe(bloquea);
+    });
+
+    it.each([
+      ['con mutual y sin caja', '01', null],
+      ['sin mutual y con caja', null, '01'],
+    ])('la empresa %s informa la misma renta de cesantía', (_caso, mutual, caja) => {
+      const { campo } = generar({
+        baseImponible: 600_000,
+        novedades: [licencia(10)],
+        rentaMesAnterior: 900_000,
+        rentaCesantia: 900_000,
+        conceptos: [...COMPLETOS, { ...AFC_EMPRESA, monto: 21_600 }, sueldo(600_000)],
+        mutual,
+        caja,
+      });
+      expect(campo(806, 813)).toBe('00900000');
+    });
+
+    it('la renta de cesantía con licencia no pasa su tope', () => {
+      const { campo } = generar({
+        baseImponible: 600_000,
+        novedades: [licencia(10)],
+        rentaMesAnterior: 900_000,
+        rentaCesantia: 900_000,
+        conceptos: [...COMPLETOS, { ...AFC_EMPRESA, monto: 19_200 }, sueldo(600_000)],
+        empresa: { topeCesantia: 800_000 },
+      });
+      expect(campo(806, 813)).toBe('00800000');
+    });
+
+    // Renta del contrato, o rectificación que cambia los días de licencia: 21.600 ÷ 2,4 % = 900.000.
+    it.each([
+      ['trae los días de licencia', 21_600, '00900000'],
+      ['calza con la renta del mes', 14_400, '00600000'],
+    ])('sin renta anterior, si el aporte %s', (_caso, empresa, esperado) => {
+      const { campo } = generar({
+        baseImponible: 600_000,
+        conceptos: [...COMPLETOS, { ...AFC_EMPRESA, monto: empresa }, sueldo(600_000)],
+        enriquecido: { tipoContrato: 'INDEFINIDO', seguroCesantia: true },
+      });
+      expect(campo(806, 813)).toBe(esperado);
+    });
+
+    it('bloquea la licencia de mes completo que no trae el aporte de la empresa', () => {
+      const { fila } = generar({
+        baseImponible: 0,
+        novedades: [licencia(30)],
+        rentaMesAnterior: 900_000,
+        rentaCesantia: 900_000,
+        enriquecido: { tipoContrato: 'INDEFINIDO', seguroCesantia: true },
+        conceptos: COMPLETOS,
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('días de licencia'))).toBe(true);
     });
 
     it('sin seguro no informa renta, aunque la ficha diga que lo tiene', () => {
