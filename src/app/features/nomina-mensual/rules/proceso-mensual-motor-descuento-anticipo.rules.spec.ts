@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LineaLiquidacionCalculada } from '../models/proceso-mensual.model';
-import { descontarAnticipoNomina } from './proceso-mensual-motor-descuento-anticipo.rules';
+import {
+  avisosAnticipoEnRectificacion,
+  descontarAnticipoNomina,
+} from './proceso-mensual-motor-descuento-anticipo.rules';
 
 const linea = (codigo: string, monto: number, descripcion = codigo): LineaLiquidacionCalculada => ({
   codigo,
@@ -68,5 +71,49 @@ describe('descontarAnticipoNomina', () => {
     const r = descontarAnticipoNomina([], anticipo(400000, 400000), 1);
     expect(r.monto).toBe(400000);
     expect(r.issues[0].mensaje).toContain('Falta registrar el pago');
+  });
+});
+
+describe('avisosAnticipoEnRectificacion', () => {
+  const lineaNomina = (monto: number): LineaLiquidacionCalculada => ({
+    ...linea('ANTICIPO_NOMINA', monto),
+    origen: 'nomina_anticipo',
+  });
+  const avisos = (diferencia: LineaLiquidacionCalculada[], porCerrar = 0) => {
+    const r = descontarAnticipoNomina(
+      [linea('ANTICIPO', 50000)],
+      anticipo(450000, 450000, porCerrar),
+      1,
+    );
+    return avisosAnticipoEnRectificacion(r.issues, r.descuentos, diferencia);
+  };
+
+  it('si ya venía descontado en la original, no avisa que se descontó', () => {
+    expect(avisos([])).toEqual([]);
+  });
+
+  it('conserva el aviso de un anticipo sin cerrar', () => {
+    expect(avisos([], 100000).map((i) => i.codigo)).toEqual(['ANTICIPO_POR_CERRAR']);
+  });
+
+  it('si la original no lo descontó, conserva los avisos del cálculo', () => {
+    const r = avisos([lineaNomina(450000)]);
+    expect(r.map((i) => i.codigo)).toEqual(['ANTICIPO_POSIBLE_DUPLICADO', 'ANTICIPO_DESCONTADO']);
+    expect(r[1].mensaje).toContain('Falta registrar el pago');
+  });
+
+  it('si el monto cambió, informa solo la diferencia', () => {
+    expect(avisos([lineaNomina(50000)]).at(-1)?.mensaje).toContain('se descuentan $50.000 más');
+    expect(avisos([lineaNomina(-50000)]).at(-1)?.mensaje).toContain('se devuelven $50.000');
+  });
+
+  it('no toca los avisos de otros temas', () => {
+    const otro = {
+      codigo: 'OTRO',
+      severidad: 'INFO' as const,
+      mensaje: 'Otro',
+      origen: 'entrada_mensual',
+    };
+    expect(avisosAnticipoEnRectificacion([otro], [], [])).toEqual([otro]);
   });
 });

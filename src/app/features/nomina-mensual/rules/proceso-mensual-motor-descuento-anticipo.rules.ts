@@ -86,3 +86,31 @@ export function descontarAnticipoNomina(
     issues,
   };
 }
+
+/**
+ * Avisos de anticipo para una rectificación, que solo paga o descuenta la diferencia con la nómina
+ * original: si el anticipo ya venía descontado, los avisos del cálculo completo confunden.
+ */
+export function avisosAnticipoEnRectificacion(
+  issues: readonly MotorCalculoIssue[],
+  descuentosRectificado: readonly LineaLiquidacionCalculada[],
+  descuentosDiferencia: readonly LineaLiquidacionCalculada[],
+): MotorCalculoIssue[] {
+  const montoNomina = (lineas: readonly LineaLiquidacionCalculada[]): number =>
+    lineas.find((linea) => linea.origen === ORIGEN_ANTICIPO_NOMINA)?.monto ?? 0;
+  const diferencia = montoNomina(descuentosDiferencia);
+  if (diferencia !== 0 && diferencia === montoNomina(descuentosRectificado)) return [...issues];
+
+  return issues.flatMap((issue) => {
+    if (issue.origen !== ORIGEN_ANTICIPO_NOMINA || issue.codigo === 'ANTICIPO_POR_CERRAR') {
+      return [issue];
+    }
+    if (diferencia === 0) return [];
+    if (issue.codigo !== 'ANTICIPO_DESCONTADO') return [issue];
+    const mensaje =
+      diferencia > 0
+        ? `El anticipo subió: se descuentan ${formatearClp(diferencia)} más que en la nómina original.`
+        : `El anticipo bajó: se devuelven ${formatearClp(-diferencia)} descontados de más en la nómina original.`;
+    return [{ ...issue, mensaje }];
+  });
+}
