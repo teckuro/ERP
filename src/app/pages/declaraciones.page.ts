@@ -4,18 +4,26 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { map } from 'rxjs';
 
 import { DeclaracionesContainer } from '../features/declaraciones/containers/declaraciones-container/declaraciones-container';
-import type { TipoDeclaracion } from '../features/declaraciones/models/declaracion-vista.model';
+import type { PestanaDeclaraciones } from '../features/declaraciones/models/declaracion-vista.model';
+import { Dj1887Container } from '../features/dj1887/containers/dj1887-container/dj1887-container';
 
-export function pestanaDeclaracionesDesdeQuery(valor: unknown): TipoDeclaracion {
-  return valor === 'previred' ? 'previred' : 'lre';
+export function pestanaDeclaracionesDesdeQuery(valor: unknown): PestanaDeclaraciones {
+  return valor === 'previred' || valor === 'dj1887' ? valor : 'lre';
 }
 
 /** La pestaña vive en `?pestana=` (N-1) y el resto de los parámetros se conserva. */
 @Component({
   selector: 'app-declaraciones-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [DeclaracionesContainer],
-  template: `<app-declaraciones-container [tipo]="pestana()" (tipoCambia)="seleccionar($event)" />`,
+  imports: [DeclaracionesContainer, Dj1887Container],
+  template: `
+    @let actual = pestana();
+    @if (actual === 'dj1887') {
+      <app-dj1887-container (pestanaCambia)="seleccionar($event)" />
+    } @else {
+      <app-declaraciones-container [tipo]="actual" (tipoCambia)="seleccionar($event)" />
+    }
+  `,
   styles: `
     :host {
       display: contents;
@@ -32,7 +40,7 @@ export class DeclaracionesPage {
   );
   readonly pestana = computed(() => pestanaDeclaracionesDesdeQuery(this.pestanaQuery()));
 
-  seleccionar(pestana: TipoDeclaracion): void {
+  seleccionar(pestana: PestanaDeclaraciones): void {
     if (pestana === this.pestana()) return;
     void this.router.navigate([], {
       relativeTo: this.route,

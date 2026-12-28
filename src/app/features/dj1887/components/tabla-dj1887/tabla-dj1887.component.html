@@ -1,0 +1,56 @@
+<app-data-grid
+  title="DJ 1887"
+  [columns]="columnas"
+  [rows]="filas()"
+  [filters]="filtros"
+  [filtersEnabled]="true"
+  [filtrosPrincipales]="2"
+  [deferFiltersWhenRowsEmpty]="true"
+  gridHeight="100%"
+  [maxItems]="10"
+  [pageSizeOptions]="tamanos"
+  [loading]="cargando()"
+  loadingLabel="Preparando la declaración…"
+  [mensajeError]="mensajeError()"
+  [trackBy]="porId"
+  persistenceKey="declaraciones.dj1887"
+  className="dj1887-grid"
+  cardClassName="erp-fullscreen-grid-card"
+  (refresh)="recargar.emit()"
+  (retry)="recargar.emit()"
+  [emptyTitle]="vacio().titulo"
+  [emptyDescription]="vacio().detalle"
+  emptyTitleWhenFiltered="Nadie coincide con los filtros"
+  emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
+>
+  <app-grid-pestanas
+    erpGridPestanas
+    aria-label="Declaraciones"
+    [opciones]="pestanas()"
+    activa="dj1887"
+    (elegir)="pestanaCambia.emit($any($event))"
+  />
+  <ng-template appDataGridCell="nombre" let-fila>
+    <button type="button" class="nombre" [title]="fila.accion" (click)="ver.emit(fila.id)">
+      {{ fila.nombre }}
+    </button>
+  </ng-template>
+  <ng-template appDataGridCell="estado" let-fila>
+    <app-estado-fila [tono]="tono(fila)" [title]="fila.accion">{{
+      fila.estadoTexto
+    }}</app-estado-fila>
+  </ng-template>
+  <ng-template appDataGridCell="acciones" let-fila>
+    <app-acciones-fila>
+      <button
+        type="button"
+        [title]="fila.accion"
+        [attr.aria-label]="fila.accion + ', ' + fila.nombre"
+        data-testid="ver-dj1887"
+        (click)="ver.emit(fila.id)"
+      >
+        <lucide-icon [img]="ojo" />
+      </button>
+    </app-acciones-fila>
+  </ng-template>
+</app-data-grid>

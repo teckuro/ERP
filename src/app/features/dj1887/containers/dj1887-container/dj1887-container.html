@@ -1,0 +1,48 @@
+<app-tabla-dj1887
+  [filas]="filas()"
+  [pestanas]="pestanas()"
+  [vacio]="vacio()"
+  [cargando]="cargando()"
+  [mensajeError]="errorCarga()"
+  (pestanaCambia)="pestanaCambia.emit($event)"
+  (recargar)="cargar()"
+  (ver)="panel.set($event)"
+/>
+
+@if (trabajador(); as persona) {
+  <app-panel-dj1887
+    [titulo]="persona.nombre"
+    [subtitulo]="rutAbierto()"
+    [avisos]="persona.avisos"
+    [bloques]="bloques()"
+    (cerrar)="panel.set(null)"
+  >
+    @if (persona.avisos.length && persona.idPersona !== null && puedeVerFicha()) {
+      <a class="enlace" [routerLink]="['/empleados', persona.idPersona]">Abrir ficha</a>
+    }
+  </app-panel-dj1887>
+} @else if (panel() === TOTALES && declaracion()) {
+  <app-panel-dj1887
+    titulo="Totales de la declaración"
+    [subtitulo]="subtituloTotales()"
+    [avisos]="avisosTotales()"
+    [bloques]="bloques()"
+    (cerrar)="panel.set(null)"
+  >
+    <button
+      type="button"
+      class="boton boton--principal"
+      data-testid="descargar-dj1887"
+      [disabled]="!puedeDescargar()"
+      (click)="descargar()"
+    >
+      Descargar archivo
+    </button>
+  </app-panel-dj1887>
+}
+
+<app-aviso-breve
+  [texto]="avisoBreve()"
+  [elevado]="panel() !== null"
+  (cerrar)="avisoBreve.set('')"
+/>

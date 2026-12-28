@@ -83,7 +83,11 @@ import {
   TablaDeclaracionesComponent,
   type NominaDelMes,
 } from '../../components/tabla-declaraciones/tabla-declaraciones.component';
-import type { DeclaracionFila, TipoDeclaracion } from '../../models/declaracion-vista.model';
+import type {
+  DeclaracionFila,
+  PestanaDeclaraciones,
+  TipoDeclaracion,
+} from '../../models/declaracion-vista.model';
 import {
   avisoDeclaracion,
   bloquesLibro,
@@ -144,7 +148,7 @@ export class DeclaracionesContainer {
   );
 
   readonly tipo = input.required<TipoDeclaracion>();
-  readonly tipoCambia = output<TipoDeclaracion>();
+  readonly tipoCambia = output<PestanaDeclaraciones>();
 
   private readonly resumenes = signal<readonly NominaPeriodoResumen[] | null>(null);
   readonly nomina = signal<NominaPeriodoResumen | null>(null);
