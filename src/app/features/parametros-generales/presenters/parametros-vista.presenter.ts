@@ -527,7 +527,7 @@ export function filasParametros(vista: ParametrosVista): ParametroFila[] {
 
 // --- Aviso de la cabecera ---------------------------------------------------
 
-export type AccionParametros = 'confirmar' | 'actualizar' | 'ir_a_movimientos';
+export type AccionParametros = 'confirmar' | 'heredar' | 'actualizar' | 'ir_a_movimientos';
 
 export interface SituacionParametros {
   periodo: string;
@@ -535,6 +535,8 @@ export interface SituacionParametros {
   confirmado: boolean;
   cerrado: boolean;
   puedeEditar: boolean;
+  /** Mes del que se pueden mantener los datos de la empresa con un clic. */
+  heredaDe?: string | null;
   completitud: Pick<
     ParametrosCompletitudResultado,
     'pendientesPorGrupo' | 'reconciliacionPendiente'
@@ -559,6 +561,16 @@ export function avisoParametros(
     };
   }
   const { configuracionCliente, oficialesMensuales, vigencias } = completitud.pendientesPorGrupo;
+  if (!situacion.confirmado && situacion.heredaDe && puedeEditar) {
+    const anterior = formatearPeriodo(situacion.heredaDe);
+    return {
+      contexto: `${mes}, falta confirmar`,
+      titulo: 'Confirme los datos de la empresa',
+      detalle: 'Si algo cambió, edítelos en la pestaña «De la empresa».',
+      cantidad: 1,
+      accion: { tipo: 'heredar', label: `Mantener los de ${anterior}` },
+    };
+  }
   if (!situacion.confirmado || configuracionCliente.length > 0) {
     return {
       contexto: `${mes}, falta confirmar`,
