@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  input,
-  output,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, input, viewChild } from '@angular/core';
 
 import { getSupportMailtoHref } from '../config/runtime-config';
 import { AccesoMesComponent } from './acceso-mes.component';
@@ -29,9 +22,6 @@ import { AccesoMesComponent } from './acceso-mes.component';
         </div>
       </main>
       <div class="extras">
-        @if (conDemo()) {
-          <button type="button" [disabled]="demoDetenida()" (click)="demo.emit()">Ver demo</button>
-        }
         <a [href]="soporteHref" aria-label="Ayuda: escribir al administrador">Ayuda</a>
       </div>
       <app-acceso-mes />
@@ -46,11 +36,8 @@ export class AccesoMarcoComponent {
   readonly anuncio = input('');
   /** Para formularios largos: empieza más arriba. */
   readonly compacto = input(false);
-  readonly conDemo = input(false);
-  readonly demoDetenida = input(false);
   /** Al entrar, el mes baja y el formulario se apaga. */
   readonly saliendo = input(false);
-  readonly demo = output<void>();
 
   protected readonly soporteHref = getSupportMailtoHref();
   private readonly encabezado = viewChild.required<ElementRef<HTMLElement>>('encabezado');

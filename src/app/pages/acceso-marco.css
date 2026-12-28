@@ -96,7 +96,7 @@ h1:focus {
   display: flex;
 }
 
-.extras :is(a, button) {
+.extras a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -115,12 +115,12 @@ h1:focus {
     background-color 150ms;
 }
 
-.extras :is(a, button):hover {
+.extras a:hover {
   background: rgba(31, 78, 140, 0.09);
   color: #14304f;
 }
 
-.extras :is(a, button):focus-visible {
+.extras a:focus-visible {
   outline: 3px solid #1f4e8c;
   outline-offset: -2px;
 }
@@ -210,7 +210,7 @@ h1:focus {
 
 @media (prefers-reduced-motion: reduce) {
   .contenido,
-  .extras :is(a, button),
+  .extras a,
   .saliendo app-acceso-mes,
   .saliendo .contenido {
     animation: none;

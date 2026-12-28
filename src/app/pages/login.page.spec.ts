@@ -295,26 +295,16 @@ describe('LoginPage', () => {
     expect(campo('login-email').value).toBe('rrhh@empresa.cl');
   });
 
-  it('ofrece la cuenta demo solo con la base de pruebas', async () => {
+  it('ofrece usar la demo solo con la base de pruebas', async () => {
     await usarAmbiente('prod');
     await abrir();
-    expect(texto()).not.toContain('Ver demo');
     expect(texto()).not.toContain('Usar demo');
 
     await router.navigateByUrl('/otra');
     await usarAmbiente('dev');
     await router.navigateByUrl('/login');
     await refrescar();
-    expect(texto()).toContain('Ver demo');
     expect(raiz().querySelector('a[href="/usar-demo"]')).not.toBeNull();
-  });
-
-  it('la demo entra sin tocar el correo recordado', async () => {
-    localStorage.setItem('erp-correo-recordado', 'rrhh@empresa.cl');
-    await usarAmbiente('dev');
-    await abrir();
-    await page.loginDemo();
-    expect(auth.login).toHaveBeenCalledWith('demo@demo.cl', expect.any(String));
-    expect(localStorage.getItem('erp-correo-recordado')).toBe('rrhh@empresa.cl');
+    expect(texto()).not.toContain('Ver demo');
   });
 });

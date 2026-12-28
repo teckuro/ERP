@@ -5,9 +5,9 @@
  *   ERP_CAPTURAS_URL=<dirección> node scripts/capturas.mjs /empleados /pagos
  *
  * ERP_CHROMIUM indica otro navegador si falta el de Playwright (en la nube: /opt/pw-browsers/chromium).
- * Sin ERP_CAPTURAS_URL usa http://localhost:4200. Entra con «Ver demo» (solo consulta), que
- * existe únicamente con la base de pruebas, y no sigue si la app no muestra la franja DEV. No lee
- * credenciales. Las imágenes quedan en tmp/capturas/ (fuera de git).
+ * Sin ERP_CAPTURAS_URL usa http://localhost:4200. Entra con la cuenta demo compartida (solo
+ * consulta), que existe únicamente en la base de pruebas, y no sigue si la app no muestra «Base de pruebas». No lee
+ * otras credenciales. Las imágenes quedan en tmp/capturas/ (fuera de git).
  */
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -49,9 +49,11 @@ async function iniciarSesion(navegador) {
   const contexto = await navegador.newContext(opciones(TAMANOS[0]));
   const pagina = await contexto.newPage();
   await pagina.goto(`${BASE}/login`);
-  await pagina.getByText(/^(Ver demo|Entrar como demo)$/).click({ timeout: 15_000 });
+  await pagina.locator('#login-email').fill('demo@demo.cl', { timeout: 15_000 });
+  await pagina.locator('#login-password').fill('DEMO1234');
+  await pagina.getByRole('button', { name: 'Ingresar', exact: true }).click();
   await pagina.waitForURL(`${BASE}/`, { timeout: 30_000 });
-  await pagina.getByText('DEV', { exact: true }).first().waitFor({ timeout: 15_000 });
+  await pagina.getByText('Base de pruebas', { exact: true }).first().waitFor({ timeout: 15_000 });
   const sesion = await contexto.storageState();
   await contexto.close();
   return sesion;
