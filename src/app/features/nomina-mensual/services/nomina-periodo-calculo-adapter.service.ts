@@ -27,7 +27,6 @@ import {
 } from './proceso-mensual.service';
 import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 import { calcularTotalesRectificacionVista } from '../rules/proceso-mensual-motor-rectificacion.rules';
-import { validarAlcanceMotorPiloto } from '../rules/nomina-motor-01-acotado.rules';
 import { esSnapshotCalculoNomina } from '../rules/nomina-calculo-version-diff.rules';
 
 export interface CalculoNominaSinGuardar {
@@ -66,8 +65,6 @@ export class NominaPeriodoCalculoAdapterService {
     }
 
     const trabajadorIds = nomina.trabajadorIds.map(Number).filter(Number.isFinite);
-    const alcance = validarAlcanceMotorPiloto(trabajadorIds);
-    if (!alcance.ok) throw new Error(alcance.mensaje);
 
     const opcionesMotor: OpcionesCalculoMotor = {
       nominaPeriodoId,

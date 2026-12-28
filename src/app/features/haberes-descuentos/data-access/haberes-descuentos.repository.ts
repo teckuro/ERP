@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Tables, TablesInsert, TablesUpdate } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import {
   CatalogoLreOpcion,
   ConceptoMantenimientoFila,
@@ -480,49 +481,52 @@ export class HaberesDescuentosRepository {
 
   /** Listado global de asignaciones recurrentes (join concepto) para prevalidacion por periodo. */
   async listarTodasAsignacionesConConcepto(): Promise<HaberDescuentoAsignacionListado[]> {
-    const { data, error } = await this.supabase
-      .from('haberdescuento_persona')
-      .select(
-        `
-        id_asignacion,
-        id_persona,
-        id_concepto,
-        id_contrato,
-        monto,
-        porcentaje,
-        valor_moneda,
-        tipo,
-        tipohaber,
-        estado,
-        periodicidad,
-        vigencia_inicio,
-        vigencia_fin,
-        observacion,
-        concepto (
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('haberdescuento_persona')
+        .select(
+          `
+          id_asignacion,
+          id_persona,
           id_concepto,
-          codigo,
-          nombre,
+          id_contrato,
+          monto,
+          porcentaje,
+          valor_moneda,
           tipo,
-          naturaleza,
-          imponible,
-          tributable,
-          es_sistema,
-          calculo_automatico,
-          proporcional_dias,
-          catalogo_lre (
-            codigo_lre
+          tipohaber,
+          estado,
+          periodicidad,
+          vigencia_inicio,
+          vigencia_fin,
+          observacion,
+          concepto (
+            id_concepto,
+            codigo,
+            nombre,
+            tipo,
+            naturaleza,
+            imponible,
+            tributable,
+            es_sistema,
+            calculo_automatico,
+            proporcional_dias,
+            catalogo_lre (
+              codigo_lre
+            )
           )
+        `,
         )
-      `,
-      )
-      .order('id_persona', { ascending: true })
-      .order('id_asignacion', { ascending: true });
+        .order('id_persona', { ascending: true })
+        .order('id_asignacion', { ascending: true })
+        .range(desde, hasta),
+    );
 
     if (error) {
       falloHaberesDescuentos(error);
     }
 
-    return (data ?? []).map((row) => mapAsignacion(row as HdWithConcept));
+    return data.map((row) => mapAsignacion(row as HdWithConcept));
   }
 
   async existeActivaMismoConcepto(
