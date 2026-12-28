@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import {
   parseResultadoAplicarConsolidaciones,
   rowToNominaConsolidacion,
@@ -28,12 +29,15 @@ export class NominaConsolidacionRepository {
 
   /** ANT-01: anticipos del mes por persona que debe descontar la nómina mensual. */
   async listarAnticipos(nominaId: string): Promise<Map<number, AnticipoNominaTrabajador>> {
-    const { data, error } = await this.supabase.rpc('listar_anticipos_nomina', {
-      p_id_nomina: nominaId,
-    });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .rpc('listar_anticipos_nomina', { p_id_nomina: nominaId })
+        .order('id_persona')
+        .range(desde, hasta),
+    );
     lanzarSiErrorSupabase(error, 'leer los anticipos del mes');
     return new Map(
-      (data ?? []).map((fila) => [
+      data.map((fila) => [
         fila.id_persona,
         {
           monto: Number(fila.monto),
