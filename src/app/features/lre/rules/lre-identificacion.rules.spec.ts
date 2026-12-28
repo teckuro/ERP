@@ -68,6 +68,15 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
+  it('1107: quien está excluido del límite de jornada va con 701, no como jornada completa', () => {
+    const r = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: { ...trabajadorCompleto, excluidoLimiteJornada: true },
+      empresa,
+    });
+    expect(r.valores.get('1107')).toBe('701');
+  });
+
   it('sin caja o mutual confirmadas no informa «sin caja» ni ISL: quedan pendientes', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

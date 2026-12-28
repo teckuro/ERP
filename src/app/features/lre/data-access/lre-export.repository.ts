@@ -51,6 +51,7 @@ export const COLUMNAS_FICHA_LRE = [
 /** Datos del contrato para 1104 (causal de término) y 1142 (ex caja IPS). */
 export interface LreContratoTerminoIps {
   causalTerminoLre: number | null;
+  excluidoLimiteJornada: boolean;
   exCajaNombre: string | null;
   regimenExCajaNombre: string | null;
 }
@@ -138,7 +139,7 @@ export class LreExportRepository {
     if (ids.length === 0) return resultado;
 
     const [contratosConCausal, previsiones, exCajas, regimenes] = await Promise.all([
-      this.supabase.from('contrato').select('id_contrato, causal_termino_lre').in('id_contrato', ids),
+      this.supabase.from('contrato').select('id_contrato, causal_termino_lre, excluido_limite_jornada').in('id_contrato', ids),
       this.supabase
         .from('prevision')
         .select('id_contrato, tipo_prevision, vigencia_inicio, vigencia_fin, id_ex_caja_previsional, id_regimen_ex_caja, nombre_ex_caja, regimen_ex_caja')
@@ -149,7 +150,7 @@ export class LreExportRepository {
     ]);
     // Base sin la migración LRE-DT: sin la columna, el Libro sigue y marca la causal como pendiente.
     const contratos = esColumnaInexistente(contratosConCausal.error)
-      ? await this.supabase.from('contrato').select('id_contrato').in('id_contrato', ids)
+      ? await this.supabase.from('contrato').select('id_contrato, excluido_limite_jornada').in('id_contrato', ids)
           .then((r) => ({ ...r, data: (r.data ?? []).map((c) => ({ ...c, causal_termino_lre: null as number | null })) }))
       : contratosConCausal;
     for (const [r, accion] of [
@@ -176,6 +177,7 @@ export class LreExportRepository {
       const p = previsionVigente.get(c.id_contrato);
       resultado.set(c.id_contrato, {
         causalTerminoLre: c.causal_termino_lre ?? null,
+        excluidoLimiteJornada: c.excluido_limite_jornada === true,
         exCajaNombre:
           (p?.id_ex_caja_previsional != null ? nombreExCaja.get(p.id_ex_caja_previsional) : null)
           ?? (p?.nombre_ex_caja?.trim() || null),

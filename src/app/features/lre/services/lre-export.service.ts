@@ -292,6 +292,7 @@ export class LreExportService {
           cargas: ficha?.cargas ?? null,
           tramoAsignacionFamiliar: tramoDe(idPersona),
           tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
+          excluidoLimiteJornada: contrato?.excluidoLimiteJornada ?? false,
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
           diasTrabajados: trabajador.diasTrabajados,
           diasLicencia: diasLicenciaDe(idPersona),
@@ -307,6 +308,9 @@ export class LreExportService {
           pensionado: condicion?.pensionado,
           pensionadoInvalidezParcial: condicion?.pensionadoInvalidezParcial,
           pensionadoInvalidezTotal: condicion?.pensionadoInvalidezTotal,
+          exentoAfp:
+            condicion?.exentoCotizacionPension === true &&
+            !conceptos.some((c) => c.codigoLre?.trim() === '3141' && c.monto > 0),
           rentaImponibleMesAnterior: idPersona == null ? null : (rentas.get(idPersona) ?? null),
           baseImponible: Math.round(Number(trabajador.baseImponible ?? 0)),
         },
