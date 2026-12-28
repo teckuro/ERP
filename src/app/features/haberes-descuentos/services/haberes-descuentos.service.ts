@@ -53,6 +53,7 @@ function conceptoMantenimientoToListado(row: ConceptoMantenimientoFila): Concept
   return {
     idConcepto: row.idConcepto,
     codigo: row.codigo,
+    codigoMotor: row.codigoMotor,
     nombre: row.nombre,
     tipo: row.tipo,
     naturaleza: row.naturaleza,

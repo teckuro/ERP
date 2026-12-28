@@ -280,3 +280,35 @@ it('al cambiar el tipo conserva a quién y descarta lo que ya no aplica', () => 
   });
   expect(cambiarTipoFormulario(del, 'mes', PERIODO)).toBe(del);
 });
+
+describe('horas extra: se registran en horas', () => {
+  const HORAS_EXTRA = conceptoFicticio({ idConcepto: 3, codigo: 'HORAS_EXTRAS' });
+  const validar = (datos: Partial<FormularioMovimiento>) =>
+    validarFormularioMovimiento(formulario({ idConcepto: 3, ...datos }), PERIODO, HORAS_EXTRA);
+
+  it('bastan las horas, sin monto ni unidad', () => {
+    expect(validar({ cantidad: 6.5 })).toEqual({});
+    expect(validar({})).toEqual({ cantidad: 'Escriba las horas.' });
+    expect(validar({ cantidad: 0 })).toEqual({ cantidad: 'Escriba las horas.' });
+  });
+
+  it('el monto escrito sigue siendo válido y se revisa', () => {
+    expect(validar({ monto: 30_000 })).toEqual({});
+    expect(validar({ cantidad: 6, monto: 10.5 })).toEqual({ monto: 'Use pesos, sin decimales.' });
+  });
+
+  it('si se repite todos los meses pide el monto', () => {
+    expect(validar({ tipo: 'repite', desde: '2026-12-01', cantidad: 6 })).toHaveProperty('monto');
+  });
+
+  it('guarda la cantidad en horas y el monto vacío', () => {
+    const datos = formulario({ idConcepto: 3, cantidad: 6 });
+    expect(novedadDesdeFormulario(datos, 1, PERIODO, HORAS_EXTRA)).toMatchObject({
+      categoria: 'haber_variable',
+      tipoMovimiento: 'haber',
+      cantidad: 6,
+      unidad: 'horas',
+      monto: null,
+    });
+  });
+});

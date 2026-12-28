@@ -110,6 +110,7 @@ function mapAsignacion(row: HdWithConcept): HaberDescuentoAsignacionListado {
     imponible: c?.imponible ?? false,
     tributable: c?.tributable ?? false,
     proporcionalDias: c?.proporcional_dias === true,
+    afectoHorasExtra: c?.afecto_horas_extra === true,
     monto: row.monto,
     porcentaje: row.porcentaje,
     valorMoneda: row.valor_moneda ?? null,
@@ -463,6 +464,7 @@ export class HaberesDescuentosRepository {
           es_sistema,
           calculo_automatico,
           proporcional_dias,
+          afecto_horas_extra,
           catalogo_lre (
             codigo_lre
           )
@@ -511,6 +513,7 @@ export class HaberesDescuentosRepository {
             es_sistema,
             calculo_automatico,
             proporcional_dias,
+            afecto_horas_extra,
             catalogo_lre (
               codigo_lre
             )

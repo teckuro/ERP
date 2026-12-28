@@ -140,6 +140,13 @@ export function requiereMonto(
   );
 }
 
+/** Las horas extra se registran en horas: su monto lo calcula la nómina. */
+function vieneEnHoras(
+  input: Pick<NovedadMensualValidacionInput, 'cantidad' | 'unidad' | 'tipoMovimiento'>,
+): boolean {
+  return input.tipoMovimiento === 'haber' && input.unidad === 'horas' && (input.cantidad ?? 0) > 0;
+}
+
 export function puedeEditarNovedad(novedad: Pick<NovedadMensual, 'estado'>): ResultadoValidacionNovedadMensual {
   if (novedad.estado === 'calculada') {
     return {
@@ -280,7 +287,7 @@ export function validarNovedadMensualInput(
     if (requiereCantidad(categoria, tipoMovimiento) && input.cantidad == null) {
       errores.push(error('NOVEDAD_CANTIDAD_REQUERIDA', 'El movimiento necesita una cantidad para autorizarse.'));
     }
-    if (requiereMonto(categoria, tipoMovimiento) && input.monto == null) {
+    if (requiereMonto(categoria, tipoMovimiento) && input.monto == null && !vieneEnHoras(input)) {
       errores.push(error('NOVEDAD_MONTO_REQUERIDO', 'El movimiento necesita un monto para autorizarse.'));
     }
     if (requiereMotivoAusencia(categoria) && esMotivoLicenciaMedicaMotor(input.codigoMotivoAusencia) && !input.referenciaExterna?.trim()) {

@@ -1,4 +1,5 @@
 import { formatearClp } from '../../../shared/dominio/moneda';
+import { esConceptoHorasExtra } from '../../haberes-descuentos/rules/concepto-horas-extra.rules';
 import type {
   AfpParametro,
   IsapreParametro,
@@ -7,6 +8,7 @@ import type {
   TramoCargaParametro,
 } from '../../parametros-generales/models/parametro-general.model';
 import type {
+  EntradaMensualMotor,
   LineaLiquidacionCalculada,
   LiquidacionCalculada,
   MotorCalculoInput,
@@ -24,9 +26,11 @@ import {
   calcularFraccionPagadaMes,
   clasificarEntradaMensualMotor,
   normalizarMetodoDescuentoAusencias,
+  type EntradaMotorClasificada,
 } from './proceso-mensual-motor-entradas.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
+import { horasInformadas, montoHorasExtra } from './proceso-mensual-horas-extra.rules';
 import { avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
@@ -130,6 +134,8 @@ export function calcularTrabajador(args: {
   const recurrentesTrabajador = input.recurrentes.filter(
     (r) => r.asignacion.idPersona === trabajador.idPersona && r.intersectaPeriodo && r.asignacion.estado,
   );
+  // L3: sueldo del mes completo sobre el que se paga la hora extra (los días no trabajados no lo bajan).
+  let sueldoHoraExtra = sueldoBase;
   for (const r of recurrentesTrabajador) {
     const a = r.asignacion;
     const tipo = normalizar(a.tipoConcepto);
@@ -147,6 +153,7 @@ export function calcularTrabajador(args: {
     if (montoValor.moneda) {
       pushTraza(trazabilidad, 'RECURRENTE_CONVERTIDO_MONEDA', 'parametros', 'parametros_generales', montoValor.moneda.toLowerCase(), montoValor.valorMoneda ?? null, `cantidad * ${montoValor.moneda}`, monto, input.parametrosPeriodo?.periodo ?? null, null);
     }
+    if (tipo === 'HABER' && a.afectoHorasExtra === true) sueldoHoraExtra += monto;
     if (a.proporcionalDias === true && prorrateaSueldo) {
       const proporcional = prorratear(monto);
       pushTraza(trazabilidad, 'RECURRENTE_PRORRATEADO_DIAS', 'motor', 'concepto', a.codigoConcepto, `${monto} * ${fraccion.dias} / ${fraccion.divisor}`, 'monto * diasTrabajados / divisor', proporcional, a.vigenciaInicio, a.vigenciaFin);
@@ -197,7 +204,18 @@ export function calcularTrabajador(args: {
       pushIssue(issues, 'ENTRADA_NO_SOPORTADA', 'INFO', `Entrada mensual ${clasificada.descripcion} aun no soportada por el motor. No altera montos.`, 'entrada_mensual', entrada.idEntrada, 'tipoEntrada');
       continue;
     }
-    const monto = entrada.monto;
+    let monto = entrada.monto;
+    const horasExtra = horasExtraSinMonto(entrada, clasificada);
+    if (horasExtra != null) {
+      const horasSemanales = trabajador.horasSemanales ?? 0;
+      if (horasSemanales <= 0) {
+        pushIssue(issues, 'HORAS_EXTRA_SIN_JORNADA', 'BLOQUEO', 'Falta la jornada semanal para calcular las horas extra.', 'empleados', trabajador.idPersona, 'horasSemanales');
+        continue;
+      }
+      if (sueldoBase <= 0) continue; // Ya quedó el bloqueo FALTA_SUELDO_BASE.
+      monto = montoHorasExtra(sueldoHoraExtra, horasSemanales, horasExtra);
+      pushTraza(trazabilidad, 'HORAS_EXTRA_CALCULADAS', 'entrada_mensual', 'novedad', 'cantidad', `${horasExtra} h, sueldo ${sueldoHoraExtra}, jornada ${horasSemanales} h`, 'sueldo / 30 * 28 / (horasSemanales * 4) * 1,5 * horas', redondear(monto), periodoEntrada, null);
+    }
     if (monto == null || !Number.isFinite(monto) || monto <= 0) {
       pushIssue(issues, 'ENTRADA_SIN_MONTO', 'ADVERTENCIA', `Entrada mensual ${clasificada.descripcion} sin monto valido. No se calcula.`, 'entrada_mensual', entrada.idEntrada, 'monto');
       continue;
@@ -510,6 +528,20 @@ export function calcularTrabajador(args: {
     trazabilidad,
     estado,
   };
+}
+
+/** Horas extra que vienen solo en horas. Con un monto escrito, manda el monto. */
+function horasExtraSinMonto(
+  entrada: EntradaMensualMotor,
+  clasificada: EntradaMotorClasificada,
+): number | null {
+  if (!clasificada.clase.startsWith('HABER') || (entrada.monto ?? 0) > 0) return null;
+  const codigoMotor = entrada.metadata?.['codigoMotor'];
+  const esHorasExtra = esConceptoHorasExtra({
+    codigo: clasificada.codigo,
+    codigoMotor: typeof codigoMotor === 'string' ? codigoMotor : null,
+  });
+  return esHorasExtra ? horasInformadas(entrada) : null;
 }
 
 function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {

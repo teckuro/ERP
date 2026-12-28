@@ -140,8 +140,13 @@ function presentarNovedad(
       detalle: esAusencia ? rangoAusencia(novedad) : detalleDelMes(novedad),
       descuenta,
       monto: esAusencia ? null : novedad.monto,
-      montoTexto:
-        esAusencia || novedad.monto == null ? SIN_DATO : montoConSigno(novedad.monto, descuenta),
+      montoTexto: esAusencia
+        ? SIN_DATO
+        : novedad.monto != null
+          ? montoConSigno(novedad.monto, descuenta)
+          : novedad.unidad === 'horas'
+            ? 'Al calcular'
+            : SIN_DATO,
       dias,
       efecto: esAusencia ? efectoAusencia(novedad) : '',
       estado,

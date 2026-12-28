@@ -1126,4 +1126,61 @@ describe('plan de isapre pactado en UF', () => {
       expect(liq.baseTributable).toBe(5_000_000 - liq.cotizacionAfp - liq.cotizacionAfc - 239400);
     });
   });
+
+  describe('L3: horas extra calculadas desde las horas (art. 32 CT)', () => {
+    const horasExtra = (over: Partial<EntradaMensualMotor> = {}) =>
+      entradaMotor({
+        cantidad: 10,
+        unidad: 'horas',
+        monto: null,
+        metadata: { codigoConcepto: 'HORAS_EXTRAS', nombreConcepto: 'Horas extras', codigoMotor: 'HORA_EXTRA' },
+        ...over,
+      });
+    const calcular = (over: Partial<MotorCalculoInput> = {}) =>
+      generarCalculoPreliminarPeriodo(input({ entradasMensuales: [horasExtra()], ...over }), 'now').liquidaciones[0];
+    const linea = (liq: ReturnType<typeof calcular>) =>
+      liq.haberesImponibles.find((h) => h.codigo === 'HORAS_EXTRAS')?.monto;
+
+    it('paga 10 horas con el sueldo base, la jornada y el 50 % de recargo', () => {
+      const liq = calcular();
+
+      // 800.000 / 30 * 28 / (42 * 4) * 1,5 * 10
+      expect(linea(liq)).toBe(66_667);
+      expect(liq.baseImponiblePrevisional).toBe(866_667);
+      expect(liq.trazabilidad.find((t) => t.codigo === 'HORAS_EXTRA_CALCULADAS')?.valorResultado).toBe(66_667);
+      expect(liq.issues.some((i) => i.codigo === 'ENTRADA_SIN_MONTO')).toBe(false);
+    });
+
+    it('con un monto escrito, se paga ese monto', () => {
+      expect(linea(calcular({ entradasMensuales: [horasExtra({ monto: 30_000 })] }))).toBe(30_000);
+    });
+
+    it('un haber recurrente entra en el valor de la hora solo si el concepto lo marca', () => {
+      const con = (afectoHorasExtra: boolean) =>
+        linea(calcular({ recurrentes: [recurrente({ monto: 80_000, tipoValor: 'FIJO', afectoHorasExtra })] }));
+
+      expect(con(true)).toBe(73_333); // sobre 880.000
+      expect(con(false)).toBe(66_667);
+    });
+
+    it('las ausencias del mes no bajan el valor de la hora', () => {
+      const ausencia = entradaMotor({ idEntrada: 'novedad:2', tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 15, unidad: 'dias', monto: null });
+
+      expect(linea(calcular({ entradasMensuales: [horasExtra(), ausencia] }))).toBe(66_667);
+    });
+
+    it('sin jornada semanal bloquea en vez de pagar de menos', () => {
+      const liq = calcular({ trabajadores: [{ ...input().trabajadores[0], horasSemanales: null }] });
+
+      expect(liq.estado).toBe('con_bloqueos');
+      expect(liq.issues).toContainEqual(expect.objectContaining({ codigo: 'HORAS_EXTRA_SIN_JORNADA', severidad: 'BLOQUEO' }));
+      expect(linea(liq)).toBeUndefined();
+    });
+
+    it('otro concepto sin monto, aunque venga en horas, sigue avisando', () => {
+      const liq = calcular({ entradasMensuales: [horasExtra({ metadata: { codigoConcepto: 'BONO_TURNO' } })] });
+
+      expect(liq.issues.some((i) => i.codigo === 'ENTRADA_SIN_MONTO')).toBe(true);
+    });
+  });
 });

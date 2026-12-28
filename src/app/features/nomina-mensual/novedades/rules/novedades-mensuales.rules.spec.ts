@@ -257,4 +257,26 @@ describe('novedades-mensuales.rules', () => {
 
     expect(result.errores.some((e) => e.codigo === 'NOVEDAD_FOLIO_LICENCIA_REQUERIDO')).toBe(true);
   });
+
+  it('autoriza sin monto un haber que viene en horas, no uno sin horas ni un descuento', () => {
+    const base = {
+      periodo: '2026-12',
+      idPersona: 1,
+      idConcepto: 3,
+      categoria: 'haber_variable' as const,
+      tipoMovimiento: 'haber' as const,
+      cantidad: 6,
+      unidad: 'horas',
+      monto: null,
+    };
+    const codigos = (datos: object) =>
+      validarNovedadMensualInput({ ...base, ...datos }, { paraAprobacion: true }).errores.map(
+        (e) => e.codigo,
+      );
+
+    expect(codigos({})).toEqual([]);
+    expect(codigos({ cantidad: null })).toContain('NOVEDAD_MONTO_REQUERIDO');
+    expect(codigos({ unidad: 'dias' })).toContain('NOVEDAD_MONTO_REQUERIDO');
+    expect(codigos({ tipoMovimiento: 'descuento' })).toContain('NOVEDAD_MONTO_REQUERIDO');
+  });
 });

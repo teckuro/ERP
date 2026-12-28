@@ -19,7 +19,9 @@ function claveAsignacionRecurrente(idPersona: number, idConcepto: number): strin
 
 export function claveDedupeEntradaMensual(entrada: EntradaMensualPeriodo): string {
   const montoCentavos = Math.round((entrada.monto ?? 0) * 100);
-  return `${entrada.idPersona}:${entrada.idConcepto}:${montoCentavos}`;
+  // Sin monto (horas extra) la cantidad es lo que distingue un movimiento de otro.
+  const cantidad = montoCentavos === 0 ? `:${entrada.cantidad ?? 0}` : '';
+  return `${entrada.idPersona}:${entrada.idConcepto}:${montoCentavos}${cantidad}`;
 }
 
 /**
