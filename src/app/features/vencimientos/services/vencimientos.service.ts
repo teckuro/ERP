@@ -6,6 +6,7 @@ import { LreExportService } from '../../lre/services/lre-export.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
 import { PreviredExportService } from '../../previred/services/previred-export.service';
+import { rectificacionesDe } from '../../lre/rules/lre-rectificaciones.rules';
 import { nominaLegalDelMes } from '../../proceso-mes/rules/avance-mes.rules';
 import {
   LiquidacionesMesService,
@@ -163,9 +164,12 @@ export class VencimientosService {
           libroEnviado: false,
         };
       }
+      // El Libro se declara de nuevo con cada rectificación: su envío se anota en la última.
+      const [rectificacion] = rectificacionesDe(nomina.id, nominas);
+      const delLibro = (rectificacion && (await liquidacionDe(rectificacion))) ?? liquidacion;
       const [previred, libro] = await Promise.all([
         this.previred.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
-        this.libro.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
+        this.libro.obtenerExportaciones(delLibro.idLiquidacionPeriodo),
       ]);
       // Sin el historial no se sabe si se envió: no se puede dar por pendiente.
       if (!previred.tablaDesplegada || !libro.tablaDesplegada) {

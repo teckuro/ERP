@@ -32,6 +32,8 @@ export interface LreTrabajadorLibro {
   pendientes: LreDatoPendienteExport[];
   /** Datos por revisar antes de enviar: no impiden el envío. */
   avisos: string[];
+  /** Sus montos ya suman la diferencia de una rectificación. */
+  rectificado?: boolean;
 }
 
 export interface LreDatoPendienteExport {

@@ -102,6 +102,29 @@ describe('AvanceMesService', () => {
     expect(nota('declaraciones')).toBe('Falta el Libro');
   });
 
+  it('tras rectificar mira el envío del Libro de la rectificación (M20)', async () => {
+    const [legal] = await nominas.listarResumenes();
+    nominas.listarResumenes.mockResolvedValue([
+      legal,
+      {
+        ...legal,
+        id: 'rect',
+        naturaleza: 'rectificacion',
+        nominaOrigenId: 'may',
+        evidenciaCalculo: { idCalculoPeriodo: 2 },
+      },
+    ]);
+    liquidaciones.vigente.mockImplementation(({ id }: { id: string }) =>
+      Promise.resolve({ idLiquidacionPeriodo: id === 'rect' ? 9 : 4, version: 1 }),
+    );
+    libro.obtenerExportaciones.mockImplementation((id: number) =>
+      Promise.resolve(exportaciones(id === 9 ? { folio: '2' } : null)),
+    );
+    await servicio.asegurar();
+    expect(nota('declaraciones')).not.toBe('Falta el Libro');
+    expect(previred.obtenerExportaciones).toHaveBeenCalledWith(4);
+  });
+
   it('dos pantallas a la vez comparten la consulta, y la siguiente la reusa', async () => {
     await Promise.all([servicio.asegurar(), servicio.asegurar()]);
     await servicio.asegurar();
