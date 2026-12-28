@@ -56,7 +56,7 @@ describe('presentación de la DJ 1887', () => {
 
   it('avisa lo que puede faltar en el año', () => {
     const declaracion = {
-      ...crearDeclaracion([crearLiquidacion({ pagada: false })]),
+      ...crearDeclaracion([crearLiquidacion({ pagada: false, fechaPago: null })]),
       pendientes: {
         sinNomina: ['2026-01', '2026-02', '2026-03'],
         sinLiquidar: ['2026-10'],

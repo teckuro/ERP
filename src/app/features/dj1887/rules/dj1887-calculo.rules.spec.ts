@@ -164,8 +164,22 @@ describe('calcularDj1887', () => {
       expect(titulos(r)).toEqual(['corregir: Un mes queda con monto negativo']);
     });
 
+    it('lo pagado hasta el 30 de abril siguiente se declara; después, no', () => {
+      const enero = crearLiquidacion({ fechaPago: '2027-04-30' });
+      const febrero = crearLiquidacion({ periodo: '2026-02', fechaPago: '2027-05-01' });
+
+      const r = calcular([enero, febrero]);
+      expect(r.trabajadores[0].meses.map((m) => m.renta).slice(0, 2)).toEqual([1_250_000, 0]);
+      expect(r.totales).toEqual(calcular([enero]).totales);
+      expect(titulos(r)).toEqual(['revisar: Hay sueldos pagados después de abril']);
+
+      const solo = calcular([febrero]);
+      expect(solo.trabajadores[0].informa).toBe(false);
+      expect(solo.totales.casos).toBe(0);
+    });
+
     it('sueldo sin pago y zona extrema se revisan', () => {
-      const base = crearLiquidacion({ pagada: false });
+      const base = crearLiquidacion({ pagada: false, fechaPago: null });
       const r = calcular([{ ...base, conceptos: [...base.conceptos, descuento('3167', 5_000)] }]);
       expect(titulos(r)).toEqual([
         'revisar: Hay sueldos sin pago registrado',

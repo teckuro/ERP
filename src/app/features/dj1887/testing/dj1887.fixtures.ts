@@ -37,6 +37,7 @@ export function crearLiquidacion(cambios: Partial<LiquidacionDj> = {}): Liquidac
     totalHaberes: 1_550_000,
     esRectificacion: false,
     pagada: true,
+    fechaPago: '2026-12-30',
     conceptos: [
       haber('2101', 1_500_000),
       haber('2301', 50_000, false),

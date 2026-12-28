@@ -49,6 +49,8 @@ interface Persona {
   nombre: string;
   rut: { rut: string; dv: string } | null;
   liquidaciones: LiquidacionDj[];
+  /** Tiene sueldos pagados después de abril: no son de esta declaración. */
+  pagoFueraDePlazo: boolean;
   finiquitos: FiniquitoDj[];
 }
 
@@ -90,6 +92,8 @@ const esLeySocial = (c: ConceptoDj): boolean =>
 /** Una persona es un RUT: varios contratos en el año van en una sola línea. */
 function agruparPorPersona({ anio, liquidaciones, finiquitos }: Entrada): Persona[] {
   const personas = new Map<string, Persona>();
+  /** Lo pagado hasta abril del año siguiente todavía se declara. */
+  const ultimoPago = `${anio.anioTributario}-04-30`;
   const persona = (fila: LiquidacionDj | FiniquitoDj): Persona => {
     const rut = leerRutValido(fila.rut);
     const clave = rut ? `${rut.rut}${rut.dv}` : `sin-rut-${fila.idPersona ?? fila.nombre}`;
@@ -101,6 +105,7 @@ function agruparPorPersona({ anio, liquidaciones, finiquitos }: Entrada): Person
         nombre: fila.nombre,
         rut,
         liquidaciones: [],
+        pagoFueraDePlazo: false,
         finiquitos: [],
       };
       personas.set(clave, actual);
@@ -108,7 +113,10 @@ function agruparPorPersona({ anio, liquidaciones, finiquitos }: Entrada): Person
     return actual;
   };
   for (const fila of liquidaciones) {
-    if (delAnio(fila.periodo, anio.anio)) persona(fila).liquidaciones.push(fila);
+    if (!delAnio(fila.periodo, anio.anio)) continue;
+    const suya = persona(fila);
+    if (fila.fechaPago && fila.fechaPago > ultimoPago) suya.pagoFueraDePlazo = true;
+    else suya.liquidaciones.push(fila);
   }
   for (const fila of finiquitos) {
     if (delAnio(fila.termino, anio.anio)) persona(fila).finiquitos.push(fila);
@@ -185,6 +193,14 @@ function avisosDe(
   if (meses.some((mes) => CAMPOS.some((campo) => mes[campo] < 0))) {
     avisos.push(
       corregir('Un mes queda con monto negativo', 'Revise las rectificaciones de ese mes.'),
+    );
+  }
+  if (persona.pagoFueraDePlazo) {
+    avisos.push(
+      revisar(
+        'Hay sueldos pagados después de abril',
+        'No se incluyen: solo se declara lo pagado hasta abril del año siguiente.',
+      ),
     );
   }
   if (liquidaciones.some((l) => !l.pagada)) {

@@ -78,6 +78,7 @@ export function mapLiquidacionDj(
     baseImponible: Number(fila.base_imponible),
     totalHaberes: Number(fila.total_haberes),
     pagada: !!fila.fecha_pago || PAGADAS.has(fila.estado_revision ?? ''),
+    fechaPago: fila.fecha_pago,
     conceptos: conceptos.map(mapConcepto),
   };
 }

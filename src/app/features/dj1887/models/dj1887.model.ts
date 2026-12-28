@@ -78,6 +78,8 @@ export interface LiquidacionDj {
   /** Trae solo diferencias contra la nómina original. */
   esRectificacion: boolean;
   pagada: boolean;
+  /** `aaaa-mm-dd`, si se registró. */
+  fechaPago: string | null;
   conceptos: readonly ConceptoDj[];
 }
 
