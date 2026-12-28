@@ -6,7 +6,7 @@
  *
  * ERP_CHROMIUM indica otro navegador si falta el de Playwright (en la nube: /opt/pw-browsers/chromium).
  * Sin ERP_CAPTURAS_URL usa http://localhost:4200. Entra con «Ver demo» (solo consulta), que
- * existe únicamente con la base de pruebas, y no sigue si la app no muestra la franja DEV. No lee
+ * existe únicamente con la base de pruebas, y no sigue si la cabecera no dice «Base de pruebas». No lee
  * credenciales. Las imágenes quedan en tmp/capturas/ (fuera de git).
  */
 import fs from 'node:fs/promises';
@@ -51,7 +51,7 @@ async function iniciarSesion(navegador) {
   await pagina.goto(`${BASE}/login`);
   await pagina.getByText(/^(Ver demo|Entrar como demo)$/).click({ timeout: 15_000 });
   await pagina.waitForURL(`${BASE}/`, { timeout: 30_000 });
-  await pagina.getByText('DEV', { exact: true }).first().waitFor({ timeout: 15_000 });
+  await pagina.getByText(/^Base de pruebas/).first().waitFor({ timeout: 15_000 });
   const sesion = await contexto.storageState();
   await contexto.close();
   return sesion;
