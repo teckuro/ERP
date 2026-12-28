@@ -70,6 +70,7 @@ export interface BloqueCargosEmpleador {
   rentabilidadProtegida?: number;
   expectativaVida?: number;
   cuentaIndividual?: number;
+  trabajoPesado?: number;
 }
 
 /** Estado-chip presentable al usuario (lenguaje RRHH). */
@@ -218,6 +219,7 @@ export function presentarFilaCalculo(
       rentabilidadProtegida: liq.cotizacionRentabilidadProtegida,
       expectativaVida: liq.cotizacionExpectativaVida,
       cuentaIndividual: liq.cotizacionCuentaIndividualEmpleador,
+      trabajoPesado: liq.cotizacionTrabajoPesadoEmpleador,
     },
     estado: presentarEstadoChip(liq.estado),
     tieneAdvertencias,
@@ -274,6 +276,7 @@ function mapearDescuentosLegales(liq: LiquidacionCalculada): LineaDesgloseCalcul
         tasa = baseImp > 0 ? round4(monto / baseImp) : null;
         base = baseImp;
         break;
+      case 'TRABAJO_PESADO':
       case 'SALUD':
         tasa = baseImp > 0 ? round4(monto / baseImp) : null;
         base = baseImp;
@@ -605,6 +608,7 @@ function lineasReforma(cargos: BloqueCargosEmpleador): LineaBloqueDesglose[] {
     ['Rentabilidad protegida', cargos.rentabilidadProtegida],
     ['Expectativa de vida', cargos.expectativaVida],
     ['Cuenta individual empleador', cargos.cuentaIndividual],
+    ['Trabajo pesado', cargos.trabajoPesado],
   ];
   return aportes.flatMap(([concepto, monto]) =>
     monto != null && monto > 0 ? [lineaSimple(concepto, monto)] : [],

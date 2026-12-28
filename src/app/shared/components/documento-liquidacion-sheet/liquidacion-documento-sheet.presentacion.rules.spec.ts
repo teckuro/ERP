@@ -126,11 +126,13 @@ describe('aportes de la reforma previsional en la liquidación', () => {
         cotizacionRentabilidadProtegida: 90,
         cotizacionExpectativaVida: 72,
         cotizacionCuentaIndividualEmpleador: 0,
+        cotizacionTrabajoPesadoEmpleador: 20,
       }),
     );
     expect(vm.aporteRentabilidadProtegida).toBe(90);
     expect(vm.aporteExpectativaVida).toBe(72);
     expect(vm.aporteCuentaIndividual).toBeNull();
-    expect(vm.totalAportesEmpleador).toBe(262);
+    expect(vm.aporteTrabajoPesado).toBe(20);
+    expect(vm.totalAportesEmpleador).toBe(282);
   });
 });

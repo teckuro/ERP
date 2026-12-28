@@ -91,6 +91,7 @@ function calcularTrabajadorAnticipo(args: {
     cotizacionRentabilidadProtegida: 0,
     cotizacionExpectativaVida: 0,
     cotizacionCuentaIndividualEmpleador: 0,
+    cotizacionTrabajoPesadoEmpleador: 0,
     cotizacionLey16744: 0,
     impuestoUnico: 0,
     totalHaberes: montoAnticipo,

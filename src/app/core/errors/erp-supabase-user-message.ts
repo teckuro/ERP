@@ -158,6 +158,7 @@ export function mensajeErrorAccion(error: unknown, accion: string): string {
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */
 const HINTS_CON_MENSAJE = new Set([
+  'NOMINA_LIQUIDO_NEGATIVO',
   'CALCULO_SIN_VERIFICAR',
   'CALCULO_CON_DIFERENCIAS',
   'CALCULO_VERIFICADO_CONGELADO',

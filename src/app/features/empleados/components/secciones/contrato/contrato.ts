@@ -14,6 +14,7 @@ import {
   CasaParticularModalidad,
   CasaParticularRegistroDtEstado,
   CausalExclusionJornada,
+  TipoTrabajoPesado,
   RelacionLaboral,
   TipoContrato,
   TipoGratificacion,
@@ -107,6 +108,11 @@ export class ContratoComponent {
       value: 'SIN_FISCALIZACION_SUPERIOR_INMEDIATA',
       label: 'Sin fiscalización superior inmediata',
     },
+  ];
+
+  readonly opcionesTrabajoPesado: OpcionSeleccion<TipoTrabajoPesado>[] = [
+    { value: 'PESADO', label: 'Sí, trabajo pesado' },
+    { value: 'MENOS_PESADO', label: 'Sí, menos pesado' },
   ];
 
   readonly opcionesCausalTermino = CAUSALES_TERMINO_LRE;

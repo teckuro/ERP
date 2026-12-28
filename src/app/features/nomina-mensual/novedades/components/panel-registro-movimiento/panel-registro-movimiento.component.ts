@@ -9,6 +9,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Check, LucideAngularModule } from 'lucide-angular';
 
@@ -56,6 +57,7 @@ import {
   formularioInicial,
   hastaDesdeCuotas,
   ORDEN_CAMPOS,
+  seRegistraEnHoras,
   validarFormularioMovimiento,
 } from '../../rules/movimiento-registro.rules';
 import type { FalloRegistro } from '../../services/registro-movimientos.service';
@@ -75,6 +77,7 @@ interface FilaPersona extends PersonaMovimientos {
     CalendarInputComponent,
     FormsModule,
     LucideAngularModule,
+    NgTemplateOutlet,
     PanelLateralComponent,
     SearchSelectComponent,
   ],
@@ -136,13 +139,22 @@ export class PanelRegistroMovimientoComponent implements OnInit {
   readonly maximo = computed(() => ultimoDiaSqlDesdeYm(this.periodo()));
 
   readonly errores = computed((): ErroresFormularioMovimiento =>
-    this.intento() ? validarFormularioMovimiento(this.formulario(), this.periodo()) : {},
+    this.intento()
+      ? validarFormularioMovimiento(this.formulario(), this.periodo(), this.concepto())
+      : {},
   );
   /** Con algún dato de «Más datos» o un error ahí, se muestra abierto. */
   readonly masDatosAbierto = signal(false);
 
   readonly concepto = computed(
     () => this.conceptos().find((c) => c.idConcepto === this.formulario().idConcepto) ?? null,
+  );
+  /** Horas extra: se piden las horas y el monto queda en «Más datos». */
+  readonly enHoras = computed(() => seRegistraEnHoras(this.formulario(), this.concepto()));
+  readonly notaHoras = computed(() =>
+    this.formulario().monto
+      ? 'Se paga el monto escrito en Más datos.'
+      : 'El monto se calcula con el sueldo, la jornada y el 50 % de recargo.',
   );
   readonly opcionesConcepto = computed((): SearchSelectOption<number>[] => {
     const opciones = this.conceptos().map((concepto) => ({
@@ -256,7 +268,11 @@ export class PanelRegistroMovimientoComponent implements OnInit {
     this.montoTexto.set(numeroEditable(formulario.monto));
     this.cantidadTexto.set(numeroEditable(formulario.cantidad));
     this.masDatosAbierto.set(
-      !!(formulario.cantidad || formulario.referencia || formulario.observacion),
+      !!(
+        (this.enHoras() ? formulario.monto : formulario.cantidad) ||
+        formulario.referencia ||
+        formulario.observacion
+      ),
     );
     this.inicial.set(this.huella());
     if (formulario.personas.length > 0) this.personasElegidas.emit(formulario.personas);
@@ -341,7 +357,8 @@ export class PanelRegistroMovimientoComponent implements OnInit {
       this.guardar.emit(this.formulario());
       return;
     }
-    if (errores.cantidad || errores.hasta) this.masDatosAbierto.set(true);
+    const enMasDatos = this.enHoras() ? errores.monto : errores.cantidad;
+    if (enMasDatos || errores.hasta) this.masDatosAbierto.set(true);
     setTimeout(() => this.enfocar(primero));
   }
 

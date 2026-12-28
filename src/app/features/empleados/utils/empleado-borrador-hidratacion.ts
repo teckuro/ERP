@@ -73,6 +73,7 @@ export function normalizarBorradorAvanzadoParaFormulario(
     contrato['diasSemanales'] = null;
     contrato['distribucionJornada'] = '';
     contrato['tiempoColacionMinutos'] = null;
+    contrato['tipoTrabajoPesado'] = null;
     limpiarExclusionJornada(contrato);
   } else if (contrato['excluidoLimiteJornada'] !== true) {
     limpiarExclusionJornada(contrato);
@@ -143,6 +144,7 @@ export function normalizarBorradorAvanzadoParaFormulario(
     contrato['diasSemanales'] = null;
     contrato['distribucionJornada'] = '';
     contrato['tiempoColacionMinutos'] = null;
+    contrato['tipoTrabajoPesado'] = null;
     contrato['tipoGratificacion'] = null;
   }
 
@@ -192,6 +194,7 @@ function limpiarCamposApvi(previsionSalud: Record<string, unknown>): void {
   previsionSalud['idMonedaApv'] = null;
   previsionSalud['montoApv'] = null;
   previsionSalud['idFormaPagoApv'] = null;
+  previsionSalud['regimenApv'] = null;
   previsionSalud['depositoConvenidoApvi'] = null;
 }
 

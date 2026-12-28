@@ -497,6 +497,21 @@
           <p class="field-message"></p>
         </div>
       }
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="empleado-trabajo-pesado">Trabajo pesado</label>
+          <span class="campo-opcional">(opcional)</span>
+          <app-empleado-field-tip text="Solo si la Comisión Ergonómica Nacional calificó el puesto. Suma una cotización del trabajador y otra de la empresa." ariaLabel="Ayuda: trabajo pesado"></app-empleado-field-tip>
+        </div>
+        <select id="empleado-trabajo-pesado" formControlName="tipoTrabajoPesado" [class]="claseControl('tipoTrabajoPesado')">
+          <option [ngValue]="null">No</option>
+          @for (option of opcionesTrabajoPesado; track option.value) {
+            <option [ngValue]="option.value">{{ option.label }}</option>
+          }
+        </select>
+        <p class="field-message"></p>
+      </div>
+
       <div class="form-field form-field--dos-de-tres">
         <div class="field-label-row">
           <label for="empleado-distribucion-jornada"

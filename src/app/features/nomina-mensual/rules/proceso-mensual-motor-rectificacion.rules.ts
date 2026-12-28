@@ -24,6 +24,7 @@ function tieneCentavos(origen: LiquidacionCalculada): boolean {
     origen.cotizacionRentabilidadProtegida ?? 0,
     origen.cotizacionExpectativaVida ?? 0,
     origen.cotizacionCuentaIndividualEmpleador ?? 0,
+    origen.cotizacionTrabajoPesadoEmpleador ?? 0,
   ].some((monto) => !Number.isInteger(monto));
 }
 
@@ -129,6 +130,7 @@ function tieneDelta(liquidacion: LiquidacionCalculada): boolean {
     || (liquidacion.cotizacionRentabilidadProtegida ?? 0) !== 0
     || (liquidacion.cotizacionExpectativaVida ?? 0) !== 0
     || (liquidacion.cotizacionCuentaIndividualEmpleador ?? 0) !== 0
+    || (liquidacion.cotizacionTrabajoPesadoEmpleador ?? 0) !== 0
   );
 }
 
@@ -265,6 +267,11 @@ function calcularTrabajadorRectificacion(args: {
     cotizacionCuentaIndividualEmpleador: diferencia(
       trabajadorRectificado.cotizacionCuentaIndividualEmpleador ?? 0,
       trabajadorOrigen.cotizacionCuentaIndividualEmpleador ?? 0,
+      margen,
+    ),
+    cotizacionTrabajoPesadoEmpleador: diferencia(
+      trabajadorRectificado.cotizacionTrabajoPesadoEmpleador ?? 0,
+      trabajadorOrigen.cotizacionTrabajoPesadoEmpleador ?? 0,
       margen,
     ),
     impuestoUnico: diferencia(

@@ -129,7 +129,7 @@ function pushMsg(
   dest.push({ codigo, area, severidad, texto });
 }
 
-/** Solo parámetros del período impiden generar la nómina tras verificar. */
+/** Solo parámetros del período, conceptos y dotación impiden generar la nómina tras verificar. */
 const CODIGOS_BLOQUEO_GENERACION_NOMINA = new Set([
   'PERIODO_FORMATO_INVALIDO',
   'PARAMETROS_LECTURA_ERROR',
@@ -139,6 +139,8 @@ const CODIGOS_BLOQUEO_GENERACION_NOMINA = new Set([
   'PARAMETROS_CONFIG_CLIENTE_INCOMPLETA',
   'PARAMETROS_COMPLETITUD_PENDIENTE',
   'PARAMETROS_RECONCILIACION_PENDIENTE',
+  'CONCEPTOS_LECTURA',
+  'CONCEPTOS_VACIO',
   'TRABAJADORES_BLOQUEADOS_NOMINA',
   'EMPLEADOS_SIN_ACTIVOS_APTOS',
   'ENTRADAS_BLOQUEANTES',
@@ -413,20 +415,20 @@ export function construirPrevalidacionMensual(hechos: ProcesoMensualHechosPreval
   let detalleConc: string | undefined;
   if (hechos.lecturaConceptos === 'error') {
     pushMsg(
-      advertencias,
+      bloqueos,
       'CONCEPTOS_LECTURA',
       'CONCEPTOS',
-      'ADVERTENCIA',
+      'BLOQUEO',
       hechos.errorConceptos ?? 'No se pudo leer el catálogo de conceptos.',
     );
     itemConc = 'CON_PROBLEMAS';
   } else if (hechos.totalConceptosMantenimiento === 0) {
     pushMsg(
-      advertencias,
+      bloqueos,
       'CONCEPTOS_VACIO',
       'CONCEPTOS',
-      'ADVERTENCIA',
-      'No hay filas en mantenimiento de conceptos. El cálculo de nómina requerirá catálogo.',
+      'BLOQUEO',
+      'No hay conceptos de haberes y descuentos. Sin ellos no se puede calcular la nómina.',
     );
     itemConc = 'CON_PROBLEMAS';
     detalleConc = 'Catálogo vacío';

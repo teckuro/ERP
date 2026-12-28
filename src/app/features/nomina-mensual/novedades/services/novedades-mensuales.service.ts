@@ -21,6 +21,7 @@ import {
   requiereConceptoCatalogo,
   validarNovedadMensualInput,
   validarObservacionRechazo,
+  vieneSoloEnHoras,
   type NovedadMensualValidacionInput,
   type ResultadoValidacionNovedadMensual,
 } from '../rules/novedades-mensuales.rules';
@@ -106,6 +107,14 @@ export class NovedadesMensualesService {
     );
   }
 
+  private async assertPuedeAutorizarse(input: NovedadMensualValidacionInput): Promise<void> {
+    const esHorasExtra =
+      vieneSoloEnHoras(input) && input.idConcepto != null
+        ? await this.haberesDescuentosService.esConceptoDeHorasExtra(input.idConcepto)
+        : false;
+    assertValidacion(validarNovedadMensualInput(input, { paraAprobacion: true, esHorasExtra }));
+  }
+
   async listarNovedadesPeriodo(periodo: string): Promise<NovedadMensual[]> {
     assertPeriodo(periodo);
     return this.repository.listarPorPeriodo(periodo.trim());
@@ -135,12 +144,9 @@ export class NovedadesMensualesService {
     inicial?: EstadoInicialNovedad,
   ): Promise<NovedadMensual> {
     const normalizado = normalizarCrearInput(input);
-    assertValidacion(
-      validarNovedadMensualInput(
-        { ...normalizado, estado: 'borrador' },
-        { paraAprobacion: inicial?.estado === 'aprobada' },
-      ),
-    );
+    const borrador = { ...normalizado, estado: 'borrador' };
+    if (inicial?.estado === 'aprobada') await this.assertPuedeAutorizarse(borrador);
+    else assertValidacion(validarNovedadMensualInput(borrador));
     if (requiereConceptoCatalogo(normalizado.categoria) && normalizado.idConcepto != null) {
       await this.assertConceptoPermiteNovedad(normalizado.idConcepto, normalizado.periodo);
     }
@@ -170,7 +176,7 @@ export class NovedadesMensualesService {
   async aprobarNovedad(idNovedad: number, usuario: string): Promise<NovedadMensual> {
     const actual = await this.obtenerExistente(idNovedad);
     assertValidacion(puedeAprobarNovedad(actual));
-    assertValidacion(validarNovedadMensualInput(actual, { paraAprobacion: true }));
+    await this.assertPuedeAutorizarse(actual);
     return this.repository.cambiarEstado(idNovedad, 'aprobada', { aprobadoPor: usuario });
   }
 
@@ -187,7 +193,7 @@ export class NovedadesMensualesService {
     if (!novedadPorAutorizar(actual.estado)) {
       assertValidacion(puedeCambiarEstadoNovedad(actual.estado, 'aprobada'));
     }
-    assertValidacion(validarNovedadMensualInput(actual, { paraAprobacion: true }));
+    await this.assertPuedeAutorizarse(actual);
     if (actual.estado === 'rechazada') {
       await this.repository.cambiarEstado(idNovedad, 'borrador');
     }

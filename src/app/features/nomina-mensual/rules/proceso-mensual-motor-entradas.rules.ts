@@ -352,6 +352,7 @@ export interface ClasificacionConcepto {
   tributable: boolean;
   /** Identidad del concepto para la línea de liquidación y el LRE. */
   codigo?: string | null;
+  codigoMotor?: string | null;
   nombre?: string | null;
   codigoLre?: string | null;
 }
@@ -386,6 +387,7 @@ export function aplicarClasificacionConceptos(
     // Identidad del concepto: nombre en la liquidación y código LRE (como los recurrentes).
     const identidad: Record<string, string> = {};
     if (concepto.codigo?.trim()) identidad['codigoConcepto'] = concepto.codigo.trim();
+    if (concepto.codigoMotor?.trim()) identidad['codigoMotor'] = concepto.codigoMotor.trim();
     if (concepto.nombre?.trim()) identidad['nombreConcepto'] = concepto.nombre.trim();
     if (concepto.codigoLre?.trim()) identidad['codigoLre'] = concepto.codigoLre.trim();
 

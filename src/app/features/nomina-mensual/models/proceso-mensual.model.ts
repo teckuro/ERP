@@ -28,6 +28,12 @@ import {
   type MonedaCatalogo,
   type MonedaPlanSalud,
 } from '../rules/moneda-plan-salud.rules';
+import {
+  normalizarRegimenApv,
+  normalizarTipoTrabajoPesado,
+  type RegimenApv,
+  type TipoTrabajoPesado,
+} from '../../empleados/models/empleado.model';
 
 export type ProcesoMensualEstado =
   | 'SIN_EVALUAR'
@@ -231,6 +237,14 @@ export interface LineaLiquidacionCalculada {
   idConcepto?: number | null;
 }
 
+export interface ApvTrabajadorSnapshot {
+  idInstitucion: number | null;
+  /** En la moneda pactada. */
+  valor: number;
+  moneda: MonedaPlanSalud | null;
+  regimen: RegimenApv | null;
+}
+
 export interface TrabajadorMotorCalculoSnapshot {
   idPersona: number;
   idContrato: number | null;
@@ -273,6 +287,10 @@ export interface TrabajadorMotorCalculoSnapshot {
   tecnicoExtranjeroExento?: boolean | null;
   /** Art. 22 inc. 2° del Código del Trabajo o casa particular puertas adentro. */
   sinLimiteJornada?: boolean | null;
+  /** Calificación del puesto (Ley 19.404): suma cotización del trabajador y de la empresa. */
+  tipoTrabajoPesado?: TipoTrabajoPesado | null;
+  /** Ahorro previsional voluntario de la ficha; null si no tiene. */
+  apv?: ApvTrabajadorSnapshot | null;
 }
 
 export interface EmpresaLey16744CalculoSnapshot {
@@ -364,6 +382,8 @@ export interface LiquidacionCalculada {
   cotizacionRentabilidadProtegida?: number;
   cotizacionExpectativaVida?: number;
   cotizacionCuentaIndividualEmpleador?: number;
+  /** Ley 19.404: parte de la empresa por trabajo pesado; la del trabajador va en sus descuentos. */
+  cotizacionTrabajoPesadoEmpleador?: number;
   impuestoUnico: number;
   totalHaberes: number;
   totalDescuentos: number;
@@ -672,5 +692,15 @@ export function trabajadorSnapshotDesdeFicha(
       contrato['excluidoLimiteJornada'] === true ||
       (contrato['tipoContrato'] === 'CASA_PARTICULAR' &&
         contrato['casaParticularModalidad'] === 'PUERTAS_ADENTRO'),
+    tipoTrabajoPesado: normalizarTipoTrabajoPesado(contrato['tipoTrabajoPesado']),
+    apv:
+      previsionSalud['tieneApv'] === true
+        ? {
+            idInstitucion: asNumber(previsionSalud['idInstitucionApv']),
+            valor: asNumber(previsionSalud['montoApv']) ?? 0,
+            moneda: resolverMonedaPlanSalud(asNumber(previsionSalud['idMonedaApv']), monedas),
+            regimen: normalizarRegimenApv(previsionSalud['regimenApv']),
+          }
+        : null,
   };
 }

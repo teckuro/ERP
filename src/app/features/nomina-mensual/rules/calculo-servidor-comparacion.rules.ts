@@ -27,6 +27,7 @@ export const CAMPOS_COMPARADOS_TRABAJADOR = [
   'cotizacionRentabilidadProtegida',
   'cotizacionExpectativaVida',
   'cotizacionCuentaIndividualEmpleador',
+  'cotizacionTrabajoPesadoEmpleador',
 ] as const satisfies readonly (keyof LiquidacionCalculada)[];
 
 export type CampoComparadoTrabajador = (typeof CAMPOS_COMPARADOS_TRABAJADOR)[number];

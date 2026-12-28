@@ -14,6 +14,7 @@ interface FakeBuilder {
   is: ReturnType<typeof vi.fn>;
   in: ReturnType<typeof vi.fn>;
   order: ReturnType<typeof vi.fn>;
+  range: ReturnType<typeof vi.fn>;
   maybeSingle: ReturnType<typeof vi.fn>;
   single: ReturnType<typeof vi.fn>;
   then: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ function makeBuilder(opts: { data?: unknown; error?: unknown } = { data: [], err
     is: vi.fn(),
     in: vi.fn(),
     order: vi.fn(),
+    range: vi.fn(),
     maybeSingle: vi.fn(),
     single: vi.fn(),
     then: vi.fn(),
@@ -45,6 +47,7 @@ function makeBuilder(opts: { data?: unknown; error?: unknown } = { data: [], err
   b.is.mockReturnValue(b);
   b.in.mockReturnValue(b);
   b.order.mockReturnValue(b);
+  b.range.mockReturnValue(b);
   b.maybeSingle.mockResolvedValue(opts);
   b.single.mockResolvedValue(opts);
   b.then.mockImplementation((onFulfilled: (v: { data: unknown; error: unknown }) => unknown) =>

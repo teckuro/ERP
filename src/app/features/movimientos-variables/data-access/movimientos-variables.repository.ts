@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type { MovimientoVariable, MovimientoVariableActualizarPayload, MovimientoVariableAnularPayload, MovimientoVariableCrearPayload, MovimientoVariableEstado } from '../models/movimiento-variable.model';
 import {
   existeDuplicadoMovimientoVariable,
@@ -57,17 +58,20 @@ export class MovimientosVariablesRepository {
 
   async listarPorPeriodo(periodo: string): Promise<MovimientoVariable[]> {
     const per = periodo.trim();
-    const { data, error } = await this.supabase
-      .from('movimiento_variable_mensual')
-      .select(SELECT_MOVVAR)
-      .eq('periodo', per)
-      .order('id_movimiento_variable', { ascending: true });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('movimiento_variable_mensual')
+        .select(SELECT_MOVVAR)
+        .eq('periodo', per)
+        .order('id_movimiento_variable', { ascending: true })
+        .range(desde, hasta),
+    );
 
     if (error) {
       lanzarErrorSupabaseRepositorio(error, 'listar los movimientos del período');
     }
 
-    return (data ?? []).map((row) => mapRowToMovimientoVariable(row as MovimientoVariableMensualRow));
+    return data.map((row) => mapRowToMovimientoVariable(row as MovimientoVariableMensualRow));
   }
 
   async listarPorPersonaYPeriodo(idPersona: number, periodo: string): Promise<MovimientoVariable[]> {

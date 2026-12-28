@@ -201,6 +201,7 @@ export function buildLiquidacionDocumentoSheetFromCalculada(input: {
     cotizacionRentabilidadProtegida: liquidacion.cotizacionRentabilidadProtegida,
     cotizacionExpectativaVida: liquidacion.cotizacionExpectativaVida,
     cotizacionCuentaIndividualEmpleador: liquidacion.cotizacionCuentaIndividualEmpleador,
+    cotizacionTrabajoPesadoEmpleador: liquidacion.cotizacionTrabajoPesadoEmpleador,
     liquidoAPago: liquidacion.liquidoAPago,
     liquidoEnPalabras: liquidoEnPalabras(liquidacion.liquidoAPago),
   });

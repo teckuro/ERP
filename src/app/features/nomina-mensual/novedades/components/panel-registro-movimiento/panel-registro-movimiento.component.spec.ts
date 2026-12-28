@@ -98,4 +98,25 @@ describe('PanelRegistroMovimientoComponent', () => {
     await tocar('.panel-lateral__x');
     expect(cerrado).toBe(true);
   });
+
+  it('en horas extra pide las horas y deja el monto como opcional', async () => {
+    fixture.componentRef.setInput('conceptos', [
+      conceptoFicticio({ idConcepto: 3, codigo: 'HORAS_EXTRAS', nombre: 'Horas extras' }),
+    ]);
+    await escribir('#mov-personas', 'luis');
+    await tocar('.persona');
+    fixture.componentInstance.cambiar({ idConcepto: 3 });
+    await estable();
+    await tocar('[data-testid="guardar-movimiento"]');
+
+    expect(guardado).toBeNull();
+    expect(host().textContent).toContain('Escriba las horas.');
+    expect(host().querySelector('#mov-cantidad')).toBeNull();
+    expect(host().querySelector('#mov-monto')?.closest('details')).not.toBeNull();
+
+    await escribir('#mov-horas', '6,5');
+    await tocar('[data-testid="guardar-movimiento"]');
+
+    expect(guardado).toMatchObject({ idConcepto: 3, cantidad: 6.5, monto: null });
+  });
 });

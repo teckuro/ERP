@@ -31,8 +31,7 @@ export const MARCAS_CONCEPTO: readonly { id: MarcaConcepto; nombre: string; ayud
   {
     id: 'horaExtra',
     nombre: 'Hora extra',
-    ayuda:
-      'Forma parte del valor de la hora extra. Hoy es un dato: las horas extra se registran en Movimientos.',
+    ayuda: 'Forma parte del sueldo con que se calcula la hora extra, además del sueldo base.',
   },
 ];
 

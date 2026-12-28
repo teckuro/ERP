@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Tables, TablesUpdate } from '../../../core/models/database.types';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { injectSupabase } from '../../../core/services/supabase.service';
-import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
+import { FILAS_POR_PAGINA, leerPorBloques, leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { ESTADO_CIVIL_OPTIONS } from '../catalogs/estado-civil.options';
 import { TIPO_GRATIFICACION_OPTIONS } from '../catalogs/tipo-gratificacion.options';
 import { TIPO_REGIMEN_OPTIONS } from '../catalogs/prevision.options';
@@ -1894,6 +1894,11 @@ export class EmpleadosRepository {
       );
     }
 
+    // La respuesta trae hasta una página: con más dotación se leen las filas recién congeladas.
+    if ((data?.length ?? 0) >= FILAS_POR_PAGINA) {
+      return this.leerFichasCongeladasNomina(nominaPeriodoId);
+    }
+
     return (data ?? []).flatMap((fila) => {
       const ficha = this.fichaDesdeInsumoCongelado(fila.datos as unknown as InsumoFichaCongelado);
       return ficha ? [ficha] : [];
@@ -1906,10 +1911,14 @@ export class EmpleadosRepository {
    * mismos insumos del cálculo guardado.
    */
   async leerFichasCongeladasNomina(nominaPeriodoId: string): Promise<EmpleadoFichaDetalle[]> {
-    const { data, error } = await this.supabase
-      .from('nomina_insumo_trabajador')
-      .select('id_persona, datos')
-      .eq('id_nomina_periodo', nominaPeriodoId);
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_insumo_trabajador')
+        .select('id_persona, datos')
+        .eq('id_nomina_periodo', nominaPeriodoId)
+        .order('id_persona', { ascending: true })
+        .range(desde, hasta),
+    );
 
     if (error) {
       throw buildRepositoryError(
@@ -1918,7 +1927,7 @@ export class EmpleadosRepository {
       );
     }
 
-    return (data ?? []).flatMap((fila) => {
+    return data.flatMap((fila) => {
       const ficha = this.fichaDesdeInsumoCongelado(fila.datos as unknown as InsumoFichaCongelado);
       return ficha ? [ficha] : [];
     });
@@ -2340,6 +2349,7 @@ export class EmpleadosRepository {
         excluidoLimiteJornada: contrato?.excluido_limite_jornada ?? false,
         causalExclusionJornada: contrato?.causal_exclusion_jornada ?? null,
         justificacionExclusionJornada: contrato?.justificacion_exclusion_jornada ?? '',
+        tipoTrabajoPesado: contrato?.tipo_trabajo_pesado ?? null,
         casaParticularModalidad: contrato?.casa_particular_modalidad ?? null,
         casaParticularLabores: contrato?.casa_particular_labores ?? '',
         casaParticularDomicilioEspecifico: contrato?.casa_particular_domicilio_especifico ?? '',
@@ -2394,6 +2404,7 @@ export class EmpleadosRepository {
         idMonedaApv: apv?.id_moneda ?? null,
         montoApv: apv?.monto ?? null,
         idFormaPagoApv: apv?.id_forma_pago_apv ?? null,
+        regimenApv: apv?.regimen_tributario ?? null,
         depositoConvenidoApvi: apv?.deposito_convenido_apvi ?? null,
       },
       bancario: {
@@ -2499,6 +2510,7 @@ export class EmpleadosRepository {
       justificacion_exclusion_jornada: payload.excluidoLimiteJornada
         ? payload.justificacionExclusionJornada
         : null,
+      tipo_trabajo_pesado: payload.tipoTrabajoPesado,
       casa_particular_modalidad: payload.tipoContrato === 'CASA_PARTICULAR'
         ? payload.casaParticularModalidad
         : null,
@@ -2972,30 +2984,6 @@ export class EmpleadosRepository {
 
     return departamentos;
   }
-}
-
-/** Los ids van en la dirección de la consulta: por bloques, en paralelo. */
-const IDS_POR_BLOQUE = 150;
-
-async function leerPorBloques<T, E>(
-  ids: readonly number[],
-  pagina: (
-    bloque: number[],
-    desde: number,
-    hasta: number,
-  ) => PromiseLike<{ data: T[] | null; error: E | null }>,
-): Promise<{ data: T[]; error: E | null }> {
-  const bloques: number[][] = [];
-  for (let i = 0; i < ids.length; i += IDS_POR_BLOQUE) {
-    bloques.push(ids.slice(i, i + IDS_POR_BLOQUE));
-  }
-  const respuestas = await Promise.all(
-    bloques.map((bloque) => leerTodasLasFilas((desde, hasta) => pagina(bloque, desde, hasta))),
-  );
-  return {
-    data: respuestas.flatMap((r) => r.data),
-    error: respuestas.find((r) => r.error)?.error ?? null,
-  };
 }
 
 function resumenEstadoDesdePersona(value: PersonaRow['estado']): EmpleadoEstado {

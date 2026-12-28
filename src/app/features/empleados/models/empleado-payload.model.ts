@@ -9,7 +9,9 @@ import {
   TipoEstadoCivil,
   TipoGratificacion,
   TipoRegimenPrevisional,
+  RegimenApv,
   RelacionLaboral,
+  TipoTrabajoPesado,
 } from './empleado.model';
 
 export interface CrearEmpleadoPayload {
@@ -44,6 +46,8 @@ export interface CrearEmpleadoPayload {
   excluidoLimiteJornada: boolean;
   causalExclusionJornada: CausalExclusionJornada | null;
   justificacionExclusionJornada: string | null;
+  /** Ley 19.404: puesto calificado como trabajo pesado. */
+  tipoTrabajoPesado: TipoTrabajoPesado | null;
   casaParticularModalidad: CasaParticularModalidad | null;
   casaParticularLabores: string | null;
   casaParticularDomicilioEspecifico: string | null;
@@ -93,6 +97,7 @@ export interface CrearEmpleadoPayload {
   idMonedaApv: number | null;
   montoApv: number | null;
   idFormaPagoApv: number | null;
+  regimenApv: RegimenApv | null;
   depositoConvenidoApvi: number | null;
   idBanco: number;
   idTipoCuentaBancaria: number;

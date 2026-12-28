@@ -85,6 +85,19 @@ export const MIGRACIONES = [
     nombre: 'ant01_descontar_anticipos',
     presente: trigger('trg_nomina_anticipos_proteger'),
   },
+  {
+    version: '20270103120000',
+    nombre: 'nom_neg01_liquido_negativo',
+    presente: trigger('trg_nomina_liquido_negativo'),
+  },
+  {
+    version: '20270103130000',
+    nombre: 'nom_apv01_trabajo_pesado_y_regimen_apv',
+    presente: `(SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND (table_name, column_name) IN
+          (('contrato', 'tipo_trabajo_pesado'), ('apv', 'regimen_tributario'))) = 2`,
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
