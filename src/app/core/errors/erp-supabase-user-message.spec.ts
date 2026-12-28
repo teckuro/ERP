@@ -82,6 +82,8 @@ describe('mensajeErrorSupabaseParaUsuario', () => {
       'NOMINA_ANTICIPO_POR_CERRAR',
       'NOMINA_ANTICIPO_SIN_DESCONTAR',
       'NOMINA_ANTICIPO_TARDIO',
+      'DEMO_LIMITE_TRABAJADORES',
+      'DEMO_LIMITE_CALCULOS',
     ]) {
       expect(mensajeErrorSupabaseParaUsuario({ message: 'Motivo de la base.', hint }, 'reabrir')).toBe(
         'Motivo de la base.',

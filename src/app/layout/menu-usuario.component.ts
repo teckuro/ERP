@@ -257,7 +257,9 @@ export class MenuUsuarioComponent {
   protected readonly nombre = computed(() => nombreVisible(this.auth.currentUser()));
   protected readonly iniciales = computed(() => inicialesDe(this.auth.currentUser()));
   protected readonly rol = computed(() => etiquetaRolRemuneraciones(this.permisos.rol()));
-  protected readonly esDemo = computed(() => esCuentaDemo(this.correo(), getEtiquetaAmbiente()));
+  protected readonly esDemo = computed(() =>
+    esCuentaDemo(this.correo(), getEtiquetaAmbiente(), this.auth.currentUser()?.app_metadata),
+  );
 
   protected abrir(evento?: Event, alFinal = false): void {
     evento?.preventDefault();

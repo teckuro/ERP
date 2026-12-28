@@ -170,6 +170,8 @@ const HINTS_CON_MENSAJE = new Set([
   'NOMINA_ANTICIPO_POR_CERRAR',
   'NOMINA_ANTICIPO_SIN_DESCONTAR',
   'NOMINA_ANTICIPO_TARDIO',
+  'DEMO_LIMITE_TRABAJADORES',
+  'DEMO_LIMITE_CALCULOS',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {

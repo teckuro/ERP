@@ -43,7 +43,13 @@ export class ErrorIngreso extends Error {
 const SIN_CONEXION = 'No pudimos conectarnos. Revise su conexión a internet e intente nuevamente.';
 
 /** Aquí no hay nada escrito que proteger: si la sesión termina, se vacía sin más. */
-const PANTALLAS_DE_ACCESO = ['/login', '/recuperar-contrasena', '/actualizar-contrasena'];
+const PANTALLAS_DE_ACCESO = [
+  '/login',
+  '/recuperar-contrasena',
+  '/actualizar-contrasena',
+  '/usar-demo',
+  '/abrir-demo',
+];
 
 function enPantallaDeAcceso(): boolean {
   const ruta = globalThis.location?.pathname ?? '';
@@ -100,6 +106,23 @@ export class AuthService implements OnDestroy {
     const session = await this.ingresarConClave(normalizedEmail, password);
     this.markPasswordRecovery(false);
     this.aplicarSesion(session);
+  }
+
+  /** Ingreso a una demo con el pase de un solo uso que entrega el servidor (DEMO-01). */
+  async ingresarConPase(pase: string): Promise<void> {
+    const { data, error } = await this.supabase.auth.verifyOtp({
+      type: 'magiclink',
+      token_hash: pase,
+    });
+    if (isAuthRetryableFetchError(error)) throw new ErrorIngreso(SIN_CONEXION, 'sin-conexion');
+    if (error || !data.session) {
+      throw new ErrorIngreso('No fue posible abrir la demo. Intente nuevamente.');
+    }
+    borrarFallos();
+    borrarCierre();
+    this.cierreAjenoState.set(false);
+    this.markPasswordRecovery(false);
+    this.aplicarSesion(data.session);
   }
 
   /** Retoma la sesión vencida con el mismo correo, sin cambiar de usuario. */
