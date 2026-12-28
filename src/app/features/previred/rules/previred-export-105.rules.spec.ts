@@ -621,6 +621,15 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       expect(fila.advertencias).toEqual([]);
     });
 
+    it.each([null, '01'])('bloquea la retroactiva sin tramo (caja: %s)', (caja) => {
+      const { fila } = generar({
+        conceptos: [concepto('Asignación familiar retroactiva', '2311', 13_870, 'haber')],
+        catalogo: [{ codigoLre: '2311', campoArchivo: 23 }],
+        caja,
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('no se conoce su tramo'))).toBe(true);
+    });
+
     it('bloquea el monto sin tramo: Previred lo rechaza con D', () => {
       const { fila } = generar({ conceptos: [...COMPLETOS, ASIGNACION] });
       expect(fila.advertencias).toEqual([

@@ -262,7 +262,12 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
   advertencias.push(
     ...advertenciasNegativos(nombre, input.trabajador, montosPorCampo),
-    ...advertenciasCargas(nombre, enriquecido, montosPorCampo[22] ?? 0),
+    ...advertenciasCargas(
+      nombre,
+      enriquecido,
+      // Con tramo D Previred no acepta montos en ninguno: la retroactiva llega solo al 73 o al 91.
+      Math.max(...[22, 73, 91].map((campo) => montosPorCampo[campo] ?? 0)),
+    ),
     ...advertenciasCaja({
       nombre,
       conCaja,
