@@ -6,7 +6,6 @@ import {
   crearModuloPermisoGuard,
 } from './core/auth/remuneraciones-permisos.guard';
 import { conAvisoDeCambios } from './core/cambios-sin-guardar/cambios-sin-guardar.guard';
-import { LayoutShellComponent } from './layout/layout-shell.component';
 
 export const routes: Routes = [
   {
@@ -25,7 +24,9 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: LayoutShellComponent,
+    // Aparte del arranque: iniciar sesión no necesita el menú ni la cabecera.
+    loadComponent: () =>
+      import('./layout/layout-shell.component').then((m) => m.LayoutShellComponent),
     canActivateChild: [authChildGuard],
     children: conAvisoDeCambios([
       {

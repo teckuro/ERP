@@ -36,7 +36,7 @@ No hay backend PHP/Laravel ni ESLint en este repo.
 | Formato de lo tocado          | `npx prettier --check --end-of-line auto <archivos>` (sin `--end-of-line auto`, todo archivo CRLF sale como error)                                                         |
 | Secretos antes de commitear   | `npm run check:secretos` (`-- --todo` para todo el repo)                                                                                                                   |
 | Dependencias                  | `npm audit` y `npm audit --omit=dev`                                                                                                                                       |
-| Build desarrollo / producción | `npx ng build --configuration development` / `npm run build` (hoy pasa con advertencias de budgets ya existentes: bundle inicial y CSS de data-grid, contrato y novedades) |
+| Build desarrollo / producción | `npx ng build --configuration development` / `npm run build` (hoy pasa con una advertencia de tamaño ya existente: el CSS de data-grid) |
 | E2E (escriben en staging)     | `npm run test:e2e:<modulo>`, `npm run test:gate:<modulo>`                                                                                                                  |
 
 `npm test` a secas queda en modo watch: usar `npx ng test --watch=false`.
