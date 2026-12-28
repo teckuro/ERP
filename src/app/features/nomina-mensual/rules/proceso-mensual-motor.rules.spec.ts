@@ -449,6 +449,15 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.issues.some((i) => i.codigo === 'GRATIFICACION_SIN_CONFIGURACION')).toBe(false);
   });
 
+  it('semana corrida ya agregada como haber: no avisa', () => {
+    const liq = generarCalculoPreliminarPeriodo(input({
+      trabajadores: [{ ...input().trabajadores[0], semanaCorridaActiva: true }],
+      recurrentes: [recurrente({ codigoConcepto: 'SEMCOR', nombreConcepto: 'Semana corrida', monto: 50000 })],
+    }), 'now').liquidaciones[0];
+
+    expect(liq.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_NO_CALCULADA')).toBe(false);
+  });
+
   it('gratificacion automatica articulo 50 aplica 25% con tope mensual si hay configuracion suficiente', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], tipoGratificacion: 'ART_50', sueldoBase: 1200000 }],
