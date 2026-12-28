@@ -607,6 +607,14 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     });
   });
 
+  it('bloquea una diferencia a la baja en la salud de isapre', () => {
+    const { fila } = generar({
+      conceptos: [concepto('Salud', '3143', -5_000)],
+      enriquecido: { saludTipo: 'ISAPRE' },
+    });
+    expect(fila.advertencias.some((a) => a.mensaje.includes('diferencias a la baja'))).toBe(true);
+  });
+
   describe('asignación familiar (M14)', () => {
     const ASIGNACION = concepto('Asignación familiar', '2311', 13_870, 'haber');
 
