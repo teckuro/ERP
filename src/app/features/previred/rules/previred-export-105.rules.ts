@@ -2,12 +2,12 @@ import type { LiquidacionConcepto, LiquidacionTrabajador } from '../../liquidaci
 import { COTIZACIONES_TRABAJADOR } from '../../lre/rules/lre-formato-oficial.rules';
 import type { NovedadMensual } from '../../nomina-mensual/novedades/models/novedad-mensual.model';
 import { PERIODO_INICIO_SIS_CEV } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
-import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearClp } from '../../../shared/dominio/moneda';
 import type { PreviredAdvertencia, PreviredTrabajadorFila } from '../models/previred-export.model';
 import {
   type Previred105ArchivoGenerado,
   type Previred105ValoresCampo,
+  construirLineaMovimientoPrevired105,
   construirRegistro105Minimo,
   descomponerRutPrevired,
   generarArchivoPrevired105,
@@ -16,16 +16,20 @@ import {
 import {
   agregarConceptosACamposPrevired,
   aplicarRentasImponiblesPrevired,
+  repartirConCajaPrevired,
   type CatalogoCampoArchivoEntrada,
 } from './previred-campo-archivo.rules';
 import {
   calcularRimaPrevired,
   ETIQUETAS_MOVIMIENTO_PREVIRED,
+  faltaFechaMovimiento,
+  formatearFechaPrevired,
   resolverMovimientoPersonalPrevired,
   type PreviredMovimientoPersonalResult,
 } from './previred-movimiento-personal.rules';
 import {
   claveTrabajadorPrevired,
+  codigoRegimenPrevired,
   resolverTipoTrabajadorPrevired,
   type PreviredParametrosEmpresa,
   type PreviredTrabajadorEnriquecido,
@@ -42,6 +46,7 @@ const TOLERANCIA_SIS_LICENCIA = 10;
 const TASA_SALUD_LEGAL = 0.07;
 const MONEDA_PLAN_PESOS = 1;
 const CODIGOS_SALUD = ['3143', '3144'];
+const CODIGO_LRE_CREDITO_CAJA = '3110';
 const ACCIDENTES = 'seguro de accidentes del trabajo';
 /** Aporte que representa cada concepto de la empresa, por el nombre que escribe la liquidación. */
 const APORTE_POR_NOMBRE: Readonly<Record<string, string>> = {
@@ -91,6 +96,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
   parametrosEmpresa: PreviredParametrosEmpresa;
 }): {
   registro: Previred105ValoresCampo | null;
+  /** Una por cada movimiento de personal después del primero. */
+  lineasAdicionales: Previred105ValoresCampo[];
   conceptosSinCampo: number;
   advertencias: PreviredAdvertencia[];
 } {
@@ -103,7 +110,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
   if (!aptitud.apto) {
     advertencias.push(...aptitud.advertencias);
-    return { registro: null, conceptosSinCampo: 0, advertencias };
+    return { registro: null, lineasAdicionales: [], conceptosSinCampo: 0, advertencias };
   }
 
   const rutRaw = enriquecido?.rut ?? input.trabajador.rut;
@@ -119,7 +126,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
       nivel: 'bloqueo',
       mensaje: `${input.trabajador.nombreTrabajador}: RUT no válido para archivo Previred.`,
     });
-    return { registro: null, conceptosSinCampo: 0, advertencias };
+    return { registro: null, lineasAdicionales: [], conceptosSinCampo: 0, advertencias };
   }
 
   const saludTipo = enriquecido.saludTipo;
@@ -130,6 +137,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
     sumarPorCodigoLre(input.conceptos, ['3141']) > 0,
   );
   const codigoMutual = input.parametrosEmpresa.codigoMutual ?? '00';
+  const codigoCcaf = input.parametrosEmpresa.codigoCcaf ?? '00';
+  const conCaja = codigoCcaf !== '00';
   const baseImponible = Math.max(0, Math.round(input.trabajador.baseImponible));
   const diasTrabajados = Math.min(
     30,
@@ -153,17 +162,33 @@ export function construirRegistro105DesdeLiquidacion(input: {
     codigoMutual,
   });
 
-  let montosPorCampo = aplicarRentasImponiblesPrevired({
-    montosPorCampo: agregacion.montosPorCampo,
+  const creditoSocial = sumarPorCodigoLre(input.conceptos, [CODIGO_LRE_CREDITO_CAJA]);
+  const tasaSaludCcaf = input.parametrosEmpresa.tasaSaludCcaf ?? null;
+  const montosPorCampo = aplicarRentasImponiblesPrevired({
+    montosPorCampo: repartirConCajaPrevired({
+      montosPorCampo: agregacion.montosPorCampo,
+      conCaja,
+      baseImponible,
+      saludTipo,
+      tasaSaludCcaf: tasaSaludCcaf ?? 0,
+      creditoSocial,
+    }),
     baseImponible,
+    baseCesantia: resolverBaseCesantia(
+      input.conceptos,
+      baseImponible,
+      input.parametrosEmpresa.topeCesantia ?? null,
+    ),
     regimenPrevisional: regimen,
     saludTipo,
-    seguroCesantia: enriquecido.seguroCesantia,
-    ccafCodigoPrevired: input.parametrosEmpresa.codigoCcaf,
+    ccafCodigoPrevired: codigoCcaf,
     mutualCodigoPrevired: codigoMutual,
   });
 
-  const movimiento = resolverMovimientoPersonalPrevired(input.novedades);
+  const movimiento = resolverMovimientoPersonalPrevired(
+    input.novedades,
+    contratoMovimiento(input.periodo, enriquecido),
+  );
   advertencias.push(...advertenciasMovimiento(input.trabajador.nombreTrabajador, movimiento));
   const rima = calcularRimaPrevired({
     movimientoPersonal: movimiento.codigoMovimientoPersonal,
@@ -177,8 +202,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
     montosPorCampo[75] = Number(enriquecido.codigoSalud);
   }
 
-  if (input.parametrosEmpresa.codigoCcaf !== '00') {
-    montosPorCampo[83] = Number(input.parametrosEmpresa.codigoCcaf);
+  if (conCaja) {
+    montosPorCampo[83] = Number(codigoCcaf);
   }
 
   if (saludIsapre > 0) {
@@ -194,10 +219,6 @@ export function construirRegistro105DesdeLiquidacion(input: {
     montosPorCampo[98] = montosPorCampo[98] ?? 0;
   }
 
-  if (montosPorCampo[22] == null && agregacion.montosPorCampo[22] != null) {
-    montosPorCampo[22] = agregacion.montosPorCampo[22];
-  }
-
   const registro = construirRegistro105Minimo({
     rut: rutDescompuesto.rut,
     dv: rutDescompuesto.dv,
@@ -207,7 +228,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
     sexo: enriquecido.sexo!,
     nacionalidad: enriquecido.nacionalidad,
     periodo: input.periodo,
-    regimenPrevisional: regimen,
+    regimenPrevisional: codigoRegimenPrevired(regimen),
     tipoTrabajador,
     diasTrabajados,
     tipoJornada: enriquecido.tipoJornada,
@@ -240,6 +261,24 @@ export function construirRegistro105DesdeLiquidacion(input: {
     accidentes: sumarPorCodigoLre(input.conceptos, ['4152']),
   });
   advertencias.push(
+    ...advertenciasNegativos(nombre, input.trabajador, [
+      ...Object.values(montosPorCampo),
+      // La salud de isapre va aparte y solo se reparte si es positiva.
+      saludIsapre,
+    ]),
+    ...advertenciasCargas(
+      nombre,
+      enriquecido,
+      // Con tramo D Previred no acepta montos en ninguno: la retroactiva llega solo al 73 o al 91.
+      Math.max(...[22, 73, 91].map((campo) => montosPorCampo[campo] ?? 0)),
+    ),
+    ...advertenciasCaja({
+      nombre,
+      conCaja,
+      reparteSalud: conCaja && saludTipo === 'FONASA' && baseImponible > 0,
+      tasaSaludCcaf,
+      creditoSocial,
+    }),
     // Lo que falta y se arregla recalculando no se pide además a mano.
     ...advertenciasConceptosPerdidos(
       nombre,
@@ -262,7 +301,100 @@ export function construirRegistro105DesdeLiquidacion(input: {
     }),
   );
 
-  return { registro, conceptosSinCampo: agregacion.conceptosSinCampo, advertencias };
+  return {
+    registro,
+    lineasAdicionales: movimiento.otros.map(({ codigo, desde, hasta }) =>
+      construirLineaMovimientoPrevired105(registro, {
+        codigo,
+        desde: formatearFechaPrevired(desde),
+        hasta: formatearFechaPrevired(hasta),
+      }),
+    ),
+    conceptosSinCampo: agregacion.conceptosSinCampo,
+    advertencias,
+  };
+}
+
+/** Lo mismo que cotizó el motor: los haberes imponibles hasta el tope de cesantía. */
+function resolverBaseCesantia(
+  conceptos: readonly LiquidacionConcepto[],
+  baseImponible: number,
+  topeCesantia: number | null,
+): number {
+  if (topeCesantia == null) return baseImponible;
+  const imponibles = conceptos
+    .filter(
+      (c) =>
+        c.tipo === 'haber' &&
+        (c.metadata['imponible'] === true || (c.clasificacion ?? '').startsWith('haber_imponible')),
+    )
+    .reduce((total, c) => total + c.monto, 0);
+  return Math.min(Math.max(imponibles, baseImponible), topeCesantia);
+}
+
+function contratoMovimiento(periodo: string, ficha: PreviredTrabajadorEnriquecido) {
+  return {
+    periodo,
+    tipoContrato: ficha.tipoContrato,
+    fechaIngreso: ficha.fechaIngreso,
+    fechaRetiro: ficha.fechaRetiro,
+  };
+}
+
+/** Previred solo recibe montos positivos: una diferencia a la baja se corrige en su sitio. */
+function advertenciasNegativos(
+  nombre: string,
+  trabajador: LiquidacionTrabajador,
+  montos: readonly number[],
+): PreviredAdvertencia[] {
+  return trabajador.baseImponible < 0 || montos.some((monto) => monto < 0)
+    ? [
+        {
+          nivel: 'bloqueo',
+          mensaje: `${nombre}: hay diferencias a la baja y Previred no recibe montos negativos. Corrija la planilla del mes en Previred.`,
+        },
+      ]
+    : [];
+}
+
+function advertenciasCargas(
+  nombre: string,
+  ficha: PreviredTrabajadorEnriquecido,
+  asignacionFamiliar: number,
+): PreviredAdvertencia[] {
+  if (ficha.tramoAsignacionFamiliar !== 'D' || asignacionFamiliar <= 0) return [];
+  return [
+    {
+      nivel: 'bloqueo',
+      mensaje: `${nombre}: tiene asignación familiar y no se conoce su tramo. Indíquelo en la ficha.`,
+      seccion: 'laboral',
+    },
+  ];
+}
+
+function advertenciasCaja(input: {
+  nombre: string;
+  conCaja: boolean;
+  reparteSalud: boolean;
+  tasaSaludCcaf: number | null;
+  creditoSocial: number;
+}): PreviredAdvertencia[] {
+  if (input.reparteSalud && !input.tasaSaludCcaf) {
+    return [
+      {
+        nivel: 'bloqueo',
+        mensaje: `${input.nombre}: falta la parte de Fonasa que recibe la caja. Complétela en Parámetros.`,
+      },
+    ];
+  }
+  return !input.conCaja && input.creditoSocial !== 0
+    ? [
+        {
+          nivel: 'revision',
+          mensaje: `${input.nombre}: tiene un crédito de caja (${formatearClp(input.creditoSocial)}) y la empresa no tiene caja en Parámetros. No va en el archivo.`,
+        },
+      ]
+    : [];
 }
 
 function advertenciasConceptosPerdidos(
@@ -377,20 +509,22 @@ function enumerar(textos: readonly string[]): string {
     : `${textos.slice(0, -1).join(', ')} y ${textos.at(-1)}`;
 }
 
-/** Previred exige las fechas del movimiento y el archivo lleva uno solo por persona. */
+/** Previred exige la fecha de cada movimiento. */
 function advertenciasMovimiento(
   nombre: string,
   movimiento: PreviredMovimientoPersonalResult,
 ): PreviredAdvertencia[] {
-  const mensajes = movimiento.otros.map(
-    (otro) =>
-      `${nombre}: el archivo no incluye ${ETIQUETAS_MOVIMIENTO_PREVIRED[otro.codigo].toLowerCase()} (código ${otro.codigo}, ${formatearFecha(otro.desde)} al ${formatearFecha(otro.hasta)}). Agregue ese movimiento en Previred.`,
-  );
-  if (movimiento.codigoMovimientoPersonal !== 0 && !movimiento.fechaDesde) {
-    mensajes.unshift(
-      `${nombre}: ${ETIQUETAS_MOVIMIENTO_PREVIRED[movimiento.codigoMovimientoPersonal].toLowerCase()} sin fecha. Indíquela en Movimientos.`,
+  const principal = {
+    codigo: movimiento.codigoMovimientoPersonal,
+    desde: movimiento.fechaDesde,
+    hasta: movimiento.fechaHasta,
+  };
+  const mensajes = [principal, ...movimiento.otros]
+    .filter((m) => m.codigo !== 0 && faltaFechaMovimiento(m))
+    .map(
+      (m) =>
+        `${nombre}: ${ETIQUETAS_MOVIMIENTO_PREVIRED[m.codigo].toLowerCase()} sin fecha. Indíquela en Movimientos.`,
     );
-  }
   return mensajes.map((mensaje) => ({ nivel: 'revision', mensaje }));
 }
 
@@ -401,6 +535,7 @@ export function construirArchivo105Previred(
   const advertencias: PreviredAdvertencia[] = [];
   let conceptosSinCampoArchivo = 0;
   let trabajadoresSinDatos = 0;
+  let personasInformadas = 0;
   const filas: PreviredTrabajadorFila[] = [];
 
   for (const fila of input.trabajadores) {
@@ -417,13 +552,14 @@ export function construirArchivo105Previred(
 
     advertencias.push(...resultado.advertencias);
     conceptosSinCampoArchivo += resultado.conceptosSinCampo;
-    filas.push(construirFilaTrabajadorPrevired(fila, resultado));
+    filas.push(construirFilaTrabajadorPrevired(fila, resultado, input));
 
     if (!resultado.registro) {
       trabajadoresSinDatos++;
       continue;
     }
-    registros.push(resultado.registro);
+    personasInformadas++;
+    registros.push(resultado.registro, ...resultado.lineasAdicionales);
   }
 
   if (input.parametrosEmpresa.codigoMutual == null) {
@@ -431,6 +567,13 @@ export function construirArchivo105Previred(
       nivel: 'bloqueo',
       mensaje: 'Indique la mutual en Empresas.',
       empresa: true,
+    });
+  }
+
+  if (input.parametrosEmpresa.codigoCcaf == null) {
+    advertencias.unshift({
+      nivel: 'bloqueo',
+      mensaje: 'No se reconoce la caja de compensación. Revísela en Parámetros.',
     });
   }
 
@@ -451,15 +594,15 @@ export function construirArchivo105Previred(
   const totalLiquidados = input.trabajadores.length;
   const listoParaEnvio105 =
     !tieneBloqueo &&
-    registros.length > 0 &&
+    personasInformadas > 0 &&
     trabajadoresSinDatos === 0 &&
-    registros.length === totalLiquidados;
+    personasInformadas === totalLiquidados;
 
   return {
     formato: archivo.formato,
     periodo: input.periodo,
     contenido: archivo.contenido,
-    totalTrabajadores: registros.length,
+    totalTrabajadores: personasInformadas,
     totalLineas: registros.length,
     advertencias,
     conceptosSinCampoArchivo,
@@ -483,10 +626,17 @@ function sumarPorCodigoLre(
 function construirFilaTrabajadorPrevired(
   fila: PreviredTrabajadorLiquidacionInput,
   resultado: ReturnType<typeof construirRegistro105DesdeLiquidacion>,
+  { periodo, parametrosEmpresa }: ConstruirArchivo105PreviredInput,
 ): PreviredTrabajadorFila {
   const enriquecido = fila.enriquecido;
-  const movimiento = resolverMovimientoPersonalPrevired(fila.novedades);
-  const cotizaciones = cotizacionesPlanilla(fila.conceptos);
+  const movimiento = resolverMovimientoPersonalPrevired(
+    fila.novedades,
+    enriquecido ? contratoMovimiento(periodo, enriquecido) : null,
+  );
+  const cotizaciones = cotizacionesPlanilla(
+    fila.conceptos,
+    (parametrosEmpresa.codigoCcaf ?? '00') !== '00',
+  );
   return {
     idLiquidacionTrabajador: fila.trabajador.idLiquidacionTrabajador,
     idPersona: fila.trabajador.idPersona,
@@ -512,6 +662,11 @@ function construirFilaTrabajadorPrevired(
       desde: movimiento.fechaDesde,
       hasta: movimiento.fechaHasta,
     },
+    otrosMovimientos: movimiento.otros.map(({ codigo, desde, hasta }) => ({
+      codigo,
+      desde: formatearFechaPrevired(desde),
+      hasta: formatearFechaPrevired(hasta),
+    })),
     exportable: !!resultado.registro,
     advertencias: resultado.advertencias,
   };
@@ -520,13 +675,17 @@ function construirFilaTrabajadorPrevired(
 /** Lo que se paga en Previred por una persona: lo que se le descontó y lo que aporta la empresa. */
 function cotizacionesPlanilla(
   conceptos: readonly LiquidacionConcepto[],
+  conCaja: boolean,
 ): PreviredTrabajadorFila['cotizaciones'] {
   return conceptos.flatMap((concepto) => {
     const monto = Math.round(Number(concepto.monto ?? 0));
     const aporteEmpresa =
       concepto.tipo === 'cotizacion' || concepto.clasificacion === 'aporte_referencia';
+    const codigoLre = concepto.codigoLre?.trim() ?? '';
     const esCotizacion =
-      aporteEmpresa || COTIZACIONES_TRABAJADOR.has(concepto.codigoLre?.trim() ?? '');
+      aporteEmpresa ||
+      COTIZACIONES_TRABAJADOR.has(codigoLre) ||
+      (conCaja && codigoLre === CODIGO_LRE_CREDITO_CAJA);
     return esCotizacion && monto !== 0 ? [{ nombre: concepto.nombre, monto, aporteEmpresa }] : [];
   });
 }

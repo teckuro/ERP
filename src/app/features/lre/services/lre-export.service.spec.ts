@@ -14,6 +14,7 @@ import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
 import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
+import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
 import { LreExportRepository } from '../data-access/lre-export.repository';
 import { LreExportService } from './lre-export.service';
 
@@ -24,6 +25,7 @@ describe('LreExportService: datos de la reforma', () => {
     obtenerTrabajadoresEnriquecidos: vi.fn(),
   };
   const rentas = { obtener: vi.fn() };
+  const cierre = { leerFichas: vi.fn(), leerTramosPorPersona: vi.fn() };
   const vacaciones = { listarDiasPorMes: vi.fn() };
   let servicio: LreExportService;
 
@@ -39,6 +41,8 @@ describe('LreExportService: datos de la reforma', () => {
     });
     rentas.obtener.mockResolvedValue(new Map([[1, 1_200_000]]));
     vacaciones.listarDiasPorMes.mockResolvedValue([]);
+    cierre.leerFichas.mockResolvedValue(new Map());
+    cierre.leerTramosPorPersona.mockResolvedValue(new Map());
     TestBed.configureTestingModule({
       providers: [
         { provide: NominaPeriodoService, useValue: nomina },
@@ -80,6 +84,7 @@ describe('LreExportService: datos de la reforma', () => {
           },
         },
         { provide: RentaImponibleMesAnteriorService, useValue: rentas },
+        { provide: DatosCierreRepository, useValue: cierre },
         { provide: VacacionesRepository, useValue: vacaciones },
         {
           provide: ParametrosGeneralesService,
@@ -109,6 +114,29 @@ describe('LreExportService: datos de la reforma', () => {
   const identificacion = async (periodo: string) => (await fila(periodo)).identificacion;
   // El contrato de la liquidación de prueba.
   const idContrato = crearLiquidacion({ idPersona: 1 }).idContrato!;
+
+  it('informa la ficha con que se calculó la nómina, no la de hoy (M22)', async () => {
+    const deHoy = (await identificacion('2026-10'))['1141'];
+    cierre.leerFichas.mockResolvedValue(
+      new Map([
+        [
+          1,
+          {
+            idPersona: 1,
+            idContrato,
+            resumen: { tipo_prevision: 'AFP', afp_nombre: 'Habitat', cargas: 2 },
+            tramoAsignacionFamiliar: 'C',
+            condiciones: new Set(),
+          },
+        ],
+      ]),
+    );
+    const alCierre = await identificacion('2026-10');
+    expect(cierre.leerFichas).toHaveBeenCalledWith('nomina');
+    expect(alCierre['1141']).not.toBe(deHoy);
+    expect(alCierre['1111']).toBe('2');
+    expect(alCierre['1114']).toBe('C');
+  });
 
   it('1117: sin vacaciones va en 0 y sin aviso', async () => {
     const trabajador = await fila('2026-10');

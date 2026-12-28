@@ -13,7 +13,13 @@ import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/
 import { diasEnMes } from '../../nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
 import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
-import { LreExportRepository, type LreFichaTrabajadorRow } from '../data-access/lre-export.repository';
+import {
+  COLUMNAS_FICHA_LRE,
+  LreExportRepository,
+  type LreFichaTrabajadorRow,
+} from '../data-access/lre-export.repository';
+import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
+import { aplicarFichasCongeladas } from '../../remuneraciones-salidas/rules/ficha-congelada.rules';
 import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
 import {
@@ -61,6 +67,7 @@ export class LreExportService {
   private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
   private readonly parametrosGenerales = inject(ParametrosGeneralesService);
   private readonly vacacionesRepo = inject(VacacionesRepository);
+  private readonly datosCierre = inject(DatosCierreRepository);
 
   async listarNominasExportables(): Promise<NominaPeriodoResumen[]> {
     const resumenes = await this.nominaService.listarResumenes();
@@ -82,7 +89,7 @@ export class LreExportService {
     );
     const detalles = await this.conConceptos(trabajadores);
 
-    const identificaciones = await this.construirIdentificaciones(nomina, detalles);
+    const identificaciones = await this.construirIdentificaciones(nominaPeriodoId, nomina, detalles);
 
     return construirBorradorLre({
       periodo: nomina.periodo,
@@ -115,12 +122,13 @@ export class LreExportService {
   }
 
   /**
-   * Columnas 11xx: ficha del trabajador (vw_persona_factores), causal de término y ex caja IPS
+   * Columnas 11xx: ficha con que se calculó la nómina (o la de hoy, si no la guardó), causal de término y ex caja IPS
    * del contrato, comuna de la empresa, CCAF y mutual del período, y días de licencia y
    * ausencia aprobados en Movimientos, y días de vacaciones tomados en el mes. Desde la reforma, además las condiciones del contrato y,
    * con licencia, la renta del mes anterior.
    */
   private async construirIdentificaciones(
+    idNominaPeriodo: string,
     { periodo, naturaleza }: Pick<NominaPeriodoResumen, 'periodo' | 'naturaleza'>,
     detalles: readonly { trabajador: LiquidacionTrabajador; conceptos: readonly LiquidacionConcepto[] }[],
   ): Promise<(LreIdentificacionTrabajador | null)[]> {
@@ -128,7 +136,20 @@ export class LreExportService {
       .map((d) => d.trabajador.idPersona)
       .filter((id): id is number => id != null);
     const empresaActiva = await this.empresaActiva.asegurarCargada().catch(() => null);
-    const fichas = await this.lreRepo.obtenerDatosIdentificacion(idsPersona);
+    const [vivas, congeladas] = await Promise.all([
+      this.lreRepo.obtenerDatosIdentificacion(idsPersona),
+      this.datosCierre.leerFichas(idNominaPeriodo),
+    ]);
+    const fichas = aplicarFichasCongeladas(vivas, congeladas, COLUMNAS_FICHA_LRE);
+    const tramosVivos = await this.datosCierre.leerTramosPorPersona(
+      idsPersona.filter((id) => !congeladas.has(id)),
+    );
+    const tramoDe = (idPersona: number | null) =>
+      idPersona == null
+        ? null
+        : congeladas.has(idPersona)
+          ? congeladas.get(idPersona)!.tramoAsignacionFamiliar
+          : (tramosVivos.get(idPersona) ?? null);
     const contratoDe = (d: (typeof detalles)[number]) =>
       buscarFicha(fichas, d.trabajador.idPersona, d.trabajador.idContrato)?.id_contrato ?? d.trabajador.idContrato;
     const idsContrato = detalles.map(contratoDe).filter((id): id is number => id != null);
@@ -147,7 +168,7 @@ export class LreExportService {
     const conLicencia = conReforma && !soloDiferencias ? idsPersona.filter((id) => diasLicenciaDe(id) > 0) : [];
     const [condiciones, rentas, parametrosPeriodo] = await Promise.all([
       conReforma
-        ? this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, new Map())
+        ? this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, new Map(), congeladas)
         : null,
       this.rentasAnteriores.obtener(periodo, conLicencia),
       conLicencia.length > 0
@@ -156,7 +177,7 @@ export class LreExportService {
     ]);
     const empresa: LreDatosEmpresa = {
       comuna,
-      codigoCcafPrevired: parametros.codigoCcaf,
+      codigoCcafPrevired: parametros.codigoCcaf ?? '00',
       codigoMutualPrevired: parametros.codigoMutual ?? '00',
       topeImponible: parametrosLicenciaPrevired(parametrosPeriodo, naturaleza).topeImponible,
     };
@@ -198,6 +219,7 @@ export class LreExportService {
           saludNombre: ficha?.salud_nombre_full ?? null,
           seguroCesantia: ficha?.seguro_cesantia ?? null,
           cargas: ficha?.cargas ?? null,
+          tramoAsignacionFamiliar: tramoDe(idPersona),
           tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
           diasTrabajados: trabajador.diasTrabajados,

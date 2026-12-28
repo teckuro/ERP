@@ -64,6 +64,13 @@ export type PreviredCanalExportacion =
   | 'archivo_oficial_rem_v1'
   | 'archivo_oficial_105_posicion';
 
+/** Fechas `dd-mm-aaaa`; una contratación no lleva «hasta» y un retiro no lleva «desde». */
+export interface MovimientoInformadoPrevired {
+  codigo: number;
+  desde: string;
+  hasta: string;
+}
+
 /** Fila por trabajador de la pantalla Previred (ficha, montos y si entra al archivo 105). */
 export interface PreviredTrabajadorFila {
   idLiquidacionTrabajador: number;
@@ -83,7 +90,9 @@ export interface PreviredTrabajadorFila {
   /** Conceptos que forman el total, con su monto. */
   cotizaciones: readonly { nombre: string; monto: number; aporteEmpresa: boolean }[];
   /** Campos 15 a 17 del archivo. */
-  movimiento: { codigo: number; desde: string; hasta: string };
+  movimiento: MovimientoInformadoPrevired;
+  /** Cada uno en su línea adicional. */
+  otrosMovimientos: readonly MovimientoInformadoPrevired[];
   /** Entra al archivo 105 (tiene ficha y RUT válidos). */
   exportable: boolean;
   advertencias: PreviredAdvertencia[];

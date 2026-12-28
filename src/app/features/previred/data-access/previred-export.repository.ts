@@ -11,6 +11,11 @@ import {
   resumirExportaciones,
   type ExportacionesLiquidacion,
 } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
+import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
+import {
+  aplicarFichasCongeladas,
+  type FichaCongelada,
+} from '../../remuneraciones-salidas/rules/ficha-congelada.rules';
 import type {
   PreviredCanalExportacion,
   PreviredExportacionRegistro,
@@ -44,6 +49,32 @@ export interface RegistrarExportacionPreviredParams {
   metadata?: Record<string, unknown>;
 }
 
+const COLUMNAS_FICHA = [
+  'id_persona',
+  'id_contrato',
+  'rut',
+  'dv',
+  'apellido_paterno',
+  'apellido_materno',
+  'nombres',
+  'sexo',
+  'id_pais',
+  'pais',
+  'tipo_prevision',
+  'regimen_previsional_nombre',
+  'afp_nombre',
+  'tipo_jornada_nombre',
+  'tipo_trabajador_nombre',
+  'salud_tipo',
+  'salud_nombre_full',
+  'seguro_cesantia',
+  'cargas',
+  'fecha_nacimiento',
+  'codigo_tipo_contrato',
+  'fingreso',
+  'fretiro',
+] as const satisfies readonly (keyof PreviredDatosPersonaFactoresRow)[];
+
 /** Alcanza para ver la última descarga del archivo y el último envío. */
 const EXPORTACIONES_POR_CONSULTA = 50;
 
@@ -52,6 +83,7 @@ export class PreviredExportRepository {
   private readonly supabase = injectSupabase();
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly empresas = inject(EmpresasRepository);
+  private readonly datosCierre = inject(DatosCierreRepository);
 
   async listarCatalogoPrevired(): Promise<{
     entradas: CatalogoPreviredEntrada[];
@@ -108,9 +140,11 @@ export class PreviredExportRepository {
     };
   }
 
+  /** `congeladas`: ficha con que se calculó la nómina; quien no la tenga sale de la ficha de hoy. */
   async obtenerTrabajadoresEnriquecidos(
     idsPersona: readonly number[],
     nombresFallback: ReadonlyMap<number, string>,
+    congeladas: ReadonlyMap<number, FichaCongelada> = new Map(),
   ): Promise<{
     porClave: Map<string, PreviredTrabajadorEnriquecido>;
     porPersona: Map<number, PreviredTrabajadorEnriquecido>;
@@ -122,7 +156,7 @@ export class PreviredExportRepository {
     const { data, error } = await this.supabase
       .from('vw_persona_factores')
       .select(
-        'id_persona, id_contrato, rut, dv, apellido_paterno, apellido_materno, nombres, sexo, id_pais, pais, tipo_prevision, regimen_previsional_nombre, afp_nombre, tipo_jornada_nombre, tipo_trabajador_nombre, salud_tipo, salud_nombre_full, seguro_cesantia, cargas, fecha_nacimiento',
+        'id_persona, id_contrato, rut, dv, apellido_paterno, apellido_materno, nombres, sexo, id_pais, pais, tipo_prevision, regimen_previsional_nombre, afp_nombre, tipo_jornada_nombre, tipo_trabajador_nombre, salud_tipo, salud_nombre_full, seguro_cesantia, cargas, fecha_nacimiento, codigo_tipo_contrato, fingreso, fretiro',
       )
       .in('id_persona', [...new Set(idsPersona)]);
 
@@ -131,17 +165,29 @@ export class PreviredExportRepository {
       lanzarErrorSupabaseRepositorio(error, 'enriquecer datos de trabajadores para Previred');
     }
 
-    const condiciones = await this.obtenerCondicionesPorContrato(
-      (data ?? []).flatMap((row) => (row.id_contrato == null ? [] : [row.id_contrato])),
+    const pedidas = new Set(idsPersona);
+    const filas = aplicarFichasCongeladas(
+      (data ?? []) as PreviredDatosPersonaFactoresRow[],
+      new Map([...congeladas].filter(([id]) => pedidas.has(id))),
+      COLUMNAS_FICHA,
     );
+    const sinCopia = filas.filter((f) => f.id_persona != null && !congeladas.has(f.id_persona));
+    const [condiciones, tramos] = await Promise.all([
+      this.obtenerCondicionesPorContrato(
+        sinCopia.flatMap((row) => (row.id_contrato == null ? [] : [row.id_contrato])),
+      ),
+      this.datosCierre.leerTramosPorPersona(sinCopia.map((row) => row.id_persona!)),
+    ]);
 
-    for (const row of data ?? []) {
+    for (const row of filas) {
       const idPersona = row.id_persona;
       if (idPersona == null) continue;
+      const copia = congeladas.get(idPersona);
       const mapeado = mapearFilaPersonaFactores(
-        row as PreviredDatosPersonaFactoresRow,
+        row,
         nombresFallback.get(idPersona) ?? null,
-        condiciones.get(row.id_contrato ?? 0),
+        copia ? copia.condiciones : condiciones.get(row.id_contrato ?? 0),
+        copia ? copia.tramoAsignacionFamiliar : tramos.get(idPersona),
       );
       if (!mapeado) continue;
       porClave.set(claveTrabajadorPrevired(idPersona, mapeado.idContrato), mapeado);
@@ -211,13 +257,14 @@ export class PreviredExportRepository {
       lanzarErrorSupabaseRepositorio(paramsError, 'consultar los parámetros de la empresa');
     }
 
-    let codigoCcaf = '00';
+    let codigoCcaf: string | null = '00';
     if (params?.id_ccaf_entidad != null) {
-      const { data: ccaf } = await this.supabase
+      const { data: ccaf, error: ccafError } = await this.supabase
         .from('ccaf_entidad')
         .select('codigo')
         .eq('id_ccaf_entidad', params.id_ccaf_entidad)
         .maybeSingle();
+      if (ccafError) lanzarErrorSupabaseRepositorio(ccafError, 'consultar la caja de compensación');
       codigoCcaf = mapearCodigoCcafPrevired(ccaf?.codigo ?? null);
     }
 

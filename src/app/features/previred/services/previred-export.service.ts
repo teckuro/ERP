@@ -10,6 +10,7 @@ import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/dat
 import { nominasConLiquidacionesDisponibles } from '../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
+import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
 import { LreExportService } from '../../lre/services/lre-export.service';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/renta-imponible-mes-anterior.service';
@@ -50,6 +51,7 @@ export class PreviredExportService {
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly novedadesRepo = inject(NovedadesMensualesRepository);
   private readonly previredRepo = inject(PreviredExportRepository);
+  private readonly datosCierre = inject(DatosCierreRepository);
   private readonly libro = inject(LreExportService);
   private readonly auth = inject(AuthService);
   private readonly rentasAnteriores = inject(RentaImponibleMesAnteriorService);
@@ -76,6 +78,8 @@ export class PreviredExportService {
       datosEmpresa,
       novedadesPeriodo,
       parametrosPeriodo,
+      parametrosCierre,
+      fichasCierre,
     ] = await Promise.all([
       this.liquidaciones.obtenerLiquidacionPeriodo(nomina.periodo, idCalculo),
       this.previredRepo.listarCatalogoPrevired(),
@@ -83,6 +87,8 @@ export class PreviredExportService {
       this.previredRepo.obtenerParametrosEmpresaPrevired(nomina.periodo),
       this.novedadesRepo.listarPorPeriodo(nomina.periodo),
       this.parametros.obtenerUltimoHastaPeriodo(nomina.periodo, { enriquecer: false }),
+      this.datosCierre.leerParametros(idCalculo),
+      this.datosCierre.leerFichas(nominaPeriodoId),
     ]);
     if (!liquidacion) return null;
 
@@ -112,7 +118,11 @@ export class PreviredExportService {
       (id) => resolverMovimientoPersonalPrevired(novedadesPorPersona.get(id) ?? []).diasLicencia > 0,
     );
     const [enriquecimiento, rentasMesAnterior] = await Promise.all([
-      this.previredRepo.obtenerTrabajadoresEnriquecidos(idsPersona, nombresFallback),
+      this.previredRepo.obtenerTrabajadoresEnriquecidos(
+        idsPersona,
+        nombresFallback,
+        fichasCierre,
+      ),
       this.rentasAnteriores.obtener(nomina.periodo, conLicencia),
     ]);
     const { porClave: enriquecidosPorClave, porPersona: enriquecidosPorPersona } = enriquecimiento;
@@ -122,7 +132,11 @@ export class PreviredExportService {
       catalogoCampoArchivo: catalogoCampoArchivo.entradas,
       parametrosEmpresa: {
         ...datosEmpresa,
-        ...parametrosLicenciaPrevired(parametrosPeriodo, nomina.naturaleza),
+        // Mandan los topes y tasas con que se calculó; lo demás sale de los vigentes del mes.
+        ...parametrosLicenciaPrevired(
+          parametrosPeriodo && { ...parametrosPeriodo, ...parametrosCierre },
+          nomina.naturaleza,
+        ),
       },
       trabajadores: detalles.map((fila) => {
         const idPersona = fila.trabajador.idPersona;

@@ -34,6 +34,7 @@ export function crearFilaPrevired(
       { nombre: 'Seguro de invalidez', monto: 12_000, aporteEmpresa: true },
     ],
     movimiento: { codigo: 0, desde: '', hasta: '' },
+    otrosMovimientos: [],
     exportable: true,
     advertencias: [],
     ...datos,
