@@ -80,6 +80,11 @@ export const MIGRACIONES = [
       WHERE table_schema = 'public' AND table_name = 'salud_trabajador'
         AND column_name IN ('valor_plan', 'adicional_auge_ges') AND numeric_scale = 4) = 2`,
   },
+  {
+    version: '20261231150000',
+    nombre: 'liq02_centro_costo_y_fecha_pago',
+    presente: trigger('trg_nomina_liquidacion_trabajador_fecha_pago'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
