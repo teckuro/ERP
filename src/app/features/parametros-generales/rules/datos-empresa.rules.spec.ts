@@ -7,6 +7,7 @@ import {
   cambiosEnEmpresa,
   datosEmpresaIniciales,
   leerTasa,
+  datosHeredables,
   validarDatosEmpresa,
 } from './datos-empresa.rules';
 import { OBSERVACION_SIN_CAJA } from './parametros-completitud.rules';
@@ -99,5 +100,42 @@ describe('datos-empresa.rules', () => {
       idCcafEntidad: 1,
       observacionReconciliacion: null,
     });
+  });
+});
+
+describe('datosHeredables', () => {
+  it('toma lo último que confirmó la empresa', () => {
+    expect(datosHeredables(crearVista(), true)).toEqual({
+      periodo: '2026-04',
+      datos: {
+        caja: 1,
+        idMutual: 1,
+        tasaAdicional: 1.02,
+        ausencias: 'BASE_30',
+        gratificacion: true,
+      },
+    });
+  });
+
+  it('no aplica si el mes está confirmado, sin datos oficiales o sin un mes previo', () => {
+    const confirmado = crearVista();
+    confirmado.actual.config = clienteConfig();
+    const sinOficial = crearVista();
+    sinOficial.actual.oficial = null;
+    for (const vista of [confirmado, sinOficial, crearVista({ ultimaConfig: null })]) {
+      expect(datosHeredables(vista, true)).toBeNull();
+    }
+  });
+
+  it('no aplica si al mes previo le faltaba la caja', () => {
+    const ultimaConfig = clienteConfig({ periodo: '2026-04', idCcafEntidad: null });
+    expect(datosHeredables(crearVista({ ultimaConfig }), true)).toBeNull();
+  });
+
+  it('sin permiso de Empresas no hereda una mutual que la empresa todavía no tiene', () => {
+    const base = crearVista();
+    const vista = crearVista({ empresa: { ...base.empresa!, idOrganismoMutual: null } });
+    expect(datosHeredables(vista, false)).toBeNull();
+    expect(datosHeredables(vista, true)).not.toBeNull();
   });
 });

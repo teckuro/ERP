@@ -21,6 +21,7 @@ import { bindShellPageContext } from '../../../../layout/shell-page-context.bind
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { formatearPeriodo } from '../../../../shared/dominio/periodo';
 import { PanelDatosEmpresaComponent } from '../../components/panel-datos-empresa/panel-datos-empresa.component';
 import { TablaParametrosComponent } from '../../components/tabla-parametros/tabla-parametros.component';
 import type {
@@ -34,7 +35,7 @@ import {
   tasaBasicaMutual,
   type AccionParametros,
 } from '../../presenters/parametros-vista.presenter';
-import { datosEmpresaIniciales } from '../../rules/datos-empresa.rules';
+import { datosEmpresaIniciales, datosHeredables } from '../../rules/datos-empresa.rules';
 import { evaluarCompletitudParametrosMensual } from '../../rules/parametros-completitud.rules';
 import { DatosEmpresaParametrosService } from '../../services/datos-empresa-parametros.service';
 import { ParametrosGeneralesService } from '../../services/parametros-generales.service';
@@ -82,6 +83,10 @@ export class ParametrosContainer {
   readonly datosEmpresa = computed(() => {
     const vista = this.vista();
     return vista?.actual.oficial ? datosEmpresaIniciales(vista) : null;
+  });
+  private readonly heredables = computed(() => {
+    const vista = this.vista();
+    return vista && datosHeredables(vista, this.puedeEditarEmpresa());
   });
   readonly tasaBasica = computed(() => {
     const vista = this.vista();
@@ -150,6 +155,14 @@ export class ParametrosContainer {
     await this.guardar(datos, 'Datos de la empresa confirmados', this.errorPanel);
   }
 
+  /** El mes parte con lo último que confirmó la empresa, sin pasar por el panel. */
+  private async heredar(): Promise<void> {
+    const heredables = this.heredables();
+    if (!heredables) return;
+    const exito = `Datos de ${formatearPeriodo(heredables.periodo)} confirmados para este mes`;
+    await this.guardar(heredables.datos, exito, this.errorAccion);
+  }
+
   /** Los oficiales cambiaron después de confirmar: se toman los nuevos y se mantiene lo elegido. */
   private async actualizarConOficiales(): Promise<void> {
     const datos = this.datosEmpresa();
@@ -187,6 +200,9 @@ export class ParametrosContainer {
       case 'confirmar':
         this.abrirPanel();
         return;
+      case 'heredar':
+        void this.heredar();
+        return;
       case 'actualizar':
         void this.actualizarConOficiales();
         return;
@@ -218,6 +234,7 @@ export class ParametrosContainer {
       confirmado: this.confirmado(),
       cerrado: this.cerrado(),
       puedeEditar: this.puedeConfirmar(),
+      heredaDe: this.heredables()?.periodo ?? null,
       completitud,
     });
     return {
