@@ -189,6 +189,17 @@ describe('avisoDeclaracion', () => {
     });
   });
 
+  it('sin la caja del mes lleva a Parámetros, en Previred y en el libro', () => {
+    const filas = presentarPrevired([crearFilaPrevired()], empleados);
+    expect(avisoDeclaracion(avance({ tipo: 'previred', filas, faltaCaja: true }))).toMatchObject({
+      titulo: 'Falta la caja de compensación del mes para enviar la planilla',
+      accion: { tipo: 'caja' },
+    });
+    expect(avisoDeclaracion(avance({ tipo: 'lre', filas, faltaCaja: true }))?.titulo).toBe(
+      'Falta la caja de compensación del mes para enviar el libro',
+    );
+  });
+
   it('con solo consulta no ofrece registrar el envío', () => {
     const aviso = avisoDeclaracion(avance({ descargado: true, puedeRegistrar: false }));
     expect(aviso?.accion).toBeUndefined();

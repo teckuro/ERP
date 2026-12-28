@@ -27,6 +27,8 @@ export interface PreviredAdvertencia {
   recalcular?: boolean;
   /** Se corrige en los datos de la empresa. */
   empresa?: boolean;
+  /** Se corrige en Parámetros, en los datos del mes. */
+  parametros?: boolean;
 }
 
 export type PreviredConceptoObservacionTipo = 'sin_codigo_previred' | 'mapeo_provisional';
