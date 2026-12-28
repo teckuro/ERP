@@ -413,20 +413,20 @@ export function construirPrevalidacionMensual(hechos: ProcesoMensualHechosPreval
   let detalleConc: string | undefined;
   if (hechos.lecturaConceptos === 'error') {
     pushMsg(
-      advertencias,
+      bloqueos,
       'CONCEPTOS_LECTURA',
       'CONCEPTOS',
-      'ADVERTENCIA',
+      'BLOQUEO',
       hechos.errorConceptos ?? 'No se pudo leer el catálogo de conceptos.',
     );
     itemConc = 'CON_PROBLEMAS';
   } else if (hechos.totalConceptosMantenimiento === 0) {
     pushMsg(
-      advertencias,
+      bloqueos,
       'CONCEPTOS_VACIO',
       'CONCEPTOS',
-      'ADVERTENCIA',
-      'No hay filas en mantenimiento de conceptos. El cálculo de nómina requerirá catálogo.',
+      'BLOQUEO',
+      'No hay conceptos de haberes y descuentos. Sin ellos no se puede calcular la nómina.',
     );
     itemConc = 'CON_PROBLEMAS';
     detalleConc = 'Catálogo vacío';

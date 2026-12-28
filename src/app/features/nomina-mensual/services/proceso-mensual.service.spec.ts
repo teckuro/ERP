@@ -868,6 +868,23 @@ describe('ProcesoMensualService', () => {
     );
   });
 
+  it('M9: sin poder leer los conceptos, el cálculo se detiene con un mensaje claro', async () => {
+    haberes.listarConceptosMantenimiento.mockRejectedValue(new Error('detalle interno'));
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(
+      svc.generarCalculoPeriodo('2026-05', [1], { nominaPeriodoId: 'nom-1' }),
+    ).rejects.toThrow('No se pudieron leer los conceptos de haberes y descuentos. La nómina no se calculó.');
+    expect(svc.obtenerResultadoCalculoPeriodo('nom-1')).toBeNull();
+  });
+
+  it('M9: un catálogo de conceptos vacío también detiene el cálculo', async () => {
+    haberes.listarConceptosMantenimiento.mockResolvedValue([]);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    await expect(svc.generarCalculoPeriodo('2026-05', [1])).rejects.toThrow('La nómina no se calculó');
+  });
+
   it('un movimiento manual de concepto no imponible no infla la base imponible', async () => {
     empleados.listar.mockResolvedValue([
       { id: 1, estado: 'activo', aptoParaRemuneraciones: true, idContrato: 10, estadoFicha: 'VALIDO' },
