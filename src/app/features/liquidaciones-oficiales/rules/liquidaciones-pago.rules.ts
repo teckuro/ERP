@@ -1,3 +1,5 @@
+import { fechaLocalIso, formatearFecha } from '../../../shared/dominio/fecha';
+import type { LiquidacionTrabajador } from '../models/liquidacion-oficial.model';
 import type { LiquidacionAccionUiEstado, LiquidacionAccionUiTipo } from './liquidaciones-acciones-ui.rules';
 
 /** LIQ-PAGO-01: forma de pago de una liquidación (mismo dominio que el CHECK de la base). */
@@ -30,11 +32,36 @@ export interface ErroresDatosPago {
 
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Día en que se autorizó (`aaaa-mm-dd`), o `null` si la liquidación no lo tiene guardado. */
+export function fechaAutorizacion(
+  liquidacion: Pick<LiquidacionTrabajador, 'metadata'>,
+): string | null {
+  const autorizacion = liquidacion.metadata['autorizacion'];
+  if (typeof autorizacion !== 'object' || autorizacion === null) return null;
+  const registradoEn = (autorizacion as Record<string, unknown>)['registradoEn'];
+  if (typeof registradoEn !== 'string') return null;
+  const fecha = new Date(registradoEn);
+  return Number.isNaN(fecha.getTime()) ? null : fechaLocalIso(fecha);
+}
+
+/** Primer día en que se puede registrar el pago de todas: la autorización más reciente. */
+export function primerDiaDePago(
+  liquidaciones: readonly Pick<LiquidacionTrabajador, 'metadata'>[],
+): string | null {
+  const fechas = liquidaciones.flatMap((liquidacion) => fechaAutorizacion(liquidacion) ?? []);
+  return fechas.sort().at(-1) ?? null;
+}
+
 /**
- * Valida forma y fecha antes de llamar a la RPC, que repite la misma validación.
+ * Valida forma y fecha antes de llamar a la RPC; la base repite la misma validación.
  * `hoyIso` llega como parámetro para que la regla no dependa del reloj.
+ * `desdeIso`: día de la autorización; un pago anterior no corresponde a esa liquidación.
  */
-export function validarDatosPago(datos: DatosPagoLiquidacion, hoyIso: string): ErroresDatosPago {
+export function validarDatosPago(
+  datos: DatosPagoLiquidacion,
+  hoyIso: string,
+  desdeIso: string | null = null,
+): ErroresDatosPago {
   const errores: ErroresDatosPago = {};
   if (!datos.formaPago) {
     errores.formaPago = 'Seleccione la forma de pago.';
@@ -43,6 +70,8 @@ export function validarDatosPago(datos: DatosPagoLiquidacion, hoyIso: string): E
     errores.fechaPago = 'Indique la fecha de pago.';
   } else if (datos.fechaPago > hoyIso) {
     errores.fechaPago = 'La fecha de pago no puede ser posterior a hoy.';
+  } else if (desdeIso && datos.fechaPago < desdeIso) {
+    errores.fechaPago = `Se autorizó el ${formatearFecha(desdeIso)}: el pago no puede ser anterior.`;
   }
   return errores;
 }

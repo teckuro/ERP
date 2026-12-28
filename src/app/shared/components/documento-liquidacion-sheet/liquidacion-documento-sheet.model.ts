@@ -19,6 +19,7 @@ export interface LiquidacionDocumentoTrabajadorVm {
   sueldoBase?: number | null;
   diasTrabajados?: number | null;
   fechaIngreso?: string | null;
+  fechaTermino?: string | null;
   email?: string | null;
   tasaAfp?: number | null;
   mutual?: string | null;

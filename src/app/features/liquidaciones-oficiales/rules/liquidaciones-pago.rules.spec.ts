@@ -5,6 +5,7 @@ import {
   etiquetaFormaPago,
   parseFormaPago,
   parseResultadoLoteRevision,
+  primerDiaDePago,
   validarDatosPago,
 } from './liquidaciones-pago.rules';
 
@@ -44,11 +45,35 @@ describe('liquidaciones-pago.rules', () => {
       expect(errores.fechaPago).toBe('Indique la fecha de pago.');
     });
 
+    it('rechaza un pago anterior a la autorización y acepta el mismo día', () => {
+      const validar = (fechaPago: string) =>
+        validarDatosPago({ formaPago: 'efectivo', fechaPago }, '2026-12-10', '2026-12-05').fechaPago;
+      expect(validar('2026-12-04')).toBe(
+        'Se autorizó el 05-12-2026: el pago no puede ser anterior.',
+      );
+      expect(validar('2026-12-05')).toBeUndefined();
+    });
+
     it('acepta hoy y fechas pasadas', () => {
       expect(datosPagoSonValidos(validarDatosPago({ formaPago: 'efectivo', fechaPago: hoy }, hoy))).toBe(true);
       expect(
         datosPagoSonValidos(validarDatosPago({ formaPago: 'transferencia', fechaPago: '2026-11-30' }, hoy)),
       ).toBe(true);
+    });
+  });
+
+  describe('primerDiaDePago', () => {
+    const autorizada = (registradoEn: unknown) => ({ metadata: { autorizacion: { registradoEn } } });
+
+    it('toma la autorización más reciente', () => {
+      expect(
+        primerDiaDePago([autorizada('2026-12-05T15:00:00Z'), autorizada('2026-12-03T15:00:00Z')]),
+      ).toBe('2026-12-05');
+    });
+
+    it('sin autorización guardada o legible no pone límite', () => {
+      expect(primerDiaDePago([])).toBeNull();
+      expect(primerDiaDePago([{ metadata: {} }, autorizada(null), autorizada('ayer')])).toBeNull();
     });
   });
 

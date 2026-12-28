@@ -76,6 +76,12 @@
             }
           </td>
         </tr>
+        @if (vista().trabajador.fechaTermino; as termino) {
+          <tr>
+            <th scope="row">Fecha de término</th>
+            <td colspan="3">{{ termino }}</td>
+          </tr>
+        }
         <tr>
           <th scope="row">AFP</th>
           <td>{{ vista().textoAfpDetalle }}</td>
