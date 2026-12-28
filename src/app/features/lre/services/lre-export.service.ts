@@ -248,8 +248,8 @@ export class LreExportService {
     ]);
     const empresa: LreDatosEmpresa = {
       comuna,
-      codigoCcafPrevired: parametros.codigoCcaf ?? '00',
-      codigoMutualPrevired: parametros.codigoMutual ?? '00',
+      codigoCcafPrevired: parametros.codigoCcaf,
+      codigoMutualPrevired: parametros.codigoMutual,
       topeImponible: parametrosLicenciaPrevired(parametrosPeriodo, naturaleza).topeImponible,
     };
 

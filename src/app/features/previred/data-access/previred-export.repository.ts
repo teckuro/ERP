@@ -11,6 +11,7 @@ import {
   resumirExportaciones,
   type ExportacionesLiquidacion,
 } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
+import { OBSERVACION_SIN_CAJA } from '../../parametros-generales/rules/parametros-completitud.rules';
 import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
 import {
   aplicarFichasCongeladas,
@@ -249,7 +250,7 @@ export class PreviredExportRepository {
   async obtenerParametrosEmpresaPrevired(periodo: string): Promise<PreviredDatosEmpresa> {
     const { data: params, error: paramsError } = await this.supabase
       .from('parametros_generales_cliente')
-      .select('id_ccaf_entidad')
+      .select('id_ccaf_entidad, observacion_reconciliacion')
       .eq('periodo', periodo.trim())
       .maybeSingle();
 
@@ -257,7 +258,9 @@ export class PreviredExportRepository {
       lanzarErrorSupabaseRepositorio(paramsError, 'consultar los parámetros de la empresa');
     }
 
-    let codigoCcaf: string | null = '00';
+    // Sin caja solo si la empresa lo confirmó en el mes: un mes sin confirmar no se declara así.
+    let codigoCcaf: string | null =
+      params?.observacion_reconciliacion === OBSERVACION_SIN_CAJA ? '00' : null;
     if (params?.id_ccaf_entidad != null) {
       const { data: ccaf, error: ccafError } = await this.supabase
         .from('ccaf_entidad')

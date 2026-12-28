@@ -278,13 +278,15 @@ export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
 
 // --- Avance -----------------------------------------------------------------
 
-export type AccionDeclaracion = 'corregir' | 'empresa' | 'descargar' | 'registrar_envio';
+export type AccionDeclaracion = 'corregir' | 'empresa' | 'caja' | 'descargar' | 'registrar_envio';
 
 export interface AvanceDeclaracion {
   tipo: TipoDeclaracion;
   filas: readonly DeclaracionFila[];
-  /** La empresa no tiene mutual reconocida: impide el archivo de Previred y no es de una persona. */
+  /** La empresa no tiene mutual reconocida: impide el archivo y no es de una persona. */
   faltaMutual?: boolean;
+  /** La caja del mes está sin confirmar o no se reconoce: también impide el archivo. */
+  faltaCaja?: boolean;
   /** El archivo que se sube al portal ya se descargó. */
   descargado: boolean;
   envio: EnvioDeclaracion | null;
@@ -312,12 +314,21 @@ export function avisoDeclaracion(
   const contexto = textoVencimiento(avance.vence, avance.hoy);
   const pendientes = porCorregir(filas);
   const faltan = pendientes.length;
+  const archivo = tipo === 'lre' ? 'el libro' : 'la planilla';
   if (avance.faltaMutual) {
     return {
       contexto,
-      titulo: 'Falta la mutual de la empresa para enviar la planilla',
+      titulo: `Falta la mutual de la empresa para enviar ${archivo}`,
       cantidad: 1,
       accion: { tipo: 'empresa', label: 'Indicar la mutual' },
+    };
+  }
+  if (avance.faltaCaja) {
+    return {
+      contexto,
+      titulo: `Falta la caja de compensación del mes para enviar ${archivo}`,
+      cantidad: 1,
+      accion: { tipo: 'caja', label: 'Indicar la caja' },
     };
   }
   // Falta en todas las personas, pero se corrige una sola vez.
@@ -333,7 +344,7 @@ export function avisoDeclaracion(
     const personas = faltan === 1 ? '1 persona' : `${faltan} personas`;
     return {
       contexto,
-      titulo: `${faltan === 1 ? 'Falta' : 'Faltan'} ${personas} para enviar ${tipo === 'lre' ? 'el libro' : 'la planilla'}`,
+      titulo: `${faltan === 1 ? 'Falta' : 'Faltan'} ${personas} para enviar ${archivo}`,
       cantidad: faltan,
       accion: { tipo: 'corregir', label: `Corregir ${personas}` },
     };

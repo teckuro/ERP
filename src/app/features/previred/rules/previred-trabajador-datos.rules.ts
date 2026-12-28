@@ -39,7 +39,7 @@ export interface PreviredTrabajadorEnriquecido {
 }
 
 export interface PreviredDatosEmpresa {
-  /** `00`, sin caja; `null`, la caja elegida no se reconoce. */
+  /** `00`, sin caja confirmada; `null`, sin confirmar en el mes o la caja no se reconoce. */
   codigoCcaf: string | null;
   /** `00` es ISL; `null`, sin dato o mutual no reconocida. */
   codigoMutual: string | null;

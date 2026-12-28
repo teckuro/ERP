@@ -652,7 +652,9 @@ export function construirArchivo105Previred(
   if (input.parametrosEmpresa.codigoCcaf == null) {
     advertencias.unshift({
       nivel: 'bloqueo',
-      mensaje: 'No se reconoce la caja de compensación. Revísela en Parámetros.',
+      mensaje:
+        'Falta la caja de compensación del mes. Elíjala en Parámetros o indique que no tiene.',
+      parametros: true,
     });
   }
 

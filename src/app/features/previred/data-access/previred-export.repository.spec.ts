@@ -128,4 +128,15 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
     });
     expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
   });
+
+  it.each([
+    ['confirmó que no tiene', { observacion_reconciliacion: 'Sin caja de compensación' }, '00'],
+    ['confirmó el mes sin elegir caja', { observacion_reconciliacion: null }, null],
+    ['no confirmó el mes', null, null],
+  ])('sin caja solo si la empresa %s', async (_caso, fila, esperado) => {
+    const repo = crear({
+      parametros_generales_cliente: fila && { id_ccaf_entidad: null, ...fila },
+    });
+    expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
+  });
 });

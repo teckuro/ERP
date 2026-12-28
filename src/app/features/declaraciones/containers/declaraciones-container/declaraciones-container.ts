@@ -54,6 +54,7 @@ import {
   listoParaEnvioDt,
   puedeDescargarLre,
 } from '../../../lre/rules/lre-export.rules';
+import { CODIGO_LRE_CAJA, CODIGO_LRE_MUTUAL } from '../../../lre/rules/lre-identificacion.rules';
 import { descargarFormatoOficialLre } from '../../../lre/rules/lre-formato-oficial.rules';
 import { LreExportService } from '../../../lre/services/lre-export.service';
 import { naturalezaNominaToLabel } from '../../../nomina-mensual/containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
@@ -114,6 +115,7 @@ type PanelAbierto = { tipo: 'persona'; id: number } | { tipo: 'envio' };
 const RUTA = '/remuneraciones/declaraciones';
 const RUTA_NOMINAS = '/remuneraciones/nominas';
 const RUTA_EMPRESAS = '/empresas';
+const RUTA_PARAMETROS = '/parametros';
 const SIN_DATOS = { datos: null, exportaciones: null, error: '' } as const;
 
 /** Previred y Libro de remuneraciones de un mes: corregir, descargar el archivo y anotar el envío. */
@@ -195,10 +197,15 @@ export class DeclaracionesContainer {
     formatearPeriodo(this.nomina()?.periodo ?? this.periodoActivo.periodoYm()),
   );
 
-  private readonly faltaMutual = computed(
-    () =>
-      this.tipo() === 'previred' &&
-      !!this.previred().datos?.archivo105?.advertencias.some((a) => a.empresa),
+  private readonly faltaMutual = computed(() =>
+    this.tipo() === 'previred'
+      ? !!this.previred().datos?.archivo105?.advertencias.some((a) => a.empresa)
+      : this.faltaEnLibro(CODIGO_LRE_MUTUAL),
+  );
+  private readonly faltaCaja = computed(() =>
+    this.tipo() === 'previred'
+      ? !!this.previred().datos?.archivo105?.advertencias.some((a) => a.parametros)
+      : this.faltaEnLibro(CODIGO_LRE_CAJA),
   );
   private readonly trabajadoresPrevired = computed(
     () => this.previred().datos?.archivo105?.trabajadores ?? [],
@@ -484,6 +491,11 @@ export class DeclaracionesContainer {
       case 'empresa':
         void this.router.navigate([RUTA_EMPRESAS]);
         return;
+      case 'caja':
+        void this.router.navigate([RUTA_PARAMETROS], {
+          queryParams: { pestana: 'empresa', periodo: this.nomina()?.periodo },
+        });
+        return;
       case 'descargar':
         void this.descargarArchivo();
         return;
@@ -533,11 +545,19 @@ export class DeclaracionesContainer {
     }
   }
 
+  private faltaEnLibro(codigo: string): boolean {
+    return !!this.libro().datos?.trabajadores?.some((t) =>
+      t.pendientes.some((p) => p.codigo === codigo),
+    );
+  }
+
   private sinArchivo(): void {
     this.errorAccion.set(
       this.faltaMutual()
         ? 'Falta la mutual de la empresa. Indíquela en Empresas y vuelva a descargar el archivo.'
-        : 'Faltan datos para armar el archivo. Actualice la lista y corrija a las personas marcadas.',
+        : this.faltaCaja()
+          ? 'Falta la caja de compensación del mes. Indíquela en Parámetros y vuelva a descargar el archivo.'
+          : 'Faltan datos para armar el archivo. Actualice la lista y corrija a las personas marcadas.',
     );
   }
 
@@ -682,6 +702,7 @@ export class DeclaracionesContainer {
       tipo: this.tipo(),
       filas: this.filas(),
       faltaMutual: this.faltaMutual(),
+      faltaCaja: this.faltaCaja(),
       descargado: !!exportaciones.archivo,
       envio: exportaciones.envio,
       vence: vencimientoDeclaracion(this.tipo(), nomina.periodo),
