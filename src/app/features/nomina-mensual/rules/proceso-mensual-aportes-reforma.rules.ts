@@ -31,16 +31,22 @@ export interface CondicionAportes {
   fechaNacimiento: string | null;
   pensionado: boolean | null;
   pensionadoInvalidezParcial: boolean | null;
+  /** Se acogió por escrito a la exención del art. 69 DL 3.500. */
+  exentoAfp?: boolean;
 }
 
 /** Quién queda fuera del SIS y de los aportes de la reforma (cuenta individual, CRP y CEV). */
 export function resolverExclusionAportes(condicion: CondicionAportes): {
   sis: boolean;
   reforma: boolean;
-  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | null;
+  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | 'EXENTO_ART_69' | null;
 } {
   if (cumplioEdad(condicion.fechaNacimiento, condicion.periodo, EDAD_SIN_APORTES)) {
     return { sis: true, reforma: true, motivo: 'EDAD_65' };
+  }
+  // SP, oficio 24.851 de 2025: con la exencion la empresa no paga SIS ni los aportes de la Ley 21.735.
+  if (condicion.exentoAfp) {
+    return { sis: true, reforma: true, motivo: 'EXENTO_ART_69' };
   }
   if (condicion.pensionadoInvalidezParcial === true) {
     return { sis: true, reforma: false, motivo: 'INVALIDEZ_PARCIAL' };
@@ -53,8 +59,8 @@ export function resolverExclusionAportes(condicion: CondicionAportes): {
 
 /**
  * Art. 69 DL 3.500: pensionados por vejez o invalidez total, hombres de 65 y mujeres de 60 no
- * están obligados a cotizar en la AFP (10 % y comisión); la salud sí. Pueden seguir cotizando, así
- * que solo rige si la ficha los marca como exentos.
+ * están obligados a cotizar en la AFP (10 % y comisión); la salud sí. No es automático: deben pedirlo
+ * por escrito y no es retroactivo, así que exige la marca de la ficha, su respaldo y su fecha.
  */
 export function puedeEximirseDeAfp(persona: {
   periodo: string;

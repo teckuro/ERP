@@ -52,6 +52,8 @@ export interface LreDatosTrabajador {
   /** 1108 y 1109: condiciones activas del contrato. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Exento de AFP en la liquidación del mes (art. 69 DL 3.500). */
+  exentoAfp?: boolean;
   pensionadoInvalidezTotal?: boolean;
   /** 1122: renta imponible del mes anterior a la licencia y la del mes. */
   rentaImponibleMesAnterior?: number | null;
@@ -411,6 +413,7 @@ export function construirIdentificacionLre(input: {
       fechaNacimiento: t.fechaNacimiento ?? null,
       pensionado: t.pensionado ?? null,
       pensionadoInvalidezParcial: t.pensionadoInvalidezParcial ?? null,
+      exentoAfp: t.exentoAfp,
     }).reforma;
     if (enAfp && cotiza && t.diasLicencia > 0 && !input.soloDiferencias) {
       if (t.rentaImponibleMesAnterior) {

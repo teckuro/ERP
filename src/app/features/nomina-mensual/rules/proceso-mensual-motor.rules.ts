@@ -284,26 +284,28 @@ export function calcularTrabajador(args: {
   pushTraza(trazabilidad, 'BASE_IMPONIBLE_PREVISIONAL', 'motor', 'resultado', 'haberesImponibles', baseImponibleSinTope, 'min(sum(haberesImponibles), topePrevisionalDisponible)', baseImponiblePrevisional);
 
   const afp = resolverAfp(input.catalogos.afp, trabajador.idAfp);
-  const exentoAfp = trabajador.exentoCotizacionPension === true && puedeEximirseDeAfp({
+  const exencionVigente = exencionPensionVigente(trabajador, input.periodo);
+  const cumpleExencion = puedeEximirseDeAfp({
     periodo: input.periodo,
     fechaNacimiento: trabajador.fechaNacimiento ?? null,
     sexo: trabajador.sexo ?? null,
     pensionado: trabajador.pensionado ?? null,
   });
+  const exentoAfp = exencionVigente && trabajador.exencionPensionConRespaldo === true && cumpleExencion;
   const tasaAfp = exentoAfp ? null : tasaAfpTrabajador(afp);
-  if (trabajador.exentoCotizacionPension === true && !exentoAfp) {
-    pushIssue(issues, 'EXENCION_AFP_NO_APLICADA', 'ADVERTENCIA', 'Su ficha dice que está exento de cotizar pensión, pero no figura como pensionado ni cumple la edad. Se descontó AFP igual.', 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
+  if (exencionVigente && !exentoAfp) {
+    const mensaje = cumpleExencion
+      ? 'Su ficha dice que está exento de cotizar pensión, pero falta marcar el respaldo de la solicitud escrita. Se descontó AFP igual.'
+      : 'Su ficha dice que está exento de cotizar pensión, pero no figura como pensionado ni cumple la edad. Se descontó AFP igual.';
+    pushIssue(issues, 'EXENCION_AFP_NO_APLICADA', 'ADVERTENCIA', mensaje, 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
   }
-  // Mujer de 60 a 64 sin pension: la norma libera su cotizacion, pero no aclara los aportes de la empresa.
   const exclusion = resolverExclusionAportes({
     periodo: input.periodo,
     fechaNacimiento: trabajador.fechaNacimiento ?? null,
     pensionado: trabajador.pensionado ?? null,
     pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
+    exentoAfp,
   });
-  if (exentoAfp && !exclusion.reforma) {
-    pushIssue(issues, 'EXENTA_AFP_APORTES_POR_CONFIRMAR', 'ADVERTENCIA', 'No se le descontó AFP, pero no figura como pensionada. Confirme en Previred los aportes de la empresa antes de pagar.', 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
-  }
   if (trabajador.tecnicoExtranjeroExento === true) {
     pushIssue(issues, 'TECNICO_EXTRANJERO_NO_CALCULADO', 'ADVERTENCIA', 'Su ficha dice técnico extranjero exento. Esa exención no se calcula sola: se descontaron las cotizaciones de siempre.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
   }
@@ -571,6 +573,13 @@ function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {
     pushIssue(issues, 'FALTA_PARAMETROS_GENERALES', 'BLOQUEO', 'Faltan parametros legales minimos.', 'parametros_generales', input.periodo, 'periodo');
   }
   return issues;
+}
+
+/** La exencion no es retroactiva: rige desde el mes de su fecha. Sin fecha, no se limita. */
+function exencionPensionVigente(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
+  const desde = trabajador.exencionPensionDesde?.slice(0, 7);
+  const hasta = trabajador.exencionPensionHasta?.slice(0, 7);
+  return trabajador.exentoCotizacionPension === true && (!desde || desde <= periodo) && (!hasta || hasta >= periodo);
 }
 
 function validarImmJornada(

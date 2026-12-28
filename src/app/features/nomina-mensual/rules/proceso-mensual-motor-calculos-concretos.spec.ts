@@ -264,7 +264,11 @@ describe('motor — personas sin límite de jornada o exentas de AFP', () => {
     ['hombre de 60', { sexo: 'M', fechaNacimiento: '1966-05-01' }, false],
     ['invalidez parcial', { pensionadoInvalidezParcial: true }, false],
   ])('art. 69 DL 3.500, exento de AFP: %s', (_caso, persona, exento) => {
-    const liq = calcular({ ...persona, exentoCotizacionPension: true });
+    const liq = calcular({
+      ...persona,
+      exentoCotizacionPension: true,
+      exencionPensionConRespaldo: true,
+    });
 
     expect(liq.cotizacionAfp).toBe(exento ? 0 : 88_800);
     expect(liq.descuentosLegales.some((d) => d.codigo === 'AFP')).toBe(!exento);
@@ -272,13 +276,52 @@ describe('motor — personas sin límite de jornada o exentas de AFP', () => {
     expect(codigos(liq).includes('EXENCION_AFP_NO_APLICADA')).toBe(!exento);
   });
 
-  it('mujer de 60 exenta y sin pensión: avisa que faltan confirmar los aportes de la empresa', () => {
-    const exenta = { sexo: 'F', exentoCotizacionPension: true, fechaNacimiento: '1966-05-01' };
-    const aviso = 'EXENTA_AFP_APORTES_POR_CONFIRMAR';
+  const exenta = {
+    sexo: 'F',
+    fechaNacimiento: '1966-05-01',
+    exentoCotizacionPension: true,
+    exencionPensionConRespaldo: true,
+  };
 
-    expect(codigos(calcular(exenta))).toContain(aviso);
-    expect(codigos(calcular({ ...exenta, pensionado: true }))).not.toContain(aviso);
-    expect(codigos(calcular({ ...exenta, fechaNacimiento: '1961-05-01' }))).not.toContain(aviso);
+  it('SP oficio 24.851: mujer de 60 exenta, la empresa solo paga cesantía y accidentes', () => {
+    const conAportes = (ficha: Partial<MotorCalculoInput['trabajadores'][number]>) =>
+      calcular({ ...ficha, tipoContrato: 'INDEFINIDO' });
+    const comun = conAportes({});
+    const liq = conAportes(exenta);
+
+    expect(comun.cotizacionSis).toBeGreaterThan(0);
+    expect(liq.cotizacionSis).toBe(0);
+    expect(liq.cotizacionExpectativaVida).toBe(0);
+    expect(liq.cotizacionRentabilidadProtegida).toBe(0);
+    expect(liq.cotizacionCuentaIndividualEmpleador).toBe(0);
+    expect(liq.cotizacionSalud).toBe(comun.cotizacionSalud);
+    expect(liq.cotizacionAfcEmpleador).toBe(comun.cotizacionAfcEmpleador);
+    expect(liq.cotizacionLey16744).toBe(comun.cotizacionLey16744);
+  });
+
+  it('mujer de 60 que no pidió la exención: se paga todo como siempre', () => {
+    const liq = calcular({ ...exenta, exentoCotizacionPension: false });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+  });
+
+  it('sin respaldo de la solicitud escrita no se aplica, y avisa', () => {
+    const liq = calcular({ ...exenta, exencionPensionConRespaldo: false });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+    expect(liq.issues.find((i) => i.codigo === 'EXENCION_AFP_NO_APLICADA')?.mensaje).toContain(
+      'falta marcar el respaldo',
+    );
+  });
+
+  it.each([
+    ['desde el mes siguiente', { exencionPensionDesde: '2026-06-01' }, 88_800],
+    ['desde este mes', { exencionPensionDesde: '2026-05-20' }, 0],
+    ['terminada el mes anterior', { exencionPensionHasta: '2026-04-30' }, 88_800],
+  ])('la exención no es retroactiva: %s', (_caso, fechas, afp) => {
+    expect(calcular({ ...exenta, ...fechas }).cotizacionAfp).toBe(afp);
   });
 
   it('un pensionado que no está marcado como exento sigue cotizando', () => {

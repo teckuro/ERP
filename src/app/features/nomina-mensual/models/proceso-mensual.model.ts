@@ -267,6 +267,9 @@ export interface TrabajadorMotorCalculoSnapshot {
   sexo?: string | null;
   /** Condiciones con respaldo en la ficha. */
   exentoCotizacionPension?: boolean | null;
+  exencionPensionConRespaldo?: boolean | null;
+  exencionPensionDesde?: string | null;
+  exencionPensionHasta?: string | null;
   tecnicoExtranjeroExento?: boolean | null;
   /** Art. 22 inc. 2° del Código del Trabajo o casa particular puertas adentro. */
   sinLimiteJornada?: boolean | null;
@@ -650,6 +653,9 @@ export function trabajadorSnapshotDesdeFicha(
     pensionadoInvalidezParcial: perfilLaboral?.['pensionadoInvalidezParcial'] === true,
     sexo: asString(ficha.formValue.datosPersonales?.['sexo']),
     exentoCotizacionPension: perfilLaboral?.['exentoCotizacionPension'] === true,
+    exencionPensionConRespaldo: perfilLaboral?.['respaldoRegistrado'] === true,
+    exencionPensionDesde: asString(perfilLaboral?.['vigenciaInicio']),
+    exencionPensionHasta: asString(perfilLaboral?.['vigenciaFin']),
     tecnicoExtranjeroExento: perfilLaboral?.['tecnicoExtranjeroExento'] === true,
     sinLimiteJornada:
       contrato['excluidoLimiteJornada'] === true ||

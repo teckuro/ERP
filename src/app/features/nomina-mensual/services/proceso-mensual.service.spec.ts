@@ -697,7 +697,12 @@ describe('ProcesoMensualService', () => {
     const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
     for (const { formValue } of fichas) formValue['contrato']['horasSemanales'] = 45;
     fichas[0].formValue['contrato']['excluidoLimiteJornada'] = true;
-    fichas[0].formValue['perfilLaboral'] = { pensionado: true, exentoCotizacionPension: true };
+    fichas[0].formValue['perfilLaboral'] = {
+      pensionado: true,
+      exentoCotizacionPension: true,
+      respaldoRegistrado: true,
+      vigenciaInicio: '2026-05-10',
+    };
     empleados.congelarFichasNomina.mockResolvedValue(fichas);
     const svc = TestBed.inject(ProcesoMensualService);
 
