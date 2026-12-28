@@ -255,7 +255,8 @@ function mapConcepto(
   afectaLiquido: boolean,
 ): NominaCalculoConceptoSnapshot {
   return {
-    idConcepto: null,
+    // 0 es «sin concepto»: la base solo acepta un concepto que exista.
+    idConcepto: linea.idConcepto || null,
     tipo,
     nombreConceptoSnapshot: linea.descripcion,
     codigoLreSnapshot: resolverCodigoLreLinea({
@@ -448,6 +449,8 @@ function mapConceptoSnapshotToLinea(concepto: NominaCalculoConceptoSnapshot): Li
     origen: concepto.origen,
     imponible: concepto.imponible,
     tributable: concepto.tributable,
+    codigoLre: concepto.codigoLreSnapshot,
+    idConcepto: concepto.idConcepto,
   };
 }
 

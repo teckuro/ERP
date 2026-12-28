@@ -2,13 +2,16 @@ import type {
   LiquidacionConcepto,
   LiquidacionTrabajador,
 } from '../../liquidaciones-oficiales/models/liquidacion-oficial.model';
+import { formatearClp } from '../../../shared/dominio/moneda';
 import type {
   LreBorradorExport,
   LreConceptoSinCodigo,
+  LreDatoPendienteExport,
   LreLineaExport,
   LreTrabajadorLibro,
 } from '../models/lre-export.model';
 import { LRE_CODIGOS_REFORMA, informaReformaLre } from './lre-columnas-oficiales';
+import { columnasNegativasLre } from './lre-formato-oficial.rules';
 import type { LreIdentificacionTrabajador } from './lre-identificacion.rules';
 
 export function mapearTrabajadorALre(input: {
@@ -62,10 +65,25 @@ function diasInformados(identificacion: LreIdentificacionTrabajador | null): num
   return valor ? Number(valor) : null;
 }
 
+function pendientesNegativos(
+  lineas: readonly LreLineaExport[],
+  periodo: string,
+): LreDatoPendienteExport[] {
+  return columnasNegativasLre(lineas, periodo).map(({ codigo, monto }) => {
+    const campo =
+      codigo === '5501'
+        ? 'Líquido'
+        : (lineas.find((l) => l.codigoLre === codigo)?.nombreConcepto ?? `Código ${codigo}`);
+    return { codigo, campo, motivo: `«${campo}» queda en negativo (${formatearClp(monto)})` };
+  });
+}
+
 function construirFilaLibro(
+  periodo: string,
   trabajador: LiquidacionTrabajador,
   lineas: LreLineaExport[],
   identificacion: LreIdentificacionTrabajador | null,
+  rectificado: boolean,
 ): LreTrabajadorLibro {
   return {
     idLiquidacionTrabajador: trabajador.idLiquidacionTrabajador,
@@ -86,8 +104,9 @@ function construirFilaLibro(
     liquido: Math.round(Number(trabajador.liquidoPagar ?? 0)),
     lineas,
     identificacion: identificacion ? Object.fromEntries(identificacion.valores) : {},
-    pendientes: identificacion ? [...identificacion.pendientes] : [],
+    pendientes: [...(identificacion?.pendientes ?? []), ...pendientesNegativos(lineas, periodo)],
     avisos: identificacion ? [...identificacion.avisos] : [],
+    rectificado,
   };
 }
 
@@ -102,6 +121,8 @@ export function construirBorradorLre(input: {
     conceptos: readonly LiquidacionConcepto[];
     /** Columnas 11xx ya resueltas; si falta, el libro se arma sin identificación. */
     identificacion?: LreIdentificacionTrabajador | null;
+    /** Suma la diferencia de una rectificación. */
+    rectificado?: boolean;
   }[];
 }): LreBorradorExport {
   const lineas: LreLineaExport[] = [];
@@ -113,7 +134,15 @@ export function construirBorradorLre(input: {
     lineas.push(...r.lineas);
     conceptosSinCodigo.push(...r.conceptosSinCodigo);
     if (!fila.identificacion) identificacionCargada = false;
-    trabajadores.push(construirFilaLibro(fila.trabajador, r.lineas, fila.identificacion ?? null));
+    trabajadores.push(
+      construirFilaLibro(
+        input.periodo,
+        fila.trabajador,
+        r.lineas,
+        fila.identificacion ?? null,
+        fila.rectificado ?? false,
+      ),
+    );
   }
   return {
     periodo: input.periodo,

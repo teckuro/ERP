@@ -117,6 +117,7 @@ async function cargarCatalogos(supabase) {
     'tipo_jornada',
   );
   const moneda = await selectOne(supabase, 'moneda', 'id_moneda', (q) => q.eq('codigo', 'CLP'), 'moneda CLP');
+  const monedaUf = await selectOne(supabase, 'moneda', 'id_moneda', (q) => q.eq('codigo', 'UF'), 'moneda UF');
   const banco = await selectOne(supabase, 'banco', 'id_banco', (q) => q.order('id_banco'), 'banco');
   const tipoCuenta = await selectOne(
     supabase,
@@ -143,6 +144,7 @@ async function cargarCatalogos(supabase) {
     idTipoTrabajador: tipoTrabajador.id_tipo_trabajador,
     idTipoJornada: tipoJornada.id_tipo_jornada,
     idMoneda: moneda.id_moneda,
+    idMonedaUf: monedaUf.id_moneda,
     idBanco: banco.id_banco,
     idTipoCuenta: tipoCuenta.id_tipo_cuenta_bancaria,
     idRegimenAfp: regimen.id_regimen,
@@ -357,7 +359,7 @@ async function crearUsuario(supabase, cat, user) {
       {
         id_contrato: contrato.id_contrato,
         id_salud: cat.idSalud,
-        id_moneda_plan: cat.idMoneda,
+        id_moneda_plan: cat.idMonedaUf,
         valor_plan: 4.2,
         adicional_auge_ges: 0,
         vigencia_inicio: FECHA_INICIO,

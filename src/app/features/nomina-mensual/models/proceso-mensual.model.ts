@@ -252,6 +252,9 @@ export interface TrabajadorMotorCalculoSnapshot {
   idTramoCarga: number | null;
   tipoGratificacion: string | null;
   gratificacionProporcional: boolean | null;
+  /** Marcas de la ficha que el motor aún no calcula: solo sirven para avisar. */
+  semanaCorridaActiva?: boolean | null;
+  zonaExtremaActiva?: boolean | null;
   /** Fecha de ingreso del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
   fechaIngreso?: string | null;
   /** Fecha de retiro/termino del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
@@ -307,11 +310,24 @@ export interface MotorCalculoInput {
   empresaLey16744: EmpresaLey16744CalculoSnapshot | null;
   /** Renta imponible del último mes sin licencia, por idPersona (base de la RIMA). */
   rentasImponiblesMesAnterior?: ReadonlyMap<number, number>;
+  /** La misma renta sin rebajarla al tope AFP: el tope del seguro de cesantía es más alto. */
+  rentasCesantiaMesAnterior?: ReadonlyMap<number, number>;
   /**
    * CONC-02: método de descuento de ausencias de la empresa. Sin valor se usa BASE_30
    * (criterio histórico), de modo que un cálculo anterior se reproduce igual.
    */
   metodoDescuentoAusencias?: 'BASE_30' | 'DIAS_MES';
+  /** ANT-01: anticipos del mes entregados con nóminas de anticipo, por idPersona. */
+  anticiposNomina?: ReadonlyMap<number, AnticipoNominaTrabajador>;
+}
+
+export interface AnticipoNominaTrabajador {
+  /** Lo que se descuenta: la liquidación del anticipo o lo ya pagado, lo que sea mayor. */
+  monto: number;
+  /** Parte de `monto` sin pago registrado. */
+  sinPago: number;
+  /** Anticipo calculado que aún no tiene liquidaciones: no se descuenta. */
+  porCerrar: number;
 }
 
 export interface LiquidacionCalculada {
@@ -629,6 +645,8 @@ export function trabajadorSnapshotDesdeFicha(
       typeof contrato['gratificacionProporcional'] === 'boolean'
         ? contrato['gratificacionProporcional']
         : null,
+    semanaCorridaActiva: contrato['semanaCorridaActiva'] === true,
+    zonaExtremaActiva: contrato['zonaExtremaActiva'] === true,
     fechaIngreso: asString(contrato['fechaIngreso']) ?? asString(ficha.fechaIngreso),
     fechaRetiro: asString(contrato['fechaTermino']) ?? asString(contrato['fechaRetiro']),
     fechaNacimiento: asString(ficha.formValue.datosPersonales?.['fechaNacimiento']),

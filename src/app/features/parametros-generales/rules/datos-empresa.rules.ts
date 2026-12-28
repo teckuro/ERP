@@ -90,6 +90,30 @@ export function cambiosEnEmpresa(
     : { idMutual: datos.idMutual, tasaAdicional: datos.tasaAdicional, ausencias: datos.ausencias };
 }
 
+export interface DatosHeredables {
+  datos: DatosEmpresaMes;
+  /** Mes en que la empresa los confirmó por última vez. */
+  periodo: string;
+}
+
+/**
+ * Lo último que confirmó la empresa, si alcanza para confirmar el mes sin abrir el panel.
+ * `null` si el mes ya está confirmado, si falta algún dato o si habría que cambiar la empresa
+ * sin permiso para hacerlo.
+ */
+export function datosHeredables(
+  vista: ParametrosVista,
+  puedeEditarEmpresa: boolean,
+): DatosHeredables | null {
+  const { ultimaConfig } = vista;
+  if (vista.actual.config || !vista.actual.oficial || !ultimaConfig) return null;
+  const datos = datosEmpresaIniciales(vista);
+  const errores = validarDatosEmpresa({ ...datos, tasa: String(datos.tasaAdicional) });
+  if (Object.keys(errores).length > 0) return null;
+  if (!puedeEditarEmpresa && cambiosEnEmpresa(vista.empresa, datos)) return null;
+  return { datos, periodo: ultimaConfig.periodo };
+}
+
 /** Registro del mes: valores oficiales vigentes y lo que eligió la empresa. */
 export function armarConfirmacion(
   oficial: ParametroGeneral,

@@ -124,7 +124,6 @@ describe('resumen-operativo.rules', () => {
       utm: 68000,
       uta: 816000,
       sueldoMinimo: 529000,
-      dolarObservado: null,
     });
     expect(economicos.map((item) => item.id)).toEqual([
       'uf',
@@ -171,8 +170,8 @@ describe('resumen-operativo.rules', () => {
 
   it('calcula variación de indicadores vs período anterior', () => {
     const economicos = construirIndicadoresEconomicos(
-      { uf: 40820.31, utm: 71506, uta: 858072, sueldoMinimo: 539000, dolarObservado: null },
-      { uf: 40759.12, utm: 71506, uta: 856360, sueldoMinimo: 529000, dolarObservado: null },
+      { uf: 40820.31, utm: 71506, uta: 858072, sueldoMinimo: 539000 },
+      { uf: 40759.12, utm: 71506, uta: 856360, sueldoMinimo: 529000 },
     );
     expect(economicos.find((e) => e.id === 'uf')?.tendencia).toBe('up');
     expect(economicos.find((e) => e.id === 'utm')?.variacionLabel).toBe('Sin variación');

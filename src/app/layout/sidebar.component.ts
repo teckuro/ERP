@@ -408,7 +408,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         background: #e6f1fb;
         padding: 2px 7px;
         color: #0c447c;
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 600;
         line-height: 1.2;
       }

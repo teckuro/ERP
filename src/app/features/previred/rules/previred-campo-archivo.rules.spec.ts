@@ -2,6 +2,7 @@ import type { LiquidacionConcepto } from '../../liquidaciones-oficiales/models/l
 import {
   agregarConceptosACamposPrevired,
   aplicarRentasImponiblesPrevired,
+  repartirConCajaPrevired,
 } from './previred-campo-archivo.rules';
 
 function concepto(overrides: Partial<LiquidacionConcepto> = {}): LiquidacionConcepto {
@@ -71,19 +72,58 @@ describe('previred-campo-archivo.rules', () => {
 
   it('aplica rentas imponibles', () => {
     const montos = aplicarRentasImponiblesPrevired({
-      montosPorCampo: {},
+      montosPorCampo: { 101: 6_600, 102: 26_400 },
       baseImponible: 1_000_000,
+      baseCesantia: 1_100_000,
       regimenPrevisional: 'AFP',
       saludTipo: 'ISAPRE',
-      seguroCesantia: true,
       ccafCodigoPrevired: '01',
       mutualCodigoPrevired: '01',
     });
     expect(montos[27]).toBe(1_000_000);
     expect(montos[77]).toBe(1_000_000);
-    expect(montos[100]).toBe(1_000_000);
+    expect(montos[100]).toBe(1_100_000);
     expect(montos[84]).toBe(1_000_000);
     expect(montos[97]).toBe(1_000_000);
+  });
+
+  it('sin cotización de cesantía no informa su renta (pensionados y mayores de 65)', () => {
+    const montos = aplicarRentasImponiblesPrevired({
+      montosPorCampo: {},
+      baseImponible: 1_000_000,
+      baseCesantia: 1_000_000,
+      regimenPrevisional: 'AFP',
+      saludTipo: 'FONASA',
+      ccafCodigoPrevired: '00',
+      mutualCodigoPrevired: '01',
+    });
+    expect(montos[100]).toBeUndefined();
+  });
+
+  describe('caja de compensación (M17)', () => {
+    const repartir = (cambios: Partial<Parameters<typeof repartirConCajaPrevired>[0]> = {}) =>
+      repartirConCajaPrevired({
+        montosPorCampo: { 22: 13_870, 70: 70_000 },
+        conCaja: true,
+        baseImponible: 1_000_000,
+        saludTipo: 'FONASA',
+        tasaSaludCcaf: 0.042,
+        creditoSocial: 25_000,
+        ...cambios,
+      });
+
+    it('reparte el 7 % de Fonasa entre la caja y Fonasa, sin cambiar el total', () => {
+      expect(repartir()).toEqual({ 22: 13_870, 70: 28_000, 85: 25_000, 90: 42_000, 91: 13_870 });
+    });
+
+    it('con isapre no reparte la salud', () => {
+      const montos = repartir({ montosPorCampo: { 80: 70_000 }, saludTipo: 'ISAPRE' });
+      expect(montos).toEqual({ 80: 70_000, 85: 25_000 });
+    });
+
+    it('sin caja, las cargas van en el 73 y no hay campos de la caja', () => {
+      expect(repartir({ conCaja: false })).toEqual({ 22: 13_870, 70: 70_000, 73: 13_870 });
+    });
   });
 
   it('enruta por el tipo de salud aunque el catálogo marque el 3143', () => {

@@ -30,7 +30,7 @@
 
 .adm-nom-cadena__origen small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--adm-cadena-muted);
 }
 
@@ -64,7 +64,7 @@
 }
 
 .adm-nom-cadena__indice {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--adm-cadena-muted);
 }
@@ -76,12 +76,12 @@
 
 .adm-nom-cadena__copy small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__estado {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 2px 6px;
   border-radius: 4px;
@@ -115,6 +115,6 @@
 }
 
 .adm-nom-cadena__fecha {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--adm-cadena-muted);
 }

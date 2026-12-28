@@ -9,6 +9,7 @@ describe('DeclaracionesPage (H4)', () => {
   it('la pestaña sale de ?pestana= y por defecto es el Libro de remuneraciones', () => {
     expect(pestanaDeclaracionesDesdeQuery('previred')).toBe('previred');
     expect(pestanaDeclaracionesDesdeQuery('lre')).toBe('lre');
+    expect(pestanaDeclaracionesDesdeQuery('dj1887')).toBe('dj1887');
     expect(pestanaDeclaracionesDesdeQuery(null)).toBe('lre');
     expect(pestanaDeclaracionesDesdeQuery('otra')).toBe('lre');
   });

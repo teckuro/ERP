@@ -1,75 +1,73 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
   computed,
   ElementRef,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
-import { BellIcon, LucideAngularModule, XIcon } from 'lucide-angular';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router } from '@angular/router';
+import { BellIcon, LucideAngularModule } from 'lucide-angular';
 
-import { ShellPageContextService, type ShellAviso } from './shell-page-context.service';
+import {
+  FUENTE_NOTIFICACIONES,
+  textoContador,
+  type ShellNotificacion,
+} from './shell-notificaciones';
+import { ShellNotificacionesPanelComponent } from './shell-notificaciones-panel.component';
+import { ShellPageContextService } from './shell-page-context.service';
+
+/** Al cambiar de pantalla no se vuelve a leer antes de este tiempo; al abrir la campana, siempre. */
+const VIGENCIA_MS = 5 * 60_000;
 
 /**
- * Campana de la cabecera: el aviso de la pantalla actual. En móvil no se usa,
- * porque ahí el aviso va en la franja (`ShellAvisoFranjaComponent`).
+ * Campana de la cabecera: el aviso de la pantalla actual y las tareas con plazo de
+ * toda la empresa. En móvil el aviso de la pantalla va además en la franja
+ * (`ShellAvisoFranjaComponent`).
  */
 @Component({
   selector: 'app-shell-aviso-boton',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [LucideAngularModule, ShellNotificacionesPanelComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '[class.is-abierto]': 'abierto()',
     '(document:click)': 'cerrarSiEsAfuera($event)',
-    '(document:keydown.escape)': 'cerrar()',
+    '(document:keydown.escape)': 'cerrarYVolver()',
   },
   template: `
-    @if (aviso() !== undefined) {
-      <button
-        type="button"
-        class="aviso-btn"
-        [class.aviso-btn--hay]="!!aviso()"
-        aria-haspopup="dialog"
-        [attr.aria-expanded]="abierto()"
-        [attr.aria-label]="nombreBoton()"
-        [title]="nombreBoton()"
-        (click)="abierto.set(!abierto())"
-      >
-        <lucide-icon [img]="campana" aria-hidden="true"></lucide-icon>
-        @if (aviso()?.cantidad; as cantidad) {
-          <span>{{ cantidad }}</span>
-        }
-      </button>
-      @if (abierto()) {
-        <section class="aviso-panel" role="dialog" aria-label="Avisos">
-          @if (aviso(); as a) {
-            <div class="aviso-panel__cab">
-              <p class="aviso-panel__contexto">{{ a.contexto }}</p>
-              <button
-                type="button"
-                class="aviso-panel__x"
-                aria-label="Cerrar"
-                title="Cerrar"
-                (click)="cerrar()"
-              >
-                <lucide-icon [img]="equis" aria-hidden="true"></lucide-icon>
-              </button>
-            </div>
-            <p class="aviso-panel__titulo">{{ a.titulo }}</p>
-            @if (a.detalle) {
-              <p class="aviso-panel__detalle">{{ a.detalle }}</p>
-            }
-            @if (a.accion; as accion) {
-              <button type="button" class="aviso-panel__accion" (click)="ejecutar(a)">
-                {{ accion.label }}
-              </button>
-            }
-          } @else {
-            <p class="aviso-panel__detalle">No hay nada pendiente en esta pantalla.</p>
-          }
-        </section>
+    <button
+      #boton
+      type="button"
+      class="aviso-btn"
+      [class.aviso-btn--hay]="!!aviso() && !cantidad()"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="abierto()"
+      [attr.aria-label]="nombreBoton()"
+      [title]="nombreBoton()"
+      (click)="alternar()"
+    >
+      <lucide-icon [img]="campana" aria-hidden="true"></lucide-icon>
+      @if (contador(); as texto) {
+        <span class="aviso-btn__numero" aria-hidden="true">{{ texto }}</span>
       }
+    </button>
+    @if (abierto()) {
+      <app-shell-notificaciones-panel
+        [aviso]="aviso()"
+        [notificaciones]="notificaciones()"
+        [cargando]="cargando()"
+        [error]="error()"
+        [avisoFallos]="avisoFallos()"
+        (cerrar)="cerrarYVolver()"
+        (accionAviso)="ejecutarAviso()"
+        (elegir)="abrir($event)"
+        (verTodas)="verTodas()"
+        (reintentar)="cargar()"
+      />
     }
   `,
   styles: [
@@ -80,19 +78,17 @@ import { ShellPageContextService, type ShellAviso } from './shell-page-context.s
       }
 
       .aviso-btn {
+        position: relative;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 6px;
-        min-width: 36px;
+        width: 36px;
         height: 36px;
-        padding: 0 9px;
+        padding: 0;
         border: 0;
         border-radius: 6px;
         background: transparent;
         color: #5b6678;
-        font-size: 14px;
-        font-weight: 600;
         cursor: pointer;
       }
 
@@ -118,125 +114,135 @@ import { ShellPageContextService, type ShellAviso } from './shell-page-context.s
         height: 17px;
       }
 
-      .aviso-btn:focus-visible,
-      .aviso-panel button:focus-visible {
+      .aviso-btn__numero {
+        position: absolute;
+        top: -3px;
+        right: -7px;
+        box-sizing: border-box;
+        min-width: 20px;
+        height: 18px;
+        padding: 0 5px;
+        border-radius: 9px;
+        background: #b3261e;
+        box-shadow: 0 0 0 2px #ffffff;
+        color: #ffffff;
+        font-size: 12px;
+        font-weight: 600;
+        line-height: 18px;
+        text-align: center;
+      }
+
+      .aviso-btn:focus-visible {
         outline: 2px solid var(--erp-primary, #1f4e8c);
         outline-offset: 2px;
       }
 
-      .aviso-panel {
-        position: absolute;
-        top: calc(100% + 6px);
-        right: 0;
-        z-index: 30;
-        box-sizing: border-box;
-        width: 336px;
-        padding: 14px 16px 16px;
-        border: 1px solid #d5dbe3;
-        border-radius: 8px;
-        background: #ffffff;
-        box-shadow: 0 12px 32px rgba(20, 48, 79, 0.18);
-        color: #172033;
-        font-size: 14px;
-        line-height: 20px;
-      }
-
-      .aviso-panel p {
-        margin: 0;
-      }
-
-      .aviso-panel__cab {
-        display: flex;
-        align-items: flex-start;
-        justify-content: space-between;
-        gap: 8px;
-      }
-
-      .aviso-panel__contexto,
-      .aviso-panel__detalle {
-        color: #4d596b;
-        font-size: 13px;
-      }
-
-      .aviso-panel__x {
-        display: grid;
-        width: 28px;
-        height: 28px;
-        margin: -4px -6px 0 0;
-        padding: 0;
-        place-items: center;
-        border: 0;
-        border-radius: 6px;
-        background: transparent;
-        color: #5b6678;
-        cursor: pointer;
-      }
-
-      .aviso-panel__x:hover {
-        background: #eef2f7;
-        color: #172033;
-      }
-
-      .aviso-panel__x lucide-icon {
-        width: 16px;
-        height: 16px;
-      }
-
-      .aviso-panel__titulo {
-        font-size: 15px;
-        font-weight: 600;
-      }
-
-      .aviso-panel__detalle {
-        padding-top: 4px;
-      }
-
-      .aviso-panel__accion {
-        min-height: 36px;
-        margin-top: 12px;
-        padding: 0 16px;
-        border: 0;
-        border-radius: 6px;
-        background: #1f4e8c;
-        color: #ffffff;
-        font: inherit;
-        font-weight: 500;
-        cursor: pointer;
-      }
-
-      .aviso-panel__accion:hover {
-        background: #193f72;
-      }
-
+      /* En móvil el panel usa el ancho de la cabecera, no el del botón. */
       @media (max-width: 767px) {
         :host {
-          display: none;
+          position: static;
         }
       }
     `,
   ],
 })
 export class ShellAvisoBotonComponent {
-  readonly campana = BellIcon;
-  readonly equis = XIcon;
-  readonly aviso = inject(ShellPageContextService).aviso;
-  readonly nombreBoton = computed(() => {
-    const aviso = this.aviso();
-    return aviso ? `Ver aviso: ${aviso.titulo}` : 'Sin avisos';
-  });
-  readonly abierto = signal(false);
+  private readonly contexto = inject(ShellPageContextService);
+  private readonly fuente = inject(FUENTE_NOTIFICACIONES, { optional: true });
+  private readonly router = inject(Router);
   private readonly raiz: ElementRef<HTMLElement> = inject(ElementRef);
+  private readonly boton = viewChild.required<ElementRef<HTMLButtonElement>>('boton');
+
+  readonly campana = BellIcon;
+  /** El de la pantalla, salvo que ya sea una de las notificaciones. */
+  readonly aviso = computed(() => {
+    const aviso = this.contexto.aviso();
+    return aviso && !aviso.yaEnCampana ? aviso : null;
+  });
+  readonly notificaciones = signal<readonly ShellNotificacion[]>([]);
+  readonly cargando = signal(false);
+  readonly error = signal(false);
+  readonly avisoFallos = signal('');
+  readonly abierto = signal(false);
+  private solicitud = 0;
+  private leidoEn = 0;
+
+  readonly cantidad = computed(
+    () => this.notificaciones().length + (this.aviso()?.cantidad ? 1 : 0),
+  );
+  readonly contador = computed(() => textoContador(this.cantidad()));
+  readonly nombreBoton = computed(() => {
+    const cantidad = this.cantidad();
+    if (cantidad)
+      return `Notificaciones: ${cantidad} ${cantidad === 1 ? 'pendiente' : 'pendientes'}`;
+    if (this.aviso()) return 'Notificaciones: hay un aviso de esta pantalla';
+    if (this.error() || this.avisoFallos()) return 'Notificaciones: no se pudo leer todo';
+    return 'Notificaciones';
+  });
+
+  constructor() {
+    afterNextRender(() => void this.cargar());
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((evento) => {
+      if (evento instanceof NavigationEnd && Date.now() - this.leidoEn > VIGENCIA_MS) {
+        void this.cargar();
+      }
+    });
+  }
+
+  /** Mientras relee deja a la vista lo que ya había. */
+  async cargar(): Promise<void> {
+    if (!this.fuente) return;
+    const solicitud = ++this.solicitud;
+    this.leidoEn = Date.now();
+    this.cargando.set(true);
+    this.error.set(false);
+    try {
+      const carga = await this.fuente.cargar();
+      if (solicitud !== this.solicitud) return;
+      this.notificaciones.set(carga.notificaciones);
+      this.avisoFallos.set(carga.avisoFallos);
+    } catch {
+      if (solicitud !== this.solicitud) return;
+      this.notificaciones.set([]);
+      this.avisoFallos.set('');
+      this.error.set(true);
+    }
+    this.cargando.set(false);
+  }
+
+  alternar(): void {
+    this.abierto.update((abierto) => !abierto);
+    if (this.abierto() && !this.cargando()) void this.cargar();
+  }
 
   cerrar(): void {
     this.abierto.set(false);
+  }
+
+  /** Con la X o Escape el foco vuelve a la campana. */
+  cerrarYVolver(): void {
+    if (!this.abierto()) return;
+    this.cerrar();
+    this.boton().nativeElement.focus();
   }
 
   cerrarSiEsAfuera(evento: Event): void {
     if (this.abierto() && !evento.composedPath().includes(this.raiz.nativeElement)) this.cerrar();
   }
 
-  ejecutar(aviso: ShellAviso): void {
+  ejecutarAviso(): void {
+    const accion = this.aviso()?.accion;
     this.cerrar();
-    aviso.accion?.ejecutar();
+    accion?.ejecutar();
+  }
+
+  abrir({ ruta, queryParams }: ShellNotificacion): void {
+    this.cerrar();
+    void this.router.navigate([ruta], { queryParams });
+  }
+
+  verTodas(): void {
+    this.cerrar();
+    void this.router.navigate(['/vencimientos']);
   }
 }

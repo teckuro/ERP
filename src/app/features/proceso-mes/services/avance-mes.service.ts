@@ -8,6 +8,7 @@ import {
   PeriodoActivoService,
 } from '../../../core/services/periodo-activo.service';
 import { LicenciasMedicasService } from '../../licencias-medicas/services/licencias-medicas.service';
+import { rectificacionesDe } from '../../lre/rules/lre-rectificaciones.rules';
 import { LreExportService } from '../../lre/services/lre-export.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NovedadesMensualesService } from '../../nomina-mensual/novedades/services/novedades-mensuales.service';
@@ -135,9 +136,9 @@ export class AvanceMesService {
         ),
       ),
       nominas,
-      legal.then((nomina) =>
+      legal.then(async (nomina) =>
         nomina && ver.liquidaciones.ver
-          ? this.salidas(nomina, leer)
+          ? this.salidas(nomina, rectificacionesDe(nomina.id, (await nominas) ?? [])[0], leer)
           : { liquidaciones: null, declaraciones: null },
       ),
     ]);
@@ -165,6 +166,7 @@ export class AvanceMesService {
   /** Lo que nace de las liquidaciones: autorizar, pagar y declarar. */
   private async salidas(
     nomina: NominaPeriodoResumen,
+    rectificacion: NominaPeriodoResumen | undefined,
     leer: <T>(puede: boolean, pedir: () => Promise<T>) => Promise<T | null>,
   ): Promise<Pick<EntradaAvanceMes, 'liquidaciones' | 'declaraciones'>> {
     const vigente = await leer(true, () => this.liquidaciones.vigente(nomina));
@@ -182,9 +184,11 @@ export class AvanceMesService {
         };
       }),
       leer(true, async () => {
+        // El Libro se declara de nuevo con cada rectificación: su envío se anota en la última.
+        const delLibro = rectificacion && (await this.liquidaciones.vigente(rectificacion));
         const [previred, libro] = await Promise.all([
           this.previred.obtenerExportaciones(id),
-          this.libro.obtenerExportaciones(id),
+          this.libro.obtenerExportaciones(delLibro?.idLiquidacionPeriodo ?? id),
         ]);
         // Sin el historial no se sabe si se envió: no se puede dar por pendiente.
         if (!previred.tablaDesplegada || !libro.tablaDesplegada) return null;

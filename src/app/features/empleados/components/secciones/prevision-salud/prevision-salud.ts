@@ -151,6 +151,10 @@ export class PrevisionSaludComponent {
       control.setValue(fonasa?.value ?? null);
     } else if (this.esFonasaSalud) {
       control.setValue(null);
+      // Los pesos y ceros que Fonasa pone solos no sirven para una isapre: se piden de nuevo.
+      this.formGroup.controls.idMonedaPlan.setValue(null);
+      this.formGroup.controls.valorPlan.setValue(null);
+      this.formGroup.controls.adicionalAugeGes.setValue(null);
     }
     control.markAsDirty();
   }

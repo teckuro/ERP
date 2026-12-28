@@ -100,6 +100,7 @@
     "test:gate:parametros:flujos": "npm run test:e2e:parametros:flujos",
     "verify:empleados-qa": "node scripts/verify-empleados-qa-post-e2e.mjs",
     "lint:nomina-rules": "node scripts/check-nomina-rules.mjs",
+    "lint:letra": "node scripts/check-letra-minima.mjs",
     "lint:texto": "node scripts/check-text-hygiene.mjs",
     "lint:texto:update-baseline": "node scripts/check-text-hygiene.mjs --update-baseline",
     "limpiar:nominas-bd": "powershell -ExecutionPolicy Bypass -File scripts/limpiar-nominas-bd.ps1 -TodosLosPeriodos",

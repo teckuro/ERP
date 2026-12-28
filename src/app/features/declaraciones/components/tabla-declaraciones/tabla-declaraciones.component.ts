@@ -8,15 +8,16 @@ import {
   EstadoFilaComponent,
   GridPestanasComponent,
   type EstadoTono,
-  type GridPestana,
 } from '../../../../shared/components/ui/data-grid';
 import type {
   DeclaracionFila,
   EstadoDeclaracionFila,
+  PestanaDeclaraciones,
   TipoDeclaracion,
 } from '../../models/declaracion-vista.model';
 import type { MesSinLiquidaciones } from '../../../liquidaciones-oficiales/presenters/liquidaciones-vista.presenter';
 import { NOMBRES_DECLARACION } from '../../presenters/declaraciones-vista.presenter';
+import { pestanasDeclaraciones } from '../../rules/pestanas-declaraciones.rules';
 import { COLUMNAS_DECLARACION, filtrosDeclaraciones } from './columnas-declaraciones';
 
 const TONOS: Readonly<Record<EstadoDeclaracionFila, EstadoTono>> = {
@@ -58,7 +59,7 @@ export class TablaDeclaracionesComponent {
   readonly nominas = input<readonly NominaDelMes[]>([]);
   readonly idNomina = input<string | null>(null);
 
-  readonly tipoCambia = output<TipoDeclaracion>();
+  readonly tipoCambia = output<PestanaDeclaraciones>();
   readonly nominaCambia = output<string>();
   readonly recargar = output<void>();
   readonly seguir = output<void>();
@@ -71,13 +72,7 @@ export class TablaDeclaracionesComponent {
   readonly nombre = computed(() => NOMBRES_DECLARACION[this.tipo()]);
   readonly columnas = computed(() => COLUMNAS_DECLARACION[this.tipo()]);
   readonly filtros = computed(() => filtrosDeclaraciones(this.filas()));
-  readonly pestanas = computed((): GridPestana<TipoDeclaracion>[] =>
-    (['previred', 'lre'] as const).map((id) => ({
-      id,
-      label: NOMBRES_DECLARACION[id],
-      nota: this.notas()[id],
-    })),
-  );
+  readonly pestanas = computed(() => pestanasDeclaraciones(this.notas()));
   readonly textoVacio = computed(
     () =>
       this.vacio() ?? {

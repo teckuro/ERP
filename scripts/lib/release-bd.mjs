@@ -85,6 +85,11 @@ export const MIGRACIONES = [
     nombre: 'hist02_historial_parametros_oficiales',
     presente: trigger('trg_historial_oficial_registrar'),
   },
+  {
+    version: '20270102120000',
+    nombre: 'ant01_descontar_anticipos',
+    presente: trigger('trg_nomina_anticipos_proteger'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

@@ -449,6 +449,15 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.issues.some((i) => i.codigo === 'GRATIFICACION_SIN_CONFIGURACION')).toBe(false);
   });
 
+  it('semana corrida ya agregada como haber: no avisa', () => {
+    const liq = generarCalculoPreliminarPeriodo(input({
+      trabajadores: [{ ...input().trabajadores[0], semanaCorridaActiva: true }],
+      recurrentes: [recurrente({ codigoConcepto: 'SEMCOR', nombreConcepto: 'Semana corrida', monto: 50000 })],
+    }), 'now').liquidaciones[0];
+
+    expect(liq.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_NO_CALCULADA')).toBe(false);
+  });
+
   it('gratificacion automatica articulo 50 aplica 25% con tope mensual si hay configuracion suficiente', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], tipoGratificacion: 'ART_50', sueldoBase: 1200000 }],
@@ -1051,5 +1060,31 @@ describe('plan de isapre pactado en UF', () => {
       expect(liq.cotizacionSalud).toBe(239400);
       expect(liq.baseTributable).toBe(5_000_000 - liq.cotizacionAfp - liq.cotizacionAfc - 239400);
     });
+  });
+});
+
+describe('anticipo entregado con una nómina de anticipo (ANT-01)', () => {
+  const anticiposNomina = new Map([[1, { monto: 400000, sinPago: 0, porCerrar: 0 }]]);
+
+  it('baja del líquido sin cambiar haberes, bases, cotizaciones ni impuesto', () => {
+    const sin = generarCalculoPreliminarPeriodo(input(), '2026-05-31').liquidaciones[0];
+    const resultado = generarCalculoPreliminarPeriodo(input({ anticiposNomina }), '2026-05-31');
+    const con = resultado.liquidaciones[0];
+
+    expect(con.liquidoAPago).toBe(sin.liquidoAPago - 400000);
+    expect(con.totalDescuentos).toBe(sin.totalDescuentos + 400000);
+    expect(resultado.resumen.totalLiquidoPreliminar).toBe(con.liquidoAPago);
+    expect(con.descuentosVoluntarios.map((d) => d.monto)).toEqual([400000]);
+    expect(con.haberesImponibles).toEqual(sin.haberesImponibles);
+    expect(con.descuentosLegales).toEqual(sin.descuentosLegales);
+    expect(con.baseImponiblePrevisional).toBe(sin.baseImponiblePrevisional);
+    expect(con.baseTributable).toBe(sin.baseTributable);
+  });
+
+  it('no afecta a quien no recibió anticipo', () => {
+    const otro = new Map([[2, { monto: 400000, sinPago: 0, porCerrar: 0 }]]);
+    const sin = generarCalculoPreliminarPeriodo(input(), '2026-05-31');
+    const con = generarCalculoPreliminarPeriodo(input({ anticiposNomina: otro }), '2026-05-31');
+    expect(con).toEqual(sin);
   });
 });

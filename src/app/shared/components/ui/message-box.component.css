@@ -93,7 +93,7 @@
 .noia-msgbox__eyebrow {
   margin: 0 0 0.55rem;
   color: #64748b;
-  font-size: 0.72rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 0.02em;
@@ -156,7 +156,7 @@
 .noia-msgbox__section-title {
   margin: 0 0 0.35rem;
   color: #0f172a;
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 700;
   line-height: 1.3;
 }

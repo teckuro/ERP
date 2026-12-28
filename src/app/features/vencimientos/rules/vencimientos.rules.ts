@@ -1,9 +1,11 @@
 import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
+import type { PermisosPorModulo } from '../../../core/auth/erp-permisos-modulos.rules';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-declaracion.rules';
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
+  AccesoVencimientos,
   ContratoConTermino,
   DeclaracionMes,
   EntradaVencimientos,
@@ -21,6 +23,15 @@ export const DIAS_PROXIMOS = 9;
 export const DIAS_CONTRATO_ATRAS = 60;
 export const DIAS_ADELANTE = 90;
 const DIAS_HABILES_LICENCIA = 3;
+
+/** Qué fuentes se leen según lo que el perfil puede ver. */
+export function accesoVencimientos(ver: PermisosPorModulo): AccesoVencimientos {
+  return {
+    nomina: ver.nominas.ver && ver.liquidaciones.ver,
+    empleados: ver.empleados.ver,
+    licencias: ver.licencias.ver,
+  };
+}
 
 type SinEstado = Omit<Vencimiento, 'estado'>;
 

@@ -6,6 +6,7 @@ import { LreExportService } from '../../lre/services/lre-export.service';
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../nomina-mensual/services/nomina-periodo.service';
 import { PreviredExportService } from '../../previred/services/previred-export.service';
+import { rectificacionesDe } from '../../lre/rules/lre-rectificaciones.rules';
 import { nominaLegalDelMes } from '../../proceso-mes/rules/avance-mes.rules';
 import {
   LiquidacionesMesService,
@@ -22,6 +23,7 @@ import { VacacionesService } from '../../vacaciones/services/vacaciones.service'
 import { RecordatoriosRepository } from '../data-access/recordatorios.repository';
 import { VencimientosRepository } from '../data-access/vencimientos.repository';
 import type {
+  AccesoVencimientos,
   DeclaracionMes,
   EntradaVencimientos,
   LicenciaPorTramitar,
@@ -30,13 +32,6 @@ import type {
   VacacionesPendientes,
 } from '../models/vencimiento.model';
 import { DIAS_CONTRATO_ATRAS, moverPeriodo } from '../rules/vencimientos.rules';
-
-/** Qué puede ver el perfil; sin «Ver», la fuente no se pide. */
-export interface AccesoVencimientos {
-  nomina: boolean;
-  empleados: boolean;
-  licencias: boolean;
-}
 
 export interface CargaVencimientos {
   entrada: EntradaVencimientos;
@@ -163,9 +158,12 @@ export class VencimientosService {
           libroEnviado: false,
         };
       }
+      // El Libro se declara de nuevo con cada rectificación: su envío se anota en la última.
+      const [rectificacion] = rectificacionesDe(nomina.id, nominas);
+      const delLibro = (rectificacion && (await liquidacionDe(rectificacion))) ?? liquidacion;
       const [previred, libro] = await Promise.all([
         this.previred.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
-        this.libro.obtenerExportaciones(liquidacion.idLiquidacionPeriodo),
+        this.libro.obtenerExportaciones(delLibro.idLiquidacionPeriodo),
       ]);
       // Sin el historial no se sabe si se envió: no se puede dar por pendiente.
       if (!previred.tablaDesplegada || !libro.tablaDesplegada) {

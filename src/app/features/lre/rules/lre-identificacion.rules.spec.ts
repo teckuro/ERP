@@ -68,6 +68,35 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
+  it('sin caja o mutual confirmadas no informa «sin caja» ni ISL: quedan pendientes', () => {
+    const r = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: trabajadorCompleto,
+      empresa: { ...empresa, codigoCcafPrevired: null, codigoMutualPrevired: null },
+    });
+    expect(r.pendientes.map((p) => p.codigo)).toEqual(['1110', '1152']);
+    expect(r.valores.get('1110')).toBe('');
+    expect(r.valores.get('1152')).toBe('');
+
+    const sinCaja = construirIdentificacionLre({
+      periodo: '2026-05',
+      trabajador: trabajadorCompleto,
+      empresa: { ...empresa, codigoCcafPrevired: '00' },
+    });
+    expect(sinCaja.pendientes).toEqual([]);
+    expect(sinCaja.valores.get('1110')).toBe('0');
+  });
+
+  it.each([
+    [1, 'A', 'A'],
+    [2, null, 'S'],
+    [0, 'A', 'D'],
+  ])('1114: con %i cargas y tramo %s informa %s', (cargas, tramoAsignacionFamiliar, letra) => {
+    const trabajador = { ...trabajadorCompleto, cargas, tramoAsignacionFamiliar };
+    const { valores } = construirIdentificacionLre({ periodo: '2026-05', trabajador, empresa });
+    expect(valores.get('1114')).toBe(letra);
+  });
+
   it('sin días en la liquidación los calcula: ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

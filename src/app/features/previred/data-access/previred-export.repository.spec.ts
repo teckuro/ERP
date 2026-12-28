@@ -77,4 +77,66 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
       pensionadoInvalidezParcial: false,
     });
   });
+
+  it('declara la AFP, las cargas y el tramo con que se calculó, no los de la ficha de hoy (M22)', async () => {
+    const repo = crear({
+      vw_persona_factores: [
+        {
+          id_persona: 10,
+          id_contrato: 20,
+          nombres: 'Ana María',
+          tipo_prevision: 'AFP',
+          afp_nombre: 'Modelo',
+          cargas: 0,
+        },
+      ],
+      tipo_condicion_trabajador: [{ id_tipo_condicion_trabajador: 3, codigo: 'PENSIONADO' }],
+      persona_condicion_trabajador: [{ id_contrato: 20, id_tipo_condicion_trabajador: 3 }],
+    });
+    const { porPersona } = await repo.obtenerTrabajadoresEnriquecidos(
+      [10],
+      new Map(),
+      new Map([
+        [
+          10,
+          {
+            idPersona: 10,
+            idContrato: 20,
+            resumen: { nombres: 'Ana', tipo_prevision: 'AFP', afp_nombre: 'Habitat', cargas: 1 },
+            tramoAsignacionFamiliar: 'B',
+            condiciones: new Set<string>(),
+          },
+        ],
+      ]),
+    );
+    expect(porPersona.get(10)).toMatchObject({
+      nombres: 'Ana María',
+      codigoAfp: '05',
+      cargasSimples: 1,
+      tramoAsignacionFamiliar: 'B',
+      pensionado: false,
+    });
+  });
+
+  it.each([
+    ['LOS_ANDES', '01'],
+    ['OTRA', null],
+  ])('caja %s', async (codigo, esperado) => {
+    const repo = crear({
+      parametros_generales_cliente: { id_ccaf_entidad: 1 },
+      ccaf_entidad: { codigo },
+    });
+    expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
+  });
+
+  it.each([
+    ['confirmó que no tiene', { observacion_reconciliacion: 'Sin caja de compensación' }, '00'],
+    ['confirmó el mes sin elegir caja', { observacion_reconciliacion: null }, null],
+    ['no confirmó el mes', null, null],
+  ])('sin caja solo si la empresa %s', async (_caso, fila, esperado) => {
+    const repo = crear({
+      parametros_generales_cliente: fila && { id_ccaf_entidad: null, ...fila },
+    });
+    expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
+  });
 });

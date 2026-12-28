@@ -1,6 +1,8 @@
 # Supabase local / deploy. Vincular: supabase link --project-ref <ref>
 
+# Es solo la carpeta del código: se publica como super-service, más abajo.
 [functions.erp-asistente-preguntor]
+enabled = false
 verify_jwt = true
 
 # Plantilla de recuperación (solo aplica en `supabase start` local).
@@ -17,8 +19,10 @@ verify_jwt = true
 [functions.admin-usuarios]
 verify_jwt = true
 
+# El asistente. Un solo código, sin copiarlo a otra carpeta.
 [functions.super-service]
 verify_jwt = true
+entrypoint = "./functions/erp-asistente-preguntor/index.ts"
 
 # Webhook de correo: quien llama no tiene sesión. Se autentica con el secreto x-lm-webhook-secret.
 [functions.licencia-medica-inbound]

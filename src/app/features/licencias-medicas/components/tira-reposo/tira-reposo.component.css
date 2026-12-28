@@ -59,7 +59,7 @@ button.fila:focus-visible {
   border-top: 0;
   background: #ffffff;
   color: #5b6678;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 18px;
   text-align: center;
 }
@@ -95,7 +95,7 @@ button.fila:focus-visible {
   background: #1f4e8c;
   padding: 0 6px;
   color: #ffffff;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;

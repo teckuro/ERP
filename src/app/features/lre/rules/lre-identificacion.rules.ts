@@ -30,6 +30,8 @@ export interface LreDatosTrabajador {
   saludNombre: string | null;
   seguroCesantia: boolean | null;
   cargas: number | null;
+  /** Letra del tramo de asignación familiar con que se calculó. */
+  tramoAsignacionFamiliar?: string | null;
   tipoJornadaNombre: string | null;
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
@@ -57,11 +59,16 @@ export interface LreDatosTrabajador {
 /** Datos de la empresa para el período. Los códigos CCAF y mutual vienen en formato Previred. */
 export interface LreDatosEmpresa {
   comuna: string | null;
-  codigoCcafPrevired: string;
-  codigoMutualPrevired: string;
+  /** `null`: sin confirmar o no reconocida. No se informa como «sin caja» ni como ISL. */
+  codigoCcafPrevired: string | null;
+  codigoMutualPrevired: string | null;
   /** Tope imponible AFP del período, en pesos (1122). */
   topeImponible?: number | null;
 }
+
+/** Datos de la empresa: faltan en todas las personas y se corrigen una sola vez. */
+export const CODIGO_LRE_CAJA = '1110';
+export const CODIGO_LRE_MUTUAL = '1152';
 
 export interface LreDatoPendiente {
   codigo: string;
@@ -365,14 +372,23 @@ export function construirIdentificacionLre(input: {
   if (!salud) pendiente('1143', 'Salud', `No se reconoce la institución de salud «${t.saludNombre ?? ''}».`);
 
   valores.set('1151', t.seguroCesantia ? '1' : '0');
-  valores.set('1110', CCAF_PREVIRED_A_LRE[empresa.codigoCcafPrevired] ?? '0');
-  valores.set('1152', MUTUAL_PREVIRED_A_LRE[empresa.codigoMutualPrevired] ?? '0');
+  const { codigoCcafPrevired: caja, codigoMutualPrevired: mutual } = empresa;
+  valores.set('1110', caja == null ? '' : (CCAF_PREVIRED_A_LRE[caja] ?? '0'));
+  if (caja == null) {
+    pendiente(CODIGO_LRE_CAJA, 'Caja de compensación', 'Falta la caja de compensación del mes en Parámetros.');
+  }
+  valores.set('1152', mutual == null ? '' : (MUTUAL_PREVIRED_A_LRE[mutual] ?? '0'));
+  if (mutual == null) {
+    pendiente(CODIGO_LRE_MUTUAL, 'Mutual', 'Falta la mutual de la empresa en Empresas.');
+  }
 
   const cargas = Math.max(0, Math.trunc(Number(t.cargas ?? 0)) || 0);
   valores.set('1111', String(cargas));
   valores.set('1112', '0');
   valores.set('1113', '0');
-  valores.set('1114', cargas > 0 ? 'S' : 'D');
+  // A, B o C según la renta; D es sin derecho y S, sin información (Suplemento LRE, 1114).
+  const tramo = t.tramoAsignacionFamiliar?.trim().toUpperCase() ?? '';
+  valores.set('1114', cargas === 0 ? 'D' : /^[ABCD]$/.test(tramo) ? tramo : 'S');
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 

@@ -55,7 +55,7 @@ describe('NominaPeriodoCalculoAdapterService', () => {
         { provide: ProcesoMensualService, useValue: motor },
         { provide: NominaCalculoSnapshotRepository, useValue: {} },
         { provide: NominaPlantillaCicloService, useValue: { obtenerPorId: vi.fn() } },
-        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn() } },
+        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn(), listarAnticipos: vi.fn().mockResolvedValue(new Map()) } },
       ],
     });
 
@@ -120,7 +120,7 @@ describe('NominaPeriodoCalculoAdapterService', () => {
         { provide: ProcesoMensualService, useValue: motor },
         { provide: NominaCalculoSnapshotRepository, useValue: {} },
         { provide: NominaPlantillaCicloService, useValue: { obtenerPorId: vi.fn() } },
-        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn() } },
+        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn(), listarAnticipos: vi.fn().mockResolvedValue(new Map()) } },
         { provide: CALCULO_SERVIDOR_SOMBRA, useValue: sombra },
       ],
     });
@@ -155,7 +155,7 @@ describe('NominaPeriodoCalculoAdapterService', () => {
         { provide: ProcesoMensualService, useValue: motor },
         { provide: NominaCalculoSnapshotRepository, useValue: {} },
         { provide: NominaPlantillaCicloService, useValue: { obtenerPorId: vi.fn() } },
-        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn() } },
+        { provide: NominaConsolidacionRepository, useValue: { registrarConsolidacionCalculo: vi.fn(), listarAnticipos: vi.fn().mockResolvedValue(new Map()) } },
         { provide: CALCULO_SERVIDOR_SOMBRA, useValue: sombra },
       ],
     });
@@ -300,6 +300,74 @@ describe('NominaPeriodoCalculoAdapterService', () => {
     expect(motor.obtenerSnapshotCompletoPorId).not.toHaveBeenCalled();
     expect(motor.obtenerSnapshotCompletoActivoDeNomina).not.toHaveBeenCalled();
     expect(resultado).toBeNull();
+  });
+
+  describe('anticipos del mes (ANT-01)', () => {
+    const anticipos = new Map([[10, { monto: 400000, sinPago: 0, porCerrar: 0 }]]);
+
+    function crear(nomina: Record<string, unknown>, listarAnticipos = vi.fn().mockResolvedValue(anticipos)) {
+      const base = { id: 'nom-1', periodo: '2026-06', empresaId: '42', trabajadorIds: ['10'] };
+      const origen = { ...base, id: 'origen', estado: 'cerrada', naturaleza: 'liquidacion_legal' };
+      const motor = {
+        generarCalculoPeriodo: vi.fn().mockResolvedValue({}),
+        generarCalculoAnticipoPeriodo: vi.fn().mockResolvedValue({}),
+        generarCalculoRectificacionPeriodo: vi.fn().mockResolvedValue({}),
+        obtenerSnapshotCompletoPorId: vi.fn().mockResolvedValue({}),
+      };
+      TestBed.configureTestingModule({
+        providers: [
+          NominaPeriodoCalculoAdapterService,
+          {
+            provide: NominaPeriodoService,
+            useValue: {
+              obtenerNomina: vi.fn((id: string) =>
+                Promise.resolve(id === 'origen' ? origen : { ...base, ...nomina }),
+              ),
+              listarMovimientos: vi.fn().mockResolvedValue([]),
+              obtenerResumenCalculo: vi.fn().mockResolvedValue({ idCalculoPeriodo: 7 }),
+            },
+          },
+          { provide: ProcesoMensualService, useValue: motor },
+          { provide: NominaCalculoSnapshotRepository, useValue: {} },
+          {
+            provide: NominaPlantillaCicloService,
+            useValue: { obtenerPorId: vi.fn().mockResolvedValue({ reglaAnticipo: { modo: 'porcentaje', valor: 50 } }) },
+          },
+          { provide: NominaConsolidacionRepository, useValue: { listarAnticipos } },
+        ],
+      });
+      return { servicio: TestBed.inject(NominaPeriodoCalculoAdapterService), motor, listarAnticipos };
+    }
+
+    it('la mensual los entrega al motor', async () => {
+      const { servicio, motor, listarAnticipos } = crear({ naturaleza: 'liquidacion_legal' });
+      await servicio.calcularResultado('nom-1');
+      expect(listarAnticipos).toHaveBeenCalledWith('nom-1');
+      expect(motor.generarCalculoPeriodo.mock.calls[0][2]).toMatchObject({ anticiposNomina: anticipos });
+    });
+
+    it('la rectificación también, para no devolver el descuento como diferencia', async () => {
+      const { servicio, motor } = crear({ naturaleza: 'rectificacion', nominaOrigenId: 'origen' });
+      await servicio.calcularResultado('nom-1');
+      expect(motor.generarCalculoRectificacionPeriodo.mock.calls[0][0].opciones).toMatchObject({
+        anticiposNomina: anticipos,
+      });
+    });
+
+    it.each(['anticipo', 'pago_extraordinario'])('la nómina de tipo %s no los descuenta', async (naturaleza) => {
+      const { servicio, listarAnticipos } = crear({ naturaleza, plantillaCicloId: 'p-1' });
+      await servicio.calcularResultado('nom-1');
+      expect(listarAnticipos).not.toHaveBeenCalled();
+    });
+
+    it('si no se pueden leer, el cálculo se detiene', async () => {
+      const { servicio, motor } = crear(
+        { naturaleza: 'liquidacion_legal' },
+        vi.fn().mockRejectedValue(new Error('sin conexión')),
+      );
+      await expect(servicio.calcularResultado('nom-1')).rejects.toThrow('sin conexión');
+      expect(motor.generarCalculoPeriodo).not.toHaveBeenCalled();
+    });
   });
 
   describe('lecturas por partes', () => {

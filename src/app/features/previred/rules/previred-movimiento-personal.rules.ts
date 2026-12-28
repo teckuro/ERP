@@ -14,16 +14,19 @@ export interface PreviredMovimientoPersonalResult {
   fechaHasta: string;
   /** Solo licencias médicas (códigos 3 y 6). */
   diasLicencia: number;
-  /** Movimientos que no caben en la línea de la persona y se agregan a mano en Previred. */
+  /** Los demás movimientos: cada uno va en una línea adicional del archivo. */
   otros: MovimientoPersonalPrevired[];
 }
 
-/** 3 subsidio, 4 permiso sin goce, 6 accidente del trabajo, 11 otras ausencias. */
-export type CodigoMovimientoPrevired = 3 | 4 | 6 | 11;
+/**
+ * 1 contratación a plazo indefinido, 2 retiro, 3 subsidio, 4 permiso sin goce, 6 accidente del
+ * trabajo, 7 contratación a plazo fijo, 11 otras ausencias.
+ */
+export type CodigoMovimientoPrevired = 1 | 2 | 3 | 4 | 6 | 7 | 11;
 
 export interface MovimientoPersonalPrevired {
   codigo: CodigoMovimientoPrevired;
-  /** `aaaa-mm-dd`, o vacío si la novedad no tiene fecha. */
+  /** `aaaa-mm-dd`. Vacío si falta, o si el código no la lleva (ver `FECHA_EXIGIDA`). */
   desde: string;
   hasta: string;
   dias: number;
@@ -31,11 +34,32 @@ export interface MovimientoPersonalPrevired {
 
 export const ETIQUETAS_MOVIMIENTO_PREVIRED: Readonly<Record<number, string>> = {
   0: 'Sin movimiento',
+  1: 'Contratación a plazo indefinido',
+  2: 'Retiro',
   3: 'Licencia médica',
   4: 'Permiso sin goce de sueldo',
   6: 'Accidente del trabajo',
+  7: 'Contratación a plazo fijo',
   11: 'Otra ausencia',
 };
+
+/** Contrataciones y retiros llevan una sola fecha: la de ingreso o la de término. */
+const FECHA_EXIGIDA: Readonly<Record<number, 'desde' | 'hasta'>> = { 2: 'hasta' };
+
+export function faltaFechaMovimiento(
+  movimiento: Readonly<{ codigo: number; desde: string; hasta: string }>,
+): boolean {
+  return !movimiento[FECHA_EXIGIDA[movimiento.codigo] ?? 'desde'];
+}
+
+/** Contrato con que se calculó la nómina: de ahí salen el ingreso y el retiro del mes. */
+export interface ContratoMovimientoPrevired {
+  /** `aaaa-mm`. */
+  periodo: string;
+  tipoContrato: string | null | undefined;
+  fechaIngreso: string | null | undefined;
+  fechaRetiro: string | null | undefined;
+}
 
 export interface PreviredRimaInput {
   movimientoPersonal: number;
@@ -75,13 +99,30 @@ function codigoMovimiento(novedad: NovedadMensual): CodigoMovimientoPrevired | n
   return null;
 }
 
-/** El archivo lleva un movimiento por persona: primero los que pagan subsidio. */
-const PRIORIDAD: readonly CodigoMovimientoPrevired[] = [6, 3, 4, 11];
+/** Orden en el archivo. Los que pagan subsidio van en la línea principal, junto a la RIMA. */
+const PRIORIDAD: readonly CodigoMovimientoPrevired[] = [6, 3, 1, 7, 2, 4, 11];
+
+/** Ingreso y retiro que caen dentro del mes. La obra o faena se informa como plazo fijo. */
+function movimientosContrato(contrato: ContratoMovimientoPrevired): MovimientoPersonalPrevired[] {
+  const delMes = (fecha: string | null | undefined) => {
+    const dia = fecha?.trim().slice(0, 10) ?? '';
+    return dia.startsWith(`${contrato.periodo.slice(0, 7)}-`) ? dia : '';
+  };
+  const ingreso = delMes(contrato.fechaIngreso);
+  const retiro = delMes(contrato.fechaRetiro);
+  const conPlazo =
+    contrato.tipoContrato === 'PLAZO_FIJO' || contrato.tipoContrato === 'OBRA_SERVICIO';
+  return [
+    ...(ingreso ? [{ codigo: conPlazo ? 7 : 1, desde: ingreso, hasta: '', dias: 0 } as const] : []),
+    ...(retiro ? [{ codigo: 2, desde: '', hasta: retiro, dias: 0 } as const] : []),
+  ];
+}
 
 export function movimientosPersonalPrevired(
   novedades: readonly NovedadMensual[],
+  contrato: ContratoMovimientoPrevired | null = null,
 ): MovimientoPersonalPrevired[] {
-  const movimientos: MovimientoPersonalPrevired[] = [];
+  const movimientos = contrato ? movimientosContrato(contrato) : [];
   const porFecha = novedades
     .filter((n) => NOVEDADES_APROBADAS.has(n.estado) && !/hora/i.test(n.unidad ?? ''))
     .sort((a, b) => (a.fechaEvento ?? '').localeCompare(b.fechaEvento ?? ''));
@@ -115,8 +156,9 @@ function rango(novedad: NovedadMensual, dias: number): { desde: string; hasta: s
 
 export function resolverMovimientoPersonalPrevired(
   novedades: readonly NovedadMensual[],
+  contrato: ContratoMovimientoPrevired | null = null,
 ): PreviredMovimientoPersonalResult {
-  const movimientos = movimientosPersonalPrevired(novedades);
+  const movimientos = movimientosPersonalPrevired(novedades, contrato);
   const [principal, ...otros] = movimientos;
   return {
     codigoMovimientoPersonal: principal?.codigo ?? 0,
@@ -130,17 +172,24 @@ export function resolverMovimientoPersonalPrevired(
 }
 
 /**
- * Tope y tasa SIS de la misma tabla que usa el motor. Una rectificación o un anticipo no traen el
+ * Topes, tasa SIS y parte de la caja, de la misma tabla que usa el motor. Una rectificación o un anticipo no traen el
  * mes completo: ahí el SIS no se puede contrastar con la renta y la licencia.
  */
 export function parametrosLicenciaPrevired(
   parametros: ParametroGeneral | null,
   naturaleza: NaturalezaNomina,
-): { topeImponible: number | null; tasaSis: number | null } {
+): {
+  topeImponible: number | null;
+  topeCesantia: number | null;
+  tasaSis: number | null;
+  tasaSaludCcaf: number | null;
+} {
   const sis = naturaleza === 'liquidacion_legal' ? parametros?.sis : null;
   return {
     topeImponible: resolverTopePesos(parametros, 'afp')?.valor ?? null,
+    topeCesantia: resolverTopePesos(parametros, 'cesantia')?.valor ?? null,
     tasaSis: sis == null ? null : normalizarTasaNomina(sis),
+    tasaSaludCcaf: normalizarTasaNomina(parametros?.saludCcaf ?? null),
   };
 }
 
@@ -171,7 +220,7 @@ export function periodoAnteriorErp(periodo: string): string | null {
   return `${anio}-${String(mes).padStart(2, '0')}`;
 }
 
-function formatearFechaPrevired(fechaIso: string | undefined): string {
+export function formatearFechaPrevired(fechaIso: string | undefined): string {
   if (!fechaIso?.trim()) return '';
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(fechaIso.trim());
   if (!match) return '';
