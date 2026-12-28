@@ -233,6 +233,60 @@ describe('normalizarTasaNomina', () => {
   });
 });
 
+describe('motor — datos de la ficha que no se calculan solos', () => {
+  const calcular = (
+    ficha: Partial<MotorCalculoInput['trabajadores'][number]>,
+    over: Partial<MotorCalculoInput> = {},
+  ) =>
+    generarCalculoPreliminarPeriodo(
+      motorInput({
+        parametrosPeriodo: parametros({ gratificacion: true, immGratificacion: 4.75 }),
+        trabajadores: [{ ...motorInput().trabajadores[0], ...ficha }],
+        ...over,
+      }),
+      '2026-05-28T12:00:00Z',
+    ).liquidaciones[0];
+  const avisos = (liq: ReturnType<typeof calcular>) =>
+    liq.issues.filter((i) => i.severidad === 'ADVERTENCIA').map((i) => i.codigo);
+
+  it.each(['LEGAL_ART_47', 'VOLUNTARIA'])(
+    'gratificación %s: no paga el art. 50 aunque diga proporcional, y avisa',
+    (tipoGratificacion) => {
+      const liq = calcular({ tipoGratificacion, gratificacionProporcional: true });
+
+      expect(liq.baseImponiblePrevisional).toBe(800_000);
+      expect(avisos(liq)).toContain('GRATIFICACION_NO_AUTOMATICA');
+    },
+  );
+
+  it('art. 50 proporcional se sigue pagando', () => {
+    const liq = calcular({ tipoGratificacion: 'LEGAL_ART_50', gratificacionProporcional: true });
+
+    expect(liq.baseImponiblePrevisional).toBe(1_000_000);
+  });
+
+  it('semana corrida: avisa sin cambiar los montos', () => {
+    const liq = calcular({ semanaCorridaActiva: true });
+
+    expect(liq.baseImponiblePrevisional).toBe(800_000);
+    expect(avisos(liq)).toContain('SEMANA_CORRIDA_NO_CALCULADA');
+    expect(avisos(calcular({ semanaCorridaActiva: false }))).not.toContain(
+      'SEMANA_CORRIDA_NO_CALCULADA',
+    );
+  });
+
+  it('zona extrema: avisa solo si se descontó impuesto', () => {
+    const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
+    const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };
+
+    expect(avisos(calcular({ zonaExtremaActiva: true }, conImpuesto))).toContain(
+      'ZONA_EXTREMA_NO_REBAJADA',
+    );
+    expect(avisos(calcular({ zonaExtremaActiva: true }))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+    expect(avisos(calcular({}, conImpuesto))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+  });
+});
+
 describe('motor — desglose legal previsional (casos concretos)', () => {
   const base = 800_000;
   const tasaAfp = 0.1 + 0.011;

@@ -674,6 +674,22 @@ describe('ProcesoMensualService', () => {
     expect(r.liquidaciones.map((l) => l.cotizacionSalud)).toEqual([189_430, 189_430]);
   });
 
+  it('la semana corrida de la ficha llega al cálculo como aviso', async () => {
+    const leerFicha = empleados.obtenerPorId as unknown as (
+      id: number,
+    ) => Promise<{ formValue: { contrato: Record<string, unknown> } }>;
+    const fichas = await Promise.all([1, 2].map((id) => leerFicha(id)));
+    fichas[0].formValue.contrato['semanaCorridaActiva'] = true;
+    empleados.congelarFichasNomina.mockResolvedValue(fichas);
+    const svc = TestBed.inject(ProcesoMensualService);
+
+    const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
+
+    expect(
+      r.liquidaciones.map((l) => l.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_NO_CALCULADA')),
+    ).toEqual([true, false]);
+  });
+
   it('si no se pueden leer las monedas, el cálculo se detiene', async () => {
     empleados.listarMonedas.mockRejectedValue(new Error('sin red'));
     const svc = TestBed.inject(ProcesoMensualService);
@@ -756,13 +772,11 @@ describe('ProcesoMensualService', () => {
     });
   });
 
-  it('no bloquea el cálculo si falla la lectura de la mutual', async () => {
+  it('si no se puede leer la tasa de accidentes de la empresa, el cálculo se detiene', async () => {
     empresas.obtenerDatosLey16744.mockRejectedValueOnce(new Error('red'));
     const svc = TestBed.inject(ProcesoMensualService);
 
-    const r = await svc.generarCalculoPeriodo('2026-05');
-
-    expect(r.liquidaciones.length).toBe(2);
+    await expect(svc.generarCalculoPeriodo('2026-05')).rejects.toThrow('red');
   });
 
   it('construye calculo desde entradas canonicas sin alterar resultados legales en MOTOR-04', async () => {
