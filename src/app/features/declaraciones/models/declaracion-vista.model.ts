@@ -1,6 +1,10 @@
 import type { SeccionCorregibleFicha } from '../../empleados/rules/enlace-completar-ficha.rules';
 
+/** Declaraciones de cada mes. */
 export type TipoDeclaracion = 'previred' | 'lre';
+
+/** Pestañas de la pantalla: las del mes y la declaración jurada, que es del año. */
+export type PestanaDeclaraciones = TipoDeclaracion | 'dj1887';
 
 export type EstadoDeclaracionFila = 'corregir' | 'revisar' | 'listo';
 

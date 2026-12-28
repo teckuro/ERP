@@ -19,18 +19,20 @@ export function nominasDelReporte(
   );
 }
 
-export interface LiquidacionesNomina {
+type FilaDePersona = Pick<LiquidacionReporte, 'idPersona' | 'nombre'>;
+
+export interface LiquidacionesNomina<Fila extends FilaDePersona = LiquidacionReporte> {
   nomina: NominaPeriodoResumen;
-  filas: readonly LiquidacionReporte[];
+  filas: readonly Fila[];
 }
 
 /**
  * Una rectificación trae solo diferencias contra la nómina original (no contra la rectificación
  * anterior): por original y persona vale la más reciente, y solo si la original está en el mes.
  */
-export function liquidacionesVigentes(
-  porNomina: readonly LiquidacionesNomina[],
-): LiquidacionReporte[] {
+export function liquidacionesVigentes<Fila extends FilaDePersona = LiquidacionReporte>(
+  porNomina: readonly LiquidacionesNomina<Fila>[],
+): Fila[] {
   const originales = porNomina.filter((n) => n.nomina.naturaleza !== 'rectificacion');
   const ids = new Set(originales.map((n) => n.nomina.id));
   const rectificaciones = porNomina
@@ -41,7 +43,7 @@ export function liquidacionesVigentes(
   const vigentes = originales.flatMap((n) => [...n.filas]);
   const aplicadas = new Set<string>();
   for (const { nomina, filas } of rectificaciones) {
-    const clave = (f: LiquidacionReporte) => `${nomina.nominaOrigenId}:${f.idPersona ?? f.nombre}`;
+    const clave = (f: Fila) => `${nomina.nominaOrigenId}:${f.idPersona ?? f.nombre}`;
     vigentes.push(...filas.filter((f) => !aplicadas.has(clave(f))));
     for (const fila of filas) aplicadas.add(clave(fila));
   }
