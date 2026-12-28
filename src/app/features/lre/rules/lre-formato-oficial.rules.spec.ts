@@ -117,6 +117,46 @@ describe('lre-formato-oficial.rules', () => {
     ]);
   });
 
+  it('resta las diferencias a la baja en su columna y en los totales (M20)', () => {
+    const [linea] = borrador.lineas;
+    const archivo = generarFormatoOficialLre({
+      ...borrador,
+      lineas: [...borrador.lineas, { ...linea, monto: -50_000 }],
+    });
+    const [cabecera, fila] = archivo.split('\r\n').map((l) => l.split(';'));
+    const valor = (codigo: string) => fila[cabecera.indexOf(codigo)];
+    expect(['2101', '5201', '5501'].map(valor)).toEqual(['750000', '750000', '650000']);
+  });
+
+  it('una columna que queda en negativo impide declarar y dice cuál es (M20)', () => {
+    const trabajador = (monto: number) =>
+      construirBorradorLre({
+        periodo: '2026-06',
+        empresaNombre: 'Demo',
+        idLiquidacionPeriodo: 1,
+        versionLiquidacion: 1,
+        trabajadores: [
+          {
+            trabajador: {
+              idLiquidacionTrabajador: 1,
+              rut: '11.111.111-1',
+              nombreTrabajador: 'Ana Prueba',
+            } as never,
+            conceptos: [
+              { codigoLre: '2101', nombre: 'Sueldo', monto: 100_000, tipo: 'haber' },
+              { codigoLre: '2110', nombre: 'Bono', monto, tipo: 'haber' },
+            ] as never,
+          },
+        ],
+      });
+    const malo = trabajador(-10_000);
+    expect(malo.trabajadores![0].pendientes.map((p) => p.codigo)).toEqual(['2110']);
+    expect(malo.trabajadores![0].pendientes[0].motivo).toContain('Bono');
+    // `listoParaEnvioDt` no deja declarar mientras haya personas con pendientes.
+    expect(malo.trabajadoresConPendientes).toBe(1);
+    expect(trabajador(10_000).trabajadores![0].pendientes).toEqual([]);
+  });
+
   it('nombra el archivo rutempleador_aaaamm', () => {
     expect(nombreArchivoOficialLre('2026-06', '76.123.456-7')).toBe('76123456-7_202606.csv');
     expect(normalizarRutLre('11.111.111-1')).toBe('11111111-1');

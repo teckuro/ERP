@@ -19,7 +19,10 @@ import {
   type LreFichaTrabajadorRow,
 } from '../data-access/lre-export.repository';
 import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
-import { aplicarFichasCongeladas } from '../../remuneraciones-salidas/rules/ficha-congelada.rules';
+import {
+  aplicarFichasCongeladas,
+  type FichaCongelada,
+} from '../../remuneraciones-salidas/rules/ficha-congelada.rules';
 import { NovedadesMensualesRepository } from '../../nomina-mensual/novedades/data-access/novedades-mensuales.repository';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
 import {
@@ -50,6 +53,11 @@ import {
   type ExportacionesLiquidacion,
 } from '../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import { conCodigoLreVigente } from '../rules/concepto-lre-resolucion.rules';
+import {
+  rectificacionesDe,
+  unirRectificaciones,
+  type DetalleLibro,
+} from '../rules/lre-rectificaciones.rules';
 import { informaReformaLre } from '../rules/lre-columnas-oficiales';
 import { construirBorradorLre } from '../rules/lre-export.rules';
 import { LRE_FORMATO_DT_V1 } from '../rules/lre-formato-dt.rules';
@@ -74,31 +82,94 @@ export class LreExportService {
     return nominasConLiquidacionesDisponibles(resumenes);
   }
 
+  /**
+   * Libro del mes completo: la nómina con sus rectificaciones, se pida desde una u otra. La descarga
+   * y el envío se anotan en la última rectificación, para que el Libro vuelva a quedar pendiente.
+   */
   async construirBorradorDesdeNomina(nominaPeriodoId: string): Promise<LreBorradorExport | null> {
-    const nomina = await this.nominaService.obtenerCabeceraNomina(nominaPeriodoId);
-    if (!nomina?.evidenciaCalculo?.idCalculoPeriodo) return null;
+    const elegida = await this.nominaService.obtenerCabeceraNomina(nominaPeriodoId);
+    if (!elegida?.evidenciaCalculo?.idCalculoPeriodo) return null;
 
-    const liquidacion = await this.liquidaciones.obtenerLiquidacionPeriodo(
-      nomina.periodo,
-      nomina.evidenciaCalculo.idCalculoPeriodo,
+    const nominas = await this.nominaService.listarResumenes();
+    const nomina =
+      elegida.naturaleza === 'rectificacion'
+        ? (nominas.find((n) => n.id === elegida.nominaOrigenId) ?? elegida)
+        : elegida;
+    const original = await this.leerLiquidaciones(nomina);
+    if (!original) return null;
+
+    const nominasRectificacion =
+      nomina.naturaleza === 'liquidacion_legal' ? rectificacionesDe(nomina.id, nominas) : [];
+    const leidas = await Promise.all(
+      nominasRectificacion.map(async (n) => {
+        const leida = await this.leerLiquidaciones(n);
+        return leida && { ...leida, nomina: n };
+      }),
     );
-    if (!liquidacion) return null;
+    const rectificaciones = leidas.filter((r) => r != null);
+    // Sin una de ellas el Libro saldría con montos que ya no valen.
+    if (rectificaciones.length < leidas.length) return null;
 
-    const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
-      liquidacion.idLiquidacionPeriodo,
+    const detalles = unirRectificaciones(
+      original.detalles,
+      await Promise.all(
+        rectificaciones.map(async (r) => ({
+          idNomina: r.nomina.id,
+          idsPersona: await this.personasRectificadas(
+            r.nomina.id,
+            r.detalles,
+            rectificaciones.length,
+          ),
+          detalles: r.detalles,
+        })),
+      ),
     );
-    const detalles = await this.conConceptos(trabajadores);
-
-    const identificaciones = await this.construirIdentificaciones(nominaPeriodoId, nomina, detalles);
+    const identificaciones = await this.construirIdentificaciones(nomina.id, nomina, detalles);
+    const ultima = rectificaciones[0] ?? { ...original, nomina };
 
     return construirBorradorLre({
       periodo: nomina.periodo,
       empresaNombre: nomina.empresaNombre,
-      idNominaPeriodo: nominaPeriodoId,
-      idLiquidacionPeriodo: liquidacion.idLiquidacionPeriodo,
-      versionLiquidacion: liquidacion.version,
-      trabajadores: detalles.map((fila, i) => ({ ...fila, identificacion: identificaciones[i] })),
+      idNominaPeriodo: ultima.nomina.id,
+      idLiquidacionPeriodo: ultima.liquidacion.idLiquidacionPeriodo,
+      versionLiquidacion: ultima.liquidacion.version,
+      trabajadores: detalles.map((fila, i) => ({
+        ...fila,
+        identificacion: identificaciones[i],
+        rectificado: fila.idNominaRectificacion != null,
+      })),
     });
+  }
+
+  private async leerLiquidaciones({
+    periodo,
+    evidenciaCalculo,
+  }: Pick<NominaPeriodoResumen, 'periodo' | 'evidenciaCalculo'>) {
+    if (!evidenciaCalculo?.idCalculoPeriodo) return null;
+    const liquidacion = await this.liquidaciones.obtenerLiquidacionPeriodo(
+      periodo,
+      evidenciaCalculo.idCalculoPeriodo,
+    );
+    if (!liquidacion) return null;
+    const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
+      liquidacion.idLiquidacionPeriodo,
+    );
+    return { liquidacion, detalles: await this.conConceptos(trabajadores) };
+  }
+
+  /**
+   * Con varias rectificaciones importa también quien volvió a quedar igual que en la original: no
+   * tiene liquidación en la última, pero la anterior ya no vale para esa persona.
+   */
+  private async personasRectificadas(
+    idNomina: string,
+    detalles: readonly { trabajador: LiquidacionTrabajador }[],
+    totalRectificaciones: number,
+  ): Promise<ReadonlySet<number>> {
+    const ids = detalles.flatMap((d) => d.trabajador.idPersona ?? []);
+    if (totalRectificaciones < 2) return new Set(ids);
+    const nomina = await this.nominaService.obtenerNomina(idNomina);
+    return new Set([...ids, ...(nomina?.trabajadorIds ?? []).map(Number)]);
   }
 
   /** Conceptos de cada liquidación, con el código del Libro que hoy tiene el catálogo. */
@@ -130,7 +201,7 @@ export class LreExportService {
   private async construirIdentificaciones(
     idNominaPeriodo: string,
     { periodo, naturaleza }: Pick<NominaPeriodoResumen, 'periodo' | 'naturaleza'>,
-    detalles: readonly { trabajador: LiquidacionTrabajador; conceptos: readonly LiquidacionConcepto[] }[],
+    detalles: readonly DetalleLibro[],
   ): Promise<(LreIdentificacionTrabajador | null)[]> {
     const idsPersona = detalles
       .map((d) => d.trabajador.idPersona)
@@ -138,7 +209,7 @@ export class LreExportService {
     const empresaActiva = await this.empresaActiva.asegurarCargada().catch(() => null);
     const [vivas, congeladas] = await Promise.all([
       this.lreRepo.obtenerDatosIdentificacion(idsPersona),
-      this.datosCierre.leerFichas(idNominaPeriodo),
+      this.leerFichasCierre(idNominaPeriodo, detalles),
     ]);
     const fichas = aplicarFichasCongeladas(vivas, congeladas, COLUMNAS_FICHA_LRE);
     const tramosVivos = await this.datosCierre.leerTramosPorPersona(
@@ -241,6 +312,26 @@ export class LreExportService {
         },
       });
     });
+  }
+
+  /** Ficha con que se calculó lo que se declara: la de la rectificación, para quien la tiene. */
+  private async leerFichasCierre(
+    idNominaPeriodo: string,
+    detalles: readonly DetalleLibro[],
+  ): Promise<Map<number, FichaCongelada>> {
+    const idsRectificacion = [...new Set(detalles.flatMap((d) => d.idNominaRectificacion ?? []))];
+    const [fichas, ...rectificadas] = await Promise.all(
+      [idNominaPeriodo, ...idsRectificacion].map((id) => this.datosCierre.leerFichas(id)),
+    );
+    const porNomina = new Map(idsRectificacion.map((id, i) => [id, rectificadas[i]]));
+    const resultado = new Map(fichas);
+    for (const { trabajador, idNominaRectificacion } of detalles) {
+      const { idPersona } = trabajador;
+      if (idPersona == null || idNominaRectificacion == null) continue;
+      const ficha = porNomina.get(idNominaRectificacion)?.get(idPersona);
+      if (ficha) resultado.set(idPersona, ficha);
+    }
+    return resultado;
   }
 
   /** `null` si no se pudieron leer: el Libro sigue y avisa que 1117 va en 0. */

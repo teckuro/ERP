@@ -254,7 +254,9 @@ export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
   });
   return [
     {
-      titulo: 'Lo que va en el libro',
+      titulo: t.rectificado
+        ? 'Lo que va en el libro, con la rectificación'
+        : 'Lo que va en el libro',
       pares: [
         ...t.lineas.map((l) =>
           linea(l.nombreConcepto, l.codigoLre, l.monto, l.tipo === 'cotizacion'),
