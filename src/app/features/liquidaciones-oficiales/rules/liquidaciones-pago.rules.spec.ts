@@ -77,6 +77,12 @@ describe('liquidaciones-pago.rules', () => {
     });
   });
 
+  it('cuenta el día en Santiago, como la base, aunque el equipo use otra hora', () => {
+    // 23:30 del 5 en Santiago; en UTC ya es 6.
+    const metadata = { autorizacion: { registradoEn: '2026-12-06T02:30:00Z' } };
+    expect(primerDiaDePago([{ metadata }])).toBe('2026-12-05');
+  });
+
   describe('parseResultadoLoteRevision', () => {
     it('lee aceptadas y rechazadas de la RPC', () => {
       expect(

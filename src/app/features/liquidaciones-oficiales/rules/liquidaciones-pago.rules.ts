@@ -1,4 +1,4 @@
-import { fechaLocalIso, formatearFecha } from '../../../shared/dominio/fecha';
+import { formatearFecha } from '../../../shared/dominio/fecha';
 import type { LiquidacionTrabajador } from '../models/liquidacion-oficial.model';
 import type { LiquidacionAccionUiEstado, LiquidacionAccionUiTipo } from './liquidaciones-acciones-ui.rules';
 
@@ -32,6 +32,13 @@ export interface ErroresDatosPago {
 
 const FECHA_ISO = /^\d{4}-\d{2}-\d{2}$/;
 
+const DIA_SANTIAGO = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago' });
+
+/** Día `aaaa-mm-dd` en Santiago, como lo cuenta la base, aunque el equipo use otra hora. */
+export function diaEnSantiago(instante: Date): string {
+  return DIA_SANTIAGO.format(instante);
+}
+
 /** Día en que se autorizó (`aaaa-mm-dd`), o `null` si la liquidación no lo tiene guardado. */
 export function fechaAutorizacion(
   liquidacion: Pick<LiquidacionTrabajador, 'metadata'>,
@@ -41,7 +48,7 @@ export function fechaAutorizacion(
   const registradoEn = (autorizacion as Record<string, unknown>)['registradoEn'];
   if (typeof registradoEn !== 'string') return null;
   const fecha = new Date(registradoEn);
-  return Number.isNaN(fecha.getTime()) ? null : fechaLocalIso(fecha);
+  return Number.isNaN(fecha.getTime()) ? null : diaEnSantiago(fecha);
 }
 
 /** Primer día en que se puede registrar el pago de todas: la autorización más reciente. */
