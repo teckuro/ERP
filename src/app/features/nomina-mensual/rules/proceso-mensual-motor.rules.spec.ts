@@ -1321,4 +1321,58 @@ describe('plan de isapre pactado en UF', () => {
       expect(calcular({ valor: 300_000 }).issues.some((i) => i.codigo === 'TOPE_DESCUENTOS_SUPERADO')).toBe(false);
     });
   });
+
+  describe('L3, M6 y M7 según la configuración de la empresa', () => {
+    // Mayo: 3 días de ausencia, 10 horas extra, trabajo pesado, APV en régimen B y un préstamo.
+    const calcular = (
+      gratificacion: boolean,
+      metodoDescuentoAusencias: 'BASE_30' | 'DIAS_MES',
+      prestamo: number,
+    ) =>
+      generarCalculoPreliminarPeriodo(input({
+        metodoDescuentoAusencias,
+        parametrosPeriodo: parametros({ gratificacion, topeApvMensual: 1_900_000 }),
+        catalogos: catalogos({
+          trabajosPesados: [{
+            idTrabajoPesadoParametro: 1, codigo: 'PESADO', periodo: '2026-05', nombre: 'Pesado', tasaTrabajador: 2,
+            tasaEmpleador: 2, tasaTotal: 4, requiereDictamenCen: true, fuente: null, vigente: true,
+            vigenciaInicio: '2026-01-01', vigenciaFin: null,
+          }],
+        }),
+        trabajadores: [{
+          ...input().trabajadores[0],
+          tipoGratificacion: 'ART_50',
+          tipoTrabajoPesado: 'PESADO',
+          apv: { idInstitucion: 2, valor: 50_000, moneda: 'CLP', regimen: 'B' },
+        }],
+        entradasMensuales: [
+          entradaMotor({ cantidad: 10, unidad: 'horas', monto: null, metadata: { codigoConcepto: 'HORAS_EXTRAS' } }),
+          entradaMotor({ idEntrada: 'novedad:2', tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 3, unidad: 'dias', monto: null }),
+        ],
+        recurrentes: [recurrente({
+          codigoConcepto: 'PRESTAMO', nombreConcepto: 'Préstamo', tipoConcepto: 'DESCUENTO',
+          naturalezaConcepto: 'NO_IMPONIBLE', imponible: false, tributable: false, codigoLre: '3188', monto: prestamo,
+        })],
+      }), 'now').liquidaciones[0];
+
+    // sueldo pagado + 66.667 de horas extra, y 25 % más si la empresa paga gratificación
+    it.each([
+      [false, 'BASE_30', 786_667, 15_733],
+      [false, 'DIAS_MES', 789_248, 15_785],
+      [true, 'BASE_30', 983_334, 19_667],
+      [true, 'DIAS_MES', 986_560, 19_731],
+    ] as const)('gratificación %s y ausencias %s', (gratificacion, metodo, imponible, trabajoPesado) => {
+      const tope = Math.floor(imponible * 0.15);
+      const liq = calcular(gratificacion, metodo, tope);
+      const avisa = (l: typeof liq) => l.issues.some((i) => i.codigo === 'TOPE_DESCUENTOS_SUPERADO');
+
+      // La hora extra vale lo mismo en todas: no depende de estas dos opciones.
+      expect(liq.haberesImponibles.find((h) => h.codigo === 'HORAS_EXTRAS')?.monto).toBe(66_667);
+      expect(liq.baseImponiblePrevisional).toBe(imponible);
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(trabajoPesado);
+      expect(liq.descuentosVoluntarios.find((d) => d.codigo === 'APV')?.monto).toBe(50_000);
+      expect(avisa(liq)).toBe(false);
+      expect(avisa(calcular(gratificacion, metodo, tope + 1))).toBe(true);
+    });
+  });
 });

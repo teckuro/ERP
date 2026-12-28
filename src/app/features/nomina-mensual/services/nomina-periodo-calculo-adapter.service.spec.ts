@@ -101,7 +101,10 @@ describe('NominaPeriodoCalculoAdapterService', () => {
         { provide: ProcesoMensualService, useValue: { generarCalculoPeriodo } },
         { provide: NominaCalculoSnapshotRepository, useValue: {} },
         { provide: NominaPlantillaCicloService, useValue: {} },
-        { provide: NominaConsolidacionRepository, useValue: {} },
+        {
+          provide: NominaConsolidacionRepository,
+          useValue: { listarAnticipos: vi.fn().mockResolvedValue(new Map()) },
+        },
       ],
     });
 
