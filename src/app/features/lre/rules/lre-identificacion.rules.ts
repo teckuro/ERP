@@ -33,6 +33,8 @@ export interface LreDatosTrabajador {
   /** Letra del tramo de asignación familiar con que se calculó. */
   tramoAsignacionFamiliar?: string | null;
   tipoJornadaNombre: string | null;
+  /** Art. 22 inc. 2° del Código del Trabajo: 1107 informa 701. */
+  excluidoLimiteJornada?: boolean;
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
   diasLicencia: number;
@@ -330,7 +332,7 @@ export function construirIdentificacionLre(input: {
   valores.set('1170', '1');
   valores.set('1146', '0');
 
-  const jornada = codigoJornadaLre(t.tipoJornadaNombre);
+  const jornada = t.excluidoLimiteJornada ? '701' : codigoJornadaLre(t.tipoJornadaNombre);
   valores.set('1107', jornada ?? '');
   if (!jornada) pendiente('1107', 'Tipo de jornada', 'Falta el tipo de jornada en el contrato.');
 

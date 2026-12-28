@@ -292,6 +292,7 @@ export class LreExportService {
           cargas: ficha?.cargas ?? null,
           tramoAsignacionFamiliar: tramoDe(idPersona),
           tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
+          excluidoLimiteJornada: contrato?.excluidoLimiteJornada ?? false,
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,
           diasTrabajados: trabajador.diasTrabajados,
           diasLicencia: diasLicenciaDe(idPersona),

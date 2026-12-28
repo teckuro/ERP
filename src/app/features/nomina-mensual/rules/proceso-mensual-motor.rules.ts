@@ -27,6 +27,7 @@ import {
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
+  puedeEximirseDeAfp,
   calcularRima,
   requiereReforma,
   resolverExclusionAportes,
@@ -283,8 +284,22 @@ export function calcularTrabajador(args: {
   pushTraza(trazabilidad, 'BASE_IMPONIBLE_PREVISIONAL', 'motor', 'resultado', 'haberesImponibles', baseImponibleSinTope, 'min(sum(haberesImponibles), topePrevisionalDisponible)', baseImponiblePrevisional);
 
   const afp = resolverAfp(input.catalogos.afp, trabajador.idAfp);
-  const tasaAfp = tasaAfpTrabajador(afp);
-  if (!trabajador.idAfp || !afp) {
+  const exentoAfp = trabajador.exentoCotizacionPension === true && puedeEximirseDeAfp({
+    periodo: input.periodo,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    sexo: trabajador.sexo ?? null,
+    pensionado: trabajador.pensionado ?? null,
+  });
+  const tasaAfp = exentoAfp ? null : tasaAfpTrabajador(afp);
+  if (trabajador.exentoCotizacionPension === true && !exentoAfp) {
+    pushIssue(issues, 'EXENCION_AFP_NO_APLICADA', 'ADVERTENCIA', 'Su ficha dice que está exento de cotizar pensión, pero no figura como pensionado ni cumple la edad. Se descontó AFP igual.', 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
+  }
+  if (trabajador.tecnicoExtranjeroExento === true) {
+    pushIssue(issues, 'TECNICO_EXTRANJERO_NO_CALCULADO', 'ADVERTENCIA', 'Su ficha dice técnico extranjero exento. Esa exención no se calcula sola: se descontaron las cotizaciones de siempre.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
+  }
+  if (exentoAfp) {
+    pushTraza(trazabilidad, 'AFP_EXENTO', 'empleados', 'condicion_trabajador', 'exentoCotizacionPension', 'true', 'sin cotizacion AFP (art. 69 DL 3.500)', 0);
+  } else if (!trabajador.idAfp || !afp) {
     pushIssue(issues, 'FALTA_AFP_VIGENTE', 'BLOQUEO', 'Falta AFP vigente del trabajador para el periodo.', 'afp_vigencia', trabajador.idPersona, 'idAfp');
   } else if (tasaAfp == null) {
     pushIssue(issues, 'FALTA_AFP_TASA', 'BLOQUEO', 'Falta tasa obligatoria o comision AFP vigente.', 'afp_vigencia', afp.idAfp, 'tasa_obligatoria/comision');
@@ -568,11 +583,13 @@ function validarImmJornada(
     return;
   }
   const jornadaMaxima = jornadaMaximaLegalPeriodo(periodo);
-  if (horas > jornadaMaxima) {
+  // Sin limite de jornada no hay maximo que superar ni jornada parcial: rige el IMM completo.
+  const sinLimite = trabajador.sinLimiteJornada === true;
+  if (!sinLimite && horas > jornadaMaxima) {
     pushIssue(issues, 'JORNADA_SUPERA_MAXIMO_LEGAL', 'BLOQUEO', 'Jornada semanal supera el maximo legal del periodo.', 'empleados', trabajador.idPersona, 'horasSemanales');
     return;
   }
-  if (horas <= 30) {
+  if (!sinLimite && horas <= 30) {
     const immProporcional = redondear((imm * horas) / jornadaMaxima);
     pushIssue(issues, 'IMM_PROPORCIONAL_APLICADO', 'INFO', 'Jornada parcial permite validar IMM proporcional.', 'parametros_generales', trabajador.idPersona, 'sueldoMinimo');
     pushTraza(trazabilidad, 'IMM_PROPORCIONAL_JORNADA_PARCIAL', 'parametros', 'parametros_generales', 'sueldo_minimo/horasSemanales', `${imm}/${horas}`, 'IMM * horasSemanales / jornadaMaximaPeriodo', immProporcional, parametros?.periodo ?? null, null);
@@ -582,7 +599,7 @@ function validarImmJornada(
     return;
   }
   if (sueldoBase < imm) {
-    pushIssue(issues, 'SUELDO_BASE_BAJO_IMM', 'BLOQUEO', 'Jornada superior a 30 horas exige IMM completo.', 'empleados', trabajador.idPersona, 'sueldoBase');
+    pushIssue(issues, 'SUELDO_BASE_BAJO_IMM', 'BLOQUEO', 'Jornada superior a 30 horas o sin limite exige IMM completo.', 'empleados', trabajador.idPersona, 'sueldoBase');
   }
 }
 

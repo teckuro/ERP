@@ -5,6 +5,7 @@ const PERIODO_INICIO_REFORMA = '2025-08';
 /** Desde estas remuneraciones el seguro social («SIS + CEV») incluye el SIS y la RIMA entra en la base. */
 export const PERIODO_INICIO_SIS_CEV = '2026-08';
 const EDAD_SIN_APORTES = 65;
+const EDAD_EXENCION_AFP_MUJER = 60;
 const DIAS_MAXIMOS_RIMA = 30;
 
 /** Fila vigente el primer día del período. */
@@ -38,7 +39,7 @@ export function resolverExclusionAportes(condicion: CondicionAportes): {
   reforma: boolean;
   motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | null;
 } {
-  if (cumplio65(condicion.fechaNacimiento, condicion.periodo)) {
+  if (cumplioEdad(condicion.fechaNacimiento, condicion.periodo, EDAD_SIN_APORTES)) {
     return { sis: true, reforma: true, motivo: 'EDAD_65' };
   }
   if (condicion.pensionadoInvalidezParcial === true) {
@@ -50,11 +51,30 @@ export function resolverExclusionAportes(condicion: CondicionAportes): {
   return { sis: false, reforma: false, motivo: null };
 }
 
-/** 65 años cumplidos al primer día del mes. Sin fecha de nacimiento se cotiza. */
-function cumplio65(fechaNacimiento: string | null, periodo: string): boolean {
+/**
+ * Art. 69 DL 3.500: pensionados por vejez o invalidez total, hombres de 65 y mujeres de 60 no
+ * están obligados a cotizar en la AFP (10 % y comisión); la salud sí. Pueden seguir cotizando, así
+ * que solo rige si la ficha los marca como exentos.
+ */
+export function puedeEximirseDeAfp(persona: {
+  periodo: string;
+  fechaNacimiento: string | null;
+  sexo: string | null;
+  pensionado: boolean | null;
+}): boolean {
+  const edad = persona.sexo?.trim().toUpperCase().startsWith('F')
+    ? EDAD_EXENCION_AFP_MUJER
+    : EDAD_SIN_APORTES;
+  return (
+    persona.pensionado === true || cumplioEdad(persona.fechaNacimiento, persona.periodo, edad)
+  );
+}
+
+/** Edad cumplida al primer día del mes. Sin fecha de nacimiento se cotiza. */
+function cumplioEdad(fechaNacimiento: string | null, periodo: string, edad: number): boolean {
   const partes = /^(\d{4})(-\d{2}-\d{2})/.exec(fechaNacimiento?.trim() ?? '');
   if (!partes) return false;
-  return `${Number(partes[1]) + EDAD_SIN_APORTES}${partes[2]}` <= `${periodo}-01`;
+  return `${Number(partes[1]) + edad}${partes[2]}` <= `${periodo}-01`;
 }
 
 /**

@@ -264,6 +264,12 @@ export interface TrabajadorMotorCalculoSnapshot {
   /** Condición de pensionado (excluye del seguro de cesantía, salvo invalidez parcial). */
   pensionado?: boolean | null;
   pensionadoInvalidezParcial?: boolean | null;
+  sexo?: string | null;
+  /** Condiciones con respaldo en la ficha. */
+  exentoCotizacionPension?: boolean | null;
+  tecnicoExtranjeroExento?: boolean | null;
+  /** Art. 22 inc. 2° del Código del Trabajo o casa particular puertas adentro. */
+  sinLimiteJornada?: boolean | null;
 }
 
 export interface EmpresaLey16744CalculoSnapshot {
@@ -642,5 +648,12 @@ export function trabajadorSnapshotDesdeFicha(
     pensionado:
       perfilLaboral?.['pensionado'] === true || perfilLaboral?.['pensionadoInvalidezTotal'] === true,
     pensionadoInvalidezParcial: perfilLaboral?.['pensionadoInvalidezParcial'] === true,
+    sexo: asString(ficha.formValue.datosPersonales?.['sexo']),
+    exentoCotizacionPension: perfilLaboral?.['exentoCotizacionPension'] === true,
+    tecnicoExtranjeroExento: perfilLaboral?.['tecnicoExtranjeroExento'] === true,
+    sinLimiteJornada:
+      contrato['excluidoLimiteJornada'] === true ||
+      (contrato['tipoContrato'] === 'CASA_PARTICULAR' &&
+        contrato['casaParticularModalidad'] === 'PUERTAS_ADENTRO'),
   };
 }
