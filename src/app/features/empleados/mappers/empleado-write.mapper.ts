@@ -118,6 +118,7 @@ export function buildContratoInsert(
     justificacion_exclusion_jornada: payload.excluidoLimiteJornada
       ? payload.justificacionExclusionJornada
       : null,
+    tipo_trabajo_pesado: payload.tipoTrabajoPesado,
     casa_particular_modalidad: payload.tipoContrato === 'CASA_PARTICULAR'
       ? payload.casaParticularModalidad
       : null,
@@ -286,6 +287,7 @@ export function buildApvInsert(
     id_moneda: payload.idMonedaApv!,
     monto: payload.montoApv!,
     id_forma_pago_apv: payload.idFormaPagoApv!,
+    regimen_tributario: payload.regimenApv,
     deposito_convenido_apvi: payload.depositoConvenidoApvi!,
     vigencia_inicio: payload.fechaIngreso,
     vigencia_fin: null,

@@ -391,4 +391,23 @@ describe('aportes de la reforma en el cálculo guardado', () => {
     });
     expect(resultado.liquidaciones[0].liquidoAPago).toBe(0);
   });
+
+  it('guarda y relee el trabajo pesado de la empresa con su línea del Libro (4154)', () => {
+    const resultado = generarCalculoPreliminarPeriodo(input(), '2026-09-30T00:00:00Z');
+    const [liquidacion] = resultado.liquidaciones;
+    const guardado = mapResultadoMotorToSnapshotPayload({
+      resultado: {
+        ...resultado,
+        liquidaciones: [{ ...liquidacion, cotizacionTrabajoPesadoEmpleador: 20_000 }],
+      },
+      fechaGeneracion: '2026-09-30T00:00:00Z',
+    }).trabajadores[0];
+
+    expect(
+      guardado.conceptos.find((c) => c.nombreConceptoSnapshot === 'Trabajo pesado empleador'),
+    ).toMatchObject({ tipo: 'cotizacion', codigoLreSnapshot: '4154', afectaLiquido: false });
+    const releido = mapTrabajadorSnapshotToLiquidacion(guardado, '2026-09');
+    expect(releido.cotizacionTrabajoPesadoEmpleador).toBe(20_000);
+    expect(releido.totalDescuentos).toBe(liquidacion.totalDescuentos);
+  });
 });

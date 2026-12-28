@@ -214,6 +214,7 @@ describe('aportes del empleador en la liquidación oficial', () => {
         aporte('Rentabilidad protegida', '4158', 9_000),
         aporte('Expectativa de vida', '4159', 7_200),
         aporte('Cuenta individual empleador', '4160', 1_000),
+        aporte('Trabajo pesado empleador', '4154', 20_000),
       ],
     });
     expect(liquidacion).toMatchObject({
@@ -223,6 +224,7 @@ describe('aportes del empleador en la liquidación oficial', () => {
       cotizacionRentabilidadProtegida: 9_000,
       cotizacionExpectativaVida: 7_200,
       cotizacionCuentaIndividualEmpleador: 1_000,
+      cotizacionTrabajoPesadoEmpleador: 20_000,
     });
     expect(liquidacion.descuentosLegales).toEqual([]);
     expect(liquidacion.descuentosVoluntarios).toEqual([]);

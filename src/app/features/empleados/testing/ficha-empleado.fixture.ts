@@ -50,6 +50,7 @@ export function fichaDePrueba(over: Partial<EmpleadoFichaDetalle> = {}): Emplead
         idTipoJornada: 1,
         seguroCesantia: true,
         excluidoLimiteJornada: false,
+        tipoTrabajoPesado: null,
         causalExclusionJornada: null,
         justificacionExclusionJornada: '',
         casaParticularModalidad: null,
@@ -114,6 +115,7 @@ export function fichaDePrueba(over: Partial<EmpleadoFichaDetalle> = {}): Emplead
         idMonedaApv: null,
         montoApv: null,
         idFormaPagoApv: null,
+        regimenApv: null,
         depositoConvenidoApvi: null,
       },
       bancario: {

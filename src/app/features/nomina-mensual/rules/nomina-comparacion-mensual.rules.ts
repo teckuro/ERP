@@ -68,6 +68,7 @@ const DERIVADOS: ReadonlySet<string> = new Set([
   'AFP',
   'SALUD',
   'AFC',
+  'TRABAJO_PESADO',
   'IMPUESTO_UNICO',
 ]);
 

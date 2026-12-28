@@ -146,6 +146,7 @@ const ETIQUETA_CAMPO: Record<DiferenciaCalculoTrabajador['campo'], string> = {
   cotizacionRentabilidadProtegida: 'Rentabilidad protegida (empresa)',
   cotizacionExpectativaVida: 'Expectativa de vida (empresa)',
   cotizacionCuentaIndividualEmpleador: 'Cuenta individual (empresa)',
+  cotizacionTrabajoPesadoEmpleador: 'Trabajo pesado (empresa)',
 };
 
 const ETIQUETA_ESTADO: Record<string, string> = {

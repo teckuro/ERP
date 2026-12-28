@@ -15,6 +15,8 @@ import {
   TipoEstadoCivil,
   TipoGratificacion,
   TipoRegimenPrevisional,
+  RegimenApv,
+  TipoTrabajoPesado,
 } from '../models/empleado.model';
 import { buildTodayValue } from '../utils/empleado-form-defaults';
 import {
@@ -142,6 +144,7 @@ export class EmpleadosFormOrchestratorService {
           nonNullable: true,
           validators: [Validators.maxLength(500)],
         }),
+        tipoTrabajoPesado: new FormControl<TipoTrabajoPesado | null>(null),
         casaParticularModalidad: new FormControl<CasaParticularModalidad | null>(null),
         casaParticularLabores: new FormControl('', {
           nonNullable: true,
@@ -301,6 +304,7 @@ export class EmpleadosFormOrchestratorService {
           validators: [Validators.min(0)],
         }),
         idFormaPagoApv: new FormControl<number | null>(null),
+        regimenApv: new FormControl<RegimenApv | null>(null),
         depositoConvenidoApvi: new FormControl<number | null>(null, {
           validators: [Validators.min(0)],
         }),
@@ -964,6 +968,7 @@ export class EmpleadosFormOrchestratorService {
     controls.idMonedaApv.setValue(null, { emitEvent: false });
     controls.montoApv.setValue(null, { emitEvent: false });
     controls.idFormaPagoApv.setValue(null, { emitEvent: false });
+    controls.regimenApv.setValue(null, { emitEvent: false });
     controls.depositoConvenidoApvi.setValue(null, { emitEvent: false });
   }
 

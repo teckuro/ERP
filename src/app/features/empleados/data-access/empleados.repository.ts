@@ -2349,6 +2349,7 @@ export class EmpleadosRepository {
         excluidoLimiteJornada: contrato?.excluido_limite_jornada ?? false,
         causalExclusionJornada: contrato?.causal_exclusion_jornada ?? null,
         justificacionExclusionJornada: contrato?.justificacion_exclusion_jornada ?? '',
+        tipoTrabajoPesado: contrato?.tipo_trabajo_pesado ?? null,
         casaParticularModalidad: contrato?.casa_particular_modalidad ?? null,
         casaParticularLabores: contrato?.casa_particular_labores ?? '',
         casaParticularDomicilioEspecifico: contrato?.casa_particular_domicilio_especifico ?? '',
@@ -2403,6 +2404,7 @@ export class EmpleadosRepository {
         idMonedaApv: apv?.id_moneda ?? null,
         montoApv: apv?.monto ?? null,
         idFormaPagoApv: apv?.id_forma_pago_apv ?? null,
+        regimenApv: apv?.regimen_tributario ?? null,
         depositoConvenidoApvi: apv?.deposito_convenido_apvi ?? null,
       },
       bancario: {
@@ -2508,6 +2510,7 @@ export class EmpleadosRepository {
       justificacion_exclusion_jornada: payload.excluidoLimiteJornada
         ? payload.justificacionExclusionJornada
         : null,
+      tipo_trabajo_pesado: payload.tipoTrabajoPesado,
       casa_particular_modalidad: payload.tipoContrato === 'CASA_PARTICULAR'
         ? payload.casaParticularModalidad
         : null,

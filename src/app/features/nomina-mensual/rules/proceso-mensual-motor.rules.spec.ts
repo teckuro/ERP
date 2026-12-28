@@ -1183,4 +1183,142 @@ describe('plan de isapre pactado en UF', () => {
       expect(liq.issues.some((i) => i.codigo === 'ENTRADA_SIN_MONTO')).toBe(true);
     });
   });
+
+  describe('M7: trabajo pesado (Ley 19.404)', () => {
+    const tasa = (codigo: string, tasaTrabajador: number, tasaEmpleador: number) => ({
+      idTrabajoPesadoParametro: 1, codigo, periodo: '2026-05', nombre: codigo, tasaTrabajador, tasaEmpleador,
+      tasaTotal: tasaTrabajador + tasaEmpleador, requiereDictamenCen: true, fuente: null, vigente: true,
+      vigenciaInicio: '2026-01-01', vigenciaFin: null,
+    });
+    const trabajosPesados = [tasa('PESADO', 2, 2), tasa('MENOS_PESADO', 1, 1)];
+    const calcular = (tipoTrabajoPesado: 'PESADO' | 'MENOS_PESADO' | null, over: Partial<ParametrosGeneralesCatalogos> = {}) =>
+      generarCalculoPreliminarPeriodo(input({
+        catalogos: catalogos({ trabajosPesados, ...over }),
+        trabajadores: [{ ...input().trabajadores[0], tipoTrabajoPesado }],
+      }), 'now').liquidaciones[0];
+
+    it.each([['PESADO', 16_000], ['MENOS_PESADO', 8_000]] as const)('%s cotiza lo mismo trabajador y empresa', (tipo, monto) => {
+      const sin = calcular(null);
+      const liq = calcular(tipo);
+
+      expect(liq.descuentosLegales.find((d) => d.codigo === 'TRABAJO_PESADO')?.monto).toBe(monto);
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(monto);
+      expect(liq.liquidoAPago).toBe(sin.liquidoAPago - monto);
+      // Art. 18 del DL 3.500: la cotización del art. 17 bis no paga impuesto.
+      expect(liq.baseTributable).toBe(sin.baseTributable - monto);
+    });
+
+    it('sin calificación no cambia nada', () => {
+      const liq = calcular(null);
+
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(0);
+      expect(liq.descuentosLegales.some((d) => d.codigo === 'TRABAJO_PESADO')).toBe(false);
+    });
+
+    it('usa la base con tope imponible', () => {
+      const liq = generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ topeAfp: 500_000 }),
+        catalogos: catalogos({ trabajosPesados }),
+        trabajadores: [{ ...input().trabajadores[0], tipoTrabajoPesado: 'PESADO' }],
+      }), 'now').liquidaciones[0];
+
+      expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(10_000);
+    });
+
+    it('sin la tasa del período bloquea', () => {
+      const liq = calcular('PESADO', { trabajosPesados: [] });
+
+      expect(liq.estado).toBe('con_bloqueos');
+      expect(liq.issues.some((i) => i.codigo === 'FALTA_TRABAJO_PESADO' && i.severidad === 'BLOQUEO')).toBe(true);
+    });
+  });
+
+  describe('M7: APV de la ficha', () => {
+    type Apv = NonNullable<MotorCalculoInput['trabajadores'][number]['apv']>;
+    const calcular = (apv: Partial<Apv> | null, over: Partial<MotorCalculoInput> = {}) =>
+      generarCalculoPreliminarPeriodo(input({
+        parametrosPeriodo: parametros({ topeApvMensual: 1_900_000 }),
+        trabajadores: [{
+          ...input().trabajadores[0],
+          apv: apv && { idInstitucion: 2, valor: 50_000, moneda: 'CLP', regimen: 'B', ...apv },
+        }],
+        ...over,
+      }), 'now').liquidaciones[0];
+    const sin = calcular(null);
+    const linea = (liq: typeof sin) => liq.descuentosVoluntarios.find((d) => d.codigo === 'APV');
+
+    it('régimen B: descuenta del líquido y rebaja el impuesto', () => {
+      const liq = calcular({ regimen: 'B' });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: '3156' });
+      expect(liq.liquidoAPago).toBe(sin.liquidoAPago - 50_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 50_000);
+    });
+
+    it('régimen A: descuenta del líquido sin rebajar el impuesto', () => {
+      const liq = calcular({ regimen: 'A' });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: '3155' });
+      expect(liq.baseTributable).toBe(sin.baseTributable);
+    });
+
+    it('sin régimen descuenta, no rebaja y avisa', () => {
+      const liq = calcular({ regimen: null });
+
+      expect(linea(liq)).toMatchObject({ monto: 50_000, codigoLre: null });
+      expect(liq.baseTributable).toBe(sin.baseTributable);
+      expect(liq.issues.some((i) => i.codigo === 'APV_SIN_REGIMEN' && i.severidad === 'ADVERTENCIA')).toBe(true);
+    });
+
+    it('la rebaja no pasa del tope mensual de 50 UF', () => {
+      const liq = calcular({ valor: 60_000 }, { parametrosPeriodo: parametros({ topeApvMensual: 40_000 }) });
+
+      expect(linea(liq)?.monto).toBe(60_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 40_000);
+    });
+
+    it('convierte la UF del período, y sin ella bloquea', () => {
+      expect(linea(calcular({ valor: 2, moneda: 'UF' }))?.monto).toBe(76_000);
+      const sinUf = calcular({ valor: 2, moneda: 'UF' }, { parametrosPeriodo: parametros({ uf: null }) });
+      expect(sinUf.issues.some((i) => i.codigo === 'FALTA_VALOR_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+    });
+
+    it('sin moneda bloquea: no se suponen pesos', () => {
+      const liq = calcular({ moneda: null });
+
+      expect(liq.issues.some((i) => i.codigo === 'APV_SIN_MONEDA' && i.severidad === 'BLOQUEO')).toBe(true);
+      expect(linea(liq)).toBeUndefined();
+    });
+
+    it('si ya viene como descuento recurrente, no se descuenta dos veces', () => {
+      const liq = calcular({}, {
+        recurrentes: [recurrente({ tipoConcepto: 'DESCUENTO', codigoConcepto: 'AHORRO', nombreConcepto: 'Ahorro previsional voluntario', monto: 50_000, tipoValor: 'FIJO', codigoLre: '3156' })],
+      });
+
+      expect(liq.totalDescuentos).toBe(sin.totalDescuentos + 50_000);
+      expect(liq.baseTributable).toBe(sin.baseTributable - 50_000);
+      expect(liq.issues.some((i) => i.codigo === 'APV_YA_INFORMADO')).toBe(true);
+    });
+
+    it('en un mes sin remuneración no se descuenta', () => {
+      const liq = calcular({}, {
+        entradasMensuales: [entradaMotor({ tipoEntrada: 'licencia', categoria: 'licencia_medica', tipoMovimiento: 'informativo', cantidad: 31, unidad: 'dias', monto: null })],
+      });
+
+      expect(linea(liq)).toBeUndefined();
+      expect(liq.issues.some((i) => i.codigo === 'LIQUIDO_NEGATIVO')).toBe(false);
+    });
+
+    it('«No Cotiza A.P.V.» equivale a no tener APV', () => {
+      const liq = calcular({ idInstitucion: 1 }, {
+        catalogos: catalogos({ apvInstituciones: [{ idInstitucionApv: 1, codigo: '000', nombre: 'No Cotiza A.P.V.', vigente: true, periodo: null }] }),
+      });
+
+      expect(liq.totalDescuentos).toBe(sin.totalDescuentos);
+    });
+
+    it('no cuenta para el tope del 15 % de los descuentos acordados', () => {
+      expect(calcular({ valor: 300_000 }).issues.some((i) => i.codigo === 'TOPE_DESCUENTOS_SUPERADO')).toBe(false);
+    });
+  });
 });

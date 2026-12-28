@@ -30,8 +30,9 @@ import {
 } from './proceso-mensual-motor-entradas.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
+import { esLineaApv, rebajaTributariaApv, resolverApv } from './proceso-mensual-apv.rules';
 import { horasInformadas, montoHorasExtra } from './proceso-mensual-horas-extra.rules';
-import { avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
+import { ORIGEN_APV, avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
   calcularRima,
@@ -308,6 +309,27 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'AFP_TASA_APLICADA', 'parametros', 'afp_vigencia', 'tasa_obligatoria+comision', tasaAfp, 'baseImponiblePrevisional * tasa', cotizacionAfp, afp?.vigenciaInicio, afp?.vigenciaFin);
   }
 
+  // Ley 19.404 (art. 17 bis del DL 3.500): misma base que la AFP, a cargo de ambos.
+  let cotizacionTrabajoPesado = 0;
+  let cotizacionTrabajoPesadoEmpleador = 0;
+  if (trabajador.tipoTrabajoPesado) {
+    const codigo = trabajador.tipoTrabajoPesado;
+    const pesado = input.catalogos.trabajosPesados?.find((t) => normalizar(t.codigo) === codigo);
+    if (!pesado) {
+      pushIssue(issues, 'FALTA_TRABAJO_PESADO', 'BLOQUEO', 'Falta la tasa de cotización por trabajo pesado del período.', 'trabajo_pesado_parametro', input.periodo, 'tasa_trabajador');
+    } else {
+      const tasaTrabajador = porcentajeAFraccion(pesado.tasaTrabajador) ?? 0;
+      const tasaEmpleador = porcentajeAFraccion(pesado.tasaEmpleador) ?? 0;
+      cotizacionTrabajoPesado = redondear(baseImponiblePrevisional * tasaTrabajador);
+      cotizacionTrabajoPesadoEmpleador = redondear(baseImponiblePrevisional * tasaEmpleador);
+      if (cotizacionTrabajoPesado > 0) {
+        descuentosLegales.push({ codigo: 'TRABAJO_PESADO', descripcion: 'Trabajo pesado', monto: cotizacionTrabajoPesado, origen: 'trabajo_pesado_parametro' });
+      }
+      pushTraza(trazabilidad, 'TRABAJO_PESADO_TRABAJADOR_APLICADO', 'parametros', 'trabajo_pesado_parametro', 'tasa_trabajador', tasaTrabajador, 'baseImponiblePrevisional * tasaTrabajador', cotizacionTrabajoPesado, pesado.vigenciaInicio, pesado.vigenciaFin);
+      pushTraza(trazabilidad, 'TRABAJO_PESADO_EMPLEADOR_APLICADO', 'parametros', 'trabajo_pesado_parametro', 'tasa_empleador', tasaEmpleador, 'baseImponiblePrevisional * tasaEmpleador', cotizacionTrabajoPesadoEmpleador, pesado.vigenciaInicio, pesado.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
+    }
+  }
+
   // SIS y aportes de la reforma (Ley 21.735): cargo empleador, no afectan el líquido.
   const exclusion = resolverExclusionAportes({
     periodo: input.periodo,
@@ -458,9 +480,10 @@ export function calcularTrabajador(args: {
   if (topePrevisional != null && saludTributaria < saludCalc.monto) {
     pushTraza(trazabilidad, 'SALUD_TOPE_TRIBUTARIO', 'parametros', 'parametros_generales', topePrevisional.campo, saludCalc.monto, 'min(cotizacion salud, 7% del tope imponible)', saludTributaria, input.parametrosPeriodo?.periodo ?? null, null);
   }
-  const descuentosLegalesTributarios = cotizacionAfp + saludTributaria + cotizacionAfc;
+  const rebajaApv = aplicarApv(input, trabajador, baseImponibleSinTope, descuentosVoluntarios, issues, trazabilidad);
+  const descuentosLegalesTributarios = cotizacionAfp + cotizacionTrabajoPesado + saludTributaria + cotizacionAfc + rebajaApv;
   const baseTributable = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
-  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - salud - AFC)', baseTributable);
+  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B)', baseTributable);
 
   const impuesto = calcularImpuestoUnico(baseTributable, input.catalogos.tablaImpuestoUnico);
   if (impuesto.issue) {
@@ -520,6 +543,7 @@ export function calcularTrabajador(args: {
     cotizacionRentabilidadProtegida,
     cotizacionExpectativaVida,
     cotizacionCuentaIndividualEmpleador,
+    cotizacionTrabajoPesadoEmpleador,
     impuestoUnico: impuesto.monto,
     totalHaberes,
     totalDescuentos,
@@ -528,6 +552,56 @@ export function calcularTrabajador(args: {
     trazabilidad,
     estado,
   };
+}
+
+/** M7: descuenta el APV de la ficha y devuelve lo que rebaja del impuesto (solo régimen B). */
+function aplicarApv(
+  input: MotorCalculoInput,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  remuneracion: number,
+  descuentosVoluntarios: LineaLiquidacionCalculada[],
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number {
+  const parametros = input.parametrosPeriodo;
+  const apv = resolverApv(trabajador.apv, input.catalogos.apvInstituciones ?? [], parametros);
+  if (apv.estado === 'no_aplica') return 0;
+  if (apv.estado === 'falta_moneda') {
+    pushIssue(issues, 'APV_SIN_MONEDA', 'BLOQUEO', 'Falta la moneda del APV (pesos o UF).', 'apv', trabajador.idPersona, 'idMonedaApv');
+    return 0;
+  }
+  if (apv.estado === 'falta_uf') {
+    pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', 'Falta el valor de la UF del período para convertir el APV.', 'parametros_generales', input.periodo, 'uf');
+    return 0;
+  }
+  if (remuneracion <= 0) {
+    pushIssue(issues, 'APV_SIN_REMUNERACION', 'INFO', 'Sin remuneración en el mes: no se descuenta el APV.', 'apv', trabajador.idPersona, 'montoApv');
+    return 0;
+  }
+
+  const regimen = trabajador.apv?.regimen ?? null;
+  const yaInformado = descuentosVoluntarios.filter(esLineaApv);
+  let monto = redondear(apv.monto);
+  if (yaInformado.length > 0) {
+    monto = sumar(yaInformado.map((linea) => linea.monto));
+    pushIssue(issues, 'APV_YA_INFORMADO', 'ADVERTENCIA', 'El APV ya viene en los movimientos o descuentos del mes: no se descuenta otra vez el de la ficha.', 'apv', trabajador.idPersona, 'montoApv');
+  } else {
+    descuentosVoluntarios.push({ codigo: 'APV', descripcion: apv.descripcion, monto, origen: ORIGEN_APV, codigoLre: apv.codigoLre });
+    pushTraza(trazabilidad, 'APV_DESCONTADO', 'empleados', 'apv', 'monto', `${trabajador.apv?.valor} ${trabajador.apv?.moneda}`, apv.uf == null ? 'monto pactado' : 'monto pactado * UF', monto, parametros?.periodo ?? null, null);
+  }
+  if (regimen == null) {
+    pushIssue(issues, 'APV_SIN_REGIMEN', 'ADVERTENCIA', 'Falta el régimen tributario del APV en la ficha: se descuenta sin rebajar el impuesto.', 'apv', trabajador.idPersona, 'regimenApv');
+  }
+
+  const rebaja = rebajaTributariaApv(monto, regimen, parametros);
+  if (rebaja == null) {
+    pushIssue(issues, 'APV_SIN_TOPE', 'ADVERTENCIA', 'Falta el tope mensual de APV del período: se descuenta sin rebajar el impuesto.', 'parametros_generales', input.periodo, 'tope_apv_mensual');
+    return 0;
+  }
+  if (rebaja > 0) {
+    pushTraza(trazabilidad, 'APV_REBAJA_IMPUESTO', 'parametros', 'parametros_generales', 'tope_apv_mensual', parametros?.topeApvMensual ?? parametros?.topeApvMensualUf ?? null, 'régimen B: min(APV, tope mensual)', redondear(rebaja), parametros?.periodo ?? null, null);
+  }
+  return redondear(rebaja);
 }
 
 /** Horas extra que vienen solo en horas. Con un monto escrito, manda el monto. */

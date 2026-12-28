@@ -57,6 +57,7 @@ const PROBLEMAS_FICHA: Readonly<Record<string, ProblemaTrabajador>> = {
   FALTA_SALUD: enFicha('prevision', 'Falta la institución de salud.'),
   SALUD_PLAN_INSUFICIENTE: enFicha('prevision', 'Falta el valor del plan de isapre.'),
   SALUD_PLAN_SIN_MONEDA: enFicha('prevision', 'Falta la moneda del plan de isapre.'),
+  APV_SIN_MONEDA: enFicha('prevision', 'Falta la moneda del APV.'),
 };
 
 /**
