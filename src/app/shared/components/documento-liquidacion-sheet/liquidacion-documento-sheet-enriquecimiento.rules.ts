@@ -246,7 +246,10 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
   const metaOficial = mapTrabajadorMetaEnriquecida(input.trabajador, input.conceptos);
   const metaFicha =
     input.ficha && input.catalogos
-      ? mapTrabajadorMetaDesdeFichaEmpleado(input.ficha, input.catalogos)
+      ? {
+          ...mapTrabajadorMetaDesdeFichaEmpleado(input.ficha, input.catalogos),
+          fechaTermino: mapFechaTerminoDesdeFicha(input.ficha, input.periodo),
+        }
       : null;
   const metaConceptos = inferirInstitucionesDesdeConceptos(input.conceptos);
   const instEmpresa = input.catalogos
@@ -288,8 +291,12 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
     emision: input.emision,
     periodo: input.periodo,
   });
-  if (!cierre.unidadNegocio && input.ficha) {
-    cierre = { ...cierre, unidadNegocio: mapUnidadNegocioDesdeFicha(input.ficha) };
+  if (input.ficha) {
+    const unidadNegocio = conPorcentaje(
+      cierre.unidadNegocio ?? mapUnidadNegocioDesdeFicha(input.ficha),
+      input.ficha.porcentajeCentroCosto,
+    );
+    cierre = { ...cierre, unidadNegocio };
   }
 
   const fechaEmision =
@@ -398,6 +405,7 @@ export function mergeTrabajadorMeta(
     cargo: valorPreferidoMeta(oficial.cargo, ficha?.cargo) ?? null,
     diasTrabajados: valorPreferidoMeta(oficial.diasTrabajados, ficha?.diasTrabajados) ?? null,
     fechaIngreso: valorPreferidoMeta(oficial.fechaIngreso, ficha?.fechaIngreso) ?? null,
+    fechaTermino: valorPreferidoMeta(oficial.fechaTermino, ficha?.fechaTermino) ?? null,
     tipoContrato: valorPreferidoMeta(oficial.tipoContrato, ficha?.tipoContrato) ?? null,
     afp: valorPreferidoMeta(oficial.afp, ficha?.afp, conceptos?.afp) ?? null,
     salud: valorPreferidoMeta(oficial.salud, ficha?.salud, conceptos?.salud) ?? null,
@@ -500,6 +508,30 @@ export function mapDiasTrabajadosDesdeFicha(
     fechaIngreso,
     fechaRetiro: fechaRetiro ?? null,
   });
+}
+
+/**
+ * Término del contrato para la liquidación de `periodo`. En un contrato indefinido, un término
+ * posterior al mes todavía no existía al pagarlo, así que no se muestra.
+ */
+export function mapFechaTerminoDesdeFicha(
+  ficha: EmpleadoFichaDetalle,
+  periodo: string,
+): string | null {
+  const contrato = ficha.formValue.contrato;
+  const fecha = leerTextoFormulario(contrato, 'fechaTermino');
+  if (!fecha) return null;
+  const indefinido = leerTextoFormulario(contrato, 'tipoContrato') === 'INDEFINIDO';
+  return indefinido && fecha.slice(0, 7) > periodo ? null : fecha;
+}
+
+/** «Operaciones (100 %)». */
+function conPorcentaje(
+  centroCosto: string | null,
+  porcentaje: number | null | undefined,
+): string | null {
+  if (!centroCosto || porcentaje == null) return centroCosto;
+  return `${centroCosto} (${porcentaje.toLocaleString('es-CL', { maximumFractionDigits: 2 })} %)`;
 }
 
 export function mapUnidadNegocioDesdeFicha(ficha: EmpleadoFichaDetalle): string | null {

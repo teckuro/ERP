@@ -98,6 +98,11 @@ export const MIGRACIONES = [
         AND (table_name, column_name) IN
           (('contrato', 'tipo_trabajo_pesado'), ('apv', 'regimen_tributario'))) = 2`,
   },
+  {
+    version: '20261231150000',
+    nombre: 'liq02_centro_costo_y_fecha_pago',
+    presente: trigger('trg_nomina_liquidacion_trabajador_fecha_pago'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

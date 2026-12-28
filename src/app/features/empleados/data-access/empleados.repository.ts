@@ -197,6 +197,8 @@ interface OpcionesLecturaFicha {
   soloGuardado?: boolean;
 }
 
+type FilaCentroCosto = { id_centro_costo: number | null; porcentaje?: number | null };
+
 interface FilasFichaEmpleado {
   persona: PersonaRow;
   contrato: ContratoRow | null;
@@ -204,7 +206,7 @@ interface FilasFichaEmpleado {
   remuneracion: RemuneracionRow | null;
   prevision: PrevisionRow | null;
   salud: SaludTrabajadorRow | null;
-  centroCosto: { id_centro_costo: number | null } | null;
+  centroCosto: FilaCentroCosto | null;
   semanaCorrida: SemanaCorridaRow | null;
   zonaExtrema: ZonaExtremaRow | null;
   apv: ApvRow | null;
@@ -223,7 +225,7 @@ interface InsumoFichaCongelado {
   remuneracion: RemuneracionRow | null;
   prevision: PrevisionRow | null;
   salud_trabajador: SaludTrabajadorRow | null;
-  contrato_centro_costo: { id_centro_costo: number | null } | null;
+  contrato_centro_costo: FilaCentroCosto | null;
   semana_corrida: SemanaCorridaRow | null;
   zona_extrema: ZonaExtremaRow | null;
   apv: ApvRow | null;
@@ -1630,7 +1632,7 @@ export class EmpleadosRepository {
         remuneracion: remuneracion as RemuneracionRow | null,
         prevision: prevision as PrevisionRow | null,
         salud: salud as SaludTrabajadorRow | null,
-        centroCosto: centroCosto as { id_centro_costo: number | null } | null,
+        centroCosto: centroCosto as FilaCentroCosto | null,
         semanaCorrida: semanaCorrida as SemanaCorridaRow | null,
         zonaExtrema: zonaExtrema as ZonaExtremaRow | null,
         apv: apv as ApvRow | null,
@@ -1662,7 +1664,7 @@ export class EmpleadosRepository {
         porContrato<RemuneracionRow>('remuneracion', 'id_remuneracion'),
         porContrato<PrevisionRow>('prevision', 'id_prevision'),
         porContrato<SaludTrabajadorRow>('salud_trabajador', 'id_salud_trabajador'),
-        porContrato<{ id_centro_costo: number | null }>(
+        porContrato<FilaCentroCosto>(
           'contrato_centro_costo',
           'id_contrato_centro_costo',
         ),
@@ -1873,6 +1875,7 @@ export class EmpleadosRepository {
       ...(historial === null ? { historialConError: true } : {}),
       formValue: mapear({ sinDefaultsLecturaBorrador }),
       valoresGuardados: mapear({ sinDefaultsLecturaBorrador: true, soloGuardado: true }),
+      porcentajeCentroCosto: filas.centroCosto?.porcentaje ?? null,
     };
   }
 
@@ -2301,7 +2304,7 @@ export class EmpleadosRepository {
     prevision: PrevisionRow | null,
     salud: SaludTrabajadorRow | null,
     cuenta: CuentaFicha | null,
-    centroCosto: { id_centro_costo: number | null } | null,
+    centroCosto: FilaCentroCosto | null,
     semanaCorrida: SemanaCorridaRow | null,
     zonaExtrema: ZonaExtremaRow | null,
     apv: ApvRow | null,

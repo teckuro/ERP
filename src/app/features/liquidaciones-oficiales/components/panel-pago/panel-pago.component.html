@@ -38,6 +38,7 @@
       <app-calendar-input
         id="pago-fecha"
         name="fecha"
+        [min]="desde() ?? ''"
         [max]="hoy()"
         [invalid]="intentado() && !!errores().fechaPago"
         [ngModel]="fecha()"

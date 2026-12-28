@@ -31,6 +31,7 @@ export interface LiquidacionDocumentoTrabajadorMetaInput {
   sueldoBase?: number | null;
   diasTrabajados?: number | null;
   fechaIngreso?: string | null;
+  fechaTermino?: string | null;
   email?: string | null;
   tasaAfp?: number | null;
   mutual?: string | null;
@@ -132,6 +133,7 @@ function mapTrabajador(
     sueldoBase: meta?.sueldoBase ?? null,
     diasTrabajados: meta?.diasTrabajados ?? null,
     fechaIngreso: meta?.fechaIngreso ?? null,
+    fechaTermino: meta?.fechaTermino ?? null,
     email: meta?.email ?? null,
     tasaAfp: meta?.tasaAfp ?? null,
     mutual: meta?.mutual ?? null,
