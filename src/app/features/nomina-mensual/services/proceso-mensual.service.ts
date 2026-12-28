@@ -43,6 +43,7 @@ import {
   puedeEntrarAPreNomina,
 } from '../entradas/rules/entradas-mensuales-periodo.rules';
 import type {
+  AnticipoNominaTrabajador,
   BaseNominaParametrosEstado,
   BaseNominaTrabajadorEstado,
   BaseNominaTrazabilidad,
@@ -117,6 +118,8 @@ export interface OpcionesCalculoMotor {
   nominaPeriodoId?: string | null;
   movimientosNomina?: readonly MovimientoNomina[];
   insumosFicha?: InsumosFichaCalculo;
+  /** ANT-01: anticipos del mes por descontar. Solo en la mensual y sus rectificaciones. */
+  anticiposNomina?: ReadonlyMap<number, AnticipoNominaTrabajador>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -1207,6 +1210,7 @@ export class ProcesoMensualService {
       ...(rentasImponiblesMesAnterior ? { rentasImponiblesMesAnterior } : {}),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
       metodoDescuentoAusencias,
+      ...(opciones.anticiposNomina ? { anticiposNomina: opciones.anticiposNomina } : {}),
     };
   }
 

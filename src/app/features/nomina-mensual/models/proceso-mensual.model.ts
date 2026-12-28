@@ -312,6 +312,17 @@ export interface MotorCalculoInput {
    * (criterio histórico), de modo que un cálculo anterior se reproduce igual.
    */
   metodoDescuentoAusencias?: 'BASE_30' | 'DIAS_MES';
+  /** ANT-01: anticipos del mes entregados con nóminas de anticipo, por idPersona. */
+  anticiposNomina?: ReadonlyMap<number, AnticipoNominaTrabajador>;
+}
+
+export interface AnticipoNominaTrabajador {
+  /** Lo que se descuenta: la liquidación del anticipo o lo ya pagado, lo que sea mayor. */
+  monto: number;
+  /** Parte de `monto` sin pago registrado. */
+  sinPago: number;
+  /** Anticipo calculado que aún no tiene liquidaciones: no se descuenta. */
+  porCerrar: number;
 }
 
 export interface LiquidacionCalculada {

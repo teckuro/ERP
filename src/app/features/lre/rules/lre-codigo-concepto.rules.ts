@@ -24,6 +24,7 @@ export const LRE_CODIGO_POR_CONCEPTO: Readonly<Record<string, string>> = {
   PENSION_ALIMENTOS: '3186',
   PRESTAMO: '3188',
   ANTICIPO: '3188',
+  ANTICIPO_NOMINA: '3188',
   AFC_EMPLEADOR: '4151',
   SIS_EMPLEADOR: '4155',
   SIS: '4155',

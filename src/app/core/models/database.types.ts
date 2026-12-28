@@ -8780,6 +8780,15 @@ export type Database = {
           total_haberes: number
         }[]
       }
+      listar_anticipos_nomina: {
+        Args: { p_id_nomina: string }
+        Returns: {
+          id_persona: number
+          monto: number
+          por_cerrar: number
+          sin_pago: number
+        }[]
+      }
       listar_consolidaciones_pendientes: {
         Args: { p_id_nomina_destino: string }
         Returns: {

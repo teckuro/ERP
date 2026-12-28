@@ -24,6 +24,7 @@ import {
   clasificarEntradaMensualMotor,
   normalizarMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
+import { descontarAnticipoNomina } from './proceso-mensual-motor-descuento-anticipo.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
@@ -457,8 +458,18 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'IMPUESTO_UNICO_RESULTADO', 'parametros', 'tabla_impuesto_unico', 'factor/rebaja', `${impuesto.tramo.factor}/${impuesto.tramo.rebaja}`, 'max(0, baseTributable * factor - rebaja)', impuesto.monto, impuesto.tramo.vigenciaInicio, impuesto.tramo.vigenciaFin);
   }
 
+  const anticipo = descontarAnticipoNomina(
+    descuentosVoluntarios,
+    input.anticiposNomina?.get(trabajador.idPersona),
+    trabajador.idPersona,
+  );
+  issues.push(...anticipo.issues);
+  if (anticipo.monto > 0) {
+    pushTraza(trazabilidad, 'ANTICIPO_NOMINA_DESCONTADO', 'nomina_anticipo', 'nomina_liquidacion_trabajador', 'liquido_pagar', anticipo.monto, 'suma de anticipos del mes', anticipo.monto, input.periodo, null);
+  }
+
   const totalHaberes = sumar([...haberesImponibles, ...haberesNoImponibles].map((h) => h.monto));
-  const totalDescuentos = sumar([...descuentosLegales, ...descuentosVoluntarios].map((d) => d.monto));
+  const totalDescuentos = sumar([...descuentosLegales, ...anticipo.descuentos].map((d) => d.monto));
   const liquidoAPago = redondear(totalHaberes - totalDescuentos);
   pushTraza(trazabilidad, 'LIQUIDO_PRELIMINAR', 'motor', 'resultado', 'totalHaberes-totalDescuentos', `${totalHaberes}-${totalDescuentos}`, 'totalHaberes - totalDescuentos', liquidoAPago);
 
@@ -476,7 +487,7 @@ export function calcularTrabajador(args: {
     haberesImponibles,
     haberesNoImponibles,
     descuentosLegales,
-    descuentosVoluntarios,
+    descuentosVoluntarios: anticipo.descuentos,
     baseImponiblePrevisional,
     baseTributable,
     gratificacionLegal,
