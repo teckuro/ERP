@@ -23,12 +23,12 @@ type BadgeSize = 'sm' | 'md';
 
       :host(.erp-badge--sm) {
         padding: 0.22rem 0.5rem;
-        font-size: 0.68rem;
+        font-size: 0.8rem;
       }
 
       :host(.erp-badge--md) {
         padding: 0.28rem 0.62rem;
-        font-size: 0.75rem;
+        font-size: 0.8rem;
       }
 
       :host(.erp-badge--success) {

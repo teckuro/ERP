@@ -14,8 +14,8 @@
   /* Tipografía base ERP: Archivo servida por la propia app (public/fuentes), con respaldo del sistema. */
   --erp-font-sans: 'Archivo', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --erp-text-scale: 0.9;
-  --erp-text-xs: 0.665rem;
-  --erp-text-sm: 0.72rem;
+  --erp-text-xs: 0.8rem;
+  --erp-text-sm: 0.8rem;
   --erp-text-md: 0.8rem;
   --erp-title-sm: 0.92rem;
   --erp-title-md: 1.08rem;
@@ -45,7 +45,7 @@
   --erp-unit-badge-height: 16px;
   --erp-unit-badge-min-width: 18px;
   --erp-unit-badge-padding-x: 5px;
-  --erp-unit-badge-font-size: 0.66rem;
+  --erp-unit-badge-font-size: 0.8rem;
   --erp-unit-offset-x: 6px;
   --erp-unit-input-padding: 34px;
 
@@ -783,7 +783,7 @@ app-message-box .message-detail:not(.erp-md) code {
   background: #ffffff;
   color: #374151;
   font: inherit;
-  font-size: 0.6875rem;
+  font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
 }

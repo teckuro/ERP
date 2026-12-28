@@ -38,7 +38,7 @@ Las reglas están redactadas para este ERP; no son una traducción literal.
 
 | El catálogo dice | Aquí | Por qué |
 |------------------|------|---------|
-| Texto de 16 px en móvil | 12 px base; 10 px solo en metadatos | ERP denso de escritorio. A cambio: contraste (A-1), zoom de 200 % (R-2) y tamaño base en porcentaje (G-12). En iPhone, un campo de menos de 16 px provoca zoom al enfocarlo. |
+| Texto de 16 px en móvil | 12 px como mínimo | ERP denso de escritorio. A cambio: contraste (A-1), zoom de 200 % (R-2) y tamaño base en porcentaje (G-12). En iPhone, un campo de menos de 16 px provoca zoom al enfocarlo. |
 | Objetivos táctiles de 44–48 | 24 px | 44–48 es de iOS y Android; en web el mínimo AA es 24 px. |
 | Diseñar primero para móvil | Primero 1366 px | El CSS usa `max-width` y el uso es de oficina. |
 | Breakpoints 375 / 768 / 1024 / 1440 | 1024 / 760 / 640 | Son los más usados en el código. |

@@ -50,7 +50,7 @@
 .paso-calc__diferencias-tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--erp-text-sm, 0.72rem);
+  font-size: var(--erp-text-sm, 0.8rem);
 }
 
 .paso-calc__diferencias-tabla caption {

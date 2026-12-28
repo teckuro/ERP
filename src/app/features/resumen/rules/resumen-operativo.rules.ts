@@ -55,7 +55,6 @@ export interface ResumenParametrosEconomicos {
   uta: number | null;
   sueldoMinimo: number | null;
   /** Reservado: el sistema aún no persiste dólar observado. */
-  dolarObservado?: number | null;
 }
 
 export interface ResumenAtencionItem {
@@ -421,9 +420,7 @@ export function construirResumenOperativo(input: {
     });
   }
 
-  const faltantesEconomicos = economicos.filter(
-    (item) => item.id !== 'dolar' && !item.disponible,
-  );
+  const faltantesEconomicos = economicos.filter((item) => !item.disponible);
   if (faltantesEconomicos.length > 0) {
     atencion.push({
       id: 'parametros-economicos',

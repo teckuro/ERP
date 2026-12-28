@@ -293,7 +293,6 @@ function mapearParametrosEconomicos(
     utm: parametro.utm,
     uta: parametro.uta,
     sueldoMinimo: parametro.sueldoMinimo,
-    dolarObservado: null,
   };
 }
 
