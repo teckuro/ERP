@@ -607,6 +607,14 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     });
   });
 
+  it('bloquea una diferencia a la baja en la salud de isapre', () => {
+    const { fila } = generar({
+      conceptos: [concepto('Salud', '3143', -5_000)],
+      enriquecido: { saludTipo: 'ISAPRE' },
+    });
+    expect(fila.advertencias.some((a) => a.mensaje.includes('diferencias a la baja'))).toBe(true);
+  });
+
   describe('asignación familiar (M14)', () => {
     const ASIGNACION = concepto('Asignación familiar', '2311', 13_870, 'haber');
 
@@ -619,6 +627,15 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       expect(campo(154, 159)).toBe('013870'); // 22
       expect(campo(600, 607)).toBe('00013870'); // 73, sin caja
       expect(fila.advertencias).toEqual([]);
+    });
+
+    it.each([null, '01'])('bloquea la retroactiva sin tramo (caja: %s)', (caja) => {
+      const { fila } = generar({
+        conceptos: [concepto('Asignación familiar retroactiva', '2311', 13_870, 'haber')],
+        catalogo: [{ codigoLre: '2311', campoArchivo: 23 }],
+        caja,
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('no se conoce su tramo'))).toBe(true);
     });
 
     it('bloquea el monto sin tramo: Previred lo rechaza con D', () => {

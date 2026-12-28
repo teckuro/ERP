@@ -261,8 +261,17 @@ export function construirRegistro105DesdeLiquidacion(input: {
     accidentes: sumarPorCodigoLre(input.conceptos, ['4152']),
   });
   advertencias.push(
-    ...advertenciasNegativos(nombre, input.trabajador, montosPorCampo),
-    ...advertenciasCargas(nombre, enriquecido, montosPorCampo[22] ?? 0),
+    ...advertenciasNegativos(nombre, input.trabajador, [
+      ...Object.values(montosPorCampo),
+      // La salud de isapre va aparte y solo se reparte si es positiva.
+      saludIsapre,
+    ]),
+    ...advertenciasCargas(
+      nombre,
+      enriquecido,
+      // Con tramo D Previred no acepta montos en ninguno: la retroactiva llega solo al 73 o al 91.
+      Math.max(...[22, 73, 91].map((campo) => montosPorCampo[campo] ?? 0)),
+    ),
     ...advertenciasCaja({
       nombre,
       conCaja,
@@ -336,9 +345,9 @@ function contratoMovimiento(periodo: string, ficha: PreviredTrabajadorEnriquecid
 function advertenciasNegativos(
   nombre: string,
   trabajador: LiquidacionTrabajador,
-  montos: Readonly<Record<number, number>>,
+  montos: readonly number[],
 ): PreviredAdvertencia[] {
-  return trabajador.baseImponible < 0 || Object.values(montos).some((monto) => monto < 0)
+  return trabajador.baseImponible < 0 || montos.some((monto) => monto < 0)
     ? [
         {
           nivel: 'bloqueo',
