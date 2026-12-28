@@ -98,7 +98,11 @@ describe('M24: una nómina de más de 1000 personas se lee completa', () => {
     const repo = inyectar(NominaPeriodoRepository, {
       nomina_periodo: [{ id: 'nom-1', id_empresa: 1, periodo: '2026-06' }],
       segmento_nomina: [
-        { id: 'seg-1', ordinal: 1, trabajador_ids: filas(PERSONAS, (i) => ({ i })).map((f) => f['i']) },
+        {
+          id: 'seg-1',
+          ordinal: 1,
+          trabajador_ids: filas(PERSONAS, (i) => ({ i })).map((f) => f['i']),
+        },
       ],
       movimiento_nomina: filas(PERSONAS, (i) => ({ id: `m-${i}`, id_persona: i })),
       incidencia_nomina: filas(PERSONAS, (i) => ({ id: `i-${i}`, id_persona: i })),

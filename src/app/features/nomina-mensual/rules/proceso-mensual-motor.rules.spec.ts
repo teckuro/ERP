@@ -578,6 +578,48 @@ describe('proceso-mensual-motor.rules', () => {
     expect(codigos).not.toContain('SUELDO_BASE_BAJO_IMM_PROPORCIONAL');
   });
 
+  describe('M6: descuentos que superan el sueldo', () => {
+    const calcular = (monto: number) =>
+      generarCalculoPreliminarPeriodo(
+        input({
+          recurrentes: [
+            recurrente({
+              codigoConcepto: 'PRESTAMO',
+              nombreConcepto: 'Préstamo',
+              tipoConcepto: 'DESCUENTO',
+              naturalezaConcepto: 'NO_IMPONIBLE',
+              imponible: false,
+              tributable: false,
+              codigoLre: '3188',
+              monto,
+            }),
+          ],
+        }),
+        'now',
+      );
+    const codigos = (monto: number) => calcular(monto).liquidaciones[0].issues.map((i) => i.codigo);
+
+    it('un líquido negativo se advierte y el cálculo igual se puede guardar', () => {
+      const resultado = calcular(900_000);
+      expect(resultado.liquidaciones[0].liquidoAPago).toBeLessThan(0);
+      expect(resultado.liquidaciones[0].issues).toContainEqual(
+        expect.objectContaining({ codigo: 'LIQUIDO_NEGATIVO', severidad: 'ADVERTENCIA' }),
+      );
+      expect(resultado.estado).toBe('calculado_preliminar');
+    });
+
+    it('un líquido en cero no es negativo', () => {
+      const sinDescuento = calcular(1).liquidaciones[0].liquidoAPago + 1;
+      expect(calcular(sinDescuento).liquidaciones[0].liquidoAPago).toBe(0);
+      expect(codigos(sinDescuento)).not.toContain('LIQUIDO_NEGATIVO');
+    });
+
+    it('avisa al pasar el 15 % de la remuneración', () => {
+      expect(codigos(120_000)).not.toContain('TOPE_DESCUENTOS_SUPERADO');
+      expect(codigos(120_001)).toContain('TOPE_DESCUENTOS_SUPERADO');
+    });
+  });
+
   it('jornada > 30 exige IMM completo', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], horasSemanales: 31, sueldoBase: 300000 }],

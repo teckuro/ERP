@@ -10,10 +10,7 @@ import type { ParametroGeneral } from '../../parametros-generales/models/paramet
 import { aniosCumplidos } from './proceso-mensual-afc.rules';
 import { diasEnMes } from './proceso-mensual-motor-entradas.rules';
 
-export type CampoSueldoMinimo =
-  | 'sueldoMinimo18a65'
-  | 'sueldoMinimo'
-  | 'sueldoMinimoMenor18Mayor65';
+export type CampoSueldoMinimo = 'sueldoMinimo18a65' | 'sueldoMinimo' | 'sueldoMinimoMenor18Mayor65';
 
 export interface SueldoMinimoTrabajador {
   valor: number;

@@ -24,6 +24,8 @@ export interface DatosCierre {
   conLiquidacion: number | null;
   /** Montos que el servidor calcula distinto; `null` si coinciden o no se verificó. */
   diferencias?: DiferenciasCierre | null;
+  /** Quienes quedan con líquido negativo: la nómina no se puede cerrar así (M6). */
+  liquidosNegativos?: readonly string[];
 }
 
 export interface DiferenciasCierre {
@@ -134,6 +136,14 @@ export function textoDiferenciasCierre(estado: NominaPeriodo['estado']): string 
   }
 }
 
+const MAX_NOMBRES_LIQUIDO = 3;
+
+function textoLiquidosNegativos(nombres: readonly string[]): string {
+  const visibles = nombres.slice(0, MAX_NOMBRES_LIQUIDO).join(', ');
+  const resto = nombres.length - MAX_NOMBRES_LIQUIDO;
+  return `Los descuentos superan los haberes de ${visibles}${resto > 0 ? ` y ${resto} más` : ''}. Redúzcalos y recalcule`;
+}
+
 export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
   const { nomina, resumen, porConciliar, conLiquidacion, diferencias } = datos;
   const { criticas, advertencias } = incidenciasPendientes(datos);
@@ -198,6 +208,15 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
             .join(' y ')} por resolver`,
     },
   ];
+
+  if (datos.liquidosNegativos?.length) {
+    requisitos.push({
+      id: 'liquidos',
+      titulo: 'Líquidos sin montos negativos',
+      cumplido: false,
+      detalle: textoLiquidosNegativos(datos.liquidosNegativos),
+    });
+  }
 
   if (porConciliar !== null) {
     requisitos.push({

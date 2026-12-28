@@ -109,6 +109,18 @@ describe('requisitosCierre', () => {
     });
   });
 
+  it('M6: un líquido negativo impide cerrar y dice de quién es', () => {
+    const d = datos({}, { liquidosNegativos: ['Ana Rojas'] });
+    expect(requisito(d, 'liquidos')).toMatchObject({
+      cumplido: false,
+      detalle: 'Los descuentos superan los haberes de Ana Rojas. Redúzcalos y recalcule',
+    });
+    expect(requisito(d, 'liquidos')?.soloAviso).toBeUndefined();
+    const varios = datos({}, { liquidosNegativos: ['A', 'B', 'C', 'D', 'E'] });
+    expect(requisito(varios, 'liquidos')?.detalle).toContain('A, B, C y 2 más');
+    expect(requisito(datos({}, { liquidosNegativos: [] }), 'liquidos')).toBeUndefined();
+  });
+
   it('la conciliación solo aparece en la nómina que concilia', () => {
     expect(requisito(datos({}, { porConciliar: null }), 'conciliacion')).toBeUndefined();
     expect(requisito(datos({}, { porConciliar: 1 }), 'conciliacion')).toMatchObject({

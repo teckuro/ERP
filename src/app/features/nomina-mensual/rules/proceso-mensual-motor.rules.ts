@@ -1,3 +1,4 @@
+import { formatearClp } from '../../../shared/dominio/moneda';
 import type {
   AfpParametro,
   IsapreParametro,
@@ -26,6 +27,7 @@ import {
 } from './proceso-mensual-motor-entradas.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
+import { avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
   calcularRima,
@@ -462,6 +464,14 @@ export function calcularTrabajador(args: {
   const totalDescuentos = sumar([...descuentosLegales, ...descuentosVoluntarios].map((d) => d.monto));
   const liquidoAPago = redondear(totalHaberes - totalDescuentos);
   pushTraza(trazabilidad, 'LIQUIDO_PRELIMINAR', 'motor', 'resultado', 'totalHaberes-totalDescuentos', `${totalHaberes}-${totalDescuentos}`, 'totalHaberes - totalDescuentos', liquidoAPago);
+
+  // M6: se guarda como advertencia para poder revisarlo; la base no deja validar ni cerrar así.
+  if (liquidoAPago < 0) {
+    pushIssue(issues, 'LIQUIDO_NEGATIVO', 'ADVERTENCIA', `Los descuentos superan los haberes: el líquido queda en ${formatearClp(liquidoAPago)}. Reduzca los descuentos y recalcule para poder cerrar la nómina.`, 'motor', trabajador.idPersona, 'liquidoAPago');
+  }
+  for (const aviso of avisosTopeDescuentos(descuentosVoluntarios, baseImponibleSinTope)) {
+    pushIssue(issues, 'TOPE_DESCUENTOS_SUPERADO', 'ADVERTENCIA', aviso, 'motor', trabajador.idPersona, 'descuentosVoluntarios');
+  }
 
   const estado = issues.some((i) => i.severidad === 'BLOQUEO')
     ? 'con_bloqueos'
