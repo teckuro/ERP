@@ -1,8 +1,10 @@
-import { Component, HostListener, inject, signal } from '@angular/core';
+import { Component, computed, HostListener, inject, signal } from '@angular/core';
 import { NavigationCancel, NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { AvisoCambiosSinGuardarComponent } from './aviso-cambios-sin-guardar.component';
+import { avisoVencimientoDemo } from './cuenta-usuario.rules';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
 import { SidebarComponent } from './sidebar.component';
 import { AvisoBreveComponent } from '../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
@@ -54,6 +56,12 @@ import {
           <p class="erp-ambiente erp-ambiente--prod" role="alert" data-testid="ambiente-prod-local">
             <strong>PRODUCCIÓN</strong>
             <span>Está trabajando contra la base real desde su equipo. Todo lo que guarde es definitivo.</span>
+          </p>
+        }
+        @if (avisoDemo(); as texto) {
+          <p class="erp-modo-consulta" data-testid="aviso-demo">
+            <strong>Demo</strong>
+            <span>{{ texto }}</span>
           </p>
         }
         @if (errorPermisos()) {
@@ -229,6 +237,12 @@ export class LayoutShellComponent {
 
   /** Solo PRODUCCIÓN usada desde localhost va en franja; la base de pruebas, en la cabecera. */
   readonly ambiente = getEtiquetaAmbiente();
+
+  private readonly auth = inject(AuthService);
+  /** Días que quedan, solo en la demo de un cliente. Se recalcula al renovar la sesión. */
+  readonly avisoDemo = computed(() =>
+    avisoVencimientoDemo(this.auth.currentUser()?.app_metadata?.['demo_vence'], new Date()),
+  );
 
   readonly cambiandoContrasena = signal(false);
   readonly avisoBreve = signal('');

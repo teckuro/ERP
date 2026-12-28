@@ -23,3 +23,7 @@ verify_jwt = true
 # Webhook de correo: quien llama no tiene sesión. Se autentica con el secreto x-lm-webhook-secret.
 [functions.licencia-medica-inbound]
 verify_jwt = false
+
+# Demo para clientes (DEMO-01): quien llama aún no tiene cuenta. Sus límites están en la base.
+[functions.demo]
+verify_jwt = false

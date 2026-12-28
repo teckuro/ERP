@@ -165,6 +165,8 @@ const HINTS_CON_MENSAJE = new Set([
   'NOMINA_CON_RECTIFICACION',
   'NOMINA_CON_FINIQUITO',
   'LIQUIDACION_ANULADA',
+  'DEMO_LIMITE_TRABAJADORES',
+  'DEMO_LIMITE_CALCULOS',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {

@@ -74,7 +74,7 @@ describe('mensajeErrorSupabaseParaUsuario', () => {
     expect(
       mensajeErrorSupabaseParaUsuario({ message: 'Tiene pagos en un archivo.', hint: 'NOMINA_CON_PAGO_EN_ARCHIVO' }, 'reabrir'),
     ).toBe('Tiene pagos en un archivo.');
-    for (const hint of ['NOMINA_CON_RECTIFICACION', 'NOMINA_CON_FINIQUITO', 'LIQUIDACION_ANULADA']) {
+    for (const hint of ['NOMINA_CON_RECTIFICACION', 'NOMINA_CON_FINIQUITO', 'LIQUIDACION_ANULADA', 'DEMO_LIMITE_TRABAJADORES', 'DEMO_LIMITE_CALCULOS']) {
       expect(mensajeErrorSupabaseParaUsuario({ message: 'Motivo de la base.', hint }, 'reabrir')).toBe(
         'Motivo de la base.',
       );

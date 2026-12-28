@@ -1,7 +1,8 @@
-import { Component } from '@angular/core';
+import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 
+import { AuthService } from '../core/auth/auth.service';
 import { provideErpPermisosStub } from '../core/auth/testing/erp-permisos.stub';
 import { LayoutShellComponent } from './layout-shell.component';
 import { ShellNavUiService } from './shell-nav-ui.service';
@@ -13,15 +14,23 @@ class PaginaVacia {}
 describe('LayoutShellComponent', () => {
   let shell: LayoutShellComponent;
   let navUi: ShellNavUiService;
+  const usuario = signal<{ app_metadata: Record<string, unknown> } | null>(null);
 
   beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }, { path: 'bloqueada', component: PaginaVacia, canActivate: [() => false] }]), provideErpPermisosStub()] });
+    TestBed.configureTestingModule({ providers: [provideRouter([{ path: '', pathMatch: 'full', component: PaginaVacia }, { path: 'empleados', component: PaginaVacia }, { path: 'bloqueada', component: PaginaVacia, canActivate: [() => false] }]), provideErpPermisosStub(), { provide: AuthService, useValue: { currentUser: usuario } }] });
     navUi = TestBed.inject(ShellNavUiService);
     shell = TestBed.runInInjectionContext(() => new LayoutShellComponent());
   });
 
   afterEach(() => {
     document.querySelectorAll('dialog').forEach((dialogo) => dialogo.remove());
+  });
+
+  it('avisa los días que quedan solo en la demo de un cliente', () => {
+    expect(shell.avisoDemo()).toBeNull();
+    usuario.set({ app_metadata: { demo_vence: new Date(Date.now() + 90_000_000).toISOString() } });
+    expect(shell.avisoDemo()).toContain('Quedan 2 días');
+    usuario.set(null);
   });
 
   it('Escape cierra el menú desplegado', () => {

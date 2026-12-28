@@ -144,6 +144,9 @@ const SALIDA_MS = 160;
         >
           Olvidé mi contraseña
         </a>
+        @if (mostrarDemo) {
+          <a class="enlace" routerLink="/usar-demo">Usar demo</a>
+        }
       </div>
     </app-acceso-marco>
   `,

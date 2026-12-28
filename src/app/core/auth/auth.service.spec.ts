@@ -11,6 +11,7 @@ function createSupabaseMock() {
     auth: {
       getSession: vi.fn().mockResolvedValue({ data: { session: null }, error: null }),
       signInWithPassword: vi.fn(),
+      verifyOtp: vi.fn(),
       resetPasswordForEmail: vi.fn(),
       updateUser: vi.fn(),
       signOut: vi.fn().mockResolvedValue({ error: null }),
@@ -54,6 +55,27 @@ describe('AuthService', () => {
     });
     expect(service.isAuthenticated()).toBe(true);
     expect(service.currentEmail()).toBe('rrhh@empresa.cl');
+  });
+
+  it('el pase de una demo inicia la sesión; si no sirve, no muestra el motivo técnico', async () => {
+    const supabase = createSupabaseMock();
+    supabase.auth.verifyOtp
+      .mockResolvedValueOnce({ data: { session: null }, error: { message: 'otp_expired' } })
+      .mockResolvedValueOnce({
+        data: { session: { user: { id: 'u1', email: 'ana@empresa.test' } } },
+        error: null,
+      });
+    TestBed.configureTestingModule({
+      providers: [AuthService, { provide: SUPABASE_CLIENT, useValue: supabase }],
+    });
+    const service = TestBed.inject(AuthService);
+
+    await expect(service.ingresarConPase('pase')).rejects.toThrow('No fue posible abrir la demo.');
+    expect(service.isAuthenticated()).toBe(false);
+
+    await service.ingresarConPase('pase');
+    expect(supabase.auth.verifyOtp).toHaveBeenCalledWith({ type: 'magiclink', token_hash: 'pase' });
+    expect(service.isAuthenticated()).toBe(true);
   });
 
   it('login fallido retorna error operativo sin exponer password ni tokens', async () => {

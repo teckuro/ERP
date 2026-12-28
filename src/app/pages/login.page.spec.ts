@@ -299,12 +299,14 @@ describe('LoginPage', () => {
     await usarAmbiente('prod');
     await abrir();
     expect(texto()).not.toContain('Ver demo');
+    expect(texto()).not.toContain('Usar demo');
 
     await router.navigateByUrl('/otra');
     await usarAmbiente('dev');
     await router.navigateByUrl('/login');
     await refrescar();
     expect(texto()).toContain('Ver demo');
+    expect(raiz().querySelector('a[href="/usar-demo"]')).not.toBeNull();
   });
 
   it('la demo entra sin tocar el correo recordado', async () => {
