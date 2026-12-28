@@ -195,6 +195,51 @@ BEGIN
 END;
 $$;
 
+-- Una rectificación guarda solo la diferencia: se compara lo que descontó la original más
+-- esa diferencia. Un anticipo sin cerrar no la detiene: con la original cerrada ya no se puede
+-- aprobar (nomina_anticipo_exigir_editable).
+CREATE OR REPLACE FUNCTION public.nomina_anticipos_exigir_rectificacion(
+    p_empresa INTEGER, p_periodo TEXT, p_id_calculo BIGINT, p_id_origen UUID
+)
+RETURNS VOID
+LANGUAGE plpgsql
+STABLE
+SET search_path = ''
+AS $$
+DECLARE
+    v_calculo_origen BIGINT;
+    v_distintos INTEGER;
+BEGIN
+    SELECT np.id_calculo_periodo_vigente INTO v_calculo_origen
+      FROM public.nomina_periodo np
+     WHERE np.id = p_id_origen AND np.naturaleza = 'liquidacion_legal';
+    IF NOT FOUND THEN
+        RETURN;
+    END IF;
+
+    SELECT COUNT(*) INTO v_distintos
+      FROM (
+          SELECT ct.id_persona,
+                 COALESCE(SUM(c.monto) FILTER (WHERE c.origen = 'nomina_anticipo'), 0) AS descontado
+            FROM public.nomina_calculo_trabajador rect
+            JOIN public.nomina_calculo_trabajador ct
+              ON ct.id_persona = rect.id_persona
+             AND ct.id_calculo_periodo IN (p_id_calculo, v_calculo_origen)
+            LEFT JOIN public.nomina_calculo_concepto c
+              ON c.id_calculo_trabajador = ct.id_calculo_trabajador
+           WHERE rect.id_calculo_periodo = p_id_calculo
+           GROUP BY ct.id_persona
+      ) x
+      LEFT JOIN public.nomina_anticipos_base(p_empresa, p_periodo) a
+        ON a.id_persona = x.id_persona
+     WHERE COALESCE(a.monto, 0) <> x.descontado;
+    IF v_distintos > 0 THEN
+        RAISE EXCEPTION 'Los anticipos del mes cambiaron desde el último cálculo (personas: %). Vuelva a calcular la rectificación para descontarlos.', v_distintos
+            USING HINT = 'NOMINA_ANTICIPO_SIN_DESCONTAR';
+    END IF;
+END;
+$$;
+
 -- L5 y L6: el anticipo no cambia si la mensual que lo descontó, o que debió descontarlo,
 -- ya avanzó. Se mira por persona: puede haber más de una mensual en el mes.
 CREATE OR REPLACE FUNCTION public.nomina_anticipo_exigir_editable(
@@ -267,6 +312,10 @@ BEGIN
     IF v_nomina.naturaleza = 'liquidacion_legal' THEN
         PERFORM public.nomina_anticipos_exigir(
             v_nomina.id_empresa, v_nomina.periodo::TEXT, v_nomina.id_calculo_periodo_vigente);
+    ELSIF v_nomina.naturaleza = 'rectificacion' THEN
+        PERFORM public.nomina_anticipos_exigir_rectificacion(
+            v_nomina.id_empresa, v_nomina.periodo::TEXT, v_nomina.id_calculo_periodo_vigente,
+            v_nomina.nomina_origen_id);
     ELSE
         PERFORM public.nomina_anticipo_exigir_editable(
             v_nomina.id, v_nomina.id_empresa, v_nomina.periodo::TEXT,
@@ -281,7 +330,7 @@ CREATE TRIGGER trg_nomina_anticipos_proteger
     BEFORE UPDATE OF estado ON public.nomina_periodo
     FOR EACH ROW
     WHEN (NEW.estado IS DISTINCT FROM OLD.estado
-          AND ((NEW.naturaleza = 'liquidacion_legal'
+          AND ((NEW.naturaleza IN ('liquidacion_legal', 'rectificacion')
                 AND NEW.estado IN ('validada', 'aprobada', 'liquidada'))
             OR (NEW.naturaleza = 'anticipo'
                 AND NEW.estado IN ('en_revision', 'reabierta', 'anulada',
@@ -302,6 +351,7 @@ CREATE TRIGGER trg_nomina_anticipos_proteger
 REVOKE ALL ON FUNCTION
     public.nomina_anticipos_base(INTEGER, TEXT),
     public.nomina_anticipos_exigir(INTEGER, TEXT, BIGINT),
+    public.nomina_anticipos_exigir_rectificacion(INTEGER, TEXT, BIGINT, UUID),
     public.nomina_anticipo_exigir_editable(UUID, INTEGER, TEXT, BIGINT, TEXT),
     public.nomina_anticipos_proteger(),
     public.listar_anticipos_nomina(UUID)
