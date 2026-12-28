@@ -196,6 +196,7 @@ function motorInput(over: Partial<MotorCalculoInput> = {}): MotorCalculoInput {
       idSalud: 1,
       valorPlanSalud: null,
       monedaPlanSalud: null,
+      adicionalGesUf: null,
       horasSemanales: 42,
       cargasFamiliares: 0,
       idTramoCarga: null,

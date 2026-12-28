@@ -34,6 +34,9 @@ import {
   tasaExpectativaVida,
 } from './proceso-mensual-aportes-reforma.rules';
 
+/** Art. 84 inc. 3° DL 3.500: tope de salud que no paga impuesto, sobre el límite imponible. */
+const TASA_SALUD_TRIBUTARIA = 0.07;
+
 export function generarCalculoPreliminarPeriodo(
   input: MotorCalculoInput,
   generadoEn: string,
@@ -428,7 +431,13 @@ export function calcularTrabajador(args: {
   }
 
   const haberesTributables = sumar([...haberesImponibles, ...haberesNoImponibles].filter((h) => h.tributable !== false).map((h) => h.monto));
-  const descuentosLegalesTributarios = cotizacionAfp + saludCalc.monto + cotizacionAfc;
+  // Art. 84 inc. 3° DL 3.500: la salud rebaja el impuesto hasta el 7 % del tope imponible.
+  const topeSaludTributario = topePrevisional == null ? null : redondear(topePrevisional.valor * TASA_SALUD_TRIBUTARIA);
+  const saludTributaria = topeSaludTributario == null ? saludCalc.monto : Math.min(saludCalc.monto, topeSaludTributario);
+  if (topePrevisional != null && saludTributaria < saludCalc.monto) {
+    pushTraza(trazabilidad, 'SALUD_TOPE_TRIBUTARIO', 'parametros', 'parametros_generales', topePrevisional.campo, saludCalc.monto, 'min(cotizacion salud, 7% del tope imponible)', saludTributaria, input.parametrosPeriodo?.periodo ?? null, null);
+  }
+  const descuentosLegalesTributarios = cotizacionAfp + saludTributaria + cotizacionAfc;
   const baseTributable = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
   pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - salud - AFC)', baseTributable);
 
@@ -705,7 +714,10 @@ function calcularSalud(
   return { monto: Math.max(legal, plan), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
 }
 
-/** El plan en pesos con la UF del período; `null` (con bloqueo) si falta la moneda o la UF. */
+/**
+ * Cotización pactada en pesos: plan más GES (siempre en UF), con la UF del período. `null`, con
+ * bloqueo, si falta la moneda del plan o la UF.
+ */
 function resolverPlanSaludEnPesos(
   trabajador: TrabajadorMotorCalculoSnapshot,
   valorPlan: number,
@@ -713,19 +725,24 @@ function resolverPlanSaludEnPesos(
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): number | null {
-  if (trabajador.monedaPlanSalud === 'CLP') return redondear(valorPlan);
-  if (trabajador.monedaPlanSalud !== 'UF') {
+  const moneda = trabajador.monedaPlanSalud;
+  if (moneda !== 'CLP' && moneda !== 'UF') {
     pushIssue(issues, 'SALUD_PLAN_SIN_MONEDA', 'BLOQUEO', 'Falta la moneda del plan de isapre (pesos o UF).', 'salud_plan', trabajador.idPersona, 'idMonedaPlan');
     return null;
   }
+  const ges = Math.max(0, trabajador.adicionalGesUf ?? 0);
+  const enPesos = moneda === 'CLP' ? valorPlan : 0;
+  const enUf = (moneda === 'UF' ? valorPlan : 0) + ges;
+  if (enUf === 0) return redondear(enPesos);
+
   const uf = parametros?.uf ?? null;
   if (uf == null || !Number.isFinite(uf) || uf <= 0) {
     pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', 'Falta el valor de la UF del período para convertir el plan de isapre.', 'parametros_generales', parametros?.periodo ?? null, 'uf');
     return null;
   }
-  const plan = redondear(valorPlan * uf);
-  pushTraza(trazabilidad, 'SALUD_PLAN_CONVERTIDO_UF', 'parametros', 'parametros_generales', 'uf', uf, `${valorPlan} UF * uf`, plan, parametros?.periodo ?? null, null);
-  return plan;
+  const pactada = redondear(enPesos + enUf * uf);
+  pushTraza(trazabilidad, 'SALUD_PLAN_CONVERTIDO_UF', 'parametros', 'parametros_generales', 'uf', uf, `plan ${valorPlan} ${moneda} + GES ${ges} UF`, pactada, parametros?.periodo ?? null, null);
+  return pactada;
 }
 
 function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[]): {

@@ -245,6 +245,8 @@ export interface TrabajadorMotorCalculoSnapshot {
   valorPlanSalud: number | null;
   /** Moneda del plan de isapre. Sin ella el cálculo se detiene: no se suponen pesos. */
   monedaPlanSalud: MonedaPlanSalud | null;
+  /** Precio GES del grupo familiar, siempre en UF. Se suma al plan. */
+  adicionalGesUf: number | null;
   horasSemanales: number | null;
   cargasFamiliares: number | null;
   idTramoCarga: number | null;
@@ -618,6 +620,7 @@ export function trabajadorSnapshotDesdeFicha(
     idSalud: asNumber(previsionSalud['idSalud']),
     valorPlanSalud: asNumber(previsionSalud['valorPlan']),
     monedaPlanSalud: resolverMonedaPlanSalud(asNumber(previsionSalud['idMonedaPlan']), monedas),
+    adicionalGesUf: asNumber(previsionSalud['adicionalAugeGes']),
     horasSemanales: asNumber(contrato['horasSemanales']) ?? asNumber(contrato['jornadaSemanal']),
     cargasFamiliares: asNumber(contrato['cargasFamiliares']) ?? asNumber(contrato['cargas']),
     idTramoCarga: asNumber(contrato['idTramoCarga']),

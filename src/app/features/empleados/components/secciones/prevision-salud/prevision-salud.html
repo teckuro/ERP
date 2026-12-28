@@ -318,7 +318,7 @@
           @if (pideDatosPlan) {
             <div class="form-field">
               <div class="field-label-row">
-                <label for="empleado-valor-plan">Valor del plan</label>
+                <label for="empleado-valor-plan">Valor del plan, sin GES</label>
                 @if (isRequired('valorPlan')) {
                   <app-empleado-field-required />
                 } @else {
@@ -346,7 +346,7 @@
           @if (pideDatosPlan) {
             <div class="form-field">
               <div class="field-label-row">
-                <label for="empleado-auge-ges">Adicional GES en UF</label>
+                <label for="empleado-auge-ges">GES del grupo familiar, en UF</label>
                 @if (isRequired('adicionalAugeGes')) {
                   <app-empleado-field-required />
                 } @else {
