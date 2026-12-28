@@ -25,6 +25,7 @@ import {
   normalizarMetodoDescuentoAusencias,
 } from './proceso-mensual-motor-entradas.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
+import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
   calcularRima,
@@ -531,11 +532,15 @@ function validarImmJornada(
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): void {
-  const imm = parametros?.sueldoMinimo18a65 ?? parametros?.sueldoMinimo ?? null;
+  const minimo = resolverSueldoMinimoTrabajador(parametros, periodo, trabajador.fechaNacimiento);
+  const imm = minimo?.valor ?? null;
   const sueldoBase = trabajador.sueldoBase ?? 0;
   const horas = trabajador.horasSemanales;
   if (imm == null || imm <= 0 || sueldoBase <= 0 || horas == null || horas <= 0) {
     return;
+  }
+  if (minimo?.campo === 'sueldoMinimoMenor18Mayor65') {
+    pushTraza(trazabilidad, 'IMM_SEGUN_EDAD', 'parametros', 'parametros_generales', minimo.campo, imm, 'ingreso minimo de menores de 18 y mayores de 65', imm, parametros?.periodo ?? null, null);
   }
   const jornadaMaxima = jornadaMaximaLegalPeriodo(periodo);
   if (horas > jornadaMaxima) {

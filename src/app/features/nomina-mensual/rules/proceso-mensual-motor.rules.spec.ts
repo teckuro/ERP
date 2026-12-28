@@ -546,6 +546,38 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.issues.some((i) => i.codigo === 'IMM_PROPORCIONAL_APLICADO')).toBe(true);
   });
 
+  it('L4: un menor de 18 con el mínimo de su tramo no queda bloqueado', () => {
+    const calcular = (fechaNacimiento: string) =>
+      generarCalculoPreliminarPeriodo(
+        input({
+          parametrosPeriodo: parametros({ sueldoMinimoMenor18Mayor65: 402_082 }),
+          trabajadores: [{ ...input().trabajadores[0], sueldoBase: 402_082, fechaNacimiento }],
+        }),
+        'now',
+      ).liquidaciones[0].issues.map((i) => i.codigo);
+    expect(calcular('2009-01-01')).not.toContain('SUELDO_BASE_BAJO_IMM');
+    expect(calcular('1950-01-01')).not.toContain('SUELDO_BASE_BAJO_IMM');
+    expect(calcular('1990-01-01')).toContain('SUELDO_BASE_BAJO_IMM');
+  });
+
+  it('L4: la jornada parcial se compara con el mínimo de su tramo', () => {
+    const codigos = generarCalculoPreliminarPeriodo(
+      input({
+        parametrosPeriodo: parametros({ sueldoMinimoMenor18Mayor65: 420_000 }),
+        trabajadores: [
+          {
+            ...input().trabajadores[0],
+            sueldoBase: 210_000,
+            horasSemanales: 21,
+            fechaNacimiento: '2009-01-01',
+          },
+        ],
+      }),
+      'now',
+    ).liquidaciones[0].issues.map((i) => i.codigo);
+    expect(codigos).not.toContain('SUELDO_BASE_BAJO_IMM_PROPORCIONAL');
+  });
+
   it('jornada > 30 exige IMM completo', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], horasSemanales: 31, sueldoBase: 300000 }],
