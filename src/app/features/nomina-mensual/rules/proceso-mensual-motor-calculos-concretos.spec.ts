@@ -272,6 +272,15 @@ describe('motor — personas sin límite de jornada o exentas de AFP', () => {
     expect(codigos(liq).includes('EXENCION_AFP_NO_APLICADA')).toBe(!exento);
   });
 
+  it('mujer de 60 exenta y sin pensión: avisa que faltan confirmar los aportes de la empresa', () => {
+    const exenta = { sexo: 'F', exentoCotizacionPension: true, fechaNacimiento: '1966-05-01' };
+    const aviso = 'EXENTA_AFP_APORTES_POR_CONFIRMAR';
+
+    expect(codigos(calcular(exenta))).toContain(aviso);
+    expect(codigos(calcular({ ...exenta, pensionado: true }))).not.toContain(aviso);
+    expect(codigos(calcular({ ...exenta, fechaNacimiento: '1961-05-01' }))).not.toContain(aviso);
+  });
+
   it('un pensionado que no está marcado como exento sigue cotizando', () => {
     expect(calcular({ pensionado: true }).cotizacionAfp).toBe(88_800);
   });

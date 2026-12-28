@@ -294,6 +294,16 @@ export function calcularTrabajador(args: {
   if (trabajador.exentoCotizacionPension === true && !exentoAfp) {
     pushIssue(issues, 'EXENCION_AFP_NO_APLICADA', 'ADVERTENCIA', 'Su ficha dice que está exento de cotizar pensión, pero no figura como pensionado ni cumple la edad. Se descontó AFP igual.', 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
   }
+  // Mujer de 60 a 64 sin pension: la norma libera su cotizacion, pero no aclara los aportes de la empresa.
+  const exclusion = resolverExclusionAportes({
+    periodo: input.periodo,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    pensionado: trabajador.pensionado ?? null,
+    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
+  });
+  if (exentoAfp && !exclusion.reforma) {
+    pushIssue(issues, 'EXENTA_AFP_APORTES_POR_CONFIRMAR', 'ADVERTENCIA', 'No se le descontó AFP, pero no figura como pensionada. Confirme en Previred los aportes de la empresa antes de pagar.', 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
+  }
   if (trabajador.tecnicoExtranjeroExento === true) {
     pushIssue(issues, 'TECNICO_EXTRANJERO_NO_CALCULADO', 'ADVERTENCIA', 'Su ficha dice técnico extranjero exento. Esa exención no se calcula sola: se descontaron las cotizaciones de siempre.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
   }
@@ -311,12 +321,6 @@ export function calcularTrabajador(args: {
   }
 
   // SIS y aportes de la reforma (Ley 21.735): cargo empleador, no afectan el líquido.
-  const exclusion = resolverExclusionAportes({
-    periodo: input.periodo,
-    fechaNacimiento: trabajador.fechaNacimiento ?? null,
-    pensionado: trabajador.pensionado ?? null,
-    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
-  });
   const reforma = exclusion.reforma
     ? null
     : resolverReformaPeriodo(input.catalogos.reformaPrevisional ?? [], input.periodo);
