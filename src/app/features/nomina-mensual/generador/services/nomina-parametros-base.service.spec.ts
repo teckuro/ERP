@@ -48,14 +48,14 @@ describe('NominaParametrosBaseService', () => {
   const listarParametrosSnapshot = vi.fn();
   const actualizarMetadataParametrosBase = vi.fn();
   const guardarSnapshotParametrosBase = vi.fn();
-  const obtenerUltimoHastaPeriodo = vi.fn();
+  const obtenerParaCalculo = vi.fn();
 
   beforeEach(() => {
     obtenerSnapshotParametrosBase.mockReset();
     listarParametrosSnapshot.mockReset();
     actualizarMetadataParametrosBase.mockReset();
     guardarSnapshotParametrosBase.mockReset();
-    obtenerUltimoHastaPeriodo.mockReset();
+    obtenerParaCalculo.mockReset();
 
     obtenerSnapshotParametrosBase.mockResolvedValue({
       idCalculoPeriodo: 7,
@@ -66,7 +66,7 @@ describe('NominaParametrosBaseService', () => {
     listarParametrosSnapshot.mockResolvedValue([
       { grupo: 'parametros_generales', clave: 'uf', valor: '39000', valorNumerico: null, vigencia: '2026-05-01', origen: 'pg' },
     ]);
-    obtenerUltimoHastaPeriodo.mockResolvedValue({ periodo: '2026-05', uf: 39100 });
+    obtenerParaCalculo.mockResolvedValue({ periodo: '2026-05', uf: 39100 });
     actualizarMetadataParametrosBase.mockResolvedValue(undefined);
     guardarSnapshotParametrosBase.mockResolvedValue({
       snapshot: { idCalculoPeriodo: 8, fechaGeneracion: '2026-05-30T12:00:00.000Z' },
@@ -82,7 +82,7 @@ describe('NominaParametrosBaseService', () => {
           actualizarMetadataParametrosBase,
           guardarSnapshotParametrosBase,
         } },
-        { provide: ParametrosGeneralesService, useValue: { obtenerUltimoHastaPeriodo } },
+        { provide: ParametrosGeneralesService, useValue: { obtenerParaCalculo } },
         { provide: PeriodoActivoService, useValue: { periodoYm: () => '2026-05' } },
         { provide: AuthService, useValue: { currentUser: () => null, getSession: vi.fn().mockResolvedValue(null) } },
         { provide: NominaPeriodoService, useValue: { invalidarCalculoPorActualizacionParametros: vi.fn().mockResolvedValue(undefined) } },
@@ -111,7 +111,7 @@ describe('NominaParametrosBaseService', () => {
     listarParametrosSnapshot.mockResolvedValueOnce([
       { grupo: 'g', clave: 'uf', valor: '1', valorNumerico: null, vigencia: null, origen: 'pg' },
     ]);
-    obtenerUltimoHastaPeriodo.mockResolvedValueOnce({ periodo: '2026-05', uf: 2 });
+    obtenerParaCalculo.mockResolvedValueOnce({ periodo: '2026-05', uf: 2 });
 
     const service = TestBed.inject(NominaParametrosBaseService);
     await expect(service.registrarMantenerBaseConDiferencias(7, resumenMinimo())).rejects.toThrow(
@@ -140,7 +140,7 @@ describe('NominaParametrosBaseService', () => {
           actualizarMetadataParametrosBase,
           guardarSnapshotParametrosBase,
         } },
-        { provide: ParametrosGeneralesService, useValue: { obtenerUltimoHastaPeriodo } },
+        { provide: ParametrosGeneralesService, useValue: { obtenerParaCalculo } },
         { provide: PeriodoActivoService, useValue: { periodoYm: () => '2026-06' } },
         { provide: AuthService, useValue: { currentUser: () => null, getSession: vi.fn().mockResolvedValue(null) } },
         { provide: NominaPeriodoService, useValue: { invalidarCalculoPorActualizacionParametros: vi.fn().mockResolvedValue(undefined) } },
@@ -165,7 +165,7 @@ describe('NominaParametrosBaseService', () => {
           actualizarMetadataParametrosBase,
           guardarSnapshotParametrosBase,
         } },
-        { provide: ParametrosGeneralesService, useValue: { obtenerUltimoHastaPeriodo } },
+        { provide: ParametrosGeneralesService, useValue: { obtenerParaCalculo } },
         { provide: PeriodoActivoService, useValue: { periodoYm: () => '2026-05' } },
         { provide: AuthService, useValue: { currentUser: () => null, getSession: vi.fn().mockResolvedValue(null) } },
         { provide: NominaPeriodoService, useValue: { invalidarCalculoPorActualizacionParametros: invalidar } },
