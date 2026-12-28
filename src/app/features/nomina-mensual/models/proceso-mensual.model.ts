@@ -23,6 +23,12 @@ import type {
 } from '../../parametros-generales/models/parametro-general.model';
 
 /** Resultado global de la prevalidacion (sin motor ni liquidaciones). */
+import {
+  resolverMonedaPlanSalud,
+  type MonedaCatalogo,
+  type MonedaPlanSalud,
+} from '../rules/moneda-plan-salud.rules';
+
 export type ProcesoMensualEstado =
   | 'SIN_EVALUAR'
   | 'LISTO_PARA_CALCULO'
@@ -237,6 +243,8 @@ export interface TrabajadorMotorCalculoSnapshot {
   idAfp: number | null;
   idSalud: number | null;
   valorPlanSalud: number | null;
+  /** Moneda del plan de isapre. Sin ella el cálculo se detiene: no se suponen pesos. */
+  monedaPlanSalud: MonedaPlanSalud | null;
   horasSemanales: number | null;
   cargasFamiliares: number | null;
   idTramoCarga: number | null;
@@ -588,7 +596,10 @@ export type MotorCatalogosLegales = {
   impuestoUnico: TablaImpuestoUnicoParametro[];
 };
 
-export function trabajadorSnapshotDesdeFicha(ficha: EmpleadoFichaDetalle): TrabajadorMotorCalculoSnapshot {
+export function trabajadorSnapshotDesdeFicha(
+  ficha: EmpleadoFichaDetalle,
+  monedas: readonly MonedaCatalogo[],
+): TrabajadorMotorCalculoSnapshot {
   const contrato = ficha.formValue.contrato;
   const previsionSalud = ficha.formValue.previsionSalud;
   const perfilLaboral = ficha.formValue.perfilLaboral as Record<string, unknown> | undefined;
@@ -606,6 +617,7 @@ export function trabajadorSnapshotDesdeFicha(ficha: EmpleadoFichaDetalle): Traba
     idAfp: asNumber(previsionSalud['idAfp']),
     idSalud: asNumber(previsionSalud['idSalud']),
     valorPlanSalud: asNumber(previsionSalud['valorPlan']),
+    monedaPlanSalud: resolverMonedaPlanSalud(asNumber(previsionSalud['idMonedaPlan']), monedas),
     horasSemanales: asNumber(contrato['horasSemanales']) ?? asNumber(contrato['jornadaSemanal']),
     cargasFamiliares: asNumber(contrato['cargasFamiliares']) ?? asNumber(contrato['cargas']),
     idTramoCarga: asNumber(contrato['idTramoCarga']),

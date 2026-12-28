@@ -61,6 +61,7 @@ function trabajador(
     idAfp: 1,
     idSalud: 1,
     valorPlanSalud: null,
+    monedaPlanSalud: null,
     horasSemanales: 40,
     cargasFamiliares: 0,
     idTramoCarga: null,

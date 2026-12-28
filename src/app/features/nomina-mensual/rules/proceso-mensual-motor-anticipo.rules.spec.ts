@@ -16,6 +16,7 @@ function trabajador(partial: Partial<TrabajadorMotorCalculoSnapshot> = {}): Trab
     idAfp: null,
     idSalud: null,
     valorPlanSalud: null,
+    monedaPlanSalud: null,
     fechaIngreso: '2020-01-01',
     fechaRetiro: null,
     ...partial,

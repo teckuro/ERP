@@ -356,7 +356,7 @@ export function calcularTrabajador(args: {
   }
 
   const salud = resolverSalud(input.catalogos.saludInstituciones, input.catalogos.isapres, trabajador.idSalud);
-  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo?.saludObligatoria ?? null, issues);
+  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
   if (saludCalc.monto > 0) {
     descuentosLegales.push({ codigo: 'SALUD', descripcion: saludCalc.descripcion, monto: saludCalc.monto, origen: saludCalc.origen });
     pushTraza(trazabilidad, 'SALUD_PARAMETRO_APLICADO', 'parametros', saludCalc.origenTabla, saludCalc.campo, saludCalc.valorEntrada, saludCalc.formula, saludCalc.monto, salud?.vigenciaInicio, salud?.vigenciaFin);
@@ -680,15 +680,16 @@ function calcularSalud(
   base: number,
   salud: IsapreParametro | null,
   trabajador: TrabajadorMotorCalculoSnapshot,
-  tasaLegalParametro: number | null,
+  parametros: ParametroGeneral | null,
   issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
 ): { monto: number; descripcion: string; origen: string; origenTabla: string; campo: string; valorEntrada: number | string | null; formula: string } {
   if (!salud) {
     pushIssue(issues, 'FALTA_SALUD', 'BLOQUEO', 'Falta institucion de salud vigente del trabajador.', 'salud', trabajador.idPersona, 'idSalud');
     return { monto: 0, descripcion: 'Salud', origen: 'salud', origenTabla: 'salud', campo: 'id_salud', valorEntrada: null, formula: 'sin calculo' };
   }
   const tipo = normalizar(`${salud.tipo ?? ''} ${salud.codigo ?? ''} ${salud.nombre}`);
-  const tasaLegal = normalizarTasa(tasaLegalParametro ?? salud.porcentajeCotizacion ?? 0.07) ?? 0.07;
+  const tasaLegal = normalizarTasa(parametros?.saludObligatoria ?? salud.porcentajeCotizacion ?? 0.07) ?? 0.07;
   const legal = redondear(base * tasaLegal);
   if (tipo.includes('FONASA')) {
     return { monto: legal, descripcion: 'Cotizacion salud Fonasa', origen: 'salud', origenTabla: 'salud/parametros_generales', campo: 'porcentaje_cotizacion/salud_obligatoria', valorEntrada: tasaLegal, formula: 'baseImponiblePrevisional * tasa legal salud' };
@@ -697,7 +698,34 @@ function calcularSalud(
     pushIssue(issues, 'SALUD_PLAN_INSUFICIENTE', 'BLOQUEO', 'Isapre sin valor de plan suficiente. No se inventa cotizacion.', 'salud_plan', trabajador.idPersona, 'valorPlan');
     return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: null, formula: 'sin calculo' };
   }
-  return { monto: Math.max(legal, redondear(trabajador.valorPlanSalud)), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
+  const plan = resolverPlanSaludEnPesos(trabajador, trabajador.valorPlanSalud, parametros, issues, trazabilidad);
+  if (plan == null) {
+    return { monto: 0, descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'sin cálculo' };
+  }
+  return { monto: Math.max(legal, plan), descripcion: 'Cotizacion salud Isapre', origen: 'salud_plan', origenTabla: 'salud_plan', campo: 'valor_referencia', valorEntrada: trabajador.valorPlanSalud, formula: 'max(7% legal, plan pactado)' };
+}
+
+/** El plan en pesos con la UF del período; `null` (con bloqueo) si falta la moneda o la UF. */
+function resolverPlanSaludEnPesos(
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  valorPlan: number,
+  parametros: ParametroGeneral | null,
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number | null {
+  if (trabajador.monedaPlanSalud === 'CLP') return redondear(valorPlan);
+  if (trabajador.monedaPlanSalud !== 'UF') {
+    pushIssue(issues, 'SALUD_PLAN_SIN_MONEDA', 'BLOQUEO', 'Falta la moneda del plan de isapre (pesos o UF).', 'salud_plan', trabajador.idPersona, 'idMonedaPlan');
+    return null;
+  }
+  const uf = parametros?.uf ?? null;
+  if (uf == null || !Number.isFinite(uf) || uf <= 0) {
+    pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', 'Falta el valor de la UF del período para convertir el plan de isapre.', 'parametros_generales', parametros?.periodo ?? null, 'uf');
+    return null;
+  }
+  const plan = redondear(valorPlan * uf);
+  pushTraza(trazabilidad, 'SALUD_PLAN_CONVERTIDO_UF', 'parametros', 'parametros_generales', 'uf', uf, `${valorPlan} UF * uf`, plan, parametros?.periodo ?? null, null);
+  return plan;
 }
 
 function calcularImpuestoUnico(base: number, tabla: TablaImpuestoUnicoParametro[]): {
