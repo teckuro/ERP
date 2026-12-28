@@ -43,6 +43,7 @@ import {
   puedeEntrarAPreNomina,
 } from '../entradas/rules/entradas-mensuales-periodo.rules';
 import type {
+  AnticipoNominaTrabajador,
   BaseNominaParametrosEstado,
   BaseNominaTrabajadorEstado,
   BaseNominaTrazabilidad,
@@ -73,7 +74,6 @@ import {
   mapResultadoMotorToSnapshotPayload,
   validarResultadoSnapshotPreliminar,
 } from '../rules/proceso-mensual-snapshot.rules';
-import { PERIODO_INICIO_SIS_CEV } from '../rules/proceso-mensual-aportes-reforma.rules';
 import { RentaImponibleMesAnteriorService } from './renta-imponible-mes-anterior.service';
 import { aislarConsultaSoloParametros } from '../rules/proceso-mensual-parametros-refresh.rules';
 import { revisarGruposParametrosMinimos } from '../rules/proceso-mensual-parametros-minimos.rules';
@@ -117,6 +117,8 @@ export interface OpcionesCalculoMotor {
   nominaPeriodoId?: string | null;
   movimientosNomina?: readonly MovimientoNomina[];
   insumosFicha?: InsumosFichaCalculo;
+  /** ANT-01: anticipos del mes por descontar. Solo en la mensual y sus rectificaciones. */
+  anticiposNomina?: ReadonlyMap<number, AnticipoNominaTrabajador>;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -1128,7 +1130,7 @@ export class ProcesoMensualService {
   ): Promise<MotorCalculoInput> {
     const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos, monedas] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo, trabajadorIds),
-      this.parametrosGenerales.obtenerUltimoHastaPeriodo(periodo),
+      this.parametrosGenerales.obtenerParaCalculo(periodo),
       this.parametrosGenerales.listarCatalogos(periodo),
       this.empleados.listarParaNomina(periodo),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),
@@ -1185,14 +1187,12 @@ export class ProcesoMensualService {
     const entradasMensuales = construirEntradasMensualesMotor(
       aplicarClasificacionConceptos(entradasPeriodo, asArray(conceptos)),
     );
-    // RIMA (desde 2026-08): solo se consulta por quienes tienen licencia médica este mes.
-    const conLicencia = periodo < PERIODO_INICIO_SIS_CEV
-      ? []
-      : trabajadores
-        .map((t) => t.idPersona)
-        .filter((id) => calcularDiasLicenciaMedicaEntradas(entradasMensuales.filter((e) => e.idPersona === id)) > 0);
-    const rentasImponiblesMesAnterior = conLicencia.length > 0
-      ? await this.rentasAnteriores.obtener(periodo, conLicencia)
+    // Renta anterior a la licencia (cesantía, SIS y expectativa de vida): solo de quienes la tienen este mes.
+    const conLicencia = trabajadores
+      .map((t) => t.idPersona)
+      .filter((id) => calcularDiasLicenciaMedicaEntradas(entradasMensuales.filter((e) => e.idPersona === id)) > 0);
+    const rentas = conLicencia.length > 0
+      ? await this.rentasAnteriores.obtenerConCesantia(periodo, conLicencia)
       : undefined;
 
     return {
@@ -1204,9 +1204,12 @@ export class ProcesoMensualService {
       trabajadores,
       recurrentes: recurrentesFiltrados,
       entradasMensuales,
-      ...(rentasImponiblesMesAnterior ? { rentasImponiblesMesAnterior } : {}),
+      ...(rentas
+        ? { rentasImponiblesMesAnterior: rentas.imponibles, rentasCesantiaMesAnterior: rentas.cesantia }
+        : {}),
       empresaLey16744: resolveEmpresaMutualSnapshot(empresaRow, periodo),
       metodoDescuentoAusencias,
+      ...(opciones.anticiposNomina ? { anticiposNomina: opciones.anticiposNomina } : {}),
     };
   }
 
@@ -1237,29 +1240,30 @@ export class ProcesoMensualService {
     );
   }
 
+  /** `asegurarCargada` devuelve null si la lectura falla: sin empresa el cálculo se detiene. */
+  private async exigirEmpresaActiva() {
+    const empresa = await this.empresaActiva.asegurarCargada();
+    if (!empresa) {
+      throw new Error('No fue posible leer los datos de la empresa. Intente calcular nuevamente.');
+    }
+    return empresa;
+  }
+
   /**
-   * Datos de mutual de la empresa activa (antes: la primera empresa visible por RLS).
-   * No bloquea: la tasa adicional es un ajuste empleador no crítico para el flujo preliminar.
-   */
-  /**
-   * CONC-02: sin valor o sin empresa se usa BASE_30, el criterio histórico del motor. Si la lectura
-   * falla, el cálculo se detiene: seguir con un método supuesto puede cambiar los sueldos.
+   * CONC-02: sin valor se usa BASE_30, el criterio histórico del motor. Si la lectura falla, el
+   * cálculo se detiene: seguir con un método supuesto puede cambiar los sueldos.
    */
   private async cargarMetodoDescuentoAusencias(): Promise<MetodoDescuentoAusencias> {
-    const empresa = await this.empresaActiva.asegurarCargada();
-    if (!empresa) return 'BASE_30';
+    const empresa = await this.exigirEmpresaActiva();
     return normalizarMetodoDescuentoAusencias(
       await this.empresas.obtenerMetodoDescuentoAusencias(empresa.idEmpresa),
     );
   }
 
+  /** Si no se puede leer, el cálculo se detiene: sin la tasa adicional el aporte quedaría corto. */
   private async cargarEmpresaLey16744(): Promise<EmpresaLey16744Datos | null> {
-    try {
-      const empresa = await this.empresaActiva.asegurarCargada();
-      return empresa ? await this.empresas.obtenerDatosLey16744(empresa.idEmpresa) : null;
-    } catch {
-      return null;
-    }
+    const empresa = await this.exigirEmpresaActiva();
+    return await this.empresas.obtenerDatosLey16744(empresa.idEmpresa);
   }
 
   private async resolverUsuarioActual() {

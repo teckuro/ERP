@@ -85,6 +85,11 @@ export const MIGRACIONES = [
     nombre: 'liq02_centro_costo_y_fecha_pago',
     presente: trigger('trg_nomina_liquidacion_trabajador_fecha_pago'),
   },
+  {
+    version: '20270102120000',
+    nombre: 'ant01_descontar_anticipos',
+    presente: trigger('trg_nomina_anticipos_proteger'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

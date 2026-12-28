@@ -92,7 +92,7 @@ const ARROW_EDGE_PADDING = 8;
         background: var(--erp-tooltip-bg);
         color: var(--erp-tooltip-text, #111827);
         font-family: inherit;
-        font-size: var(--erp-text-xs, 0.665rem);
+        font-size: var(--erp-text-xs, 0.8rem);
         font-weight: 500;
         line-height: 1.35;
         text-align: left;

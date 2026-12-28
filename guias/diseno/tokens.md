@@ -81,13 +81,15 @@ Familia única: `--erp-font-sans`, que es **Archivo** servida por la propia app 
 
 | Equivale | Valor | Uso |
 |----------|-------|-----|
-| 11 px | 0.75rem | Metadato breve. Nunca el dato que se vino a buscar. |
+| 12 px | 0.8rem | Metadato breve, el mínimo de la app. Nunca el dato que se vino a buscar. |
 | 13 px | 0.867rem | Texto secundario, estados, encabezado de grilla |
 | 14 px | 0.934rem | Texto base: celdas, campos, labels, botones, pestañas y cuerpo de un panel |
 | 14 px, peso 600 | 0.934rem | Título de sección |
 | 16 px, peso 600 | 1.067rem | Título de panel o modal. Es el máximo. |
 
-Los tokens `--erp-text-*` y `--erp-title-*` (10 a 12 px en textos) son del diseño anterior y no se usan en código nuevo. `body` todavía parte de `--erp-text-md` (12 px): declare el tamaño en el `:host`.
+Los tokens `--erp-text-*` y `--erp-title-*` (12 px en textos) son del diseño anterior y no se usan en código nuevo. `body` todavía parte de `--erp-text-md` (12 px): declare el tamaño en el `:host`.
+
+Ningún texto de la app baja de 12 px: lo revisa `npm run lint:letra`. La única excepción es el documento de la liquidación, que es una hoja impresa.
 
 Pesos: **400** texto, **500** labels, **600** títulos, botones y dato protagonista, **700** excepcional. Sin intermedios (450, 650, 750).
 

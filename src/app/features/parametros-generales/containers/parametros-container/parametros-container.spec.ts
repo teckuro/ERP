@@ -65,7 +65,28 @@ describe('ParametrosContainer', () => {
     return fixture.componentInstance;
   }
 
+  it('mantiene con un clic los datos del último mes confirmado', async () => {
+    const container = await crear();
+    expect(aviso()?.accion?.label).toBe('Mantener los de Abril 2026');
+    datos.cargar.mockResolvedValue(confirmada());
+    aviso()?.accion?.ejecutar();
+    await esperar();
+    expect(datos.confirmar).toHaveBeenCalledWith(expect.anything(), DATOS, true);
+    expect(container.panelAbierto()).toBe(false);
+    expect(container.avisoBreve()).toBe('Datos de Abril 2026 confirmados para este mes');
+  });
+
+  it('si no se pudieron mantener, avisa y el mes sigue por confirmar', async () => {
+    const container = await crear();
+    datos.confirmar.mockRejectedValue(new TypeError('Failed to fetch'));
+    aviso()?.accion?.ejecutar();
+    await esperar();
+    expect(container.errorAccion()).toContain('conexión');
+    expect(container.confirmado()).toBe(false);
+  });
+
   it('desde el aviso se confirman los datos y el mes queda listo', async () => {
+    datos.cargar.mockResolvedValue(crearVista({ ultimaConfig: null }));
     const container = await crear();
     expect(aviso()?.titulo).toBe('Confirme los datos de la empresa');
     aviso()?.accion?.ejecutar();

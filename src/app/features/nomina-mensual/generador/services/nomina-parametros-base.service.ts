@@ -95,7 +95,7 @@ export class NominaParametrosBaseService {
   ): Promise<{ idCalculoPeriodoBase: number; fechaBaseGuardada: string }> {
     this.validarResumenConContexto(resumen, context);
     const periodo = resumen.periodo;
-    const parametrosGeneral = await this.parametrosService.obtenerUltimoHastaPeriodo(periodo, { enriquecer: true });
+    const parametrosGeneral = await this.parametrosService.obtenerParaCalculo(periodo);
     const fechaGeneracion = new Date().toISOString();
     const usuario = await this.resolverUsuarioActual();
     const snapshot = buildSnapshotParametrosBasePayload({
@@ -210,7 +210,7 @@ export class NominaParametrosBaseService {
   }
 
   private async cargarParametrosCongeladosActuales(periodo: string) {
-    const parametrosGeneral = await this.parametrosService.obtenerUltimoHastaPeriodo(periodo, { enriquecer: true });
+    const parametrosGeneral = await this.parametrosService.obtenerParaCalculo(periodo);
     return construirParametrosCongelados(parametrosGeneral);
   }
 

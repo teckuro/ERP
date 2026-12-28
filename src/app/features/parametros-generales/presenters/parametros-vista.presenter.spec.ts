@@ -204,6 +204,7 @@ describe('avisoParametros', () => {
     confirmado: true,
     cerrado: false,
     puedeEditar: true,
+    heredaDe: null,
     completitud: evaluarCompletitudParametrosMensual({
       periodo: '2026-05',
       periodoRemuneracion: null,
@@ -232,6 +233,18 @@ describe('avisoParametros', () => {
     expect(
       avisoParametros({ ...listo, completitud: { ...completitud, pendientesPorGrupo } }),
     ).toMatchObject({ cantidad: 2, detalle: 'Uno. Y 1 más.' });
+  });
+
+  it('ofrece mantener los datos del último mes confirmado, solo si falta confirmar', () => {
+    const porConfirmar = situacion({ confirmado: false, heredaDe: '2026-04' });
+    expect(avisoParametros(porConfirmar).accion).toEqual({
+      tipo: 'heredar',
+      label: 'Mantener los de Abril 2026',
+    });
+    expect(avisoParametros({ ...porConfirmar, puedeEditar: false }).accion).toBeUndefined();
+    expect(avisoParametros(situacion({ heredaDe: '2026-04' })).accion?.tipo).toBe(
+      'ir_a_movimientos',
+    );
   });
 
   it('sin permiso avisa pero no ofrece confirmar, y un mes cerrado ya no pide nada', () => {

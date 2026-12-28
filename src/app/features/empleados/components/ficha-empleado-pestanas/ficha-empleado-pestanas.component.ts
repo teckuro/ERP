@@ -86,7 +86,7 @@ export interface PestanaConPendientes {
       border-radius: 999px;
       background: var(--ficha-numero-fondo);
       color: var(--ficha-numero);
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       line-height: 17px;
       text-align: center;
@@ -136,7 +136,7 @@ export interface PestanaConPendientes {
         right: -9px;
         min-width: 15px;
         margin: 0;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 15px;
       }
     }

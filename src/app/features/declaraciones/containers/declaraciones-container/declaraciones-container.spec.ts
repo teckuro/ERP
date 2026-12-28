@@ -236,6 +236,30 @@ describe('DeclaracionesContainer', () => {
     expect(descargas).toHaveLength(1);
   });
 
+  it('sin la caja del mes no descarga el libro ni la planilla y lleva a Parámetros', async () => {
+    const pendiente = { codigo: '1110', campo: 'Caja de compensación', motivo: 'Falta la caja.' };
+    libro.construirBorradorDesdeNomina.mockResolvedValue(crearLibro({ pendientes: [pendiente] }));
+    const carga = crearCargaPrevired();
+    carga.archivo105!.listoParaEnvio105 = false;
+    carga.archivo105!.advertencias = [
+      { nivel: 'bloqueo', mensaje: 'Falta la caja.', parametros: true },
+    ];
+    previred.construirBorradorDesdeNomina.mockResolvedValue(carga);
+    const pantalla = await crear();
+    for (const tipo of ['lre', 'previred'] as const) {
+      navigate.mockClear();
+      fixture.componentRef.setInput('tipo', tipo);
+      await estable();
+      await pantalla.descargarArchivo(true);
+      expect(descargas).toEqual([]);
+      expect(pantalla.errorAccion()).toContain('caja de compensación');
+      await seguir('Indicar la caja');
+      expect(navigate).toHaveBeenCalledWith(['/parametros'], {
+        queryParams: { pestana: 'empresa', periodo: '2026-11' },
+      });
+    }
+  });
+
   it('lleva a la ficha con la vuelta a esta declaración', async () => {
     const pantalla = await crear();
     pantalla.completarFicha(pantalla.filas()[0], 'laboral');

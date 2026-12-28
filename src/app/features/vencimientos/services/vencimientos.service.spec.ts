@@ -20,6 +20,7 @@ const HOY = '2026-12-10';
 const nomina = (periodo: string, datos: object = {}) => ({
   id: periodo,
   periodo,
+  empresaNombre: 'Empresa Prueba',
   estado: 'liquidada',
   tipo: 'mensual',
   naturaleza: 'liquidacion_legal',
@@ -94,6 +95,27 @@ describe('VencimientosService', () => {
       },
     ]);
     expect(liquidacionPeriodo.obtenerLiquidacionPeriodo).toHaveBeenCalledTimes(1);
+  });
+
+  it('tras rectificar mira el envío del Libro de la rectificación (M20)', async () => {
+    nominas.listarResumenes.mockResolvedValue([
+      nomina('2026-11'),
+      nomina('2026-11', {
+        id: 'rect',
+        naturaleza: 'rectificacion',
+        nominaOrigenId: '2026-11',
+        evidenciaCalculo: { idCalculoPeriodo: 2 },
+      }),
+    ]);
+    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockImplementation((_: string, calculo: number) =>
+      Promise.resolve({ idLiquidacionPeriodo: calculo, version: 1 }),
+    );
+    libro.obtenerExportaciones.mockImplementation((id: number) =>
+      Promise.resolve(exportaciones(id === 1 ? { folio: '1' } : null)),
+    );
+    const { entrada } = await servicio.cargar(HOY, TODO);
+    expect(libro.obtenerExportaciones).toHaveBeenCalledWith(2);
+    expect(entrada.declaraciones[0]).toMatchObject({ periodo: '2026-11', libroEnviado: false });
   });
 
   it('da los sueldos por pagados solo si todas las liquidaciones lo están', async () => {

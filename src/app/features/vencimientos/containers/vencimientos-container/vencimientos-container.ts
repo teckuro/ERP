@@ -3,11 +3,14 @@ import {
   Component,
   computed,
   DestroyRef,
+  effect,
   inject,
   signal,
+  untracked,
   type OnInit,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import {
@@ -29,7 +32,7 @@ import {
   type PestanaVencimientos,
 } from '../../presenters/vencimientos-vista.presenter';
 import type { NuevoRecordatorio, Recordatorio } from '../../models/vencimiento.model';
-import { construirVencimientos } from '../../rules/vencimientos.rules';
+import { accesoVencimientos, construirVencimientos } from '../../rules/vencimientos.rules';
 import { VencimientosService } from '../../services/vencimientos.service';
 
 type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
@@ -51,6 +54,8 @@ export class VencimientosContainer implements OnInit {
   private readonly servicio = inject(VencimientosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly parametros = toSignal(this.ruta.queryParamMap);
 
   readonly hoy = hoyEnSantiago(new Date());
   readonly filas = signal<readonly FilaVencimiento[]>([]);
@@ -99,6 +104,12 @@ export class VencimientosContainer implements OnInit {
 
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => this.contextoShell());
+    // `?recordatorio=<id>`: enlace desde la campana, también estando ya en esta pantalla.
+    effect(() => {
+      const id = Number(this.parametros()?.get('recordatorio'));
+      if (!id || this.cargando()) return;
+      untracked(() => this.abrirDesdeEnlace(id));
+    });
   }
 
   ngOnInit(): Promise<void> {
@@ -119,12 +130,7 @@ export class VencimientosContainer implements OnInit {
         this.cargando.set(false);
         return;
       }
-      const ver = this.permisos.permisosModulos();
-      const acceso = {
-        nomina: ver.nominas.ver && ver.liquidaciones.ver,
-        empleados: ver.empleados.ver,
-        licencias: ver.licencias.ver,
-      };
+      const acceso = accesoVencimientos(this.permisos.permisosModulos());
       this.sinModulos.set(!Object.values(acceso).some(Boolean));
       const carga = await this.servicio.cargar(this.hoy, acceso);
       if (solicitud !== this.solicitud) return;
@@ -182,6 +188,19 @@ export class VencimientosContainer implements OnInit {
     );
   }
 
+  /** Se quita de la URL para no reabrirlo al volver. */
+  private abrirDesdeEnlace(id: number): void {
+    if (!this.guardando() && this.recordatorios().some((r) => r.id === id)) {
+      this.abrir({ tipo: 'recordatorio', id });
+    }
+    void this.router.navigate([], {
+      relativeTo: this.ruta,
+      queryParams: { recordatorio: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+    });
+  }
+
   private abrir(panel: PanelAbierto): void {
     this.errorPanel.set('');
     this.avisoBreve.set('');
@@ -213,6 +232,7 @@ export class VencimientosContainer implements OnInit {
       breadcrumbs,
       aviso: {
         ...aviso,
+        yaEnCampana: true,
         ...(urgente
           ? { accion: { label: 'Resolver', ejecutar: () => this.resolver(urgente) } }
           : {}),

@@ -71,6 +71,7 @@ function snapshotOrigen(trabajadores: LiquidacionCalculada[]): NominaSnapshotCom
         tipo: 'haber' as const,
         codigoConceptoSnapshot: l.codigo,
         nombreConceptoSnapshot: l.descripcion,
+        codigoLreSnapshot: l.codigoLre ?? null,
         monto: l.monto,
         origen: l.origen,
         imponible: true,
@@ -90,6 +91,59 @@ function snapshotOrigen(trabajadores: LiquidacionCalculada[]): NominaSnapshotCom
 }
 
 describe('proceso-mensual-motor-rectificacion.rules', () => {
+  it('no avisa un anticipo que la original ya había descontado', () => {
+    const anticipoNomina = { ...linea('ANTICIPO_NOMINA', 450_000), origen: 'nomina_anticipo' };
+    const aviso = {
+      codigo: 'ANTICIPO_DESCONTADO',
+      severidad: 'INFO' as const,
+      mensaje: 'Anticipo descontado.',
+      origen: 'nomina_anticipo',
+    };
+    const base = {
+      idPersona: 1,
+      descuentosVoluntarios: [anticipoNomina],
+      totalDescuentos: 450_000,
+    };
+    const origen = snapshotOrigen([
+      liquidacion({ ...base, haberesImponibles: [linea('SUELDO', 1_000_000)], liquidoAPago: 550_000 }),
+    ]);
+    const [trabajador] = origen.trabajadores;
+    trabajador.totalDescuentosLegales = 0;
+    trabajador.conceptos.push({
+      ...trabajador.conceptos[0],
+      tipo: 'descuento',
+      trazabilidadJson: { codigo: 'ANTICIPO_NOMINA' },
+      monto: 450_000,
+      origen: 'nomina_anticipo',
+    });
+    const r = generarCalculoRectificacionPeriodo({
+      periodo: '2026-06',
+      snapshotOrigen: origen,
+      resultadoRectificado: {
+        periodo: '2026-06',
+        estado: 'calculado_preliminar',
+        generadoEn: '2026-06-30',
+        resumen: {} as never,
+        liquidaciones: [
+          liquidacion({
+            ...base,
+            haberesImponibles: [linea('SUELDO', 1_030_000)],
+            liquidoAPago: 580_000,
+            issues: [aviso],
+          }),
+        ],
+        issues: [aviso],
+      },
+      nominaOrigenId: 'n-1',
+      versionCalculoOrigen: 1,
+      generadoEn: '2026-06-30',
+    });
+    expect(r.liquidaciones[0].liquidoAPago).toBe(30_000);
+    expect(r.liquidaciones[0].descuentosVoluntarios).toEqual([]);
+    expect(r.liquidaciones[0].issues).toEqual([]);
+    expect(r.issues).toEqual([]);
+  });
+
   it('emite diferencia positiva por concepto', () => {
     const orig = liquidacion({
       idPersona: 1,
@@ -170,6 +224,89 @@ describe('proceso-mensual-motor-rectificacion.rules', () => {
       liquidoAPago: 0,
       cotizacionSanna: -32_942,
       cotizacionAfcEmpleador: 26_620,
+    });
+  });
+
+  describe('conceptos repetidos y líneas que desaparecen (M19)', () => {
+    const rectificar = (orig: LiquidacionCalculada, rect: LiquidacionCalculada) =>
+      generarCalculoRectificacionPeriodo({
+        periodo: '2026-06',
+        snapshotOrigen: snapshotOrigen([orig]),
+        resultadoRectificado: {
+          periodo: '2026-06',
+          estado: 'calculado_preliminar',
+          generadoEn: '2026-06-01',
+          resumen: {
+            totalTrabajadoresCalculados: 1,
+            totalBloqueados: 0,
+            totalConAdvertencias: 0,
+            totalHaberes: rect.totalHaberes,
+            totalDescuentos: rect.totalDescuentos,
+            totalLiquidoPreliminar: rect.liquidoAPago,
+          },
+          liquidaciones: [rect],
+          issues: [],
+        },
+        nominaOrigenId: 'origen-1',
+        versionCalculoOrigen: 1,
+        generadoEn: '2026-06-02',
+      }).liquidaciones;
+
+    const conBonos = (...montos: number[]) => {
+      const total = 500_000 + montos.reduce((a, b) => a + b, 0);
+      return liquidacion({
+        idPersona: 5,
+        haberesImponibles: [linea('SUELDO', 500_000), ...montos.map((m) => linea('BONO', m))],
+        totalHaberes: total,
+        liquidoAPago: total,
+      });
+    };
+
+    it('suma los conceptos repetidos antes de comparar', () => {
+      const [liq] = rectificar(conBonos(30_000, 20_000), conBonos(45_000, 20_000));
+
+      expect(liq.haberesImponibles.map((l) => [l.codigo, l.monto])).toEqual([['BONO', 15_000]]);
+      expect(liq.totalHaberes).toBe(15_000);
+      expect(liq.liquidoAPago).toBe(15_000);
+    });
+
+    it('agregar un segundo movimiento del mismo concepto deja solo lo agregado', () => {
+      const [liq] = rectificar(conBonos(30_000), conBonos(30_000, 12_000));
+
+      expect(liq.totalHaberes).toBe(12_000);
+      expect(liq.liquidoAPago).toBe(12_000);
+    });
+
+    it('si solo cambia el orden de los repetidos, no hay nada que rectificar', () => {
+      expect(rectificar(conBonos(30_000, 20_000), conBonos(20_000, 30_000))).toEqual([]);
+    });
+
+    it('incluye a quien cambia un concepto por otro del mismo monto', () => {
+      const rect = conBonos();
+      const [liq] = rectificar(conBonos(30_000), {
+        ...rect,
+        haberesImponibles: [...rect.haberesImponibles, linea('COMISION', 30_000)],
+        totalHaberes: 530_000,
+        liquidoAPago: 530_000,
+      });
+
+      expect(liq.haberesImponibles.map((l) => [l.codigo, l.monto])).toEqual([
+        ['BONO', -30_000],
+        ['COMISION', 30_000],
+      ]);
+      expect(liq.liquidoAPago).toBe(0);
+    });
+
+    it('un concepto eliminado sale en negativo y conserva su código del Libro', () => {
+      const orig = conBonos(30_000);
+      orig.haberesImponibles = orig.haberesImponibles.map((l) =>
+        l.codigo === 'BONO' ? { ...l, codigoLre: '2110' } : l,
+      );
+      const [liq] = rectificar(orig, conBonos());
+
+      expect(liq.haberesImponibles).toMatchObject([
+        { codigo: 'BONO', monto: -30_000, codigoLre: '2110' },
+      ]);
     });
   });
 

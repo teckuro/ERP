@@ -102,6 +102,26 @@ export class ParametrosGeneralesService {
     return this.repository.obtenerUltimaClienteConfigHastaPeriodo(periodo);
   }
 
+  /**
+   * Parámetros con los que se calcula la nómina: los valores oficiales del período con la
+   * gratificación que definió la empresa. El valor oficial de `gratificacion` siempre viene en
+   * `true`, así que por sí solo pagaría aunque la empresa haya marcado que no.
+   * Orden: lo confirmado en el mes, lo último confirmado antes y, si no hay nada, el valor oficial.
+   * Si la configuración no se puede leer, falla: calcular a ciegas pagaría de más o de menos.
+   */
+  async obtenerParaCalculo(periodo: string): Promise<ParametroGeneral | null> {
+    const [oficial, delMes] = await Promise.all([
+      this.obtenerUltimoHastaPeriodo(periodo),
+      this.obtenerClienteConfig(periodo),
+    ]);
+    if (!oficial) return null;
+    const gratificacion =
+      delMes?.gratificacion ??
+      (await this.obtenerUltimaClienteConfigHastaPeriodo(periodo))?.gratificacion ??
+      oficial.gratificacion;
+    return { ...oficial, gratificacion };
+  }
+
   guardarClienteConfig(
     payload: ParametrosGeneralesClienteConfigUpsert,
   ): Promise<ParametrosGeneralesClienteConfig> {

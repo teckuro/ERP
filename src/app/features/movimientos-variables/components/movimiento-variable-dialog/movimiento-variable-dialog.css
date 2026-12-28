@@ -104,7 +104,7 @@
 .mv-dialog-field-label {
   display: block;
   margin-bottom: 0.25rem;
-  font-size: 0.75rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: #475569;
 }
@@ -117,7 +117,7 @@
   padding: 0 0.5rem;
   border-radius: 6px;
   border: 1px solid #cbd5e1;
-  font-size: var(--erp-text-sm, 0.72rem);
+  font-size: var(--erp-text-sm, 0.8rem);
   color: #0f172a;
   background: #fff;
 }

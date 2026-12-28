@@ -82,7 +82,7 @@ export interface StepperItem {
 
       .stepper-caption {
         margin: 0;
-        font-size: 0.78rem;
+        font-size: 0.8rem;
         font-weight: 600;
         color: #64748b;
       }
@@ -172,7 +172,7 @@ export interface StepperItem {
       .stepper-state {
         display: block;
         min-width: 0;
-        font-size: 0.76rem;
+        font-size: 0.8rem;
         font-weight: 500;
         line-height: 1.2;
         color: #64748b;

@@ -75,6 +75,12 @@ export class NominaPeriodoCalculoAdapterService {
       ...(opciones.insumosFicha ? { insumosFicha: opciones.insumosFicha } : {}),
     };
 
+    if (nomina.naturaleza === 'liquidacion_legal' || nomina.naturaleza === 'rectificacion') {
+      // Si no se pueden leer, el cálculo se detiene: sin ellos el sueldo se pagaría completo.
+      const anticipos = await this.consolidacion.listarAnticipos(nominaPeriodoId);
+      if (anticipos.size > 0) opcionesMotor.anticiposNomina = anticipos;
+    }
+
     let resultado: MotorCalculoPeriodoResultado;
     if (nomina.naturaleza === 'anticipo') {
       const regla = await this.resolverReglaAnticipo(nomina.plantillaCicloId);

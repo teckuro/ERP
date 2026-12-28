@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { LiquidacionesOficialesRepository } from '../../liquidaciones-oficiales/data-access/liquidaciones-oficiales.repository';
+import { sumarHaberesImponibles } from '../../liquidaciones-oficiales/rules/liquidacion-haberes-imponibles.rules';
 import { periodoAnteriorErp } from '../../previred/rules/previred-movimiento-personal.rules';
 import { NominaPeriodoRepository } from '../data-access/nomina-periodo.repository';
 import type { NominaPeriodoResumen } from '../models/nomina-periodo.models';
@@ -16,8 +17,16 @@ import { nominasConLiquidacionesDisponibles } from '../rules/nomina-liquidacione
 const MESES_MAXIMOS = 6;
 const DIAS_MES = 30;
 
+export interface RentasMesAnterior {
+  /** Hasta el tope AFP, como quedó en la liquidación. */
+  imponibles: Map<number, number>;
+  /** Todos los haberes imponibles: el tope del seguro de cesantía es más alto y lo aplica quien calcula. */
+  cesantia: Map<number, number>;
+}
+
 interface RentaMes {
   renta: number;
+  cesantia: number;
   /** Días trabajados; `null` si la liquidación no los guardó. */
   dias: number | null;
 }
@@ -37,7 +46,14 @@ export class RentaImponibleMesAnteriorService {
 
   /** `idsPersona`: solo quienes tienen licencia en el período. Vacío no consulta nada. */
   async obtener(periodo: string, idsPersona: readonly number[]): Promise<Map<number, number>> {
-    const rentas = new Map<number, number>();
+    return (await this.obtenerConCesantia(periodo, idsPersona)).imponibles;
+  }
+
+  async obtenerConCesantia(
+    periodo: string,
+    idsPersona: readonly number[],
+  ): Promise<RentasMesAnterior> {
+    const rentas: RentasMesAnterior = { imponibles: new Map(), cesantia: new Map() };
     const pendientes = new Set(idsPersona);
     if (pendientes.size === 0) return rentas;
     const empresa = await this.empresaActiva.asegurarCargada();
@@ -51,8 +67,9 @@ export class RentaImponibleMesAnteriorService {
       const conLicencia = personasConLicencia(await this.novedades.listarPorPeriodo(mes));
       const buscadas = new Set([...pendientes].filter((id) => !conLicencia.has(id)));
       if (buscadas.size > 0) {
-        for (const [id, renta] of await this.rentasDelMes(mes, nominas)) {
-          if (buscadas.has(id)) rentas.set(id, renta);
+        for (const [id, fila] of await this.rentasDelMes(mes, nominas, buscadas)) {
+          rentas.imponibles.set(id, fila.renta);
+          rentas.cesantia.set(id, fila.cesantia);
         }
         for (const id of buscadas) pendientes.delete(id);
       }
@@ -69,14 +86,19 @@ export class RentaImponibleMesAnteriorService {
   private async rentasDelMes(
     mes: string,
     nominas: readonly NominaPeriodoResumen[],
-  ): Promise<Map<number, number>> {
+    buscadas: ReadonlySet<number>,
+  ): Promise<Map<number, { renta: number; cesantia: number }>> {
     const delMes = nominas.filter((n) => n.periodo === mes);
     const originales = delMes.filter((n) => n.naturaleza === 'liquidacion_legal');
-    const rentas = new Map<number, number>();
+    const rentas = new Map<number, { renta: number; cesantia: number }>();
     const dias = new Map<number, number>();
     for (const nomina of originales) {
-      for (const [id, fila] of await this.rentasDeNomina(mes, nomina)) {
-        rentas.set(id, (rentas.get(id) ?? 0) + fila.renta);
+      for (const [id, fila] of await this.rentasDeNomina(mes, nomina, buscadas)) {
+        const previa = rentas.get(id);
+        rentas.set(id, {
+          renta: (previa?.renta ?? 0) + fila.renta,
+          cesantia: (previa?.cesantia ?? 0) + fila.cesantia,
+        });
         dias.set(id, Math.min(DIAS_MES, (dias.get(id) ?? 0) + (fila.dias ?? DIAS_MES)));
       }
     }
@@ -87,19 +109,23 @@ export class RentaImponibleMesAnteriorService {
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
     const aplicadas = new Set<string>();
     for (const nomina of rectificaciones) {
-      for (const [id, { renta: diferencia, dias: corregidos }] of await this.rentasDeNomina(mes, nomina)) {
+      for (const [id, diferencia] of await this.rentasDeNomina(mes, nomina, buscadas)) {
         const clave = `${nomina.nominaOrigenId}:${id}`;
         const actual = rentas.get(id);
         if (actual == null || aplicadas.has(clave)) continue;
         aplicadas.add(clave);
-        rentas.set(id, actual + diferencia);
-        if (corregidos != null) dias.set(id, corregidos);
+        rentas.set(id, {
+          renta: actual.renta + diferencia.renta,
+          cesantia: actual.cesantia + diferencia.cesantia,
+        });
+        if (diferencia.dias != null) dias.set(id, diferencia.dias);
       }
     }
-    for (const [id, renta] of rentas) {
+    for (const [id, { renta, cesantia }] of rentas) {
       const trabajados = dias.get(id) ?? DIAS_MES;
       if (trabajados >= 1 && trabajados < DIAS_MES) {
-        rentas.set(id, Math.round((renta / trabajados) * DIAS_MES));
+        const mesCompleto = (monto: number) => Math.round((monto / trabajados) * DIAS_MES);
+        rentas.set(id, { renta: mesCompleto(renta), cesantia: mesCompleto(cesantia) });
       }
     }
     return rentas;
@@ -108,6 +134,7 @@ export class RentaImponibleMesAnteriorService {
   private async rentasDeNomina(
     periodo: string,
     nomina: NominaPeriodoResumen,
+    buscadas: ReadonlySet<number>,
   ): Promise<Map<number, RentaMes>> {
     const rentas = new Map<number, RentaMes>();
     const liquidacion = await this.liquidaciones.obtenerLiquidacionPeriodo(
@@ -115,14 +142,23 @@ export class RentaImponibleMesAnteriorService {
       nomina.evidenciaCalculo!.idCalculoPeriodo!,
     );
     if (!liquidacion) return rentas;
-    const trabajadores = await this.liquidaciones.obtenerLiquidacionesTrabajadores(
-      liquidacion.idLiquidacionPeriodo,
+    const trabajadores = (
+      await this.liquidaciones.obtenerLiquidacionesTrabajadores(liquidacion.idLiquidacionPeriodo)
+    ).filter((t) => t.idPersona != null && buscadas.has(t.idPersona));
+    if (trabajadores.length === 0) return rentas;
+    const conceptos = await this.liquidaciones.obtenerConceptosTrabajadores(
+      trabajadores.map((t) => t.idLiquidacionTrabajador),
     );
     for (const trabajador of trabajadores) {
       if (trabajador.idPersona != null) {
         const previa = rentas.get(trabajador.idPersona);
+        const renta = Math.round(trabajador.baseImponible);
+        const haberes = sumarHaberesImponibles(
+          conceptos.get(trabajador.idLiquidacionTrabajador) ?? [],
+        );
         rentas.set(trabajador.idPersona, {
-          renta: (previa?.renta ?? 0) + Math.round(trabajador.baseImponible),
+          renta: (previa?.renta ?? 0) + renta,
+          cesantia: (previa?.cesantia ?? 0) + (haberes === 0 ? renta : Math.round(haberes)),
           dias:
             previa?.dias == null
               ? trabajador.diasTrabajados

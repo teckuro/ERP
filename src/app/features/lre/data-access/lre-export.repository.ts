@@ -32,6 +32,22 @@ export interface LreFichaTrabajadorRow {
   tipo_trabajador_nombre: string | null;
 }
 
+export const COLUMNAS_FICHA_LRE = [
+  'id_persona',
+  'id_contrato',
+  'fingreso',
+  'fretiro',
+  'tipo_prevision',
+  'regimen_previsional_nombre',
+  'afp_nombre',
+  'salud_tipo',
+  'salud_nombre_full',
+  'seguro_cesantia',
+  'cargas',
+  'tipo_jornada_nombre',
+  'tipo_trabajador_nombre',
+] as const satisfies readonly (keyof LreFichaTrabajadorRow)[];
+
 /** Datos del contrato para 1104 (causal de término) y 1142 (ex caja IPS). */
 export interface LreContratoTerminoIps {
   causalTerminoLre: number | null;

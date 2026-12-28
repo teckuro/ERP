@@ -132,6 +132,16 @@ describe('proceso-mensual-snapshot.rules', () => {
     expect(sis?.codigoLreSnapshot).toBe('4155');
   });
 
+  it('conserva el concepto: sin código propio, el Libro lo toma del catálogo', () => {
+    const base = resultado();
+    base.liquidaciones[0].haberesImponibles[0].idConcepto = 0;
+    base.liquidaciones[0].haberesImponibles[1].idConcepto = 20;
+    const payload = mapResultadoMotorToSnapshotPayload({ resultado: base, fechaGeneracion: 'now' });
+    const ids = payload.trabajadores[0].conceptos.map((c) => [c.nombreConceptoSnapshot, c.idConcepto]);
+    expect(ids).toContainEqual(['Bono imponible', 20]);
+    expect(ids).toContainEqual(['Sueldo base', null]);
+  });
+
   it('guarda issues de periodo y trabajador', () => {
     const snapshot = mapResultadoMotorToSnapshotPayload({ resultado: resultado(), fechaGeneracion: 'now' });
     expect(snapshot.trabajadores[0].issues.some((i) => i.codigo === 'IMPUESTO_CALCULADO')).toBe(true);
