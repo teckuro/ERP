@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 
 import { EMPTY_EMPLEADO_FORM_CATALOGOS, EmpleadoFormCatalogos } from '../models/empleado-catalogos.model';
 import { EmpleadosFormOrchestratorService } from '../services/empleados-form-orchestrator.service';
+import { esCuentaBorrador } from '../rules/empleado-ficha-validacion.rules';
 import { mapEmpleadoFormToPayloadBorrador } from './empleado-form.mapper';
 
 function minimalCatalog(): EmpleadoFormCatalogos {
@@ -59,7 +60,7 @@ describe('mapEmpleadoFormToPayloadBorrador', () => {
     expect(payload.idPais).toBe(1);
   });
 
-  it('Caso B: aplica fechaIngreso hoy y cuenta numerica temporal si faltan', () => {
+  it('Caso B: aplica fechaIngreso hoy y cuenta marcada como borrador si faltan', () => {
     const today = new Date().toISOString().slice(0, 10);
     const nowSpy = vi.spyOn(Date, 'now').mockReturnValue(1_700_000_000_123);
 
@@ -86,8 +87,9 @@ describe('mapEmpleadoFormToPayloadBorrador', () => {
 
     const payload = mapEmpleadoFormToPayloadBorrador(form, catalog);
     expect(payload.fechaIngreso).toBe(today);
-    expect(payload.numeroCuenta).toMatch(/^\d{12}$/);
-    expect(payload.numeroCuenta).toBe('700000000123');
+    // Sin la marca, el borrador reabierto mostraba una cuenta inventada como si fuera real.
+    expect(payload.numeroCuenta).toBe('DRAFT-700000000123');
+    expect(esCuentaBorrador(payload.numeroCuenta)).toBe(true);
     nowSpy.mockRestore();
     expect(payload.idTipoTrabajador).toBe(10);
     expect(payload.idTipoJornada).toBe(20);

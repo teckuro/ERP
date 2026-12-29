@@ -720,6 +720,8 @@ export class EmpleadosRepository {
       throw new EmpleadoAptitudInvalidaError(evaluacion);
     }
 
+    await this.activarContratoPendiente(personaId);
+
     const nextEstado = estadoActual === 'en_proceso' ? 'ACTIVO' : persona.estado;
     const { error } = await this.supabase
       .from('persona')
@@ -1051,6 +1053,7 @@ export class EmpleadosRepository {
       await this.upsertApvDesdePayload(contratoId, payload);
     }
     await this.upsertCuentaBancariaDesdePayload(personaId, payload);
+    await this.activarContratoPendiente(personaId);
     await this.activarPersonaCreada(payload, personaId);
 
     const { error } = await this.supabase
@@ -1170,6 +1173,22 @@ export class EmpleadosRepository {
     }
 
     return map;
+  }
+
+  /**
+   * El borrador nace con el contrato pendiente y la nómina solo toma contratos activos. Va antes de
+   * activar a la persona: si falla, la ficha sigue en alta. No toca contratos terminados ni suspendidos.
+   */
+  private async activarContratoPendiente(personaId: number): Promise<void> {
+    const { error } = await this.supabase
+      .from('contrato')
+      .update({ estado: 'ACTIVO' })
+      .eq('id_persona', personaId)
+      .eq('estado', 'PENDIENTE');
+
+    if (error) {
+      throw buildRepositoryError('No fue posible activar el contrato de la ficha.', error.message);
+    }
   }
 
   async activarPersonaCreada(payload: CrearEmpleadoPayload, personaId: number): Promise<void> {
