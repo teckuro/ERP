@@ -83,7 +83,7 @@ export const SHELL_ROUTE_CONTEXT_ENTRIES: readonly ShellRouteContextEntry[] = [
   { match: '/administracion', breadcrumbs: [{ label: 'Configuración' }, { label: 'Administrador' }] },
   { match: '/reportes', breadcrumbs: [{ label: 'Inicio' }, { label: 'Reportes' }] },
   { match: '/vencimientos', breadcrumbs: [{ label: 'Inicio' }, { label: 'Vencimientos' }] },
-  { match: '/preguntor', breadcrumbs: [{ label: 'Preguntor' }] },
+  { match: '/preguntor', breadcrumbs: [{ label: 'Asistente' }] },
 ];
 
 export function resolveShellRouteBreadcrumbs(url: string): ShellBreadcrumbItem[] {

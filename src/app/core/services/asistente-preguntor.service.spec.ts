@@ -67,4 +67,28 @@ describe('AsistentePreguntorService', () => {
     );
     expect(invoke).not.toHaveBeenCalled();
   });
+
+  const falla = (status: number, body: unknown) =>
+    invoke.mockResolvedValue({
+      data: null,
+      error: { message: 'x', context: new Response(JSON.stringify(body), { status }) },
+    });
+
+  it('muestra el motivo de un rechazo escrito para la persona', async () => {
+    falla(429, { error: 'Demasiadas consultas al asistente.' });
+    await expect(service.consultar('Una')).rejects.toThrow('Demasiadas consultas al asistente.');
+  });
+
+  it.each([404, 500, 502, 503])('no muestra detalles técnicos con HTTP %i', async (status) => {
+    falla(status, { error: 'Falta NVIDIA_API_KEY en super-service' });
+    await expect(service.consultar('Una')).rejects.toThrow(/^El asistente no está disponible\./);
+  });
+
+  it('sin red usa el mismo mensaje', async () => {
+    invoke.mockResolvedValue({
+      data: null,
+      error: { message: 'Failed to send a request to the Edge Function', context: new Error('red') },
+    });
+    await expect(service.consultar('Una')).rejects.toThrow(/^El asistente no está disponible\./);
+  });
 });
