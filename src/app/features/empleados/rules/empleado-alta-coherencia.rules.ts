@@ -6,6 +6,7 @@ import {
   TipoContrato,
   TipoRegimenPrevisional,
 } from '../models/empleado.model';
+import { motivoSinPrevision } from './sin-prevision.rules';
 
 export type AreaCoherenciaAlta =
   | 'contrato'
@@ -20,8 +21,7 @@ export type AccionCoherenciaAlta =
   | 'activarSeguroCesantia'
   | 'desactivarSeguroCesantia'
   | 'ajustarHorasSemanales'
-  | 'marcarTrabajadorAdolescenteProtegido'
-  | 'marcarExentoCotizacionPension';
+  | 'marcarTrabajadorAdolescenteProtegido';
 
 export type TonoCoherenciaAlta = 'ok' | 'info' | 'warning' | 'review';
 
@@ -399,12 +399,7 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
     });
   }
 
-  const tieneCondicionPrevisionalEspecial =
-    condiciones.exentoCotizacionPension ||
-    condiciones.tecnicoExtranjeroExento ||
-    condiciones.pensionado ||
-    condiciones.pensionadoInvalidezParcial ||
-    condiciones.pensionadoInvalidezTotal;
+  const tieneCondicionPrevisionalEspecial = motivoSinPrevision(condiciones) !== null;
 
   if (input.tipoRegimenPrevisional === 'NINGUNA') {
     prevision = {
@@ -418,12 +413,10 @@ export function evaluarAltaCoherencia(input: EntradaCoherenciaAlta): EstadoCoher
         area: 'prevision',
         stepIndex: 5,
         severity: 'warning',
-        title: 'Régimen previsional Ninguna sin condición especial',
-        detail: 'Si el trabajador no cotizará pensión, RRHH debe declarar una condición especial con respaldo.',
-        summary: 'Régimen Ninguna sin condición previsional especial declarada.',
-        recommendedActionLabel: 'Marcar exento cotización pensión',
-        action: 'marcarExentoCotizacionPension',
-        actionValue: true,
+        title: '«Sin previsión» sin motivo legal',
+        detail:
+          'Un trabajador con contrato debe estar en una AFP o en el IPS, salvo que esté exento por edad o pensión, o sea técnico extranjero exento.',
+        summary: 'Falta el motivo legal de «Sin previsión».',
       });
     }
   } else if (input.tipoRegimenPrevisional === 'AFP' || input.tipoRegimenPrevisional === 'IPS') {

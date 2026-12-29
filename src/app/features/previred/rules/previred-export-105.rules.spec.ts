@@ -426,6 +426,33 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     expect(fila.advertencias[0].mensaje).toContain('rentabilidad protegida');
   });
 
+  it('técnico extranjero exento (Ley 18.156): sin institución, tipo 8, sin salud y con cesantía', () => {
+    const { archivo, linea, campo, fila } = generar({
+      conceptos: [MUTUAL, SANNA, concepto('Seguro de cesantía empleador', '4151', 24_000)],
+      catalogo: [{ codigoLre: '4151', campoArchivo: 102 }],
+      enriquecido: { tecnicoExtranjeroExento: true, seguroCesantia: true, afpNombre: 'Modelo' },
+    });
+
+    expect(linea.length).toBe(861);
+    expect(linea).toContain('SIP8');
+    expect(campo(183, 190)).toBe('00000000'); // 28: AFP
+    expect(campo(191, 198)).toBe('00000000'); // 29: SIS
+    expect(campo(795, 802)).toBe('00009600'); // 98: mutual + SANNA
+    expect(linea).toContain('24000');
+    expect(fila.afp).toBe('Sin AFP');
+    expect(fila.salud).toBeNull();
+    expect(fila.exportable).toBe(true);
+    expect(archivo.advertencias.map((a) => a.nivel)).toEqual(['revision']);
+    expect(archivo.advertencias[0].mensaje).toContain('técnico extranjero exento');
+  });
+
+  it('técnico extranjero al que ese mes todavía se le descontó AFP: se informa como todos', () => {
+    const { archivo, linea } = generar({ enriquecido: { tecnicoExtranjeroExento: true } });
+
+    expect(linea).toContain('AFP0');
+    expect(archivo.advertencias).toEqual([]);
+  });
+
   /** Fila como la de la base: el tipo dice «DEPENDIENTE» y la condición va aparte. */
   const desdeBase = (fechaNacimiento: string, condiciones: string[] = []) =>
     mapearFilaPersonaFactores(

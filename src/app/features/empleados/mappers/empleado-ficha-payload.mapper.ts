@@ -3,6 +3,7 @@ import type { EmpleadoFormGroup } from '../models/empleado-form.model';
 import type { EmpleadoFichaDetalle } from '../models/empleado-listado.model';
 import type { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { TipoRegimenPrevisional } from '../models/empleado.model';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { mapCondicionesTrabajadorFromFormValue } from './empleado-form.mapper';
 
 export type FichaEmpleadoRaw = ReturnType<EmpleadoFormGroup['getRawValue']>;
@@ -39,7 +40,10 @@ export function mapFichaRawToPayload(
   catalogos: CatalogosFichaPayload,
 ): CrearEmpleadoPayload {
   const tipoPrevision = raw.previsionSalud.tipoRegimenPrevisional ?? 'NINGUNA';
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    raw.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolverTipoSalud(raw.previsionSalud.idSalud, catalogos)
     : null;

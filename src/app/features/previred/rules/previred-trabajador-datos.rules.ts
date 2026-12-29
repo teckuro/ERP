@@ -44,6 +44,8 @@ export interface PreviredTrabajadorEnriquecido extends Partial<PreviredCotizacio
   pensionadoInvalidezParcial?: boolean;
   /** Marca de la ficha; cuenta como exento solo si además no se le descontó AFP. */
   exentoCotizacionPension?: boolean;
+  /** Marca de la ficha (Ley 18.156); cuenta solo si no se le descontó AFP ni salud. */
+  tecnicoExtranjeroExento?: boolean;
   /** Solo lo usa el Libro (1108); para Previred cuenta como `pensionado`. */
   pensionadoInvalidezTotal?: boolean;
   /** Nombres de la ficha, para mostrar en pantalla. */
@@ -204,6 +206,32 @@ export function mapearTipoTrabajadorPrevired(
 }
 
 /**
+ * Un técnico extranjero exento se informa sin institución previsional ni de salud, aunque su ficha
+ * conserve la AFP de antes. Si la liquidación le descontó alguna, todavía no estaba exento ese mes.
+ */
+export function aplicarExencionTecnicoExtranjero(
+  trabajador: PreviredTrabajadorEnriquecido,
+  cotizaAfpOSalud: boolean,
+): PreviredTrabajadorEnriquecido {
+  if (trabajador.tecnicoExtranjeroExento !== true || cotizaAfpOSalud) return trabajador;
+  return {
+    ...trabajador,
+    regimenPrevisional: 'SIP',
+    codigoAfp: '00',
+    afpNombre: null,
+    saludTipo: null,
+    codigoSalud: '00',
+    saludNombre: null,
+  };
+}
+
+export function esTecnicoExtranjeroSinCotizar(
+  trabajador: Pick<PreviredTrabajadorEnriquecido, 'tecnicoExtranjeroExento' | 'regimenPrevisional'>,
+): boolean {
+  return trabajador.tecnicoExtranjeroExento === true && trabajador.regimenPrevisional === 'SIP';
+}
+
+/**
  * Tipo de trabajador (campo 12) con la condición y la edad que usa el motor. Si nada aplica,
  * queda el que sale del nombre del tipo de trabajador.
  */
@@ -215,10 +243,14 @@ export function resolverTipoTrabajadorPrevired(
     | 'pensionado'
     | 'pensionadoInvalidezParcial'
     | 'exentoCotizacionPension'
+    | 'tecnicoExtranjeroExento'
+    | 'regimenPrevisional'
   >,
   periodo: string,
   cotizaAfp: boolean,
 ): number {
+  // Previred: 8 es «exento de cotizar», e incluye a los extranjeros.
+  if (esTecnicoExtranjeroSinCotizar(trabajador)) return 8;
   const mayor65 =
     resolverExclusionAportes({
       periodo,
@@ -328,6 +360,7 @@ export function mapearFilaPersonaFactores(
     pensionadoInvalidezParcial: condiciones.has('PENSIONADO_INVALIDEZ_PARCIAL'),
     pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     exentoCotizacionPension: condiciones.has('EXENTO_COTIZACION_PENSION'),
+    tecnicoExtranjeroExento: condiciones.has('TECNICO_EXTRANJERO_EXENTO'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
     tipoContrato: row.codigo_tipo_contrato ?? null,

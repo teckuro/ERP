@@ -8,7 +8,7 @@ import {
   EmpleadoStringCatalogOption,
   RegimenExCajaCatalogOption,
 } from '../../../models/empleado-catalogos.model';
-import { PrevisionSaludFormGroup } from '../../../models/empleado-form.model';
+import { PerfilLaboralFormGroup, PrevisionSaludFormGroup } from '../../../models/empleado-form.model';
 import { TipoRegimenPrevisional } from '../../../models/empleado.model';
 import { CardComponent } from '../../../../../shared/components/ui/primitives/card.component';
 import {
@@ -16,6 +16,7 @@ import {
   type SearchSelectOption,
 } from '../../../../../shared/components/ui/forms/search-select.component';
 import { withEmptyNumberCatalog, withEmptyStringCatalog } from '../../../utils/empleado-select-options';
+import { motivoSinPrevision, type MotivoSinPrevision } from '../../../rules/sin-prevision.rules';
 import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/empleado-field-required.component';
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 
@@ -34,6 +35,8 @@ type PrevisionSaludControlName = keyof PrevisionSaludFormGroup['controls'];
 })
 export class PrevisionSaludComponent {
   @Input({ required: true }) formGroup!: PrevisionSaludFormGroup;
+  /** Condiciones especiales: guardan el motivo de «Sin previsión». */
+  @Input() perfilLaboral: PerfilLaboralFormGroup | null = null;
   @Input() tiposRegimenPrevisional: EmpleadoStringCatalogOption<TipoRegimenPrevisional>[] = [];
   @Input() regimenesPrevisionales: EmpleadoCatalogOption[] = [];
   @Input() entidadesPrevisionalesIps: EmpleadoCatalogOption[] = [];
@@ -62,6 +65,31 @@ export class PrevisionSaludComponent {
 
   get sinPrevision(): boolean {
     return this.tipoPrevision === 'NINGUNA';
+  }
+
+  readonly motivosSinPrevision: readonly { value: MotivoSinPrevision; label: string }[] = [
+    { value: 'EXENTO_COTIZACION_PENSION', label: 'Exento por edad o pensión' },
+    { value: 'TECNICO_EXTRANJERO_EXENTO', label: 'Técnico extranjero exento' },
+  ];
+
+  get motivo(): MotivoSinPrevision | null {
+    return this.perfilLaboral ? motivoSinPrevision(this.perfilLaboral.getRawValue()) : null;
+  }
+
+  get cotizaSalud(): boolean {
+    return !(this.sinPrevision && this.motivo === 'TECNICO_EXTRANJERO_EXENTO');
+  }
+
+  elegirMotivo(motivo: MotivoSinPrevision): void {
+    const perfil = this.perfilLaboral?.controls;
+    if (!perfil) return;
+    for (const [control, codigo] of [
+      [perfil.exentoCotizacionPension, 'EXENTO_COTIZACION_PENSION'],
+      [perfil.tecnicoExtranjeroExento, 'TECNICO_EXTRANJERO_EXENTO'],
+    ] as const) {
+      control.setValue(codigo === motivo);
+      control.markAsDirty();
+    }
   }
 
   get mostrarApvi(): boolean {

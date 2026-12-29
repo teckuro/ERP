@@ -200,7 +200,8 @@ export function buildSaludTrabajadorInsert(
   payload: CrearEmpleadoPayload,
   contratoId: number,
 ): SaludTrabajadorInsert | null {
-  if (payload.tipoPrevision === 'NINGUNA') {
+  // Un borrador o un técnico extranjero sin previsión no tienen salud que guardar.
+  if (payload.tipoPrevision === 'NINGUNA' && payload.idSalud === null) {
     return null;
   }
 

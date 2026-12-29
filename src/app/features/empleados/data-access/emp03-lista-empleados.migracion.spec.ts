@@ -10,7 +10,7 @@ import { bloqueDeFaltante } from '../mappers/empleado-listado-pagina.mapper';
  */
 const leer = (ruta: string): string => String(readFileSync(ruta, 'utf8')).replace(/\r\n/g, '\n');
 const REGLA = leer('src/app/features/empleados/rules/empleado-ficha-validacion.rules.ts');
-const MIGRACION = leer('supabase/migrations/20261230120000_emp03_lista_empleados.sql');
+const MIGRACION = leer('supabase/migrations/20270104120000_emp04_motivo_sin_prevision.sql');
 
 /** El estado de la ficha, no un dato que falte: la base lo trae en `paso_alta` y `estado`. */
 const DE_ESTADO = ['alta.basica', 'alta.avanzada', 'employee.status'];

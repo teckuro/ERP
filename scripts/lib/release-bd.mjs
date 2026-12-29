@@ -115,6 +115,11 @@ export const MIGRACIONES = [
         AND (table_name, column_name) IN
           (('contrato', 'tipo_trabajo_pesado'), ('apv', 'regimen_tributario'))) = 2`,
   },
+  {
+    version: '20270104120000',
+    nombre: 'emp04_motivo_sin_prevision',
+    presente: cuerpo('empleados_evaluados', 'TECNICO_EXTRANJERO_EXENTO'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

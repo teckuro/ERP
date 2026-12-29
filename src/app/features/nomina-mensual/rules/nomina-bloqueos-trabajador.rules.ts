@@ -54,6 +54,10 @@ const PROBLEMAS_FICHA: Readonly<Record<string, ProblemaTrabajador>> = {
     'El sueldo base es menor que el ingreso mínimo proporcional a su jornada.',
   ),
   FALTA_AFP_VIGENTE: enFicha('prevision', 'Falta la AFP vigente.'),
+  TECNICO_EXTRANJERO_SIN_RESPALDO: enFicha(
+    'laboral',
+    'Es técnico extranjero exento y falta marcar el respaldo o la fecha en que se comunicó a la AFP.',
+  ),
   FALTA_SALUD: enFicha('prevision', 'Falta la institución de salud.'),
   SALUD_PLAN_INSUFICIENTE: enFicha('prevision', 'Falta el valor del plan de isapre.'),
   SALUD_PLAN_SIN_MONEDA: enFicha('prevision', 'Falta la moneda del plan de isapre.'),

@@ -35,7 +35,8 @@ function crear() {
     componente.formGroup = grupo;
     componente.entidadesSalud = CATALOGOS.entidadesSalud;
     componente.monedas = CATALOGOS.monedas;
-    return { componente, controles: grupo.controls };
+    componente.perfilLaboral = form.controls.perfilLaboral;
+    return { componente, controles: grupo.controls, perfil: form.controls.perfilLaboral.controls };
   });
 }
 
@@ -81,5 +82,39 @@ describe('PrevisionSaludComponent: elegir Fonasa o isapre', () => {
     expect(controles.idMonedaPlan.value).toBe(UF);
     expect(controles.valorPlan.value).toBe(4.2);
     expect(controles.adicionalAugeGes.value).toBe(0.785);
+  });
+});
+
+describe('PrevisionSaludComponent: motivo de «Sin previsión»', () => {
+  it('empieza sin motivo y pide la salud', () => {
+    const { componente, controles } = crear();
+    controles.tipoRegimenPrevisional.setValue('NINGUNA');
+
+    expect(componente.motivo).toBeNull();
+    expect(componente.cotizaSalud).toBe(true);
+    expect(controles.idSalud.hasError('required')).toBe(true);
+  });
+
+  it('el técnico extranjero no pide salud, y el exento por edad o pensión sí', () => {
+    const { componente, controles, perfil } = crear();
+    controles.tipoRegimenPrevisional.setValue('NINGUNA');
+
+    componente.elegirMotivo('TECNICO_EXTRANJERO_EXENTO');
+    expect(componente.cotizaSalud).toBe(false);
+    expect(controles.idSalud.valid).toBe(true);
+
+    componente.elegirMotivo('EXENTO_COTIZACION_PENSION');
+    expect(perfil.tecnicoExtranjeroExento.value).toBe(false);
+    expect(perfil.exentoCotizacionPension.value).toBe(true);
+    expect(componente.cotizaSalud).toBe(true);
+    expect(controles.idSalud.hasError('required')).toBe(true);
+  });
+
+  it('un técnico extranjero que conserva su AFP sigue informando salud', () => {
+    const { componente, controles } = crear();
+    componente.elegirMotivo('TECNICO_EXTRANJERO_EXENTO');
+
+    expect(componente.cotizaSalud).toBe(true);
+    expect(controles.idSalud.hasError('required')).toBe(true);
   });
 });

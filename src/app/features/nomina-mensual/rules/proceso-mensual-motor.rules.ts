@@ -309,8 +309,20 @@ export function calcularTrabajador(args: {
   }
   pushTraza(trazabilidad, 'BASE_IMPONIBLE_PREVISIONAL', 'motor', 'resultado', 'haberesImponibles', baseImponibleSinTope, 'min(sum(haberesImponibles), topePrevisionalDisponible)', baseImponiblePrevisional);
 
+  // Ley 18.156: el técnico extranjero exento no cotiza pensión ni salud en Chile, desde que la empresa lo
+  // comunica por escrito a la AFP. El seguro de cesantía, el de accidentes y SANNA siguen (DT, ord. 659 de 2025).
+  const tecnicoExento = trabajador.tecnicoExtranjeroExento === true && condicionVigente(trabajador, input.periodo);
+  if (tecnicoExento) {
+    if (trabajador.exencionPensionConRespaldo !== true || !trabajador.exencionPensionDesde) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_SIN_RESPALDO', 'BLOQUEO', 'Su ficha dice técnico extranjero exento, pero falta marcar el respaldo o la fecha en que se comunicó a la AFP.', 'empleados', trabajador.idPersona, 'respaldoRegistrado');
+    } else if (empiezaAMitadDeMes(trabajador, input.periodo)) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_MES_PARCIAL', 'ADVERTENCIA', 'La exención de técnico extranjero empezó este mes, después de su ingreso. No se descontó AFP ni salud en todo el mes: revise los días anteriores.', 'empleados', trabajador.idPersona, 'vigenciaInicio');
+    }
+    pushTraza(trazabilidad, 'TECNICO_EXTRANJERO_EXENTO', 'empleados', 'condicion_trabajador', 'tecnicoExtranjeroExento', 'true', 'sin AFP, SIS, aportes de la reforma ni salud (Ley 18.156)', 0);
+  }
+
   const afp = resolverAfp(input.catalogos.afp, trabajador.idAfp);
-  const exencionVigente = exencionPensionVigente(trabajador, input.periodo);
+  const exencionVigente = !tecnicoExento && trabajador.exentoCotizacionPension === true && condicionVigente(trabajador, input.periodo);
   const cumpleExencion = puedeEximirseDeAfp({
     periodo: input.periodo,
     fechaNacimiento: trabajador.fechaNacimiento ?? null,
@@ -318,7 +330,7 @@ export function calcularTrabajador(args: {
     pensionado: trabajador.pensionado ?? null,
   });
   const exentoAfp = exencionVigente && trabajador.exencionPensionConRespaldo === true && cumpleExencion;
-  const tasaAfp = exentoAfp ? null : tasaAfpTrabajador(afp);
+  const tasaAfp = exentoAfp || tecnicoExento ? null : tasaAfpTrabajador(afp);
   if (exencionVigente && !exentoAfp) {
     const mensaje = cumpleExencion
       ? 'Su ficha dice que está exento de cotizar pensión, pero falta marcar el respaldo de la solicitud escrita. Se descontó AFP igual.'
@@ -331,16 +343,14 @@ export function calcularTrabajador(args: {
     pensionado: trabajador.pensionado ?? null,
     pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
     exentoAfp,
+    tecnicoExtranjeroExento: tecnicoExento,
   });
-  if (trabajador.tecnicoExtranjeroExento === true) {
-    pushIssue(issues, 'TECNICO_EXTRANJERO_NO_CALCULADO', 'ADVERTENCIA', 'Su ficha dice técnico extranjero exento. Esa exención no se calcula sola: se descontaron las cotizaciones de siempre.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
-  }
   if (exentoAfp) {
     pushTraza(trazabilidad, 'AFP_EXENTO', 'empleados', 'condicion_trabajador', 'exentoCotizacionPension', 'true', 'sin cotizacion AFP (art. 69 DL 3.500)', 0);
-  } else if (!trabajador.idAfp || !afp) {
+  } else if (!tecnicoExento && (!trabajador.idAfp || !afp)) {
     pushIssue(issues, 'FALTA_AFP_VIGENTE', 'BLOQUEO', 'Falta AFP vigente del trabajador para el periodo.', 'afp_vigencia', trabajador.idPersona, 'idAfp');
-  } else if (tasaAfp == null) {
-    pushIssue(issues, 'FALTA_AFP_TASA', 'BLOQUEO', 'Falta tasa obligatoria o comision AFP vigente.', 'afp_vigencia', afp.idAfp, 'tasa_obligatoria/comision');
+  } else if (!tecnicoExento && tasaAfp == null) {
+    pushIssue(issues, 'FALTA_AFP_TASA', 'BLOQUEO', 'Falta tasa obligatoria o comisión AFP vigente.', 'afp_vigencia', afp?.idAfp ?? null, 'tasa_obligatoria/comision');
   }
   const cotizacionAfp = tasaAfp == null ? 0 : redondear(baseImponiblePrevisional * tasaAfp);
   if (tasaAfp != null) {
@@ -354,7 +364,9 @@ export function calcularTrabajador(args: {
   // SP, oficio 1.476 de 2016: financia adelantar la pensión, así que ya pensionado por vejez o invalidez
   // total no se cobra a ninguno de los dos. La exención del art. 69 por sí sola no la quita.
   const pensionadoSinPesado = trabajador.pensionado === true && trabajador.pensionadoInvalidezParcial !== true;
-  if (trabajador.tipoTrabajoPesado && pensionadoSinPesado) {
+  if (trabajador.tipoTrabajoPesado && tecnicoExento) {
+    pushIssue(issues, 'TRABAJO_PESADO_TECNICO_EXTRANJERO', 'ADVERTENCIA', 'Es técnico extranjero exento: no se cobró trabajo pesado, porque no tiene cuenta en una AFP.', 'empleados', trabajador.idPersona, 'tipoTrabajoPesado');
+  } else if (trabajador.tipoTrabajoPesado && pensionadoSinPesado) {
     pushTraza(trazabilidad, 'TRABAJO_PESADO_NO_APLICA', 'empleados', 'condicion_trabajador', 'pensionado', 'true', 'sin trabajo pesado (SP, oficio 1.476 de 2016)', 0);
     const cumplioEdadLegal = puedeEximirseDeAfp({
       periodo: input.periodo,
@@ -449,7 +461,9 @@ export function calcularTrabajador(args: {
   }
 
   const salud = resolverSalud(input.catalogos.saludInstituciones, input.catalogos.isapres, trabajador.idSalud);
-  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
+  const saludCalc = tecnicoExento
+    ? SIN_SALUD
+    : calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
   if (saludCalc.monto > 0) {
     descuentosLegales.push({ codigo: 'SALUD', descripcion: saludCalc.descripcion, monto: saludCalc.monto, origen: saludCalc.origen });
     pushTraza(trazabilidad, 'SALUD_PARAMETRO_APLICADO', 'parametros', saludCalc.origenTabla, saludCalc.campo, saludCalc.valorEntrada, saludCalc.formula, saludCalc.monto, salud?.vigenciaInicio, salud?.vigenciaFin);
@@ -562,6 +576,9 @@ export function calcularTrabajador(args: {
   }
   if (impuesto.monto > 0) {
     descuentosLegales.push({ codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico preliminar', monto: impuesto.monto, origen: 'tabla_impuesto_unico' });
+    if (tecnicoExento) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_IMPUESTO', 'ADVERTENCIA', 'El impuesto se calculó sin rebajar lo que cotiza en su país. Si tiene los comprobantes, revise el impuesto antes de pagar.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
+    }
     if (trabajador.zonaExtremaActiva === true) {
       pushIssue(issues, 'ZONA_EXTREMA_NO_REBAJADA', 'ADVERTENCIA', 'Su ficha tiene zona extrema, pero el impuesto se calculó sin esa rebaja.', 'empleados', trabajador.idPersona, 'zonaExtremaActiva');
     }
@@ -732,11 +749,17 @@ function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {
   return issues;
 }
 
-/** La exencion no es retroactiva: rige desde el mes de su fecha. Sin fecha, no se limita. */
-function exencionPensionVigente(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
+/** Una exención no es retroactiva: rige desde el mes de su fecha. Sin fecha, no se limita. */
+function condicionVigente(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
   const desde = trabajador.exencionPensionDesde?.slice(0, 7);
   const hasta = trabajador.exencionPensionHasta?.slice(0, 7);
-  return trabajador.exentoCotizacionPension === true && (!desde || desde <= periodo) && (!hasta || hasta >= periodo);
+  return (!desde || desde <= periodo) && (!hasta || hasta >= periodo);
+}
+
+/** La fecha de la condición cae en el período, pasado el día 1 y después del ingreso. */
+function empiezaAMitadDeMes(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
+  const desde = trabajador.exencionPensionDesde ?? '';
+  return desde > `${periodo}-01` && desde.startsWith(periodo) && desde > (trabajador.fechaIngreso ?? '');
 }
 
 function validarImmJornada(
@@ -925,6 +948,10 @@ function resolverSalud(instituciones: IsapreParametro[], isapres: IsapreParametr
   if (idSalud == null) return null;
   return [...instituciones, ...isapres].find((s) => s.idSalud === idSalud && s.vigente) ?? null;
 }
+
+const SIN_SALUD: ReturnType<typeof calcularSalud> = {
+  monto: 0, descripcion: 'Salud', origen: 'salud', origenTabla: 'salud', campo: 'id_salud', valorEntrada: null, formula: 'exento (Ley 18.156)',
+};
 
 function calcularSalud(
   base: number,

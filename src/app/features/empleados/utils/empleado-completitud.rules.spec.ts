@@ -458,6 +458,35 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
     expect(item?.label).toContain('sueldo');
   });
 
+  it.each([
+    ['exento por edad o pensión, con salud', 'EXENTO_COTIZACION_PENSION', true, []],
+    ['exento por edad o pensión, sin salud', 'EXENTO_COTIZACION_PENSION', false, ['prevision.health']],
+    ['técnico extranjero, sin salud', 'TECNICO_EXTRANJERO_EXENTO', false, []],
+    ['pensionado que no pidió la exención', 'PENSIONADO', true, ['prevision.regime']],
+  ] as const)('Sin previsión con motivo: %s', (_caso, codigo, conSalud, faltan) => {
+    const base = payloadCompleto({});
+    const diagnostico = evaluarDiagnosticoFichaEmpleado(
+      snapshotValidacionDesdePayload({
+        ...base,
+        tipoPrevision: 'NINGUNA',
+        idRegimenPrevisional: null,
+        idAfp: null,
+        idSalud: conSalud ? base.idSalud : null,
+        condicionesTrabajador: [
+          {
+            codigo,
+            vigenciaInicio: base.fechaIngreso,
+            vigenciaFin: null,
+            respaldoRegistrado: true,
+            observacion: null,
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostico.bloqueos.map(({ id }) => id)).toEqual(faltan);
+  });
+
   it('diagnostico compartido expone Sin prevision como bloqueo de prevision', () => {
     const diagnostico = evaluarDiagnosticoFichaEmpleado(
       snapshotValidacionDesdePayload(

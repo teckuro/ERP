@@ -29,7 +29,7 @@ export const MENSAJES_FINALIZAR_ALTA: Partial<Record<string, string>> = {
   'contract.currency': 'Seleccione la moneda de remuneración.',
   'contract.weekly-hours': 'Complete las horas semanales pactadas.',
   'contract.weekly-days': 'Complete los días semanales de trabajo.',
-  'prevision.regime': 'Seleccione el régimen previsional del trabajador.',
+  'prevision.regime': 'Seleccione el régimen previsional o el motivo de «Sin previsión».',
   'prevision.afp': 'Seleccione la AFP cuando el régimen previsional sea AFP.',
   'prevision.health': 'Seleccione la institución de salud del trabajador.',
   'prevision.health-currency': 'Seleccione la moneda del plan de salud.',

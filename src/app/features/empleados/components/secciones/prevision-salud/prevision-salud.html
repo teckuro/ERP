@@ -22,10 +22,38 @@
             </div>
             @if (hasError('tipoRegimenPrevisional')) {
               <p class="field-message">Elija el régimen previsional.</p>
-            } @else if (sinPrevision) {
-              <p class="field-message field-message--nota">No se piden AFP, IPS ni APVI para este trabajador.</p>
             }
           </fieldset>
+
+          @if (sinPrevision && perfilLaboral) {
+            <fieldset class="form-field form-field--wide campo-opciones">
+              <legend>
+                Motivo
+                <app-empleado-field-required />
+              </legend>
+              <div class="opciones">
+                @for (opcion of motivosSinPrevision; track opcion.value) {
+                  <label class="opcion">
+                    <input
+                      type="radio"
+                      name="empleado-motivo-sin-prevision"
+                      [checked]="motivo === opcion.value"
+                      [disabled]="perfilLaboral.disabled"
+                      (change)="elegirMotivo(opcion.value)"
+                    />
+                    <span>{{ opcion.label }}</span>
+                  </label>
+                }
+              </div>
+              <p class="field-message field-message--nota">
+                @if (motivo) {
+                  Marque la fecha y el respaldo en Condiciones especiales.
+                } @else {
+                  Sin uno de estos motivos, le corresponde una AFP.
+                }
+              </p>
+            </fieldset>
+          }
 
           @if (esAfp) {
             <div class="form-field form-field--checkbox form-field--wide">
@@ -229,7 +257,7 @@
     </app-card>
   }
 
-  @if (esBloqueVisible('salud')) {
+  @if (cotizaSalud && esBloqueVisible('salud')) {
     <app-card className="employee-block">
       <div class="employee-block-head">
         <h4>Salud</h4>
