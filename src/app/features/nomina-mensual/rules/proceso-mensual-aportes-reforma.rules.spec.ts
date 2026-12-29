@@ -315,6 +315,11 @@ describe('licencia médica: SIS y expectativa de vida sobre RI + RIMA (desde 202
     );
   });
 
+  it('no avisa que la licencia médica no altera montos: sí rebaja el sueldo', () => {
+    const l = calcular({ diasLicencia: 12, rentaAnterior: 1_000_000 });
+    expect(codigos(l)).not.toContain('ENTRADA_NO_SOPORTADA');
+  });
+
   it('licencia de mes completo', () => {
     const l = calcular({ diasLicencia: 30, rentaAnterior: 1_000_000 });
     expect(l.baseImponiblePrevisional).toBe(0);
