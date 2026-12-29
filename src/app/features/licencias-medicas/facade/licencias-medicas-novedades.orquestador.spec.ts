@@ -121,6 +121,22 @@ describe('LicenciasMedicasNovedadesOrquestador', () => {
       expect(licencias.marcarVinculadaNomina).toHaveBeenCalledWith(1);
     });
 
+    it('con las fechas corregidas a un mes sin parámetros, anula lo que ya no corresponde', async () => {
+      licencias.obtener.mockResolvedValue(
+        licenciaFicticia({ fechaInicio: '2027-01-01', fechaTermino: '2027-01-03' }),
+      );
+      const anterior = novedad({ cantidad: 4, fechaEvento: '2026-12-28' });
+      licencias.listarNovedadesVigentes.mockResolvedValue([anterior]);
+      soloCargado('2026-12');
+      await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow(
+        'Falta descontar 3 días de enero 2027',
+      );
+      expect(novedades.anularNovedad).toHaveBeenCalledTimes(1);
+      expect(novedades.anularNovedad).toHaveBeenCalledWith(anterior.idNovedad);
+      expect(novedades.crearNovedad).not.toHaveBeenCalled();
+      expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
+    });
+
     it('si no hay ningún mes disponible o no se puede comprobar, no toca nada', async () => {
       soloCargado('');
       await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow('Falta descontar');

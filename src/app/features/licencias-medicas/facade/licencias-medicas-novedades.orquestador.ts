@@ -49,11 +49,6 @@ export class LicenciasMedicasNovedadesOrquestador {
     );
     const listos = plan.filter((_, indice) => cargados[indice] !== null);
     const pendientes = plan.filter((_, indice) => cargados[indice] === null);
-    if (listos.length === 0 && pendientes.length > 0) {
-      throw new Error(mensajeMesesSinParametros(listos, pendientes));
-    }
-
-    await this.licencias.confirmar(idLicencia);
     const vigentes = await this.licencias.listarNovedadesVigentes(idLicencia);
     const coincide = (novedad: NovedadDeLicencia, tramo: NovedadLicenciaPeriodoPlan) =>
       novedad.idPersona === idPersona &&
@@ -62,8 +57,14 @@ export class LicenciasMedicasNovedadesOrquestador {
       novedad.fechaEvento === tramo.fechaEvento &&
       novedad.codigoMotivoAusencia === tramo.codigoMotivoAusencia;
 
-    // De un intento anterior con otras fechas u otra persona.
+    // De un intento anterior con otras fechas u otra persona. Se anulan aunque no haya ningún mes
+    // disponible: si no, ese sueldo seguiría con días descontados que ya no corresponden.
     await this.anular(vigentes.filter((n) => !plan.some((tramo) => coincide(n, tramo))));
+    if (listos.length === 0 && pendientes.length > 0) {
+      throw new Error(mensajeMesesSinParametros(listos, pendientes));
+    }
+
+    await this.licencias.confirmar(idLicencia);
     for (const tramo of listos) {
       const existente = vigentes.find((n) => coincide(n, tramo));
       if (existente) {
