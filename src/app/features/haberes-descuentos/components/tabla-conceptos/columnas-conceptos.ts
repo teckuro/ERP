@@ -26,7 +26,8 @@ export const MARCAS_CONCEPTO: readonly { id: MarcaConcepto; nombre: string; ayud
   {
     id: 'semanaCorrida',
     nombre: 'Semana corrida',
-    ayuda: 'Forma parte de la base de la semana corrida. Hoy es un dato: el ERP aún no la calcula.',
+    ayuda:
+      'Entra en el cálculo de la semana corrida. Marque comisiones, tratos y bonos por metas de cada persona, no los colectivos.',
   },
   {
     id: 'horaExtra',

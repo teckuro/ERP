@@ -289,6 +289,22 @@ describe('DIAS-TS paridad con fn_calcular_dias_trabajados', () => {
     expect(calcularDiasPagablesBase30({ anioMes: '2026-04', diasAusencia: 3 })).toBe(27);
   });
 
+  // DT, ord. 3099 y 3105 de 2015: con licencia se descuenta del largo real del mes.
+  it.each([
+    ['febrero con 2 días', { anioMes: '2026-02', diasLicencia: 2 }, 26],
+    ['febrero bisiesto con 2 días', { anioMes: '2024-02', diasLicencia: 2 }, 27],
+    ['febrero desde el día 20', { anioMes: '2026-02', diasLicencia: 9 }, 19],
+    ['mes de 31 con 10 días', { anioMes: '2026-01', diasLicencia: 10 }, 21],
+    ['mes de 31 con 1 día', { anioMes: '2026-01', diasLicencia: 1 }, 30],
+    ['mes de 30 con 10 días', { anioMes: '2026-04', diasLicencia: 10 }, 20],
+    ['todo febrero', { anioMes: '2026-02', diasLicencia: 28 }, 0],
+    ['todo un mes de 31', { anioMes: '2026-01', diasLicencia: 31 }, 0],
+    ['mes de 31 con 1 día y 2 ausencias', { anioMes: '2026-01', diasLicencia: 1, diasAusencia: 2 }, 28],
+    ['ingreso el 11 de enero y 5 días', { anioMes: '2026-01', fechaIngreso: '2026-01-11', diasLicencia: 5 }, 16],
+  ])('licencia médica, %s', (_caso, params, dias) => {
+    expect(calcularDiasPagablesBase30(params)).toBe(dias);
+  });
+
   // Caso 8: mes de 31 dias calendario pero base 30.
   it('caso 8: mes de 31 dias devuelve 31 en mirror y 30 en base 30', () => {
     expect(calcularDiasTrabajados({ anioMes: '2026-01' })).toBe(31);

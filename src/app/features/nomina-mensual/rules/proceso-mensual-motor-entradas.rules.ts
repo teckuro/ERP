@@ -252,17 +252,22 @@ export interface CalcularDiasPagablesParams extends CalcularDiasTrabajadosParams
 /**
  * Dias pagables en convencion chilena base 30, reutilizando la resolucion de bordes del SQL.
  * Un mes trabajado completo (cualquier largo calendario) paga 30 dias; los meses parciales
- * usan los dias calendario del SQL acotados a 30. Licencia medica y ausencias descuentan dias.
+ * usan los dias calendario del SQL acotados a 30. Las ausencias descuentan dias.
+ * Con licencia medica se restan sus dias del largo real del mes o del tramo con contrato, no de 30
+ * (DT, ord. 3099 y 3105 de 2015 y ord. 7 de 2025; Suplemento LRE, 1115): febrero de 28 con 2 dias de
+ * licencia paga 26 y un mes de 31 con 10 paga 21. Las ausencias se restan despues.
  * No reemplaza la base 30 global ni introduce prorrateo distinto al de fn_calcular_dias_trabajados.
  */
 export function calcularDiasPagablesBase30(params: CalcularDiasPagablesParams): number {
   const diasMes = diasEnMes(params.anioMes);
   if (diasMes <= 0) return 0;
   const diasCalendario = calcularDiasCalendarioTrabajados(params.anioMes, params.fechaIngreso, params.fechaRetiro);
-  const trabajoMesCompleto = diasCalendario >= diasMes;
-  const diasBase = trabajoMesCompleto ? DIAS_BASE_MES : Math.min(diasCalendario, DIAS_BASE_MES);
-  const reduccion = Math.max(0, params.diasAusencia ?? 0) + Math.max(0, params.diasLicencia ?? 0);
-  return Math.max(0, diasBase - reduccion);
+  const diasLicencia = Math.max(0, params.diasLicencia ?? 0);
+  const mesCompletoSinLicencia = diasCalendario >= diasMes && diasLicencia === 0;
+  const diasBase = mesCompletoSinLicencia
+    ? DIAS_BASE_MES
+    : Math.min(diasCalendario - diasLicencia, DIAS_BASE_MES);
+  return Math.max(0, diasBase - Math.max(0, params.diasAusencia ?? 0));
 }
 
 /**
@@ -338,6 +343,7 @@ export function mapEntradaMensualMotor(entrada: EntradaMensualPeriodo): EntradaM
       estadoNormalizado: entrada.estado,
       origenEntradaMensual: entrada.origen,
       idEntradaMensual: entrada.idEntrada,
+      fechaEvento: entrada.fechaEvento,
     },
   };
 }
@@ -359,6 +365,7 @@ export interface ClasificacionConcepto {
   codigoMotor?: string | null;
   nombre?: string | null;
   codigoLre?: string | null;
+  afectoSemanaCorrida?: boolean;
 }
 
 /**
@@ -395,6 +402,10 @@ export function aplicarClasificacionConceptos(
     if (concepto.nombre?.trim()) identidad['nombreConcepto'] = concepto.nombre.trim();
     if (concepto.codigoLre?.trim()) identidad['codigoLre'] = concepto.codigoLre.trim();
 
-    return { ...entrada, metadata: { ...identidad, ...metadata, imponible, tributable } };
+    const afectoSemanaCorrida = concepto.afectoSemanaCorrida === true;
+    return {
+      ...entrada,
+      metadata: { ...identidad, ...metadata, imponible, tributable, afectoSemanaCorrida },
+    };
   });
 }

@@ -10,6 +10,8 @@ export interface MontosDj {
   impuesto: number;
   mayorRetencion: number;
   noGravada: number;
+  /** Rebaja de zona extrema (DL 889): no está dentro de la renta neta. */
+  zonaExtrema: number;
 }
 
 export interface MesDj extends MontosDj {
@@ -75,6 +77,8 @@ export interface LiquidacionDj {
   baseTributable: number;
   baseImponible: number;
   totalHaberes: number;
+  /** Rebaja de zona extrema del cálculo del mes. */
+  rebajaZona?: number;
   /** Trae solo diferencias contra la nómina original. */
   esRectificacion: boolean;
   pagada: boolean;

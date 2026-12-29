@@ -6,6 +6,7 @@ import type { ConceptoDj, FiniquitoDj, JornadaDj, LiquidacionDj } from '../model
 export interface LiquidacionDjRow {
   id_liquidacion_trabajador: number;
   id_liquidacion_periodo: number;
+  id_calculo_periodo?: number | null;
   id_persona: number | null;
   nombre_trabajador: string;
   rut: string | null;
@@ -22,6 +23,11 @@ export interface ConceptoDjRow {
   codigo_lre: string | null;
   monto: number | string;
   metadata: Json;
+}
+
+export interface RebajaZonaRow {
+  valor_resultado: Json;
+  trabajador: { id_calculo_periodo: number; id_persona: number | null };
 }
 
 export interface FiniquitoDjRow {
@@ -68,6 +74,7 @@ function mapConcepto(fila: ConceptoDjRow): ConceptoDj {
 export function mapLiquidacionDj(
   fila: LiquidacionDjRow,
   conceptos: readonly ConceptoDjRow[],
+  rebajaZona = 0,
 ): LiquidacionLeida {
   return {
     idVersion: fila.id_liquidacion_periodo,
@@ -77,6 +84,7 @@ export function mapLiquidacionDj(
     baseTributable: Number(fila.base_tributable),
     baseImponible: Number(fila.base_imponible),
     totalHaberes: Number(fila.total_haberes),
+    rebajaZona,
     pagada: !!fila.fecha_pago || PAGADAS.has(fila.estado_revision ?? ''),
     fechaPago: fila.fecha_pago,
     conceptos: conceptos.map(mapConcepto),

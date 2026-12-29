@@ -686,7 +686,7 @@ describe('ProcesoMensualService', () => {
     const r = await svc.generarCalculoPeriodo('2026-05', undefined, { nominaPeriodoId: 'nom-1' });
 
     expect(
-      r.liquidaciones.map((l) => l.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_NO_CALCULADA')),
+      r.liquidaciones.map((l) => l.issues.some((i) => i.codigo === 'SEMANA_CORRIDA_SIN_BASE')),
     ).toEqual([true, false]);
   });
 

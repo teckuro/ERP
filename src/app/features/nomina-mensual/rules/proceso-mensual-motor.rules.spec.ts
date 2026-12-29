@@ -884,13 +884,13 @@ describe('proceso-mensual-motor.rules', () => {
       expect(liq.baseImponiblePrevisional).toBe(0);
     });
 
-    it('licencia medica parcial descuenta dias sobre base 30', () => {
+    it('licencia medica parcial descuenta dias del largo real del mes', () => {
       const liq = generarCalculoPreliminarPeriodo(input({
         entradasMensuales: [entradaMotor({ tipoEntrada: 'licencia', categoria: 'licencia_medica', tipoMovimiento: 'informativo', cantidad: 5, unidad: 'dias', monto: null })],
       }), 'now').liquidaciones[0];
 
-      // 30 base - 5 licencia = 25 ; 800000 * 25 / 30 = 666666,67
-      expect(liq.baseImponiblePrevisional).toBe(666667);
+      // Mayo: 31 - 5 de licencia = 26 (DT, ord. 3105 de 2015); 800000 * 26 / 30 = 693333,33
+      expect(liq.baseImponiblePrevisional).toBe(693333);
       expect(liq.issues.some((i) => i.codigo === 'SUELDO_PRORRATEADO_AUSENCIA')).toBe(true);
     });
 

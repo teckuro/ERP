@@ -326,7 +326,14 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
     expect(extras.detalle.uf).toBe(39_179.12);
     expect(extras.detalle.utm).toBe(68_306);
     expect(extras.detalle.diasBase).toBe(30);
-    expect(extras.detalle.ausencias).toBe(2);
+    // Mayo tiene 31 días: con 28 trabajados no se sabe si faltó 2 o tuvo 3 de licencia.
+    expect(extras.detalle.ausencias).toBe(0);
+    const enJunio = enriquecerDocumentoDesdeLiquidacionOficial({
+      trabajador,
+      conceptos,
+      periodo: '2026-06',
+    });
+    expect(enJunio.detalle.ausencias).toBe(2);
     expect(extras.detalle.cargas).toBe(2);
     expect(extras.trabajadorMeta.afp).toBe('Cuprum');
     expect(extras.trabajadorMeta.tasaAfp).toBe(11.44);

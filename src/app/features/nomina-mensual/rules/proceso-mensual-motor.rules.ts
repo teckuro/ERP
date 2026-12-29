@@ -34,6 +34,16 @@ import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
 import { esLineaApv, rebajaTributariaApv, resolverApv } from './proceso-mensual-apv.rules';
 import { horasInformadas, montoHorasExtra } from './proceso-mensual-horas-extra.rules';
+import {
+  ausenciasJustificadas,
+  calcularSemanaCorrida,
+  type ResultadoSemanaCorrida,
+} from './proceso-mensual-semana-corrida.rules';
+import {
+  TRAZA_REBAJA_ZONA_EXTREMA,
+  calcularRebajaZonaExtrema,
+  sueldoGrado1A,
+} from './proceso-mensual-zona-extrema.rules';
 import { ORIGEN_APV, avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
@@ -116,7 +126,7 @@ export function calcularTrabajador(args: {
   // Mirror de fn_calcular_dias_trabajados (ingreso/retiro/licencia) sobre base 30 chilena.
   const diasTrabajados = calcularDiasPagablesBase30(parametrosDias);
   // LRE-DT: la liquidación toma de esta traza los días trabajados (columna 1115 del LRE).
-  pushTraza(trazabilidad, 'DIAS_TRABAJADOS', 'motor', 'resultado', 'diasTrabajados', `ausencias ${diasAusencia}, licencias ${diasLicenciaMedica}`, 'dias base 30 por ingreso y retiro - ausencias - licencias', diasTrabajados, input.parametrosPeriodo?.periodo ?? null, null);
+  pushTraza(trazabilidad, 'DIAS_TRABAJADOS', 'motor', 'resultado', 'diasTrabajados', `ausencias ${diasAusencia}, licencias ${diasLicenciaMedica}`, 'dias del mes o tramo (30 si trabajo el mes completo) - licencias - ausencias', diasTrabajados, input.parametrosPeriodo?.periodo ?? null, null);
   // CONC-02: el prorrateo de montos sigue el método de ausencias de la empresa (base 30 o días del mes).
   const metodoAusencias = normalizarMetodoDescuentoAusencias(input.metodoDescuentoAusencias);
   const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);
@@ -140,6 +150,8 @@ export function calcularTrabajador(args: {
   );
   // L3: sueldo del mes completo sobre el que se paga la hora extra (los días no trabajados no lo bajan).
   let sueldoHoraExtra = sueldoBase;
+  // Art. 45 del Código del Trabajo: solo los haberes que la empresa marcó como variables.
+  let baseSemanaCorrida = 0;
   for (const r of recurrentesTrabajador) {
     const a = r.asignacion;
     const tipo = normalizar(a.tipoConcepto);
@@ -176,6 +188,7 @@ export function calcularTrabajador(args: {
       };
       if (a.imponible || naturaleza === 'IMPONIBLE') {
         haberesImponibles.push(linea);
+        if (a.afectoSemanaCorrida === true) baseSemanaCorrida += monto;
         pushTraza(trazabilidad, 'HABER_IMPONIBLE_SUMADO', 'haber_recurrente', 'concepto', 'imponible', a.imponible ? 'true' : naturaleza, 'suma haber imponible', monto, a.vigenciaInicio, a.vigenciaFin);
       } else if (naturaleza === 'NO_IMPONIBLE') {
         haberesNoImponibles.push(linea);
@@ -230,6 +243,7 @@ export function calcularTrabajador(args: {
     switch (clasificada.clase) {
       case 'HABER_IMPONIBLE':
         haberesImponibles.push({ codigo: clasificada.codigo, descripcion: clasificada.descripcion, monto: montoRed, origen: 'entrada_mensual', codigoLre: clasificada.codigoLre ?? null, imponible: true, tributable: clasificada.tributable });
+        if (entrada.metadata?.['afectoSemanaCorrida'] === true) baseSemanaCorrida += montoRed;
         pushTraza(trazabilidad, 'ENTRADA_HABER_IMPONIBLE', 'entrada_mensual', 'novedad', clasificada.codigo, montoRed, 'suma haber imponible', montoRed, periodoEntrada, null);
         break;
       case 'HABER_NO_IMPONIBLE':
@@ -253,6 +267,9 @@ export function calcularTrabajador(args: {
     }
   }
 
+  // Antes de la gratificación: también es remuneración del mes.
+  aplicarSemanaCorrida(input.periodo, trabajador, entradasTrabajador, baseSemanaCorrida, haberesImponibles, issues, trazabilidad);
+
   const gratificacionRecurrente = sumar(
     [...haberesImponibles, ...haberesNoImponibles]
       .filter((h) => esConceptoGratificacion(h.codigo, h.descripcion))
@@ -273,14 +290,6 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'HABER_IMPONIBLE_SUMADO', 'motor', 'concepto', 'GRATIFICACION_ART_50', gratificacionAutomatica, 'gratificacion_art_50', gratificacionAutomatica);
   }
   const gratificacionLegal = redondear(gratificacionRecurrente + gratificacionAutomatica);
-
-  // La ficha la guarda, pero el motor no la calcula: se avisa salvo que ya venga como haber.
-  if (
-    trabajador.semanaCorridaActiva === true &&
-    !haberesImponibles.some((h) => esConceptoSemanaCorrida(h.codigo, h.descripcion))
-  ) {
-    pushIssue(issues, 'SEMANA_CORRIDA_NO_CALCULADA', 'ADVERTENCIA', 'Su ficha tiene semana corrida y no se calcula sola. Si le corresponde este mes, agréguela como movimiento.', 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
-  }
 
   const asignacionFamiliar = calcularAsignacionFamiliar(input.catalogos.tramosCarga, trabajador, issues, trazabilidad);
   if (asignacionFamiliar > 0) {
@@ -565,8 +574,9 @@ export function calcularTrabajador(args: {
   }
   const rebajaApv = aplicarApv(input, trabajador, baseImponibleSinTope, descuentosVoluntarios, issues, trazabilidad);
   const descuentosLegalesTributarios = cotizacionAfp + cotizacionTrabajoPesado + saludTributaria + cotizacionAfc + rebajaApv;
-  const baseTributable = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
-  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B)', baseTributable);
+  const baseAntesDeZona = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
+  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B)', baseAntesDeZona);
+  const baseTributable = baseAntesDeZona - rebajarZonaExtrema(input.periodo, trabajador, baseAntesDeZona, issues, trazabilidad);
 
   const impuesto = calcularImpuestoUnico(baseTributable, input.catalogos.tablaImpuestoUnico);
   if (impuesto.issue) {
@@ -578,9 +588,6 @@ export function calcularTrabajador(args: {
     descuentosLegales.push({ codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico preliminar', monto: impuesto.monto, origen: 'tabla_impuesto_unico' });
     if (tecnicoExento) {
       pushIssue(issues, 'TECNICO_EXTRANJERO_IMPUESTO', 'ADVERTENCIA', 'El impuesto se calculó sin rebajar lo que cotiza en su país. Si tiene los comprobantes, revise el impuesto antes de pagar.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
-    }
-    if (trabajador.zonaExtremaActiva === true) {
-      pushIssue(issues, 'ZONA_EXTREMA_NO_REBAJADA', 'ADVERTENCIA', 'Su ficha tiene zona extrema, pero el impuesto se calculó sin esa rebaja.', 'empleados', trabajador.idPersona, 'zonaExtremaActiva');
     }
   }
   if (impuesto.tramo) {
@@ -660,6 +667,77 @@ function rentaMensualContrato(input: MotorCalculoInput, trabajador: TrabajadorMo
     trabajador: { ...trabajador, fechaIngreso: null, fechaRetiro: null },
   });
   return sumar(mesCompleto.haberesImponibles.map((h) => h.monto));
+}
+
+const MOTIVO_SIN_SEMANA_CORRIDA: Readonly<
+  Record<Exclude<ResultadoSemanaCorrida['estado'], 'calculada'>, string>
+> = {
+  menos_de_cinco_dias: 'trabaja menos de cinco días a la semana',
+  trabaja_domingo: 'trabaja domingos y su descanso cambia cada semana',
+  ausencia_sin_fecha: 'tiene un permiso o una licencia sin fecha de inicio',
+  sin_dias_de_trabajo: 'no tuvo días de trabajo en el mes',
+};
+
+/** L1: agrega la semana corrida, salvo que ya venga como haber del mes. */
+function aplicarSemanaCorrida(
+  periodo: string,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  entradas: readonly EntradaMensualMotor[],
+  base: number,
+  haberesImponibles: LineaLiquidacionCalculada[],
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): void {
+  if (
+    trabajador.semanaCorridaActiva !== true ||
+    haberesImponibles.some((h) => esConceptoSemanaCorrida(h.codigo, h.descripcion))
+  ) {
+    return;
+  }
+  if (base <= 0) {
+    pushIssue(issues, 'SEMANA_CORRIDA_SIN_BASE', 'ADVERTENCIA', 'Su ficha tiene semana corrida, pero este mes no tiene haberes marcados para calcularla. Si recibió comisiones, tratos o bonos individuales, márquelos en Haberes y descuentos.', 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
+    return;
+  }
+  const resultado = calcularSemanaCorrida({
+    periodo,
+    base,
+    diasLaborables: trabajador.semanaCorridaDiasLaborables ?? [],
+    fechaIngreso: trabajador.fechaIngreso,
+    fechaRetiro: trabajador.fechaRetiro,
+    ausencias: ausenciasJustificadas(entradas),
+  });
+  if (resultado.estado !== 'calculada') {
+    pushIssue(issues, 'SEMANA_CORRIDA_NO_CALCULADA', 'ADVERTENCIA', `No se calculó la semana corrida: ${MOTIVO_SIN_SEMANA_CORRIDA[resultado.estado]}. Si le corresponde, agréguela como movimiento.`, 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
+    return;
+  }
+  const { monto, diasTrabajo, descansos } = resultado;
+  if (monto <= 0) return;
+  haberesImponibles.push({ codigo: 'SEMANA_CORRIDA', descripcion: 'Semana corrida', monto, origen: 'motor_semana_corrida', imponible: true, tributable: true });
+  pushTraza(trazabilidad, 'SEMANA_CORRIDA_CALCULADA', 'motor', 'semana_corrida', 'dias_laborables', `${base} / ${diasTrabajo} * ${descansos}`, 'haberes variables / dias que debia trabajar * domingos y festivos (art. 45 CT)', monto, periodo, null);
+}
+
+/** L2: lo que baja la base del impuesto por zona extrema (DL 889). No cambia lo imponible. */
+function rebajarZonaExtrema(
+  periodo: string,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  base: number,
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number {
+  if (trabajador.zonaExtremaActiva !== true || base <= 0) return 0;
+  const porcentaje = trabajador.zonaExtremaPorcentaje ?? 0;
+  const grado1A = sueldoGrado1A(periodo);
+  if (porcentaje <= 0 || !grado1A) {
+    const motivo = porcentaje <= 0 ? 'falta el porcentaje en su ficha' : 'el ERP no tiene el tope de ese mes';
+    pushIssue(issues, 'ZONA_EXTREMA_NO_REBAJADA', 'ADVERTENCIA', `El impuesto se calculó sin la rebaja de zona extrema: ${motivo}.`, 'empleados', trabajador.idPersona, 'zonaExtremaPorcentaje');
+    return 0;
+  }
+  if (grado1A.porConfirmar) {
+    pushIssue(issues, 'ZONA_EXTREMA_TOPE_POR_CONFIRMAR', 'ADVERTENCIA', 'La rebaja de zona extrema usa el último tope conocido. Confirme si el SII publicó uno nuevo para este mes.', 'motor', trabajador.idPersona, 'zonaExtremaPorcentaje');
+  }
+  const rebaja = calcularRebajaZonaExtrema({ base, porcentaje, grado1A: grado1A.monto });
+  pushTraza(trazabilidad, TRAZA_REBAJA_ZONA_EXTREMA, 'empleados', 'zona_extrema', 'porcentaje', porcentaje, `min(base * p / (100 + p), ${grado1A.monto} * p / 100) (DL 889, art. 13)`, rebaja, periodo, null);
+  return rebaja;
 }
 
 /** M7: descuenta el APV de la ficha y devuelve lo que rebaja del impuesto (solo régimen B). */
