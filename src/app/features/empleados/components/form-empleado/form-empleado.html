@@ -43,6 +43,16 @@
     primaryLabel="Aceptar"
     (action)="cerrarMensajeError()"
   ></app-message-box>
+  } @else if (!esModoBasico() && mensajeExito(); as message) {
+  <app-message-box
+    mode="modal"
+    variant="success"
+    [title]="tituloModalExito()"
+    [message]="message"
+    [sections]="seccionesExitoAlta()"
+    [primaryLabel]="etiquetaPrimariaModalExito()"
+    (action)="manejarAccionExito()"
+  ></app-message-box>
   }
   </ng-template>
   }

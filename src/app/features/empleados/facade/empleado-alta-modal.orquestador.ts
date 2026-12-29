@@ -56,6 +56,7 @@ export class EmpleadoAltaModalOrquestador {
   abrirModalAccionAvanzada(modal: ModalAccionAvanzada): void {
     this.presentacion.mensajeError.set(null);
     this.presentacion.rutModalRutDuplicado.set(null);
+    this.presentacion.mensajeExito.set(null);
     this.presentacion.modalAccionAvanzada.set(modal);
   }
 

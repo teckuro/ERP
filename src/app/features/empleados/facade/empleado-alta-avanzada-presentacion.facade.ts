@@ -17,6 +17,7 @@ export class EmpleadoAltaAvanzadaPresentacionFacade {
   readonly intentoGuardado = signal(false);
   readonly mensajeError = signal<string | null>(null);
   readonly rutModalRutDuplicado = signal<string | null>(null);
+  readonly mensajeExito = signal<string | null>(null);
   readonly flujoExito = signal<FormEmpleadoModo | null>(null);
   readonly idEmpleadoCreado = signal<number | null>(null);
   readonly borradorPersonaId = signal<number | null>(null);
