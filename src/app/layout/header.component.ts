@@ -402,7 +402,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         margin: 0;
         overflow: hidden;
         color: var(--erp-tinta);
-        font-size: var(--erp-letra-18);
+        font-size: var(--erp-letra-16);
         font-weight: 600;
         line-height: 1.3;
         text-overflow: ellipsis;
@@ -413,9 +413,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       @media (min-width: 768px) {
         .erp-shell-header__crumb-item--pantalla .erp-shell-header__crumb {
           color: var(--erp-tinta);
-          font-size: var(--erp-letra-18);
           font-weight: 600;
-          line-height: 1.3;
         }
 
         .erp-shell-header__crumb-item--pantalla + .erp-shell-header__crumb-item--current {
@@ -487,15 +485,17 @@ import { ShellPageContextService } from './shell-page-context.service';
         flex-shrink: 1;
       }
 
+      /* Toda la ruta va en el mismo tamaño y renglón: la pantalla se distingue por peso y color. */
       .erp-shell-header__crumb-sep {
-        color: var(--erp-linea-fuerte);
-        font-size: var(--erp-letra-13);
+        color: var(--erp-neutro);
+        font-size: var(--erp-letra-16);
+        line-height: 1.3;
       }
 
       .erp-shell-header__crumb {
         overflow: hidden;
-        color: var(--erp-tinta-2);
-        font-size: var(--erp-letra-13);
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-16);
         line-height: 1.3;
         text-decoration: none;
         text-overflow: ellipsis;
@@ -630,6 +630,13 @@ import { ShellPageContextService } from './shell-page-context.service';
 
         .erp-shell-header__crumb-item--parent {
           min-width: 36px;
+        }
+
+        /* Con 14 px la ruta cabe entera junto al mes y los íconos. */
+        .erp-shell-header__crumb-sep,
+        .erp-shell-header__crumb,
+        .erp-shell-header__title {
+          font-size: var(--erp-letra-14);
         }
 
         /* Primero se recorta el nivel superior; la pantalla y el mes se leen completos (con menos, una fracción de px ya los corta). */

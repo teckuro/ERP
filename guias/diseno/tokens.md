@@ -95,8 +95,8 @@ Solo hay seis tamaños:
 | `--erp-letra-12` | 12 px | Encabezado de grilla y metadato breve. Nunca el dato que se vino a buscar. |
 | `--erp-letra-13` | 13 px | Texto secundario, estados y ayudas |
 | `--erp-letra-14` | 14 px | Texto base: celdas, campos, labels, botones, pestañas y título de sección (peso 600) |
-| `--erp-letra-16` | 16 px | Título de panel o modal, y campos en celular |
-| `--erp-letra-18` | 18 px | Nombre de la pantalla |
+| `--erp-letra-16` | 16 px | Ruta de la cabecera (14 px en tableta y celular), título de panel o modal, y campos en celular |
+| `--erp-letra-18` | 18 px | Mensaje principal de una franja o pantalla |
 | `--erp-letra-24` | 24 px | La cifra principal de un resumen |
 
 `--erp-text-*` (12 px) y `--erp-title-*` son nombres anteriores y no se usan en código nuevo. `body` todavía parte de `--erp-text-md` (12 px): declare el tamaño en el `:host`.
