@@ -55,6 +55,7 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 - Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
 - El detalle va en un panel lateral, no en bloques apilados.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
+- Los íconos van solos, sin cuadro ni color de fondo.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
 - El mes se cambia con las flechas de la cabecera.
 - Los listados se diseñan para miles de registros.

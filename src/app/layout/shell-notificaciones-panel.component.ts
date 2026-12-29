@@ -14,7 +14,7 @@ import { FechaPipe } from '../shared/pipes/fecha.pipe';
 import { agruparNotificaciones, type ShellNotificacion } from './shell-notificaciones';
 import type { ShellAviso } from './shell-page-context.service';
 
-/** Panel de la campana: aviso de la pantalla y tareas con plazo, por urgencia. */
+/** Panel de la campana: aviso de la pantalla y tareas con plazo: de hoy, próximas y vencidas. */
 @Component({
   selector: 'app-shell-notificaciones-panel',
   standalone: true,

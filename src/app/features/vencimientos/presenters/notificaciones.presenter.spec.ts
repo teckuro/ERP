@@ -1,3 +1,11 @@
+import {
+  CalendarClock,
+  FileSignature,
+  FileText,
+  HeartPulse,
+  Landmark,
+  TreePalm,
+} from 'lucide-angular';
 import { describe, expect, it } from 'vitest';
 
 import type { EstadoVencimiento, Vencimiento } from '../models/vencimiento.model';
@@ -50,6 +58,18 @@ describe('presentarNotificaciones', () => {
       HOY,
     );
     expect(n).toMatchObject({ ruta: '/vencimientos', queryParams: { recordatorio: '5' } });
+  });
+
+  it.each([
+    ['Declaración', FileText],
+    ['Nómina', Landmark],
+    ['Contrato', FileSignature],
+    ['Vacaciones', TreePalm],
+    ['Licencia', HeartPulse],
+    ['Finiquito', FileSignature],
+    ['Recordatorio', CalendarClock],
+  ] as const)('%s lleva el mismo ícono que en el menú', (tipo, icono) => {
+    expect(presentarNotificaciones([item('hoy', { tipo })], HOY)[0].icono).toBe(icono);
   });
 
   it('sin vencimientos no hay notificaciones', () => {

@@ -1,11 +1,10 @@
 import {
-  BellRing,
+  CalendarClock,
   FileSignature,
   FileText,
-  HandCoins,
-  Stethoscope,
+  HeartPulse,
+  Landmark,
   TreePalm,
-  Wallet,
   type LucideIconData,
 } from 'lucide-angular';
 
@@ -14,14 +13,15 @@ import type { EstadoVencimiento, TipoVencimiento, Vencimiento } from '../models/
 import { diasEntre } from '../rules/vencimientos.rules';
 import { textoPlazo } from './vencimientos-vista.presenter';
 
+/** El ícono con que el menú muestra ese asunto; pagar sueldos usa el de Pagos. */
 const ICONO: Readonly<Record<TipoVencimiento, LucideIconData>> = {
   Declaración: FileText,
-  Nómina: Wallet,
+  Nómina: Landmark,
   Contrato: FileSignature,
   Vacaciones: TreePalm,
-  Licencia: Stethoscope,
-  Finiquito: HandCoins,
-  Recordatorio: BellRing,
+  Licencia: HeartPulse,
+  Finiquito: FileSignature,
+  Recordatorio: CalendarClock,
 };
 
 /** Lo que está a tiempo o listo no se notifica. */
