@@ -21,7 +21,7 @@ export interface ShellNotificacion {
 }
 
 export interface CargaNotificaciones {
-  /** De la más urgente a la más lejana. */
+  /** De la fecha más antigua a la más lejana. */
   notificaciones: readonly ShellNotificacion[];
   /** Qué no se pudo leer, dicho para la persona; vacío si se leyó todo. */
   avisoFallos: string;
@@ -43,9 +43,9 @@ export const FUENTE_NOTIFICACIONES = new InjectionToken<FuenteNotificaciones>(
 export const MAXIMO_POR_GRUPO = 5;
 
 const TITULO_GRUPO: Readonly<Record<GrupoNotificacion, string>> = {
-  vencida: 'Vencidas',
   hoy: 'Vencen hoy',
   proxima: 'Próximos días',
+  vencida: 'Vencidas',
 };
 
 export interface VistaGrupoNotificaciones {
@@ -56,12 +56,16 @@ export interface VistaGrupoNotificaciones {
   ocultas: number;
 }
 
-/** Grupos con algo que mostrar, en orden de urgencia. */
+/**
+ * Grupos con algo que mostrar: primero lo que aún se puede hacer a tiempo. En «Vencidas» va
+ * primero lo más reciente, para que lo antiguo no lo tape.
+ */
 export function agruparNotificaciones(
   notificaciones: readonly ShellNotificacion[],
 ): VistaGrupoNotificaciones[] {
   return (Object.keys(TITULO_GRUPO) as GrupoNotificacion[]).flatMap((id) => {
     const todas = notificaciones.filter((n) => n.grupo === id);
+    if (id === 'vencida') todas.sort((a, b) => b.fecha.localeCompare(a.fecha));
     if (!todas.length) return [];
     const visibles = todas.slice(0, MAXIMO_POR_GRUPO);
     return {
