@@ -220,7 +220,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         border-radius: 6px;
         background: #ffffff;
         padding: 0 4px 0 8px;
-        color: var(--erp-neutro);
+        color: var(--erp-tinta-3);
         font: inherit;
         font-size: var(--erp-letra-12);
         font-weight: 500;

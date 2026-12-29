@@ -160,6 +160,18 @@ button:focus-visible {
   text-decoration: none;
 }
 
+@media (max-width: 1024px) {
+  a.nombre {
+    position: relative;
+  }
+
+  a.nombre::after {
+    content: '';
+    position: absolute;
+    inset: -12px 0;
+  }
+}
+
 a.nombre:hover {
   color: var(--erp-primary);
   text-decoration: underline;

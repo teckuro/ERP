@@ -112,6 +112,7 @@ export {
   DataGridPrimaryActionMenuDirective,
   DataGridRowDetailDirective,
 } from './data-grid.directives';
+import { DataGridFijasDirective } from './data-grid-fijas.directive';
 import {
   DataGridCellDirective,
   DataGridPrimaryActionMenuDirective,
@@ -146,6 +147,7 @@ const ORDEN_TEXTO = new Intl.Collator('es', { numeric: true, sensitivity: 'base'
     DataGridBotonesFiltrosComponent,
     DataGridBusquedaComponent,
     DataGridEtiquetasComponent,
+    DataGridFijasDirective,
     DataGridHojaOrdenComponent,
     DataGridPanelFiltrosComponent,
     DataGridSinDatosComponent,
@@ -1410,6 +1412,29 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
     // Cifras con dígitos de ancho fijo para que los montos queden alineados.
     const esCifra = column.align === 'right' || column.type === 'number';
     return esCifra ? `${align} tabular-nums` : align;
+  }
+
+  /**
+   * En tableta no caben todas las columnas y el dato principal queda fijo junto a Acciones. Con
+   * tres o más destacadas se fija solo la última, para que el resto de la fila se alcance a ver.
+   */
+  claseFija(column: DataGridColumn<T>): string {
+    if (!column.destacada || this.shouldFitColumns) return '';
+    const destacadas = this.visibleColumns.filter((c) => c.destacada);
+    const desdeElFinal = destacadas.length - destacadas.findIndex((c) => c.id === column.id);
+    if (desdeElFinal > (destacadas.length > 2 ? 1 : 2)) return '';
+    return `data-grid-fija data-grid-fija--${desdeElFinal}`;
+  }
+
+  /** La barra solo trae «Actualizar»: en celular no necesita una fila propia. */
+  get soloActualizar(): boolean {
+    return (
+      !this.panelFiltros &&
+      !this.filtroBusqueda &&
+      !(this.filtersEnabled && this.filtrosDelPanel.length > 0) &&
+      !this.showExportAction &&
+      !this.primaryActionLabel
+    );
   }
 
   columnSizingStyle(column: DataGridColumn<T>): Record<string, string> {

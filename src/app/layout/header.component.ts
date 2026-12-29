@@ -312,6 +312,23 @@ import { ShellPageContextService } from './shell-page-context.service';
         cursor: pointer;
       }
 
+      /* Con el dedo: crece el alto, no el ancho, que en tableta está justo. */
+      @media (max-width: 1024px) {
+        .erp-shell-header__panel-btn {
+          height: 44px;
+        }
+
+        .erp-shell-header__mes {
+          position: relative;
+        }
+
+        .erp-shell-header__mes::after {
+          content: '';
+          position: absolute;
+          inset: -8px -2px;
+        }
+      }
+
       .erp-shell-header__panel-btn:hover {
         background: var(--erp-fondo-2);
         color: var(--erp-tinta);

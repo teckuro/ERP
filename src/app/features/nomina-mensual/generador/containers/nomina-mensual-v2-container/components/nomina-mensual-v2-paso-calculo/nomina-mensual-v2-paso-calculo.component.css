@@ -21,6 +21,11 @@
   .cambio {
     text-align: left;
   }
+
+  .cambio small {
+    display: inline;
+    margin-left: 6px;
+  }
 }
 
 .cambio[data-tono='suma'] {

@@ -49,6 +49,7 @@ export const COLUMNAS_SALDOS: DataGridColumn<FilaSaldo>[] = [
     type: 'number',
     align: 'right',
     width: '122px',
+    widthClass: 'data-grid-solo-ancho',
     ayuda:
       'Días extra al año para quien suma más de 10 años de trabajo, contando hasta 10 con otros empleadores.',
     format: dias,

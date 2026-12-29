@@ -122,12 +122,14 @@
   display: none;
 }
 
-@media (max-width: 767px) {
+@media (max-width: 1024px) {
   .panel-lateral__x {
     width: 44px;
     height: 44px;
   }
+}
 
+@media (max-width: 767px) {
   .panel-lateral__cabecera {
     padding-left: 16px;
   }

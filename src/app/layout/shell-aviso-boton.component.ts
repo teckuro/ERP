@@ -92,6 +92,12 @@ const VIGENCIA_MS = 5 * 60_000;
         cursor: pointer;
       }
 
+      @media (max-width: 1024px) {
+        .aviso-btn {
+          height: 44px;
+        }
+      }
+
       .aviso-btn:hover,
       .aviso-btn[aria-expanded='true'] {
         background: var(--erp-fondo-2);

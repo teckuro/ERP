@@ -105,6 +105,18 @@ li {
   cursor: pointer;
 }
 
+@media (max-width: 1024px) {
+  .titulo {
+    position: relative;
+  }
+
+  .titulo::after {
+    content: '';
+    position: absolute;
+    inset: -10px 0;
+  }
+}
+
 .titulo:hover {
   color: var(--erp-primary);
   text-decoration: underline;

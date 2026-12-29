@@ -66,6 +66,21 @@ describe('presentarCalendario', () => {
     });
   });
 
+  it('el mes en curso sin nómina no da por enviados Previred ni el Libro', () => {
+    const items = [mensual('sueldos', '2027-01', '2027-01-29')];
+    const enero = (fallos: string[] = []) =>
+      presentarCalendario(
+        presentarVencimientos(items, '2027-01-31'),
+        '2027-01-31',
+        fallos,
+      ).meses[0].celdas.map((c) => [c.estado, c.plazo]);
+    expect(enero().slice(1)).toEqual([
+      ['sin-nomina', 'Falta la nómina'],
+      ['sin-nomina', 'Falta la nómina'],
+    ]);
+    expect(enero(['declaraciones'])[1]).toEqual(['sin-datos', 'Sin datos']);
+  });
+
   it('los otros atrasos van aparte, desde el más reciente', () => {
     const { meses, otrosAtrasados } = vista([
       item('viejo', '2026-10-01', { tipo: 'Licencia' }),

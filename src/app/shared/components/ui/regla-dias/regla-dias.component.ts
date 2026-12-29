@@ -90,9 +90,10 @@ import { diasDeRegla, mesesDeRegla, textoRegla, type MarcaRegla } from './regla-
       background: var(--erp-primary);
     }
 
+    .tramo small,
     .tramo.libre,
     .tramo.libre small {
-      color: var(--regla-pie);
+      color: var(--regla-dia);
     }
 
     .marca {

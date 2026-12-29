@@ -445,6 +445,16 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
           z-index: 40;
           box-shadow: 2px 0 12px rgba(13, 40, 46, 0.12);
         }
+
+        .erp-sidebar__link {
+          min-height: 44px;
+        }
+
+        .erp-sidebar__collapse::after {
+          content: '';
+          position: absolute;
+          inset: -10px;
+        }
       }
 
       /* Móvil: fuera de la pantalla hasta abrirlo con el botón de la cabecera; se cierra con la X. */
@@ -470,10 +480,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
 
         .erp-sidebar__brand {
           padding-right: 52px;
-        }
-
-        .erp-sidebar__link {
-          min-height: 44px;
         }
       }
 

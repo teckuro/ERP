@@ -890,6 +890,32 @@
         background: inherit;
       }
 
+      /* Ventana angosta: no caben todas las columnas. El dato principal queda fijo junto a Acciones
+         y el resto se desliza por detrás. Las distancias las mide `appDataGridFijas`. */
+      @media (min-width: 768px) and (max-width: 1220px) {
+        .data-grid-fija {
+          position: sticky;
+          z-index: 1;
+        }
+
+        .data-grid-fija--1 {
+          right: var(--data-grid-fija-1, 0);
+        }
+
+        .data-grid-fija--2 {
+          right: var(--data-grid-fija-2, 0);
+        }
+
+        .data-grid-fija--2,
+        tr:not(:has(> .data-grid-fija--2)) > .data-grid-fija--1 {
+          box-shadow: -1px 0 0 var(--erp-linea-fuerte);
+        }
+
+        .data-grid-total .data-grid-fija {
+          z-index: 3;
+        }
+      }
+
       .data-grid-head button:disabled {
         cursor: wait;
         opacity: 0.7;
@@ -1428,6 +1454,11 @@
           background: #ffffff;
         }
 
+        /* Los íconos miden 44 px y ya dejan aire debajo del último dato. */
+        .data-grid-mobile-card:has(> .data-grid-mobile-actions) {
+          padding-bottom: 4px;
+        }
+
         .data-grid-mobile-card--selected {
           background: var(--data-grid-row-selected);
         }
@@ -1559,6 +1590,20 @@
           margin-left: -10px;
         }
 
+        /* «Actualizar» solo no gasta una fila: va al final de las pestañas. */
+        .data-grid-bar--solo-actualizar {
+          flex-wrap: nowrap;
+        }
+
+        .data-grid-bar--solo-actualizar .data-grid-bar__lead--pestanas {
+          flex: 1 1 0;
+        }
+
+        .data-grid-bar--solo-actualizar .data-grid-bar__tools {
+          flex: none;
+          margin: 0 -13px 0 0;
+        }
+
         .data-grid-toolbar-icon-btn,
         :host ::ng-deep [erpGridHerramientas],
         .data-grid-primary-action,
@@ -1636,6 +1681,35 @@
         :host(.data-grid-host--panel) .data-grid-tab,
         :host(.data-grid-host--panel) ::ng-deep app-grid-pestanas .pestana {
           min-height: 44px;
+        }
+      }
+
+      /* En tableta se toca con el dedo. */
+      @media (min-width: 768px) and (max-width: 1024px) {
+        .data-grid-toolbar-icon-btn,
+        :host ::ng-deep [erpGridHerramientas] {
+          width: 44px;
+          height: 44px;
+        }
+
+        .data-grid-tab {
+          height: 44px;
+        }
+
+        /* Columnas secundarias (`widthClass`) que ceden su lugar a los montos; siguen en el panel. */
+        .data-grid-solo-ancho {
+          display: none;
+        }
+
+        .data-grid-table-view--scroll:has(.data-grid-solo-ancho) {
+          min-width: 100%;
+        }
+      }
+
+      @media (max-width: 1024px) {
+        .data-grid-filter-control,
+        .data-grid-footer__select {
+          height: 44px;
         }
       }
 

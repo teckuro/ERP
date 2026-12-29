@@ -441,8 +441,12 @@
   }
 
   .adm-nom__row-action {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .adm-nom__row-hueco {
+    flex-basis: 44px;
   }
 }
 
@@ -456,6 +460,10 @@
     width: 44px;
     height: 44px;
     border: 0;
+  }
+
+  .adm-nom__row-hueco {
+    display: none;
   }
 
   .adm-nom__next-step.is-priority {

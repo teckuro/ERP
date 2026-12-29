@@ -22,7 +22,7 @@ export interface PlazoAgenda {
 
 export interface CeldaAtraso {
   obligacion: ObligacionMensual;
-  estado: 'vencido' | 'pendiente' | 'listo' | 'sin-datos';
+  estado: 'vencido' | 'pendiente' | 'listo' | 'sin-datos' | 'sin-nomina';
   /** «22 de diciembre»; vacío si ya está hecho o no se sabe. */
   fecha: string;
   fechaCorta: string;
@@ -79,13 +79,15 @@ function agenda(filas: readonly FilaVencimiento[]): ListaPlazos {
 function celda(
   obligacion: ObligacionMensual,
   fila: FilaVencimiento | undefined,
-  sinDatos: boolean,
+  siFalta: 'listo' | 'sin-datos' | 'sin-nomina',
 ): CeldaAtraso {
   if (!fila || fila.listo) {
-    // Un mes antiguo que ya se cumplió no llega como vencimiento.
-    const estado = !fila && sinDatos ? 'sin-datos' : 'listo';
-    const hecho = obligacion === 'sueldos' ? 'Pagado' : 'Enviado';
-    const plazo = estado === 'listo' ? hecho : 'Sin datos';
+    const estado = fila ? 'listo' : siFalta;
+    const plazo = {
+      listo: obligacion === 'sueldos' ? 'Pagado' : 'Enviado',
+      'sin-datos': 'Sin datos',
+      'sin-nomina': 'Falta la nómina',
+    }[estado];
     return { obligacion, estado, fecha: '', fechaCorta: '', plazo, plazoCorto: plazo, fila: null };
   }
   const dia = Number(fila.fecha.slice(8));
@@ -115,6 +117,14 @@ export function presentarCalendario(
   const periodos = [
     ...new Set(vencidas.flatMap((fila) => (fila.mensual ? [fila.mensual.periodo] : []))),
   ].sort((a, b) => b.localeCompare(a));
+  // Un mes antiguo que ya se cumplió no llega como vencimiento. El mes en curso llega siempre,
+  // salvo que no tenga nómina: ahí no hay nada enviado.
+  const siFalta = (periodo: string, id: ObligacionMensual) => {
+    if (fallos.includes(id === 'sueldos' ? 'pagos de sueldos' : 'declaraciones')) {
+      return 'sin-datos';
+    }
+    return periodo === hoy.slice(0, 7) ? 'sin-nomina' : 'listo';
+  };
   const meses = periodos.map((periodo): MesAtrasado => {
     const [mes, anio] = formatearPeriodo(periodo).split(' ');
     const otroAnio = anio !== hoy.slice(0, 4);
@@ -126,7 +136,7 @@ export function presentarCalendario(
         celda(
           id,
           filas.find((f) => f.mensual?.periodo === periodo && f.mensual.obligacion === id),
-          fallos.includes(id === 'sueldos' ? 'pagos de sueldos' : 'declaraciones'),
+          siFalta(periodo, id),
         ),
       ),
     };

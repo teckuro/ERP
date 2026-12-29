@@ -84,7 +84,7 @@ export interface GridPestana<Id extends string = string> {
       font-weight: 400;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 1024px) {
       .pestana {
         min-height: 44px;
       }
@@ -243,12 +243,14 @@ export class EstadoFilaComponent {
       height: 17px;
     }
 
-    @media (max-width: 767px) {
-      :host ::ng-deep > :is(button, a) {
+    @media (max-width: 1024px) {
+      :host ::ng-deep > :is(button, a, .hueco) {
         width: 44px;
         height: 44px;
       }
+    }
 
+    @media (max-width: 767px) {
       :host ::ng-deep > .hueco {
         display: none;
       }

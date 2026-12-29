@@ -103,7 +103,15 @@
   line-height: 18px;
 }
 
-/* En móvil continúa la franja azul de avisos: solo los círculos. */
+/* En tableta cinco pasos caben justos. */
+@media (min-width: 768px) and (max-width: 1024px) {
+  .paso {
+    gap: 8px;
+    padding-inline: 10px;
+  }
+}
+
+/* En móvil continúa la franja de avisos: los círculos, y el nombre solo del paso abierto. */
 @media (max-width: 767px) {
   .pasos {
     justify-content: space-between;
@@ -163,7 +171,14 @@
     color: var(--erp-marca);
   }
 
-  .paso__texto {
+  .paso[aria-current='step'] {
+    flex: none;
+    gap: 8px;
+    padding-inline: 12px;
+  }
+
+  .paso:not([aria-current='step']) .paso__texto,
+  .paso__texto small {
     display: none;
   }
 }

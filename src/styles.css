@@ -873,6 +873,14 @@ app-data-grid tbody .data-grid-actions-cell button:has(> lucide-icon:only-child)
   border-radius: 6px;
 }
 
+/* En tableta se toca con el dedo. */
+@media (max-width: 1024px) {
+  app-data-grid tbody .data-grid-actions-cell button:has(> lucide-icon:only-child) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
 app-data-grid tbody .data-grid-actions-cell button > lucide-icon:only-child {
   width: 1rem;
   height: 1rem;

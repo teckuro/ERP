@@ -74,21 +74,6 @@
   outline-offset: 1px;
 }
 
-/* Tableta y ventana angosta: no caben todas las columnas, y el líquido no puede quedar fuera de la vista. Queda fijo
-   junto a las acciones; el resto se desliza por detrás. */
-@media (min-width: 768px) and (max-width: 1220px) {
-  :host ::ng-deep app-data-grid.liquidaciones-grid .data-grid-destacada {
-    position: sticky;
-    right: 90px;
-    z-index: 1;
-    box-shadow: -1px 0 0 var(--erp-linea-fuerte);
-  }
-
-  :host ::ng-deep app-data-grid.liquidaciones-grid .data-grid-total .data-grid-destacada {
-    z-index: 3;
-  }
-}
-
 @media (max-width: 767px) {
   .nombre {
     white-space: normal;
