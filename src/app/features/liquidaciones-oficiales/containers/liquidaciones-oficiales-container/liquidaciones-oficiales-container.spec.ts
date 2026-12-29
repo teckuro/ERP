@@ -10,6 +10,7 @@ import { ShellPageContextService } from '../../../../layout/shell-page-context.s
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
 import { crearNominaResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
+import { PlazosService } from '../../../vencimientos/services/plazos.service';
 import { PreviredExportService } from '../../../previred/services/previred-export.service';
 import type { LiquidacionTrabajador } from '../../models/liquidacion-oficial.model';
 import { ImpresionLiquidacionesService } from '../../services/impresion-liquidaciones.service';
@@ -68,6 +69,7 @@ describe('LiquidacionesOficialesContainer', () => {
   };
   const empleados = { listar: vi.fn() };
   const impresion = { preparar: vi.fn() };
+  const leerPlazos = vi.fn();
   const navigate = vi.fn();
 
   beforeEach(() => {
@@ -75,6 +77,7 @@ describe('LiquidacionesOficialesContainer', () => {
     vi.resetAllMocks();
     trabajadores = [crearLiquidacion(ANA), crearLiquidacion(BETO)];
     parametros = new BehaviorSubject<Record<string, string>>({});
+    leerPlazos.mockResolvedValue({ hoy: '2026-12-29', vencimientos: [], conNomina: true });
     service.listarTrabajadoresLiquidacion.mockImplementation(() => Promise.resolve(trabajadores));
     service.obtenerDetalleTrabajador.mockResolvedValue([crearConcepto()]);
     service.consultarHistorialRevisionTrabajador.mockResolvedValue({ eventos: [], emisiones: [] });
@@ -103,6 +106,7 @@ describe('LiquidacionesOficialesContainer', () => {
         { provide: LiquidacionesOficialesService, useValue: service },
         { provide: NominaPeriodoService, useValue: nominas },
         { provide: ImpresionLiquidacionesService, useValue: impresion },
+        { provide: PlazosService, useValue: { leer: leerPlazos } },
         { provide: EmpleadosService, useValue: empleados },
         { provide: PreviredExportService, useValue: {} },
         {
@@ -157,6 +161,13 @@ describe('LiquidacionesOficialesContainer', () => {
       titulo: 'Quedan $1.600 por pagar',
       accion: { label: 'Autorizar 1 liquidación' },
     });
+  });
+
+  it('si no se pueden leer los plazos, oculta el calendario y sigue', async () => {
+    leerPlazos.mockRejectedValue(new Error('caído'));
+    await crear();
+    expect(host().querySelector('app-regla-dias')).toBeNull();
+    expect(texto()).toContain('Ana Prueba');
   });
 
   it('la flecha cambia el mes de todo el ERP', async () => {

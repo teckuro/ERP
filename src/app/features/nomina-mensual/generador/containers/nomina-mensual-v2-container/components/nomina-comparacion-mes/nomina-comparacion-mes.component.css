@@ -1,7 +1,7 @@
 :host {
   display: block;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -20,18 +20,18 @@ ul {
 
 small,
 dt {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
   line-height: 18px;
 }
 
 [data-tono='suma'] {
-  color: #1f4e8c;
+  color: var(--erp-primary);
 }
 
 [data-tono='descuenta'] {
-  color: #9c5223;
+  color: var(--erp-descuento);
 }
 
 .cifras {
@@ -39,12 +39,12 @@ dt {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px 12px;
   margin: calc(var(--panel-margen-superior, 0px) * -1) -24px 0;
-  background: #eaf1f8;
+  background: var(--erp-primary-soft);
   padding: 14px 24px;
 }
 
 .cifras dd {
-  font-size: 16px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 22px;
@@ -58,7 +58,7 @@ dt {
 
 .frase {
   padding: 18px 0 4px;
-  font-size: 15px;
+  font-size: var(--erp-letra-14);
   line-height: 22px;
 }
 
@@ -70,15 +70,15 @@ dt {
   display: flex;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #98a3b3;
+  border-bottom: 1px solid var(--erp-neutro);
   padding-bottom: 6px;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
 }
 
 .grupo h3 span {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
 }
 
@@ -115,11 +115,11 @@ dt {
 
 .marca-cambio {
   margin-left: 4px;
-  border: 1px solid #b9c8da;
+  border: 1px solid var(--erp-primary-linea);
   border-radius: 4px;
   padding: 0 5px;
-  color: #1f4e8c;
-  font-size: 12px;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-12);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -143,7 +143,7 @@ dt {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -156,6 +156,6 @@ dt {
 
 .enlace:focus-visible {
   border-radius: 4px;
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }

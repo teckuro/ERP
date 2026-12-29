@@ -7,9 +7,9 @@ import { Component, HostBinding, Input } from '@angular/core';
   styles: [
     `
       :host {
-        border-color: #daddd6;
+        border-color: var(--erp-linea);
         box-shadow: none;
-        color: #172033;
+        color: var(--erp-tinta);
       }
 
       :host(.erp-card--hover) {
@@ -19,8 +19,8 @@ import { Component, HostBinding, Input } from '@angular/core';
       }
 
       :host(.erp-card--hover:hover) {
-        border-color: #c7d0c4;
-        background: #fafaf7;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
       }
     `,
   ],
@@ -47,7 +47,7 @@ export class CardHeaderComponent {
 
   @HostBinding('class')
   get hostClass(): string {
-    return `block border-b border-gray-200 bg-[#fafaf7] px-4 py-3 ${this.className}`.trim();
+    return `block border-b border-gray-200 bg-[var(--erp-fondo-suave)] px-4 py-3 ${this.className}`.trim();
   }
 }
 

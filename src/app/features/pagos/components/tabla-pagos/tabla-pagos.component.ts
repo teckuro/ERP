@@ -61,6 +61,7 @@ export class TablaPagosComponent {
   readonly ojo = Eye;
   readonly check = Check;
   readonly bajar = Download;
+  readonly sustantivo = { uno: 'pago', varios: 'pagos', ninguno: 'Ningún pago' };
   readonly tamanos = [10, 20, 30, 50];
   readonly columnas = COLUMNAS_PAGOS;
   readonly columnasArchivos = COLUMNAS_ARCHIVOS;

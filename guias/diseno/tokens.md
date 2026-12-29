@@ -1,8 +1,6 @@
 # Tokens
 
-Valores permitidos en código nuevo. Corresponden al diseño aprobado en diciembre de 2026 y se midieron en el código el 25-12-2026 (`acb28a0`).
-
-Parte de ellos todavía no tiene token en `src/styles.css`: se declaran en el `:host` del módulo hasta que se haga [G-18](mejoras-globales.md). Los tokens globales no se modifican sin pedido explícito ([V-1](reglas.md#v--visual)).
+Valores permitidos en código nuevo. Los tokens globales no se modifican sin pedido explícito ([V-1](reglas.md#v--visual)).
 
 ## Las tres capas
 
@@ -14,15 +12,15 @@ Parte de ellos todavía no tiene token en `src/styles.css`: se declaran en el `:
 3. Uso       clases del módulo        border: 1px solid var(--adm-nom-linea)
 ```
 
-Un valor sin token global se declara una sola vez, en el `:host`:
+El módulo declara sus nombres en el `:host` y apunta a los globales:
 
 ```css
 :host {
   --xx-surface: var(--bitacora-surface);
   --xx-ink: var(--bitacora-text);
-  --xx-muted: #4d596b;
-  --xx-linea: #d5dbe3;
-  --xx-campo-borde: #7c8798;
+  --xx-muted: var(--erp-tinta-2);
+  --xx-linea: var(--erp-linea);
+  --xx-campo-borde: var(--erp-borde);
   --xx-primary: var(--erp-primary);
   --xx-primary-hover: var(--erp-primary-hover);
 }
@@ -32,35 +30,46 @@ Los tokens del módulo llevan **prefijo propio**. No redefinir `--erp-*` ni `--b
 
 ## Color
 
+Paleta verde petróleo, elegida por el dueño el 28-12-2026. Todos los colores están en `src/styles.css`; en un componente se escribe el token, nunca el valor.
+
 | Rol | Token | Valor |
 |-----|-------|-------|
 | Superficie | `--bitacora-surface` | `#ffffff` |
-| Encabezado de grilla | `--data-grid-head-bg` (lo fija `app-data-grid`) | `#f4f6f9` |
-| Columna del monto principal | `--data-grid-monto-bg` (lo fija `app-data-grid`) | `#eaf1f8` |
-| Línea entre zonas | sin token | `#d5dbe3` |
-| Línea entre filas | sin token | `#e2e8f0` |
-| Borde de un control | sin token | `#7c8798` (3,6:1). `#98a3b3` se usa mucho, pero da 2,6:1 e incumple A-12 |
-| Texto | `--bitacora-text` | `#172033` (16,3:1) |
-| Texto secundario | sin token | `#4d596b` (7,1:1) |
-| Ícono y pestaña sin elegir | sin token | `#5b6678` (5,8:1) |
-| Acción principal, foco, enlace | `--erp-primary` | `#1f4e8c` (8,3:1) |
-| Acción principal al pasar el cursor | `--erp-primary-hover` | `#193f72` |
-| Elegido | sin token | `#e4ecf5` |
-| Monto que descuenta | sin token | `#9c5223` (5,8:1) |
+| Acción principal, foco, enlace | `--erp-primary` | `#0f6068` (7,3:1) |
+| Acción principal al pasar el cursor | `--erp-primary-hover` | `#0b4c53` (9,7:1) |
+| Franja del mes en celular, marca | `--erp-marca` | `#0d3b42` (12,2:1) |
+| Fondo suave de la paleta y columna del monto | `--erp-primary-soft` | `#eaf4f5` |
+| Encabezado de la columna del monto | `--erp-monto-cabeza` | `#d9e9eb` |
+| Elegido en menú y listas | `--erp-elegido` | `#e0eef0` |
+| Borde sobre lo elegido | `--erp-primary-linea` | `#bfd8db` |
+| Trazo intermedio en gráficos | `--erp-primary-medio` | `#5c9aa1` |
+| Texto | `--erp-tinta` | `#14232a` (16,1:1) |
+| Texto secundario | `--erp-tinta-2` | `#47565c` (7,6:1) |
+| Ícono y pestaña sin elegir | `--erp-tinta-3` | `#56666c` (6,0:1) |
+| Borde de un control | `--erp-borde` | `#74868c` (3,8:1) |
+| Punto neutro, ícono apagado. No es para textos | `--erp-neutro` | `#93a3a8` |
+| Línea marcada | `--erp-linea-fuerte` | `#c5d1d4` |
+| Línea entre zonas | `--erp-linea` | `#dce4e6` |
+| Línea entre filas | `--erp-linea-suave` | `#e9eff0` |
+| Fondo al pasar el cursor | `--erp-fondo-2` | `#edf3f4` |
+| Fondo del menú y encabezado de grilla | `--erp-fondo-suave` | `#f6f9f9` |
+| Monto que descuenta | `--erp-descuento` | `#9c5223` (5,8:1) |
 
-Los grises son **fríos**. `--bitacora-bg`, `--bitacora-surface-soft` y `--bitacora-border` son cálidos y vienen del diseño anterior: no se usan en pantallas nuevas.
+Los grises son **fríos**, con un poco del verde petróleo. Las hojas impresas (liquidación, certificado, finiquito y comprobante de vacaciones) conservan sus propios colores y letra.
 
 ### Estados
 
-En una fila se usa `app-estado-fila`, y en un panel, las notas de `panel-piezas.css`. No se copian sus colores. Si hace falta uno propio, estos son los valores (sin borde):
+En una fila se usa `app-estado-fila`, y en un panel, las notas de `panel-piezas.css`. En una fila el estado es un punto y un texto, sin fondo. Los íconos nunca llevan fondo.
 
-| Estado | Texto | Fondo | Punto | Contraste del texto |
-|--------|-------|-------|-------|---------------------|
-| Listo | `#172033` | — | `#3f7d5c` | 16,3:1 |
-| En curso | `#172033` | — | `#1f4e8c` | 16,3:1 |
-| Pendiente, revisar | `#6b4409` | `#fbf0d9` | — | 7,6:1 |
-| Crítico, error | `#8c2626` | `#f9e9e7` | — | 7,4:1 |
-| Neutro | `#172033` | — | `#98a3b3` | 16,3:1 |
+| Estado | Punto | Texto | Fondo de una nota | Línea |
+|--------|-------|-------|-------|-------|
+| Listo | `--erp-listo` `#3a8a47` | `--erp-listo-texto` `#1f5a2c` (8,2:1) | `--erp-listo-fondo` | `--erp-listo-linea` |
+| Pendiente, revisar | `--erp-aviso` `#c27a12` | `--erp-aviso-texto` `#6b4409` (8,6:1) | `--erp-aviso-fondo` | `--erp-aviso-linea` |
+| Crítico, error | `--erp-error` `#b3372f` | `--erp-error-texto` `#8c2626` (8,7:1) | `--erp-error-fondo` | `--erp-error-linea` |
+| En curso | `--erp-primary` | `--erp-tinta` | — | — |
+| Neutro | `--erp-neutro` | `--erp-tinta` | — | — |
+
+El verde de «listo» es más amarillo que el petróleo a propósito, para no confundirlos. El estado siempre lleva texto.
 
 El fondo de color se reserva para lo que pide algo a la persona. Si casi todas las filas lo llevan, deja de avisar.
 
@@ -75,19 +84,26 @@ El fondo de color se reserva para lo que pide algo a la persona. Si casi todas l
 
 ## Tipografía
 
-Familia única: `--erp-font-sans`, que es **Archivo** servida por la propia app (`public/fuentes/archivo-latin.woff2`, licencia OFL) con respaldo del sistema. Sin fuentes remotas ni CDN. Tiene ancho variable: los datos de grilla usan `font-stretch: 98%` y los textos chicos `96%`.
+Familia única: `--erp-font-sans`, que es **IBM Plex Sans** servida por la propia app (`public/fuentes/ibm-plex-sans-latin.woff2`, licencia OFL) con respaldo del sistema. Sin fuentes remotas ni CDN. Es algo más ancha que la anterior: revise que los textos quepan en tableta.
 
 **`1rem` = 15 px**, no 16: `html` usa `--font-size: 93.75%`. Es un porcentaje para respetar el tamaño de letra configurado en el navegador.
 
-| Equivale | Valor | Uso |
-|----------|-------|-----|
-| 12 px | 0.8rem | Metadato breve, el mínimo de la app. Nunca el dato que se vino a buscar. |
-| 13 px | 0.867rem | Texto secundario, estados, encabezado de grilla |
-| 14 px | 0.934rem | Texto base: celdas, campos, labels, botones, pestañas y cuerpo de un panel |
-| 14 px, peso 600 | 0.934rem | Título de sección |
-| 16 px, peso 600 | 1.067rem | Título de panel o modal. Es el máximo. |
+**Toda medida cae en un píxel entero.** Como `1rem` son 15 px, `0.25rem` da 3,75 px y el navegador reparte la diferencia: líneas borrosas y textos a medio píxel de su vecino. En `rem` se escribe el píxel que se quiere dividido por 15, `calc(12rem / 15)`, y el alto de línea como píxeles sobre la letra, `calc(18 / 13)`. Los espacios de Tailwind ya vienen exactos (`p-4` son 16 px). Se comprueba con `node scripts/medir-pantalla.mjs /ruta`.
 
-Los tokens `--erp-text-*` y `--erp-title-*` (12 px en textos) son del diseño anterior y no se usan en código nuevo. `body` todavía parte de `--erp-text-md` (12 px): declare el tamaño en el `:host`.
+Una sola cifra por pantalla puede salir de la escala: el monto principal del Resumen, de 40 px (32 en celular).
+
+Solo hay seis tamaños:
+
+| Token | Equivale | Uso |
+|-------|----------|-----|
+| `--erp-letra-12` | 12 px | Encabezado de grilla y metadato breve. Nunca el dato que se vino a buscar. |
+| `--erp-letra-13` | 13 px | Texto secundario, estados y ayudas |
+| `--erp-letra-14` | 14 px | Texto base: celdas, campos, labels, botones, pestañas y título de sección (peso 600) |
+| `--erp-letra-16` | 16 px | Ruta de la cabecera (14 px en tableta y celular), título de panel o modal, y campos en celular |
+| `--erp-letra-18` | 18 px | Mensaje principal de una franja o pantalla |
+| `--erp-letra-24` | 24 px | La cifra principal de un resumen |
+
+`--erp-text-*` (12 px) y `--erp-title-*` son nombres anteriores y no se usan en código nuevo. `body` todavía parte de `--erp-text-md` (12 px): declare el tamaño en el `:host`.
 
 Ningún texto de la app baja de 12 px: lo revisa `npm run lint:letra`. La única excepción es el documento de la liquidación, que es una hoja impresa.
 
@@ -140,16 +156,16 @@ Escala: **2, 4, 6, 8, 10, 12, 16, 24 px**.
 }
 ```
 
-8,3:1 sobre blanco. En un campo donde el contorno no cabe: borde `var(--erp-primary)` **más** el anillo `box-shadow: 0 0 0 2px var(--erp-primary-ring)`. El anillo solo no alcanza 3:1.
+7,3:1 sobre blanco. En un campo donde el contorno no cabe: borde `var(--erp-primary)` **más** el anillo `box-shadow: 0 0 0 2px var(--erp-primary-ring)`. El anillo solo no alcanza 3:1.
 
 ## Elevación
 
 | Nivel | Valor | Uso |
 |-------|-------|-----|
 | 0 | `none` | Paneles, cards, grillas |
-| 1 | `0 4px 12px rgba(15, 23, 42, 0.1)` | Menú, popover, panel de select |
-| 2 | `0 12px 32px rgba(15, 23, 42, 0.18)` | Modal |
-| Panel | `-12px 0 32px rgba(20, 48, 79, 0.16)` | Lo pone `app-panel-lateral` |
+| 1 | `0 4px 12px rgba(13, 40, 46, 0.1)` | Menú, popover, panel de select |
+| 2 | `0 12px 32px rgba(13, 40, 46, 0.18)` | Modal |
+| Panel | `-12px 0 32px rgba(13, 40, 46, 0.16)` | Lo pone `app-panel-lateral` |
 
 ## Movimiento
 

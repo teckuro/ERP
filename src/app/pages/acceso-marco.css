@@ -22,9 +22,9 @@
   overflow: hidden;
   background:
     radial-gradient(ellipse 100% 62% at 50% 30%, #ffffff 30%, rgba(255, 255, 255, 0) 100%),
-    linear-gradient(#e9f1f9, #cfdff0);
-  color: #172033;
-  font-size: 15px;
+    linear-gradient(var(--erp-primary-soft), var(--erp-elegido));
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
@@ -46,8 +46,8 @@
   align-items: center;
   height: 64px;
   margin: 0;
-  color: #14304f;
-  font-size: 16px;
+  color: var(--erp-marca);
+  font-size: var(--erp-letra-16);
   font-stretch: 112%;
   font-weight: 700;
   letter-spacing: -0.005em;
@@ -67,7 +67,7 @@
 
 h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: var(--erp-letra-24);
   font-weight: 650;
   letter-spacing: -0.01em;
   line-height: 1.2;
@@ -104,9 +104,9 @@ h1:focus {
   border-radius: 12px;
   background: transparent;
   padding: 0 10px;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
@@ -116,12 +116,12 @@ h1:focus {
 }
 
 .extras a:hover {
-  background: rgba(31, 78, 140, 0.09);
-  color: #14304f;
+  background: rgba(15, 96, 104, 0.09);
+  color: var(--erp-marca);
 }
 
 .extras a:focus-visible {
-  outline: 3px solid #1f4e8c;
+  outline: 3px solid var(--erp-primary);
   outline-offset: -2px;
 }
 
@@ -150,7 +150,7 @@ h1:focus {
     --izq: 11cqw;
     --alto: min(60cqh, 46cqw);
     --hueco: 18px;
-    background: linear-gradient(105deg, #ffffff 38%, #dce8f4);
+    background: linear-gradient(105deg, #ffffff 38%, var(--erp-elegido));
   }
 
   .hoja {
@@ -204,7 +204,7 @@ h1:focus {
   }
 
   h1 {
-    font-size: 18px;
+    font-size: var(--erp-letra-18);
   }
 }
 

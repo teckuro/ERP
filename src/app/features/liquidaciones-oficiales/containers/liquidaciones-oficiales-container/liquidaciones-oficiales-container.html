@@ -1,4 +1,7 @@
 <section class="liq-page" aria-label="Liquidaciones de sueldo">
+  @if (!errorPlazos()) {
+    <app-regla-dias [hoy]="hoy" [marcas]="marcas()" [compacta]="true" />
+  }
   <app-tabla-liquidaciones
     [filas]="filas()"
     [vista]="vista()"

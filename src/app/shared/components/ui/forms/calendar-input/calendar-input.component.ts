@@ -203,7 +203,7 @@ interface CalendarDay {
         width: 100%;
         height: var(--erp-control-height, 21px);
         min-height: var(--erp-control-height, 21px);
-        border: 1px solid var(--erp-control-border, #e5e7eb);
+        border: 1px solid var(--erp-control-border, var(--erp-linea));
         border-radius: 6px;
         background: #ffffff;
         transition: border-color 160ms ease, box-shadow 160ms ease;
@@ -224,32 +224,32 @@ interface CalendarDay {
         justify-content: flex-start;
         width: 3.9rem;
         padding: 0 0.55rem 0 0.55rem;
-        color: #64748b;
-        font-size: 0.8rem;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         line-height: 1;
-        border-right: 1px solid #edf2f7;
+        border-right: 1px solid var(--erp-fondo-2);
         flex: 0 0 auto;
         user-select: none;
         pointer-events: none;
       }
 
       .calendar-field:hover {
-        border-color: #cbd5e1;
+        border-color: var(--erp-linea-fuerte);
       }
 
       .calendar-field:focus-within {
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 3px #eff6ff;
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 3px var(--erp-primary-soft);
       }
 
       .calendar-field.is-invalid {
-        border-color: #a3403a;
+        border-color: var(--erp-error);
       }
 
       .calendar-field.is-invalid:focus-within {
-        border-color: #a3403a;
-        box-shadow: 0 0 0 3px #faf1f0;
+        border-color: var(--erp-error);
+        box-shadow: 0 0 0 3px var(--erp-error-fondo);
       }
 
       input {
@@ -259,9 +259,9 @@ interface CalendarDay {
         border: 0;
         background: transparent;
         padding: 0 0.5rem;
-        color: #111827;
+        color: var(--erp-tinta);
         font: inherit;
-        font-size: var(--erp-text-sm, 0.8rem);
+        font-size: var(--erp-letra-12);
         font-weight: 400;
         outline: none;
       }
@@ -276,7 +276,7 @@ interface CalendarDay {
       }
 
       input::placeholder {
-        color: #5b6678;
+        color: var(--erp-tinta-3);
       }
 
       .calendar-clear {
@@ -292,12 +292,12 @@ interface CalendarDay {
         border: 0;
         border-radius: 5px;
         background: transparent;
-        color: #6b7280;
+        color: var(--erp-tinta-3);
       }
 
       .calendar-clear:hover {
-        background: #f8fafc;
-        color: #111827;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .calendar-inset-label {
@@ -307,8 +307,8 @@ interface CalendarDay {
         z-index: 1;
         padding: 0;
         background: transparent;
-        color: #64748b;
-        font-size: 0.8rem;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         letter-spacing: 0.08em;
         text-transform: uppercase;
@@ -330,12 +330,12 @@ interface CalendarDay {
         border: 0;
         border-radius: 5px;
         background: transparent;
-        color: #6b7280;
+        color: var(--erp-tinta-3);
       }
 
       .calendar-icon-button:hover {
-        background: #f8fafc;
-        color: #111827;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .calendar-clear lucide-icon,
@@ -367,12 +367,12 @@ interface CalendarDay {
         z-index: var(--erp-floating-ui-z, 11060);
         width: min(18rem, calc(100vw - 2rem));
         visibility: hidden;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-linea);
         border-radius: 6px;
         background: #ffffff;
         padding: 10px;
         box-sizing: border-box;
-        box-shadow: 0 12px 28px rgba(17, 24, 39, 0.12);
+        box-shadow: 0 12px 28px rgba(13, 40, 46, 0.12);
       }
 
       .calendar-popover--ready {
@@ -397,12 +397,12 @@ interface CalendarDay {
       .calendar-period-select {
         min-width: 0;
         height: 28px;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-linea);
         border-radius: 5px;
         background: #ffffff;
         padding: 0 6px;
-        color: #111827;
-        font-size: 12px;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         line-height: 16px;
         outline: none;
@@ -410,13 +410,13 @@ interface CalendarDay {
       }
 
       .calendar-period-select:hover {
-        border-color: #cbd5e1;
-        background: #f8fafc;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
       }
 
       .calendar-period-select:focus {
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 2px #eff6ff;
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 2px var(--erp-primary-soft);
       }
 
       .calendar-period-select--year {
@@ -427,15 +427,15 @@ interface CalendarDay {
         width: 30px;
         height: 30px;
         padding: 0;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-linea);
         border-radius: 5px;
         background: #ffffff;
-        color: #6b7280;
+        color: var(--erp-tinta-3);
       }
 
       .calendar-nav:hover {
-        background: #f9fafb;
-        color: #111827;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .calendar-nav:disabled {
@@ -458,8 +458,8 @@ interface CalendarDay {
         display: grid;
         height: 22px;
         place-items: center;
-        color: #6b7280;
-        font-size: 12px;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
       }
 
@@ -470,29 +470,29 @@ interface CalendarDay {
         border: 1px solid transparent;
         border-radius: 5px;
         background: transparent;
-        color: #111827;
-        font-size: 12px;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
       }
 
       .calendar-day:hover:not(:disabled) {
-        border-color: #cbd5e1;
-        background: #f9fafb;
-        color: #193f72;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
+        color: var(--erp-primary-hover);
       }
 
       .calendar-day.is-muted {
-        color: #9ca3af;
+        color: var(--erp-neutro);
       }
 
       .calendar-day.is-today {
-        border-color: #1f4e8c;
-        color: #193f72;
+        border-color: var(--erp-primary);
+        color: var(--erp-primary-hover);
       }
 
       .calendar-day.is-selected {
-        border-color: #1f4e8c;
-        background: #1f4e8c;
+        border-color: var(--erp-primary);
+        background: var(--erp-primary);
         color: #ffffff;
       }
 
@@ -507,24 +507,24 @@ interface CalendarDay {
         gap: 6px;
         margin-top: 8px;
         padding-top: 8px;
-        border-top: 1px solid #e5e7eb;
+        border-top: 1px solid var(--erp-linea);
       }
 
       .calendar-footer button {
         min-height: 28px;
-        border: 1px solid #e5e7eb;
+        border: 1px solid var(--erp-linea);
         border-radius: 5px;
         background: #ffffff;
         padding: 0 9px;
-        color: #374151;
-        font-size: 12px;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
       }
 
       .calendar-footer button:hover:not(:disabled) {
-        border-color: #cbd5e1;
-        background: #f9fafb;
-        color: #111827;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .is-disabled {

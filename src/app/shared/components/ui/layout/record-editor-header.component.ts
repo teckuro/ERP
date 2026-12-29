@@ -53,8 +53,8 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
 
       h1 {
         margin: 0;
-        color: #0f172a;
-        font-size: 1.375rem;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-18);
         font-weight: 600;
         letter-spacing: 0;
         line-height: 1.15;
@@ -72,7 +72,7 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
         padding: 0.25rem 0.7rem;
         border: 1px solid;
         border-radius: 999px;
-        font-size: 0.8rem;
+        font-size: var(--erp-letra-12);
         font-weight: 500;
         line-height: 1;
       }
@@ -85,33 +85,33 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
       }
 
       .record-header-status--draft {
-        border-color: #e6d8b8;
-        background: #faf7ef;
-        color: #92400e;
+        border-color: var(--erp-aviso-linea);
+        background: var(--erp-aviso-fondo);
+        color: var(--erp-aviso-texto);
       }
 
       .record-header-status--success {
-        border-color: #c9dccf;
-        background: #f3f7f4;
-        color: #166534;
+        border-color: var(--erp-listo-linea);
+        background: var(--erp-listo-fondo);
+        color: var(--erp-listo-texto);
       }
 
       .record-header-status--warning {
-        border-color: #e8d6c3;
-        background: #faf5ef;
-        color: #9a3412;
+        border-color: var(--erp-aviso-linea);
+        background: var(--erp-aviso-fondo);
+        color: var(--erp-aviso-texto);
       }
 
       .record-header-status--info {
-        border-color: #cbd6e4;
-        background: #eff6ff;
-        color: #193f72;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-primary-soft);
+        color: var(--erp-primary-hover);
       }
 
       .record-header-status--neutral {
-        border-color: #cbd5e1;
-        background: #f8fafc;
-        color: #475569;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta-2);
       }
 
       .record-header-actions {
@@ -121,7 +121,7 @@ type RecordHeaderStatusTone = 'draft' | 'success' | 'warning' | 'info' | 'neutra
         align-items: center;
         justify-content: stretch;
         padding-top: 1rem;
-        border-top: 1px solid #e2e8f0;
+        border-top: 1px solid var(--erp-linea);
       }
 
       .record-header-actions ::ng-deep .page-actions-toolbar {

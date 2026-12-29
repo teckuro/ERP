@@ -78,7 +78,7 @@ const ARROW_EDGE_PADDING = 8;
 
       .erp-tooltip__popover {
         --erp-tooltip-bg: #ffffff;
-        --erp-tooltip-border: var(--erp-tooltip-border-color, #e5e7eb);
+        --erp-tooltip-border: var(--erp-tooltip-border-color, var(--erp-linea));
         position: fixed;
         top: 0;
         left: 0;
@@ -90,13 +90,13 @@ const ARROW_EDGE_PADDING = 8;
         border: 1px solid var(--erp-tooltip-border);
         border-radius: 6px;
         background: var(--erp-tooltip-bg);
-        color: var(--erp-tooltip-text, #111827);
+        color: var(--erp-tooltip-text, var(--erp-tinta));
         font-family: inherit;
-        font-size: var(--erp-text-xs, 0.8rem);
+        font-size: var(--erp-letra-12);
         font-weight: 500;
         line-height: 1.35;
         text-align: left;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 4px 12px rgba(13, 40, 46, 0.1);
         pointer-events: none;
         visibility: hidden;
         opacity: 0;

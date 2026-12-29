@@ -6,10 +6,8 @@ import {
   DataGridCellDirective,
   DataGridComponent,
   EstadoFilaComponent,
-  GridPestanasComponent,
   type DataGridExportEvent,
   type EstadoTono,
-  type GridPestana,
 } from '../../../../shared/components/ui/data-grid';
 import { descargarCsv } from '../../../../shared/dominio/csv';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
@@ -17,7 +15,7 @@ import {
   ESTADOS_VENCIMIENTO,
   filasDePestana,
   type FilaVencimiento,
-  type PestanaVencimientos,
+  type PestanaLista,
 } from '../../presenters/vencimientos-vista.presenter';
 import { COLUMNAS_VENCIMIENTOS, filtrosVencimientos } from './columnas-vencimientos';
 
@@ -28,7 +26,6 @@ import { COLUMNAS_VENCIMIENTOS, filtrosVencimientos } from './columnas-vencimien
     DataGridCellDirective,
     DataGridComponent,
     EstadoFilaComponent,
-    GridPestanasComponent,
     LucideAngularModule,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -37,14 +34,11 @@ import { COLUMNAS_VENCIMIENTOS, filtrosVencimientos } from './columnas-vencimien
 })
 export class TablaVencimientosComponent {
   readonly filas = input.required<readonly FilaVencimiento[]>();
-  readonly pestana = input.required<PestanaVencimientos>();
+  readonly pestana = input.required<PestanaLista>();
   readonly cargando = input(false);
   readonly mensajeError = input('');
   /** Qué decir si no hay filas; depende de si todas las fuentes respondieron. */
   readonly textoVacio = input.required<{ titulo: string; detalle: string }>();
-  readonly puedeCrear = input(false);
-  readonly nuevo = output<void>();
-  readonly pestanaCambia = output<PestanaVencimientos>();
   readonly recargar = output<void>();
   readonly resolver = output<FilaVencimiento>();
 
@@ -54,14 +48,6 @@ export class TablaVencimientosComponent {
 
   readonly visibles = computed(() => filasDePestana(this.filas(), this.pestana()));
   readonly filtros = computed(() => filtrosVencimientos(this.filas()));
-  readonly pestanas = computed((): GridPestana<PestanaVencimientos>[] => {
-    const contar = (id: PestanaVencimientos) => filasDePestana(this.filas(), id).length;
-    return [
-      { id: 'pendientes', label: 'Pendientes', count: contar('pendientes') },
-      { id: 'proximos', label: 'Próximos 9 días', count: contar('proximos') },
-      { id: 'listos', label: 'Listos', count: contar('listos') },
-    ];
-  });
 
   readonly porId = (_: number, fila: FilaVencimiento) => fila.id;
 

@@ -1,0 +1,126 @@
+@let v = vista();
+
+<section class="viene" aria-labelledby="ven-viene">
+  <h2 id="ven-viene">Lo que viene</h2>
+  @if (v.viene.visibles.length) {
+    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.viene, destacar: true }" />
+  } @else {
+    <p class="nota">
+      {{ fallos().length ? 'No se pudo leer todo.' : 'No hay plazos por vencer.' }}
+    </p>
+  }
+
+  <h2>De los trabajadores</h2>
+  @if (v.personas.visibles.length) {
+    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.personas }" />
+  } @else {
+    <p class="nota">
+      {{
+        fallos().length
+          ? 'No se pudo leer todo.'
+          : 'Sin contratos, licencias, vacaciones ni finiquitos por vencer.'
+      }}
+    </p>
+  }
+</section>
+
+<section class="atrasado" aria-labelledby="ven-atrasado">
+  @if (v.atrasados) {
+    <h2 id="ven-atrasado" class="atrasado__titulo">
+      {{ v.atrasados === 1 ? '1 plazo atrasado' : v.atrasados + ' plazos atrasados' }}
+    </h2>
+  } @else {
+    <h2 id="ven-atrasado">Nada atrasado</h2>
+    <p class="nota">{{ fallos().length ? 'No se pudo leer todo.' : 'Todo está al día.' }}</p>
+  }
+
+  @if (v.meses.length) {
+    <table>
+      <thead>
+        <tr>
+          <th scope="col"><span class="sr-only">Mes</span></th>
+          @for (columna of columnas; track columna.id) {
+            <th scope="col">
+              <span class="largo">{{ columna.largo }}</span>
+              <span class="corto">{{ columna.corto }}</span>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (mes of v.meses; track mes.periodo) {
+          <tr>
+            <th scope="row">
+              <span class="largo">{{ mes.nombre }}</span>
+              <span class="corto">{{ mes.corto }}</span>
+            </th>
+            @for (celda of mes.celdas; track celda.obligacion) {
+              <td>
+                @if (celda.fila; as fila) {
+                  <button
+                    type="button"
+                    class="celda"
+                    [class.celda--vencida]="celda.estado === 'vencido'"
+                    [title]="'Resolver: ' + fila.titulo"
+                    [attr.aria-label]="fila.titulo + ', ' + celda.fecha + '. ' + celda.plazo"
+                    (click)="resolver.emit(fila)"
+                  >
+                    <strong class="largo">{{ celda.fecha }}</strong>
+                    <strong class="corto">{{ celda.fechaCorta }}</strong>
+                    <span class="largo">{{ celda.plazo }}</span>
+                    <span class="corto">{{ celda.plazoCorto }}</span>
+                  </button>
+                } @else {
+                  <span class="celda" [class.celda--lista]="celda.estado === 'listo'">
+                    {{ celda.plazo }}
+                  </span>
+                }
+              </td>
+            }
+          </tr>
+        }
+      </tbody>
+    </table>
+  }
+
+  @if (v.otrosAtrasados.visibles.length) {
+    @if (v.meses.length) {
+      <h2>Otros atrasos</h2>
+    }
+    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.otrosAtrasados }" />
+  }
+</section>
+
+<ng-template #lista let-plazos let-destacar="destacar">
+  <ol>
+    @for (plazo of plazos.visibles; track plazo.fila.id; let primero = $first) {
+      <li [class.primero]="destacar && primero">
+        <span class="fecha" [class.fecha--vencida]="plazo.fila.dias < 0">
+          <strong>{{ plazo.dia }}</strong>
+          <span>{{ plazo.pie }}</span>
+        </span>
+        <span class="que">
+          <button type="button" class="titulo" (click)="resolver.emit(plazo.fila)">
+            {{ plazo.fila.titulo }}
+          </button>
+          <span class="detalle">{{ plazo.fila.plazo }}. {{ plazo.fila.detalle }}</span>
+          @if (destacar && primero) {
+            <button
+              type="button"
+              class="accion"
+              data-testid="resolver-primero"
+              (click)="resolver.emit(plazo.fila)"
+            >
+              {{ plazo.accion }}
+            </button>
+          }
+        </span>
+      </li>
+    }
+  </ol>
+  @if (plazos.ocultos) {
+    <button type="button" class="mas" (click)="verPendientes.emit()">
+      Ver {{ plazos.ocultos }} más en Pendientes
+    </button>
+  }
+</ng-template>

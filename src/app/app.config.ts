@@ -133,11 +133,11 @@ export const appConfig: ApplicationConfig = {
       provide: FUENTE_NOTIFICACIONES,
       // Aparte del arranque: lee los módulos de donde salen los plazos.
       useFactory: (injector = inject(Injector)): FuenteNotificaciones => ({
-        cargar: async () => {
+        cargar: async (desdeCero) => {
           const { NotificacionesVencimientosService } = await import(
             './features/vencimientos/services/notificaciones-vencimientos.service'
           );
-          return injector.get(NotificacionesVencimientosService).cargar();
+          return injector.get(NotificacionesVencimientosService).cargar(desdeCero);
         },
       }),
     },

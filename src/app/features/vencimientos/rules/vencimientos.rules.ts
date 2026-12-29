@@ -73,7 +73,7 @@ export function plazoLicencia(recibidaEl: string): string {
 }
 
 /** Con el año solo si no es el actual: «mayo», «mayo de 2025». */
-function nombreMes(periodo: string, hoy: string): string {
+export function nombreMes(periodo: string, hoy: string): string {
   const mes = formatearPeriodo(periodo).split(' ')[0].toLowerCase();
   const anio = periodo.slice(0, 4);
   return anio === hoy.slice(0, 4) ? mes : `${mes} de ${anio}`;
@@ -95,6 +95,7 @@ function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
     {
       ...base,
       id: `previred-${mes.periodo}`,
+      mensual: { obligacion: 'previred', periodo: mes.periodo },
       fecha: vencimientoDeclaracion('previred', mes.periodo),
       titulo: `Pagar Previred de ${nombreMes(mes.periodo, hoy)}`,
       detalle: 'Hasta el día 13 por internet',
@@ -104,6 +105,7 @@ function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
     {
       ...base,
       id: `libro-${mes.periodo}`,
+      mensual: { obligacion: 'libro', periodo: mes.periodo },
       fecha: vencimientoDeclaracion('lre', mes.periodo),
       titulo: `Enviar el Libro de ${nombreMes(mes.periodo, hoy)} a la DT`,
       detalle: '15.º día hábil del mes siguiente',
@@ -126,6 +128,7 @@ function sueldos({ periodo, nomina, pagados }: SueldosMes, hoy: string): SinEsta
   return {
     ...destino,
     id: `sueldos-${periodo}`,
+    mensual: { obligacion: 'sueldos', periodo },
     fecha: nomina?.fechaPago ?? ultimoDiaHabil(periodo),
     titulo: `Pagar los sueldos de ${nombreMes(periodo, hoy)}`,
     detalle: nomina?.fechaPago ? 'Fecha de pago de la nómina' : 'Último día hábil del mes',

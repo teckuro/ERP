@@ -28,7 +28,8 @@ export interface CargaNotificaciones {
 }
 
 export interface FuenteNotificaciones {
-  cargar(): Promise<CargaNotificaciones>;
+  /** `desdeCero`: la persona la abrió para mirar ahora, no sirve una lectura guardada. */
+  cargar(desdeCero?: boolean): Promise<CargaNotificaciones>;
 }
 
 /**

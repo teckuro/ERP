@@ -63,8 +63,8 @@ export interface RecordBreadcrumbItem {
       .header-title h1 {
         overflow: hidden;
         margin: 0;
-        color: #172033;
-        font-size: 1.2rem;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-18);
         font-weight: 650;
         letter-spacing: -0.01em;
         line-height: 1.25;
@@ -79,8 +79,8 @@ export interface RecordBreadcrumbItem {
         min-width: 0;
         align-items: center;
         gap: 0.35rem;
-        color: #647084;
-        font-size: 0.8rem;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-12);
         font-weight: 550;
         line-height: 1.25rem;
       }
@@ -96,7 +96,7 @@ export interface RecordBreadcrumbItem {
 
       .record-breadcrumb-home,
       .record-breadcrumb-link {
-        color: #647084;
+        color: var(--erp-tinta-3);
         text-decoration: none;
       }
 
@@ -105,9 +105,9 @@ export interface RecordBreadcrumbItem {
         width: 1.5rem;
         flex: 0 0 1.5rem;
         place-items: center;
-        border: 1px solid #daddd6;
+        border: 1px solid var(--erp-linea);
         border-radius: 0.45rem;
-        background: #fafaf7;
+        background: var(--erp-fondo-suave);
         line-height: 0;
         transition:
           border-color 150ms ease,
@@ -129,9 +129,9 @@ export interface RecordBreadcrumbItem {
 
       .record-breadcrumb-link:hover,
       .record-breadcrumb-home:hover {
-        border-color: #c7d0c4;
+        border-color: var(--erp-linea-fuerte);
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
       }
 
       .record-breadcrumb-link {
@@ -147,14 +147,14 @@ export interface RecordBreadcrumbItem {
       .record-breadcrumb-separator {
         width: 0.8rem;
         height: 1.5rem;
-        color: #a5adba;
+        color: var(--erp-neutro);
         flex: 0 0 auto;
       }
 
       .record-breadcrumb-current {
         max-width: 18rem;
         overflow: hidden;
-        color: #172033;
+        color: var(--erp-tinta);
         font-weight: 650;
         line-height: 1.5rem;
         text-overflow: ellipsis;

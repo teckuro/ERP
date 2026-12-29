@@ -44,6 +44,34 @@ describe('DataGridComponent orden accesible', () => {
   });
 });
 
+describe('DataGridComponent dato principal fijo en tableta', () => {
+  const fijas = (...destacadas: boolean[]) => {
+    const fixture = TestBed.createComponent(DataGridComponent<TestRow>);
+    const cols = destacadas.map((destacada, i): DataGridColumn<TestRow> => ({
+      id: `c${i}`,
+      header: `C${i}`,
+      width: '120px',
+      destacada,
+    }));
+    fixture.componentRef.setInput('columns', cols);
+    fixture.componentRef.setInput('rows', rows.slice(0, 1));
+    fixture.detectChanges();
+    return [...(fixture.nativeElement as HTMLElement).querySelectorAll('tbody td')].map((td) =>
+      td.classList.contains('data-grid-fija--1') ? 1 : td.classList.contains('data-grid-fija--2') ? 2 : 0,
+    );
+  };
+
+  it('fija la destacada, o las dos si son dos', () => {
+    expect(fijas(false, true, false)).toEqual([0, 1, 0]);
+    expect(fijas(false, true, true)).toEqual([0, 2, 1]);
+  });
+
+  it('con tres fija solo la última y sin destacadas, ninguna', () => {
+    expect(fijas(true, true, true, false)).toEqual([0, 0, 1, 0]);
+    expect(fijas(false, false)).toEqual([0, 0]);
+  });
+});
+
 describe('DataGridComponent columna Acciones fija', () => {
   function celdasFijas(cols: DataGridColumn<TestRow>[]): { th: string[]; td: number } {
     const fixture = TestBed.createComponent(DataGridComponent<TestRow>);

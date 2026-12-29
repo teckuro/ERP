@@ -40,12 +40,12 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
     `
       :host {
         --nf-surface: var(--bitacora-surface, #ffffff);
-        --nf-surface-soft: var(--bitacora-surface-soft, #fafaf7);
-        --nf-border: var(--bitacora-border, #dadfd7);
-        --nf-text: var(--bitacora-text, #172033);
-        --nf-muted: var(--bitacora-muted, #647084);
-        --nf-primary: var(--erp-primary, #1f4e8c);
-        --nf-primary-hover: var(--erp-primary-hover, #193f72);
+        --nf-surface-soft: var(--bitacora-surface-soft, var(--erp-fondo-suave));
+        --nf-border: var(--bitacora-border, var(--erp-linea));
+        --nf-text: var(--bitacora-text, var(--erp-tinta));
+        --nf-muted: var(--bitacora-muted, var(--erp-tinta-3));
+        --nf-primary: var(--erp-primary);
+        --nf-primary-hover: var(--erp-primary-hover);
         display: flex;
         flex-direction: column;
         flex: 1 1 auto;
@@ -87,7 +87,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
 
       .nf-code {
         margin: 16px 0 0;
-        font-size: 0.8rem;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
@@ -96,7 +96,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
 
       .nf-title {
         margin: 4px 0 0;
-        font-size: 1.25rem;
+        font-size: var(--erp-letra-18);
         font-weight: 600;
         line-height: 1.3;
         color: var(--nf-text);
@@ -104,7 +104,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
 
       .nf-text {
         margin: 8px 0 0;
-        font-size: 0.875rem;
+        font-size: var(--erp-letra-13);
         line-height: 1.5;
         color: var(--nf-muted);
       }
@@ -113,7 +113,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
         padding: 1px 6px;
         border-radius: 4px;
         background: var(--nf-surface-soft);
-        font-size: 0.8125rem;
+        font-size: var(--erp-letra-12);
         color: var(--nf-text);
         word-break: break-all;
       }
@@ -134,7 +134,7 @@ import { bindShellPageContext } from '../layout/shell-page-context.binding';
         padding: 0 14px;
         border: 1px solid transparent;
         border-radius: 8px;
-        font-size: 0.875rem;
+        font-size: var(--erp-letra-13);
         font-weight: 500;
         text-decoration: none;
         cursor: pointer;

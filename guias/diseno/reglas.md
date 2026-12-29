@@ -101,14 +101,14 @@ Referencia: WCAG 2.2, nivel AA.
 | Código | Nivel | Regla | Motivo |
 |--------|-------|-------|--------|
 | V-1 | B | No modificar `src/styles.css` ni `src/styles/*` sin pedido explícito. Los estilos van en el CSS del componente. Si el mismo arreglo hace falta en **dos o más pantallas**, no se copia: se propone el cambio común en [Mejoras globales](mejoras-globales.md) y se pide el OK. | Son globales: afectan a todas las pantallas. Copiar el arreglo es lo que las separó. |
-| V-2 | C | Colores por token. En el `:host` del container se declaran tokens del módulo que apuntan a los globales: `--xx-primary: var(--erp-primary);`. El resto del CSS usa `var(--xx-…)`. | Hay 188 colores hex distintos en `src/app`. |
+| V-2 | C | Colores por token. En el `:host` del container se declaran tokens del módulo que apuntan a los globales: `--xx-primary: var(--erp-primary);`. El resto del CSS usa `var(--xx-…)`. | Hubo 197 colores escritos a mano en `src/app`; ya no queda ninguno fuera de las hojas impresas y las pantallas que cargan antes que los estilos. |
 | V-3 | B | Todo `var()` debe resolver: token definido en `src/styles.css`, en el propio `:host`, o con valor de respaldo. | Sin definición ni respaldo, el navegador descarta la declaración completa. |
-| V-4 | C | El azul (`--erp-primary`) es solo para la acción principal, el foco y los enlaces de acción. | Si todo es azul, nada es principal. |
+| V-4 | C | El verde petróleo (`--erp-primary`) es solo para la acción principal, el foco y los enlaces de acción. | Si todo es verde petróleo, nada es principal. |
 | V-5 | C | Verde = listo, ámbar = revisar, rojo = bloqueo o error. Siempre junto a un texto. | Ver A-2. |
 | V-6 | C | Sin gradientes, sombras decorativas ni barras laterales gruesas (`border-left: 3px…`). Sombra solo en lo flotante, con las [dos elevaciones](tokens.md#elevación). | Ruido visual sin función. |
 | V-7 | C | Una card solo si el bloque tiene identidad, estado o acción propios. Nunca card dentro de card. | El marco no reemplaza a la jerarquía. |
-| V-8 | C | Tamaños, pesos, radios, espacios, duraciones y breakpoints de la escala de [Tokens](tokens.md). | Hay 54 valores de `font-size` distintos en el CSS. |
-| V-9 | C | No usar clases `blue-*` de Tailwind (`bg-blue-600`, `text-blue-600`) ni `bg-primary`. | `@theme` redefine `blue-600` como `#1e3a8a` y `--primary` es casi negro: ninguno es el azul del sistema (`#1f4e8c`). |
+| V-8 | C | Tamaños, pesos, radios, espacios, duraciones y breakpoints de la escala de [Tokens](tokens.md). | Hubo 64 medidas de letra distintas; quedan seis. |
+| V-9 | C | No usar clases `blue-*` de Tailwind (`bg-blue-600`, `text-blue-600`) ni `bg-primary`. | Los nombres de Tailwind apuntan a la paleta del ERP para no romper código antiguo, así que `blue-600` se ve verde petróleo y confunde. `--primary` es casi negro. |
 | V-10 | C | No usar `dark:` ni diseñar modo oscuro. | Ninguna parte de la app activa la clase `.dark`. |
 | V-11 | C | `::ng-deep` solo bajo `:host` y solo para ajustar `app-data-grid` en el patrón de listado. Sin `ViewEncapsulation.None` en componentes nuevos. | Filtra estilos a otras pantallas. |
 | V-12 | B | El CSS de un componente se mantiene bajo 20 kB; a los 32 kB falla `npm run build`. Se divide el componente; no se mueve CSS a global ni se sube el límite. | Budget `anyComponentStyle` de `angular.json`. |
@@ -236,6 +236,6 @@ Medición sobre `008be11` (29-11-2026), con neutros y azul revisados sobre `acb2
 | MessageBox | «Acento lateral por estado»; variantes `error` / `confirm` | Ambas variantes están `@deprecated` | `danger` / `decision` |
 | Carpeta `store/` | «Señales en store» | Solo `.gitkeep` | Signals en el container o en un facade |
 | Neutros | `#E5E7EB`, `#F8FAFC` | `app-data-grid` y los paneles usan grises fríos propios | [Tokens](tokens.md#color) |
-| Azul | `#2563EB` | `#1f4e8c` desde el 07-12-2026 | [Tokens](tokens.md#color) |
+| Color principal | `#2563EB` | Verde petróleo `#0f6068` desde el 28-12-2026 | [Tokens](tokens.md#color) |
 
 Los incumplimientos actuales y los cambios que necesitan aprobación están en [Mejoras globales](mejoras-globales.md).

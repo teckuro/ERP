@@ -43,7 +43,7 @@ import { Component, HostBinding, Input } from '@angular/core';
         margin-top: -1px;
         min-height: 22rem;
         padding: 1rem;
-        border: 1px solid #dbe2ea;
+        border: 1px solid var(--erp-linea);
         border-radius: 0 8px 8px 8px;
         background: #ffffff;
         box-shadow: none;

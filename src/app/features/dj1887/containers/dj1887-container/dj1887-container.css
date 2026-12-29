@@ -11,8 +11,8 @@
 
 .enlace {
   align-self: center;
-  color: #1f4e8c;
-  font-size: 14px;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   text-underline-offset: 3px;
 }

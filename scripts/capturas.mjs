@@ -42,6 +42,13 @@ function opciones({ nombre, width, height }) {
 
 async function esperarCarga(pagina) {
   await pagina.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => undefined);
+  await pagina
+    .waitForFunction(
+      () => !document.querySelector('.erp-workspace-loading__panel, .data-grid-skeleton-box'),
+      undefined,
+      { timeout: 15_000 },
+    )
+    .catch(() => undefined);
   await pagina.waitForTimeout(800);
 }
 

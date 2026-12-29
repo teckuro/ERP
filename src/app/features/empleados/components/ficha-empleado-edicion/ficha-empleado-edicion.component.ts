@@ -33,7 +33,7 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
     :host > * + * {
       display: block;
       margin-top: 20px;
-      border-top: 1px solid #e6ebf1;
+      border-top: 1px solid var(--erp-linea-suave);
       padding-top: 18px;
     }
 

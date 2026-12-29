@@ -28,18 +28,18 @@
   height: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  --adm-nom-border: #d7dde5;
-  --adm-nom-border-soft: #e8edf2;
+  --adm-nom-border: var(--erp-linea);
+  --adm-nom-border-soft: var(--erp-linea-suave);
   --adm-nom-surface: #ffffff;
-  --adm-nom-surface-soft: #f8fafc;
-  --adm-nom-ink: #172033;
-  --adm-nom-muted: #647084;
-  --adm-nom-text-secondary: #475569;
-  --adm-nom-primary: #1f4e8c;
-  --adm-nom-primary-hover: #193f72;
-  --adm-nom-info: #24477a;
-  --adm-nom-info-soft: #f8fafc;
-  --adm-nom-info-border: #e8edf2;
+  --adm-nom-surface-soft: var(--erp-fondo-suave);
+  --adm-nom-ink: var(--erp-tinta);
+  --adm-nom-muted: var(--erp-tinta-3);
+  --adm-nom-text-secondary: var(--erp-tinta-2);
+  --adm-nom-primary: var(--erp-primary);
+  --adm-nom-primary-hover: var(--erp-primary-hover);
+  --adm-nom-info: var(--erp-primary-hover);
+  --adm-nom-info-soft: var(--erp-fondo-suave);
+  --adm-nom-info-border: var(--erp-linea-suave);
 }
 
 .adm-nom__page {
@@ -77,21 +77,18 @@
 
 .adm-nom__mes-elegido {
   align-self: flex-start;
-  border-radius: 4px;
-  background: #e3ecf7;
-  padding: 1px 6px;
-  color: #1f4e8c;
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.4;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-12);
+  font-weight: 500;
+  line-height: 16px;
 }
 
 .adm-nom__cell-meta {
   display: block;
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 400;
-  color: #5b6678;
-  line-height: 1.2;
+  color: var(--erp-tinta-3);
+  line-height: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -103,7 +100,7 @@
 }
 
 .adm-nom__cell-meta--rect {
-  color: #475569;
+  color: var(--erp-tinta-2);
 }
 
 .adm-nom__enlace {
@@ -113,19 +110,19 @@
   background: none;
   color: var(--adm-nom-primary);
   font: inherit;
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 600;
   line-height: 18px;
   text-align: left;
   text-decoration: underline;
-  text-decoration-color: #9db6d3;
+  text-decoration-color: var(--erp-primary-medio);
   text-underline-offset: 3px;
   white-space: nowrap;
   cursor: pointer;
 }
 
 .adm-nom__enlace:hover {
-  color: #14304f;
+  color: var(--erp-marca);
   text-decoration-color: currentColor;
 }
 
@@ -135,7 +132,7 @@
 }
 
 .adm-nom__cell-sin-calculo {
-  color: #5b6678;
+  color: var(--erp-tinta-3);
   font-weight: 400;
 }
 
@@ -206,7 +203,7 @@
 .adm-nom__cell-empresa-nombre {
   display: block;
   font-weight: 500;
-  color: #0f172a;
+  color: var(--erp-tinta);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -217,8 +214,9 @@
 }
 
 .adm-nom__cell-muted {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
 .adm-nom__next-step {
@@ -230,11 +228,7 @@
 
 /* Pendiente: marcador ámbar, el mismo color de los avisos. */
 .adm-nom__next-step.is-priority {
-  margin-left: -8px;
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: #fbf0d9;
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
   font-weight: 500;
 }
 
@@ -254,9 +248,9 @@
 
 .adm-nom__en-curso {
   display: block;
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 400;
-  color: #5b6678;
+  color: var(--erp-tinta-3);
   line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
@@ -269,16 +263,16 @@
   justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
-  background: #f8fafc;
-  border-bottom: 1px solid #e8edf2;
-  color: #24477a;
-  font-size: 12px;
+  background: var(--erp-fondo-suave);
+  border-bottom: 1px solid var(--erp-linea-suave);
+  color: var(--erp-primary-hover);
+  font-size: var(--erp-letra-12);
 }
 
 .adm-nom__state--error {
-  background: #faf1f0;
-  border-color: #e7cfcc;
-  color: #8c4a44;
+  background: var(--erp-error-fondo);
+  border-color: var(--erp-error-linea);
+  color: var(--erp-error-texto);
 }
 
 /* Chips de estado (compactos, sobrios) ------------------------------------ */
@@ -289,9 +283,9 @@
   gap: 5px;
   padding: 2px 8px;
   border-radius: 4px;
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 18px;
   border: 1px solid transparent;
   white-space: nowrap;
 }
@@ -313,19 +307,19 @@
 }
 
 .adm-nom__chip--info .adm-nom__chip-dot {
-  background: #1f4e8c;
+  background: var(--erp-primary);
 }
 
 .adm-nom__chip--success .adm-nom__chip-dot {
-  background: #3f7d5c;
+  background: var(--erp-listo);
 }
 
 .adm-nom__chip--warning .adm-nom__chip-dot {
-  background: #b08d4f;
+  background: var(--erp-aviso);
 }
 
 .adm-nom__chip--danger .adm-nom__chip-dot {
-  background: #a8615b;
+  background: var(--erp-error);
 }
 
 /* Acciones por fila -------------------------------------------------------- */
@@ -351,9 +345,9 @@
   padding: 0;
   font-weight: 600;
   border-radius: 6px;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--erp-linea-fuerte);
   background: transparent;
-  color: #334155;
+  color: var(--erp-tinta);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -362,14 +356,14 @@
 }
 
 .adm-nom__row-action:hover {
-  border-color: #d7dde5;
-  background: #f8fafc;
-  color: #24477a;
+  border-color: var(--erp-linea);
+  background: var(--erp-fondo-suave);
+  color: var(--erp-primary-hover);
 }
 
 .adm-nom__row-action:focus-visible {
   outline: none;
-  box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(30, 58, 138, 0.18));
+  box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(15, 96, 104, 0.18));
 }
 
 .adm-nom__row-action lucide-icon {
@@ -408,16 +402,16 @@
 }
 
 .adm-nom__motivo-label {
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 500;
-  color: #374151;
+  color: var(--erp-tinta);
 }
 
 .adm-nom__motivo textarea {
   min-height: 84px;
   padding: 8px 10px;
   resize: vertical;
-  border: 1px solid #d1d5db;
+  border: 1px solid var(--erp-linea-fuerte);
   border-radius: 6px;
   font: inherit;
   color: inherit;
@@ -425,20 +419,20 @@
 }
 
 .adm-nom__motivo textarea:focus {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
-  border-color: #1f4e8c;
+  border-color: var(--erp-primary);
 }
 
 .adm-nom__motivo textarea:disabled {
-  background: #f3f4f6;
+  background: var(--erp-fondo-suave);
   cursor: not-allowed;
 }
 
 .adm-nom__motivo-error {
   margin: 6px 0 0;
-  color: #8c4a44;
-  font-size: 12px;
+  color: var(--erp-error-texto);
+  font-size: var(--erp-letra-12);
 }
 
 @media (max-width: 1024px) {
@@ -447,8 +441,12 @@
   }
 
   .adm-nom__row-action {
-    width: 28px;
-    height: 28px;
+    width: 44px;
+    height: 44px;
+  }
+
+  .adm-nom__row-hueco {
+    flex-basis: 44px;
   }
 }
 
@@ -462,6 +460,10 @@
     width: 44px;
     height: 44px;
     border: 0;
+  }
+
+  .adm-nom__row-hueco {
+    display: none;
   }
 
   .adm-nom__next-step.is-priority {

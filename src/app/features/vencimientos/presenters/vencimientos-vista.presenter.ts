@@ -3,7 +3,9 @@ import type { EstadoTono } from '../../../shared/components/ui/data-grid';
 import type { EstadoVencimiento, Vencimiento } from '../models/vencimiento.model';
 import { DIAS_PROXIMOS, diasEntre } from '../rules/vencimientos.rules';
 
-export type PestanaVencimientos = 'pendientes' | 'proximos' | 'listos';
+/** Las que listan filas en la grilla. */
+export type PestanaLista = 'pendientes' | 'proximos' | 'listos';
+export type PestanaVencimientos = 'calendario' | PestanaLista;
 
 /** En el orden de urgencia. */
 export const ESTADOS_VENCIMIENTO: Readonly<
@@ -50,7 +52,7 @@ export function presentarVencimientos(
 
 export function filasDePestana(
   filas: readonly FilaVencimiento[],
-  pestana: PestanaVencimientos,
+  pestana: PestanaLista,
 ): FilaVencimiento[] {
   return filas.filter((fila) => {
     if (pestana === 'listos') return fila.listo;

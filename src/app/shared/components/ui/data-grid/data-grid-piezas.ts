@@ -58,25 +58,25 @@ export interface GridPestana<Id extends string = string> {
       border: 0;
       border-bottom: 2px solid transparent;
       background: transparent;
-      color: #5b6678;
-      font-size: 0.934rem;
+      color: var(--erp-tinta-3);
+      font-size: var(--erp-letra-14);
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
     }
 
     .pestana:hover:not(:disabled) {
-      color: #172033;
+      color: var(--erp-tinta);
     }
 
     .pestana[aria-pressed='true'] {
-      border-bottom-color: #1f4e8c;
-      color: #1f4e8c;
+      border-bottom-color: var(--erp-primary);
+      color: var(--erp-primary);
       font-weight: 600;
     }
 
     .pestana:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 
@@ -84,7 +84,7 @@ export interface GridPestana<Id extends string = string> {
       font-weight: 400;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: 1024px) {
       .pestana {
         min-height: 44px;
       }
@@ -112,8 +112,8 @@ export class GridPestanasComponent {
 }
 
 /**
- * Tono de un estado. `listo`, `curso` y `neutro` son un punto con texto; `pendiente` y
- * `critico` resaltan el texto porque piden algo a la persona.
+ * Tono de un estado: siempre un punto con texto, sin fondo. `pendiente` y `critico` llevan además
+ * el texto en color, porque piden algo a la persona.
  */
 export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
 
@@ -128,11 +128,12 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       align-items: center;
       gap: 7px;
       max-width: 100%;
-      color: #172033;
-      font-size: 0.867rem;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-13);
       font-weight: 400;
-      line-height: 1.4;
-      white-space: nowrap;
+      line-height: calc(20 / 13);
+      /* En la línea de base quedaba un píxel más abajo que el resto de la fila. */
+      vertical-align: top;
     }
 
     :host::before {
@@ -141,39 +142,36 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #98a3b3;
+      background: var(--erp-neutro);
     }
 
     :host([data-tono='listo'])::before {
-      background: #3f7d5c;
+      background: var(--erp-listo);
     }
 
     :host([data-tono='curso'])::before {
-      background: #1f4e8c;
+      background: var(--erp-primary);
     }
 
     :host([data-tono='pendiente']),
     :host([data-tono='critico']) {
-      margin-left: -8px;
-      max-width: calc(100% + 8px);
-      padding: 2px 8px;
-      border-radius: 4px;
       font-weight: 500;
     }
 
-    :host([data-tono='pendiente'])::before,
-    :host([data-tono='critico'])::before {
-      content: none;
+    :host([data-tono='pendiente']) {
+      color: var(--erp-aviso-texto);
     }
 
-    :host([data-tono='pendiente']) {
-      background: #fbf0d9;
-      color: #6b4409;
+    :host([data-tono='pendiente'])::before {
+      background: var(--erp-aviso);
     }
 
     :host([data-tono='critico']) {
-      background: #f9e9e7;
-      color: #8c2626;
+      color: var(--erp-error-texto);
+    }
+
+    :host([data-tono='critico'])::before {
+      background: var(--erp-error);
     }
   `,
   host: { '[attr.data-tono]': 'tono()' },
@@ -209,7 +207,7 @@ export class EstadoFilaComponent {
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
       cursor: pointer;
       transition: background-color 120ms ease;
     }
@@ -221,17 +219,17 @@ export class EstadoFilaComponent {
     }
 
     :host ::ng-deep > :is(button, a):hover {
-      background: #dfe8f2;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
     }
 
     :host ::ng-deep > [data-peligro]:hover {
-      background: #f9e4e4;
-      color: #9b2c2c;
+      background: var(--erp-error-fondo);
+      color: var(--erp-error);
     }
 
     :host ::ng-deep > :is(button, a):focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 
@@ -245,12 +243,14 @@ export class EstadoFilaComponent {
       height: 17px;
     }
 
-    @media (max-width: 767px) {
-      :host ::ng-deep > :is(button, a) {
+    @media (max-width: 1024px) {
+      :host ::ng-deep > :is(button, a, .hueco) {
         width: 44px;
         height: 44px;
       }
+    }
 
+    @media (max-width: 767px) {
       :host ::ng-deep > .hueco {
         display: none;
       }

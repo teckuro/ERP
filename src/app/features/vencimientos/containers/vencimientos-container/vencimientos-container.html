@@ -1,19 +1,70 @@
 @if (avisoFallos() && !errorCarga()) {
-  <p class="ven-fallos" role="alert">{{ avisoFallos() }}</p>
+  <app-franja-aviso rol="alert">{{ avisoFallos() }}</app-franja-aviso>
 }
 
-<app-tabla-vencimientos
-  [filas]="filas()"
-  [pestana]="pestana()"
-  [cargando]="cargando()"
-  [mensajeError]="errorCarga()"
-  [textoVacio]="textoVacio()"
-  [puedeCrear]="puedeEditar()"
-  (nuevo)="nuevo()"
-  (pestanaCambia)="pestana.set($event)"
-  (recargar)="cargar()"
-  (resolver)="resolver($event)"
-/>
+@if (!errorCarga()) {
+  <app-regla-dias [hoy]="hoy" [marcas]="marcas()" [compacta]="true" />
+}
+
+<div class="ven-barra">
+  <app-grid-pestanas
+    role="group"
+    aria-label="Vistas de vencimientos"
+    [opciones]="pestanas()"
+    [activa]="pestana()"
+    [deshabilitado]="cargando()"
+    (elegir)="pestana.set($any($event))"
+  />
+  @if (puedeEditar()) {
+    <button
+      type="button"
+      class="ven-barra__nuevo"
+      data-testid="nuevo-recordatorio"
+      [disabled]="cargando()"
+      (click)="nuevo()"
+    >
+      Nuevo recordatorio
+    </button>
+  }
+</div>
+
+@if (lista(); as vista) {
+  <app-tabla-vencimientos
+    [filas]="filas()"
+    [pestana]="vista"
+    [cargando]="cargando()"
+    [mensajeError]="errorCarga()"
+    [textoVacio]="textoVacio()"
+    (recargar)="cargar()"
+    (resolver)="resolver($event)"
+  />
+} @else if (cargando()) {
+  <app-workspace-loading
+    scope="shell"
+    title="Cargando los vencimientos"
+    message="Estamos revisando los plazos de la empresa."
+  />
+} @else if (errorCarga()) {
+  <app-message-box
+    class="ven-error"
+    variant="warning"
+    mode="inline"
+    title="No se pudieron cargar los vencimientos"
+    [message]="errorCarga()"
+    primaryLabel="Reintentar"
+    (action)="cargar()"
+  />
+} @else if (sinFuentes()) {
+  <app-estado-vacio [titulo]="textoVacio().titulo">{{ textoVacio().detalle }}</app-estado-vacio>
+} @else {
+  <app-calendario-vencimientos
+    [filas]="filas()"
+    [hoy]="hoy"
+    [fallos]="fallos()"
+    (resolver)="resolver($event)"
+    (verPendientes)="pestana.set('pendientes')"
+  />
+}
 
 @let abierto = panel();
 @switch (abierto?.tipo) {

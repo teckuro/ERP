@@ -1,16 +1,16 @@
 .hoja {
-  border: 1px solid #cfd7e1;
+  border: 1px solid var(--erp-linea-fuerte);
   border-radius: 4px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(20, 48, 79, 0.08);
-  font-size: 14px;
+  box-shadow: 0 2px 8px rgba(13, 40, 46, 0.08);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
 .hoja header {
   display: flex;
   gap: 12px;
-  border-bottom: 2px solid #14304f;
+  border-bottom: 2px solid var(--erp-marca);
   padding-bottom: 12px;
 }
 
@@ -36,8 +36,8 @@
 .hoja header span,
 .datos dt,
 .leyenda {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }
 
@@ -61,12 +61,12 @@
 
 .barra span {
   border-radius: 2px;
-  background: #1f4e8c;
+  background: var(--erp-primary);
 }
 
 .barra .barra__descuento {
   flex: 1;
-  background: #9c5223;
+  background: var(--erp-descuento);
 }
 
 .leyenda {
@@ -90,21 +90,21 @@
   gap: 12px;
   margin: 16px 0 0;
   border-radius: 4px;
-  background: #14304f;
+  background: var(--erp-marca);
   padding: 10px 12px;
   color: #ffffff;
-  font-size: 15px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .vacio {
   margin: 12px 0 0;
-  border: 1px solid #d5dbe3;
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
   padding: 28px 16px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: center;
 }

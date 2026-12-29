@@ -99,6 +99,7 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     width: '24%',
     minWidth: '11rem',
     priorityResponsive: 'primary',
+    sinTituloEnMovil: true,
     filterable: false,
     ayuda: 'Lo que falta hacer para que la nómina avance al siguiente estado.',
   },
@@ -112,7 +113,8 @@ export const COLUMNAS_ADMIN_NOMINAS: DataGridColumn<NominaPeriodoResumen>[] = [
     align: 'right',
     headerClass: 'text-right',
     cellClass: 'text-right',
-    priorityResponsive: 'secondary',
+    // En celular se ve en el panel: ahí la fila es solo mes, líquido, estado y qué sigue.
+    priorityResponsive: 'tertiary',
     filterable: false,
   },
   {

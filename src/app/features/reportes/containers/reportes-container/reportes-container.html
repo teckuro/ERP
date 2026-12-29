@@ -6,7 +6,7 @@
   />
 } @else if (abierto) {
   @if (nota()) {
-    <p class="rep-nota" role="status">{{ nota() }}</p>
+    <app-franja-aviso class="rep-nota">{{ nota() }}</app-franja-aviso>
   }
   @for (id of [abierto.id]; track id) {
     <app-tabla-reporte

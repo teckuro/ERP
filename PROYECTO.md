@@ -26,6 +26,7 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 - Local: `npm run start` (base de pruebas; requiere `.env.staging`).
 - Sin credenciales: la versión de `develop` desplegada, con la cuenta demo de solo consulta que usa `scripts/capturas.mjs`, o con «Usar demo» para una empresa ficticia propia. El repositorio es público, así que la dirección la entrega quien hace el encargo.
 - Capturas: `ERP_CAPTURAS_URL=<dirección> node scripts/capturas.mjs /empleados /pagos`. Quedan en `tmp/capturas/`, en PC (1366 × 768), tableta (768 × 1024) y celular (390 × 844). En la nube agregue `ERP_CHROMIUM=/opt/pw-browsers/chromium`.
+- Medidas: `node scripts/medir-pantalla.mjs /empleados`, con las mismas variables. Avisa de medidas con fracción de píxel, letras fuera de escala y desbordes.
 - **Nunca** en producción: ver o imprimir una liquidación oficial ya deja un registro.
 
 ## Dónde está la verdad
@@ -53,10 +54,14 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 ## Decisiones del dueño
 
 - Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
+- Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
+- En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los íconos van solos, sin cuadro ni color de fondo.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
+- El sello del ERP es el calendario de plazos: una línea con los próximos 35 días en Resumen, Vencimientos y Liquidaciones.
+- Las medidas son exactas al píxel (`node scripts/medir-pantalla.mjs`).
 - El mes se cambia con las flechas de la cabecera.
 - Los listados se diseñan para miles de registros.
 - Un dato no se repite encima de la grilla si ya está dentro.

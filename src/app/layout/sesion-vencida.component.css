@@ -17,19 +17,19 @@ dialog {
   border-radius: 22px;
   background: #ffffff;
   padding: 24px 24px 10px;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   box-shadow:
-    0 2px 4px rgba(20, 48, 79, 0.08),
-    0 10px 22px rgba(20, 48, 79, 0.12),
-    0 32px 72px rgba(20, 48, 79, 0.26);
+    0 2px 4px rgba(13, 40, 46, 0.08),
+    0 10px 22px rgba(13, 40, 46, 0.12),
+    0 32px 72px rgba(13, 40, 46, 0.26);
   outline: 0;
   animation: sesion-vencida-entra 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
 }
 
 dialog::backdrop {
-  background: rgba(20, 48, 79, 0.38);
+  background: rgba(13, 40, 46, 0.38);
 }
 
 @keyframes sesion-vencida-entra {
@@ -47,7 +47,7 @@ header {
 
 h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--erp-letra-18);
   font-weight: 650;
   line-height: 24px;
 }
@@ -58,13 +58,13 @@ p {
 
 .texto {
   margin-top: 6px;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
 }
 
 .correo {
   margin: 12px 0 14px;
   border-radius: 12px;
-  background: #dfeaf6;
+  background: var(--erp-elegido);
   padding: 10px 14px;
   font-weight: 600;
   overflow-wrap: anywhere;
@@ -80,20 +80,20 @@ app-campo-contrasena {
 .nota {
   margin-top: 14px;
   border-radius: 12px;
-  background: #dfeaf6;
+  background: var(--erp-elegido);
   padding: 12px 14px;
-  color: #14304f;
+  color: var(--erp-marca);
   font-weight: 500;
 }
 
 .nota--alerta {
-  background: #fbf0d9;
-  color: #6b4409;
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
 }
 
 .nota--error {
-  background: #f9e9e7;
-  color: #8c2626;
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
 }
 
 button {
@@ -104,7 +104,7 @@ button {
 }
 
 button:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }
 
@@ -116,12 +116,12 @@ button:focus-visible {
   place-items: center;
   margin: -10px -12px -10px 0;
   border-radius: 50%;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
 }
 
 .x:hover {
-  background: #eaf1f8;
-  color: #172033;
+  background: var(--erp-primary-soft);
+  color: var(--erp-tinta);
 }
 
 .principal {
@@ -129,19 +129,19 @@ button:focus-visible {
   min-height: 48px;
   margin-top: 14px;
   border-radius: 12px;
-  background: #1f4e8c;
+  background: var(--erp-primary);
   color: #ffffff;
-  font-size: 16px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  box-shadow: 0 1px 2px rgba(20, 48, 79, 0.2);
+  box-shadow: 0 1px 2px rgba(13, 40, 46, 0.2);
   transition:
     background-color 150ms,
     transform 150ms;
 }
 
 .principal:hover {
-  background: #193f72;
+  background: var(--erp-primary-hover);
 }
 
 .principal:active {
@@ -149,14 +149,14 @@ button:focus-visible {
 }
 
 .principal[aria-busy='true'] {
-  background: #14304f;
+  background: var(--erp-marca);
   cursor: progress;
 }
 
 .principal[aria-disabled='true'] {
-  background: #dfe7f0;
+  background: var(--erp-linea);
   box-shadow: none;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
   cursor: default;
   transform: none;
 }
@@ -173,7 +173,7 @@ button:focus-visible {
   min-height: 44px;
   border-radius: 6px;
   padding: 0;
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font-weight: 500;
 }
 
@@ -183,7 +183,7 @@ button:focus-visible {
 }
 
 .enlace[aria-disabled='true'] {
-  color: #4d596b;
+  color: var(--erp-tinta-2);
   cursor: progress;
 }
 
@@ -193,10 +193,10 @@ button:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  background: #fbf0d9;
+  background: var(--erp-aviso-fondo);
   padding: 4px 28px;
-  color: #6b4409;
-  font-size: 14px;
+  color: var(--erp-aviso-texto);
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   line-height: 20px;
 }
@@ -210,7 +210,7 @@ button:focus-visible {
   max-width: calc(100% - 64px);
   box-sizing: border-box;
   border-radius: 0 0 12px 0;
-  box-shadow: 0 4px 10px rgba(20, 48, 79, 0.16);
+  box-shadow: 0 4px 10px rgba(13, 40, 46, 0.16);
 }
 
 .franja button {

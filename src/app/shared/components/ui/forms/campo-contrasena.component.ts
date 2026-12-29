@@ -55,8 +55,8 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
   styles: `
     :host {
       display: block;
-      color: #172033;
-      font-size: 14px;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-14);
       line-height: 20px;
     }
     label {
@@ -71,7 +71,7 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
       box-sizing: border-box;
       width: 100%;
       height: var(--campo-alto, 40px);
-      border: 1px solid #7c8798;
+      border: 1px solid var(--erp-borde);
       border-radius: var(--campo-radio, 6px);
       background: #ffffff;
       padding: 0 48px 0 var(--campo-relleno, 12px);
@@ -81,19 +81,19 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
       transition: border-color 150ms;
     }
     input:hover {
-      border-color: #4f6684;
+      border-color: var(--erp-tinta-3);
     }
     input:focus {
-      border-color: #1f4e8c;
-      outline: 3px solid #6a92c4;
+      border-color: var(--erp-primary);
+      outline: 3px solid var(--erp-primary-medio);
     }
     input[aria-invalid='true'] {
-      border-color: #8c2626;
-      background: #fffafa;
-      box-shadow: inset 0 0 0 1px #8c2626;
+      border-color: var(--erp-error-texto);
+      background: var(--erp-error-fondo);
+      box-shadow: inset 0 0 0 1px var(--erp-error-texto);
     }
     input[aria-invalid='true']:focus {
-      outline-color: #c2706a;
+      outline-color: var(--erp-error);
     }
     button {
       position: absolute;
@@ -106,15 +106,15 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
       border: 0;
       border-radius: var(--campo-radio, 6px);
       background: transparent;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
       transform: translateY(-50%);
       cursor: pointer;
     }
     button:hover {
-      color: #172033;
+      color: var(--erp-tinta);
     }
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -4px;
     }
     p {
@@ -122,16 +122,16 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
       font-weight: 500;
     }
     .mayus {
-      color: #6b4409;
+      color: var(--erp-aviso-texto);
     }
     .error {
-      color: #8c2626;
+      color: var(--erp-error-texto);
     }
     @media (max-width: 859px) {
       /* Con menos de 16 px, Safari de iPhone acerca la página al tocar el campo. */
       input {
         height: max(44px, var(--campo-alto, 44px));
-        font-size: 16px;
+        font-size: var(--erp-letra-16);
       }
     }
     @media (prefers-reduced-motion: reduce) {

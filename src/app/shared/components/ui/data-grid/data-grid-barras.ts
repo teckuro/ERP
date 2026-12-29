@@ -76,20 +76,20 @@ export interface FiltroPrincipal {
       border: 1px solid transparent;
       border-radius: 6px;
       background: transparent;
-      color: #3b4a60;
-      font-size: 0.934rem;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-14);
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
     }
 
     button:hover {
-      background: #e3ebf5;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
     }
 
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: 1px;
     }
 
@@ -107,9 +107,9 @@ export interface FiltroPrincipal {
       gap: 7px;
       margin-left: 8px;
       padding: 0 12px 0 9px;
-      border-color: #7c8798;
+      border-color: var(--erp-borde);
       border-radius: 7px;
-      color: #13233a;
+      color: var(--erp-tinta);
       font-weight: 600;
     }
 
@@ -119,21 +119,21 @@ export interface FiltroPrincipal {
     }
 
     .puesto {
-      color: #1f4e8c;
+      color: var(--erp-primary);
       font-weight: 600;
     }
 
     .todos.puesto {
-      border-color: #1f4e8c;
+      border-color: var(--erp-primary);
     }
 
     .cantidad {
       min-width: 19px;
       padding: 0 5px;
       border-radius: 10px;
-      background: #1f4e8c;
+      background: var(--erp-primary);
       color: #ffffff;
-      font-size: 12px;
+      font-size: var(--erp-letra-12);
       line-height: 19px;
       text-align: center;
     }
@@ -226,8 +226,8 @@ export class DataGridBotonesFiltrosComponent {
       max-width: min(320px, 70vw);
       height: 28px;
       border-radius: 6px;
-      background: #e3ebf5;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
       animation: etiqueta-entra 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
     }
 
@@ -249,14 +249,14 @@ export class DataGridBotonesFiltrosComponent {
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #1f4e8c;
-      font-size: 13px;
+      color: var(--erp-primary);
+      font-size: var(--erp-letra-13);
       white-space: nowrap;
       cursor: pointer;
     }
 
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 
@@ -285,7 +285,7 @@ export class DataGridBotonesFiltrosComponent {
     }
 
     .quita:hover {
-      background: #cbdaed;
+      background: var(--erp-elegido);
     }
 
     .quita lucide-icon {
@@ -296,7 +296,7 @@ export class DataGridBotonesFiltrosComponent {
     .resto {
       height: 28px;
       padding: 0 10px;
-      border: 1px solid #7c8798;
+      border: 1px solid var(--erp-borde);
       font-weight: 600;
     }
 
@@ -319,7 +319,7 @@ export class DataGridBotonesFiltrosComponent {
       }
 
       button {
-        font-size: 14px;
+        font-size: var(--erp-letra-14);
       }
     }
 
@@ -439,7 +439,7 @@ export class DataGridEtiquetasComponent {
         flex: none;
         gap: 10px;
         padding: 6px 16px calc(6px + env(safe-area-inset-bottom, 0px));
-        border-top: 1px solid #dbe1e9;
+        border-top: 1px solid var(--erp-linea);
         background: #ffffff;
       }
     }
@@ -451,27 +451,27 @@ export class DataGridEtiquetasComponent {
       justify-content: center;
       gap: 9px;
       height: 44px;
-      border: 1px solid #7c8798;
+      border: 1px solid var(--erp-borde);
       border-radius: 7px;
       background: #ffffff;
-      color: #13233a;
-      font-size: 15px;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-16);
       font-weight: 600;
       cursor: pointer;
     }
 
     button:active {
-      background: #e3ebf5;
+      background: var(--erp-elegido);
     }
 
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: 1px;
     }
 
     .puesto {
-      border-color: #1f4e8c;
-      color: #1f4e8c;
+      border-color: var(--erp-primary);
+      color: var(--erp-primary);
     }
 
     lucide-icon {
@@ -483,9 +483,9 @@ export class DataGridEtiquetasComponent {
       min-width: 20px;
       padding: 0 5px;
       border-radius: 10px;
-      background: #1f4e8c;
+      background: var(--erp-primary);
       color: #ffffff;
-      font-size: 12px;
+      font-size: var(--erp-letra-12);
       line-height: 20px;
       text-align: center;
     }

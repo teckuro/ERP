@@ -74,7 +74,7 @@
             <ng-content select="[erpGridPestanas]" />
           </div>
         </ng-template>
-        <div class="data-grid-bar" [class.data-grid-bar--panel]="panelFiltros" [attr.data-grid-filtros-zona]="panelFiltros ? '' : null">
+        <div class="data-grid-bar" [class.data-grid-bar--panel]="panelFiltros" [class.data-grid-bar--solo-actualizar]="soloActualizar" [attr.data-grid-filtros-zona]="panelFiltros ? '' : null">
           @if (!panelFiltros) {
             <ng-container [ngTemplateOutlet]="vistasBarra" />
           }
@@ -132,7 +132,7 @@
 
               @if (showExportPanel) {
                 <div
-                  class="absolute right-0 top-10 z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-neutral-200 bg-white text-sm shadow-[0_8px_20px_rgba(15,23,42,0.08)] ring-1 ring-black/[0.02]"
+                  class="absolute right-0 top-10 z-50 w-72 max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-neutral-200 bg-white text-sm shadow-[0_8px_20px_rgba(13, 40, 46,0.08)] ring-1 ring-black/[0.02]"
                   role="menu"
                   aria-label="Opciones de exportación"
                 >
@@ -528,6 +528,7 @@
               <span class="sr-only" role="status" aria-live="polite">{{ loadingLabel }}</span>
             }
             <table
+              appDataGridFijas
               class="data-grid-table-view w-full border-separate border-spacing-0"
               [class.data-grid-table-view--fit]="shouldFitColumns"
               [class.data-grid-table-view--scroll]="!shouldFitColumns"
@@ -541,7 +542,7 @@
                   <col class="data-grid-selection-col" />
                 }
                 @for (column of visibleColumns; track column.id) {
-                  <col [ngStyle]="columnSizingStyle(column)" />
+                  <col [ngClass]="column.widthClass ?? ''" [ngStyle]="columnSizingStyle(column)" />
                 }
               </colgroup>
               <thead class="data-grid-head sticky top-0 z-10 bg-neutral-100">
@@ -572,7 +573,7 @@
                       class="data-grid-head-cell whitespace-nowrap border-b border-neutral-200 text-[0.8125rem]"
                       [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                       [class.data-grid-destacada]="column.destacada"
-                      [ngClass]="[alignmentHeaderClass(column), column.headerClass ?? '', column.widthClass ?? '']"
+                      [ngClass]="[alignmentHeaderClass(column), claseFija(column), column.headerClass ?? '', column.widthClass ?? '']"
                       [attr.aria-sort]="isSortable(column) ? sortAriaValue(column) : null"
                     >
                       @if (isSortable(column)) {
@@ -619,7 +620,7 @@
                           class="data-grid-skel-cell border-b border-neutral-100"
                           [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                           [class.data-grid-destacada]="column.destacada"
-                          [ngClass]="[alignmentCellClass(column), column.cellClass ?? '', column.widthClass ?? '']"
+                          [ngClass]="[alignmentCellClass(column), claseFija(column), column.cellClass ?? '', column.widthClass ?? '']"
                         >
                           <span class="data-grid-skeleton-line" [class.data-grid-skeleton-line--short]="column.align === 'right' || column.align === 'center'"></span>
                         </td>
@@ -693,7 +694,7 @@
                           class="data-grid-body-cell border-b border-neutral-100 text-neutral-900 transition-colors"
                           [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                           [class.data-grid-destacada]="column.destacada"
-                          [ngClass]="[alignmentCellClass(column), column.cellClass ?? '', column.widthClass ?? '']"
+                          [ngClass]="[alignmentCellClass(column), claseFija(column), column.cellClass ?? '', column.widthClass ?? '']"
                         >
                           @if (isExpandAnchorColumn(column.id)) {
                             <div class="data-grid-cell-with-expand">
@@ -796,7 +797,7 @@
                         class="data-grid-body-cell"
                         [class.data-grid-actions-cell]="$last && column.id === 'acciones'"
                         [class.data-grid-destacada]="column.destacada"
-                        [ngClass]="alignmentCellClass(column)"
+                        [ngClass]="[alignmentCellClass(column), claseFija(column), column.widthClass ?? '']"
                       >
                         @if (column.total) {
                           <span class="data-grid-total__monto">{{ totalColumna(column) }}</span>

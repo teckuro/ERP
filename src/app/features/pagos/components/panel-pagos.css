@@ -34,9 +34,9 @@ section + .texto {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 3px;

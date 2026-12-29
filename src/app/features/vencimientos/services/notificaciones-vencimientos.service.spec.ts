@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErpPermisosRemuneracionesService } from '../../../core/auth/erp-permisos-remuneraciones.service';
+import { AuthService } from '../../../core/auth/auth.service';
 import { provideErpPermisosStub } from '../../../core/auth/testing/erp-permisos.stub';
 import { NotificacionesVencimientosService } from './notificaciones-vencimientos.service';
 import { VencimientosService } from './vencimientos.service';
@@ -28,6 +29,7 @@ describe('NotificacionesVencimientosService', () => {
     TestBed.configureTestingModule({
       providers: [
         provideErpPermisosStub({ soloConsulta: true }),
+        { provide: AuthService, useValue: { currentUser: () => ({ id: 'u1' }) } },
         { provide: VencimientosService, useValue: { cargar } },
       ],
     });

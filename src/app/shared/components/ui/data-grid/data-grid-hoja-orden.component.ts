@@ -52,13 +52,13 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
       inset: 0;
       z-index: 900;
       display: block;
-      color: #13233a;
+      color: var(--erp-tinta);
     }
 
     .velo {
       position: absolute;
       inset: 0;
-      background: rgba(19, 35, 58, 0.32);
+      background: rgba(13, 40, 46, 0.32);
       animation: velo-entra 220ms ease-out;
     }
 
@@ -96,7 +96,7 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
 
     h2 {
       margin: 0;
-      font-size: 17px;
+      font-size: var(--erp-letra-18);
       font-weight: 650;
     }
 
@@ -108,7 +108,7 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #526075;
+      color: var(--erp-tinta-3);
     }
 
     .x lucide-icon {
@@ -130,12 +130,12 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
       min-height: 46px;
       padding: 0 8px;
       border-radius: 6px;
-      font-size: 15px;
+      font-size: var(--erp-letra-14);
     }
 
     label:has(:checked) {
-      background: #e3ebf5;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
       font-weight: 600;
     }
 
@@ -144,7 +144,7 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
       width: 18px;
       height: 18px;
       margin: 0;
-      accent-color: #1f4e8c;
+      accent-color: var(--erp-primary);
     }
 
     footer {
@@ -157,14 +157,14 @@ import type { OpcionOrden } from './data-grid-filtros.rules';
       height: 46px;
       border: 0;
       border-radius: 6px;
-      background: #1f4e8c;
+      background: var(--erp-primary);
       color: #ffffff;
-      font-size: 15px;
+      font-size: var(--erp-letra-16);
       font-weight: 600;
     }
 
     :is(button, input):focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: 2px;
     }
 

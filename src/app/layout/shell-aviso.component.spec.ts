@@ -214,6 +214,13 @@ describe('avisos de la cabecera', () => {
     expect(el.querySelector('.franja')).toBeNull();
   });
 
+  it('la franja calla lo que la pantalla ya muestra arriba', () => {
+    publicar(aviso({ sinFranja: true }));
+    const fixture = TestBed.createComponent(ShellAvisoFranjaComponent);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.franja')).toBeNull();
+  });
+
   it('con las acciones en la franja, muestra la acción principal y los íconos aunque no haya aviso', () => {
     const ver = vi.fn();
     const principal = vi.fn();

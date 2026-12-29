@@ -27,15 +27,15 @@ import { Component, Input } from '@angular/core';
         justify-items: center;
         gap: 4px;
         min-width: 0;
-        border-bottom: 1px solid #daddd6;
+        border-bottom: 1px solid var(--erp-linea);
         padding-bottom: 0.65rem;
         text-align: center;
       }
 
       .page-title-heading {
         margin: 0;
-        color: #172033;
-        font-size: 1.26rem;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-18);
         font-weight: 650;
         letter-spacing: -0.01em;
         line-height: 1.2;
@@ -44,8 +44,8 @@ import { Component, Input } from '@angular/core';
       .page-title-copy {
         margin: 0;
         max-width: 50rem;
-        color: #647084;
-        font-size: 0.84rem;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-13);
         font-weight: 450;
         line-height: 1.45;
       }

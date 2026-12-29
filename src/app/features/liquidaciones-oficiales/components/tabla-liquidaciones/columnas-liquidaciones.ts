@@ -19,16 +19,17 @@ const monto = (
   field: id,
   type: 'number',
   align: 'right',
-  width: '138px',
+  width: '117px',
   destacada: id === 'liquido',
   ayuda,
   format: (valor) => formatearClp(Number(valor)),
   total: (filas) => formatearClp(filas.reduce((total, fila) => total + fila[id], 0)),
 });
 
+// Anchos justos: desde 1024 px se ven todas las columnas sin deslizar.
 const COLUMNAS: DataGridColumn<LiquidacionFila>[] = [
-  { id: 'nombre', header: 'Trabajador', field: 'nombre', minWidth: '210px', hideable: false },
-  { id: 'rut', header: 'RUT', field: 'rut', width: '130px' },
+  { id: 'nombre', header: 'Trabajador', field: 'nombre', minWidth: '176px', hideable: false },
+  { id: 'rut', header: 'RUT', field: 'rut', width: '120px' },
   { id: 'cargo', header: 'Cargo', field: 'cargo', width: '180px', visible: false },
   {
     id: 'centroCosto',
@@ -42,7 +43,7 @@ const COLUMNAS: DataGridColumn<LiquidacionFila>[] = [
     header: 'Estado',
     field: 'ordenEstado',
     type: 'number',
-    width: '150px',
+    width: '136px',
     ayuda: 'Primero se autoriza y después se registra el pago.',
     format: (_, fila) => [fila.estadoTexto, fila.notaEstado].filter(Boolean).join('. '),
   },
@@ -50,7 +51,7 @@ const COLUMNAS: DataGridColumn<LiquidacionFila>[] = [
     id: 'pagadaEl',
     header: 'Pagada el',
     field: 'pagadaEl',
-    width: '124px',
+    width: '94px',
     format: (valor) => formatearFecha(String(valor || '')),
   },
   {

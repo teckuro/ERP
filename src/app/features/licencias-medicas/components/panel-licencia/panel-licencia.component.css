@@ -44,8 +44,8 @@ dl + form {
 }
 
 .correo summary {
-  color: #1f4e8c;
-  font-size: 13px;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-13);
   font-weight: 500;
   cursor: pointer;
 }
@@ -55,8 +55,8 @@ dl + form {
   max-height: 160px;
   margin: 8px 0 0;
   overflow: auto;
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
   overflow-wrap: anywhere;
   white-space: pre-line;

@@ -1,7 +1,7 @@
 .fila--activa,
 .fila--activa:hover {
-  box-shadow: inset 3px 0 0 #1f4e8c;
-  background: #eef4fa;
+  box-shadow: inset 3px 0 0 var(--erp-primary);
+  background: var(--erp-fondo-2);
 }
 
 .fila {
@@ -20,11 +20,11 @@
 
 .vacio {
   margin: 0;
-  border: 1px solid #d5dbe3;
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
   padding: 28px 16px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: center;
 }

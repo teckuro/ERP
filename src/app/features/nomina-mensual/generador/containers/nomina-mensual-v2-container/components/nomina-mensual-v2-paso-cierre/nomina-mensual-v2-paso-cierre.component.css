@@ -2,8 +2,8 @@
 :host {
   display: block;
   overflow: auto;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -23,13 +23,13 @@ header {
   align-items: center;
   gap: 16px;
   min-height: 43px;
-  border-bottom: 1px solid #a9b3c0;
+  border-bottom: 1px solid var(--erp-neutro);
 }
 
 h2 {
   flex: 1;
   margin: 0;
-  font-size: 15px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   line-height: 22px;
 }
@@ -42,15 +42,15 @@ p {
 }
 
 small {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }
 
 li {
   display: flex;
   gap: 12px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 11px 0;
 }
 
@@ -61,9 +61,9 @@ li {
   height: 20px;
   box-sizing: border-box;
   place-items: center;
-  border: 1.5px solid #1f4e8c;
+  border: 1.5px solid var(--erp-primary);
   border-radius: 50%;
-  background: #1f4e8c;
+  background: var(--erp-primary);
   color: #ffffff;
 }
 
@@ -81,7 +81,7 @@ li {
 }
 
 .requisito--pendiente .requisito__marca {
-  border-color: #7c8798;
+  border-color: var(--erp-borde);
   background: #ffffff;
 }
 
@@ -113,7 +113,7 @@ li {
 .vacio,
 .cargando {
   padding: 14px 0;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
 }
 
 .cargando {
@@ -121,13 +121,13 @@ li {
 }
 
 .alerta {
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
 }
 
 :is(input[type='search'], select, textarea) {
   box-sizing: border-box;
   min-height: 36px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 10px;
@@ -156,14 +156,14 @@ textarea {
 }
 
 .campo-error {
-  color: #9b2c2c;
+  color: var(--erp-error);
 }
 
 .enlace {
   border: 0;
   background: transparent;
   padding: 0;
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font: inherit;
   font-weight: 500;
   white-space: nowrap;
@@ -183,11 +183,11 @@ textarea {
   flex: none;
   min-height: 36px;
   margin-right: 8px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
@@ -198,13 +198,13 @@ textarea {
 }
 
 .boton:hover:not(:disabled) {
-  background: #f3f5f8;
+  background: var(--erp-fondo-suave);
 }
 
 .boton--principal,
 .boton--principal:hover:not(:disabled) {
-  border-color: #1f4e8c;
-  background: #1f4e8c;
+  border-color: var(--erp-primary);
+  background: var(--erp-primary);
   color: #ffffff;
 }
 
@@ -214,7 +214,7 @@ textarea {
 }
 
 :is(.boton, .enlace, input, select, textarea):focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
 
@@ -245,7 +245,7 @@ textarea {
   header :is(input, select) {
     flex: 1 1 40%;
     width: auto;
-    font-size: 16px;
+    font-size: var(--erp-letra-16);
   }
 
   :is(.boton, .enlace, input, select) {

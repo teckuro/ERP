@@ -14,10 +14,69 @@ app-tabla-vencimientos {
   min-height: 360px;
 }
 
-.ven-fallos {
-  margin: 0;
-  padding: 6px 16px;
-  background: #fbf0d9;
-  color: #6b4409;
-  font-size: 0.867rem;
+.ven-barra {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  box-sizing: border-box;
+  height: 56px;
+  border-bottom: 1px solid var(--erp-linea);
+  background: #ffffff;
+  padding: 0 28px;
+}
+
+.ven-barra app-grid-pestanas {
+  margin-bottom: -1px;
+}
+
+.ven-barra__nuevo {
+  flex: none;
+  align-self: center;
+  height: 36px;
+  border: 0;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: inset 0 0 0 1px var(--erp-borde);
+  padding: 0 16px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ven-barra__nuevo:hover:not(:disabled) {
+  background: var(--erp-fondo-2);
+}
+
+.ven-barra__nuevo:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 2px;
+}
+
+.ven-barra__nuevo:disabled {
+  opacity: 0.55;
+}
+
+.ven-error {
+  display: block;
+  padding: 16px 28px;
+}
+
+@media (max-width: 767px) {
+  .ven-barra {
+    flex-wrap: wrap;
+    height: auto;
+    gap: 0 8px;
+    padding: 0 16px;
+  }
+
+  .ven-barra__nuevo {
+    order: -1;
+    width: 100%;
+    height: 44px;
+    margin-top: 12px;
+  }
 }

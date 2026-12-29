@@ -100,8 +100,8 @@ import {
         /* En celular 100vh incluye la barra del navegador: la página corría y tapaba la franja. */
         height: 100dvh;
         overflow: hidden;
-        background: #f4f6f9;
-        color: #172033;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .erp-shell-layout--nav-collapsed {
@@ -126,7 +126,7 @@ import {
         gap: 0.25rem 0.6rem;
         margin: 0;
         padding: 0.2rem 28px;
-        font-size: 0.8125rem;
+        font-size: var(--erp-letra-12);
         line-height: 1.4;
       }
 
@@ -136,9 +136,9 @@ import {
       }
 
       .erp-ambiente--prod {
-        background: #f8ecea;
-        border-bottom: 1px solid #e0bcb8;
-        color: #7f1d1d;
+        background: var(--erp-error-fondo);
+        border-bottom: 1px solid var(--erp-error-linea);
+        color: var(--erp-error-texto);
       }
 
       .erp-modo-consulta {
@@ -149,10 +149,10 @@ import {
         gap: 0.25rem 0.6rem;
         margin: 0;
         padding: 0.45rem 28px;
-        background: #fff8e1;
-        border-bottom: 1px solid #e6d8b8;
-        color: #5b4708;
-        font-size: 0.8125rem;
+        background: var(--erp-aviso-fondo);
+        border-bottom: 1px solid var(--erp-aviso-linea);
+        color: var(--erp-aviso-texto);
+        font-size: var(--erp-letra-12);
         line-height: 1.4;
       }
 
@@ -168,7 +168,7 @@ import {
         min-height: 0;
         overflow-y: auto;
         overflow-x: hidden;
-        scrollbar-color: #c3ccd8 #eef1f5;
+        scrollbar-color: var(--erp-linea-fuerte) var(--erp-fondo-2);
         scrollbar-width: thin;
       }
 
@@ -208,7 +208,7 @@ import {
           border: 0;
           margin: 0;
           padding: 0;
-          background: rgba(15, 23, 42, 0.35);
+          background: rgba(13, 40, 46, 0.35);
           cursor: pointer;
         }
       }

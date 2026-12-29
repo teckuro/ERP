@@ -13,7 +13,7 @@
 
 h3 {
   margin: 0 0 9px;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 650;
   line-height: 20px;
 }
@@ -31,13 +31,13 @@ dd {
 
 dt {
   color: var(--ficha-gris);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   line-height: 17px;
 }
 
 .valor {
   margin-top: 1px;
-  font-size: 14.5px;
+  font-size: var(--erp-letra-14);
   font-weight: 550;
   line-height: 19px;
   overflow-wrap: anywhere;
@@ -51,7 +51,7 @@ dt {
 small {
   display: block;
   color: var(--ficha-gris);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 400;
 }
 
@@ -73,7 +73,7 @@ small {
 
 .pendiente dt {
   color: var(--ficha-tinta);
-  font-size: 14.5px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   line-height: 20px;
 }
@@ -81,7 +81,7 @@ small {
 .pendiente dd {
   grid-column: 2;
   color: var(--ficha-gris);
-  font-size: 13.5px;
+  font-size: var(--erp-letra-14);
   line-height: 18px;
   overflow-wrap: anywhere;
 }
@@ -104,7 +104,7 @@ small {
 .arreglo__error {
   margin: 10px 0 0;
   color: var(--ficha-error);
-  font-size: 13.5px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   line-height: 18px;
 }
@@ -123,7 +123,7 @@ small {
   padding: 0 14px;
   color: var(--ficha-accion);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   white-space: nowrap;
   cursor: pointer;

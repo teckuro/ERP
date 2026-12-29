@@ -103,6 +103,27 @@ describe('PagosContainer', () => {
     expect(servicio.cargar).toHaveBeenCalledOnce();
   });
 
+  it('el aviso de otros meses se quita con la X y no vuelve al cambiar de mes', async () => {
+    sessionStorage.clear();
+    servicio.cargar.mockResolvedValue(
+      datosFicticios({
+        pendientes: [
+          pagoFicticio(),
+          pagoFicticio({ id: 'liquidacion-2', nombre: 'Beto Prueba', periodo: '2026-10' }),
+        ],
+      }),
+    );
+    const container = await crear();
+    el().querySelector<HTMLButtonElement>('button[aria-label="Cerrar aviso"]')!.click();
+    await esperar();
+    expect(boton('otros-meses')).toBeNull();
+    container.irAlMes('2026-10');
+    await esperar();
+    expect(boton('otros-meses')).toBeNull();
+    expect(container.pagos().map((p) => p.nombre)).toEqual(['Beto Prueba']);
+    sessionStorage.clear();
+  });
+
   it('el aviso ofrece crear el archivo con lo que está listo', async () => {
     const container = await crear();
     aviso()!.accion!.ejecutar();
