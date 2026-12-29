@@ -37,7 +37,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 |------------|----------|
 | `ui/primitives/` | button, badge, card |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
-| `ui/feedback/` | message-box, panel-lateral, aviso-breve, estado-vacio, workspace-loading |
+| `ui/feedback/` | message-box, panel-lateral, aviso-breve, franja-aviso, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
 | `ui/data-grid` | data-grid, directivas y tipos (por `index.ts`) |
 | `ui/tooltip/` | tooltip |
@@ -172,6 +172,10 @@ ngOnDestroy(): void {
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - `[conCambios]` y `[ocupado]` (guardando) son obligatorios si el panel tiene un formulario (F-13): con cambios, la X, el fondo, Escape, volver y salir de la pantalla preguntan antes; guardando, no se cierra. El «Cancelar» del pie llama a `panel.pedirCerrar()`, con `#panel` en el componente. Ejemplo: `panel-envio`.
 - No escriba otra ventana de «¿Descartar?»: hay una sola, en el marco. Un formulario fuera del panel se anota con `inject(CambiosSinGuardarService).registrar(() => hayCambios)` y usa `antesDePerder(...)` en sus botones. Ejemplo: `administracion-container`.
+
+## `app-franja-aviso`
+
+Aviso de una línea sobre un listado («También falta pagar», «No incluye los pagos extraordinarios»). Siempre trae una X para quitarlo. Sin `claves` vuelve la próxima vez que la pantalla lo muestre. Con `[claves]`, una por cada cosa pendiente (solo ids internos), sigue cerrado durante la sesión hasta que aparezca un pendiente nuevo.
 
 ## `app-aviso-breve`
 

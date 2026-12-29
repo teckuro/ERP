@@ -98,15 +98,10 @@ const VIGENCIA_MS = 5 * 60_000;
         color: #172033;
       }
 
-      .aviso-btn--hay {
-        background: #fbf0d9;
-        color: #6b4409;
-      }
-
+      .aviso-btn--hay,
       .aviso-btn--hay:hover,
       .aviso-btn--hay[aria-expanded='true'] {
-        background: #f6e3b8;
-        color: #6b4409;
+        color: var(--erp-aviso-texto);
       }
 
       .aviso-btn lucide-icon {

@@ -13,11 +13,3 @@ app-tabla-vencimientos {
   flex: 1 1 0;
   min-height: 360px;
 }
-
-.ven-fallos {
-  margin: 0;
-  padding: 6px 16px;
-  background: #fbf0d9;
-  color: #6b4409;
-  font-size: 0.867rem;
-}

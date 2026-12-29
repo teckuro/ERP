@@ -20,6 +20,7 @@ import {
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { FranjaAvisoComponent } from '../../../../shared/components/ui/feedback/franja-aviso/franja-aviso.component';
 import { hoyEnSantiago } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
 import { PanelNuevoRecordatorioComponent } from '../../components/panel-nuevo-recordatorio/panel-nuevo-recordatorio.component';
 import { PanelRecordatorioComponent } from '../../components/panel-recordatorio/panel-recordatorio.component';
@@ -42,6 +43,7 @@ type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
   selector: 'app-vencimientos-container',
   imports: [
     AvisoBreveComponent,
+    FranjaAvisoComponent,
     PanelNuevoRecordatorioComponent,
     PanelRecordatorioComponent,
     TablaVencimientosComponent,

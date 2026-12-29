@@ -22,6 +22,7 @@ import { bindShellPageContext } from '../../../../layout/shell-page-context.bind
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
 import type { GridPestana } from '../../../../shared/components/ui/data-grid';
 import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import { FranjaAvisoComponent } from '../../../../shared/components/ui/feedback/franja-aviso/franja-aviso.component';
 import type { PestanaReportes } from '../../../certificados/components/tabla-certificados/tabla-certificados.component';
 import { CertificadosContainer } from '../../../certificados/containers/certificados-container/certificados-container';
 import { CertificadosService } from '../../../certificados/services/certificados.service';
@@ -64,7 +65,12 @@ const personas = (n: number): string => `${n} ${n === 1 ? 'persona' : 'personas'
  */
 @Component({
   selector: 'app-reportes-container',
-  imports: [CertificadosContainer, TablaCatalogoComponent, TablaReporteComponent],
+  imports: [
+    CertificadosContainer,
+    FranjaAvisoComponent,
+    TablaCatalogoComponent,
+    TablaReporteComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './reportes-container.html',
   styleUrl: './reportes-container.css',

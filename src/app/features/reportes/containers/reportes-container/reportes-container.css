@@ -16,15 +16,6 @@ app-certificados-container {
   min-height: 360px;
 }
 
-/* Lo que el total no incluye va a la vista, no solo en la campana. */
-.rep-nota {
-  margin: 0;
-  padding: 6px 16px;
-  background: #fbf0d9;
-  color: #6b4409;
-  font-size: 0.867rem;
-}
-
 @media (max-width: 767px), (max-height: 760px) {
   :host {
     overflow-y: auto;
