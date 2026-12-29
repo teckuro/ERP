@@ -120,6 +120,11 @@ export const MIGRACIONES = [
     nombre: 'emp04_motivo_sin_prevision',
     presente: cuerpo('empleados_evaluados', 'TECNICO_EXTRANJERO_EXENTO'),
   },
+  {
+    version: '20270105120000',
+    nombre: 'doc01_documentos_trabajador',
+    presente: tabla('documento_trabajador'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
