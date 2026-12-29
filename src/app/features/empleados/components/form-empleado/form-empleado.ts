@@ -1663,12 +1663,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         perfil.trabajadorAdolescenteProtegido.markAsDirty();
         perfil.trabajadorAdolescenteProtegido.markAsTouched();
         break;
-      case "marcarExentoCotizacionPension":
-        perfil.exentoCotizacionPension.setValue(true);
-        perfil.exentoCotizacionPension.markAsDirty();
-        perfil.exentoCotizacionPension.markAsTouched();
-        this.seleccionarPasoAsistente(this.perfilLaboralWizardStepIndex());
-        break;
       default:
         break;
     }
@@ -1723,6 +1717,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       tieneApv: prevision.tieneApv.value,
       tieneCondicionesEspeciales:
         this.hasPerfilLaboralCondicionesSeleccionadas(),
+      tecnicoExtranjeroExento: perfil.tecnicoExtranjeroExento.value,
       tieneRespaldoCondiciones: perfil.respaldoRegistrado.value,
       esMenorEdad: edadResumen.kind === "menor",
       esMayor65: edadResumen.kind === "mayor",
@@ -1895,20 +1890,11 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   private detectarCondicionesPerfilLaboral(): readonly DeteccionAutomaticaPerfilLaboral[] {
     const detections = new Map<CondicionTrabajadorControlName, string>();
     const edadResumen = this.perfilLaboralEdadResumen();
-    const regimenPrevisional =
-      this.form.controls.previsionSalud.controls.tipoRegimenPrevisional.value;
 
     if (edadResumen.kind === "menor") {
       detections.set(
         "trabajadorAdolescenteProtegido",
         "Detectado por fecha de nacimiento y fecha de ingreso.",
-      );
-    }
-
-    if (regimenPrevisional === "NINGUNA") {
-      detections.set(
-        "exentoCotizacionPension",
-        "Detectado desde el régimen previsional informado como sin AFP/IPS.",
       );
     }
 

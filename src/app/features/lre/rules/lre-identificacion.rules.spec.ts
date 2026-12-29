@@ -68,6 +68,22 @@ describe('lre-identificacion.rules', () => {
     expect(r.valores.get('1115')).toBe('30');
   });
 
+  it('1146: técnico extranjero exento, sin AFP ni salud y sin impedir el envío', () => {
+    const r = construirIdentificacionLre({
+      periodo: '2026-09',
+      trabajador: { ...trabajadorCompleto, tecnicoExtranjeroExento: true },
+      empresa,
+    });
+    const comun = construirIdentificacionLre({ periodo: '2026-09', trabajador: trabajadorCompleto, empresa });
+
+    expect(['1146', '1141', '1143', '1123', '1151'].map((c) => r.valores.get(c))).toEqual([
+      '1', '100', '', '0', '1',
+    ]);
+    expect(r.pendientes).toEqual([]);
+    expect(r.avisos.some((a) => a.includes('1143') && a.includes('3146'))).toBe(true);
+    expect(comun.valores.get('1146')).toBe('0');
+  });
+
   it('1107: quien está excluido del límite de jornada va con 701, no como jornada completa', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

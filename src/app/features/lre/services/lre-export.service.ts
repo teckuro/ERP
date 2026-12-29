@@ -311,6 +311,11 @@ export class LreExportService {
           exentoAfp:
             condicion?.exentoCotizacionPension === true &&
             !conceptos.some((c) => c.codigoLre?.trim() === '3141' && c.monto > 0),
+          tecnicoExtranjeroExento:
+            condicion?.tecnicoExtranjeroExento === true &&
+            !conceptos.some(
+              (c) => ['3141', '3143', '3144'].includes(c.codigoLre?.trim() ?? '') && c.monto > 0,
+            ),
           rentaImponibleMesAnterior: idPersona == null ? null : (rentas.get(idPersona) ?? null),
           baseImponible: Math.round(Number(trabajador.baseImponible ?? 0)),
         },

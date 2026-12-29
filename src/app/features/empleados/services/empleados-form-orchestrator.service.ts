@@ -34,6 +34,7 @@ import {
   rutOrPassportValidator,
   rutValidator,
 } from '../utils/empleado-form.validators';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 
 @Injectable({
   providedIn: 'root',
@@ -633,6 +634,10 @@ export class EmpleadosFormOrchestratorService {
       this.updatePrevisionSaludValidators(form, getCatalogos());
     });
 
+    form.controls.perfilLaboral.controls.tecnicoExtranjeroExento.valueChanges
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => this.updatePrevisionSaludValidators(form, getCatalogos()));
+
     controls.idExCajaPrevisional.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
       .subscribe(() => this.ensureRegimenExCajaDefault(form, getCatalogos()));
@@ -662,9 +667,10 @@ export class EmpleadosFormOrchestratorService {
       this.resetIpsFields(form);
     }
 
-    if (currentTipo === 'NINGUNA' || currentTipo === null) {
+    if (currentTipo === null) {
       this.resetSaludFields(form);
     }
+
   }
 
   private updatePrevisionSaludValidators(
@@ -674,7 +680,10 @@ export class EmpleadosFormOrchestratorService {
     const controls = form.controls.previsionSalud.controls;
     const esHonorarios = form.controls.contrato.controls.relacionLaboral.value === 'HONORARIOS';
     const tipo = controls.tipoRegimenPrevisional.value;
-    const requiereSalud = tipo !== null && tipo !== 'NINGUNA';
+    const requiereSalud = requiereSaludEnFicha(
+      tipo,
+      form.controls.perfilLaboral.controls.tecnicoExtranjeroExento.value,
+    );
     const tipoSalud = this.resolveSaludTipo(controls.idSalud.value, catalogos);
     const esFonasa = requiereSalud && tipoSalud === 'FONASA';
     const esIsapre = requiereSalud && tipoSalud === 'ISAPRE';

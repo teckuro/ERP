@@ -83,6 +83,12 @@ describe('empleado-write.mapper persistencia', () => {
     expect(salud).toBeNull();
   });
 
+  it('«Sin previsión» con salud (exento por edad o pensión): la salud se guarda', () => {
+    const payload = { ...payloadUsuarioDependienteCompleto(), tipoPrevision: 'NINGUNA' as const };
+
+    expect(buildSaludTrabajadorInsert(payload, contratoId)?.id_salud).toBe(1);
+  });
+
   it('usuario dependiente completo: previsión, salud y cuenta bancaria listos para insert', () => {
     const payload = payloadUsuarioDependienteCompleto();
     const prevision = buildPrevisionInsert(payload, contratoId);

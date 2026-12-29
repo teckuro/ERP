@@ -1,4 +1,5 @@
 ﻿import { RelacionLaboral, TipoContrato, TipoRegimenPrevisional } from '../models/empleado.model';
+import { requiereSaludEnFicha } from './sin-prevision.rules';
 
 export type AltaAplicabilidadEstado =
   | 'required'
@@ -61,6 +62,7 @@ export interface AltaAplicabilidadInput {
   tipoRegimenPrevisional: TipoRegimenPrevisional | null;
   tieneApv: boolean;
   tieneCondicionesEspeciales: boolean;
+  tecnicoExtranjeroExento?: boolean;
   tieneRespaldoCondiciones: boolean;
   esMenorEdad: boolean;
   esMayor65: boolean;
@@ -136,8 +138,7 @@ export function evaluarAltaAplicabilidad(input: AltaAplicabilidadInput): EstadoA
     input.tipoContrato !== null && input.tipoContrato !== 'INDEFINIDO';
   const requiereSalud =
     !esHonorarios &&
-    input.tipoRegimenPrevisional !== null &&
-    input.tipoRegimenPrevisional !== 'NINGUNA';
+    requiereSaludEnFicha(input.tipoRegimenPrevisional, input.tecnicoExtranjeroExento);
   const regimenNinguna = !esHonorarios && input.tipoRegimenPrevisional === 'NINGUNA';
   const requiereApvi = !esHonorarios && input.tipoRegimenPrevisional === 'AFP' && input.tieneApv;
   const apviDisponible = !esHonorarios && input.tipoRegimenPrevisional === 'AFP';

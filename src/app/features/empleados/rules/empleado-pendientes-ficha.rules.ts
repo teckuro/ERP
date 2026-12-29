@@ -77,7 +77,7 @@ const TEXTOS: Readonly<Record<string, string>> = {
     'La jornada supera 42 horas semanales, el máximo desde el 26-04-2026.',
   'contract.weekly-days': 'Ingrese los días semanales de trabajo.',
   'contract.weekly-days-limit': 'La jornada no puede superar 6 días por semana.',
-  'prevision.regime': 'Seleccione AFP o IPS.',
+  'prevision.regime': 'Seleccione el régimen o el motivo de «Sin previsión».',
   'prevision.afp': 'Seleccione la AFP.',
   'prevision.ips-data': 'Complete los datos de IPS o ex-caja.',
   'prevision.health': 'Seleccione la institución de salud.',

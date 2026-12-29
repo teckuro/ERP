@@ -33,14 +33,19 @@ export interface CondicionAportes {
   pensionadoInvalidezParcial: boolean | null;
   /** Se acogió por escrito a la exención del art. 69 DL 3.500. */
   exentoAfp?: boolean;
+  /** Ley 18.156: no cotiza en el sistema de pensiones chileno. */
+  tecnicoExtranjeroExento?: boolean;
 }
 
 /** Quién queda fuera del SIS y de los aportes de la reforma (cuenta individual, CRP y CEV). */
 export function resolverExclusionAportes(condicion: CondicionAportes): {
   sis: boolean;
   reforma: boolean;
-  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | 'EXENTO_ART_69' | null;
+  motivo: 'EDAD_65' | 'PENSIONADO' | 'INVALIDEZ_PARCIAL' | 'EXENTO_ART_69' | 'TECNICO_EXTRANJERO' | null;
 } {
+  if (condicion.tecnicoExtranjeroExento) {
+    return { sis: true, reforma: true, motivo: 'TECNICO_EXTRANJERO' };
+  }
   if (cumplioEdad(condicion.fechaNacimiento, condicion.periodo, EDAD_SIN_APORTES)) {
     return { sis: true, reforma: true, motivo: 'EDAD_65' };
   }

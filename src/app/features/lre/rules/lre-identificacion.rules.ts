@@ -54,6 +54,8 @@ export interface LreDatosTrabajador {
   pensionadoInvalidezParcial?: boolean;
   /** Exento de AFP en la liquidación del mes (art. 69 DL 3.500). */
   exentoAfp?: boolean;
+  /** 1146: exento por la Ley 18.156, sin AFP ni salud en la liquidación del mes. */
+  tecnicoExtranjeroExento?: boolean;
   pensionadoInvalidezTotal?: boolean;
   /** 1122: renta imponible del mes anterior a la licencia y la del mes. */
   rentaImponibleMesAnterior?: number | null;
@@ -92,6 +94,8 @@ const INICIO_SEGURO_SOCIAL = '2025-08-01';
 const AVISO_INCORPORACION = `Se informa ${fechaLre(INICIO_SEGURO_SOCIAL)} como incorporación al Seguro Social. Si este es su primer trabajo con AFP, cambie la fecha en Mi DT por la de ingreso.`;
 const AVISO_SIN_RENTA_ANTERIOR =
   'No se conoce la renta imponible anterior a la licencia. La columna 1122 va vacía: complétela en Mi DT.';
+const AVISO_TECNICO_EXTRANJERO =
+  'Es técnico extranjero exento: la salud (1143) va vacía, porque la tabla de la Dirección del Trabajo no tiene un código para este caso. Si cotiza en su país, agregue el monto en el 3146 en Mi DT.';
 const AVISO_SIN_VACACIONES =
   'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.';
 
@@ -332,7 +336,9 @@ export function construirIdentificacionLre(input: {
   }
 
   valores.set('1170', '1');
-  valores.set('1146', '0');
+  const tecnico = t.tecnicoExtranjeroExento === true;
+  valores.set('1146', tecnico ? '1' : '0');
+  if (tecnico) avisos.push(AVISO_TECNICO_EXTRANJERO);
 
   const jornada = t.excluidoLimiteJornada ? '701' : codigoJornadaLre(t.tipoJornadaNombre);
   valores.set('1107', jornada ?? '');
@@ -350,7 +356,7 @@ export function construirIdentificacionLre(input: {
   valores.set('1108', invalidez);
   valores.set('1109', vejez);
 
-  const afp = codigoAfpLre(t);
+  const afp = tecnico ? '100' : codigoAfpLre(t);
   valores.set('1141', afp ?? '');
   if (!afp) pendiente('1141', 'AFP', `No se reconoce la AFP «${t.afpNombre ?? ''}».`);
 
@@ -371,9 +377,10 @@ export function construirIdentificacionLre(input: {
     valores.set('1142', '0');
   }
 
-  const salud = codigoSaludLre(t.saludTipo, t.saludNombre);
+  // La tabla del 1143 solo trae Fonasa e isapres: para quien no cotiza salud va vacío y se avisa.
+  const salud = tecnico ? '' : codigoSaludLre(t.saludTipo, t.saludNombre);
   valores.set('1143', salud ?? '');
-  if (!salud) pendiente('1143', 'Salud', `No se reconoce la institución de salud «${t.saludNombre ?? ''}».`);
+  if (!salud && !tecnico) pendiente('1143', 'Salud', `No se reconoce la institución de salud «${t.saludNombre ?? ''}».`);
 
   valores.set('1151', t.seguroCesantia ? '1' : '0');
   const { codigoCcafPrevired: caja, codigoMutualPrevired: mutual } = empresa;

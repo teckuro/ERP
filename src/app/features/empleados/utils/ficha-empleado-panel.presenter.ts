@@ -8,6 +8,7 @@ import { CONDICIONES_TRABAJADOR_UI } from '../models/empleado-perfil-laboral.mod
 import type { AptitudFicha } from '../rules/empleado-completitud-ficha.rules';
 import type { ClaveTabFichaEmpleado } from '../rules/ficha-empleado-presentacion.rules';
 import type { PendienteVisible } from '../rules/pendiente-ficha-lugar.rules';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { formatearTelefonoChile } from './empleado-telefono';
 import { etiquetaEstadoEmpleado } from './tabla-empleados-listado.presenter';
 import {
@@ -487,7 +488,7 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
             ),
           ]
         : []),
-      ...(regimen && regimen !== 'NINGUNA'
+      ...(requiereSaludEnFicha(regimen, raw.perfilLaboral.tecnicoExtranjeroExento)
         ? [
             esencial(
               'Salud',

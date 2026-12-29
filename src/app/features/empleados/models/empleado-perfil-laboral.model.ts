@@ -95,7 +95,8 @@ export const CONDICIONES_TRABAJADOR_UI: readonly CondicionTrabajadorUiOption[] =
     codigo: 'TECNICO_EXTRANJERO_EXENTO',
     controlName: 'tecnicoExtranjeroExento',
     label: 'Técnico extranjero exento',
-    description: 'Caso de extranjero con exención previsional que debe revisarse con respaldo.',
+    description:
+      'No cotiza pensión ni salud en Chile (Ley 18.156). Exige título, afiliación en su país, cláusula en el contrato y aviso escrito a la AFP: «Desde» es la fecha de ese aviso. El seguro de cesantía sigue.',
     group: 'Extranjería',
     impact: ['Previsión', 'Contrato'],
     requiereRespaldo: true,

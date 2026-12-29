@@ -12,6 +12,7 @@ import {
   CONDICIONES_TRABAJADOR_UI,
   CondicionTrabajadorPayload,
 } from '../models/empleado-perfil-laboral.model';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { normalizeText } from '../utils/empleado-form.helpers';
 
 function pickFirstCatalogId(options: EmpleadoCatalogOption[], label: string): number {
@@ -249,7 +250,10 @@ export function mapEmpleadoFormToPayload(
     tipoPrevision === 'AFP' &&
     (rawValue.previsionSalud.idMonedaCuenta2 !== null ||
       rawValue.previsionSalud.valorCuenta2 !== null);
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    rawValue.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolveTipoSalud(rawValue.previsionSalud.idSalud, catalogos)
     : null;
@@ -541,7 +545,10 @@ export function mapEmpleadoFormToPayloadBorrador(
     tipoPrevision === 'AFP' &&
     (rawValue.previsionSalud.idMonedaCuenta2 !== null ||
       rawValue.previsionSalud.valorCuenta2 !== null);
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    rawValue.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolveTipoSalud(rawValue.previsionSalud.idSalud, catalogos)
     : null;

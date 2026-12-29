@@ -130,6 +130,16 @@ describe('normalizarBorradorAvanzadoParaFormulario', () => {
     expect(normalized.previsionSalud['tipoRegimenPrevisional']).toBeNull();
   });
 
+  it('conserva «Sin previsión» si el borrador trae su motivo', () => {
+    const base = formValue();
+    const normalized = normalizarBorradorAvanzadoParaFormulario(
+      { ...base, perfilLaboral: { ...base.perfilLaboral, tecnicoExtranjeroExento: true } },
+      8,
+    );
+
+    expect(normalized.previsionSalud['tipoRegimenPrevisional']).toBe('NINGUNA');
+  });
+
   it('limpia pasos futuros cuando el paso guardado es 2', () => {
     const normalized = normalizarBorradorAvanzadoParaFormulario(formValue(), 2);
 

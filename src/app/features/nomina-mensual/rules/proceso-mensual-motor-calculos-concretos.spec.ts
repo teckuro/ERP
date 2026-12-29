@@ -328,10 +328,74 @@ describe('motor — personas sin límite de jornada o exentas de AFP', () => {
     expect(calcular({ pensionado: true }).cotizacionAfp).toBe(88_800);
   });
 
-  it('técnico extranjero: avisa que la exención no se calcula', () => {
-    expect(codigos(calcular({ tecnicoExtranjeroExento: true }))).toContain(
-      'TECNICO_EXTRANJERO_NO_CALCULADO',
+  const tecnico = {
+    tecnicoExtranjeroExento: true,
+    exencionPensionConRespaldo: true,
+    exencionPensionDesde: '2026-05-01',
+  };
+
+  it.each([
+    ['con la AFP y la salud de antes en la ficha', {}],
+    ['sin AFP ni salud', { idAfp: null, idSalud: null }],
+  ])('Ley 18.156, técnico extranjero exento %s: sin pensión ni salud', (_caso, prevision) => {
+    const comun = calcular({ tipoContrato: 'INDEFINIDO' });
+    const liq = calcular({ ...tecnico, ...prevision, tipoContrato: 'INDEFINIDO' });
+
+    expect(liq.cotizacionAfp).toBe(0);
+    expect(liq.cotizacionSalud).toBe(0);
+    expect(liq.cotizacionSis).toBe(0);
+    expect(liq.cotizacionExpectativaVida).toBe(0);
+    expect(liq.cotizacionRentabilidadProtegida).toBe(0);
+    expect(liq.cotizacionCuentaIndividualEmpleador).toBe(0);
+    expect(liq.descuentosLegales.map((d) => d.codigo)).toEqual(['AFC']);
+    expect(liq.liquidoAPago).toBe(comun.liquidoAPago + 88_800 + 56_000);
+    expect(liq.issues.filter((i) => i.severidad === 'BLOQUEO')).toEqual([]);
+    // DT, ord. 659 de 2025: la exención no alcanza al seguro de cesantía; tampoco a accidentes ni SANNA.
+    expect(liq.cotizacionAfc).toBe(comun.cotizacionAfc);
+    expect(liq.cotizacionAfcEmpleador).toBe(comun.cotizacionAfcEmpleador);
+    expect(liq.cotizacionLey16744).toBe(comun.cotizacionLey16744);
+    expect(liq.cotizacionSanna).toBe(comun.cotizacionSanna);
+  });
+
+  it.each([
+    ['sin respaldo', { exencionPensionConRespaldo: false }],
+    ['sin la fecha del aviso a la AFP', { exencionPensionDesde: null }],
+  ])('técnico extranjero %s: bloquea en vez de adivinar', (_caso, cambios) => {
+    const liq = calcular({ ...tecnico, ...cambios });
+
+    expect(liq.issues.filter((i) => i.severidad === 'BLOQUEO').map((i) => i.codigo)).toEqual([
+      'TECNICO_EXTRANJERO_SIN_RESPALDO',
+    ]);
+  });
+
+  it.each([
+    ['el aviso a la AFP es del mes siguiente', { exencionPensionDesde: '2026-06-01' }],
+    ['terminó el mes anterior', { exencionPensionHasta: '2026-04-30' }],
+  ])('técnico extranjero: cotiza como todos si %s', (_caso, fechas) => {
+    const liq = calcular({ ...tecnico, ...fechas });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSalud).toBe(56_000);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+  });
+
+  it('técnico extranjero: avisa si la exención empezó a mitad de mes, salvo que sea su ingreso', () => {
+    const aMitad = { ...tecnico, exencionPensionDesde: '2026-05-15' };
+
+    expect(codigos(calcular({ ...aMitad, fechaIngreso: '2025-01-01' }))).toContain(
+      'TECNICO_EXTRANJERO_MES_PARCIAL',
     );
+    expect(codigos(calcular({ ...aMitad, fechaIngreso: '2026-05-15' }))).not.toContain(
+      'TECNICO_EXTRANJERO_MES_PARCIAL',
+    );
+  });
+
+  it('técnico extranjero en un puesto pesado: no cobra trabajo pesado y lo avisa', () => {
+    const liq = calcular({ ...tecnico, tipoTrabajoPesado: 'PESADO' });
+
+    expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(0);
+    expect(codigos(liq)).toContain('TRABAJO_PESADO_TECNICO_EXTRANJERO');
+    expect(codigos(liq)).not.toContain('FALTA_TRABAJO_PESADO');
   });
 });
 
@@ -427,6 +491,20 @@ describe('motor — datos de la ficha que no se calculan solos', () => {
     expect(avisos(calcular({ semanaCorridaActiva: false }))).not.toContain(
       'SEMANA_CORRIDA_NO_CALCULADA',
     );
+  });
+
+  it('técnico extranjero: avisa que el impuesto no rebaja lo que cotiza en su país', () => {
+    const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
+    const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };
+    const tecnico = {
+      tecnicoExtranjeroExento: true,
+      exencionPensionConRespaldo: true,
+      exencionPensionDesde: '2026-05-01',
+    };
+
+    expect(avisos(calcular(tecnico, conImpuesto))).toContain('TECNICO_EXTRANJERO_IMPUESTO');
+    expect(avisos(calcular(tecnico))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
+    expect(avisos(calcular({}, conImpuesto))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
   });
 
   it('zona extrema: avisa solo si se descontó impuesto', () => {

@@ -39,8 +39,10 @@ import {
   resolverTrabajoPesadoPrevired,
 } from './previred-pesado-apv.rules';
 import {
+  aplicarExencionTecnicoExtranjero,
   claveTrabajadorPrevired,
   codigoRegimenPrevired,
+  esTecnicoExtranjeroSinCotizar,
   resolverTipoTrabajadorPrevired,
   type PreviredParametrosEmpresa,
   type PreviredTrabajadorEnriquecido,
@@ -122,7 +124,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   advertencias: PreviredAdvertencia[];
 } {
   const advertencias: PreviredAdvertencia[] = [];
-  const enriquecido = input.enriquecido;
+  const enriquecido = fichaInformada(input.enriquecido, input.conceptos);
 
   const aptitud = evaluarAptitudPreviredTrabajador({
     trabajador: input.trabajador,
@@ -237,6 +239,12 @@ export function construirRegistro105DesdeLiquidacion(input: {
   });
 
   advertencias.push(...advertenciasMovimiento(input.trabajador.nombreTrabajador, movimiento));
+  if (esTecnicoExtranjeroSinCotizar(enriquecido)) {
+    advertencias.push({
+      nivel: 'revision',
+      mensaje: `${input.trabajador.nombreTrabajador}: se informa como técnico extranjero exento, sin AFP ni salud. Compruébelo en Previred antes de pagar.`,
+    });
+  }
   const rima = calcularRimaPrevired({
     movimientoPersonal: movimiento.codigoMovimientoPersonal,
     diasLicencia: movimiento.diasLicencia,
@@ -275,7 +283,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
     ficha: {
       tipoTrabajoPesado: enriquecido.tipoTrabajoPesado,
       cargo: puesto,
-      pensionado: enriquecido.pensionado,
+      // Exentos de cotizar trabajo pesado: el motor no se lo cobra a ninguno de los dos.
+      pensionado: enriquecido.pensionado || esTecnicoExtranjeroSinCotizar(enriquecido),
     },
   });
   const apv = resolverApvPrevired({
@@ -390,6 +399,19 @@ export function construirRegistro105DesdeLiquidacion(input: {
     conceptosSinCampo: agregacion.conceptosSinCampo,
     advertencias,
   };
+}
+
+function fichaInformada(
+  ficha: PreviredTrabajadorEnriquecido | null,
+  conceptos: readonly LiquidacionConcepto[],
+): PreviredTrabajadorEnriquecido | null {
+  return (
+    ficha &&
+    aplicarExencionTecnicoExtranjero(
+      ficha,
+      sumarPorCodigoLre(conceptos, ['3141', ...CODIGOS_SALUD]) > 0,
+    )
+  );
 }
 
 /** Lo mismo que cotizó el motor: los haberes imponibles hasta el tope de cesantía. */
@@ -739,7 +761,7 @@ function construirFilaTrabajadorPrevired(
   resultado: ReturnType<typeof construirRegistro105DesdeLiquidacion>,
   { periodo, parametrosEmpresa }: ConstruirArchivo105PreviredInput,
 ): PreviredTrabajadorFila {
-  const enriquecido = fila.enriquecido;
+  const enriquecido = fichaInformada(fila.enriquecido, fila.conceptos);
   const movimiento = resolverMovimientoPersonalPrevired(
     fila.novedades,
     enriquecido ? contratoMovimiento(periodo, enriquecido) : null,
@@ -756,7 +778,8 @@ function construirFilaTrabajadorPrevired(
     afp:
       enriquecido?.regimenPrevisional === 'AFP'
         ? enriquecido.afpNombre ?? null
-        : enriquecido?.regimenPrevisional === 'NINGUNA'
+        : enriquecido?.regimenPrevisional === 'NINGUNA' ||
+            (enriquecido && esTecnicoExtranjeroSinCotizar(enriquecido))
           ? 'Sin AFP'
           : enriquecido?.regimenPrevisional ?? null,
     salud: enriquecido?.saludNombre ?? null,

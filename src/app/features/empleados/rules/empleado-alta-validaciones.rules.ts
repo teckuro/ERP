@@ -107,9 +107,9 @@ function mapAplicabilidad(item: AltaAplicabilidadItem): AltaValidacionVisible | 
       tipo: 'review',
       titulo: 'Régimen previsional Sin previsión',
       detalle:
-        'Qué revisar: La opción “Sin previsión” no habilita el cálculo de nómina para remuneraciones.',
+        'Qué revisar: «Sin previsión» solo vale con un motivo legal y su respaldo.',
       accionRecomendada:
-        'Seleccione AFP o IPS si el trabajador quedará habilitado para remuneraciones. Si corresponde a una excepción respaldada, mantenga el caso bajo revisión administrativa.',
+        'Si está exento por edad o pensión, o es técnico extranjero, elija el motivo y marque el respaldo en Condiciones especiales. Si no, seleccione AFP o IPS.',
       pasoSugerido: 'Previsión y salud',
       controlPath: 'previsionSalud.tipoRegimenPrevisional',
       puedeCorregir: true,
