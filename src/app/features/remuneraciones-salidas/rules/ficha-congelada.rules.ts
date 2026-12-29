@@ -10,6 +10,20 @@ export interface FilaFichaDeclaracion {
   id_contrato: number | null;
 }
 
+/** Trabajo pesado y APV: no están en `vw_persona_factores`. */
+export interface CotizacionesExtraFicha {
+  cargo: string | null;
+  /** PESADO o MENOS_PESADO. */
+  tipoTrabajoPesado: string | null;
+  apv: ApvFicha | null;
+}
+
+export interface ApvFicha {
+  id_institucion_apv: number | null;
+  id_forma_pago_apv: number | null;
+  deposito_convenido_apvi: number | null;
+}
+
 export interface FichaCongelada {
   idPersona: number;
   idContrato: number | null;
@@ -19,6 +33,8 @@ export interface FichaCongelada {
   tramoAsignacionFamiliar: string | null;
   /** Códigos de las condiciones activas (pensionado, etc.). */
   condiciones: ReadonlySet<string>;
+  /** Contrato y APV con que se calculó: Previred informa el puesto y la institución. */
+  cotizacionesExtra?: CotizacionesExtraFicha;
 }
 
 /** Identifican a la persona y no cambian el cálculo: vale lo corregido hoy en la ficha. */

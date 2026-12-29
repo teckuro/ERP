@@ -711,6 +711,189 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     expect(fila.advertencias.some((a) => a.mensaje.includes('diferencias a la baja'))).toBe(true);
   });
 
+  describe('trabajo pesado (campos 37 a 39)', () => {
+    const pesado = (persona: number, empresa: number) => [
+      ...COMPLETOS,
+      concepto('Trabajo pesado', '3154', persona, 'descuento'),
+      concepto('Trabajo pesado empleador', '4154', empresa),
+    ];
+
+    it.each([
+      ['PESADO', 20_000, '04,00', '040000'],
+      ['MENOS_PESADO', 10_000, '02,00', '020000'],
+    ])('%s informa el puesto, la tasa y lo de ambos', (tipo, parte, tasa, total) => {
+      const { campo, fila, linea } = generar({
+        conceptos: pesado(parte, parte),
+        enriquecido: { tipoTrabajoPesado: tipo, cargo: 'Operadora de martillo' },
+      });
+      expect(linea.length).toBe(861);
+      expect(campo(251, 290).trimEnd()).toBe('Operadora de martillo');
+      expect(campo(291, 295)).toBe(tasa);
+      expect(campo(296, 301)).toBe(total);
+      expect(fila.advertencias).toEqual([]);
+    });
+
+    it.each([
+      ['con mutual y sin caja', '01', '00'],
+      ['con ISL y sin caja', '00', '00'],
+      ['con mutual y con caja', '01', '01'],
+    ])('la empresa %s informa lo mismo', (_caso, mutual, caja) => {
+      const { campo } = generar({
+        conceptos: pesado(20_000, 20_000),
+        enriquecido: { tipoTrabajoPesado: 'PESADO', cargo: 'Minera' },
+        mutual,
+        caja,
+      });
+      expect(campo(291, 301)).toBe('04,00040000');
+    });
+
+    it('informa renta por tasa aunque el redondeo de cada parte dé un peso distinto', () => {
+      // 1.000.030 × 2 % = 20.000,6 → 20.001 cada parte; × 4 % = 40.001,2 → 40.001.
+      const { campo, fila } = generar({
+        baseImponible: 1_000_030,
+        conceptos: pesado(20_001, 20_001),
+        enriquecido: { tipoTrabajoPesado: 'PESADO', cargo: 'Minera' },
+      });
+      expect(campo(296, 301)).toBe('040001');
+      expect(fila.advertencias).toEqual([]);
+    });
+
+    it('sin la calificación en la copia, la tasa sale del monto', () => {
+      const { campo } = generar({
+        conceptos: pesado(10_000, 10_000),
+        enriquecido: { cargo: 'Minera' },
+      });
+      expect(campo(291, 295)).toBe('02,00');
+    });
+
+    it.each([
+      ['falta la parte de la empresa', 1_000_000, pesado(20_000, 0), true],
+      ['la liquidación no lo trae', 1_000_000, COMPLETOS, true],
+      ['la rectificación no trae renta', 0, pesado(20_000, 20_000), undefined],
+    ])('bloquea si %s', (_caso, baseImponible, conceptos, recalcular) => {
+      const { fila } = generar({
+        baseImponible,
+        conceptos,
+        enriquecido: { tipoTrabajoPesado: 'PESADO', cargo: 'Minera' },
+      });
+      const aviso = fila.advertencias.find((a) => a.mensaje.includes('trabajo pesado'));
+      expect(aviso?.nivel).toBe('bloqueo');
+      expect(aviso?.recalcular).toBe(recalcular);
+    });
+
+    it('no lo exige a un pensionado (SP, oficio 1.476 de 2016)', () => {
+      const { fila } = generar({
+        enriquecido: { tipoTrabajoPesado: 'PESADO', cargo: 'Minera', pensionado: true },
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('trabajo pesado'))).toBe(false);
+    });
+
+    it('usa el cargo de la liquidación si falta en la ficha', () => {
+      const { campo } = generar({
+        conceptos: pesado(20_000, 20_000),
+        enriquecido: { tipoTrabajoPesado: 'PESADO' },
+      });
+      expect(campo(251, 290).trimEnd()).toBe('Analista');
+    });
+
+    it('sin trabajo pesado deja los campos vacíos', () => {
+      const { campo } = generar();
+      expect(campo(251, 301)).toBe(' '.repeat(40) + '0'.repeat(11));
+    });
+  });
+
+  describe('APV individual (campos 40 a 44)', () => {
+    const APV_FICHA = { codigoInstitucion: '237', codigoFormaPago: '1', depositoConvenido: 0 };
+    const apv = (monto = 50_000, codigoLre: string | null = '3156', nombre = 'APV régimen B') => ({
+      ...concepto(nombre, '', monto, 'descuento'),
+      codigoLre,
+    });
+
+    it.each([
+      ['régimen A', '3155', 'APV régimen A'],
+      ['régimen B', '3156', 'APV régimen B'],
+      ['sin régimen', null, 'APV'],
+    ])('%s: institución, forma de pago y monto', (_caso, codigoLre, nombre) => {
+      const { campo, fila } = generar({
+        conceptos: [...COMPLETOS, apv(50_000, codigoLre, nombre)],
+        enriquecido: { apv: APV_FICHA },
+      });
+      expect(campo(302, 304)).toBe('237');
+      expect(campo(305, 324).trim()).toBe('');
+      expect(campo(325, 325)).toBe('1');
+      expect(campo(326, 333)).toBe('00050000');
+      expect(campo(334, 341)).toBe('00000000');
+      expect(fila.advertencias).toEqual([]);
+      expect(fila.cotizaciones).toContainEqual({ nombre, monto: 50_000, aporteEmpresa: false });
+    });
+
+    it.each([
+      ['no hay APV en la ficha', null, 'la institución y la forma de pago'],
+      [
+        'la institución es «No cotiza»',
+        { ...APV_FICHA, codigoInstitucion: '000' },
+        'la institución',
+      ],
+      ['falta la forma de pago', { ...APV_FICHA, codigoFormaPago: null }, 'la forma de pago'],
+    ])('bloquea el monto si %s', (_caso, ficha, texto) => {
+      const { archivo, fila } = generar({
+        conceptos: [...COMPLETOS, apv()],
+        enriquecido: { apv: ficha },
+      });
+      expect(archivo.listoParaEnvio105).toBe(false);
+      expect(fila.advertencias).toEqual([
+        expect.objectContaining({ nivel: 'bloqueo', seccion: 'prevision' }),
+      ]);
+      expect(fila.advertencias[0].mensaje).toContain(`falta ${texto}.`);
+    });
+
+    it.each([
+      ['AFP', false],
+      ['INP', true],
+    ] as const)('forma indirecta con régimen %s: bloquea %s', (regimenPrevisional, bloquea) => {
+      const { fila } = generar({
+        conceptos: [...COMPLETOS, apv()],
+        enriquecido: { regimenPrevisional, apv: { ...APV_FICHA, codigoFormaPago: '2' } },
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('forma directa'))).toBe(bloquea);
+    });
+
+    it('suma dos descuentos y avisa que pueden ser de instituciones distintas', () => {
+      const { campo, fila } = generar({
+        conceptos: [...COMPLETOS, apv(), apv(20_000, '3155')],
+        enriquecido: { apv: APV_FICHA },
+      });
+      expect(campo(326, 333)).toBe('00070000');
+      expect(fila.advertencias).toEqual([expect.objectContaining({ nivel: 'revision' })]);
+    });
+
+    it('avisa del depósito convenido y no lo informa: la nómina no lo calcula', () => {
+      const { campo, fila } = generar({
+        enriquecido: { apv: { ...APV_FICHA, depositoConvenido: 30_000 } },
+      });
+      expect(campo(302, 341)).toBe('000' + ' '.repeat(20) + '0'.repeat(17));
+      expect(fila.advertencias).toEqual([expect.objectContaining({ nivel: 'revision' })]);
+      expect(fila.advertencias[0].mensaje).toContain('depósito convenido');
+    });
+
+    it('bloquea una diferencia a la baja', () => {
+      const { fila } = generar({
+        conceptos: [...COMPLETOS, apv(-5_000)],
+        enriquecido: { apv: APV_FICHA },
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('diferencias a la baja'))).toBe(true);
+    });
+
+    it('el APV colectivo sigue sin ir en el archivo y se avisa', () => {
+      const { campo, fila } = generar({
+        conceptos: [...COMPLETOS, apv(10_000, '3157', 'Ahorro previsional voluntario colectivo')],
+        enriquecido: { apv: APV_FICHA },
+      });
+      expect(campo(326, 333)).toBe('00000000');
+      expect(fila.advertencias[0].mensaje).toContain('no va en el archivo');
+    });
+  });
+
   describe('asignación familiar (M14)', () => {
     const ASIGNACION = concepto('Asignación familiar', '2311', 13_870, 'haber');
 
