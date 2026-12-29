@@ -92,10 +92,15 @@
   min-height: 0;
   flex: 1 1 auto;
   overflow-y: auto;
+  scroll-padding-top: 32px;
   overscroll-behavior: contain;
 }
 
+/* Queda a la vista al desplazar la lista, para saber siempre en qué grupo se está. */
 .notif .notif__grupo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   padding: 6px 16px;
   background: var(--notif-fondo);
   color: var(--notif-suave);
@@ -122,18 +127,19 @@
 
 .notif__icono {
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
+  margin-top: 2px;
   flex: none;
   place-items: center;
-  border-radius: 6px;
+  border-radius: 8px;
   background: var(--notif-hover);
   color: var(--notif-suave);
 }
 
 .notif__icono lucide-icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .notif__texto {
@@ -156,6 +162,7 @@
   flex: none;
   padding: 0 6px;
   border-radius: 4px;
+  background: var(--notif-hover);
 }
 
 .notif__fila--vencida :is(.notif__icono, .notif__plazo) {
@@ -169,6 +176,7 @@
 }
 
 .notif__titulo {
+  margin: 1px 0;
   font-weight: 600;
 }
 
@@ -185,7 +193,8 @@
 }
 
 .notif .notif__mas {
-  padding: 8px 16px 10px 60px;
+  padding: 8px 16px 10px 64px;
+  border-top: 1px solid var(--notif-linea);
   color: var(--notif-suave);
   font-size: 13px;
 }
