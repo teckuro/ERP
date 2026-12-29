@@ -367,6 +367,58 @@ describe('motor — datos de la ficha que no se calculan solos', () => {
     expect(liq.baseImponiblePrevisional).toBe(1_000_000);
   });
 
+  describe('tope de gratificación en jornada parcial (art. 40 bis B del Código del Trabajo)', () => {
+    const parametrosPeriodo = parametros({
+      gratificacion: true,
+      immGratificacion: 4.75,
+      sueldoMinimo18a65: 539_000,
+    });
+    // Tope completo: 539.000 * 4,75 / 12 = 213.354.
+    const gratificacion = (ficha: Parameters<typeof calcular>[0], periodo = '2026-05') =>
+      calcular(
+        { tipoGratificacion: 'LEGAL_ART_50', sueldoBase: 1_000_000, ...ficha },
+        { parametrosPeriodo, periodo },
+      );
+
+    it('sin pacto usa el tope completo, sin avisos', () => {
+      const liq = gratificacion({ horasSemanales: 21, gratificacionProporcional: false });
+
+      expect(liq.gratificacionLegal).toBe(213_354);
+      expect(avisos(liq)).not.toContain('GRATIFICACION_TOPE_JORNADA_NO_APLICADO');
+    });
+
+    it.each([
+      ['2026-05', 21, 106_677], // 213.354 * 21 / 42
+      ['2026-05', 30, 152_396], // 213.354 * 30 / 42, el límite de la jornada parcial
+      ['2026-03', 22, 106_677], // antes del 26-04-2026 la jornada ordinaria era de 44 horas
+    ])('con pacto, en %s y %i horas el tope es %i', (periodo, horasSemanales, tope) => {
+      const liq = gratificacion({ horasSemanales, gratificacionProporcional: true }, periodo);
+
+      expect(liq.gratificacionLegal).toBe(tope);
+    });
+
+    it('con pacto, bajo el tope reducido paga el 25 % completo', () => {
+      const liq = gratificacion({
+        horasSemanales: 21,
+        sueldoBase: 400_000,
+        gratificacionProporcional: true,
+      });
+
+      expect(liq.gratificacionLegal).toBe(100_000);
+    });
+
+    it.each([
+      ['más de 30 horas', { horasSemanales: 31 }],
+      ['sin horas', { horasSemanales: null }],
+      ['sin límite de jornada', { horasSemanales: 20, sinLimiteJornada: true }],
+    ])('marcada con %s: tope completo y avisa', (_caso, ficha) => {
+      const liq = gratificacion({ ...ficha, gratificacionProporcional: true });
+
+      expect(liq.gratificacionLegal).toBe(213_354);
+      expect(avisos(liq)).toContain('GRATIFICACION_TOPE_JORNADA_NO_APLICADO');
+    });
+  });
+
   it('semana corrida: avisa sin cambiar los montos', () => {
     const liq = calcular({ semanaCorridaActiva: true });
 
