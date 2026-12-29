@@ -18,23 +18,47 @@ app-tabla-pagos {
   display: flex;
   flex: 0 0 auto;
   flex-wrap: wrap;
-  gap: 4px 16px;
+  align-items: baseline;
+  gap: 4px 20px;
   margin: 0;
-  background: #fbf0d9;
-  padding: 8px 16px;
+  border-bottom: 1px solid #e2e8f0;
+  background: #ffffff;
+  padding: 10px 28px;
   color: #6b4409;
-  font-size: 0.934rem;
+  font-size: 0.867rem;
   line-height: 1.43;
+  white-space: nowrap;
+}
+
+.otros-meses span {
+  font-weight: 600;
 }
 
 .otros-meses button {
   border: 0;
   background: transparent;
   padding: 0;
-  color: inherit;
+  color: var(--erp-primary);
   font: inherit;
-  font-weight: 600;
+  cursor: pointer;
+}
+
+.otros-meses button:is(:hover, :focus-visible) {
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
+}
+
+/* En celular va en una sola línea que se desliza; el borde difuminado avisa que hay más. */
+@media (max-width: 767px) {
+  .otros-meses {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-inline: 16px 32px;
+    mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent);
+    scrollbar-width: none;
+  }
+
+  .otros-meses button {
+    min-height: 24px;
+  }
 }

@@ -13,8 +13,8 @@
         --data-grid-text-md: 0.934rem;
         --data-grid-padding-inline: 12px;
         --data-grid-gutter: 28px;
-        --data-grid-monto-bg: #eaf1f8;
-        --data-grid-monto-head: #dfe7f1;
+        --data-grid-monto-bg: #f7f9fc;
+        --data-grid-monto-head: var(--data-grid-head-bg);
         --data-grid-padding-block-body: 0.375rem;
         --data-grid-padding-block-head: 0.5rem;
         --data-grid-padding-num-inline: 0.45rem;
@@ -1194,7 +1194,6 @@
       }
 
       .data-grid-toolbar-icon-btn.is-active {
-        background: #e4ecf5;
         color: #1f4e8c;
       }
 

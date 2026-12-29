@@ -112,8 +112,8 @@ export class GridPestanasComponent {
 }
 
 /**
- * Tono de un estado. `listo`, `curso` y `neutro` son un punto con texto; `pendiente` y
- * `critico` resaltan el texto porque piden algo a la persona.
+ * Tono de un estado: siempre un punto con texto, sin fondo. `pendiente` y `critico` llevan además
+ * el texto en color, porque piden algo a la persona.
  */
 export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
 
@@ -132,7 +132,6 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       font-size: 0.867rem;
       font-weight: 400;
       line-height: 1.4;
-      white-space: nowrap;
     }
 
     :host::before {
@@ -154,26 +153,23 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
 
     :host([data-tono='pendiente']),
     :host([data-tono='critico']) {
-      margin-left: -8px;
-      max-width: calc(100% + 8px);
-      padding: 2px 8px;
-      border-radius: 4px;
       font-weight: 500;
     }
 
-    :host([data-tono='pendiente'])::before,
-    :host([data-tono='critico'])::before {
-      content: none;
-    }
-
     :host([data-tono='pendiente']) {
-      background: #fbf0d9;
       color: #6b4409;
     }
 
+    :host([data-tono='pendiente'])::before {
+      background: #c27a12;
+    }
+
     :host([data-tono='critico']) {
-      background: #f9e9e7;
       color: #8c2626;
+    }
+
+    :host([data-tono='critico'])::before {
+      background: #b3372f;
     }
   `,
   host: { '[attr.data-tono]': 'tono()' },
