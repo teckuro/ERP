@@ -1,53 +1,92 @@
-<section class="preguntor" aria-label="Preguntor operativo">
-  <p class="preguntor__lead">
-    Escriba una consulta de RRHH o remuneraciones. La respuesta es orientativa; la fuente de verdad sigue siendo el ERP.
-  </p>
-
-  <label class="preguntor__label" for="preguntor-input">Pregunta</label>
-  <textarea
-    id="preguntor-input"
-    class="preguntor__input"
-    rows="4"
-    [disabled]="cargando()"
-    [(ngModel)]="preguntaTexto"
-    placeholder="Ej.: ¿Qué revisar antes de cerrar la nómina del período?"
-  ></textarea>
-
-  <div class="preguntor__actions">
-    <app-button
-      variant="primary"
-      size="sm"
-      [disabled]="cargando() || !preguntaTexto.trim()"
-      (click)="enviar()"
-    >
-      {{ cargando() ? 'Consultando…' : 'Preguntar' }}
-    </app-button>
-    <app-button variant="outline" size="sm" [disabled]="cargando()" (click)="limpiar()">
-      Limpiar
-    </app-button>
-  </div>
-
-  @if (cargando()) {
-    <div class="preguntor__loading">
-      <app-workspace-loading
-        [fill]="true"
-        title="Obteniendo respuesta"
-        message="Consultando al asistente operativo."
-      />
+<section
+  class="asistente"
+  [class.asistente--error]="estado() === 'error'"
+  [class.asistente--anterior]="estado() === 'respuesta' && preguntaCambio()"
+  aria-label="Asistente"
+  #pantalla
+>
+  <form class="asistente__pregunta" (submit)="$event.preventDefault(); enviar()">
+    <label class="asistente__etiqueta" for="asistente-pregunta">
+      Pregunta <small>De RRHH o remuneraciones</small>
+    </label>
+    <textarea
+      #campo
+      id="asistente-pregunta"
+      class="asistente__campo"
+      rows="1"
+      placeholder="Ej.: ¿Qué revisar antes de cerrar la nómina del período?"
+      [attr.aria-describedby]="estado() === 'error' ? 'asistente-error' : 'asistente-aviso'"
+      [readOnly]="cargando()"
+      [value]="pregunta()"
+      (input)="escribir(campo.value)"
+      (keydown.control.enter)="$event.preventDefault(); enviar()"
+      (keydown.meta.enter)="$event.preventDefault(); enviar()"
+    ></textarea>
+    <div class="asistente__acciones" #acciones>
+      <button
+        type="submit"
+        class="asistente__boton asistente__boton--principal"
+        [disabled]="!cargando() && !hayTexto()"
+        [attr.aria-disabled]="cargando()"
+      >
+        <span [class.asistente__oculto-en-sitio]="cargando()">Preguntar</span>
+        <span [class.asistente__oculto-en-sitio]="!cargando()">Consultando</span>
+      </button>
+      <button
+        type="button"
+        class="asistente__boton"
+        [class.asistente__boton--tenue]="!hayTexto()"
+        (click)="limpiar()"
+      >
+        Limpiar
+      </button>
+      <span class="asistente__atajo">Ctrl + Enter para preguntar</span>
     </div>
-  }
+  </form>
 
-  @if (error(); as mensaje) {
-    <div class="preguntor__bloque preguntor__bloque--error" role="alert">
-      <h2 class="preguntor__bloque-titulo">No se pudo responder</h2>
-      <p>{{ mensaje }}</p>
+  <section
+    class="asistente__hoja"
+    aria-labelledby="asistente-titulo"
+    [attr.aria-busy]="cargando()"
+    [attr.tabindex]="estado() === 'respuesta' ? 0 : null"
+    #hoja
+  >
+    <div class="asistente__cabeza">
+      <h2 class="asistente__titulo" id="asistente-titulo">
+        {{ titulo() }}
+        @if (cargando() && segundos() > 0) {
+          <span aria-hidden="true">{{ segundos() }} s</span>
+        }
+      </h2>
+      @if (estado() !== 'error') {
+        <p class="asistente__aviso" id="asistente-aviso">
+          La respuesta es orientativa. El dato que vale es el del ERP.
+        </p>
+      }
     </div>
-  }
 
-  @if (respuesta(); as texto) {
-    <div class="preguntor__bloque preguntor__bloque--respuesta">
-      <h2 class="preguntor__bloque-titulo">Respuesta</h2>
-      <p class="preguntor__respuesta-texto">{{ texto }}</p>
-    </div>
-  }
+    @switch (estado()) {
+      @case ('consultando') {
+        <div class="asistente__espera" aria-hidden="true">
+          @for (ancho of lineasEspera; track $index) {
+            <i [style.width.%]="ancho" [style.animation-delay.ms]="$index * 24"></i>
+          }
+        </div>
+      }
+      @case ('respuesta') {
+        <div class="asistente__texto">
+          @for (parrafo of parrafos(); track $index) {
+            <p [style.animation-delay.ms]="$index * 40">{{ parrafo }}</p>
+          }
+        </div>
+      }
+      @case ('error') {
+        <div class="asistente__texto">
+          <p id="asistente-error">{{ error() }} Su pregunta sigue escrita.</p>
+        </div>
+      }
+    }
+  </section>
+
+  <p class="asistente__voz" role="status">{{ anuncio() }}</p>
 </section>
