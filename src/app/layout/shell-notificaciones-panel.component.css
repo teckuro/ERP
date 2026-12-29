@@ -125,19 +125,14 @@
   background: var(--notif-fondo);
 }
 
+/* Solo el ícono, como en el menú: el estado lo dice la etiqueta del plazo. */
 .notif__icono {
-  display: grid;
-  width: 36px;
-  height: 36px;
-  margin-top: 2px;
   flex: none;
-  place-items: center;
-  border-radius: 8px;
-  background: var(--notif-hover);
-  color: var(--notif-suave);
+  color: var(--notif-icono);
 }
 
 .notif__icono lucide-icon {
+  display: block;
   width: 20px;
   height: 20px;
 }
@@ -165,12 +160,12 @@
   background: var(--notif-hover);
 }
 
-.notif__fila--vencida :is(.notif__icono, .notif__plazo) {
+.notif__fila--vencida .notif__plazo {
   background: #f9e9e7;
   color: #8c2626;
 }
 
-.notif__fila--hoy :is(.notif__icono, .notif__plazo) {
+.notif__fila--hoy .notif__plazo {
   background: #fbf0d9;
   color: #6b4409;
 }
@@ -193,7 +188,7 @@
 }
 
 .notif .notif__mas {
-  padding: 8px 16px 10px 64px;
+  padding: 8px 16px 10px 48px;
   border-top: 1px solid var(--notif-linea);
   color: var(--notif-suave);
   font-size: 13px;
