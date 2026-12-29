@@ -1,3 +1,4 @@
+import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { calcularDiasAusenciaEnPeriodo } from '../../nomina-mensual/novedades/utils/novedades-ausencia-rango.util';
 import { ETIQUETAS_TIPO_LICENCIA, type LicenciaMedicaTipo } from '../models/licencia-medica.model';
 
@@ -96,6 +97,30 @@ export function planificarNovedadesLicencia(input: {
       };
     })
     .filter((item): item is NovedadLicenciaPeriodoPlan => item !== null);
+}
+
+type TramoLicencia = Pick<NovedadLicenciaPeriodoPlan, 'periodo' | 'cantidad'>;
+
+function describirTramos(tramos: readonly TramoLicencia[]): string {
+  const partes = tramos.map(
+    ({ cantidad, periodo }) =>
+      `${cantidad} ${cantidad === 1 ? 'día' : 'días'} de ${formatearPeriodo(periodo).toLowerCase()}`,
+  );
+  return new Intl.ListFormat('es', { type: 'conjunction' }).format(partes);
+}
+
+/** Qué quedó descontado, qué falta y cómo completarlo cuando un mes aún no tiene parámetros. */
+export function mensajeMesesSinParametros(
+  listos: readonly TramoLicencia[],
+  pendientes: readonly TramoLicencia[],
+): string {
+  const hecho = listos.length > 0 ? `Ya en la nómina: ${describirTramos(listos)}. ` : '';
+  const varios = pendientes.length > 1;
+  return (
+    `${hecho}Falta descontar ${describirTramos(pendientes)}, porque ` +
+    `${varios ? 'esos meses aún no tienen' : 'ese mes aún no tiene'} parámetros cargados. ` +
+    `La licencia queda por revisar: cuando se carguen, ábrala y presione «Vincular a la nómina».`
+  );
 }
 
 export function calcularDiasLicenciaInclusive(
