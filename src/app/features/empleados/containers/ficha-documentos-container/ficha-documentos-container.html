@@ -1,0 +1,197 @@
+@if (aviso(); as mensaje) {
+  <p
+    class="nota"
+    [class.nota--error]="mensaje.error"
+    [attr.role]="mensaje.error ? 'alert' : 'status'"
+  >
+    {{ mensaje.texto }}
+  </p>
+}
+
+@if (agregando()) {
+  <form class="doc-form" novalidate (ngSubmit)="guardar()">
+    <fieldset class="doc-form__campos" [disabled]="guardando()">
+      <div class="form-field">
+        <div class="field-label-row"><label for="documento-archivo">Archivo</label></div>
+        <div class="doc-form__archivo">
+          <span class="boton doc-form__elegir">
+            {{ archivo() ? 'Cambiar archivo' : 'Elegir archivo' }}
+            <input
+              id="documento-archivo"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              aria-describedby="documento-archivo-nota documento-archivo-error"
+              data-testid="documento-archivo"
+              [attr.aria-invalid]="errorArchivo() || (intentado() && !archivo()) ? 'true' : null"
+              (change)="elegirArchivo($event)"
+            />
+          </span>
+          <span id="documento-archivo-nota" class="doc-form__nombre">
+            @if (archivo(); as elegido) {
+              {{ elegido.name }} <small>{{ tamano() }}</small>
+            } @else {
+              PDF, JPG o PNG de hasta 10 MB
+            }
+          </span>
+        </div>
+        <p
+          id="documento-archivo-error"
+          class="field-message"
+          [textContent]="errorArchivo() || (intentado() && !archivo() ? 'Elija el archivo.' : '')"
+        ></p>
+      </div>
+
+      <div class="form-field">
+        <div class="field-label-row"><label for="documento-tipo">Tipo de documento</label></div>
+        <select
+          id="documento-tipo"
+          name="tipo"
+          class="employee-control"
+          aria-describedby="documento-tipo-error"
+          [class.is-invalid]="intentado() && !tipo()"
+          [attr.aria-invalid]="intentado() && !tipo() ? 'true' : null"
+          [ngModel]="tipo()"
+          (ngModelChange)="tipo.set($event)"
+        >
+          <option value="" disabled>Seleccione</option>
+          @for (opcion of tipos(); track opcion.id) {
+            <option [value]="opcion.id">{{ opcion.label }}</option>
+          }
+        </select>
+        <p
+          id="documento-tipo-error"
+          class="field-message"
+          [textContent]="intentado() && !tipo() ? 'Elija el tipo de documento.' : ''"
+        ></p>
+      </div>
+
+      <div class="form-field">
+        <div class="field-label-row">
+          <label for="documento-detalle">Detalle</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <input
+          id="documento-detalle"
+          name="detalle"
+          type="text"
+          maxlength="120"
+          autocomplete="off"
+          class="employee-control"
+          placeholder="Aumento de sueldo de marzo"
+          [ngModel]="detalle()"
+          (ngModelChange)="detalle.set($event)"
+        />
+      </div>
+
+      <div class="form-field doc-form__fecha">
+        <div class="field-label-row">
+          <label for="documento-vence">Vence el</label
+          ><span class="campo-opcional">(opcional)</span>
+        </div>
+        <app-calendar-input
+          id="documento-vence"
+          name="vence"
+          [ngModel]="venceEl()"
+          (ngModelChange)="venceEl.set($event ?? '')"
+        />
+      </div>
+    </fieldset>
+    <div class="pie doc-form__pie">
+      <button
+        type="submit"
+        class="boton boton--principal"
+        data-testid="documento-guardar"
+        [disabled]="guardando()"
+      >
+        {{ guardando() ? 'Guardando…' : 'Guardar documento' }}
+      </button>
+      <button type="button" class="boton" [disabled]="guardando()" (click)="cancelar()">
+        Cancelar
+      </button>
+    </div>
+  </form>
+} @else if (puedeEditar() && !mensajeError()) {
+  <button
+    type="button"
+    class="boton doc-agregar"
+    data-testid="documento-agregar"
+    (click)="abrirFormulario()"
+  >
+    Agregar documento
+  </button>
+}
+
+@if (mensajeError()) {
+  <div role="alert">
+    <p class="nota nota--error">{{ mensajeError() }}</p>
+    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+  </div>
+} @else if (cargando() && filas().length === 0) {
+  <p class="texto" role="status">Cargando los documentos…</p>
+} @else {
+  <ul>
+    @for (fila of filas(); track fila.id) {
+      <li class="doc" data-testid="documento">
+        <div class="doc__texto">
+          <strong>{{ fila.titulo }}</strong>
+          @if (fila.detalle) {
+            <span>{{ fila.detalle }}</span>
+          }
+          @if (fila.vence; as vence) {
+            <span [class.doc__vencido]="vence.vencido">{{ vence.texto }}</span>
+          }
+          <small>{{ fila.datos }}</small>
+        </div>
+        <app-acciones-fila>
+          <button
+            type="button"
+            title="Ver documento"
+            [attr.aria-label]="'Ver ' + fila.titulo + ' ' + fila.detalle"
+            (click)="ver(fila)"
+          >
+            <lucide-icon [img]="verIcon" aria-hidden="true" />
+          </button>
+          @if (puedeEditar()) {
+            <button
+              type="button"
+              title="Eliminar documento"
+              data-peligro
+              [attr.aria-label]="'Eliminar ' + fila.titulo + ' ' + fila.detalle"
+              [disabled]="eliminando() !== null"
+              (click)="porEliminar.set(fila)"
+            >
+              <lucide-icon [img]="eliminarIcon" aria-hidden="true" />
+            </button>
+          }
+        </app-acciones-fila>
+      </li>
+    }
+  </ul>
+  @if (filas().length === 0 && !agregando()) {
+    <app-estado-vacio class="estado-vacio--compacto" titulo="Sin documentos guardados">
+      @if (puedeEditar()) {
+        Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.
+      } @else {
+        Aquí aparecen el contrato firmado, sus anexos y los demás papeles de esta persona.
+      }
+    </app-estado-vacio>
+  }
+}
+
+@if (porEliminar(); as fila) {
+  <app-message-box
+    mode="modal"
+    variant="danger"
+    title="¿Eliminar este documento?"
+    [message]="
+      fila.titulo +
+      (fila.detalle ? ' (' + fila.detalle + ')' : '') +
+      ' se borra para siempre. La Dirección del Trabajo pide conservar la documentación laboral al menos cinco años desde el término del contrato.'
+    "
+    primaryLabel="Eliminar"
+    secondaryLabel="Volver"
+    (action)="eliminar()"
+    (secondary)="porEliminar.set(null)"
+    (dismiss)="porEliminar.set(null)"
+  />
+}

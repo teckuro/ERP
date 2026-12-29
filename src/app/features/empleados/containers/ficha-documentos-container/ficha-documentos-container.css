@@ -1,0 +1,93 @@
+.doc-agregar {
+  margin-bottom: 8px;
+}
+
+.doc {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 10px 0;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.doc__texto {
+  display: grid;
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.doc__texto strong {
+  font-weight: 600;
+}
+
+.doc__vencido {
+  color: var(--erp-error-texto);
+  font-weight: 500;
+}
+
+.doc-form {
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--erp-linea);
+  padding-bottom: 20px;
+}
+
+.doc-form__campos {
+  display: grid;
+  min-width: 0;
+  gap: 14px;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.doc-form__archivo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.doc-form__elegir {
+  position: relative;
+  flex: none;
+}
+
+.doc-form__elegir input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.doc-form__elegir:has(input:focus-visible) {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.doc-form__elegir:has(input:disabled) {
+  opacity: 0.6;
+}
+
+.doc-form__nombre {
+  min-width: 0;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+.doc-form__fecha {
+  max-width: 200px;
+}
+
+.doc-form__pie {
+  margin-top: 16px;
+}
+
+.doc-form__pie .boton,
+.doc-agregar {
+  flex: none;
+}
