@@ -125,10 +125,6 @@ ul + form {
   }
 }
 
-.campo-opcional {
-  margin-left: 4px;
-}
-
 .camino {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

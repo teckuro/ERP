@@ -37,9 +37,10 @@
         @if (error.monto) {
           <p class="field-message">{{ error.monto }}</p>
         } @else {
-          <p class="field-message field-message--nota">
-            {{ enHoras() ? 'Solo si ya lo calculó: se paga este monto.' : notaMonto() }}
-          </p>
+          <p
+            class="field-message field-message--nota"
+            [textContent]="enHoras() ? 'Solo si ya lo calculó: se paga este monto.' : notaMonto()"
+          ></p>
         }
       </div>
     </ng-template>

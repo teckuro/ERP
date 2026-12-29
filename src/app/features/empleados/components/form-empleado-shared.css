@@ -9,11 +9,11 @@
   color: var(--erp-tinta);
   --form-text: var(--erp-tinta);
   --form-muted: var(--erp-tinta-2);
-  --form-border: var(--erp-neutro);
+  --form-border: var(--erp-borde);
   --form-error: var(--erp-error);
   /* Los selectores y calendarios compartidos leen estas medidas. */
   --erp-control-height: 36px;
-  --erp-control-border: var(--erp-neutro);
+  --erp-control-border: var(--erp-borde);
 }
 
 .employee-section-shell {
@@ -155,12 +155,29 @@
   line-height: calc(20 / 14);
 }
 
+/* Sin la flecha del navegador: ocupa otro lugar y corre el texto 4 px. */
+select.employee-control {
+  appearance: none;
+  background: #ffffff var(--erp-flecha-lista) no-repeat right 9px center / 16px;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+
+/* Sin elegir se ve como los demás campos vacíos. */
+select.employee-control:has(option[value='']:checked) {
+  color: var(--erp-tinta-3);
+}
+
+select.employee-control option {
+  color: var(--erp-tinta);
+}
+
 .employee-control::placeholder {
   color: var(--erp-tinta-3);
 }
 
 .employee-control:hover:not(:disabled) {
-  border-color: var(--erp-borde);
+  border-color: var(--erp-tinta-3);
 }
 
 .employee-control:focus-visible {
@@ -308,6 +325,11 @@
 @media (max-width: 767px) {
   :host {
     --erp-control-height: 44px;
+  }
+
+  /* Con menos de 16 px el teléfono acerca la página al tocar el campo. */
+  .employee-control {
+    font-size: var(--erp-letra-16);
   }
 
   .employee-checkbox-row {

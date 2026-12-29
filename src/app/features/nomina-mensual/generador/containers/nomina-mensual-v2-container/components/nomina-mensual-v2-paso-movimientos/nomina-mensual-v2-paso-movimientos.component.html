@@ -40,7 +40,7 @@
     <button type="button" class="nombre" title="Ver movimientos" (click)="abrirDetalle(fila)">
       {{ fila.nombre }}
     </button>
-    <span class="sub">{{ fila.cargo || fila.rut }}</span>
+    <span class="sub">{{ fila.cargo || rutConPuntos(fila.rut) }}</span>
   </ng-template>
   <ng-template appDataGridCell="haberes" let-fila>{{
     fila.totalHaberes > 0 ? formatearClp(fila.totalHaberes) : '—'

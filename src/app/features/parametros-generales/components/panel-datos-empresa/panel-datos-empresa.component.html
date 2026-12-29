@@ -33,9 +33,11 @@
           }
           <option [ngValue]="sinCaja">No está afiliada</option>
         </select>
-        <p id="empresa-caja-error" class="field-message">
-          {{ intentado() ? errores().caja : '' }}
-        </p>
+        <p
+          id="empresa-caja-error"
+          class="field-message"
+          [textContent]="intentado() ? errores().caja : ''"
+        ></p>
       </div>
       <div class="form-field">
         <div class="field-label-row"><label for="empresa-mutual">Mutual</label></div>
@@ -56,9 +58,11 @@
             <option [ngValue]="opcion.id">{{ opcion.nombre }}</option>
           }
         </select>
-        <p id="empresa-mutual-error" class="field-message">
-          {{ intentado() ? errores().mutual : '' }}
-        </p>
+        <p
+          id="empresa-mutual-error"
+          class="field-message"
+          [textContent]="intentado() ? errores().mutual : ''"
+        ></p>
       </div>
       <div class="form-field">
         <div class="field-label-row"><label for="empresa-tasa">Tasa adicional (%)</label></div>
@@ -75,9 +79,11 @@
           [ngModel]="tasa()"
           (ngModelChange)="tasa.set($event)"
         />
-        <p id="empresa-tasa-error" class="field-message">
-          {{ intentado() ? errores().tasa : '' }}
-        </p>
+        <p
+          id="empresa-tasa-error"
+          class="field-message"
+          [textContent]="intentado() ? errores().tasa : ''"
+        ></p>
       </div>
       <p id="empresa-tasa-ayuda" class="ayuda">{{ textoTasa() }}</p>
       <div class="form-field form-field--wide">

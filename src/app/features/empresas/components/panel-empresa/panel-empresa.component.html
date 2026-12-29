@@ -208,8 +208,7 @@
       class="field-message"
       [id]="'empresa-' + campo.id + '-nota'"
       [class.field-message--nota]="!error"
-    >
-      {{ error || nota(campo) }}
-    </p>
+      [textContent]="error || nota(campo)"
+    ></p>
   </div>
 </ng-template>

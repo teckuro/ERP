@@ -52,9 +52,10 @@
                   </option>
                 }
               </select>
-              <p class="field-message">
-                {{ intentado() && !rechazos().get(linea.id) ? 'Elija el motivo.' : '' }}
-              </p>
+              <p
+                class="field-message"
+                [textContent]="intentado() && !rechazos().get(linea.id) ? 'Elija el motivo.' : ''"
+              ></p>
             </div>
           }
         </li>

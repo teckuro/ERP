@@ -43,6 +43,8 @@ const RESUMEN_VACIO: ResumenTrabajadoresElegiblesNomina = {
   yaEnNomina: 0,
 };
 
+import { rutConPuntos } from '../../../../../../../shared/dominio/rut';
+
 @Component({
   selector: 'app-nomina-mensual-v2-modal-incluir-trabajadores',
   standalone: true,
@@ -52,6 +54,7 @@ const RESUMEN_VACIO: ResumenTrabajadoresElegiblesNomina = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2ModalIncluirTrabajadoresComponent {
+  readonly rutConPuntos = rutConPuntos;
   private readonly servicio = inject(NominaPeriodoService);
 
   readonly nominaPeriodoId = input<string | null>(null);

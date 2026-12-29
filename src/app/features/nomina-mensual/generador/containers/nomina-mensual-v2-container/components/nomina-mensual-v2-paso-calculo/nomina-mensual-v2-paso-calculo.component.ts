@@ -439,7 +439,8 @@ export class NominaMensualV2PasoCalculoComponent implements PasoNominaPort {
 
   private presentarCambio(monto: number | null, relativo: number | null) {
     if (monto === null) return { monto: 'Nuevo', porcentaje: '', tono: 'suma' as const };
-    if (monto === 0) return { monto: 'Igual', porcentaje: '', tono: 'igual' as const };
+    // Los decimales del cálculo dejaban «+$0» y «−$0»: en pesos no hubo cambio.
+    if (Math.round(monto) === 0) return { monto: 'Igual', porcentaje: '', tono: 'igual' as const };
     return {
       monto: montoConSigno(monto),
       porcentaje: porcentajeConSigno(relativo),

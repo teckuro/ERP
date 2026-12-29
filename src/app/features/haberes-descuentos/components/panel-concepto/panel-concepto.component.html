@@ -60,9 +60,8 @@
             id="concepto-nombre-nota"
             class="field-message"
             [class.field-message--nota]="!error.nombre"
-          >
-            {{ error.nombre || 'Así aparece en la liquidación.' }}
-          </p>
+            [textContent]="error.nombre || 'Así aparece en la liquidación.'"
+          ></p>
         </div>
         <div class="form-field form-field--wide">
           <div class="field-label-row">
@@ -88,9 +87,8 @@
             id="concepto-codigo-nota"
             class="field-message"
             [class.field-message--nota]="!error.idCatalogoLre"
-          >
-            {{ error.idCatalogoLre || observacion() }}
-          </p>
+            [textContent]="error.idCatalogoLre || observacion()"
+          ></p>
         </div>
 
         @if (editaMarcas()) {

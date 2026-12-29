@@ -41,9 +41,8 @@
             id="vacaciones-persona-nota"
             class="field-message"
             [class.field-message--nota]="!error.persona"
-          >
-            {{ error.persona || notaPersona() }}
-          </p>
+            [textContent]="error.persona || notaPersona()"
+          ></p>
         </div>
       }
       <div class="form-field">

@@ -45,9 +45,10 @@ function medir() {
   const hallazgos = new Map();
   const anotar = (texto) => hallazgos.set(texto, (hallazgos.get(texto) ?? 0) + 1);
   const nombre = (e) => `${e.tagName.toLowerCase()}${e.classList[0] ? `.${e.classList[0]}` : ''}`;
+  // La hoja imprimible usa las medidas del papel, no las de la pantalla.
   for (const e of document.querySelectorAll('body *')) {
     const caja = e.getBoundingClientRect();
-    if (caja.width <= 1 || caja.height <= 1 || e.closest('svg, [hidden]')) continue;
+    if (caja.width <= 1 || caja.height <= 1 || e.closest('svg, [hidden], .erp-doc-sheet')) continue;
     const estilo = getComputedStyle(e);
     if (estilo.visibility === 'hidden') continue;
     const conTexto = [...e.childNodes].some((n) => n.nodeType === 3 && n.data.trim());

@@ -235,7 +235,7 @@ interface CalendarDay {
       }
 
       .calendar-field:hover {
-        border-color: var(--erp-linea-fuerte);
+        border-color: var(--erp-tinta-3);
       }
 
       .calendar-field:focus-within {
@@ -258,10 +258,11 @@ interface CalendarDay {
         height: 100%;
         border: 0;
         background: transparent;
-        padding: 0 0.5rem;
+        padding: 0 10px;
         color: var(--erp-tinta);
         font: inherit;
-        font-size: var(--erp-letra-12);
+        font-size: var(--erp-letra-14);
+        font-variant-numeric: tabular-nums;
         font-weight: 400;
         outline: none;
       }
@@ -272,7 +273,13 @@ interface CalendarDay {
       }
 
       .calendar-field.has-clear input {
-        padding-right: 2.4rem;
+        padding-right: 36px;
+      }
+
+      @media (max-width: 767px) {
+        .calendar-field input {
+          font-size: var(--erp-letra-16);
+        }
       }
 
       input::placeholder {
@@ -287,7 +294,7 @@ interface CalendarDay {
         height: calc(var(--erp-control-height, 21px) - 4px);
         position: absolute;
         top: 50%;
-        right: 0.25rem;
+        right: 4px;
         transform: translateY(-50%);
         border: 0;
         border-radius: 5px;

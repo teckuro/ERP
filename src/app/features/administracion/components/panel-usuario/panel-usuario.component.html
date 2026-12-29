@@ -81,9 +81,10 @@
             id="usuario-correo-nota"
             class="field-message"
             [class.field-message--nota]="!error.email"
-          >
-            {{ error.email || (usuario() ? 'Es con lo que entra: no se puede cambiar.' : '') }}
-          </p>
+            [textContent]="
+              error.email || (usuario() ? 'Es con lo que entra: no se puede cambiar.' : '')
+            "
+          ></p>
         </div>
         <div class="form-field">
           <div class="field-label-row"><label for="usuario-perfil">Perfil</label></div>
@@ -108,9 +109,8 @@
             id="usuario-perfil-nota"
             class="field-message"
             [class.field-message--nota]="!error.idPerfil"
-          >
-            {{ error.idPerfil || notaPerfil() }}
-          </p>
+            [textContent]="error.idPerfil || notaPerfil()"
+          ></p>
         </div>
         @if (!usuario()) {
           <div class="form-field">
@@ -136,9 +136,8 @@
               id="usuario-clave-nota"
               class="field-message"
               [class.field-message--nota]="!error.password"
-            >
-              {{ error.password || 'Se la entrega usted. Deberá cambiarla al entrar.' }}
-            </p>
+              [textContent]="error.password || 'Se la entrega usted. Deberá cambiarla al entrar.'"
+            ></p>
           </div>
         }
       </fieldset>

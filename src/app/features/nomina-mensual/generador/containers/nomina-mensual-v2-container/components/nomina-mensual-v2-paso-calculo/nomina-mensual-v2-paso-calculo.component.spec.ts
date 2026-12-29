@@ -15,6 +15,7 @@ import { NominaMensualV2TrazabilidadService } from '../../../../services/nomina-
 import {
   presentarFilaCalculo,
 } from '../../../../presenters/paso-calculo-fila.presenter';
+import type { FilaCalculoTrabajador } from '../../../../presenters/paso-calculo-fila.presenter';
 import { NominaMensualV2PasoCalculoComponent } from './nomina-mensual-v2-paso-calculo.component';
 import { ErpPermisosRemuneracionesService } from '../../../../../../../core/auth/erp-permisos-remuneraciones.service';
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
@@ -453,6 +454,18 @@ describe('NominaMensualV2PasoCalculoComponent (CAL-INV-05)', () => {
       expect(cmp.avisos()).toEqual([
         expect.objectContaining({ tono: 'revisar', texto: expect.stringContaining('recalcular') }),
       ]);
+    });
+
+    it('una diferencia de decimales se muestra como «Igual»', () => {
+      const cmp = TestBed.createComponent(NominaMensualV2PasoCalculoComponent).componentInstance;
+      const cambio = (monto: number, relativo: number) =>
+        cmp.cambioDeFila({ cambio: monto, cambioRelativo: relativo } as FilaCalculoTrabajador);
+
+      expect(cambio(0.4, 0.0000004).monto).toBe('Igual');
+      expect(cambio(-0.4, -0.0000004).monto).toBe('Igual');
+      expect(cambio(0, 0).monto).toBe('Igual');
+      expect(cambio(-1, -0.000001).monto).toBe('−$1');
+      expect(cmp.cambioDeFila({ cambio: null } as FilaCalculoTrabajador).monto).toBe('Nuevo');
     });
 
     it('expone filas presentadas en el orden en que se guardaron', () => {

@@ -41,9 +41,8 @@
               id="fijo-concepto-nota"
               class="field-message"
               [class.field-message--nota]="!error.idConcepto"
-            >
-              {{ error.idConcepto || notaConcepto() }}
-            </p>
+              [textContent]="error.idConcepto || notaConcepto()"
+            ></p>
           </div>
         }
         @if (contratos().length > 1) {
@@ -95,9 +94,12 @@
             [ngModel]="datos.valor"
             (ngModelChange)="cambiar({ valor: $event })"
           />
-          <p id="fijo-valor-nota" class="field-message" [class.field-message--nota]="!error.valor">
-            {{ error.valor || notaValor() }}
-          </p>
+          <p
+            id="fijo-valor-nota"
+            class="field-message"
+            [class.field-message--nota]="!error.valor"
+            [textContent]="error.valor || notaValor()"
+          ></p>
         </div>
         <div class="form-field">
           <div class="field-label-row"><label for="fijo-desde">Desde</label></div>

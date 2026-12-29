@@ -3,6 +3,7 @@
  */
 
 import type { DataGridColumn } from '../../../shared/components/ui/data-grid/data-grid.types';
+import { rutConPuntos } from '../../../shared/dominio/rut';
 import type {
   TrabajadorExcluidoPreview,
   TrabajadorIncluidoPreview,
@@ -14,19 +15,20 @@ export interface FilaPreviewCreacionTrabajador extends TrabajadorIncluidoPreview
 
 export const COLUMNAS_PREVIEW_CREACION_TRABAJADORES: DataGridColumn<FilaPreviewCreacionTrabajador>[] = [
   {
-    id: 'rut',
-    header: 'RUT',
-    field: 'rut',
-    type: 'text',
-    width: '110px',
-    filterable: false,
-  },
-  {
     id: 'nombre',
     header: 'Trabajador',
     field: 'nombre',
     type: 'text',
     minWidth: '180px',
+    filterable: false,
+    priorityResponsive: 'primary',
+  },
+  {
+    id: 'rut',
+    header: 'RUT',
+    field: 'rut',
+    type: 'text',
+    width: '140px',
     filterable: false,
   },
   {
@@ -61,6 +63,7 @@ export const COLUMNAS_EXCLUIDOS_CREACION: DataGridColumn<FilaExcluidoCreacion>[]
     type: 'text',
     minWidth: '200px',
     filterable: false,
+    sinTituloEnMovil: true,
   },
   {
     id: 'acciones',
@@ -87,6 +90,7 @@ export function mapearFilasPreviewCreacion(
   return filas.map((fila) => ({
     ...fila,
     id: String(fila.idPersona),
+    rut: rutConPuntos(fila.rut),
     cargo: fila.cargo ?? '—',
   }));
 }

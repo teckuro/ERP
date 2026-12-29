@@ -117,19 +117,19 @@ const VIGENCIA_MS = 5 * 60_000;
 
       .aviso-btn__numero {
         position: absolute;
-        top: -3px;
-        right: -7px;
+        top: 0;
+        left: 18px;
         box-sizing: border-box;
         min-width: 20px;
-        height: 18px;
-        padding: 0 5px;
-        border-radius: 9px;
+        height: 16px;
+        padding: 0 4px;
+        border-radius: 8px;
         background: var(--erp-error);
         box-shadow: 0 0 0 2px #ffffff;
         color: #ffffff;
         font-size: var(--erp-letra-12);
         font-weight: 600;
-        line-height: 18px;
+        line-height: 16px;
         text-align: center;
       }
 
