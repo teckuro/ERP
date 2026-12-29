@@ -10,6 +10,8 @@ Contraste entre estas guías y el catálogo **UI UX Pro Max**, para saber de dó
 | Leído | `quick-reference.md`, `pro-rules.md`, `ux-guidelines.csv`, `stacks/angular.csv`, y las referencias de tokens y estados de `design-system` |
 | Instalado | No. Es un catálogo general (web, móvil, landing). Si algún día se instala, estas guías tienen prioridad. |
 
+El 29-12-2026 se volvió a revisar para el agente `maquetador`. Lo que sirve en cualquier proyecto quedó en `.claude/skills/pixel-perfecto/`; en este ERP, lo de abajo y las [reglas](reglas.md) mandan sobre esa skill.
+
 Las reglas están redactadas para este ERP; no son una traducción literal.
 
 ## Adoptado

@@ -9,13 +9,13 @@ Quien coordina reparte y decide; no maqueta, no programa y no revisa. Cada agent
 
 ## Quién hace qué
 
-| Agente                 | Recibe                                        | Entrega                         | No lee                        |
-| ---------------------- | --------------------------------------------- | ------------------------------- | ----------------------------- |
-| `revisor-uso`          | Tareas y dirección de la app                  | Dónde se traba la persona       | Código, guías, otros informes |
-| `maquetador`           | Persona, contenido, acciones y capturas       | Maqueta HTML y hoja de traspaso | Código y guías                |
-| `constructor-interfaz` | Maqueta aprobada o un hallazgo, y la pantalla | Código funcionando y capturas   | Otras pantallas               |
-| `revisor-css`          | Rutas de la pantalla y dos de referencia      | Diferencias medidas             | Lógica y datos                |
-| `revisor-codigo`       | El cambio (`git diff`)                        | Errores demostrados             | Maqueta y estilos             |
+| Agente                 | Recibe                                           | Entrega                                | No lee                        |
+| ---------------------- | ------------------------------------------------ | -------------------------------------- | ----------------------------- |
+| `revisor-uso`          | Tareas y dirección de la app                     | Dónde se traba la persona              | Código, guías, otros informes |
+| `maquetador`           | Persona, contenido, acciones, capturas y valores | Maqueta HTML medida y hoja de traspaso | Código y guías                |
+| `constructor-interfaz` | Maqueta aprobada o un hallazgo, y la pantalla    | Código funcionando y capturas          | Otras pantallas               |
+| `revisor-css`          | Rutas de la pantalla y dos de referencia         | Diferencias medidas                    | Lógica y datos                |
+| `revisor-codigo`       | El cambio (`git diff`)                           | Errores demostrados                    | Maqueta y estilos             |
 
 ## Según el pedido
 
@@ -35,6 +35,7 @@ Persona y tarea: <quién, para qué>
 Volumen: <cuántos registros habrá de verdad>
 Qué hacer: <una sola cosa>
 Lea solo: <archivos o secciones exactas, con rangos si son largos>
+Valores: <sección con letra, colores y medidas del proyecto; para maquetador y revisor-css>
 No toque: <límites>
 Deje el resultado en: <carpeta>
 Listo cuando: <cómo se comprueba>
@@ -47,4 +48,4 @@ Listo cuando: <cómo se comprueba>
 
 ## Al recibir
 
-Abra las capturas y compruebe los hallazgos graves antes de informarlos. Junte los que tienen la misma causa. Al dueño le llega un solo mensaje: qué se ve distinto, qué debe decidir y qué falta probar.
+Una maqueta llega con el resultado de `pixel-perfecto`; si trae algo en «Debe corregirse» sin motivo, devuélvala. Abra las capturas y compruebe los hallazgos graves antes de informarlos. Junte los que tienen la misma causa. Al dueño le llega un solo mensaje: qué se ve distinto, qué debe decidir y qué falta probar.
