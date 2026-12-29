@@ -166,8 +166,23 @@ export function formatearCampoNumericoPrevired105(valor: number | string, largo:
   return String(entero).padStart(largo, '0').slice(-largo);
 }
 
+/**
+ * Deja solo caracteres de un byte (ASCII): sin tildes y con N en vez de Ñ. En UTF-8 una tilde o ñ
+ * ocupa dos bytes y correría las posiciones siguientes si el archivo se lee por bytes. El formato
+ * oficial de Previred no indica la codificación; ASCII se lee igual en UTF-8 y en ISO-8859-1.
+ */
+export function textoAsciiPrevired105(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u00b4]/g, "'")
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\r?\n/g, ' ')
+    .replace(/[^\x20-\x7e]/gu, ' ');
+}
+
 export function formatearCampoAlfanumericoPrevired105(valor: string, largo: number): string {
-  const limpio = valor.replace(/\r?\n/g, ' ').trim().slice(0, largo);
+  const limpio = textoAsciiPrevired105(valor).trim().slice(0, largo);
   return limpio.padEnd(largo, ' ');
 }
 

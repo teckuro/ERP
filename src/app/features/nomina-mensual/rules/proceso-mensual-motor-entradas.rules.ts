@@ -143,6 +143,14 @@ export function calcularDiasAusenciaEntradas(entradas: readonly EntradaMensualMo
   return dias;
 }
 
+/** Licencia medica: ya rebaja los dias trabajados, a diferencia de un permiso generico. */
+export function esLicenciaMedicaEntrada(entrada: EntradaMensualMotor): boolean {
+  const categoria = up(entrada.categoria);
+  const esLicencia = up(entrada.tipoEntrada) === 'LICENCIA' || categoria.includes('LICENCIA');
+  const esMedica = categoria.includes('MEDICA') || leerBandera(entrada.metadata?.['licenciaMedica']) === true;
+  return esLicencia && esMedica;
+}
+
 /**
  * Suma los dias de licencia medica declarados en las entradas (cantidad en dias).
  * Paridad con fn_calcular_dias_trabajados: solo la licencia medica (INASISTENCIA + LICENCIA_MEDICA)
@@ -151,11 +159,7 @@ export function calcularDiasAusenciaEntradas(entradas: readonly EntradaMensualMo
 export function calcularDiasLicenciaMedicaEntradas(entradas: readonly EntradaMensualMotor[]): number {
   let dias = 0;
   for (const entrada of entradas) {
-    const categoria = up(entrada.categoria);
-    const tipoEntrada = up(entrada.tipoEntrada);
-    const esLicencia = tipoEntrada === 'LICENCIA' || categoria.includes('LICENCIA');
-    const esMedica = categoria.includes('MEDICA') || leerBandera(entrada.metadata?.['licenciaMedica']) === true;
-    if (!esLicencia || !esMedica) continue;
+    if (!esLicenciaMedicaEntrada(entrada)) continue;
     const cantidad = entrada.cantidad;
     if (cantidad != null && Number.isFinite(cantidad) && cantidad > 0) {
       dias += cantidad;
