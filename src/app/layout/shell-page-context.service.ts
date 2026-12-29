@@ -19,6 +19,8 @@ export type ShellAviso = {
   accion?: { label: string; ejecutar: () => void };
   /** Ya es una de las notificaciones de la campana: ahí no se repite. */
   yaEnCampana?: boolean;
+  /** En móvil la pantalla ya lo muestra arriba: la franja no lo repite. */
+  sinFranja?: boolean;
 };
 
 /** Mes que muestra la pantalla, como último nivel de la ruta, con flechas para cambiarlo. */

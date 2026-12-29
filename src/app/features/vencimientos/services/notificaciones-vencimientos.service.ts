@@ -9,21 +9,22 @@ import { hoyEnSantiago } from '../../vacaciones/presenters/vacaciones-vista.pres
 import { presentarNotificaciones } from '../presenters/notificaciones.presenter';
 import { textoFallos } from '../presenters/vencimientos-vista.presenter';
 import { accesoVencimientos, construirVencimientos } from '../rules/vencimientos.rules';
-import { VencimientosService } from './vencimientos.service';
+import { PlazosService } from './plazos.service';
 
 /** Notificaciones de la campana: los mismos plazos y permisos de la pantalla Vencimientos. */
 @Injectable({ providedIn: 'root' })
 export class NotificacionesVencimientosService implements FuenteNotificaciones {
-  private readonly vencimientos = inject(VencimientosService);
+  private readonly plazos = inject(PlazosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
 
-  async cargar(): Promise<CargaNotificaciones> {
+  async cargar(desdeCero = false): Promise<CargaNotificaciones> {
     await this.permisos.asegurarPermisosPerfil();
     if (this.permisos.errorCarga()) throw new Error('Sin permisos leídos.');
     const hoy = hoyEnSantiago(new Date());
-    const carga = await this.vencimientos.cargar(
+    const carga = await this.plazos.cargar(
       hoy,
       accesoVencimientos(this.permisos.permisosModulos()),
+      desdeCero ? 'en-curso' : 'reciente',
     );
     if (carga.todoFallo) throw new Error('Ninguna fuente respondió.');
     return {

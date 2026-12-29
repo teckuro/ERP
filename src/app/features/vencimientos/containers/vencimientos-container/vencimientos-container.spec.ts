@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { VencimientosService, type CargaVencimientos } from '../../services/vencimientos.service';
@@ -60,6 +61,7 @@ describe('VencimientosContainer', () => {
         provideErpPermisosStub({ soloConsulta }),
         { provide: Router, useValue: { navigate } },
         { provide: ActivatedRoute, useValue: { queryParamMap: query } },
+        { provide: AuthService, useValue: { currentUser: () => ({ id: 'u1' }) } },
         { provide: VencimientosService, useValue: servicio },
       ],
     });
@@ -71,8 +73,31 @@ describe('VencimientosContainer', () => {
     return fixture.componentInstance;
   }
 
+  /** La grilla con las acciones de fila; la pantalla parte en el calendario. */
+  async function verLista() {
+    el().querySelector<HTMLButtonElement>('[data-testid="vista-pendientes"]')!.click();
+    await esperar();
+  }
+
+  it('parte en el calendario, con los atrasos y un botón por plazo', async () => {
+    await crear();
+    expect(el().querySelector('app-calendario-vencimientos')).not.toBeNull();
+    expect(el().querySelector('app-regla-dias')).not.toBeNull();
+    const plazo = [
+      ...el().querySelectorAll<HTMLButtonElement>('app-calendario-vencimientos button'),
+    ].find((b) => b.textContent?.includes('Ana Prueba'))!;
+    plazo.click();
+    expect(navigate).toHaveBeenCalledWith(['/licencias-medicas'], {
+      queryParams: { licencia: '1' },
+    });
+    expect(contexto().aviso?.sinFranja).toBe(true);
+    await verLista();
+    expect(contexto().aviso?.sinFranja).toBe(false);
+  });
+
   it('pide las fuentes según «ver» y resuelve desde la fila', async () => {
     await crear();
+    await verLista();
     expect(servicio.cargar).toHaveBeenCalledWith(expect.any(String), {
       nomina: true,
       empleados: true,
@@ -175,6 +200,7 @@ describe('VencimientosContainer', () => {
     servicio.cargar.mockResolvedValue(conRecordatorio());
     await crear();
     expect(el().textContent).not.toContain('Nuevo recordatorio');
+    await verLista();
     await pulsar('resolver');
     expect(navigate).not.toHaveBeenCalled();
     expect(el().textContent).toContain('Sin detalle');
@@ -198,6 +224,7 @@ describe('VencimientosContainer', () => {
     servicio.cargar.mockResolvedValue(conRecordatorio());
     const container = await crear(undefined, false);
     expect(el().textContent).toContain('Nuevo recordatorio');
+    await verLista();
     await pulsar('resolver');
     await pulsar('marcar-recordatorio');
     expect(servicio.marcarRecordatorio).toHaveBeenCalledWith(5, true);

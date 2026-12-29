@@ -154,7 +154,7 @@
   margin: 8px 0 0;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-14);
-  line-height: 1.43;
+  line-height: calc(20 / 14);
   white-space: pre-line;
 }
 

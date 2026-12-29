@@ -1,8 +1,5 @@
 <app-data-grid
   title="Vencimientos"
-  [primaryActionLabel]="puedeCrear() ? 'Nuevo recordatorio' : ''"
-  [primaryActionDisabled]="cargando()"
-  (primaryAction)="nuevo.emit()"
   [columns]="columnas"
   [rows]="visibles()"
   [filters]="filtros()"
@@ -30,14 +27,6 @@
   emptyTitleWhenFiltered="Ningún plazo coincide con los filtros"
   emptyDescriptionWhenFiltered="Cambie la búsqueda o limpie los filtros."
 >
-  <app-grid-pestanas
-    erpGridPestanas
-    aria-label="Vistas de vencimientos"
-    [opciones]="pestanas()"
-    [activa]="pestana()"
-    [deshabilitado]="cargando()"
-    (elegir)="pestanaCambia.emit($any($event))"
-  />
   <ng-template appDataGridCell="titulo" let-fila>
     <button type="button" class="ven-titulo" title="Resolver" (click)="resolver.emit(fila)">
       {{ fila.titulo }}

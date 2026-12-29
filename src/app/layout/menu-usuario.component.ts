@@ -139,7 +139,7 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       min-width: 0;
       flex: 1;
       gap: 1px;
-      line-height: 1.25;
+      line-height: calc(16 / 13);
     }
     .datos > span {
       overflow: hidden;

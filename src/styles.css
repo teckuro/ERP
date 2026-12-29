@@ -33,11 +33,12 @@
   /*
    * Escala del diseño. Letras: 12 dato breve, 13 secundario, 14 base, 16 sección, 18 pantalla y
    * 24 cifra principal. Espacios: 4, 8, 12, 16, 24 y 32.
+   * 1rem son 15 px: se divide por 15 para que cada letra mida píxeles enteros.
    */
   --erp-letra-12: 0.8rem;
-  --erp-letra-13: 0.867rem;
-  --erp-letra-14: 0.934rem;
-  --erp-letra-16: 1.067rem;
+  --erp-letra-13: calc(13rem / 15);
+  --erp-letra-14: calc(14rem / 15);
+  --erp-letra-16: calc(16rem / 15);
   --erp-letra-18: 1.2rem;
   --erp-letra-24: 1.6rem;
 

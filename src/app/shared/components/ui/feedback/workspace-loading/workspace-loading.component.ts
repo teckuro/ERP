@@ -92,11 +92,11 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         align-items: center;
         justify-content: center;
         gap: 0;
-        width: min(100%, 26.25rem);
+        width: min(100% - 32px, 394px);
         border: 1px solid var(--erp-linea-fuerte);
         border-radius: 22px;
         background: #ffffff;
-        padding: 2.5rem 2rem 2rem;
+        padding: 40px 32px 32px;
         text-align: center;
         box-shadow: 0 24px 60px rgb(15 23 42 / 0.14);
       }
@@ -105,7 +105,7 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         flex: 0 0 auto;
         width: 2rem;
         height: 2rem;
-        margin-bottom: 1.1rem;
+        margin-bottom: 16px;
         border: 2px solid var(--erp-linea-suave);
         border-top-color: var(--erp-primary);
         border-radius: 999px;
@@ -114,7 +114,7 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
 
       .erp-workspace-loading__copy {
         display: grid;
-        gap: 0.35rem;
+        gap: 4px;
         max-width: 22rem;
       }
 
@@ -123,14 +123,14 @@ export type WorkspaceLoadingScope = 'parent' | 'shell' | 'viewport';
         color: var(--erp-tinta);
         font-size: var(--erp-letra-16);
         font-weight: 600;
-        line-height: 1.35;
+        line-height: calc(20 / 16);
       }
 
       .erp-workspace-loading__message {
         margin: 0;
         color: var(--erp-tinta-3);
         font-size: var(--erp-letra-13);
-        line-height: 1.45;
+        line-height: calc(18 / 13);
       }
 
       @keyframes erp-workspace-loading-spin {

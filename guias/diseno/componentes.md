@@ -22,6 +22,7 @@ Archivos de `features/`, `pages/` y `layout/` que lo usan, medidos el 25-12-2026
 | Mes de remuneración | `app-periodo-mensual-input` | 1 |
 | Ayuda de un campo | `app-field-help-tip` | 3 |
 | Explicar un control | `app-tooltip` | 1 |
+| Mostrar los plazos de los próximos 35 días | `app-regla-dias` | 3 |
 | Botón fuera de una grilla | `app-button` | 2 |
 | Agrupar una entidad con identidad propia | `app-card` | 8 |
 | Estado en una celda de grilla | `app-estado-fila` | 22 |
@@ -176,6 +177,10 @@ ngOnDestroy(): void {
 ## `app-franja-aviso`
 
 Aviso de una línea sobre un listado («También falta pagar», «No incluye los pagos extraordinarios»). Siempre trae una X para quitarlo. Sin `claves` vuelve la próxima vez que la pantalla lo muestre. Con `[claves]`, una por cada cosa pendiente (solo ids internos), sigue cerrado durante la sesión hasta que aparezca un pendiente nuevo.
+
+## `app-regla-dias`
+
+Calendario de una línea: hoy en blanco y los plazos marcados. Con `compacta` va sobre la tabla de un proceso; sin ella, en el Resumen. Los plazos se piden a `PlazosService.leer()`, que comparte la lectura con la campana. `marcas` en `null` significa «cargando»; si la lectura falla, el calendario se oculta en vez de mostrarse sin plazos. En celular no se dibuja.
 
 ## `app-aviso-breve`
 

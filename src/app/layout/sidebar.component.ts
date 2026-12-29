@@ -244,7 +244,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         color: var(--erp-tinta);
         font-size: var(--erp-letra-14);
         font-weight: 600;
-        line-height: 1.25;
+        line-height: calc(18 / 14);
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -281,7 +281,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         padding: 0 18px;
         color: var(--erp-tinta-3);
         font-size: var(--erp-letra-13);
-        line-height: 1.25;
+        line-height: calc(16 / 13);
       }
 
       .erp-sidebar__section-toggle {

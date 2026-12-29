@@ -235,7 +235,10 @@ export class ShellAvisoFranjaComponent {
   private readonly contexto = inject(ShellPageContextService);
   readonly anteriorIcon = ChevronLeftIcon;
   readonly siguienteIcon = ChevronRightIcon;
-  readonly aviso = this.contexto.aviso;
+  readonly aviso = computed(() => {
+    const aviso = this.contexto.aviso();
+    return aviso?.sinFranja ? null : aviso;
+  });
   readonly mes = this.contexto.mes;
   readonly iconos = this.contexto.iconos;
   /** El mes ya está sobre el aviso: «Diciembre 2026, falta confirmar» queda en «Falta confirmar». */

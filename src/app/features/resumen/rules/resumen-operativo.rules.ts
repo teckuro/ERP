@@ -61,6 +61,8 @@ export interface ResumenAtencionItem {
   id: string;
   titulo: string;
   detalle: string;
+  /** Cuántos hay de lo que dice el título. */
+  cantidad?: number;
   ruta: string;
   icon: string;
   tone: 'warning' | 'danger' | 'info';
@@ -379,6 +381,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'licencias',
       titulo: 'Licencias médicas por revisar',
+      cantidad: licenciasCount,
       detalle: `${licenciasCount} licencia${licenciasCount === 1 ? '' : 's'} esperan confirmación antes de impactar nómina.`,
       ruta: '/licencias-medicas',
       icon: 'clipboard-plus',
@@ -390,6 +393,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'movimientos',
       titulo: 'Movimientos del mes por aprobar',
+      cantidad: movimientosCount,
       detalle: `${movimientosCount} movimiento${movimientosCount === 1 ? '' : 's'} en revisión para el período.`,
       ruta: '/remuneraciones/novedades-mensuales',
       icon: 'list-checks',
@@ -401,6 +405,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'nominas-criticas',
       titulo: 'Nóminas con incidencias críticas',
+      cantidad: criticas,
       detalle: `${criticas} nómina${criticas === 1 ? '' : 's'} del período requieren revisión inmediata.`,
       ruta: '/remuneraciones/nominas',
       icon: 'shield-alert',
@@ -412,6 +417,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'fichas',
       titulo: 'Fichas de empleados incompletas',
+      cantidad: fichasIncompletas,
       detalle: detalleFichasIncompletas(empleados),
       ruta: '/empleados?filtro=incompletas',
       icon: 'user-round',

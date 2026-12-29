@@ -7,7 +7,7 @@
   padding: 8px 12px;
   color: var(--erp-aviso-texto);
   font-size: var(--erp-letra-14);
-  line-height: 1.43;
+  line-height: calc(20 / 14);
 }
 
 .aviso-edad strong {

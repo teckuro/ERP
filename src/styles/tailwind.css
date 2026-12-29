@@ -6,9 +6,11 @@
 @theme {
   /* 12 px, el mínimo de la app (1rem = 15 px). De fábrica son 0.75rem: 11 px. */
   --text-xs: 0.8rem;
-  --text-sm: 0.867rem;
-  --text-base: 0.934rem;
-  --text-lg: 1.067rem;
+  --text-sm: calc(13rem / 15);
+  --text-base: calc(14rem / 15);
+  --text-lg: calc(16rem / 15);
+  /* 4 px exactos. De fábrica son 0.25rem, que aquí serían 3,75 px y descuadran todo. */
+  --spacing: calc(4rem / 15);
   /* Los nombres de Tailwind apuntan a la paleta del ERP (src/styles.css). */
   --color-blue-50: var(--erp-primary-soft);
   --color-blue-100: var(--erp-elegido);

@@ -80,7 +80,7 @@
   color: var(--erp-primary);
   font-size: var(--erp-letra-12);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 16px;
 }
 
 .adm-nom__cell-meta {
@@ -88,7 +88,7 @@
   font-size: var(--erp-letra-12);
   font-weight: 400;
   color: var(--erp-tinta-3);
-  line-height: 1.2;
+  line-height: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -216,6 +216,7 @@
 .adm-nom__cell-muted {
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
 .adm-nom__next-step {
@@ -284,7 +285,7 @@
   border-radius: 4px;
   font-size: var(--erp-letra-13);
   font-weight: 500;
-  line-height: 1.4;
+  line-height: 18px;
   border: 1px solid transparent;
   white-space: nowrap;
 }

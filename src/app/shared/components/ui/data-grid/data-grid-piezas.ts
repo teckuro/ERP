@@ -131,7 +131,9 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       color: var(--erp-tinta);
       font-size: var(--erp-letra-13);
       font-weight: 400;
-      line-height: 1.4;
+      line-height: calc(20 / 13);
+      /* En la línea de base quedaba un píxel más abajo que el resto de la fila. */
+      vertical-align: top;
     }
 
     :host::before {

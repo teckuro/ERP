@@ -9,15 +9,15 @@
         --data-grid-scrollbar-track: var(--erp-fondo-2);
         --data-grid-scrollbar-thumb: var(--erp-linea-fuerte);
         --data-grid-text-xs: 0.8rem;
-        --data-grid-text-sm: 0.867rem;
-        --data-grid-text-md: 0.934rem;
+        --data-grid-text-sm: calc(13rem / 15);
+        --data-grid-text-md: calc(14rem / 15);
         --data-grid-padding-inline: 12px;
         --data-grid-gutter: 28px;
         --data-grid-monto-bg: var(--erp-primary-soft);
         --data-grid-monto-head: var(--erp-monto-cabeza);
-        --data-grid-padding-block-body: 0.375rem;
-        --data-grid-padding-block-head: 0.5rem;
-        --data-grid-padding-num-inline: 0.45rem;
+        --data-grid-padding-block-body: calc(6rem / 15);
+        --data-grid-padding-block-head: calc(8rem / 15);
+        --data-grid-padding-num-inline: calc(7rem / 15);
         --data-grid-padding-skel: var(--data-grid-padding-block-body);
       }
 
@@ -115,7 +115,7 @@
         color: var(--erp-primary);
         font-size: var(--data-grid-text-md);
         font-weight: 500;
-        line-height: 1.4;
+        line-height: calc(20 / 14);
         white-space: nowrap;
         cursor: pointer;
       }
@@ -155,7 +155,7 @@
         color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-weight: 600;
-        line-height: 1.4;
+        line-height: calc(20 / 14);
       }
 
       .data-grid-bar__count {
@@ -234,13 +234,13 @@
         min-height: var(--data-grid-filter-h);
         margin: 0;
         border: 1px solid var(--erp-neutro);
-        border-radius: 0.375rem;
+        border-radius: calc(6rem / 15);
         background: #ffffff;
-        padding: 0 0.625rem;
+        padding: 0 calc(10rem / 15);
         color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-weight: 400;
-        line-height: 1.4;
+        line-height: calc(20 / 14);
         box-shadow: none;
         outline: none;
         transition:
@@ -272,14 +272,14 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.375rem;
+        gap: calc(6rem / 15);
         box-sizing: border-box;
         height: 36px;
         min-height: 36px;
         margin-left: 12px;
         padding: 0 16px;
         border: 1px solid var(--erp-primary);
-        border-radius: 0.375rem;
+        border-radius: calc(6rem / 15);
         background: var(--erp-primary);
         color: #ffffff;
         font-size: var(--data-grid-text-md);
@@ -331,18 +331,18 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: flex-start;
-        gap: 0.5rem;
+        gap: calc(8rem / 15);
       }
 
       .data-grid-filter-chip {
         display: inline-flex;
         height: 28px;
         align-items: center;
-        gap: 0.35rem;
+        gap: calc(6rem / 15);
         border: 1px solid var(--erp-primary-linea);
         border-radius: 6px;
         background: #ffffff;
-        padding: 0 0.625rem;
+        padding: 0 calc(10rem / 15);
         color: var(--erp-tinta);
         font-size: var(--data-grid-text-sm);
         font-weight: 600;
@@ -427,12 +427,13 @@
 
       .data-grid-head-cell app-tooltip {
         display: inline-flex;
-        margin-left: 6px;
-        vertical-align: middle;
+        margin: 1px 0 0 6px;
+        vertical-align: top;
       }
 
+      /* `top` y no `middle`: `middle` baja el texto medio píxel y agranda la fila. */
       .data-grid-sort {
-        vertical-align: middle;
+        vertical-align: top;
         font-size: inherit;
         font-weight: inherit;
       }
@@ -449,7 +450,7 @@
       .data-grid-filter-range {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 0.5rem;
+        gap: calc(8rem / 15);
         align-items: end;
       }
 
@@ -458,8 +459,8 @@
       }
 
       .data-grid-scroll::-webkit-scrollbar {
-        width: 0.5rem;
-        height: 0.5rem;
+        width: calc(8rem / 15);
+        height: calc(8rem / 15);
       }
 
       .data-grid-scroll::-webkit-scrollbar-track {
@@ -532,7 +533,7 @@
       .data-grid-body-cell {
         padding: var(--data-grid-padding-block-body) var(--data-grid-padding-inline);
         font-size: var(--data-grid-text-md);
-        line-height: 1.43;
+        line-height: calc(20 / 14);
       }
 
       .data-grid-selection-cell {
@@ -694,7 +695,7 @@
       }
 
       .data-grid-expand-col {
-        width: 2.25rem;
+        width: calc(36rem / 15);
       }
 
       .data-grid-expand-head {
@@ -702,7 +703,7 @@
       }
 
       .data-grid-expand-cell {
-        padding: 0.4rem 0.35rem;
+        padding: 0.4rem calc(6rem / 15);
         text-align: center;
         vertical-align: middle;
       }
@@ -711,8 +712,8 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 1.5rem;
-        height: 1.5rem;
+        width: calc(24rem / 15);
+        height: calc(24rem / 15);
         padding: 0;
         border: 1px solid transparent;
         border-radius: 4px;
@@ -835,7 +836,7 @@
       .data-grid-expand-btn--mobile {
         width: auto;
         padding: 0 8px;
-        height: 1.75rem;
+        height: calc(28rem / 15);
         gap: 6px;
         font-size: var(--erp-letra-12);
         font-weight: 500;
@@ -881,7 +882,7 @@
         position: sticky;
         right: 0;
         z-index: 1;
-        padding-inline: 0.375rem;
+        padding-inline: calc(6rem / 15);
         text-align: center;
       }
 
@@ -944,7 +945,7 @@
 
       .data-grid-skeleton-line {
         width: min(100%, 10rem);
-        height: 0.75rem;
+        height: calc(12rem / 15);
         border-radius: 999px;
       }
 
@@ -953,12 +954,12 @@
       }
 
       .data-grid-skeleton-line--number {
-        width: 1.5rem;
+        width: calc(24rem / 15);
       }
 
       .data-grid-skeleton-line--title {
         width: 13rem;
-        height: 0.9rem;
+        height: calc(14rem / 15);
       }
 
       .data-grid-skeleton-box::after,
@@ -975,7 +976,7 @@
         display: grid;
         min-height: 14rem;
         place-items: center;
-        padding: 2.25rem 1.25rem;
+        padding: calc(36rem / 15) calc(20rem / 15);
         background: #ffffff;
         text-align: center;
       }
@@ -1049,7 +1050,7 @@
         gap: 8px;
         margin-top: 14px;
         border: 1px solid var(--erp-neutro);
-        border-radius: 0.375rem;
+        border-radius: calc(6rem / 15);
         background: #ffffff;
         color: var(--erp-tinta);
         padding: 0 16px;
@@ -1123,6 +1124,7 @@
         align-items: center;
         gap: 8px;
         color: var(--erp-tinta-2);
+        line-height: calc(20 / 13);
         white-space: nowrap;
       }
 
@@ -1244,7 +1246,7 @@
 
       .data-grid-overlay-panel__hint {
         margin: 3px 0 0;
-        font-size: var(--data-grid-text-sm, 0.8125rem);
+        font-size: var(--data-grid-text-sm, calc(13rem / 15));
         line-height: 1.35;
         color: var(--erp-muted, var(--erp-tinta-3));
       }
@@ -1346,8 +1348,8 @@
       }
 
       .data-grid-button-spinner {
-        width: 0.75rem;
-        height: 0.75rem;
+        width: calc(12rem / 15);
+        height: calc(12rem / 15);
         border: 2px solid currentColor;
         border-right-color: transparent;
         border-radius: 999px;
@@ -1402,7 +1404,7 @@
           justify-content: flex-start;
           flex-wrap: nowrap;
           overflow-x: auto;
-          padding-bottom: 0.125rem;
+          padding-bottom: calc(2rem / 15);
           scrollbar-width: thin;
         }
 
@@ -1478,7 +1480,7 @@
           min-width: 0;
           color: var(--erp-tinta);
           font-size: var(--data-grid-text-sm);
-          line-height: 1.4;
+          line-height: 20px;
         }
 
         .data-grid-mobile-field dt {

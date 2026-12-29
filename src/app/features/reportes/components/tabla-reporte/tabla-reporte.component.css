@@ -59,7 +59,7 @@
   overflow: hidden;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.38;
+  line-height: calc(18 / 13);
   text-overflow: ellipsis;
   white-space: nowrap;
 }

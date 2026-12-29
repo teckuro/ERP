@@ -185,14 +185,14 @@ export class ShellAvisoBotonComponent {
   }
 
   /** Mientras relee deja a la vista lo que ya había. */
-  async cargar(): Promise<void> {
+  async cargar(desdeCero = false): Promise<void> {
     if (!this.fuente) return;
     const solicitud = ++this.solicitud;
     this.leidoEn = Date.now();
     this.cargando.set(true);
     this.error.set(false);
     try {
-      const carga = await this.fuente.cargar();
+      const carga = await this.fuente.cargar(desdeCero);
       if (solicitud !== this.solicitud) return;
       this.notificaciones.set(carga.notificaciones);
       this.avisoFallos.set(carga.avisoFallos);
@@ -207,7 +207,7 @@ export class ShellAvisoBotonComponent {
 
   alternar(): void {
     this.abierto.update((abierto) => !abierto);
-    if (this.abierto() && !this.cargando()) void this.cargar();
+    if (this.abierto() && !this.cargando()) void this.cargar(true);
   }
 
   cerrar(): void {

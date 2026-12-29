@@ -404,7 +404,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         color: var(--erp-tinta);
         font-size: var(--erp-letra-16);
         font-weight: 600;
-        line-height: 1.3;
+        line-height: 20px;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -436,7 +436,7 @@ import { ShellPageContextService } from './shell-page-context.service';
           padding: 0 4px;
           font-size: var(--erp-letra-14);
           font-weight: 500;
-          line-height: 1.4;
+          line-height: calc(20 / 14);
         }
       }
 
@@ -459,7 +459,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         flex: 0 0 auto;
         color: var(--erp-tinta-2);
         font-size: var(--erp-letra-13);
-        line-height: 1.2;
+        line-height: 16px;
         white-space: nowrap;
       }
 
@@ -489,14 +489,14 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header__crumb-sep {
         color: var(--erp-neutro);
         font-size: var(--erp-letra-16);
-        line-height: 1.3;
+        line-height: 20px;
       }
 
       .erp-shell-header__crumb {
         overflow: hidden;
         color: var(--erp-tinta-3);
         font-size: var(--erp-letra-16);
-        line-height: 1.3;
+        line-height: 20px;
         text-decoration: none;
         text-overflow: ellipsis;
         white-space: nowrap;

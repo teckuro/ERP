@@ -20,20 +20,34 @@ import {
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { FranjaAvisoComponent } from '../../../../shared/components/ui/feedback/franja-aviso/franja-aviso.component';
+import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
+import { WorkspaceLoadingComponent } from '../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
+import { ReglaDiasComponent } from '../../../../shared/components/ui/regla-dias/regla-dias.component';
+import {
+  GridPestanasComponent,
+  type GridPestana,
+} from '../../../../shared/components/ui/data-grid';
+import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { hoyEnSantiago } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
+import { CalendarioVencimientosComponent } from '../../components/calendario-vencimientos/calendario-vencimientos.component';
 import { PanelNuevoRecordatorioComponent } from '../../components/panel-nuevo-recordatorio/panel-nuevo-recordatorio.component';
 import { PanelRecordatorioComponent } from '../../components/panel-recordatorio/panel-recordatorio.component';
 import { TablaVencimientosComponent } from '../../components/tabla-vencimientos/tabla-vencimientos.component';
+import { marcasDeRegla } from '../../rules/plazos-regla.rules';
 import {
   avisoVencimientos,
+  filasDePestana,
   presentarVencimientos,
   textoFallos,
   type FilaVencimiento,
+  type PestanaLista,
   type PestanaVencimientos,
 } from '../../presenters/vencimientos-vista.presenter';
 import type { NuevoRecordatorio, Recordatorio } from '../../models/vencimiento.model';
 import { accesoVencimientos, construirVencimientos } from '../../rules/vencimientos.rules';
+import { PlazosService, type ReusoPlazos } from '../../services/plazos.service';
 import { VencimientosService } from '../../services/vencimientos.service';
 
 type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
@@ -43,10 +57,16 @@ type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
   selector: 'app-vencimientos-container',
   imports: [
     AvisoBreveComponent,
+    CalendarioVencimientosComponent,
+    EstadoVacioComponent,
     FranjaAvisoComponent,
+    GridPestanasComponent,
+    MessageBoxComponent,
     PanelNuevoRecordatorioComponent,
     PanelRecordatorioComponent,
+    ReglaDiasComponent,
     TablaVencimientosComponent,
+    WorkspaceLoadingComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './vencimientos-container.html',
@@ -54,7 +74,9 @@ type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
 })
 export class VencimientosContainer implements OnInit {
   private readonly servicio = inject(VencimientosService);
+  private readonly plazos = inject(PlazosService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly cambios = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
   private readonly parametros = toSignal(this.ruta.queryParamMap);
@@ -66,13 +88,14 @@ export class VencimientosContainer implements OnInit {
   readonly guardando = signal(false);
   readonly errorPanel = signal('');
   readonly avisoBreve = signal('');
-  readonly pestana = signal<PestanaVencimientos>('pendientes');
+  readonly pestana = signal<PestanaVencimientos>('calendario');
   readonly cargando = signal(true);
   readonly errorCarga = signal('');
   readonly fallos = signal<readonly string[]>([]);
   /** El perfil no ve ningún módulo con plazos. */
   private readonly sinModulos = signal(false);
-  private readonly sinFuentes = computed(() => this.sinModulos() && !this.filas().length);
+  private readonly conNomina = signal(false);
+  readonly sinFuentes = computed(() => this.sinModulos() && !this.filas().length);
   private solicitud = 0;
 
   /** Escribe recordatorios quien puede escribir en alguno de estos módulos. */
@@ -88,6 +111,26 @@ export class VencimientosContainer implements OnInit {
       ? (this.recordatorios().find((r) => r.id === panel.id) ?? null)
       : null;
   });
+  /** Vista de la grilla; `null` en el calendario. */
+  readonly lista = computed((): PestanaLista | null => {
+    const pestana = this.pestana();
+    return pestana === 'calendario' ? null : pestana;
+  });
+  readonly pestanas = computed((): GridPestana<PestanaVencimientos>[] => {
+    const contar = (id: PestanaLista) => filasDePestana(this.filas(), id).length;
+    return [
+      { id: 'calendario', label: 'Calendario' },
+      { id: 'pendientes', label: 'Pendientes', count: contar('pendientes') },
+      { id: 'proximos', label: 'Próximos 9 días', count: contar('proximos') },
+      { id: 'listos', label: 'Listos', count: contar('listos') },
+    ];
+  });
+  /** `null` mientras no se sepa qué marcar: una regla vacía se leería como «sin plazos». */
+  readonly marcas = computed(() =>
+    this.cargando() || this.errorCarga()
+      ? null
+      : marcasDeRegla(this.filas(), this.hoy, this.conNomina() && !this.fallos().length),
+  );
   readonly avisoFallos = computed(() => textoFallos(this.fallos()));
   readonly textoVacio = computed(() => {
     if (this.sinFuentes()) {
@@ -115,10 +158,11 @@ export class VencimientosContainer implements OnInit {
   }
 
   ngOnInit(): Promise<void> {
-    return this.cargar();
+    // La campana puede estar leyendo lo mismo en este momento.
+    return this.cargar('en-curso');
   }
 
-  async cargar(): Promise<void> {
+  async cargar(reuso: ReusoPlazos = 'ninguna'): Promise<void> {
     const solicitud = ++this.solicitud;
     this.cargando.set(true);
     this.errorCarga.set('');
@@ -133,8 +177,9 @@ export class VencimientosContainer implements OnInit {
         return;
       }
       const acceso = accesoVencimientos(this.permisos.permisosModulos());
+      this.conNomina.set(acceso.nomina);
       this.sinModulos.set(!Object.values(acceso).some(Boolean));
-      const carga = await this.servicio.cargar(this.hoy, acceso);
+      const carga = await this.plazos.cargar(this.hoy, acceso, reuso);
       if (solicitud !== this.solicitud) return;
       this.recordatorios.set(carga.entrada.recordatorios ?? []);
       this.filas.set(presentarVencimientos(construirVencimientos(carga.entrada), this.hoy));
@@ -216,6 +261,7 @@ export class VencimientosContainer implements OnInit {
     this.errorPanel.set('');
     try {
       await tarea();
+      this.cambios.avisar();
       this.panel.set(null);
       this.avisoBreve.set(hecho);
       await this.cargar();
@@ -235,6 +281,8 @@ export class VencimientosContainer implements OnInit {
       aviso: {
         ...aviso,
         yaEnCampana: true,
+        // En celular el calendario ya parte por lo que hay que resolver.
+        sinFranja: this.pestana() === 'calendario',
         ...(urgente
           ? { accion: { label: 'Resolver', ejecutar: () => this.resolver(urgente) } }
           : {}),

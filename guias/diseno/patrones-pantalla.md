@@ -105,7 +105,8 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 
 ## Resumen
 
-- Empieza por lo que necesita atención (pendientes, bloqueos, plazos), no por las cifras.
+- Empieza por la tarea que sigue, sobre su día en el calendario: qué hacer, cuánto y un solo botón. Debajo, lo pendiente, el costo y los datos del mes.
+- Lo que necesita atención (pendientes, bloqueos, plazos) va antes que las cifras.
 - Cada cifra dice período y unidad, y lleva al listado filtrado que la explica (D-9).
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
 - Cada bloque carga y falla por separado: un error no vacía la pantalla.
@@ -117,6 +118,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Un aviso por pantalla, con una sola acción que lleva a resolverlo.
 - Bajo el aviso, la campana lista las tareas con plazo de la empresa (de hoy, de los próximos 9 días y vencidas, estas desde la más reciente). Salen de los mismos datos y permisos que Vencimientos (`notificaciones-vencimientos.service.ts`) y desaparecen al quedar hechas. Para notificar algo nuevo se agrega como vencimiento, no en la campana.
 - Un aviso que ya es una de esas tareas lleva `yaEnCampana: true`, para no repetirlo.
+- Si la pantalla ya muestra arriba lo mismo que el aviso, lleva `sinFranja: true`: sigue en la campana, sin franja en celular.
 
 ## Diálogo o drawer
 

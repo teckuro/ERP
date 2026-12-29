@@ -6,6 +6,9 @@ export type TipoVencimiento =
 
 export type EstadoVencimiento = 'vencido' | 'hoy' | 'proximo' | 'a-tiempo' | 'listo';
 
+/** Lo que la empresa cumple todos los meses. */
+export type ObligacionMensual = 'sueldos' | 'previred' | 'libro';
+
 export interface Vencimiento {
   id: string;
   /** `aaaa-mm-dd` */
@@ -17,6 +20,8 @@ export interface Vencimiento {
   ruta: string;
   queryParams: Record<string, string>;
   estado: EstadoVencimiento;
+  /** Solo en lo que se repite cada mes, con el mes que se paga o declara (`aaaa-mm`). */
+  mensual?: { obligacion: ObligacionMensual; periodo: string };
   /** Solo en los recordatorios propios, que se resuelven aquí mismo. */
   idRecordatorio?: number;
 }

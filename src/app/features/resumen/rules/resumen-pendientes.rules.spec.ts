@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
 import type { AvanceMes, EtapaMes, IdEtapaMes } from '../../proceso-mes/models/avance-mes.model';
+import type { Vencimiento } from '../../vencimientos/models/vencimiento.model';
 import type { ResumenAtencionItem } from './resumen-operativo.rules';
 import { crearNominaResumen } from '../../nomina-mensual/models/nomina-periodo.models';
-import { construirPendientesHoy, pendientesMesesAnteriores } from './resumen-pendientes.rules';
+import {
+  construirPendientesHoy,
+  pendientesMesesAnteriores,
+  pendienteVencidos,
+} from './resumen-pendientes.rules';
 
 const IDS: IdEtapaMes[] = [
   'parametros',
@@ -111,9 +116,52 @@ describe('pendientesMesesAnteriores', () => {
       ],
       '2026-12',
     );
-    expect(lista.map((item) => [item.titulo, item.ruta])).toEqual([
-      ['Cerrar la nómina de mayo 2026', '/remuneraciones/nominas/may'],
-      ['Cerrar la nómina de junio 2026', '/remuneraciones/nominas/jun'],
+    expect(lista).toHaveLength(1);
+    expect(lista[0]).toMatchObject({ titulo: 'Nóminas sin cerrar', cantidad: 2 });
+    expect(lista[0].partes).toEqual([
+      {
+        etiqueta: 'mayo',
+        nombre: 'Cerrar la nómina de mayo 2026',
+        ruta: '/remuneraciones/nominas/may',
+      },
+      {
+        etiqueta: 'junio',
+        nombre: 'Cerrar la nómina de junio 2026',
+        ruta: '/remuneraciones/nominas/jun',
+      },
     ]);
+  });
+
+  it('si es una sola, la abre directo', () => {
+    const una = crearNominaResumen({
+      id: 'dic',
+      periodo: '2025-12',
+      estado: 'liquidada',
+      tipo: 'mensual',
+    });
+    expect(pendientesMesesAnteriores([una], '2026-01')).toMatchObject([
+      { titulo: 'Cerrar la nómina de diciembre 2025', ruta: '/remuneraciones/nominas/dic' },
+    ]);
+    expect(pendientesMesesAnteriores([], '2026-01')).toEqual([]);
+  });
+});
+
+describe('pendienteVencidos', () => {
+  const vence = (titulo: string, estado: Vencimiento['estado']) =>
+    ({ titulo, estado }) as Vencimiento;
+
+  it('junta lo vencido en una línea con el más antiguo', () => {
+    const lista = pendienteVencidos([
+      vence('Pagar los sueldos de mayo', 'vencido'),
+      vence('Pagar Previred de mayo', 'vencido'),
+      vence('Pagar Previred de diciembre', 'a-tiempo'),
+    ]);
+    expect(lista).toMatchObject([
+      { cantidad: 2, detalle: 'El más antiguo: pagar los sueldos de mayo.', ruta: '/vencimientos' },
+    ]);
+  });
+
+  it('sin nada vencido no aparece', () => {
+    expect(pendienteVencidos([vence('x', 'listo')])).toEqual([]);
   });
 });

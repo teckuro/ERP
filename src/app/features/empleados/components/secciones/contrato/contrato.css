@@ -4,7 +4,7 @@
   margin: 0 0 14px;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.385;
+  line-height: calc(18 / 13);
 }
 
 .labor-inline-note strong {

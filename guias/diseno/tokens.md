@@ -88,6 +88,10 @@ Familia única: `--erp-font-sans`, que es **IBM Plex Sans** servida por la propi
 
 **`1rem` = 15 px**, no 16: `html` usa `--font-size: 93.75%`. Es un porcentaje para respetar el tamaño de letra configurado en el navegador.
 
+**Toda medida cae en un píxel entero.** Como `1rem` son 15 px, `0.25rem` da 3,75 px y el navegador reparte la diferencia: líneas borrosas y textos a medio píxel de su vecino. En `rem` se escribe el píxel que se quiere dividido por 15, `calc(12rem / 15)`, y el alto de línea como píxeles sobre la letra, `calc(18 / 13)`. Los espacios de Tailwind ya vienen exactos (`p-4` son 16 px). Se comprueba con `node scripts/medir-pantalla.mjs /ruta`.
+
+Una sola cifra por pantalla puede salir de la escala: el monto principal del Resumen, de 40 px (32 en celular).
+
 Solo hay seis tamaños:
 
 | Token | Equivale | Uso |
