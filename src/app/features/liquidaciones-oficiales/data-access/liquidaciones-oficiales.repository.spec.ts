@@ -5,6 +5,63 @@ import { SUPABASE_CLIENT } from '../../../core/services/supabase.service';
 import { LiquidacionesOficialesRepository } from './liquidaciones-oficiales.repository';
 
 describe('LiquidacionesOficialesRepository', () => {
+  describe('listarPagoPorCalculo', () => {
+    const crear = (respuesta: { data: unknown; error: unknown }) => {
+      const pasos: [string, unknown[]][] = [];
+      const consulta: Record<string, unknown> = {};
+      for (const paso of ['select', 'in', 'eq', 'is', 'or', 'limit', 'order']) {
+        consulta[paso] = (...args: unknown[]) => {
+          pasos.push([paso, args]);
+          return consulta;
+        };
+      }
+      consulta['range'] = () => Promise.resolve(respuesta);
+      const from = vi.fn(() => consulta);
+      TestBed.configureTestingModule({
+        providers: [{ provide: SUPABASE_CLIENT, useValue: { from } }],
+      });
+      return { repository: TestBed.inject(LiquidacionesOficialesRepository), pasos, from };
+    };
+
+    it('lee varios meses en una consulta, con una persona de muestra por pregunta', async () => {
+      const fila = { id_calculo_periodo: 1, periodo: '2026-11', version: 1 };
+      const persona = [{ id_liquidacion_trabajador: 9 }];
+      const { repository, pasos, from } = crear({
+        data: [
+          { ...fila, id_liquidacion_periodo: 4, personas: persona, sin_pagar: persona },
+          { ...fila, id_liquidacion_periodo: 5, personas: persona, sin_pagar: [] },
+          { ...fila, id_liquidacion_periodo: 6, personas: [], sin_pagar: [] },
+        ],
+        error: null,
+      });
+      const filas = await repository.listarPagoPorCalculo([1, 2, 3]);
+      expect(filas.map((f) => [f.conPersonas, f.conSinPagar])).toEqual([
+        [true, true],
+        [true, false],
+        [false, false],
+      ]);
+      expect(from).toHaveBeenCalledTimes(1);
+      expect(pasos).toContainEqual(['in', ['id_calculo_periodo', [1, 2, 3]]]);
+      expect(pasos).toContainEqual(['eq', ['activo', true]]);
+      expect(pasos).toContainEqual(['is', ['sin_pagar.fecha_pago', null]]);
+      expect(pasos).toContainEqual(['limit', [1, { referencedTable: 'sin_pagar' }]]);
+    });
+
+    it('sin cálculos no consulta', async () => {
+      const { repository, from } = crear({ data: [], error: null });
+      expect(await repository.listarPagoPorCalculo([])).toEqual([]);
+      expect(from).not.toHaveBeenCalled();
+    });
+
+    it('traduce el error', async () => {
+      const { repository } = crear({
+        data: null,
+        error: { code: '42501', message: 'permission denied' },
+      });
+      await expect(repository.listarPagoPorCalculo([1])).rejects.not.toThrow('permission denied');
+    });
+  });
+
   it('llama RPC generar_liquidaciones_oficiales y mapea snake_case a camelCase', async () => {
     const rpc = vi.fn().mockResolvedValue({
       data: {

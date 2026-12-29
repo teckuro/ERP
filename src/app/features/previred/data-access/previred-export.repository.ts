@@ -4,6 +4,7 @@ import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerPorBloques } from '../../../shared/dominio/paginacion';
 import { EmpresasRepository } from '../../empresas/data-access/empresas.repository';
 import { resolveEmpresaMutualSnapshot } from '../../nomina-mensual/rules/proceso-mensual-empresa-ley16744.rules';
 import {
@@ -393,6 +394,26 @@ export class PreviredExportRepository {
     return resumirExportaciones(
       (data ?? []).map(mapExportacionRow),
       'archivo_oficial_105_posicion',
+    );
+  }
+
+  /** Cuáles de estas liquidaciones tienen su envío anotado; `null` si no hay historial. */
+  async listarEnviadas(ids: readonly number[]): Promise<ReadonlySet<number> | null> {
+    const { data, error } = await leerPorBloques(ids, (bloque, desde, hasta) =>
+      this.supabase
+        .from('nomina_previred_exportacion')
+        .select('id_liquidacion_periodo, metadata')
+        .in('id_liquidacion_periodo', bloque)
+        .not('metadata->envio', 'is', null)
+        .order('id_previred_exportacion', { ascending: true })
+        .range(desde, hasta),
+    );
+    if (error) {
+      if (esTablaInexistente(error)) return null;
+      lanzarErrorSupabaseRepositorio(error, 'consultar los envíos de Previred');
+    }
+    return new Set(
+      data.filter((fila) => leerEnvio(fila.metadata)).map((fila) => fila.id_liquidacion_periodo),
     );
   }
 
