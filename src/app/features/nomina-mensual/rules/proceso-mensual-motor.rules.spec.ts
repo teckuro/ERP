@@ -808,14 +808,14 @@ describe('proceso-mensual-motor.rules', () => {
       expect(liq.baseImponiblePrevisional).toBe(400000);
     });
 
-    it('gratificacion proporcional considera dias trabajados', () => {
+    it('con la opcion de tope proporcional, una ausencia no baja el tope: la base ya refleja los dias', () => {
       const liq = generarCalculoPreliminarPeriodo(input({
         parametrosPeriodo: parametros({ gratificacion: true, immGratificacion: 4.75, sueldoMinimo: 539000, sueldoMinimo18a65: null }),
         trabajadores: [{ ...input().trabajadores[0], gratificacionProporcional: true }],
         entradasMensuales: [entradaMotor({ tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo', tipoMovimiento: 'descuento', cantidad: 6, unidad: 'dias', monto: null })],
       }), 'now').liquidaciones[0];
 
-      // sueldo prorrateado 800000*24/30 = 640000 ; base*0,25 = 160000 ; tope prorrateado 213354,17*24/30 = 170683,34
+      // sueldo prorrateado 800000*24/30 = 640000 ; base*0,25 = 160000 ; tope 213354
       expect(liq.gratificacionLegal).toBe(160000);
     });
 

@@ -374,7 +374,7 @@ function gruposTrabajo(
             opcional(
               'Gratificación',
               etiqueta(catalogos.tiposGratificacion, contrato.tipoGratificacion),
-              contrato.gratificacionProporcional ? 'Proporcional a la jornada' : '',
+              contrato.gratificacionProporcional ? 'Tope proporcional a la jornada' : '',
             ),
             opcional('Sueldo variable', contrato.sueldoVariable ? 'Sí' : '', ''),
             contrato.zonaExtremaActiva

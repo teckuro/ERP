@@ -136,6 +136,12 @@ describe('empleado-write.mapper persistencia', () => {
     expect(creado.estadoFicha).toBe('INCOMPLETO');
   });
 
+  it.each([true, false])('persiste el tope de gratificación proporcional (%s)', (marcado) => {
+    const payload = payloadUsuarioDependienteCompleto({ gratificacionProporcional: marcado });
+
+    expect(buildRemuneracionInsert(payload, contratoId).gratificacion_proporcional).toBe(marcado);
+  });
+
   it('persiste el trabajo pesado del contrato y el régimen del APV', () => {
     const payload = payloadUsuarioDependienteCompleto({
       tipoTrabajoPesado: 'MENOS_PESADO',

@@ -2070,6 +2070,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     contrato.distribucionJornada.setValue("", { emitEvent: false });
     contrato.tiempoColacionMinutos.setValue(null, { emitEvent: false });
     contrato.tipoGratificacion.setValue(null, { emitEvent: false });
+    contrato.gratificacionProporcional.setValue(false, { emitEvent: false });
     contrato.seguroCesantia.setValue(false, { emitEvent: false });
     contrato.excluidoLimiteJornada.setValue(false, { emitEvent: false });
     contrato.causalExclusionJornada.setValue(null, { emitEvent: false });
