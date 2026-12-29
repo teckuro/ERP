@@ -77,12 +77,9 @@
 
 .adm-nom__mes-elegido {
   align-self: flex-start;
-  border-radius: 4px;
-  background: #e3ecf7;
-  padding: 1px 6px;
   color: #1f4e8c;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--erp-letra-12);
+  font-weight: 500;
   line-height: 1.4;
 }
 
@@ -230,11 +227,7 @@
 
 /* Pendiente: marcador ámbar, el mismo color de los avisos. */
 .adm-nom__next-step.is-priority {
-  margin-left: -8px;
-  padding: 1px 8px;
-  border-radius: 4px;
-  background: #fbf0d9;
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
   font-weight: 500;
 }
 

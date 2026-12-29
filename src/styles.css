@@ -25,6 +25,30 @@
   --erp-primary-hover: #193f72;
   --erp-primary-soft: #eff6ff;
   --erp-primary-ring: rgba(31, 78, 140, 0.18);
+
+  /*
+   * Escala del diseño. Letras: 12 dato breve, 13 secundario, 14 base, 16 sección, 18 pantalla y
+   * 24 cifra principal. Espacios: 4, 8, 12, 16, 24 y 32.
+   */
+  --erp-letra-12: 0.8rem;
+  --erp-letra-13: 0.867rem;
+  --erp-letra-14: 0.934rem;
+  --erp-letra-16: 1.067rem;
+  --erp-letra-18: 1.2rem;
+  --erp-letra-24: 1.6rem;
+  --erp-tinta: #172033;
+  --erp-tinta-2: #4d596b;
+  --erp-tinta-3: #5b6678;
+  --erp-linea: #dfe4eb;
+  --erp-linea-suave: #ebeff4;
+  --erp-fondo-suave: #f7f9fb;
+  --erp-elegido: #e4ecf5;
+  --erp-listo: #3f7d5c;
+  --erp-aviso: #c27a12;
+  --erp-aviso-texto: #6b4409;
+  --erp-error: #b3372f;
+  --erp-error-texto: #8c2626;
+
   --bitacora-bg: #f6f7f4;
   --bitacora-surface: #ffffff;
   --bitacora-surface-soft: #fafaf7;

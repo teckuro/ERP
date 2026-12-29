@@ -143,9 +143,7 @@ small {
 .fila__marca {
   display: inline-block;
   margin-top: 4px;
-  border-radius: 3px;
-  background: #fbf0d9;
-  padding: 1px 8px;
+  font-weight: 500;
   color: #6b4409;
   font-size: 13px;
   line-height: 20px;

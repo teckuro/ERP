@@ -5,7 +5,7 @@
   min-width: 0;
   overflow: auto;
   background: #ffffff;
-  --res-linea: #dfe5ec;
+  --res-linea: var(--erp-linea-suave);
   --res-suave: #5b6678;
   --res-margen: 28px;
 }
@@ -30,9 +30,9 @@
 }
 
 .res h2 {
-  font-size: 15px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
-  line-height: 22px;
+  line-height: 24px;
 }
 
 .res ul,
@@ -76,7 +76,7 @@
 }
 
 .res-costo {
-  padding: 24px var(--res-margen) 6px;
+  padding: 8px var(--res-margen) 32px;
 }
 
 .res-costo .res-nota {
@@ -107,7 +107,7 @@
 }
 
 .res-barra[aria-pressed='true'] {
-  background: #e4ecf5;
+  background: var(--erp-fondo-suave);
 }
 
 .res-barra__area {
@@ -132,7 +132,8 @@
   display: block;
   box-sizing: border-box;
   margin: 0 14%;
-  background: #b3c5d9;
+  border-radius: 3px 3px 0 0;
+  background: #c5d3e3;
 }
 
 .res-barra[aria-pressed='true'] .res-barra__alto {
@@ -153,7 +154,7 @@
 .res-barra__mes {
   display: block;
   padding-top: 5px;
-  border-top: 1.5px solid #14304f;
+  border-top: 1px solid var(--erp-linea);
   font-size: 12px;
 }
 
@@ -166,12 +167,12 @@
 }
 
 .res-pendientes {
-  padding: 28px 0 28px var(--res-margen);
+  padding: 24px var(--res-margen);
 }
 
 .res-pendientes h2 {
-  padding-bottom: 6px;
-  border-bottom: 1px solid #a9b6c5;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--erp-linea);
 }
 
 .res-pendientes li {
@@ -180,11 +181,11 @@
 
 .res-pendientes a {
   display: grid;
-  grid-template-columns: 214px minmax(0, 1fr) 20px;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr) 20px;
   align-items: center;
   gap: 0 16px;
-  min-height: 60px;
-  padding: 10px 12px 10px 0;
+  min-height: 52px;
+  padding: 8px 0;
   color: inherit;
   text-decoration: none;
 }
@@ -214,8 +215,8 @@
   display: flex;
   flex-direction: column;
   gap: 32px;
-  padding: 22px 28px 24px 24px;
-  background: #eaf1f8;
+  border-left: 1px solid var(--erp-linea);
+  padding: 24px;
 }
 
 .res-lado dl {
@@ -228,7 +229,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 8px 0;
-  border-bottom: 1px solid #cddae8;
+  border-bottom: 1px solid var(--res-linea);
 }
 
 .res-lado dd {
@@ -258,11 +259,9 @@
 }
 
 .res-lado__total dd {
-  padding-bottom: 3px;
-  border-bottom: 3px double #14304f;
-  font-size: 20px;
+  font-size: var(--erp-letra-24);
   font-weight: 600;
-  line-height: 26px;
+  line-height: 32px;
 }
 
 .res-lado__anual {
@@ -351,6 +350,7 @@
   }
 
   .res-lado {
+    border: 0;
     padding: 20px 16px 28px;
   }
 

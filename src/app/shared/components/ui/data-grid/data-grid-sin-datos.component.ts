@@ -80,34 +80,28 @@ const ICONOS = {
     .icono {
       display: grid;
       place-items: center;
-      width: 48px;
-      height: 48px;
-      margin: 0 auto 16px;
-      border-radius: 8px;
-      background: #e3ebf5;
-      color: #1f4e8c;
+      margin: 0 auto 12px;
+      color: var(--erp-tinta-3);
     }
 
     .icono lucide-icon {
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
     }
 
     [data-tono='bien'] .icono {
-      background: #e5f1ea;
       color: #1d5439;
     }
 
     [data-tono='aviso'] .icono {
-      background: #fdf0d2;
       color: #7c4a00;
     }
 
     h2 {
       margin: 0 0 6px;
       color: #13233a;
-      font-size: 19px;
-      font-weight: 640;
+      font-size: var(--erp-letra-16);
+      font-weight: 600;
       line-height: 1.25;
       overflow-wrap: anywhere;
       text-wrap: balance;

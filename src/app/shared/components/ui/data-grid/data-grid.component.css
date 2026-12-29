@@ -1,9 +1,9 @@
       :host {
         display: block;
         min-height: 0;
-        --data-grid-border: #d5dbe3;
-        --data-grid-border-soft: #e2e8f0;
-        --data-grid-head-bg: #f4f6f9;
+        --data-grid-border: var(--erp-linea);
+        --data-grid-border-soft: var(--erp-linea-suave);
+        --data-grid-head-bg: var(--erp-fondo-suave);
         --data-grid-row-hover: #f4f7fa;
         --data-grid-row-selected: #e9f0f8;
         --data-grid-scrollbar-track: #eef1f5;
@@ -13,7 +13,7 @@
         --data-grid-text-md: 0.934rem;
         --data-grid-padding-inline: 12px;
         --data-grid-gutter: 28px;
-        --data-grid-monto-bg: #f7f9fc;
+        --data-grid-monto-bg: transparent;
         --data-grid-monto-head: var(--data-grid-head-bg);
         --data-grid-padding-block-body: 0.375rem;
         --data-grid-padding-block-head: 0.5rem;
@@ -221,7 +221,7 @@
 
       .data-grid-head th.data-grid-destacada {
         background: var(--data-grid-monto-head);
-        color: #172033;
+        color: var(--erp-tinta-2);
       }
 
       .data-grid-filter-control {
@@ -400,10 +400,10 @@
         display: inline-grid;
         flex: none;
         place-items: center;
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
         padding: 0;
-        border: 1px solid #98a3b3;
+        border: 1px solid var(--erp-linea);
         border-radius: 50%;
         background: transparent;
         color: #4d596b;
@@ -432,7 +432,8 @@
 
       .data-grid-sort {
         vertical-align: middle;
-        font-weight: 600;
+        font-size: inherit;
+        font-weight: inherit;
       }
 
       /* La flecha aparece solo en la columna ordenada. */
@@ -514,12 +515,12 @@
       }
 
       .data-grid-head tr > * {
-        height: 38px;
+        height: 36px;
         border-top: 1px solid var(--data-grid-border);
       }
 
       .data-grid-row > td {
-        height: 44px;
+        height: 52px;
       }
 
       /* La primera columna se alinea con la barra, los filtros y el pie. */
@@ -671,15 +672,11 @@
         bottom: 0;
         z-index: 2;
         height: 44px;
-        border-top: 1px solid #a9b3c0;
+        border-top: 1px solid var(--data-grid-border);
         background: #ffffff;
         color: #172033;
         font-weight: 600;
         white-space: nowrap;
-      }
-
-      .data-grid-total td.data-grid-destacada {
-        background: var(--data-grid-monto-bg);
       }
 
       .data-grid-total td.data-grid-actions-cell {
@@ -688,7 +685,6 @@
 
       .data-grid-total__monto {
         padding-bottom: 2px;
-        border-bottom: 3px double #1f4e8c;
         font-variant-numeric: tabular-nums;
       }
 
@@ -867,8 +863,9 @@
       .data-grid-head th {
         border-color: var(--data-grid-border);
         background: var(--data-grid-head-bg);
-        color: #4d596b;
-        font-weight: 600;
+        color: var(--erp-tinta-2);
+        font-size: var(--erp-letra-12);
+        font-weight: 500;
       }
 
       /*
@@ -879,7 +876,6 @@
         position: sticky;
         right: 0;
         z-index: 1;
-        border-left: 1px solid var(--data-grid-border-soft);
         padding-inline: 0.375rem;
         text-align: center;
       }
@@ -1580,8 +1576,9 @@
 
       /* Panel de filtros (opt-in): buscar y herramientas arriba; vistas y filtros debajo. */
       .data-grid-bar--panel {
-        gap: 0 16px;
+        gap: 4px 16px;
         align-items: center;
+        padding-top: 16px;
       }
 
       .data-grid-bar--panel .data-grid-bar__tools {
@@ -1608,12 +1605,6 @@
       .data-grid-scroll:has(> app-grid-sin-datos) {
         display: flex;
         flex-direction: column;
-      }
-
-      :host(.data-grid-host--panel) {
-        --data-grid-border: #dbe1e9;
-        --data-grid-border-soft: #e6ebf1;
-        --data-grid-head-bg: #f3f6fa;
       }
 
       :host(.data-grid-host--panel) > app-card {

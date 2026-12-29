@@ -20,6 +20,28 @@
 
     <div class="res-cuerpo">
       <div class="res-principal">
+        <section class="res-pendientes" aria-labelledby="res-pendientes-titulo">
+          <h2 id="res-pendientes-titulo">Pendiente hoy</h2>
+          @if (pendientes().length) {
+            <ul>
+              @for (item of pendientes(); track item.id) {
+                <li>
+                  <a [routerLink]="item.ruta" [queryParams]="item.queryParams ?? null">
+                    <span class="res-pendientes__que">
+                      <strong>{{ item.titulo }}</strong>
+                      <small>{{ item.modulo }}</small>
+                    </span>
+                    <span class="res-pendientes__detalle">{{ item.detalle }}</span>
+                    <lucide-icon [img]="iconoIr" aria-hidden="true"></lucide-icon>
+                  </a>
+                </li>
+              }
+            </ul>
+          } @else {
+            <p class="res-pendientes__vacio">{{ textoSinPendientes() }}</p>
+          }
+        </section>
+
         <section class="res-costo" aria-labelledby="res-costo-titulo">
           <h2 id="res-costo-titulo" aria-live="polite">
             {{ nominas() ? detalleMes().titular : 'No hay datos de nóminas para mostrar el costo' }}
@@ -51,28 +73,6 @@
             <p class="res-nota">
               El gráfico aparece cuando se calcule una nómina de los últimos 12 meses.
             </p>
-          }
-        </section>
-
-        <section class="res-pendientes" aria-labelledby="res-pendientes-titulo">
-          <h2 id="res-pendientes-titulo">Pendiente hoy</h2>
-          @if (pendientes().length) {
-            <ul>
-              @for (item of pendientes(); track item.id) {
-                <li>
-                  <a [routerLink]="item.ruta" [queryParams]="item.queryParams ?? null">
-                    <span class="res-pendientes__que">
-                      <strong>{{ item.titulo }}</strong>
-                      <small>{{ item.modulo }}</small>
-                    </span>
-                    <span class="res-pendientes__detalle">{{ item.detalle }}</span>
-                    <lucide-icon [img]="iconoIr" aria-hidden="true"></lucide-icon>
-                  </a>
-                </li>
-              }
-            </ul>
-          } @else {
-            <p class="res-pendientes__vacio">{{ textoSinPendientes() }}</p>
           }
         </section>
       </div>

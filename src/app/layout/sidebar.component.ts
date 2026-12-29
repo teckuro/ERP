@@ -154,8 +154,8 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         display: flex;
         height: 100vh;
         flex-direction: column;
-        border-right: 1px solid #dde3ea;
-        background: #ffffff;
+        border-right: 1px solid var(--erp-linea);
+        background: var(--erp-fondo-suave);
         color: #3a4658;
         font-family: var(--erp-font-sans, Inter, system-ui, sans-serif);
         transition: width 160ms ease;
@@ -212,7 +212,6 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         flex: 0 0 ${SHELL_HEADER_HEIGHT_PX}px;
         height: ${SHELL_HEADER_HEIGHT_PX}px;
         gap: 10px;
-        border-bottom: 1px solid #e2e8f0;
         padding: 0 ${SHELL_STRIP_PADDING_X_PX}px;
         box-sizing: border-box;
       }
@@ -243,7 +242,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__brand-title {
         overflow: hidden;
         color: #172033;
-        font-size: 13px;
+        font-size: var(--erp-letra-14);
         font-weight: 600;
         line-height: 1.25;
         text-overflow: ellipsis;
@@ -274,7 +273,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__sections {
         display: grid;
         grid-template-columns: minmax(0, 1fr);
-        gap: 8px;
+        gap: 12px;
       }
 
       .erp-sidebar__section-label {
@@ -296,10 +295,10 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
         border-radius: 6px;
         background: transparent;
         padding: 0 10px;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         font: inherit;
-        font-size: 13px;
-        font-weight: 400;
+        font-size: var(--erp-letra-12);
+        font-weight: 500;
         text-align: left;
         cursor: pointer;
       }
@@ -309,8 +308,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       .erp-sidebar__section-toggle.has-active {
-        color: #1b4479;
-        font-weight: 600;
+        color: var(--erp-tinta);
       }
 
       .erp-sidebar__section-toggle:focus-visible,
@@ -342,7 +340,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       .erp-sidebar__link {
         position: relative;
         display: flex;
-        min-height: 34px;
+        min-height: 32px;
         align-items: center;
         gap: 11px;
         margin: 0 8px;
@@ -360,7 +358,7 @@ export function itemCoincideConUrl(item: ShellNavItem, url: string): boolean {
       }
 
       .erp-sidebar__link:hover {
-        background: #f1f4f8;
+        background: #eef2f6;
         color: #172033;
       }
 
