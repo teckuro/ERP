@@ -1234,6 +1234,42 @@ describe('plan de isapre pactado en UF', () => {
       expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(10_000);
     });
 
+    // SP, oficio ord. 1.476 del 15-01-2016.
+    describe('pensionados', () => {
+      const conCondicion = (condicion: Partial<MotorCalculoInput['trabajadores'][number]>) =>
+        generarCalculoPreliminarPeriodo(input({
+          catalogos: catalogos({ trabajosPesados }),
+          trabajadores: [{ ...input().trabajadores[0], tipoTrabajoPesado: 'PESADO', ...condicion }],
+        }), 'now').liquidaciones[0];
+      const cobrado = (liq: ReturnType<typeof conCondicion>) => [
+        liq.descuentosLegales.find((d) => d.codigo === 'TRABAJO_PESADO')?.monto ?? 0,
+        liq.cotizacionTrabajoPesadoEmpleador ?? 0,
+      ];
+      const avisa = (liq: ReturnType<typeof conCondicion>) =>
+        liq.issues.some((i) => i.codigo === 'TRABAJO_PESADO_PENSIONADO' && i.severidad === 'ADVERTENCIA');
+
+      it('con la edad legal cumplida no se cobra a la persona ni a la empresa', () => {
+        const liq = conCondicion({ pensionado: true, fechaNacimiento: '1955-01-01', sexo: 'M' });
+
+        expect(cobrado(liq)).toEqual([0, 0]);
+        expect(avisa(liq)).toBe(false);
+      });
+
+      it('antes de la edad legal tampoco, y avisa por Capredena y Dipreca', () => {
+        const liq = conCondicion({ pensionado: true, fechaNacimiento: '1980-01-01', sexo: 'M' });
+
+        expect(cobrado(liq)).toEqual([0, 0]);
+        expect(avisa(liq)).toBe(true);
+      });
+
+      it.each([
+        ['invalidez parcial', { pensionadoInvalidezParcial: true }],
+        ['edad legal cumplida sin pensionarse', { fechaNacimiento: '1955-01-01', sexo: 'M' }],
+      ])('con %s se sigue cobrando', (_caso, condicion) => {
+        expect(cobrado(conCondicion(condicion))).toEqual([16_000, 16_000]);
+      });
+    });
+
     it('sin la tasa del período bloquea', () => {
       const liq = calcular('PESADO', { trabajosPesados: [] });
 

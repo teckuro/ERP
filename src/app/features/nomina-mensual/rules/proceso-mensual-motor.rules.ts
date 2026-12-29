@@ -348,7 +348,21 @@ export function calcularTrabajador(args: {
   // Ley 19.404 (art. 17 bis del DL 3.500): misma base que la AFP, a cargo de ambos.
   let cotizacionTrabajoPesado = 0;
   let cotizacionTrabajoPesadoEmpleador = 0;
-  if (trabajador.tipoTrabajoPesado) {
+  // SP, oficio 1.476 de 2016: financia adelantar la pensión, así que ya pensionado por vejez o invalidez
+  // total no se cobra a ninguno de los dos. La exención del art. 69 por sí sola no la quita.
+  const pensionadoSinPesado = trabajador.pensionado === true && trabajador.pensionadoInvalidezParcial !== true;
+  if (trabajador.tipoTrabajoPesado && pensionadoSinPesado) {
+    pushTraza(trazabilidad, 'TRABAJO_PESADO_NO_APLICA', 'empleados', 'condicion_trabajador', 'pensionado', 'true', 'sin trabajo pesado (SP, oficio 1.476 de 2016)', 0);
+    const cumplioEdadLegal = puedeEximirseDeAfp({
+      periodo: input.periodo,
+      fechaNacimiento: trabajador.fechaNacimiento ?? null,
+      sexo: trabajador.sexo ?? null,
+      pensionado: false,
+    });
+    if (!cumplioEdadLegal) {
+      pushIssue(issues, 'TRABAJO_PESADO_PENSIONADO', 'ADVERTENCIA', 'Es pensionado: no se cobró trabajo pesado. Si su pensión es de Capredena o Dipreca y aún no cumple la edad legal, sí corresponde: revíselo antes de pagar.', 'empleados', trabajador.idPersona, 'pensionado');
+    }
+  } else if (trabajador.tipoTrabajoPesado) {
     const codigo = trabajador.tipoTrabajoPesado;
     const pesado = input.catalogos.trabajosPesados?.find((t) => normalizar(t.codigo) === codigo);
     if (!pesado) {
