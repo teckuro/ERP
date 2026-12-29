@@ -1,6 +1,20 @@
 import { resolverExclusionAportes } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
 
-export interface PreviredTrabajadorEnriquecido {
+/** APV de la ficha, con los códigos de las tablas 11 y 12 de Previred. */
+export interface PreviredApvFicha {
+  codigoInstitucion: string | null;
+  codigoFormaPago: string | null;
+  depositoConvenido: number;
+}
+
+/** Trabajo pesado y APV con que se calculó la nómina. */
+export interface PreviredCotizacionesExtra {
+  cargo: string | null;
+  tipoTrabajoPesado: string | null;
+  apv: PreviredApvFicha | null;
+}
+
+export interface PreviredTrabajadorEnriquecido extends Partial<PreviredCotizacionesExtra> {
   idPersona: number;
   idContrato: number | null;
   rut: string | null;
@@ -266,6 +280,7 @@ export function mapearFilaPersonaFactores(
   fallbackNombreCompleto?: string | null,
   condiciones: ReadonlySet<string> = new Set(),
   tramo: string | null = null,
+  extra: PreviredCotizacionesExtra | null = null,
 ): PreviredTrabajadorEnriquecido | null {
   if (row.id_persona == null) return null;
 
@@ -318,6 +333,9 @@ export function mapearFilaPersonaFactores(
     tipoContrato: row.codigo_tipo_contrato ?? null,
     fechaIngreso: row.fingreso ?? null,
     fechaRetiro: row.fretiro ?? null,
+    cargo: extra?.cargo ?? null,
+    tipoTrabajoPesado: extra?.tipoTrabajoPesado ?? null,
+    apv: extra?.apv ?? null,
   };
 }
 

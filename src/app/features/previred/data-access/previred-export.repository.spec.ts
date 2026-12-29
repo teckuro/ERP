@@ -118,6 +118,70 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
     });
   });
 
+  describe('trabajo pesado y APV', () => {
+    const catalogos = {
+      institucion_apv: [
+        { id_institucion_apv: 2, codigo: '003' },
+        { id_institucion_apv: 31, codigo: '237' },
+      ],
+      forma_pago_apv: [
+        { id_forma_pago_apv: 1, codigo: '1' },
+        { id_forma_pago_apv: 2, codigo: '2' },
+      ],
+    };
+    const apv = (id_apv: number, id_institucion_apv: number, id_forma_pago_apv: number) => ({
+      id_apv,
+      id_contrato: 20,
+      id_institucion_apv,
+      id_forma_pago_apv,
+      deposito_convenido_apvi: 50_000,
+    });
+    const hoy = {
+      ...catalogos,
+      vw_persona_factores: [{ id_persona: 10, id_contrato: 20 }],
+      contrato: [{ id_contrato: 20, cargo: 'Minera', tipo_trabajo_pesado: 'PESADO' }],
+      apv: [apv(9, 31, 1), apv(3, 2, 2)],
+    };
+
+    it('sin copia usa la ficha de hoy y el último APV del contrato, como el motor', async () => {
+      const { porPersona } = await crear(hoy).obtenerTrabajadoresEnriquecidos([10], new Map());
+      expect(porPersona.get(10)).toMatchObject({
+        cargo: 'Minera',
+        tipoTrabajoPesado: 'PESADO',
+        apv: { codigoInstitucion: '237', codigoFormaPago: '1', depositoConvenido: 50_000 },
+      });
+    });
+
+    it('con copia usa lo guardado al calcular', async () => {
+      const { porPersona } = await crear(hoy).obtenerTrabajadoresEnriquecidos(
+        [10],
+        new Map(),
+        new Map([
+          [
+            10,
+            {
+              idPersona: 10,
+              idContrato: 20,
+              resumen: {},
+              tramoAsignacionFamiliar: null,
+              condiciones: new Set<string>(),
+              cotizacionesExtra: {
+                cargo: 'Soldadora',
+                tipoTrabajoPesado: 'MENOS_PESADO',
+                apv: apv(3, 2, 2),
+              },
+            },
+          ],
+        ]),
+      );
+      expect(porPersona.get(10)).toMatchObject({
+        cargo: 'Soldadora',
+        tipoTrabajoPesado: 'MENOS_PESADO',
+        apv: { codigoInstitucion: '003', codigoFormaPago: '2' },
+      });
+    });
+  });
+
   it.each([
     ['LOS_ANDES', '01'],
     ['OTRA', null],

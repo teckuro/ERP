@@ -4,7 +4,7 @@ import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabas
 import { injectSupabase } from '../../../core/services/supabase.service';
 import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type { ParametroGeneral } from '../../parametros-generales/models/parametro-general.model';
-import type { FichaCongelada } from '../rules/ficha-congelada.rules';
+import type { ApvFicha, FichaCongelada } from '../rules/ficha-congelada.rules';
 
 interface InsumoRow {
   id_persona: number;
@@ -12,6 +12,9 @@ interface InsumoRow {
   resumen: Record<string, unknown> | null;
   condiciones: { codigo?: string | null }[] | null;
   id_tramo_carga: number | null;
+  cargo?: string | null;
+  tipo_trabajo_pesado?: string | null;
+  apv?: ApvFicha | null;
 }
 
 /** Ficha y parámetros con que se calculó la nómina que se declara. Solo lectura. */
@@ -25,7 +28,7 @@ export class DatosCierreRepository {
       this.supabase
         .from('nomina_insumo_trabajador')
         .select(
-          'id_persona, id_contrato, resumen:datos->resumen, condiciones:datos->condiciones, id_tramo_carga:datos->persona->id_tramo_carga',
+          'id_persona, id_contrato, resumen:datos->resumen, condiciones:datos->condiciones, id_tramo_carga:datos->persona->id_tramo_carga, cargo:datos->contrato->>cargo, tipo_trabajo_pesado:datos->contrato->>tipo_trabajo_pesado, apv:datos->apv',
         )
         .eq('id_nomina_periodo', idNominaPeriodo)
         .order('id_persona', { ascending: true })
@@ -52,6 +55,11 @@ export class DatosCierreRepository {
                   condiciones: new Set(
                     (fila.condiciones ?? []).flatMap((c) => (c.codigo ? [c.codigo] : [])),
                   ),
+                  cotizacionesExtra: {
+                    cargo: fila.cargo ?? null,
+                    tipoTrabajoPesado: fila.tipo_trabajo_pesado ?? null,
+                    apv: fila.apv ?? null,
+                  },
                 },
               ],
             ],

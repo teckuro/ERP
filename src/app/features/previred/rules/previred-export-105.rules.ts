@@ -33,6 +33,12 @@ import {
   type PreviredMovimientoPersonalResult,
 } from './previred-movimiento-personal.rules';
 import {
+  esConceptoApv,
+  esConceptoTrabajoPesado,
+  resolverApvPrevired,
+  resolverTrabajoPesadoPrevired,
+} from './previred-pesado-apv.rules';
+import {
   claveTrabajadorPrevired,
   codigoRegimenPrevired,
   resolverTipoTrabajadorPrevired,
@@ -169,7 +175,9 @@ export function construirRegistro105DesdeLiquidacion(input: {
   );
 
   const agregacion = agregarConceptosACamposPrevired({
-    conceptos: input.conceptos.filter((c) => !esSalud(c)),
+    conceptos: input.conceptos.filter(
+      (c) => !esSalud(c) && !esConceptoTrabajoPesado(c) && !esConceptoApv(c),
+    ),
     catalogo: input.catalogoCampoArchivo,
     saludTipo,
     incluirAportesEmpleador: true,
@@ -258,6 +266,22 @@ export function construirRegistro105DesdeLiquidacion(input: {
     montosPorCampo[98] = montosPorCampo[98] ?? 0;
   }
 
+  const nombre = input.trabajador.nombreTrabajador;
+  const puesto = enriquecido.cargo?.trim() || input.trabajador.cargo?.trim() || '';
+  const pesado = resolverTrabajoPesadoPrevired({
+    nombre,
+    conceptos: input.conceptos,
+    baseImponible,
+    ficha: { tipoTrabajoPesado: enriquecido.tipoTrabajoPesado, cargo: puesto },
+  });
+  const apv = resolverApvPrevired({
+    nombre,
+    conceptos: input.conceptos,
+    apv: enriquecido.apv ?? null,
+    regimenPrevired: codigoRegimenPrevired(regimen),
+  });
+  Object.assign(montosPorCampo, pesado.campos, apv.campos);
+
   const registro = construirRegistro105Minimo({
     rut: rutDescompuesto.rut,
     dv: rutDescompuesto.dv,
@@ -280,6 +304,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
       15: movimiento.codigoMovimientoPersonal,
       16: movimiento.fechaDesde,
       17: movimiento.fechaHasta,
+      37: pesado.campos[39] ? puesto : '',
       18: enriquecido.tramoAsignacionFamiliar,
       19: enriquecido.cargasSimples,
       20: enriquecido.cargasMaternales,
@@ -289,7 +314,6 @@ export function construirRegistro105DesdeLiquidacion(input: {
     },
   });
 
-  const nombre = input.trabajador.nombreTrabajador;
   const aportes = advertenciasAportes({
     nombre,
     periodo: input.periodo,
@@ -325,6 +349,8 @@ export function construirRegistro105DesdeLiquidacion(input: {
         (c) => !aportes.faltan.includes(APORTE_POR_NOMBRE[c.nombre] ?? ''),
       ),
     ),
+    ...pesado.advertencias,
+    ...apv.advertencias,
     ...aportes.advertencias,
     ...advertenciasLicencia({
       nombre,
@@ -766,6 +792,7 @@ function cotizacionesPlanilla(
     const esCotizacion =
       aporteEmpresa ||
       COTIZACIONES_TRABAJADOR.has(codigoLre) ||
+      esConceptoApv(concepto) ||
       (conCaja && codigoLre === CODIGO_LRE_CREDITO_CAJA);
     return esCotizacion && monto !== 0 ? [{ nombre: concepto.nombre, monto, aporteEmpresa }] : [];
   });

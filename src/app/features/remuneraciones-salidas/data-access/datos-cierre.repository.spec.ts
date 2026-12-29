@@ -42,6 +42,8 @@ describe('DatosCierreRepository', () => {
           resumen: { afp_nombre: 'Habitat' },
           condiciones: [{ codigo: 'PENSIONADO' }],
           id_tramo_carga: 41,
+          cargo: 'Minera',
+          tipo_trabajo_pesado: 'PESADO',
         },
         { id_persona: 2, id_contrato: 11, resumen: null, condiciones: null, id_tramo_carga: null },
       ]),
@@ -56,6 +58,7 @@ describe('DatosCierreRepository', () => {
       resumen: { afp_nombre: 'Habitat' },
       tramoAsignacionFamiliar: 'B',
       condiciones: new Set(['PENSIONADO']),
+      cotizacionesExtra: { cargo: 'Minera', tipoTrabajoPesado: 'PESADO', apv: null },
     });
   });
 
