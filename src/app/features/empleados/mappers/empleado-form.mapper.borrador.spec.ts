@@ -3,6 +3,7 @@ import { TestBed } from '@angular/core/testing';
 import { EMPTY_EMPLEADO_FORM_CATALOGOS, EmpleadoFormCatalogos } from '../models/empleado-catalogos.model';
 import { EmpleadosFormOrchestratorService } from '../services/empleados-form-orchestrator.service';
 import { esCuentaBorrador } from '../rules/empleado-ficha-validacion.rules';
+import { assertPayloadIdentificacionValida } from '../utils/empleado-payload-guard.rules';
 import { mapEmpleadoFormToPayloadBorrador } from './empleado-form.mapper';
 
 function minimalCatalog(): EmpleadoFormCatalogos {
@@ -90,6 +91,10 @@ describe('mapEmpleadoFormToPayloadBorrador', () => {
     // Sin la marca, el borrador reabierto mostraba una cuenta inventada como si fuera real.
     expect(payload.numeroCuenta).toBe('DRAFT-700000000123');
     expect(esCuentaBorrador(payload.numeroCuenta)).toBe(true);
+    // El borrador se tiene que poder guardar: la validación previa al envío acepta ese número.
+    expect(() =>
+      assertPayloadIdentificacionValida({ ...payload, email: 'ficticio@erp-staging.test' }),
+    ).not.toThrow();
     nowSpy.mockRestore();
     expect(payload.idTipoTrabajador).toBe(10);
     expect(payload.idTipoJornada).toBe(20);

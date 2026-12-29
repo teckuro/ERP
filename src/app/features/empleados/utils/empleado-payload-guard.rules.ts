@@ -2,6 +2,9 @@ import { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import { buildRepositoryError } from './empleados-repository-errors';
 import { isValidDigitsOnlyValue, isValidPersonNameValue } from './empleado-form.validators';
 
+/** Número temporal con que el borrador guarda una cuenta aún sin completar (`DRAFT-` y 12 dígitos). */
+const CUENTA_TEMPORAL = /^DRAFT-\d{12}$/;
+
 export function assertPayloadIdentificacionValida(payload: CrearEmpleadoPayload): void {
   // E6: el correo es obligatorio solo en contrato dependiente (entrega de liquidaciones);
   // el teléfono es opcional. Misma regla que los validadores del formulario.
@@ -36,7 +39,11 @@ export function assertPayloadIdentificacionValida(payload: CrearEmpleadoPayload)
   }
 
   const numeroCuenta = payload.numeroCuenta?.trim() ?? '';
-  if (numeroCuenta && !isValidDigitsOnlyValue(numeroCuenta)) {
+  if (
+    numeroCuenta &&
+    !CUENTA_TEMPORAL.test(numeroCuenta) &&
+    !isValidDigitsOnlyValue(numeroCuenta)
+  ) {
     throw buildRepositoryError('El número de cuenta solo puede contener dígitos.', '');
   }
 }
