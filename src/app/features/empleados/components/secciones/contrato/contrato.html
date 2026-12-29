@@ -629,6 +629,16 @@
         </label>
         <app-empleado-field-tip text="Marque si recibe comisiones, bonos u otros pagos que cambian cada mes." ariaLabel="Ayuda: sueldo variable"></app-empleado-field-tip>
       </div>
+
+      @if (ofreceTopeGratificacionProporcional) {
+        <div class="form-field form-field--checkbox">
+          <label class="employee-checkbox-row">
+            <input id="empleado-gratificacion-proporcional" type="checkbox" formControlName="gratificacionProporcional" />
+            <span>Tope de gratificación proporcional a la jornada</span>
+          </label>
+          <app-empleado-field-tip text="Solo con jornada parcial, de hasta 30 horas a la semana, y si está pactado con la persona. Sin marcar, se usa el tope completo." ariaLabel="Ayuda: tope de gratificación proporcional a la jornada"></app-empleado-field-tip>
+        </div>
+      }
     </div>
   </app-card>
   }

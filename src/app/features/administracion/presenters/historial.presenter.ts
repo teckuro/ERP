@@ -239,7 +239,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   tiempo_colacion_minutos: 'Colación (minutos)',
   semana_corrida_activa: 'Semana corrida',
   zona_extrema_activa: 'Zona extrema',
-  gratificacion_proporcional: 'Gratificación proporcional',
+  gratificacion_proporcional: 'Tope de gratificación proporcional a la jornada',
   dias_laborables: 'Días laborables',
   id_zona_extrema_catalogo: 'Zona',
   // Previsión, salud y cuentas

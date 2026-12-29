@@ -249,6 +249,16 @@ export class ContratoComponent {
     return tiposContratoConRespaldo(this.tiposContrato);
   }
 
+  /** Art. 40 bis B: con jornada parcial. Si ya está marcado se muestra siempre, para poder quitarlo. */
+  get ofreceTopeGratificacionProporcional(): boolean {
+    const { gratificacionProporcional, tipoGratificacion, horasSemanales } = this.formGroup.controls;
+    const horas = Number(horasSemanales.value ?? 0);
+    return (
+      gratificacionProporcional.value ||
+      (tipoGratificacion.value === 'LEGAL_ART_50' && horas > 0 && horas <= 30)
+    );
+  }
+
   get tiposGratificacionDisponibles(): OpcionSeleccion<TipoGratificacion>[] {
     return this.tiposGratificacion.length
       ? this.tiposGratificacion

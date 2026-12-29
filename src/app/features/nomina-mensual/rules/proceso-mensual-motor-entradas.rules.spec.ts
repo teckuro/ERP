@@ -9,6 +9,7 @@ import {
   calcularDiasPagablesBase30,
   calcularDiasTrabajados,
   clasificarEntradaMensualMotor,
+  esLicenciaMedicaEntrada,
   construirEntradasMensualesMotor,
   diasEnMes,
   entradaMensualAptaParaMotor,
@@ -202,6 +203,15 @@ describe('clasificarEntradaMensualMotor', () => {
       entradaMotor({ categoria: 'haber_variable', monto: 1000 }),
     ]);
     expect(dias).toBe(3);
+  });
+
+  it('distingue la licencia medica de un permiso generico', () => {
+    const base = { tipoEntrada: 'licencia', categoria: 'licencia_permiso' } as const;
+    expect(esLicenciaMedicaEntrada(entradaMotor({ ...base, metadata: { licenciaMedica: true } }))).toBe(true);
+    expect(esLicenciaMedicaEntrada(entradaMotor({ ...base }))).toBe(false);
+    expect(
+      esLicenciaMedicaEntrada(entradaMotor({ tipoEntrada: 'ausencia', categoria: 'ausencia_descuento_tiempo' })),
+    ).toBe(false);
   });
 
   it('suma dias de licencia medica desde metadata licenciaMedica', () => {

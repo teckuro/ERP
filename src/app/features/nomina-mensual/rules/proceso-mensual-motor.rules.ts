@@ -25,6 +25,7 @@ import {
   calcularDiasPagablesBase30,
   calcularFraccionPagadaMes,
   clasificarEntradaMensualMotor,
+  esLicenciaMedicaEntrada,
   normalizarMetodoDescuentoAusencias,
   type EntradaMotorClasificada,
 } from './proceso-mensual-motor-entradas.rules';
@@ -203,6 +204,8 @@ export function calcularTrabajador(args: {
       pushTraza(trazabilidad, 'ENTRADA_AUSENCIA_DIAS', 'entrada_mensual', 'novedad', 'cantidad', entrada.cantidad ?? 0, 'dias de ausencia', entrada.cantidad ?? 0, periodoEntrada, null);
       continue;
     }
+    // Sus días ya se descontaron arriba (DIAS_TRABAJADOS): no es una entrada sin soporte.
+    if (esLicenciaMedicaEntrada(entrada)) continue;
     if (clasificada.clase === 'NO_SOPORTADO') {
       pushIssue(issues, 'ENTRADA_NO_SOPORTADA', 'INFO', `Entrada mensual ${clasificada.descripcion} aun no soportada por el motor. No altera montos.`, 'entrada_mensual', entrada.idEntrada, 'tipoEntrada');
       continue;
@@ -257,7 +260,7 @@ export function calcularTrabajador(args: {
   );
   const gratificacionAutomatica = gratificacionRecurrente > 0
     ? 0
-    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, fraccion, issues, trazabilidad);
+    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, input.periodo, issues, trazabilidad);
   if (gratificacionAutomatica > 0) {
     haberesImponibles.push({
       codigo: 'GRATIFICACION_ART_50',
@@ -791,12 +794,14 @@ const PORCENTAJE_GRATIFICACION_LEGAL_DEFECTO = 0.25;
  * Se usa solo si parametros_generales.immGratificacion viene null; no se duplica en la formula.
  */
 const FACTOR_GRATIFICACION_LEGAL_DEFECTO = 4.75;
+/** Art. 40 bis del Codigo del Trabajo: jornada parcial es la de hasta 30 horas a la semana. */
+const HORAS_MAXIMAS_JORNADA_PARCIAL = 30;
 
 function calcularGratificacionArticulo50(
   parametros: ParametroGeneral | null,
   trabajador: TrabajadorMotorCalculoSnapshot,
   haberesImponibles: LineaLiquidacionCalculada[],
-  fraccion: { dias: number; divisor: number },
+  periodo: string,
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): number {
@@ -806,7 +811,7 @@ function calcularGratificacionArticulo50(
     return 0;
   }
   const modalidad = normalizar(trabajador.tipoGratificacion);
-  // «Proporcional» dice como se prorratea el tope; no convierte en art. 50 a quien tiene otra modalidad.
+  // «Proporcional» dice como se reduce el tope; no convierte en art. 50 a quien tiene otra modalidad.
   if (modalidad.includes('ART_47') || modalidad === 'VOLUNTARIA') {
     const mensaje = modalidad === 'VOLUNTARIA'
       ? 'Su gratificación es voluntaria y no se calcula sola. Si la recibe este mes, agréguela como movimiento.'
@@ -836,16 +841,22 @@ function calcularGratificacionArticulo50(
   const topeMensual = redondear((sueldoMinimo * factorGratificacion) / 12);
   const periodoParametro = parametros?.periodo ?? null;
   const campoFactor = parametros?.immGratificacion != null ? 'immGratificacion' : 'factorGratificacionDefecto';
-  // Gratificacion proporcional: el tope mensual se prorratea por dias trabajados (la base ya refleja el sueldo prorrateado).
+  // Art. 40 bis B: en jornada parcial el tope puede bajar segun las horas, si esta pactado (dictamen 553 de 2021).
   let topeAplicable = topeMensual;
-  if (trabajador.gratificacionProporcional === true && fraccion.dias < fraccion.divisor) {
-    topeAplicable = redondear((topeMensual * fraccion.dias) / fraccion.divisor);
+  const horas = trabajador.horasSemanales ?? 0;
+  const jornadaMaxima = jornadaMaximaLegalPeriodo(periodo);
+  if (trabajador.gratificacionProporcional === true) {
+    if (horas > 0 && horas <= HORAS_MAXIMAS_JORNADA_PARCIAL && trabajador.sinLimiteJornada !== true) {
+      topeAplicable = redondear((topeMensual * horas) / jornadaMaxima);
+    } else {
+      pushIssue(issues, 'GRATIFICACION_TOPE_JORNADA_NO_APLICADO', 'ADVERTENCIA', 'La ficha pide un tope de gratificación proporcional a la jornada, pero solo rige con jornada parcial, de hasta 30 horas a la semana. Se usó el tope completo.', 'empleados', trabajador.idPersona, 'gratificacionProporcional');
+    }
   }
   const resultado = redondear(Math.min(base * porcentajeGratificacion, topeAplicable));
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_BASE', 'motor', 'resultado', 'haberesImponiblesRemuneracionales', base, 'sum(haberes imponibles sin gratificacion)', base, periodoParametro, null);
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE', 'parametros', 'parametros_generales', campoFactor, factorGratificacion, 'sueldoMinimo * factorGratificacion / 12', topeMensual, periodoParametro, null);
   if (topeAplicable !== topeMensual) {
-    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/diasTrabajados', `${topeMensual} * ${fraccion.dias} / ${fraccion.divisor}`, 'topeMensual * diasTrabajados / divisor', topeAplicable, periodoParametro, null);
+    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/horasSemanales', `${topeMensual} * ${horas} / ${jornadaMaxima}`, 'topeMensual * horasSemanales / jornadaMaxima', topeAplicable, periodoParametro, null);
   }
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_RESULTADO', 'motor', 'resultado', 'base/tope', `${base}/${topeAplicable}`, 'min(base * porcentaje, topeAplicable)', resultado, periodoParametro, null);
   if (resultado === topeAplicable && base * porcentajeGratificacion > topeAplicable) {

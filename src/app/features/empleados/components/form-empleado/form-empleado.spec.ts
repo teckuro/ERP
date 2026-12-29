@@ -493,6 +493,18 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     expect(component.pasoWizardActivo()).toBe(7);
   });
 
+  it('Pasar a honorarios quita el tope de gratificación proporcional', async () => {
+    const component = await setup();
+    await component.ngOnInit();
+    const { controls } = component.form.controls.contrato;
+    controls.gratificacionProporcional.setValue(true);
+
+    component.seleccionarPasoAsistente(5);
+    controls.relacionLaboral.setValue('HONORARIOS');
+
+    expect(controls.gratificacionProporcional.value).toBe(false);
+  });
+
   it('Boleta de honorarios completa emite modal de exito al finalizar', async () => {
     const finalizarAltaAvanzadaExistente = vi.fn().mockResolvedValue(undefined);
     const catalogos = {
