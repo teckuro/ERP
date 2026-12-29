@@ -43,3 +43,13 @@ describe('trabajadorSnapshotDesdeFicha: trabajo pesado y APV (M7)', () => {
     expect(snapshot.apv).toBeNull();
   });
 });
+
+it('la ficha lleva al cálculo el tope de gratificación proporcional y las horas', () => {
+  const snapshot = trabajadorSnapshotDesdeFicha(
+    ficha({ gratificacionProporcional: true, horasSemanales: 20 }, {}),
+    MONEDAS,
+  );
+
+  expect(snapshot.gratificacionProporcional).toBe(true);
+  expect(snapshot.horasSemanales).toBe(20);
+});
