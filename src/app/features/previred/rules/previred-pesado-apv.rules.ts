@@ -50,7 +50,7 @@ export function resolverTrabajoPesadoPrevired(input: {
   nombre: string;
   conceptos: readonly LiquidacionConcepto[];
   baseImponible: number;
-  ficha: Pick<PreviredTrabajadorEnriquecido, 'tipoTrabajoPesado' | 'cargo'>;
+  ficha: Pick<PreviredTrabajadorEnriquecido, 'tipoTrabajoPesado' | 'cargo' | 'pensionado'>;
 }): CamposPrevired {
   const { nombre, baseImponible, ficha } = input;
   const monto = sumar(input.conceptos.filter(esConceptoTrabajoPesado));
@@ -65,7 +65,8 @@ export function resolverTrabajoPesadoPrevired(input: {
     return {
       campos: {},
       advertencias:
-        tasaFicha != null && baseImponible > 0
+        // Al pensionado no se le exige: SP, oficio 1.476 de 2016.
+        tasaFicha != null && baseImponible > 0 && ficha.pensionado !== true
           ? [
               recalcular(
                 `${nombre}: su puesto es de trabajo pesado y la liquidación no trae esa cotización.`,

@@ -781,6 +781,13 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
       expect(aviso?.recalcular).toBe(recalcular);
     });
 
+    it('no lo exige a un pensionado (SP, oficio 1.476 de 2016)', () => {
+      const { fila } = generar({
+        enriquecido: { tipoTrabajoPesado: 'PESADO', cargo: 'Minera', pensionado: true },
+      });
+      expect(fila.advertencias.some((a) => a.mensaje.includes('trabajo pesado'))).toBe(false);
+    });
+
     it('usa el cargo de la liquidación si falta en la ficha', () => {
       const { campo } = generar({
         conceptos: pesado(20_000, 20_000),

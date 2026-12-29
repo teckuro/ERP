@@ -272,7 +272,11 @@ export function construirRegistro105DesdeLiquidacion(input: {
     nombre,
     conceptos: input.conceptos,
     baseImponible,
-    ficha: { tipoTrabajoPesado: enriquecido.tipoTrabajoPesado, cargo: puesto },
+    ficha: {
+      tipoTrabajoPesado: enriquecido.tipoTrabajoPesado,
+      cargo: puesto,
+      pensionado: enriquecido.pensionado,
+    },
   });
   const apv = resolverApvPrevired({
     nombre,
