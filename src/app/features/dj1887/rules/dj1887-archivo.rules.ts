@@ -9,10 +9,9 @@ import type { DeclaracionDj, TrabajadorDj } from '../models/dj1887.model';
  * todavía describe AT 2024 en adelante, con esas dos columnas: revisarlo antes de presentar.
  */
 function lineaDj1887(t: TrabajadorDj): string {
-  const { renta, impuesto, mayorRetencion, noGravada } = t.actualizado;
-  /** El ERP no maneja rentas exentas (C33) ni la franquicia del DL 889 (C9). */
+  const { renta, impuesto, mayorRetencion, noGravada, zonaExtrema } = t.actualizado;
+  /** El ERP no maneja rentas exentas (C33). */
   const exenta = 0;
-  const zonaExtrema = 0;
   return [
     t.rut, // C2
     t.dv,
@@ -24,7 +23,7 @@ function lineaDj1887(t: TrabajadorDj): string {
     zonaExtrema, // C9
     ...t.meses.map((mes) => mes.codigo), // C19 a C30
     t.certificado, // C31
-    ...t.meses.map((mes) => mes.renta), // C37 a C48: C3 más C9 del mes, sin actualizar
+    ...t.meses.map((mes) => mes.renta + mes.zonaExtrema), // C37 a C48: C3 más C9 del mes, sin actualizar
   ].join(';');
 }
 

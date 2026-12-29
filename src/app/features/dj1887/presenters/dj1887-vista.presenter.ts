@@ -157,6 +157,7 @@ const NOMBRES_MONTO: readonly [keyof MontosDj, string][] = [
   ['impuesto', 'Impuesto único retenido'],
   ['mayorRetencion', 'Mayor retención solicitada'],
   ['noGravada', 'Renta total no gravada'],
+  ['zonaExtrema', 'Rebaja por zonas extremas'],
 ];
 
 const montos = (valores: MontosDj): ParDj[] =>
@@ -216,7 +217,7 @@ export function bloquesTotales({ totales }: DeclaracionDj): BloqueDj[] {
         ),
         pesos('Renta total no gravada', anual.noGravada),
         pesos('Renta total exenta', 0),
-        pesos('Rebaja por zonas extremas', 0),
+        pesos('Rebaja por zonas extremas', anual.zonaExtrema),
         pesos(
           'Leyes sociales',
           leyesSociales,
@@ -230,7 +231,6 @@ export function bloquesTotales({ totales }: DeclaracionDj): BloqueDj[] {
       pares: [
         ...montos(actualizado),
         pesos('Renta total exenta', 0),
-        pesos('Rebaja por zonas extremas', 0),
         { nombre: 'Total de casos informados', valor: String(casos) },
       ],
     },

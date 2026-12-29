@@ -2,7 +2,7 @@ import type { EmpleadoFichaDetalle } from '../../../features/empleados/models/em
 import { TIPO_CONTRATO_OPTIONS } from '../../../features/empleados/catalogs/tipo-contrato.options';
 import type { TipoContrato } from '../../../features/empleados/models/empleado.model';
 import type { LiquidacionCalculada } from '../../../features/nomina-mensual/models/proceso-mensual.model';
-import { calcularDiasPagablesBase30 } from '../../../features/nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import { calcularDiasPagablesBase30, diasEnMes } from '../../../features/nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
 import type {
   LiquidacionConcepto,
   LiquidacionEmision,
@@ -154,8 +154,19 @@ export function formatearNumeroDocumentoLiquidacion(
   return `S-${secuencia}-${anio}`;
 }
 
+/**
+ * Ausencias del documento según los días trabajados. En un mes que no tiene 30 días no se deducen:
+ * la licencia se descuenta del largo real del mes y la ausencia, de 30, y aquí no se sabe cuál fue.
+ */
+function ausenciasDeducidas(periodo: string, diasTrabajados: number | null | undefined): number {
+  if (diasTrabajados == null || diasEnMes(periodo.slice(0, 7)) !== DIAS_BASE_MES) return 0;
+  return Math.max(0, DIAS_BASE_MES - diasTrabajados);
+}
+
 export function mapDetalleDocumentoDesdeFuentes(input: {
   trabajador: LiquidacionTrabajador;
+  /** `aaaa-mm` */
+  periodo: string;
   parametros?: ParametrosPeriodoDocumentoInput | null;
 }): LiquidacionDocumentoDetalleInput {
   const meta = input.trabajador.metadata ?? {};
@@ -167,7 +178,7 @@ export function mapDetalleDocumentoDesdeFuentes(input: {
     (diasTrabajados != null ? DIAS_BASE_MES : DIAS_BASE_MES);
   const ausencias =
     numeroMetadata(meta, 'ausencias', 'diasAusencia', 'dias_ausencia') ??
-    (diasTrabajados != null ? Math.max(0, diasBase - diasTrabajados) : 0);
+    ausenciasDeducidas(input.periodo, diasTrabajados);
 
   return {
     diasBase,
@@ -264,6 +275,7 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
 
   let detalle = mapDetalleDocumentoDesdeFuentes({
     trabajador: input.trabajador,
+    periodo: input.periodo,
     parametros: input.parametros,
   });
 
@@ -635,7 +647,7 @@ export function enriquecerDocumentoDesdeCalculo(input: {
   const diasTrabajados = metaBase.diasTrabajados ?? null;
   const detalle: LiquidacionDocumentoDetalleInput = {
     diasBase: DIAS_BASE_MES,
-    ausencias: diasTrabajados != null ? Math.max(0, DIAS_BASE_MES - diasTrabajados) : 0,
+    ausencias: ausenciasDeducidas(input.liquidacion.periodo, diasTrabajados),
     diasTrabajados,
     utm: input.parametros?.utm ?? null,
     uf: input.parametros?.uf ?? null,

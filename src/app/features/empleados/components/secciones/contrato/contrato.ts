@@ -36,6 +36,10 @@ import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/em
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 import { buildTodayValue } from '../../../utils/empleado-form-defaults';
 import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
+import {
+  TERRITORIOS_ZONA_EXTREMA,
+  porcentajeDeTerritorio,
+} from '../../../../nomina-mensual/rules/proceso-mensual-zona-extrema.rules';
 import { tiposContratoConRespaldo } from '../../../utils/empleado-texto.util';
 
 type NombreControlContrato = keyof ContratoFormGroup['controls'];
@@ -198,6 +202,17 @@ export class ContratoComponent {
     return this.esModoHonorarios
       ? 'Corresponde al valor bruto pactado por servicios a honorarios. No genera jornada laboral ni remuneración dependiente.'
       : 'Monto base mensual pactado en la moneda del contrato.';
+  }
+
+  readonly territoriosZona = TERRITORIOS_ZONA_EXTREMA;
+
+  /** Con un territorio de la lista, el porcentaje es el de la ley. Con otro, se escribe a mano. */
+  completarPorcentajeZona(): void {
+    const { zonaExtremaTerritorio, zonaExtremaPorcentaje } = this.formGroup.controls;
+    const porcentaje = porcentajeDeTerritorio(zonaExtremaTerritorio.value);
+    if (porcentaje === null) return;
+    zonaExtremaPorcentaje.setValue(porcentaje);
+    zonaExtremaPorcentaje.markAsDirty();
   }
 
   readonly opcionesDiasSemana: OpcionDiaSemana[] = [

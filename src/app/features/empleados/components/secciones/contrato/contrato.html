@@ -708,8 +708,9 @@
       <div class="form-field form-field--checkbox form-field--wide">
         <label class="employee-checkbox-row">
           <input id="empleado-zona-extrema" type="checkbox" formControlName="zonaExtremaActiva" />
-          <span>Tiene asignación de zona</span>
+          <span>Rebaja su impuesto por zona extrema</span>
         </label>
+        <app-empleado-field-tip text="Para quien vive y trabaja en Arica y Parinacota, Tarapacá, Aysén, Magallanes o Chiloé, y no recibe la asignación de zona del sector público (DL 889). Solo baja la base del impuesto único." ariaLabel="Ayuda: zona extrema"></app-empleado-field-tip>
       </div>
 
       @if (formGroup.controls.zonaExtremaActiva.value) {
@@ -728,11 +729,18 @@
             id="empleado-zona-territorio"
             type="text"
             formControlName="zonaExtremaTerritorio"
-            placeholder="Magallanes"
+            list="empleado-zona-territorios"
+            placeholder="Elija o escriba el lugar"
+            (change)="completarPorcentajeZona()"
             [class]="claseControl('zonaExtremaTerritorio')"
           />
+          <datalist id="empleado-zona-territorios">
+            @for (territorio of territoriosZona; track territorio.nombre) {
+              <option [value]="territorio.nombre"></option>
+            }
+          </datalist>
           @if (tieneError('zonaExtremaTerritorio')) {
-            <p class="field-message">Ingrese territorio.</p>
+            <p class="field-message">Ingrese el territorio.</p>
           } @else {
             <p class="field-message"></p>
           }
@@ -741,8 +749,9 @@
         <div class="form-field">
           <div class="field-label-row">
             <label for="empleado-zona-porcentaje"
-              >Asignación (%)</label
+              >Porcentaje de zona (%)</label
             >
+            <app-empleado-field-tip text="Es el porcentaje de la ley ya aumentado en 40 %: por ejemplo, 56 en Arica y 98 en Punta Arenas. Se completa solo al elegir un territorio de la lista." ariaLabel="Ayuda: porcentaje de zona"></app-empleado-field-tip>
             @if (esRequerido('zonaExtremaPorcentaje')) {
               <app-empleado-field-required />
             } @else {
@@ -756,7 +765,7 @@
             [class]="claseControl('zonaExtremaPorcentaje')"
           />
           @if (tieneError('zonaExtremaPorcentaje')) {
-            <p class="field-message">Ingrese porcentaje.</p>
+            <p class="field-message">Ingrese el porcentaje.</p>
           } @else {
             <p class="field-message"></p>
           }

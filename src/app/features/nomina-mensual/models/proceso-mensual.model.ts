@@ -266,9 +266,12 @@ export interface TrabajadorMotorCalculoSnapshot {
   idTramoCarga: number | null;
   tipoGratificacion: string | null;
   gratificacionProporcional: boolean | null;
-  /** Marcas de la ficha que el motor aún no calcula: solo sirven para avisar. */
   semanaCorridaActiva?: boolean | null;
+  /** Días de la semana que trabaja: 1 es lunes y 7, domingo. */
+  semanaCorridaDiasLaborables?: readonly number[] | null;
   zonaExtremaActiva?: boolean | null;
+  /** Porcentaje de zona, ya aumentado en 40 % (Ley 19.354). */
+  zonaExtremaPorcentaje?: number | null;
   /** Fecha de ingreso del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
   fechaIngreso?: string | null;
   /** Fecha de retiro/termino del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
@@ -675,7 +678,11 @@ export function trabajadorSnapshotDesdeFicha(
         ? contrato['gratificacionProporcional']
         : null,
     semanaCorridaActiva: contrato['semanaCorridaActiva'] === true,
+    semanaCorridaDiasLaborables: Array.isArray(contrato['semanaCorridaDiasLaborables'])
+      ? contrato['semanaCorridaDiasLaborables'].map(Number)
+      : [],
     zonaExtremaActiva: contrato['zonaExtremaActiva'] === true,
+    zonaExtremaPorcentaje: asNumber(contrato['zonaExtremaPorcentaje']),
     fechaIngreso: asString(contrato['fechaIngreso']) ?? asString(ficha.fechaIngreso),
     fechaRetiro: asString(contrato['fechaTermino']) ?? asString(contrato['fechaRetiro']),
     fechaNacimiento: asString(ficha.formValue.datosPersonales?.['fechaNacimiento']),

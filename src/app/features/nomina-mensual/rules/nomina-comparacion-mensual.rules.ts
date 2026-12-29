@@ -55,6 +55,7 @@ export interface ComparacionLiquidacion {
 const NOMBRES: Readonly<Record<string, string>> = {
   SUELDO_BASE: 'Sueldo base',
   GRATIFICACION_ART_50: 'Gratificación legal',
+  SEMANA_CORRIDA: 'Semana corrida',
   ASIGNACION_FAMILIAR: 'Asignación familiar',
   AFP: 'AFP',
   SALUD: 'Salud',
@@ -65,6 +66,7 @@ const NOMBRES: Readonly<Record<string, string>> = {
 /** Se calculan a partir de otros montos: cambian como consecuencia, no como causa. */
 const DERIVADOS: ReadonlySet<string> = new Set([
   'GRATIFICACION_ART_50',
+  'SEMANA_CORRIDA',
   'AFP',
   'SALUD',
   'AFC',
