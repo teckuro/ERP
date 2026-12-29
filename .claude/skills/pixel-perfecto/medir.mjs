@@ -14,7 +14,7 @@
  *   --json                       entrega el detalle completo
  *
  * Termina con código 1 si hay algo en «Debe corregirse» y 2 si no pudo medir.
- * Requiere Playwright. CHROMIUM_PATH indica otro navegador.
+ * Requiere Playwright. Si falta su navegador, usa el del equipo; CHROMIUM_PATH indica otro.
  */
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
@@ -69,6 +69,18 @@ function cargarChromium() {
     }
   }
   throw new Error('No encuentro Playwright. Ejecute desde un proyecto que lo tenga instalado.');
+}
+
+/** Usa CHROMIUM_PATH, el navegador de Playwright o, si esa versión no está bajada, el del equipo. */
+async function abrirNavegador() {
+  const chromium = cargarChromium();
+  const carpeta = process.env.PLAYWRIGHT_BROWSERS_PATH;
+  const delEquipo = [carpeta && path.join(carpeta, 'chromium'), '/opt/pw-browsers/chromium'].find(
+    (ruta) => ruta && fs.existsSync(ruta),
+  );
+  const propio = fs.existsSync(chromium.executablePath()) ? undefined : delEquipo;
+  const executablePath = process.env.CHROMIUM_PATH || propio;
+  return chromium.launch(executablePath ? { executablePath } : {});
 }
 
 /** Corre dentro de la página. */
@@ -759,8 +771,7 @@ async function principal() {
   const direccion = esDireccion
     ? opciones.destino
     : pathToFileURL(path.resolve(opciones.destino)).href;
-  const ejecutable = process.env.CHROMIUM_PATH;
-  const navegador = await cargarChromium().launch(ejecutable ? { executablePath: ejecutable } : {});
+  const navegador = await abrirNavegador();
   let resultados = [];
   try {
     const medirTamano = async ([width, height]) => {
