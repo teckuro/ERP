@@ -35,7 +35,7 @@ Persona y tarea: <quién, para qué>
 Volumen: <cuántos registros habrá de verdad>
 Qué hacer: <una sola cosa>
 Lea solo: <archivos o secciones exactas, con rangos si son largos>
-Valores: <sección con letra, colores y medidas del proyecto; para maquetador y revisor-css>
+Valores: <sección con letra, colores y medidas del proyecto; para maquetador y revisor-css. Se omite si PROYECTO.md trae «Para maquetar»>
 No toque: <límites>
 Deje el resultado en: <carpeta>
 Listo cuando: <cómo se comprueba>

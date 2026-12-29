@@ -106,6 +106,7 @@ Si aparece algo de esto sin una razón propia de la pantalla, cámbielo:
 ```
 node <carpeta de esta skill>/medir.mjs maqueta.html --capturas <carpeta>
 node <carpeta de esta skill>/medir.mjs maqueta.html --clic ".abrir-panel" --zona ".panel"
+node <carpeta de esta skill>/medir.mjs "file:///ruta/completa/maqueta.html#error"
 ```
 
 Sin opciones mide 1366 × 768, 768 × 1024 y 390 × 844. Si la aplicación pide entrar, pase `--sesion` con una sesión guardada de Playwright, de una cuenta de prueba, fuera del repositorio. Mida también cada panel o ventana abierta, y pase `--escala` si el proyecto usa otros espacios.

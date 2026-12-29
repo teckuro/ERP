@@ -135,7 +135,7 @@ Escala: **2, 4, 6, 8, 10, 12, 16, 24 px**.
 | Campo en filtros de grilla | lo fija `app-data-grid` |
 | Ancho de campo | entre `--erp-field-min-width` (190 px) y `--erp-field-max-width` (260 px) |
 | Header del shell | 52 px (`--erp-shell-header-height`) |
-| Menú lateral | 220 px (`--erp-shell-nav-width`) |
+| Menú lateral | 248 px (`--erp-shell-nav-width`) |
 
 ## Radio
 
