@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entregas: después</title>
+    <style>
+      :root {
+        --tinta: #16202c;
+        --gris: #556272;
+        --linea: #dfe4ea;
+        --borde: #808c9b;
+        --accion: #0f5c4d;
+        --alerta: #9a3412;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: #fff;
+      }
+      h1,
+      h2,
+      p,
+      dl,
+      dd {
+        margin: 0;
+      }
+      button,
+      input {
+        font: inherit;
+        color: inherit;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: var(--gris);
+        stroke-width: 2;
+        stroke-linecap: round;
+      }
+
+      /* Una fila, un solo alto: 36. */
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--linea);
+      }
+      h1 {
+        margin-right: auto;
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .buscar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 256px;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--borde);
+        border-radius: 6px;
+      }
+      .buscar input {
+        width: 100%;
+        height: 34px;
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+      }
+      .buscar input::placeholder {
+        color: var(--gris);
+      }
+      button {
+        height: 36px;
+        padding: 0 16px;
+        border-radius: 6px;
+        cursor: pointer;
+        transition:
+          background-color 120ms,
+          border-color 120ms;
+      }
+      .principal {
+        border: 1px solid var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: #0b493d;
+      }
+      .secundario {
+        border: 1px solid var(--borde);
+        background: #fff;
+      }
+      .secundario:hover {
+        background: #f1f4f7;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:focus-visible,
+      .buscar:focus-within {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+
+      /* La lista ocupa el ancho y el detalle se separa con una línea, no con otra caja. */
+      main {
+        display: flex;
+        min-height: calc(100dvh - 61px);
+      }
+      .lista {
+        flex: 1;
+        min-width: 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        padding: 0 16px;
+        text-align: left;
+      }
+      th:first-child,
+      td:first-child {
+        padding-left: 24px;
+      }
+      th:last-child,
+      td:last-child {
+        padding-right: 24px;
+      }
+      th {
+        height: 36px;
+        border-bottom: 1px solid var(--linea);
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--gris);
+      }
+      td {
+        height: 56px;
+        border-bottom: 1px solid var(--linea);
+        white-space: nowrap;
+      }
+      td:first-child {
+        white-space: normal;
+      }
+      tbody tr:hover {
+        background: #f6f8fa;
+      }
+      tbody tr.elegida {
+        background: #e8f1ef;
+      }
+      strong {
+        display: block;
+        font-weight: 600;
+      }
+      small {
+        display: block;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      th.monto,
+      td.monto {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      td.monto {
+        font-weight: 600;
+      }
+
+      /* Solo lo atrasado lleva color: es lo único que pide algo. */
+      .estado {
+        color: var(--gris);
+      }
+      .estado.atraso {
+        color: var(--alerta);
+        font-weight: 600;
+      }
+
+      .detalle {
+        width: 360px;
+        padding: 24px;
+        border-left: 1px solid var(--linea);
+      }
+      h2 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .nota {
+        margin-top: 4px;
+        color: var(--alerta);
+      }
+      dl {
+        margin-top: 24px;
+      }
+      dt {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      dd + dt {
+        margin-top: 16px;
+      }
+      .acciones {
+        display: flex;
+        gap: 8px;
+        margin-top: 24px;
+      }
+
+      /* En celular la fila se arma de nuevo: cliente y total arriba, hora y estado abajo. */
+      @media (max-width: 760px) {
+        .barra {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .buscar {
+          order: 1;
+          width: 100%;
+          height: 44px;
+        }
+        .buscar input {
+          height: 42px;
+          font-size: 16px;
+        }
+        .barra .secundario {
+          display: none;
+        }
+        button {
+          height: 44px;
+        }
+        main {
+          flex-direction: column-reverse;
+          justify-content: flex-end;
+          min-height: 0;
+        }
+        thead {
+          display: none;
+        }
+        table,
+        tbody {
+          display: block;
+        }
+        tr {
+          display: grid;
+          grid-template-columns: 1fr auto;
+          gap: 4px 16px;
+          padding: 12px 16px;
+          border-bottom: 1px solid var(--linea);
+        }
+        td,
+        td:first-child,
+        td:last-child {
+          height: auto;
+          padding: 0;
+          border: 0;
+        }
+        td:nth-child(1) {
+          order: 1;
+        }
+        td:nth-child(2) {
+          order: 3;
+          color: var(--gris);
+        }
+        td:nth-child(3) {
+          order: 4;
+          text-align: right;
+        }
+        td:nth-child(4) {
+          order: 2;
+        }
+        .detalle {
+          width: auto;
+          padding: 16px;
+          border-left: 0;
+          border-bottom: 1px solid var(--linea);
+        }
+        .acciones button {
+          flex: 1;
+          padding: 0 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="barra">
+      <h1>Entregas</h1>
+      <label class="buscar">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <input
+          type="search"
+          aria-label="Buscar cliente o pedido"
+          placeholder="Buscar cliente o pedido"
+        />
+      </label>
+      <button type="button" class="secundario">Exportar</button>
+      <button type="button" class="principal">Nueva entrega</button>
+    </header>
+    <main>
+      <section class="lista">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Entrega</th>
+              <th>Estado</th>
+              <th class="monto">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ferretería Los Álamos</strong><small>Pedido 4.812</small></td>
+              <td>Hoy, 11:30</td>
+              <td><span class="estado ruta">En ruta</span></td>
+              <td class="monto">$1.284.500</td>
+            </tr>
+            <tr class="elegida">
+              <td><strong>Panadería Santa Inés</strong><small>Pedido 4.809</small></td>
+              <td>Hoy, 12:00</td>
+              <td><span class="estado atraso">Atrasada</span></td>
+              <td class="monto">$86.900</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Distribuidora Hermanos Villarroel y Compañía</strong
+                ><small>Pedido 4.815</small>
+              </td>
+              <td>Hoy, 15:45</td>
+              <td><span class="estado ruta">En ruta</span></td>
+              <td class="monto">$12.460.000</td>
+            </tr>
+            <tr>
+              <td><strong>Café Mirador</strong><small>Pedido 4.820</small></td>
+              <td>Mañana, 9:00</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$214.300</td>
+            </tr>
+            <tr>
+              <td><strong>Librería Austral</strong><small>Pedido 4.821</small></td>
+              <td>Mañana, 10:15</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$9.750</td>
+            </tr>
+            <tr>
+              <td><strong>Clínica Veterinaria Sur</strong><small>Pedido 4.826</small></td>
+              <td>Mañana, 16:30</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$540.000</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <aside class="detalle" aria-label="Detalle de la entrega">
+        <h2>Panadería Santa Inés</h2>
+        <p class="nota">El camión salió 40 minutos tarde. Llega a las 12:40.</p>
+        <dl>
+          <dt>Dirección</dt>
+          <dd>Avenida Los Carrera 1820, Concepción</dd>
+          <dt>Recibe</dt>
+          <dd>Ignacia Fuentealba</dd>
+          <dt>Bultos</dt>
+          <dd>14 cajas y 2 sacos</dd>
+        </dl>
+        <div class="acciones">
+          <button type="button" class="principal">Avisar al cliente</button>
+          <button type="button" class="secundario">Cambiar hora</button>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>
