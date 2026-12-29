@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerPorBloques } from '../../../shared/dominio/paginacion';
 import {
   leerEnvio,
   resumirExportaciones,
@@ -92,6 +93,26 @@ export class LreExportRepository {
     }
 
     return resumirExportaciones((data ?? []).map(mapExportacionRow), 'formato_oficial_dt');
+  }
+
+  /** Cuáles de estas liquidaciones tienen su envío anotado; `null` si no hay historial. */
+  async listarEnviadas(ids: readonly number[]): Promise<ReadonlySet<number> | null> {
+    const { data, error } = await leerPorBloques(ids, (bloque, desde, hasta) =>
+      this.supabase
+        .from('nomina_lre_exportacion')
+        .select('id_liquidacion_periodo, metadata')
+        .in('id_liquidacion_periodo', bloque)
+        .not('metadata->envio', 'is', null)
+        .order('id_lre_exportacion', { ascending: true })
+        .range(desde, hasta),
+    );
+    if (error) {
+      if (esTablaInexistente(error)) return null;
+      lanzarErrorSupabaseRepositorio(error, 'consultar los envíos del Libro');
+    }
+    return new Set(
+      data.filter((fila) => leerEnvio(fila.metadata)).map((fila) => fila.id_liquidacion_periodo),
+    );
   }
 
   /** Código del Libro que hoy tiene cada concepto en el catálogo. */

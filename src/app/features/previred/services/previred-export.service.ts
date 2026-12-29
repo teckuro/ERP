@@ -189,6 +189,11 @@ export class PreviredExportService {
     return this.previredRepo.obtenerExportaciones(idLiquidacionPeriodo);
   }
 
+  /** Cuáles de estas liquidaciones ya se enviaron, en una sola lectura. */
+  listarEnviadas(ids: readonly number[]): Promise<ReadonlySet<number> | null> {
+    return this.previredRepo.listarEnviadas(ids);
+  }
+
   /** Deja constancia de la planilla que la persona envió y pagó en Previred. */
   registrarEnvio(
     borrador: PreviredBorradorExport,

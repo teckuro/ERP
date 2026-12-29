@@ -361,6 +361,11 @@ export class LreExportService {
     return this.lreRepo.obtenerExportaciones(idLiquidacionPeriodo);
   }
 
+  /** Cuáles de estas liquidaciones ya se enviaron, en una sola lectura. */
+  listarEnviadas(ids: readonly number[]): Promise<ReadonlySet<number> | null> {
+    return this.lreRepo.listarEnviadas(ids);
+  }
+
   /** Deja constancia del envío que la persona hizo en Mi DT. */
   registrarEnvio(
     borrador: LreBorradorExport,

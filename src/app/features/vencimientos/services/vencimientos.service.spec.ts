@@ -27,16 +27,24 @@ const nomina = (periodo: string, datos: object = {}) => ({
   evidenciaCalculo: { idCalculoPeriodo: 1 },
   ...datos,
 });
-const exportaciones = (envio: object | null) => ({ envio, tablaDesplegada: true });
+const vigente = (periodo: string, idLiquidacionPeriodo: number, datos: object = {}) => ({
+  idLiquidacionPeriodo,
+  idCalculoPeriodo: 1,
+  periodo,
+  version: 1,
+  conPersonas: true,
+  conSinPagar: false,
+  ...datos,
+});
 
 describe('VencimientosService', () => {
   const contratos = { listarContratos: vi.fn(), listarFiniquitos: vi.fn() };
   const recordatorios = { listar: vi.fn() };
   const nominas = { listarResumenes: vi.fn(), listarLiquidacionesNomina: vi.fn() };
-  const liquidacionPeriodo = { obtenerLiquidacionPeriodo: vi.fn() };
+  const repositorio = { listarPagoPorCalculo: vi.fn() };
   const liquidaciones = { listarTrabajadoresLiquidacion: vi.fn(), listarPagosAnteriores: vi.fn() };
-  const previred = { obtenerExportaciones: vi.fn() };
-  const libro = { obtenerExportaciones: vi.fn() };
+  const previred = { listarEnviadas: vi.fn() };
+  const libro = { listarEnviadas: vi.fn() };
   const vacaciones = { cargar: vi.fn() };
   const licencias = { listar: vi.fn() };
   let servicio: VencimientosService;
@@ -51,10 +59,10 @@ describe('VencimientosService', () => {
       nomina('2026-10', { estado: 'anulada' }),
       nomina('2026-09', { evidenciaCalculo: {} }),
     ]);
-    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockResolvedValue({ idLiquidacionPeriodo: 4 });
+    repositorio.listarPagoPorCalculo.mockResolvedValue([vigente('2026-11', 4)]);
     liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([]);
-    previred.obtenerExportaciones.mockResolvedValue(exportaciones({ folio: '1' }));
-    libro.obtenerExportaciones.mockResolvedValue(exportaciones(null));
+    previred.listarEnviadas.mockResolvedValue(new Set([4]));
+    libro.listarEnviadas.mockResolvedValue(new Set());
     vacaciones.cargar.mockResolvedValue(datosFicticios());
     licencias.listar.mockResolvedValue([
       { idLicencia: 1, nombreTrabajador: 'Ana', fechaCreacion: '2026-12-10T02:00:00Z' },
@@ -64,7 +72,7 @@ describe('VencimientosService', () => {
         { provide: VencimientosRepository, useValue: contratos },
         { provide: RecordatoriosRepository, useValue: recordatorios },
         { provide: NominaPeriodoService, useValue: nominas },
-        { provide: LiquidacionesOficialesRepository, useValue: liquidacionPeriodo },
+        { provide: LiquidacionesOficialesRepository, useValue: repositorio },
         { provide: LiquidacionesOficialesService, useValue: liquidaciones },
         { provide: PreviredExportService, useValue: previred },
         { provide: LreExportService, useValue: libro },
@@ -94,7 +102,6 @@ describe('VencimientosService', () => {
         libroEnviado: false,
       },
     ]);
-    expect(liquidacionPeriodo.obtenerLiquidacionPeriodo).toHaveBeenCalledTimes(1);
   });
 
   it('tras rectificar mira el envío del Libro de la rectificación (M20)', async () => {
@@ -107,39 +114,54 @@ describe('VencimientosService', () => {
         evidenciaCalculo: { idCalculoPeriodo: 2 },
       }),
     ]);
-    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockImplementation((_: string, calculo: number) =>
-      Promise.resolve({ idLiquidacionPeriodo: calculo, version: 1 }),
-    );
-    libro.obtenerExportaciones.mockImplementation((id: number) =>
-      Promise.resolve(exportaciones(id === 1 ? { folio: '1' } : null)),
-    );
+    repositorio.listarPagoPorCalculo.mockResolvedValue([
+      vigente('2026-11', 1),
+      vigente('2026-11', 2, { idCalculoPeriodo: 2 }),
+    ]);
+    libro.listarEnviadas.mockResolvedValue(new Set([1]));
     const { entrada } = await servicio.cargar(HOY, TODO);
-    expect(libro.obtenerExportaciones).toHaveBeenCalledWith(2);
+    expect(repositorio.listarPagoPorCalculo).toHaveBeenCalledWith([1, 2]);
+    expect(libro.listarEnviadas).toHaveBeenCalledWith([2]);
     expect(entrada.declaraciones[0]).toMatchObject({ periodo: '2026-11', libroEnviado: false });
   });
 
   it('da los sueldos por pagados solo si todas las liquidaciones lo están', async () => {
-    const trabajador = (fechaPago: string | null) => ({
-      idLiquidacionTrabajador: 1,
-      nombreTrabajador: 'Ana',
-      metadata: {},
-      observaciones: [],
-      estadoRevision: null,
-      fechaPago,
-    });
-    // Septiembre no tiene liquidaciones: sigue pendiente y va antes.
-    const pagados = async () => (await servicio.cargar(HOY, TODO)).entrada.sueldos.slice(1);
+    const pagados = async (datos: object) => {
+      repositorio.listarPagoPorCalculo.mockResolvedValue([vigente('2026-11', 4, datos)]);
+      const { sueldos } = (await servicio.cargar(HOY, TODO)).entrada;
+      return sueldos.find((mes) => mes.periodo === '2026-11')?.pagados;
+    };
+    expect(await pagados({ conSinPagar: true })).toBe(false);
+    expect(await pagados({ conPersonas: false })).toBe(false);
+    expect(await pagados({})).toBe(true);
+    // Un mes pagado no se vuelve a leer persona por persona.
+    expect(liquidaciones.listarTrabajadoresLiquidacion).not.toHaveBeenCalled();
+  });
 
-    liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([
-      trabajador('2026-11-30'),
-      trabajador(null),
-    ]);
-    expect((await pagados())[0].pagados).toBe(false);
+  it('avisa que falta crear la nómina del mes en curso', async () => {
+    const { sueldos } = (await servicio.cargar(HOY, TODO)).entrada;
+    expect(sueldos.at(-1)).toEqual({ periodo: '2026-12', nomina: null, pagados: false });
+  });
 
-    liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([trabajador('2026-11-30')]);
-    const sueldos = await pagados();
-    expect(sueldos[0].pagados).toBe(true);
-    expect(sueldos[1]).toEqual({ periodo: '2026-12', nomina: null, pagados: false });
+  it('lee todos los meses juntos, sin una consulta por mes', async () => {
+    const meses = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}`);
+    nominas.listarResumenes.mockResolvedValue(
+      meses.map((mes, i) => nomina(mes, { evidenciaCalculo: { idCalculoPeriodo: i + 1 } })),
+    );
+    repositorio.listarPagoPorCalculo.mockResolvedValue(
+      meses.map((mes, i) => vigente(mes, 100 + i, { idCalculoPeriodo: i + 1, conSinPagar: true })),
+    );
+    const { entrada } = await servicio.cargar(HOY, TODO);
+    expect(entrada.sueldos).toHaveLength(12);
+    for (const lectura of [
+      nominas.listarResumenes,
+      repositorio.listarPagoPorCalculo,
+      previred.listarEnviadas,
+      libro.listarEnviadas,
+    ]) {
+      expect(lectura).toHaveBeenCalledTimes(1);
+    }
+    expect(liquidaciones.listarTrabajadoresLiquidacion).not.toHaveBeenCalled();
   });
 
   it('reclama lo atrasado de meses antiguos y omite lo que ya está hecho', async () => {
@@ -149,25 +171,22 @@ describe('VencimientosService', () => {
       nomina('2026-06'),
       nomina('2026-11'),
     ]);
-    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockImplementation((periodo: string) =>
-      Promise.resolve({ idLiquidacionPeriodo: Number(periodo.slice(5)), version: 1 }),
-    );
-    libro.obtenerExportaciones.mockImplementation((id: number) =>
-      Promise.resolve(exportaciones(id === 5 ? null : { folio: '1' })),
-    );
-    liquidaciones.listarTrabajadoresLiquidacion.mockImplementation((id: number) =>
-      Promise.resolve([crearLiquidacion({ fechaPago: id === 6 ? null : '2026-05-31' })]),
-    );
+    repositorio.listarPagoPorCalculo.mockResolvedValue([
+      vigente('2026-05', 5),
+      vigente('2026-06', 6, { conSinPagar: true }),
+      vigente('2026-11', 11),
+    ]);
+    previred.listarEnviadas.mockResolvedValue(new Set([5, 6, 11]));
+    libro.listarEnviadas.mockResolvedValue(new Set([6, 11]));
     const { entrada } = await servicio.cargar(HOY, TODO);
     expect(entrada.declaraciones.map((mes) => mes.periodo)).toEqual(['2026-05', '2026-11']);
     expect(entrada.sueldos.map((mes) => mes.periodo)).toEqual(['2026-06', '2026-11', '2026-12']);
   });
 
   it('no reclama un sueldo pagado con una versión anterior', async () => {
-    liquidacionPeriodo.obtenerLiquidacionPeriodo.mockResolvedValue({
-      idLiquidacionPeriodo: 4,
-      version: 2,
-    });
+    repositorio.listarPagoPorCalculo.mockResolvedValue([
+      vigente('2026-11', 4, { version: 2, conSinPagar: true }),
+    ]);
     liquidaciones.listarTrabajadoresLiquidacion.mockResolvedValue([crearLiquidacion()]);
     nominas.listarLiquidacionesNomina.mockResolvedValue([]);
     liquidaciones.listarPagosAnteriores.mockResolvedValue(
@@ -199,7 +218,7 @@ describe('VencimientosService', () => {
   });
 
   it('sin historial de envíos no da las declaraciones por pendientes', async () => {
-    previred.obtenerExportaciones.mockResolvedValue({ envio: null, tablaDesplegada: false });
+    previred.listarEnviadas.mockResolvedValue(null);
     const carga = await servicio.cargar(HOY, TODO);
     expect(carga.fallos).toEqual(['declaraciones']);
     expect(carga.entrada.declaraciones).toEqual([]);
