@@ -211,6 +211,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       .franja__acciones .franja__accion {
         min-width: 0;
         margin: 0 6px 0 0;
+        padding: 0 12px;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;

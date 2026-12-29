@@ -30,9 +30,11 @@
           [ngModel]="idContrato()"
           (ngModelChange)="idContrato.set($event)"
         />
-        <p id="certificado-persona-error" class="field-message">
-          {{ intentado() && !idContrato() ? 'Elija a la persona.' : '' }}
-        </p>
+        <p
+          id="certificado-persona-error"
+          class="field-message"
+          [textContent]="intentado() && !idContrato() ? 'Elija a la persona.' : ''"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row"><label for="certificado-tipo">Certificado</label></div>
@@ -51,9 +53,11 @@
             <option [value]="item[0]">{{ item[1] }}</option>
           }
         </select>
-        <p id="certificado-tipo-error" class="field-message">
-          {{ intentado() && !tipo() ? 'Elija el certificado.' : '' }}
-        </p>
+        <p
+          id="certificado-tipo-error"
+          class="field-message"
+          [textContent]="intentado() && !tipo() ? 'Elija el certificado.' : ''"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row">

@@ -144,9 +144,11 @@
             [ngModel]="f.remuneracion"
             (ngModelChange)="monto('remuneracion', $event)"
           />
-          <p id="finiquito-remuneracion-nota" class="field-message field-message--nota">
-            {{ notaRemuneracion() }}
-          </p>
+          <p
+            id="finiquito-remuneracion-nota"
+            class="field-message field-message--nota"
+            [textContent]="notaRemuneracion()"
+          ></p>
         </div>
       }
       @if (aporte()) {

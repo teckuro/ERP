@@ -57,6 +57,10 @@ ul {
   list-style: none;
 }
 
+ul + .boton {
+  margin-top: 12px;
+}
+
 .par {
   display: flex;
   align-items: flex-start;

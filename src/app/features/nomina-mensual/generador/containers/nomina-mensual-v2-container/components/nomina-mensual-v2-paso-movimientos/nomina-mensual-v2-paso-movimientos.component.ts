@@ -111,6 +111,8 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
   totalAplicados: 0,
 };
 
+import { rutConPuntos } from '../../../../../../../shared/dominio/rut';
+
 @Component({
   selector: 'app-nomina-mensual-v2-paso-movimientos',
   standalone: true,
@@ -137,6 +139,7 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
+  readonly rutConPuntos = rutConPuntos;
   readonly formatearClp = formatearClp;
   readonly iconoVer = Eye;
   readonly iconoCargar = ListPlus;
@@ -286,7 +289,7 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   );
   readonly subtituloDetalle = computed(() => {
     const fila = this.filaDetalle();
-    return [fila?.rut, fila?.cargo, fila?.centroCosto].filter(Boolean).join(', ');
+    return [rutConPuntos(fila?.rut), fila?.cargo, fila?.centroCosto].filter(Boolean).join(', ');
   });
   readonly cargandoDetalle = computed(() => this.filaDetalle()?.itemsCargados === false);
 

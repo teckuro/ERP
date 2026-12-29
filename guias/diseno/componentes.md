@@ -252,6 +252,7 @@ Campo nativo:
 - El error se muestra si el control es inválido **y** fue tocado o se intentó guardar. Se oculta apenas es válido (F-1, F-2).
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
+- Un mensaje de campo que puede quedar vacío se escribe `<p class="field-message" [textContent]="error()"></p>`. Con `{{ }}` en otra línea queda un espacio, `:empty` no lo oculta y el formulario gana 22 px.
 - Formularios reactivos (`FormBuilder`). Los selectores compartidos implementan `ControlValueAccessor`: funcionan con `formControlName`.
 - Hasta 4 columnas en escritorio, 2 a 1024 px y 1 a 767 px.
 - No estirar los campos al 100 % del ancho: respetar los anchos de [Tokens](tokens.md#medidas).

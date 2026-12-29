@@ -31,9 +31,8 @@
           id="datos-cuenta-nota"
           class="field-message"
           [class.field-message--nota]="!error.cuentaDesde"
-        >
-          {{ error.cuentaDesde || 'Vacío: desde el ingreso del contrato.' }}
-        </p>
+          [textContent]="error.cuentaDesde || 'Vacío: desde el ingreso del contrato.'"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row">
@@ -52,9 +51,10 @@
           id="datos-saldo-fecha-nota"
           class="field-message"
           [class.field-message--nota]="!error.saldoFecha"
-        >
-          {{ error.saldoFecha || 'Si lleva el saldo desde antes, hasta qué día está calculado.' }}
-        </p>
+          [textContent]="
+            error.saldoFecha || 'Si lleva el saldo desde antes, hasta qué día está calculado.'
+          "
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row">
@@ -78,9 +78,8 @@
           id="datos-saldo-dias-nota"
           class="field-message"
           [class.field-message--nota]="!error.saldoDias"
-        >
-          {{ error.saldoDias || 'Días hábiles que tenía ese día.' }}
-        </p>
+          [textContent]="error.saldoDias || 'Días hábiles que tenía ese día.'"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row"><label for="datos-anuales">Días al año</label></div>
@@ -121,9 +120,8 @@
           id="datos-otros-nota"
           class="field-message"
           [class.field-message--nota]="!error.mesesOtros"
-        >
-          {{ error.mesesOtros || 'Cuentan para los días progresivos, hasta 120.' }}
-        </p>
+          [textContent]="error.mesesOtros || 'Cuentan para los días progresivos, hasta 120.'"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row">
@@ -142,9 +140,8 @@
           id="datos-acreditado-nota"
           class="field-message"
           [class.field-message--nota]="!error.acreditadoEl"
-        >
-          {{ error.acreditadoEl || 'Desde ese día valen para los progresivos.' }}
-        </p>
+          [textContent]="error.acreditadoEl || 'Desde ese día valen para los progresivos.'"
+        ></p>
       </div>
       <div class="form-field form-field--wide">
         <div class="field-label-row">
@@ -168,9 +165,8 @@
           id="datos-misma-nota"
           class="field-message"
           [class.field-message--nota]="!error.mesesMisma"
-        >
-          {{ error.mesesMisma || 'De contratos anteriores aquí; cuentan sin tope.' }}
-        </p>
+          [textContent]="error.mesesMisma || 'De contratos anteriores aquí; cuentan sin tope.'"
+        ></p>
       </div>
     </fieldset>
   </form>

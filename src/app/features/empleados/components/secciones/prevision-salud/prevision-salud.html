@@ -517,9 +517,7 @@
                 <option value="A">A: bonificación del Estado</option>
                 <option value="B">B: rebaja el impuesto del mes</option>
               </select>
-              <p class="field-message field-message--nota">
-                {{ formGroup.controls.regimenApv.value ? '' : 'Está en el contrato de APV. Sin él no se rebaja el impuesto.' }}
-              </p>
+              <p class="field-message field-message--nota" [textContent]="formGroup.controls.regimenApv.value ? '' : 'Está en el contrato de APV. Sin él no se rebaja el impuesto.'"></p>
             </div>
 
             <div class="form-field">

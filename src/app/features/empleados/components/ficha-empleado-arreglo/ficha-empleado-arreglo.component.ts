@@ -85,13 +85,15 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
               [class.is-invalid]="conError(form().controls.contrato.controls.diasSemanales)"
               [attr.aria-invalid]="conError(form().controls.contrato.controls.diasSemanales)"
             />
-            <p id="arreglo-dias-error" class="field-message">
-              {{
+            <p
+              id="arreglo-dias-error"
+              class="field-message"
+              [textContent]="
                 conError(form().controls.contrato.controls.diasSemanales)
                   ? 'Ingrese entre 1 y 7 días.'
                   : ''
-              }}
-            </p>
+              "
+            ></p>
           </div>
         </div>
       }

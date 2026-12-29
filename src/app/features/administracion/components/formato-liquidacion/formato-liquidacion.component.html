@@ -27,11 +27,14 @@
             Quitar
           </button>
         }
-        <p id="logo-nota" class="field-message" [class.field-message--nota]="!logoRoto()">
-          {{
+        <p
+          id="logo-nota"
+          class="field-message"
+          [class.field-message--nota]="!logoRoto()"
+          [textContent]="
             logoRoto() ? 'No se pudo mostrar el logo. Vuelva a subirlo.' : 'PNG o JPG, máximo 1 MB.'
-          }}
-        </p>
+          "
+        ></p>
       </div>
       <div>
         @for (marca of marcas; track marca.id) {

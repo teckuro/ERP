@@ -5,22 +5,20 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 16px;
   z-index: 12000;
   outline: none;
 }
 
 .adm-nom-modal {
   background: #fff;
-  border: 1px solid var(--erp-linea-fuerte);
-  border-radius: 16px;
+  border-radius: 12px;
   width: min(100%, 480px);
-  max-height: min(86vh, 46rem);
+  max-height: min(92vh, 720px);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   box-shadow: 0 24px 60px rgba(13, 40, 46, 0.14);
-  transition: width 160ms ease;
 }
 
 .adm-nom-modal:has(.adm-nom-modal__grid-wrap) {
@@ -32,124 +30,92 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 18px 20px 12px;
-  border-bottom: 1px solid var(--erp-border, var(--erp-linea));
-}
-
-.adm-nom-modal__eyebrow {
-  font-size: var(--erp-letra-12);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-  margin: 0 0 6px;
-}
-
-.adm-nom-modal__steps {
-  display: none;
+  padding: 20px 24px 16px;
+  border-bottom: 1px solid var(--erp-linea);
 }
 
 .adm-nom-modal__contexto {
-  display: grid;
-  gap: 2px;
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--erp-border, var(--erp-linea));
-  border-radius: 6px;
-  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+  border-top: 1px solid var(--erp-linea);
 }
 
-.adm-nom-modal__contexto--tipo {
-  margin-top: -4px;
+.adm-nom-modal__contexto > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 8px 0;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
 }
 
-.adm-nom-modal__contexto-label {
-  font-size: var(--erp-letra-12);
-  font-weight: 600;
-  color: var(--erp-text-muted, var(--erp-tinta-3));
+.adm-nom-modal__contexto dt {
+  color: var(--erp-tinta-2);
 }
 
-.adm-nom-modal__contexto-valor {
-  font-size: var(--erp-letra-13);
-  font-weight: 600;
-  color: var(--erp-text-strong, var(--erp-tinta));
-}
-
-.adm-nom-modal__contexto-hint {
-  font-size: var(--erp-letra-12);
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-  line-height: 1.4;
+.adm-nom-modal__contexto dd {
+  margin: 0;
+  color: var(--erp-tinta);
+  text-align: right;
 }
 
 .adm-nom-modal__resumen {
   margin: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--erp-linea-fuerte);
-  border-radius: 6px;
-  background: var(--erp-fondo-suave);
-  font-size: var(--erp-letra-12);
-  line-height: 1.45;
-  color: var(--erp-primary-hover);
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
 }
 
 .adm-nom-modal__totales {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  align-items: center;
+  gap: 4px 20px;
 }
 
 .adm-nom-modal__total {
   display: inline-flex;
   align-items: baseline;
   gap: 6px;
-  padding: 6px 10px;
-  border: 1px solid var(--erp-border, var(--erp-linea));
-  border-radius: 6px;
-  background: #fff;
-  font-size: var(--erp-letra-12);
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--erp-tinta-2);
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  line-height: 24px;
 }
 
 .adm-nom-modal__total strong {
+  color: var(--erp-tinta);
   font-size: var(--erp-letra-16);
   font-weight: 600;
-  color: var(--erp-text-strong, var(--erp-tinta));
-}
-
-.adm-nom-modal__total small {
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-}
-
-.adm-nom-modal__total.is-soft {
-  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
 }
 
 .adm-nom-modal__total.is-accion {
-  color: inherit;
-  font-family: inherit;
+  border-radius: 4px;
+  color: var(--erp-primary);
+  font-weight: 500;
   cursor: pointer;
 }
 
 .adm-nom-modal__total.is-accion:hover {
-  border-color: var(--erp-primary);
-}
-
-.adm-nom-modal__total.is-accion small {
-  color: var(--erp-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .adm-nom-modal__icono {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--erp-border, var(--erp-linea));
+  width: 32px;
+  height: 32px;
   border-radius: 6px;
-  color: var(--erp-text-muted, var(--erp-tinta-3));
+  color: var(--erp-tinta-2);
 }
 
 .adm-nom-modal__icono:hover {
-  color: var(--erp-text-strong, var(--erp-tinta));
+  color: var(--erp-tinta);
 }
 
 .adm-nom-modal__total.is-accion:focus-visible,
@@ -159,17 +125,17 @@
 }
 
 .adm-nom-modal__grid-wrap {
-  min-height: 220px;
+  --nomina-previa-alto: 248px;
+  min-height: var(--nomina-previa-alto);
 }
 
 .adm-nom-modal__grid-card {
-  border: 1px solid var(--erp-border, var(--erp-linea));
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
 }
 
 .adm-nom-modal__cell-muted {
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-  font-size: var(--erp-letra-12);
+  color: var(--erp-tinta-2);
 }
 
 .adm-nom-modal__resumen strong {
@@ -180,52 +146,59 @@
   margin: 0 0 4px;
   font-size: var(--erp-letra-18);
   font-weight: 600;
-  color: var(--erp-text-strong, var(--erp-tinta));
+  line-height: 24px;
+  color: var(--erp-tinta);
 }
 
 .adm-nom-modal__subtitle {
   margin: 0;
-  font-size: var(--erp-letra-12);
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-  line-height: 1.4;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
 }
 
 .adm-nom-modal__close {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 5px;
-  border: 1px solid transparent;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  margin: -4px -8px 0 0;
+  border: 0;
+  border-radius: 6px;
   background: transparent;
-  color: var(--erp-text-muted, var(--erp-tinta-3));
+  color: var(--erp-tinta-2);
   cursor: pointer;
-  flex-shrink: 0;
+}
+
+.adm-nom-modal__close:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
 }
 
 .adm-nom-modal__close:hover {
-  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
-  border-color: var(--erp-border, var(--erp-linea));
+  background: var(--erp-fondo-suave);
+  border-color: var(--erp-linea);
 }
 
 .adm-nom-modal__close lucide-icon {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
 }
 
 .adm-nom-modal__body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 16px 20px 20px;
+  gap: 16px;
+  padding: 16px 24px 24px;
   overflow-y: auto;
 }
 
 .adm-nom-modal__field {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 6px;
 }
 
 .adm-nom-modal__field--periodo {
@@ -252,48 +225,50 @@
 }
 
 .adm-nom-modal__label {
-  font-size: var(--erp-letra-12);
-  font-weight: 600;
-  color: var(--erp-text-strong, var(--erp-tinta));
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  line-height: 20px;
 }
 
 .adm-nom-modal__input {
   box-sizing: border-box;
-  height: var(--erp-control-height, 21px);
-  min-height: var(--erp-control-height, 21px);
-  font-size: var(--erp-letra-12);
-  padding: 0 8px;
-  border: 1px solid var(--erp-border, var(--erp-linea));
-  border-radius: 4px;
-  background: #fff;
-  color: var(--erp-text-strong, var(--erp-tinta));
-  outline: none;
-  transition: border-color 120ms ease, box-shadow 120ms ease;
+  width: 100%;
+  height: 36px;
+  appearance: none;
+  border: 1px solid var(--erp-borde);
+  border-radius: 6px;
+  background: #ffffff var(--erp-flecha-lista) no-repeat right 9px center / 16px;
+  padding: 0 32px 0 10px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-size: var(--erp-letra-14);
 }
 
 .adm-nom-modal__input:focus {
   border-color: var(--erp-primary);
-  box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.15);
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -1px;
 }
 
 .adm-nom-modal__hint {
-  font-size: var(--erp-letra-12);
-  color: var(--erp-text-muted, var(--erp-tinta-3));
-  line-height: 1.4;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
 .adm-nom-modal__aviso {
   display: flex;
   align-items: flex-start;
-  gap: 6px;
-  margin: 4px 0 0;
+  gap: 8px;
+  margin: 2px 0 0;
   border: 1px solid var(--erp-aviso-linea);
   border-radius: 6px;
   background: var(--erp-aviso-fondo);
-  padding: 6px 8px;
+  padding: 8px 10px;
   color: var(--erp-aviso-texto);
-  font-size: var(--erp-letra-12);
-  line-height: 1.4;
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
 .adm-nom-modal__aviso lucide-icon {
@@ -311,38 +286,45 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
-  margin-top: 4px;
-  border-top: 1px solid var(--erp-border, var(--erp-linea));
-  padding-top: 12px;
+  padding-top: 4px;
 }
 
 .adm-nom-modal__btn {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 8px 14px;
+  justify-content: center;
+  min-height: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
-  font-size: var(--erp-letra-13);
+  background: #ffffff;
+  padding: 0 16px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
+  line-height: 20px;
   cursor: pointer;
-  border: 1px solid var(--erp-border, var(--erp-linea));
-  background: #fff;
-  color: var(--erp-text-strong, var(--erp-tinta));
+}
+
+.adm-nom-modal__btn:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
 }
 
 .adm-nom-modal__btn:hover {
-  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+  background: var(--erp-fondo-suave);
 }
 
 .adm-nom-modal__btn--primary {
-  background: var(--erp-color-primary, var(--erp-tinta));
-  border-color: var(--erp-color-primary, var(--erp-tinta));
+  background: var(--erp-primary);
+  border-color: var(--erp-primary);
   color: #fff;
 }
 
 .adm-nom-modal__btn--primary:hover {
-  background: var(--erp-color-primary-hover, var(--erp-tinta));
-  border-color: var(--erp-color-primary-hover, var(--erp-tinta));
+  background: var(--erp-primary-hover);
+  border-color: var(--erp-primary-hover);
 }
 
 .adm-nom-modal__btn--primary:disabled {
@@ -364,11 +346,47 @@
   border-radius: 6px;
   font-size: var(--erp-letra-12);
   color: var(--erp-error-texto);
-  line-height: 1.4;
+  line-height: 18px;
 }
 
 /* Grilla sin esquinas redondas; la card vive dentro de app-data-grid. */
 :host ::ng-deep .adm-nom-modal__grid-card {
   border-radius: 0 !important;
   box-shadow: none !important;
+}
+
+@media (max-width: 767px) {
+  .adm-nom-modal__btn,
+  .adm-nom-modal__input {
+    min-height: 44px;
+  }
+
+  .adm-nom-modal__input {
+    font-size: var(--erp-letra-16);
+  }
+
+  .adm-nom-modal__btn {
+    flex: 1 1 auto;
+  }
+
+  /* Los botones quedan a la vista aunque la lista sea larga. */
+  .adm-nom-modal__foot {
+    position: sticky;
+    z-index: 2;
+    bottom: -24px;
+    flex-wrap: wrap;
+    margin: 0 -24px -24px;
+    border-top: 1px solid var(--erp-linea);
+    background: #ffffff;
+    padding: 12px 24px 16px;
+  }
+
+  .adm-nom-modal__grid-wrap {
+    --nomina-previa-alto: 380px;
+  }
+
+  .adm-nom-modal__total.is-accion {
+    min-height: 44px;
+    align-items: center;
+  }
 }

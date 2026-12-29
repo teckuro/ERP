@@ -468,7 +468,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         margin-left: 2px;
         color: var(--erp-tinta-2);
         font-size: var(--erp-letra-13);
-        line-height: 1.2;
+        line-height: 16px;
         white-space: nowrap;
       }
 

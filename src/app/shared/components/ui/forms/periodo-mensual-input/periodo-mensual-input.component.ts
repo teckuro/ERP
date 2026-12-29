@@ -177,16 +177,23 @@ import {
         width: 100%;
         min-height: var(--periodo-mensual-height, 36px);
         padding: 8px 10px;
-        border: 1px solid var(--erp-border, var(--erp-linea));
+        border: 1px solid var(--erp-borde);
         border-radius: 6px;
         background: #fff;
-        color: var(--erp-text-strong, var(--erp-tinta));
-        font-size: var(--erp-letra-13);
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-14);
         font-weight: 400;
-        line-height: 1.2;
+        line-height: 18px;
         list-style: none;
         cursor: pointer;
         transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
+      }
+
+      @media (max-width: 767px) {
+        .periodo-mensual__trigger {
+          min-height: 44px;
+          font-size: var(--erp-letra-16);
+        }
       }
 
       .periodo-mensual__trigger::-webkit-details-marker {
@@ -194,8 +201,8 @@ import {
       }
 
       .periodo-mensual__trigger:hover:not(:disabled) {
-        border-color: var(--erp-linea-fuerte);
-        background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+        border-color: var(--erp-tinta-3);
+        background: var(--erp-fondo-suave);
       }
 
       .periodo-mensual__picker[open] .periodo-mensual__trigger,
@@ -225,13 +232,13 @@ import {
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        color: var(--erp-tinta-2);
       }
 
       .periodo-mensual__trigger-icon lucide-icon,
       .periodo-mensual__trigger-chevron lucide-icon {
-        width: 14px;
-        height: 14px;
+        width: 16px;
+        height: 16px;
       }
 
       .periodo-mensual__trigger-label {
@@ -260,7 +267,7 @@ import {
         display: grid;
         gap: 8px;
         width: 100%;
-        border: 1px solid var(--erp-border, var(--erp-linea));
+        border: 1px solid var(--erp-borde);
         border-radius: 6px;
         background: #fff;
         padding: 8px;
@@ -270,8 +277,8 @@ import {
       .periodo-mensual__panel-hint {
         margin: 0;
         font-size: var(--erp-letra-12);
-        line-height: 1.4;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        line-height: 16px;
+        color: var(--erp-tinta-2);
       }
 
       .periodo-mensual__year-field {
@@ -291,12 +298,13 @@ import {
         width: 100%;
         min-height: var(--periodo-mensual-height, 36px);
         padding: 8px 10px;
-        border: 1px solid var(--erp-border, var(--erp-linea));
+        border: 1px solid var(--erp-borde);
         border-radius: 6px;
         background: #fff;
-        color: var(--erp-text-strong, var(--erp-tinta));
-        font-size: var(--erp-letra-13);
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-14);
         font-weight: 400;
+        line-height: 18px;
         text-align: left;
         cursor: pointer;
         transition: border-color 120ms ease, box-shadow 120ms ease, background 120ms ease;
@@ -304,7 +312,7 @@ import {
 
       .periodo-mensual__year-trigger:hover {
         border-color: var(--erp-linea-fuerte);
-        background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+        background: var(--erp-fondo-suave);
       }
 
       .periodo-mensual__year-trigger.is-open,
@@ -318,7 +326,7 @@ import {
       .periodo-mensual__year-trigger-label {
         font-size: var(--erp-letra-12);
         font-weight: 600;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        color: var(--erp-tinta-2);
       }
 
       .periodo-mensual__year-trigger-value {
@@ -328,9 +336,9 @@ import {
       }
 
       .periodo-mensual__year-trigger-chevron {
-        width: 14px;
-        height: 14px;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        width: 16px;
+        height: 16px;
+        color: var(--erp-tinta-2);
         transition: transform 120ms ease;
       }
 
@@ -346,7 +354,7 @@ import {
         z-index: 3;
         display: grid;
         gap: 6px;
-        border: 1px solid var(--erp-border, var(--erp-linea));
+        border: 1px solid var(--erp-linea);
         border-radius: 6px;
         background: #fff;
         padding: 6px;
@@ -360,10 +368,10 @@ import {
         gap: 6px;
         min-height: 28px;
         padding: 4px 8px;
-        border: 1px solid var(--erp-border, var(--erp-linea));
+        border: 1px solid var(--erp-linea);
         border-radius: 5px;
         background: #fff;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        color: var(--erp-tinta-2);
       }
 
       .periodo-mensual__year-search lucide-icon {
@@ -375,14 +383,14 @@ import {
         width: 100%;
         border: 0;
         background: transparent;
-        color: var(--erp-text-strong, var(--erp-tinta));
+        color: var(--erp-tinta);
         font-size: var(--erp-letra-12);
-        line-height: 1.2;
+        line-height: 16px;
         outline: none;
       }
 
       .periodo-mensual__year-search input::placeholder {
-        color: var(--erp-text-muted, var(--erp-neutro));
+        color: var(--erp-tinta-3);
         font-size: var(--erp-letra-12);
       }
 
@@ -404,7 +412,7 @@ import {
         border: 1px solid transparent;
         border-radius: 4px;
         background: transparent;
-        color: var(--erp-text-strong, var(--erp-tinta));
+        color: var(--erp-tinta);
         font-size: var(--erp-letra-12);
         font-weight: 500;
         text-align: left;
@@ -413,7 +421,7 @@ import {
       }
 
       .periodo-mensual__year-option:hover {
-        background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+        background: var(--erp-fondo-suave);
         border-color: var(--erp-linea);
       }
 
@@ -428,7 +436,7 @@ import {
         margin: 0;
         padding: 4px 8px;
         font-size: var(--erp-letra-12);
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        color: var(--erp-tinta-2);
       }
 
       .periodo-mensual__months {
@@ -452,7 +460,7 @@ import {
         border-bottom: 1px solid var(--erp-linea-fuerte);
         border-radius: 0;
         background: var(--erp-fondo-suave);
-        color: var(--erp-text-strong, var(--erp-tinta));
+        color: var(--erp-tinta);
         font-size: var(--erp-letra-12);
         font-weight: 600;
         letter-spacing: 0.03em;
@@ -487,8 +495,8 @@ import {
 
       .periodo-mensual__hint {
         font-size: var(--erp-letra-12);
-        line-height: 1.4;
-        color: var(--erp-text-muted, var(--erp-tinta-3));
+        line-height: 16px;
+        color: var(--erp-tinta-2);
       }
     `,
   ],

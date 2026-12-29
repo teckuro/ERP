@@ -219,17 +219,24 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         border: 1px solid var(--erp-control-border, var(--erp-linea));
         border-radius: 6px;
         background: #ffffff;
-        padding: 0 4px 0 8px;
+        padding: 0 9px 0 10px;
         color: var(--erp-tinta-3);
         font: inherit;
-        font-size: var(--erp-letra-12);
-        font-weight: 500;
+        font-size: var(--erp-letra-14);
+        font-weight: 400;
         text-align: left;
         transition: border-color 160ms ease, box-shadow 160ms ease;
       }
 
+      @media (max-width: 767px) {
+        .select-field,
+        .select-search input {
+          font-size: var(--erp-letra-16);
+        }
+      }
+
       .select-field:hover {
-        border-color: var(--erp-linea-fuerte);
+        border-color: var(--erp-tinta-3);
       }
 
       .select-field:focus,
@@ -256,7 +263,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        line-height: 18px;
+        line-height: 20px;
       }
 
       .select-control.has-clear .select-value {
@@ -283,11 +290,11 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         color: var(--erp-tinta-3);
       }
 
-      /* Sobre el campo, a la izquierda del chevron (15px + 4px de padding + 1px de borde). */
+      /* Sobre el campo, a la izquierda del chevron (16px + 9px de padding + 1px de borde). */
       .select-icon-button {
         position: absolute;
         top: 50%;
-        right: 20px;
+        right: 26px;
         border: 0;
         background: transparent;
         padding: 0;
@@ -315,8 +322,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       .select-icon-button lucide-icon,
       .select-chevron,
       .select-check {
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
       }
 
       .select-panel {
@@ -374,8 +381,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         padding: 0 0 0 8px;
         color: var(--erp-tinta);
         font: inherit;
-        font-size: var(--erp-letra-12);
-        font-weight: 500;
+        font-size: var(--erp-letra-14);
+        font-weight: 400;
         outline: none;
       }
 

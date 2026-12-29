@@ -9,7 +9,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 16px;
   background: rgba(13, 40, 46, 0.34);
 }
 
@@ -94,7 +94,7 @@
 }
 
 .noia-msgbox__spinner {
-  margin-bottom: 0.5rem;
+  margin-bottom: 8px;
   color: var(--erp-primary);
   animation: noia-msgbox-spin 850ms linear infinite;
 }
@@ -106,15 +106,15 @@
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 2.5rem 2rem 2rem;
+  padding: 40px 32px 32px;
   background: #ffffff;
   border-bottom: none;
 }
 
 .noia-msgbox--loading .noia-msgbox__spinner {
-  width: 2rem;
-  height: 2rem;
-  margin-bottom: 1.1rem;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
   color: var(--erp-primary);
   animation: noia-msgbox-spin 750ms linear infinite;
 }
@@ -139,7 +139,7 @@
   margin: 0 0 4px;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.4;
+  line-height: calc(18 / 13);
 }
 
 .noia-msgbox__title {
@@ -147,7 +147,7 @@
   color: var(--erp-tinta);
   font-size: var(--erp-letra-18);
   font-weight: 600;
-  line-height: 1.42;
+  line-height: calc(24 / 18);
 }
 
 .noia-msgbox__message {
@@ -168,16 +168,16 @@
 
 .noia-msgbox__detail {
   margin: 0;
-  padding: 0 0 0.125rem;
+  padding: 0;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.5;
+  line-height: calc(18 / 13);
   white-space: pre-line;
 }
 
 .noia-msgbox__section {
   position: relative;
-  padding: 0.75rem 0.85rem;
+  padding: 12px;
   border: 1px solid var(--erp-linea-suave);
   border-radius: 8px;
   background: var(--erp-fondo-suave);
@@ -185,7 +185,7 @@
 
 .noia-msgbox__body--two-blocks {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
+  gap: 12px;
 }
 
 .noia-msgbox__body--two-blocks .noia-msgbox__section {
@@ -213,11 +213,11 @@
 }
 
 .noia-msgbox__section-title {
-  margin: 0 0 0.3rem;
+  margin: 0 0 4px;
   color: var(--erp-tinta);
   font-size: var(--erp-letra-13);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: calc(18 / 13);
 }
 
 .noia-msgbox__section-text,
@@ -225,25 +225,25 @@
   margin: 0;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.45;
+  line-height: calc(18 / 13);
 }
 
 .noia-msgbox__section-items {
-  margin-top: 0.25rem;
+  margin-top: 4px;
   color: var(--erp-tinta-3);
   font-size: var(--erp-letra-12);
 }
 
 .noia-msgbox__section-list {
-  margin: 0.3rem 0 0;
-  padding-left: 1rem;
+  margin: 4px 0 0;
+  padding-left: 16px;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.45;
+  line-height: calc(18 / 13);
 }
 
 .noia-msgbox__section-list li {
-  margin: 0.15rem 0;
+  margin: 2px 0;
 }
 
 .noia-msgbox__slot:empty {
@@ -354,12 +354,12 @@
   border: 1px solid var(--erp-linea);
   border-radius: 8px;
   background: var(--erp-fondo-suave);
-  padding: 0.75rem 0.875rem;
+  padding: 12px;
 }
 
 .noia-msgbox__close--inline {
-  top: 0.45rem;
-  right: 0.45rem;
+  top: 8px;
+  right: 8px;
 }
 
 .noia-msgbox__title--inline {
@@ -368,32 +368,32 @@
 }
 
 .noia-msgbox__message--inline {
-  margin: 0.35rem 0 0;
+  margin: 6px 0 0;
   font-size: var(--erp-letra-13);
 }
 
 .noia-msgbox__body--inline {
   display: grid;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .noia-msgbox__detail--inline {
   margin: 0;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 1.45;
+  line-height: calc(18 / 13);
 }
 
 .noia-msgbox__body--inline .noia-msgbox__section {
-  padding: 0.5rem 0.625rem;
+  padding: 8px 10px;
 }
 
 .noia-msgbox__inline-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 0.5rem;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .noia-msgbox--loading .noia-msgbox__footer,
@@ -416,6 +416,10 @@
   .noia-msgbox__footer {
     flex-direction: column;
     align-items: stretch;
+  }
+
+  .noia-msgbox__action {
+    min-height: 44px;
   }
 
   .noia-msgbox__body--two-blocks {

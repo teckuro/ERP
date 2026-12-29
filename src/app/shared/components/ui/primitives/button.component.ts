@@ -46,8 +46,9 @@ type ButtonSize = 'sm' | 'md' | 'lg';
     `
       .erp-button {
         min-width: 0;
-        border-radius: 0.5rem;
-        font-weight: 600;
+        border-radius: 6px;
+        font-weight: 500;
+        line-height: 20px;
         letter-spacing: 0;
         box-shadow: none;
       }

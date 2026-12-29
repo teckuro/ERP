@@ -55,7 +55,7 @@ const ICONOS = {
       padding: 20px var(--data-grid-gutter, 28px);
       background: var(--erp-fondo-suave);
       font-size: var(--erp-letra-14);
-      line-height: 1.5;
+      line-height: calc(20 / 14);
     }
 
     .recuadro {

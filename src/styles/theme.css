@@ -187,7 +187,7 @@
 
 .form-field {
   display: grid;
-  gap: 0.45rem;
+  gap: calc(6rem / 15);
   align-content: start;
 }
 
@@ -195,7 +195,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 0.35rem 0.5rem;
+  gap: calc(4rem / 15) calc(8rem / 15);
   flex-wrap: wrap;
 }
 

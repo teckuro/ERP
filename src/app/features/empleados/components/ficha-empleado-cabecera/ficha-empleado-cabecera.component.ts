@@ -74,6 +74,7 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
       align-items: center;
       padding-right: 40px;
       font-size: var(--erp-letra-13);
+      line-height: 18px;
     }
 
     .estado--con-vecinos {
@@ -108,7 +109,7 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
     .nombre {
       font-size: var(--erp-letra-24);
       letter-spacing: -0.01em;
-      line-height: 1.2;
+      line-height: 28px;
       overflow-wrap: anywhere;
       text-wrap: balance;
     }
@@ -163,7 +164,7 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
     .contrato {
       font-size: var(--erp-letra-16);
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 20px;
     }
 
     .solo-lector {

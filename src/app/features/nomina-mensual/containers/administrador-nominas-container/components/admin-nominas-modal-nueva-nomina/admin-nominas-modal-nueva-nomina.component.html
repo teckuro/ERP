@@ -12,7 +12,6 @@
   >
     <header class="adm-nom-modal__head">
       <div>
-        <p class="adm-nom-modal__eyebrow">Creación de nómina</p>
         <h2 id="adm-nom-modal-nueva-title" class="adm-nom-modal__title">Nueva nómina</h2>
         <p class="adm-nom-modal__subtitle">{{ subtituloConfiguracion() }}</p>
       </div>
@@ -43,8 +42,6 @@
           <small class="adm-nom-modal__hint adm-nom-modal__hint--error">
             Indique un período válido (formato AAAA-MM).
           </small>
-        } @else {
-          <small class="adm-nom-modal__hint">{{ etiquetaPeriodo() }}</small>
         }
         @if (avisoMesesAbiertos(); as aviso) {
           <p class="adm-nom-modal__aviso" role="status" data-testid="aviso-meses-abiertos">
@@ -72,18 +69,20 @@
             }
           </select>
         </div>
-      } @else if (empresaContexto()) {
-        <p class="adm-nom-modal__contexto">
-          <span class="adm-nom-modal__contexto-label">Empresa</span>
-          <span class="adm-nom-modal__contexto-valor">{{ empresaContexto() }}</span>
-        </p>
       }
 
-      <p class="adm-nom-modal__contexto adm-nom-modal__contexto--tipo">
-        <span class="adm-nom-modal__contexto-label">Tipo</span>
-        <span class="adm-nom-modal__contexto-valor">Mensual</span>
-        <span class="adm-nom-modal__contexto-hint">Liquidación legal del mes calendario.</span>
-      </p>
+      <dl class="adm-nom-modal__contexto">
+        @if (!multiplesEmpresas() && empresaContexto()) {
+          <div>
+            <dt>Empresa</dt>
+            <dd>{{ empresaContexto() }}</dd>
+          </div>
+        }
+        <div>
+          <dt>Tipo</dt>
+          <dd>Mensual, la liquidación legal del mes</dd>
+        </div>
+      </dl>
 
       @if (!previewListo()) {
         <p class="adm-nom-modal__resumen">
@@ -93,18 +92,18 @@
         <div class="adm-nom-modal__totales" role="status" aria-label="Resumen de previsualización">
           <span class="adm-nom-modal__total">
             <strong>{{ totales.incluidos }}</strong>
-            <small>incluidos</small>
+            <span>incluidos</span>
           </span>
           @if (totales.excluidos > 0) {
             <button
               type="button"
-              class="adm-nom-modal__total is-soft is-accion"
+              class="adm-nom-modal__total is-accion"
               [attr.aria-pressed]="verExcluidos()"
               [disabled]="previsualizando()"
               (click)="alternarExcluidos()"
             >
               <strong>{{ totales.excluidos }}</strong>
-              <small>{{ verExcluidos() ? 'excluidos · ver incluidos' : 'excluidos · ver por qué' }}</small>
+              <span>{{ verExcluidos() ? 'excluidos, ver incluidos' : 'excluidos, ver por qué' }}</span>
             </button>
           }
         </div>
@@ -121,7 +120,7 @@
               [trackBy]="trackFilaPreview"
               persistenceKey="admin-nom-creacion-preview-excluidos"
               [showHeader]="false"
-              [gridHeight]="'220px'"
+              gridHeight="var(--nomina-previa-alto)"
               [serverSide]="previewUsaServidor()"
               [totalRowCount]="totalExcluidos()"
               [maxItems]="pageSizePreview()"
@@ -159,7 +158,7 @@
               [trackBy]="trackFilaPreview"
               [persistenceKey]="persistenceKeyPreview"
               [showHeader]="false"
-              [gridHeight]="'220px'"
+              gridHeight="var(--nomina-previa-alto)"
               [serverSide]="previewUsaServidor()"
               [totalRowCount]="totalPreview()"
               [maxItems]="pageSizePreview()"
