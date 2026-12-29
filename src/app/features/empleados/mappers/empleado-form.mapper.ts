@@ -114,7 +114,7 @@ function resolveEmpleadoCatalogFallbacks(
       numeroCuentaRaw.length > 0
         ? numeroCuentaRaw
         : options.allowPlaceholderCuenta
-          ? String(Date.now() % 1_000_000_000_000).padStart(12, '0')
+          ? `DRAFT-${String(Date.now() % 1_000_000_000_000).padStart(12, '0')}`
           : '';
   }
 
