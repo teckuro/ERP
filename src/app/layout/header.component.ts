@@ -632,9 +632,9 @@ import { ShellPageContextService } from './shell-page-context.service';
           min-width: 36px;
         }
 
-        /* Primero se recorta el nivel superior; la pantalla y el mes se leen completos. */
+        /* Primero se recorta el nivel superior; la pantalla y el mes se leen completos (con menos, una fracción de px ya los corta). */
         .erp-shell-header__crumb-item--parent:not(.erp-shell-header__crumb-item--pantalla) {
-          flex-shrink: 200;
+          flex-shrink: 99999;
         }
 
         /* El entorno en su forma corta deja sitio al nombre de la pantalla y al mes. */
