@@ -7,14 +7,14 @@
 
 .preguntor__lead {
   margin: 0;
-  color: #4b5563;
-  font-size: 0.8125rem;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-12);
   line-height: 1.45;
 }
 
 .preguntor__label {
-  color: #111827;
-  font-size: 0.8125rem;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-12);
   font-weight: 600;
 }
 
@@ -22,24 +22,24 @@
   width: 100%;
   min-height: 6rem;
   resize: vertical;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
   padding: 0.5rem 0.65rem;
-  color: #111827;
-  font-size: 0.875rem;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-13);
   line-height: 1.45;
   background: #fff;
 }
 
 .preguntor__input:focus-visible {
-  outline: 2px solid #e8edf2;
+  outline: 2px solid var(--erp-linea-suave);
   outline-offset: 1px;
-  border-color: #d7dde5;
+  border-color: var(--erp-linea);
 }
 
 .preguntor__input:disabled {
-  background: #f9fafb;
-  color: #6b7280;
+  background: var(--erp-fondo-suave);
+  color: var(--erp-tinta-3);
 }
 
 .preguntor__actions {
@@ -50,8 +50,8 @@
 
 .preguntor__estado {
   margin: 0;
-  color: #6b7280;
-  font-size: 0.8125rem;
+  color: var(--erp-tinta-3);
+  font-size: var(--erp-letra-12);
 }
 
 .preguntor__loading {
@@ -60,35 +60,35 @@
 }
 
 .preguntor__bloque {
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
   padding: 0.65rem 0.75rem;
 }
 
 .preguntor__bloque--error {
-  border-color: #e7cfcc;
-  background: #faf1f0;
-  color: #991b1b;
+  border-color: var(--erp-error-linea);
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
 }
 
 .preguntor__bloque--respuesta {
-  background: #f8fafc;
+  background: var(--erp-fondo-suave);
 }
 
 .preguntor__bloque-titulo {
   margin: 0 0 0.35rem;
-  font-size: 0.8125rem;
+  font-size: var(--erp-letra-12);
   font-weight: 700;
-  color: #111827;
+  color: var(--erp-tinta);
 }
 
 .preguntor__bloque--error .preguntor__bloque-titulo {
-  color: #991b1b;
+  color: var(--erp-error-texto);
 }
 
 .preguntor__bloque p {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: var(--erp-letra-13);
   line-height: 1.5;
 }
 

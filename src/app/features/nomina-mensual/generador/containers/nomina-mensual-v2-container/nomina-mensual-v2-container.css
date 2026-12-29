@@ -37,39 +37,39 @@
 .ayuda {
   flex: none;
   margin: 0;
-  background: #eef2f7;
+  background: var(--erp-fondo-2);
   padding: 8px 28px;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
 .ayuda[data-tono='bloqueo'] {
-  background: #f9e9e7;
-  color: #8c2626;
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
 }
 
 .ayuda[data-tono='revision'] {
-  background: #fbf0d9;
-  color: #6b4409;
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
 }
 
 .vacio {
   max-width: 440px;
   margin: 64px auto;
-  border: 1px solid #d7dde5;
+  border: 1px solid var(--erp-linea);
   border-radius: 8px;
   padding: 24px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: center;
 }
 
 .vacio h2 {
   margin: 0;
-  color: #172033;
-  font-size: 16px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   line-height: 24px;
 }
@@ -80,11 +80,11 @@
 
 .vacio button {
   min-height: 40px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 500;
   cursor: pointer;

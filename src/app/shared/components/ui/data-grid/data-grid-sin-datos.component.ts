@@ -53,8 +53,8 @@ const ICONOS = {
       width: 100%;
       min-height: 100%;
       padding: 20px var(--data-grid-gutter, 28px);
-      background: #f3f6fa;
-      font-size: 15px;
+      background: var(--erp-fondo-suave);
+      font-size: var(--erp-letra-14);
       line-height: 1.5;
     }
 
@@ -63,7 +63,7 @@ const ICONOS = {
       width: 100%;
       max-width: 468px;
       padding: 30px 36px 32px;
-      border: 1px solid #cfd7e1;
+      border: 1px solid var(--erp-linea-fuerte);
       border-radius: 8px;
       background: #ffffff;
       text-align: center;
@@ -90,16 +90,16 @@ const ICONOS = {
     }
 
     [data-tono='bien'] .icono {
-      color: #1d5439;
+      color: var(--erp-listo-texto);
     }
 
     [data-tono='aviso'] .icono {
-      color: #7c4a00;
+      color: var(--erp-aviso-texto);
     }
 
     h2 {
       margin: 0 0 6px;
-      color: #13233a;
+      color: var(--erp-tinta);
       font-size: var(--erp-letra-16);
       font-weight: 600;
       line-height: 1.25;
@@ -109,13 +109,13 @@ const ICONOS = {
 
     p {
       margin: 0;
-      color: #526075;
+      color: var(--erp-tinta-3);
       overflow-wrap: anywhere;
       text-wrap: pretty;
     }
 
     .fuerte {
-      color: #13233a;
+      color: var(--erp-tinta);
       font-weight: 600;
     }
 
@@ -124,7 +124,7 @@ const ICONOS = {
       max-width: 100%;
       margin: 20px auto 0;
       overflow: hidden;
-      font-size: 15px;
+      font-size: var(--erp-letra-16);
       font-weight: 600;
       text-overflow: ellipsis;
       white-space: nowrap;
@@ -132,7 +132,7 @@ const ICONOS = {
     }
 
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: 2px;
     }
 
@@ -141,12 +141,12 @@ const ICONOS = {
       padding: 0 20px;
       border: 0;
       border-radius: 6px;
-      background: #1f4e8c;
+      background: var(--erp-primary);
       color: #ffffff;
     }
 
     .principal:hover {
-      background: #193f72;
+      background: var(--erp-primary-hover);
     }
 
     .enlace {
@@ -156,7 +156,7 @@ const ICONOS = {
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #1f4e8c;
+      color: var(--erp-primary);
     }
 
     .enlace:hover {

@@ -28,7 +28,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -39,13 +39,13 @@
 }
 
 .nombre--accion:is(:hover, :focus-visible) {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
 .detalle {
-  color: #4d596b;
+  color: var(--erp-tinta-2);
 }
 
 .actual {
@@ -55,5 +55,5 @@
 }
 
 .actual--cambio {
-  color: #1f4e8c;
+  color: var(--erp-primary);
 }

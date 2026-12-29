@@ -30,7 +30,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -40,7 +40,7 @@
 }
 
 .nombre:is(:hover, :focus-visible) {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -50,15 +50,15 @@
 }
 
 .nombre--texto:hover {
-  color: #172033;
+  color: var(--erp-tinta);
   text-decoration: none;
 }
 
 .area {
   display: block;
   overflow: hidden;
-  color: #4d596b;
-  font-size: 0.867rem;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 1.38;
   text-overflow: ellipsis;
   white-space: nowrap;

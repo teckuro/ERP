@@ -20,7 +20,7 @@
   align-items: flex-start;
   margin: 0;
   padding: 4px 0;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 

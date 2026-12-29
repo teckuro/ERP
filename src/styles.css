@@ -1,30 +1,34 @@
 @import './styles/index.css';
 
-/* Archivo (licencia OFL en public/fuentes/LICENCIA-Archivo.txt). Peso y ancho variables, solo latín. */
+/* IBM Plex Sans (licencia OFL en public/fuentes/LICENCIA-IBM-Plex-Sans.txt). Peso variable, solo latín. */
 @font-face {
-  font-family: 'Archivo';
+  font-family: 'IBM Plex Sans';
   font-style: normal;
   font-display: swap;
-  font-weight: 100 900;
-  font-stretch: 62% 125%;
-  src: url('/fuentes/archivo-latin.woff2') format('woff2');
+  font-weight: 100 700;
+  src: url('/fuentes/ibm-plex-sans-latin.woff2') format('woff2');
 }
 
 :root {
-  /* Tipografía base ERP: Archivo servida por la propia app (public/fuentes), con respaldo del sistema. */
-  --erp-font-sans: 'Archivo', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* Tipografía base ERP: IBM Plex Sans servida por la propia app (public/fuentes), con respaldo del sistema. */
+  --erp-font-sans: 'IBM Plex Sans', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
   --erp-text-scale: 0.9;
   --erp-text-xs: 0.8rem;
   --erp-text-sm: 0.8rem;
   --erp-text-md: 0.8rem;
-  --erp-title-sm: 0.92rem;
-  --erp-title-md: 1.08rem;
+  --erp-title-sm: var(--erp-letra-14);
+  --erp-title-md: var(--erp-letra-16);
 
-  /* Acción primaria ERP (alineada a MessageBox / botones del sistema) */
-  --erp-primary: #1f4e8c;
-  --erp-primary-hover: #193f72;
-  --erp-primary-soft: #eff6ff;
-  --erp-primary-ring: rgba(31, 78, 140, 0.18);
+  /* Verde petróleo: acción principal, foco, enlace y lo elegido. */
+  --erp-primary: #0f6068;
+  --erp-primary-hover: #0b4c53;
+  --erp-primary-soft: #eaf4f5;
+  --erp-primary-linea: #bfd8db;
+  --erp-primary-medio: #5c9aa1;
+  --erp-primary-ring: rgba(15, 96, 104, 0.18);
+  --erp-marca: #0d3b42;
+  --erp-elegido: #e0eef0;
+  --erp-monto-cabeza: #d9e9eb;
 
   /*
    * Escala del diseño. Letras: 12 dato breve, 13 secundario, 14 base, 16 sección, 18 pantalla y
@@ -36,27 +40,44 @@
   --erp-letra-16: 1.067rem;
   --erp-letra-18: 1.2rem;
   --erp-letra-24: 1.6rem;
-  --erp-tinta: #172033;
-  --erp-tinta-2: #4d596b;
-  --erp-tinta-3: #5b6678;
-  --erp-linea: #dfe4eb;
-  --erp-linea-suave: #ebeff4;
-  --erp-fondo-suave: #f7f9fb;
-  --erp-elegido: #e4ecf5;
-  --erp-listo: #3f7d5c;
+
+  /* Textos, bordes y fondos. */
+  --erp-tinta: #14232a;
+  --erp-tinta-2: #47565c;
+  --erp-tinta-3: #56666c;
+  --erp-borde: #74868c;
+  --erp-neutro: #93a3a8;
+  --erp-linea-fuerte: #c5d1d4;
+  --erp-linea: #dce4e6;
+  --erp-linea-suave: #e9eff0;
+  --erp-fondo-2: #edf3f4;
+  --erp-fondo-suave: #f6f9f9;
+
+  /* Verde, ámbar y rojo: solo para listo, pendiente y error. */
+  --erp-listo: #3a8a47;
+  --erp-listo-texto: #1f5a2c;
+  --erp-listo-linea: #c6dfcb;
+  --erp-listo-fondo: #f0f7f1;
   --erp-aviso: #c27a12;
   --erp-aviso-texto: #6b4409;
+  --erp-aviso-linea: #e6d8b8;
+  --erp-aviso-fondo: #fbf0d9;
   --erp-error: #b3372f;
   --erp-error-texto: #8c2626;
+  --erp-error-linea: #e7cfcc;
+  --erp-error-fondo: #f9e9e7;
 
-  --bitacora-bg: #f6f7f4;
+  /* Monto que descuenta. */
+  --erp-descuento: #9c5223;
+
+  --bitacora-bg: var(--erp-fondo-suave);
   --bitacora-surface: #ffffff;
-  --bitacora-surface-soft: #fafaf7;
-  --bitacora-border: #dadfd7;
-  --bitacora-text: #172033;
-  --bitacora-muted: #647084;
-  --bitacora-primary: #1f4e8c;
-  --bitacora-primary-soft: #eff6ff;
+  --bitacora-surface-soft: var(--erp-fondo-suave);
+  --bitacora-border: var(--erp-linea);
+  --bitacora-text: var(--erp-tinta);
+  --bitacora-muted: var(--erp-tinta-3);
+  --bitacora-primary: var(--erp-primary);
+  --bitacora-primary-soft: var(--erp-primary-soft);
 
   /* ERP form controls (fuente de verdad: docs/codex/ui-form-guidelines.md) */
   --erp-control-height: 21px;
@@ -80,10 +101,10 @@
 body {
   margin: 0;
   font-family: var(--erp-font-sans);
-  font-size: var(--erp-text-md);
+  font-size: var(--erp-letra-12);
   font-weight: 400;
   line-height: 1.5;
-  color: #111827;
+  color: var(--erp-tinta);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -118,7 +139,7 @@ body {
 
 .erp-fullscreen-header {
   flex: 0 0 auto;
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--erp-linea);
   background: #ffffff;
   padding: 10px 14px;
 }
@@ -136,8 +157,8 @@ body {
   min-width: 0;
   min-height: 0;
   overflow: auto;
-  border-right: 1px solid #d7dde5;
-  background: #f9fafb;
+  border-right: 1px solid var(--erp-linea);
+  background: var(--erp-fondo-suave);
 }
 
 .erp-fullscreen-content {
@@ -165,7 +186,7 @@ body {
   min-height: 0;
   height: 100%;
   overflow: hidden;
-  border: 1px solid #d7dde5 !important;
+  border: 1px solid var(--erp-linea) !important;
   border-radius: 8px !important;
   background: #ffffff !important;
   box-shadow: none !important;
@@ -184,7 +205,7 @@ body {
   .erp-fullscreen-rail {
     flex: 0 0 auto;
     border-right: 0;
-    border-bottom: 1px solid #d7dde5;
+    border-bottom: 1px solid var(--erp-linea);
   }
 }
 
@@ -261,7 +282,7 @@ app-listado-empleados app-data-grid > app-card.empleados-grid-card,
 }
 
 app-listado-empleados app-data-grid > app-card.empleados-grid-card > div:first-child {
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--erp-linea);
 }
 
 :is(
@@ -278,7 +299,7 @@ app-listado-empleados app-data-grid > app-card.empleados-grid-card > div:first-c
 
 :is(.liq-page, .mv-page, .nm-page) > :is(.liq-lead, .liq-actions, .mv-head, .cr-note, .nm-head) {
   flex: 0 0 auto;
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--erp-linea);
   background: #ffffff;
   padding: 10px 14px;
 }
@@ -525,9 +546,9 @@ lucide-icon svg {
   justify-content: center;
   gap: 0.5rem;
   border-radius: 6px;
-  border: 1px solid #e5e7eb;
+  border: 1px solid var(--erp-linea);
   padding: 0 1rem;
-  font-size: var(--erp-text-md);
+  font-size: var(--erp-letra-12);
   font-weight: 500;
   line-height: 1;
   transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
@@ -557,17 +578,17 @@ lucide-icon svg {
  * Compatible con .message-detail dentro de app-message-box u otros contenedores.
  */
 .erp-md {
-  --erp-md-ink: #111827;
-  --erp-md-muted: #4b5563;
-  --erp-md-soft: #f8fafc;
-  --erp-md-border: #e5e7eb;
-  --erp-md-accent: #1f4e8c;
-  --erp-md-accent-hover: #193f72;
+  --erp-md-ink: var(--erp-tinta);
+  --erp-md-muted: var(--erp-tinta-2);
+  --erp-md-soft: var(--erp-fondo-suave);
+  --erp-md-border: var(--erp-linea);
+  --erp-md-accent: var(--erp-primary);
+  --erp-md-accent-hover: var(--erp-primary-hover);
 
   max-width: 72ch;
   color: var(--erp-md-muted);
   font-family: var(--erp-font-sans);
-  font-size: var(--erp-text-md);
+  font-size: var(--erp-letra-12);
   font-weight: 400;
   line-height: 1.55;
   word-break: break-word;
@@ -615,7 +636,7 @@ lucide-icon svg {
 
 .erp-md h5,
 .erp-md h6 {
-  font-size: var(--erp-text-md);
+  font-size: var(--erp-letra-12);
   color: var(--erp-md-muted);
 }
 
@@ -663,14 +684,14 @@ lucide-icon svg {
 }
 
 .erp-md li::marker {
-  color: #9ca3af;
+  color: var(--erp-neutro);
 }
 
 .erp-md blockquote {
   margin: 0.85em 0;
-  border-left: 3px solid #bfdbfe;
+  border-left: 3px solid var(--erp-primary-linea);
   padding: 0.35em 0 0.35em 0.9em;
-  background: #f8fafc;
+  background: var(--erp-fondo-suave);
   color: var(--erp-md-muted);
 }
 
@@ -685,7 +706,7 @@ lucide-icon svg {
   border: 1px solid var(--erp-md-border);
   border-radius: 4px;
   background: var(--erp-md-soft);
-  color: #1e293b;
+  color: var(--erp-tinta);
   font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
   font-size: 0.88em;
 }
@@ -695,8 +716,8 @@ lucide-icon svg {
   overflow: auto;
   border: 1px solid var(--erp-md-border);
   border-radius: 8px;
-  background: #0f172a;
-  color: #e2e8f0;
+  background: var(--erp-tinta);
+  color: var(--erp-linea);
   font-family: ui-monospace, 'Cascadia Code', 'Segoe UI Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
   font-size: 0.82em;
   line-height: 1.45;
@@ -757,7 +778,7 @@ app-message-box .message-detail:not(.erp-md) li {
 }
 
 app-message-box .message-detail:not(.erp-md) a {
-  color: var(--erp-md-accent, #1f4e8c);
+  color: var(--erp-md-accent, var(--erp-primary));
   font-weight: 500;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -766,8 +787,8 @@ app-message-box .message-detail:not(.erp-md) a {
 app-message-box .message-detail:not(.erp-md) code {
   padding: 0.1em 0.3em;
   border-radius: 4px;
-  border: 1px solid #e5e7eb;
-  background: #f8fafc;
+  border: 1px solid var(--erp-linea);
+  background: var(--erp-fondo-suave);
   font-size: 0.88em;
 }
 
@@ -801,13 +822,13 @@ app-message-box .message-detail:not(.erp-md) code {
   align-items: center;
   justify-content: center;
   min-height: 28px;
-  border: 1px solid #dbe3ee;
+  border: 1px solid var(--erp-linea-fuerte);
   border-radius: 6px;
   padding: 0 10px;
   background: #ffffff;
-  color: #374151;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
   cursor: pointer;
 }
@@ -818,30 +839,30 @@ app-message-box .message-detail:not(.erp-md) code {
 /* Grillas: los íconos de las filas van en gris y sin marco; el fondo aparece al pasar el mouse. */
 app-data-grid tbody lucide-icon,
 app-data-grid tbody svg.lucide {
-  color: #4d596b !important;
+  color: var(--erp-tinta-2) !important;
 }
 
 app-data-grid tbody button:has(> lucide-icon:only-child) {
   border-color: transparent !important;
   background-color: transparent !important;
-  color: #4d596b !important;
+  color: var(--erp-tinta-2) !important;
 }
 
 app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover {
-  background-color: #dfe8f2 !important;
+  background-color: var(--erp-elegido) !important;
 }
 
 app-data-grid tbody button:not(:disabled):has(> lucide-icon:only-child):hover lucide-icon {
-  color: #1f4e8c !important;
+  color: var(--erp-primary) !important;
 }
 
 /* Eliminar: rojo solo al pasar el mouse (`data-peligro` en el botón). */
 app-data-grid tbody button[data-peligro]:not(:disabled):has(> lucide-icon:only-child):hover {
-  background-color: #f9e4e4 !important;
+  background-color: var(--erp-error-fondo) !important;
 }
 
 app-data-grid tbody button[data-peligro]:not(:disabled):has(> lucide-icon:only-child):hover lucide-icon {
-  color: #9b2c2c !important;
+  color: var(--erp-error) !important;
 }
 
 /* Columna Acciones: mismo tamaño de botón e ícono en todas las pantallas. */

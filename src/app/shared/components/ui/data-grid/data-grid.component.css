@@ -4,17 +4,17 @@
         --data-grid-border: var(--erp-linea);
         --data-grid-border-soft: var(--erp-linea-suave);
         --data-grid-head-bg: var(--erp-fondo-suave);
-        --data-grid-row-hover: #f4f7fa;
-        --data-grid-row-selected: #e9f0f8;
-        --data-grid-scrollbar-track: #eef1f5;
-        --data-grid-scrollbar-thumb: #c3ccd8;
+        --data-grid-row-hover: var(--erp-fondo-suave);
+        --data-grid-row-selected: var(--erp-primary-soft);
+        --data-grid-scrollbar-track: var(--erp-fondo-2);
+        --data-grid-scrollbar-thumb: var(--erp-linea-fuerte);
         --data-grid-text-xs: 0.8rem;
         --data-grid-text-sm: 0.867rem;
         --data-grid-text-md: 0.934rem;
         --data-grid-padding-inline: 12px;
         --data-grid-gutter: 28px;
-        --data-grid-monto-bg: #eaf1f8;
-        --data-grid-monto-head: #dfe7f1;
+        --data-grid-monto-bg: var(--erp-primary-soft);
+        --data-grid-monto-head: var(--erp-monto-cabeza);
         --data-grid-padding-block-body: 0.375rem;
         --data-grid-padding-block-head: 0.5rem;
         --data-grid-padding-num-inline: 0.45rem;
@@ -112,7 +112,7 @@
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #1f4e8c;
+        color: var(--erp-primary);
         font-size: var(--data-grid-text-md);
         font-weight: 500;
         line-height: 1.4;
@@ -121,7 +121,7 @@
       }
 
       .data-grid-filter-link:hover:not(:disabled) {
-        background: #eaf0f7;
+        background: var(--erp-primary-soft);
       }
 
       .data-grid-filter-chips-row {
@@ -152,7 +152,7 @@
       .data-grid-bar__title {
         margin: 0;
         padding: 7px 0 15px;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-weight: 600;
         line-height: 1.4;
@@ -160,7 +160,7 @@
 
       .data-grid-bar__count {
         margin-left: 4px;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         font-weight: 400;
       }
 
@@ -186,7 +186,7 @@
         border: 0;
         border-bottom: 2px solid transparent;
         background: transparent;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         font-size: var(--data-grid-text-md);
         font-weight: 500;
         white-space: nowrap;
@@ -194,17 +194,17 @@
       }
 
       .data-grid-tab:hover:not(:disabled) {
-        color: #172033;
+        color: var(--erp-tinta);
       }
 
       .data-grid-tab[aria-pressed='true'] {
-        border-bottom-color: #1f4e8c;
-        color: #1f4e8c;
+        border-bottom-color: var(--erp-primary);
+        color: var(--erp-primary);
         font-weight: 600;
       }
 
       .data-grid-tab:focus-visible {
-        outline: 2px solid #1f4e8c;
+        outline: 2px solid var(--erp-primary);
         outline-offset: -2px;
       }
 
@@ -233,11 +233,11 @@
         max-height: var(--data-grid-filter-h);
         min-height: var(--data-grid-filter-h);
         margin: 0;
-        border: 1px solid #98a3b3;
+        border: 1px solid var(--erp-neutro);
         border-radius: 0.375rem;
         background: #ffffff;
         padding: 0 0.625rem;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-weight: 400;
         line-height: 1.4;
@@ -250,18 +250,18 @@
       }
 
       .data-grid-filter-control::placeholder {
-        color: #647084;
+        color: var(--erp-tinta-3);
       }
 
       .data-grid-filter-control:hover {
-        border-color: #7c8798;
-        background: #f4f6f9;
+        border-color: var(--erp-borde);
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-filter-control:focus {
-        border-color: var(--erp-primary, #1f4e8c);
+        border-color: var(--erp-primary);
         background: #ffffff;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.14);
       }
 
       select.data-grid-filter-control {
@@ -278,9 +278,9 @@
         min-height: 36px;
         margin-left: 12px;
         padding: 0 16px;
-        border: 1px solid var(--erp-primary, #1f4e8c);
+        border: 1px solid var(--erp-primary);
         border-radius: 0.375rem;
-        background: var(--erp-primary, #1f4e8c);
+        background: var(--erp-primary);
         color: #ffffff;
         font-size: var(--data-grid-text-md);
         font-weight: 500;
@@ -294,14 +294,14 @@
       }
 
       .data-grid-primary-action:hover {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
+        border-color: var(--erp-primary-hover);
+        background: var(--erp-primary-hover);
         color: #ffffff;
       }
 
       .data-grid-primary-action:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(30, 58, 138, 0.18));
+        box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(15, 96, 104, 0.18));
       }
 
       .data-grid-primary-action:disabled {
@@ -321,7 +321,7 @@
       }
 
       :host ::ng-deep .data-grid-date-control .calendar-field:not(:focus-within, .is-invalid) {
-        border-color: #98a3b3;
+        border-color: var(--erp-neutro);
       }
 
       .data-grid-filter-chips {
@@ -339,11 +339,11 @@
         height: 28px;
         align-items: center;
         gap: 0.35rem;
-        border: 1px solid #b9c7d8;
+        border: 1px solid var(--erp-primary-linea);
         border-radius: 6px;
         background: #ffffff;
         padding: 0 0.625rem;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-sm);
         font-weight: 600;
         line-height: 1;
@@ -353,18 +353,18 @@
       }
 
       .data-grid-filter-chip:hover {
-        border-color: #7c8798;
-        background: #f4f6f9;
+        border-color: var(--erp-borde);
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-filter-chip__label {
-        color: #647084;
+        color: var(--erp-tinta-3);
       }
 
       .data-grid-filter-chip__value {
         max-width: 11rem;
         overflow: hidden;
-        color: #172033;
+        color: var(--erp-tinta);
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -390,7 +390,7 @@
         align-items: center;
         gap: 5px;
         min-height: 20px;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         font-size: var(--data-grid-text-sm);
         font-weight: 400;
         white-space: nowrap;
@@ -407,21 +407,21 @@
         border: 1px solid var(--erp-linea);
         border-radius: 50%;
         background: transparent;
-        color: #4d596b;
-        font-size: 12px;
+        color: var(--erp-tinta-2);
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         line-height: 1;
         cursor: help;
       }
 
       .data-grid-ayuda:hover {
-        border-color: #1f4e8c;
-        background: #1f4e8c;
+        border-color: var(--erp-primary);
+        background: var(--erp-primary);
         color: #ffffff;
       }
 
       .data-grid-ayuda:focus-visible {
-        outline: 2px solid #1f4e8c;
+        outline: 2px solid var(--erp-primary);
         outline-offset: 2px;
       }
 
@@ -443,7 +443,7 @@
       }
 
       .data-grid-head-cell:is([aria-sort='ascending'], [aria-sort='descending']) .data-grid-sort {
-        color: #1f4e8c;
+        color: var(--erp-primary);
       }
 
       .data-grid-filter-range {
@@ -468,13 +468,13 @@
       }
 
       .data-grid-scroll::-webkit-scrollbar-thumb {
-        border: 1px solid #f4f6f9;
+        border: 1px solid var(--erp-fondo-suave);
         border-radius: 999px;
         background: var(--data-grid-scrollbar-thumb);
       }
 
       .data-grid-scroll::-webkit-scrollbar-thumb:hover {
-        background: #647084;
+        background: var(--erp-tinta-3);
       }
 
       .data-grid-scroll::-webkit-scrollbar-corner {
@@ -482,7 +482,7 @@
       }
 
       .data-grid-row-selected {
-        box-shadow: inset 0 0 0 1px #e8edf2;
+        box-shadow: inset 0 0 0 1px var(--erp-linea-suave);
       }
 
       .data-grid-table-region {
@@ -532,7 +532,6 @@
       .data-grid-body-cell {
         padding: var(--data-grid-padding-block-body) var(--data-grid-padding-inline);
         font-size: var(--data-grid-text-md);
-        font-stretch: 98%;
         line-height: 1.43;
       }
 
@@ -549,11 +548,11 @@
         width: 18px;
         height: 18px;
         margin: 0;
-        accent-color: #1f4e8c;
+        accent-color: var(--erp-primary);
       }
 
       .data-grid-selection-cell--locked {
-        background: #f8fafc;
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-selection-cell--locked input[type='checkbox']:disabled {
@@ -591,8 +590,8 @@
         align-items: center;
         gap: 8px 16px;
         padding: 8px var(--data-grid-gutter);
-        background: #e4ecf5;
-        color: #172033;
+        background: var(--erp-elegido);
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
       }
 
@@ -621,23 +620,23 @@
         gap: 8px;
         min-height: 36px;
         padding: 0 16px;
-        border: 1px solid #98a3b3;
+        border: 1px solid var(--erp-neutro);
         border-radius: 6px;
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
         font-weight: 500;
         white-space: nowrap;
         cursor: pointer;
       }
 
       .data-grid-bulk-bar__action:hover:not(:disabled) {
-        background: #f1f5f9;
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-bulk-bar__action:disabled {
-        border-color: #d5dbe3;
-        background: #eef1f5;
-        color: #647084;
+        border-color: var(--erp-linea);
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta-3);
         cursor: not-allowed;
       }
 
@@ -647,14 +646,14 @@
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #1f4e8c;
+        color: var(--erp-primary);
         font-weight: 500;
         cursor: pointer;
       }
 
       .data-grid-bulk-bar__link:hover,
       .data-grid-bulk-bar__clear:hover:not(:disabled) {
-        background: #d6e2f0;
+        background: var(--erp-elegido);
       }
 
       .data-grid-bulk-bar__clear:disabled {
@@ -663,7 +662,7 @@
       }
 
       .data-grid-bulk-bar :is(button, select):focus-visible {
-        outline: 2px solid #1f4e8c;
+        outline: 2px solid var(--erp-primary);
         outline-offset: 2px;
       }
 
@@ -675,7 +674,7 @@
         height: 44px;
         border-top: 1px solid var(--data-grid-border);
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
         font-weight: 600;
         white-space: nowrap;
       }
@@ -718,7 +717,7 @@
         border: 1px solid transparent;
         border-radius: 4px;
         background: transparent;
-        color: #647084;
+        color: var(--erp-tinta-3);
         cursor: pointer;
         transition:
           background 120ms ease,
@@ -727,19 +726,19 @@
       }
 
       .data-grid-expand-btn:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .data-grid-expand-btn:focus-visible {
         outline: none;
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.15);
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.15);
       }
 
       .data-grid-expand-btn.is-expanded {
-        background: #eef2f7;
-        color: #0f172a;
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
       }
 
       .data-grid-expand-inline-wrap {
@@ -776,10 +775,10 @@
         width: max-content;
         max-width: min(280px, 70vw);
         padding: 8px 10px;
-        border: 1px solid #e2e8f0;
+        border: 1px solid var(--erp-linea);
         border-radius: 6px;
-        background: #f8fafc;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+        background: var(--erp-fondo-suave);
+        box-shadow: 0 4px 12px rgba(13, 40, 46, 0.08);
       }
 
       .data-grid-expand-hint--mobile {
@@ -791,42 +790,42 @@
 
       .data-grid-expand-hint__text {
         margin: 0;
-        font-size: 12px;
+        font-size: var(--erp-letra-12);
         line-height: 1.45;
-        color: #334155;
+        color: var(--erp-tinta);
       }
 
       .data-grid-expand-hint__dismiss {
         align-self: flex-end;
         padding: 2px 8px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--erp-linea-fuerte);
         border-radius: 4px;
         background: #ffffff;
-        font-size: 12px;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
-        color: #1f4e8c;
+        color: var(--erp-primary);
         cursor: pointer;
       }
 
       .data-grid-expand-hint__dismiss:hover {
-        background: #f1f5f9;
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-expand-hint__dismiss:focus-visible {
         outline: none;
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.15);
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.15);
       }
 
       .data-grid-row-detail-cell {
         padding: 0;
-        background: #fafbfc;
+        background: var(--erp-fondo-suave);
       }
 
       .data-grid-row-detail-body {
         padding: 12px 16px 14px;
         font-size: var(--data-grid-text-md);
-        color: #1f2937;
+        color: var(--erp-tinta);
       }
 
       .data-grid-row--expanded > td {
@@ -838,9 +837,9 @@
         padding: 0 8px;
         height: 1.75rem;
         gap: 6px;
-        font-size: 12px;
+        font-size: var(--erp-letra-12);
         font-weight: 500;
-        color: #475569;
+        color: var(--erp-tinta-2);
       }
 
       .data-grid-mobile-card-head {
@@ -853,13 +852,13 @@
       .data-grid-mobile-row-detail {
         margin-top: 8px;
         padding: 10px 12px;
-        background: #fafbfc;
-        border-top: 1px solid #eef0eb;
+        background: var(--erp-fondo-suave);
+        border-top: 1px solid var(--erp-linea-suave);
         border-radius: 4px;
       }
 
       .data-grid-mobile-card--expanded {
-        border-color: #cbd5e1;
+        border-color: var(--erp-linea-fuerte);
       }
 
       .data-grid-head {
@@ -914,12 +913,12 @@
 
       .data-grid-row[data-fila-abierta],
       .data-grid-mobile-card[data-fila-abierta] {
-        background: #e3ebf5;
+        background: var(--erp-elegido);
       }
 
       .data-grid-row[data-fila-abierta] > :first-child,
       .data-grid-mobile-card[data-fila-abierta] {
-        box-shadow: inset 4px 0 0 #1f4e8c;
+        box-shadow: inset 4px 0 0 var(--erp-primary);
       }
 
       .data-grid-row td {
@@ -940,7 +939,7 @@
         display: inline-block;
         overflow: hidden;
         position: relative;
-        background: #e6ebf1;
+        background: var(--erp-linea-suave);
       }
 
       .data-grid-skeleton-line {
@@ -1021,7 +1020,7 @@
       }
 
       .data-grid-state h3 {
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-weight: 600;
         line-height: 1.45;
@@ -1029,7 +1028,7 @@
 
       .data-grid-state p {
         max-width: 32rem;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         font-size: var(--data-grid-text-md);
         line-height: 1.45;
       }
@@ -1049,10 +1048,10 @@
         justify-content: center;
         gap: 8px;
         margin-top: 14px;
-        border: 1px solid #98a3b3;
+        border: 1px solid var(--erp-neutro);
         border-radius: 0.375rem;
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
         padding: 0 16px;
         font-size: var(--data-grid-text-md);
         font-weight: 500;
@@ -1065,25 +1064,25 @@
       }
 
       .data-grid-state-action:hover {
-        border-color: #7c8798;
-        background: #f4f6f9;
-        color: #172033;
+        border-color: var(--erp-borde);
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .data-grid-state-action:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.18);
       }
 
       .data-grid-state-action--primary {
-        border-color: var(--erp-primary, #1f4e8c);
-        background: var(--erp-primary, #1f4e8c);
+        border-color: var(--erp-primary);
+        background: var(--erp-primary);
         color: #ffffff;
       }
 
       .data-grid-state-action--primary:hover {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
+        border-color: var(--erp-primary-hover);
+        background: var(--erp-primary-hover);
         color: #ffffff;
       }
 
@@ -1102,7 +1101,7 @@
         padding: 4px var(--data-grid-gutter);
         border-top: 1px solid var(--data-grid-border);
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
         font-variant-numeric: tabular-nums;
       }
@@ -1123,7 +1122,7 @@
         display: inline-flex;
         align-items: center;
         gap: 8px;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         white-space: nowrap;
       }
 
@@ -1131,15 +1130,15 @@
         box-sizing: border-box;
         height: 32px;
         padding: 0 8px;
-        border: 1px solid #98a3b3;
+        border: 1px solid var(--erp-neutro);
         border-radius: 6px;
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--data-grid-text-md);
       }
 
       .data-grid-footer__select:focus-visible {
-        outline: 2px solid #1f4e8c;
+        outline: 2px solid var(--erp-primary);
         outline-offset: 1px;
       }
 
@@ -1170,7 +1169,7 @@
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         cursor: pointer;
         transition:
           background 120ms ease,
@@ -1179,8 +1178,8 @@
 
       .data-grid-toolbar-icon-btn:hover:not(:disabled),
       :host ::ng-deep [erpGridHerramientas]:hover:not(:disabled) {
-        background: #eef2f7;
-        color: #172033;
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
       }
 
       .data-grid-toolbar-icon-btn:disabled,
@@ -1191,12 +1190,12 @@
 
       .data-grid-toolbar-icon-btn:focus-visible,
       :host ::ng-deep [erpGridHerramientas]:focus-visible {
-        outline: 2px solid #1f4e8c;
+        outline: 2px solid var(--erp-primary);
         outline-offset: -2px;
       }
 
       .data-grid-toolbar-icon-btn.is-active {
-        color: #1f4e8c;
+        color: var(--erp-primary);
       }
 
       .data-grid-toolbar-icon-btn lucide-icon,
@@ -1218,7 +1217,7 @@
         border: 1px solid var(--erp-border, var(--data-grid-border));
         border-radius: 6px;
         background: var(--erp-surface, #ffffff);
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 10px 28px rgba(13, 40, 46, 0.1);
       }
 
       .data-grid-overlay-root .data-grid-overlay-panel {
@@ -1232,22 +1231,22 @@
         gap: 10px;
         padding: 10px 12px;
         border-bottom: 1px solid var(--erp-border, var(--data-grid-border));
-        background: var(--erp-surface-soft, #f8fafc);
+        background: var(--erp-surface-soft, var(--erp-fondo-suave));
       }
 
       .data-grid-overlay-panel__title {
         margin: 0;
-        font-size: 0.8125rem;
+        font-size: var(--erp-letra-12);
         font-weight: 500;
         line-height: 1.3;
-        color: var(--erp-ink, #243b53);
+        color: var(--erp-ink, var(--erp-primary-hover));
       }
 
       .data-grid-overlay-panel__hint {
         margin: 3px 0 0;
         font-size: var(--data-grid-text-sm, 0.8125rem);
         line-height: 1.35;
-        color: var(--erp-muted, #647084);
+        color: var(--erp-muted, var(--erp-tinta-3));
       }
 
       .data-grid-overlay-panel__actions {
@@ -1266,7 +1265,7 @@
         border: 1px solid var(--erp-border, var(--data-grid-border));
         border-radius: 999px;
         background: var(--erp-surface, #ffffff);
-        color: var(--erp-ink, #243b53);
+        color: var(--erp-ink, var(--erp-primary-hover));
         font-size: var(--data-grid-text-xs, 0.8rem);
         font-weight: 500;
         line-height: 1;
@@ -1275,13 +1274,13 @@
       }
 
       .data-grid-overlay-chip-btn:hover {
-        border-color: var(--erp-border-strong, #c7d0c4);
-        background: var(--erp-surface-soft, #f8fafc);
+        border-color: var(--erp-border-strong, var(--erp-linea-fuerte));
+        background: var(--erp-surface-soft, var(--erp-fondo-suave));
       }
 
       .data-grid-overlay-chip-btn:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.18);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.18);
       }
 
       .data-grid-overlay-panel__body {
@@ -1311,7 +1310,7 @@
       }
 
       .data-grid-column-panel__item:hover:not(.is-disabled) {
-        background: var(--erp-surface-soft, #f8fafc);
+        background: var(--erp-surface-soft, var(--erp-fondo-suave));
       }
 
       .data-grid-column-panel__item.is-disabled {
@@ -1324,16 +1323,16 @@
         height: 14px;
         margin: 0;
         flex-shrink: 0;
-        accent-color: var(--erp-primary, #1f4e8c);
+        accent-color: var(--erp-primary);
       }
 
       .data-grid-column-panel__label {
         flex: 1 1 auto;
         min-width: 0;
-        font-size: 0.8125rem;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         line-height: 1.35;
-        color: var(--erp-ink, #243b53);
+        color: var(--erp-ink, var(--erp-primary-hover));
         white-space: normal;
         word-break: break-word;
       }
@@ -1343,7 +1342,7 @@
         font-size: var(--data-grid-text-xs, 0.8rem);
         font-weight: 500;
         line-height: 1;
-        color: var(--erp-muted, #647084);
+        color: var(--erp-muted, var(--erp-tinta-3));
       }
 
       .data-grid-button-spinner {
@@ -1477,14 +1476,14 @@
           align-items: baseline;
           gap: 8px;
           min-width: 0;
-          color: #172033;
+          color: var(--erp-tinta);
           font-size: var(--data-grid-text-sm);
           line-height: 1.4;
         }
 
         .data-grid-mobile-field dt {
           flex: none;
-          color: #4d596b;
+          color: var(--erp-tinta-2);
         }
 
         .data-grid-mobile-field dd {

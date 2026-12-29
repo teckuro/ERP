@@ -26,18 +26,18 @@
 
   /* Superficie / borde / texto */
   --pf-surface: var(--bitacora-surface, #ffffff);
-  --pf-surface-soft: var(--bitacora-surface-soft, #fafaf7);
-  --pf-bg: var(--bitacora-bg, #f6f7f4);
-  --pf-border: var(--bitacora-border, #e5e7eb);
-  --pf-border-soft: var(--bitacora-border-soft, #eef0eb);
-  --pf-text-strong: var(--bitacora-text, #0f172a);
-  --pf-text-muted: var(--bitacora-muted, #647084);
+  --pf-surface-soft: var(--bitacora-surface-soft, var(--erp-fondo-suave));
+  --pf-bg: var(--bitacora-bg, var(--erp-fondo-suave));
+  --pf-border: var(--bitacora-border, var(--erp-linea));
+  --pf-border-soft: var(--bitacora-border-soft, var(--erp-linea-suave));
+  --pf-text-strong: var(--bitacora-text, var(--erp-tinta));
+  --pf-text-muted: var(--bitacora-muted, var(--erp-tinta-3));
 
   /* Accion primaria */
-  --pf-primary: var(--erp-primary, #1f4e8c);
-  --pf-primary-hover: var(--erp-primary-hover, #193f72);
-  --pf-primary-soft: var(--erp-primary-soft, #f8fafc);
-  --pf-ring: var(--erp-primary-ring, rgba(31, 78, 140, 0.18));
+  --pf-primary: var(--erp-primary);
+  --pf-primary-hover: var(--erp-primary-hover);
+  --pf-primary-soft: var(--erp-primary-soft, var(--erp-fondo-suave));
+  --pf-ring: var(--erp-primary-ring, rgba(15, 96, 104, 0.18));
 
   /* Tipografia de pagina */
   --pf-eyebrow-size: 11px;

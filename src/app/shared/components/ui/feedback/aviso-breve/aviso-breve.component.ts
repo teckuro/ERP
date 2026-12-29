@@ -36,10 +36,10 @@ const DURACION_MS = 5000;
     p {
       margin: 0;
       border-radius: 6px;
-      background: #172033;
+      background: var(--erp-tinta);
       padding: 10px 16px;
       color: #ffffff;
-      font-size: 14px;
+      font-size: var(--erp-letra-14);
       font-weight: 500;
       line-height: 20px;
     }

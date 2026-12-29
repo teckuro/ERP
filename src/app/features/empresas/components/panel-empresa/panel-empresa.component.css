@@ -28,15 +28,15 @@
 }
 
 .caja a {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font-weight: 500;
   text-underline-offset: 3px;
 }
 
 .estado {
   margin: 32px 0;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: center;
 }

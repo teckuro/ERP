@@ -1,12 +1,12 @@
 :host {
-  --notif-tinta: var(--bitacora-text, #172033);
-  --notif-suave: #4d596b;
-  --notif-icono: #5b6678;
-  --notif-linea: #e2e8f0;
-  --notif-borde: #d5dbe3;
-  --notif-fondo: #f4f6f9;
-  --notif-hover: #eef2f7;
-  --notif-primario: var(--erp-primary, #1f4e8c);
+  --notif-tinta: var(--bitacora-text, var(--erp-tinta));
+  --notif-suave: var(--erp-tinta-2);
+  --notif-icono: var(--erp-tinta-3);
+  --notif-linea: var(--erp-linea);
+  --notif-borde: var(--erp-linea);
+  --notif-fondo: var(--erp-fondo-suave);
+  --notif-hover: var(--erp-fondo-2);
+  --notif-primario: var(--erp-primary);
 
   position: absolute;
   top: calc(100% + 6px);
@@ -25,9 +25,9 @@
   border: 1px solid var(--notif-borde);
   border-radius: 8px;
   background: #ffffff;
-  box-shadow: 0 12px 32px rgba(20, 48, 79, 0.18);
+  box-shadow: 0 12px 32px rgba(13, 40, 46, 0.18);
   color: var(--notif-tinta);
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -63,7 +63,7 @@
 }
 
 .notif .notif__cab h2 {
-  font-size: 16px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
 }
 
@@ -104,7 +104,7 @@
   padding: 6px 16px;
   background: var(--notif-fondo);
   color: var(--notif-suave);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 600;
 }
 
@@ -150,7 +150,7 @@
   justify-content: space-between;
   gap: 8px;
   color: var(--notif-suave);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
 }
 
 .notif__plazo {
@@ -161,13 +161,13 @@
 }
 
 .notif__fila--vencida .notif__plazo {
-  background: #f9e9e7;
-  color: #8c2626;
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
 }
 
 .notif__fila--hoy .notif__plazo {
-  background: #fbf0d9;
-  color: #6b4409;
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
 }
 
 .notif__titulo {
@@ -177,7 +177,7 @@
 
 .notif__detalle {
   color: var(--notif-suave);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }
 
@@ -191,7 +191,7 @@
   padding: 8px 16px 10px 48px;
   border-top: 1px solid var(--notif-linea);
   color: var(--notif-suave);
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
 }
 
 .notif .notif__aviso {
@@ -210,7 +210,7 @@
 }
 
 .notif button.notif__accion:hover {
-  background: var(--erp-primary-hover, #193f72);
+  background: var(--erp-primary-hover);
 }
 
 .notif button.notif__accion:focus-visible {

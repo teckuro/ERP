@@ -53,6 +53,8 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 ## Decisiones del dueño
 
 - Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
+- Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
+- En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los íconos van solos, sin cuadro ni color de fondo.

@@ -27,7 +27,7 @@
 .empleado-nombre {
   display: block;
   overflow: hidden;
-  color: #13233a;
+  color: var(--erp-tinta);
   font-weight: 400;
   text-decoration: none;
   text-overflow: ellipsis;
@@ -39,7 +39,7 @@
 
 .empleado-nombre:hover,
 .empleado-nombre:focus-visible {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -51,12 +51,12 @@
 }
 
 .empleado-primera {
-  color: #13233a;
+  color: var(--erp-tinta);
 }
 
 .empleado-segunda {
-  color: #526075;
-  font-size: 0.867rem;
+  color: var(--erp-tinta-3);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
   line-height: 1.35;
 }
@@ -83,8 +83,8 @@
   display: flex;
   align-items: flex-start;
   gap: 7px;
-  color: #526075;
-  font-size: 0.9rem;
+  color: var(--erp-tinta-3);
+  font-size: var(--erp-letra-14);
   line-height: 1.35;
 }
 
@@ -95,7 +95,7 @@
 }
 
 .empleado-pendiente--pide {
-  color: #7c4a00;
+  color: var(--erp-aviso-texto);
   font-weight: 600;
 }
 
@@ -195,7 +195,7 @@
 
   .empleado-nombre {
     grid-column: 1 / -1;
-    font-size: 15px;
+    font-size: var(--erp-letra-14);
     line-height: 20px;
   }
 
@@ -211,7 +211,7 @@
   }
 
   .empleado-nombre:focus-visible::after {
-    outline: 2px solid #1f4e8c;
+    outline: 2px solid var(--erp-primary);
     outline-offset: -2px;
   }
 
@@ -227,7 +227,7 @@
     grid-column: 2;
     grid-row: 2;
     padding: 0 !important;
-    font-size: 15px;
+    font-size: var(--erp-letra-14);
     line-height: 20px;
   }
 

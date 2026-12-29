@@ -1,7 +1,7 @@
 ﻿.adm-nom-modal__backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(23, 32, 51, 0.4);
+  background: rgba(13, 40, 46, 0.4);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -12,14 +12,14 @@
 
 .adm-nom-modal {
   background: #fff;
-  border: 1px solid #d5dce8;
+  border: 1px solid var(--erp-linea-fuerte);
   border-radius: 16px;
   width: min(100%, 480px);
   max-height: min(86vh, 46rem);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 24px 60px rgba(15, 23, 42, 0.14);
+  box-shadow: 0 24px 60px rgba(13, 40, 46, 0.14);
   transition: width 160ms ease;
 }
 
@@ -33,15 +33,15 @@
   justify-content: space-between;
   gap: 16px;
   padding: 18px 20px 12px;
-  border-bottom: 1px solid var(--erp-border, #e5e7eb);
+  border-bottom: 1px solid var(--erp-border, var(--erp-linea));
 }
 
 .adm-nom-modal__eyebrow {
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--erp-text-muted, #6b7280);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
   margin: 0 0 6px;
 }
 
@@ -54,9 +54,9 @@
   gap: 2px;
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   border-radius: 6px;
-  background: var(--erp-bg-subtle, #f8fafc);
+  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
 }
 
 .adm-nom-modal__contexto--tipo {
@@ -64,32 +64,32 @@
 }
 
 .adm-nom-modal__contexto-label {
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
-  color: var(--erp-text-muted, #6b7280);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
 }
 
 .adm-nom-modal__contexto-valor {
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 600;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__contexto-hint {
-  font-size: 12px;
-  color: var(--erp-text-muted, #6b7280);
+  font-size: var(--erp-letra-12);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
   line-height: 1.4;
 }
 
 .adm-nom-modal__resumen {
   margin: 0;
   padding: 10px 12px;
-  border: 1px solid #dde7f3;
+  border: 1px solid var(--erp-linea-fuerte);
   border-radius: 6px;
-  background: #f3f7fc;
-  font-size: 12px;
+  background: var(--erp-fondo-suave);
+  font-size: var(--erp-letra-12);
   line-height: 1.45;
-  color: #24477a;
+  color: var(--erp-primary-hover);
 }
 
 .adm-nom-modal__totales {
@@ -103,24 +103,24 @@
   align-items: baseline;
   gap: 6px;
   padding: 6px 10px;
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   border-radius: 6px;
   background: #fff;
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
 }
 
 .adm-nom-modal__total strong {
-  font-size: 15px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__total small {
-  color: var(--erp-text-muted, #6b7280);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
 }
 
 .adm-nom-modal__total.is-soft {
-  background: var(--erp-bg-subtle, #f8fafc);
+  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
 }
 
 .adm-nom-modal__total.is-accion {
@@ -130,11 +130,11 @@
 }
 
 .adm-nom-modal__total.is-accion:hover {
-  border-color: var(--erp-primary, #1f4e8c);
+  border-color: var(--erp-primary);
 }
 
 .adm-nom-modal__total.is-accion small {
-  color: var(--erp-primary, #1f4e8c);
+  color: var(--erp-primary);
 }
 
 .adm-nom-modal__icono {
@@ -143,18 +143,18 @@
   justify-content: center;
   width: 28px;
   height: 28px;
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   border-radius: 6px;
-  color: var(--erp-text-muted, #6b7280);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
 }
 
 .adm-nom-modal__icono:hover {
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__total.is-accion:focus-visible,
 .adm-nom-modal__icono:focus-visible {
-  outline: 2px solid var(--erp-primary, #1f4e8c);
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }
 
@@ -163,13 +163,13 @@
 }
 
 .adm-nom-modal__grid-card {
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   border-radius: 6px;
 }
 
 .adm-nom-modal__cell-muted {
-  color: var(--erp-text-muted, #6b7280);
-  font-size: 12px;
+  color: var(--erp-text-muted, var(--erp-tinta-3));
+  font-size: var(--erp-letra-12);
 }
 
 .adm-nom-modal__resumen strong {
@@ -178,15 +178,15 @@
 
 .adm-nom-modal__title {
   margin: 0 0 4px;
-  font-size: 17px;
+  font-size: var(--erp-letra-18);
   font-weight: 600;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__subtitle {
   margin: 0;
-  font-size: 12px;
-  color: var(--erp-text-muted, #6b7280);
+  font-size: var(--erp-letra-12);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
   line-height: 1.4;
 }
 
@@ -199,14 +199,14 @@
   border-radius: 5px;
   border: 1px solid transparent;
   background: transparent;
-  color: var(--erp-text-muted, #6b7280);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
   cursor: pointer;
   flex-shrink: 0;
 }
 
 .adm-nom-modal__close:hover {
-  background: var(--erp-bg-subtle, #f8fafc);
-  border-color: var(--erp-border, #e5e7eb);
+  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
+  border-color: var(--erp-border, var(--erp-linea));
 }
 
 .adm-nom-modal__close lucide-icon {
@@ -252,33 +252,33 @@
 }
 
 .adm-nom-modal__label {
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__input {
   box-sizing: border-box;
   height: var(--erp-control-height, 21px);
   min-height: var(--erp-control-height, 21px);
-  font-size: var(--erp-text-sm, 0.8rem);
+  font-size: var(--erp-letra-12);
   padding: 0 8px;
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   border-radius: 4px;
   background: #fff;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
   outline: none;
   transition: border-color 120ms ease, box-shadow 120ms ease;
 }
 
 .adm-nom-modal__input:focus {
-  border-color: #1f4e8c;
-  box-shadow: 0 0 0 2px rgba(29, 78, 216, 0.15);
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.15);
 }
 
 .adm-nom-modal__hint {
-  font-size: 12px;
-  color: var(--erp-text-muted, #6b7280);
+  font-size: var(--erp-letra-12);
+  color: var(--erp-text-muted, var(--erp-tinta-3));
   line-height: 1.4;
 }
 
@@ -287,12 +287,12 @@
   align-items: flex-start;
   gap: 6px;
   margin: 4px 0 0;
-  border: 1px solid #e7d3a6;
+  border: 1px solid var(--erp-aviso-linea);
   border-radius: 6px;
-  background: #fdf8ec;
+  background: var(--erp-aviso-fondo);
   padding: 6px 8px;
-  color: #6b4e16;
-  font-size: 12px;
+  color: var(--erp-aviso-texto);
+  font-size: var(--erp-letra-12);
   line-height: 1.4;
 }
 
@@ -304,7 +304,7 @@
 }
 
 .adm-nom-modal__hint--error {
-  color: #8c4a44;
+  color: var(--erp-error-texto);
 }
 
 .adm-nom-modal__foot {
@@ -312,7 +312,7 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 4px;
-  border-top: 1px solid var(--erp-border, #e5e7eb);
+  border-top: 1px solid var(--erp-border, var(--erp-linea));
   padding-top: 12px;
 }
 
@@ -322,32 +322,32 @@
   gap: 6px;
   padding: 8px 14px;
   border-radius: 6px;
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
   font-weight: 500;
   cursor: pointer;
-  border: 1px solid var(--erp-border, #e5e7eb);
+  border: 1px solid var(--erp-border, var(--erp-linea));
   background: #fff;
-  color: var(--erp-text-strong, #0f172a);
+  color: var(--erp-text-strong, var(--erp-tinta));
 }
 
 .adm-nom-modal__btn:hover {
-  background: var(--erp-bg-subtle, #f8fafc);
+  background: var(--erp-bg-subtle, var(--erp-fondo-suave));
 }
 
 .adm-nom-modal__btn--primary {
-  background: var(--erp-color-primary, #0f172a);
-  border-color: var(--erp-color-primary, #0f172a);
+  background: var(--erp-color-primary, var(--erp-tinta));
+  border-color: var(--erp-color-primary, var(--erp-tinta));
   color: #fff;
 }
 
 .adm-nom-modal__btn--primary:hover {
-  background: var(--erp-color-primary-hover, #1e293b);
-  border-color: var(--erp-color-primary-hover, #1e293b);
+  background: var(--erp-color-primary-hover, var(--erp-tinta));
+  border-color: var(--erp-color-primary-hover, var(--erp-tinta));
 }
 
 .adm-nom-modal__btn--primary:disabled {
-  background: #94a3b8;
-  border-color: #94a3b8;
+  background: var(--erp-neutro);
+  border-color: var(--erp-neutro);
   cursor: not-allowed;
 }
 
@@ -359,11 +359,11 @@
 .adm-nom-modal__error {
   margin: -4px 0 4px;
   padding: 8px 10px;
-  border: 1px solid #e7cfcc;
-  background: #faf1f0;
+  border: 1px solid var(--erp-error-linea);
+  background: var(--erp-error-fondo);
   border-radius: 6px;
-  font-size: 12px;
-  color: #8c4a44;
+  font-size: var(--erp-letra-12);
+  color: var(--erp-error-texto);
   line-height: 1.4;
 }
 

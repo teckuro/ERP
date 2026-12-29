@@ -90,9 +90,9 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       position: relative;
       display: block;
       flex: none;
-      border-top: 1px solid #e2e8f0;
+      border-top: 1px solid var(--erp-linea);
       padding: 6px 8px;
-      color: #172033;
+      color: var(--erp-tinta);
     }
     button {
       display: flex;
@@ -107,7 +107,7 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       cursor: pointer;
     }
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
     .usuario {
@@ -117,7 +117,7 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
     }
     .usuario:hover,
     .usuario[aria-expanded='true'] {
-      background: #eaf1f8;
+      background: var(--erp-primary-soft);
     }
     .iniciales {
       display: grid;
@@ -126,9 +126,9 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       flex: none;
       place-items: center;
       border-radius: 50%;
-      background: #e4ecf5;
-      color: #1b4479;
-      font-size: 12px;
+      background: var(--erp-elegido);
+      color: var(--erp-primary-hover);
+      font-size: var(--erp-letra-12);
       font-weight: 600;
     }
     .usuario[aria-expanded='true'] .iniciales {
@@ -147,17 +147,17 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       white-space: nowrap;
     }
     .nombre {
-      font-size: 13px;
+      font-size: var(--erp-letra-13);
       font-weight: 600;
     }
     .rol {
-      color: #4d596b;
-      font-size: 13px;
+      color: var(--erp-tinta-2);
+      font-size: var(--erp-letra-13);
     }
     .flecha {
       display: inline-flex;
       flex: none;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
       transition: transform 180ms;
     }
     .usuario[aria-expanded='true'] .flecha {
@@ -172,10 +172,10 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
       background: #ffffff;
       padding: 6px;
       box-shadow:
-        0 0 0 1px rgba(20, 48, 79, 0.08),
-        0 1px 2px rgba(20, 48, 79, 0.1),
-        0 4px 10px rgba(20, 48, 79, 0.09),
-        0 14px 32px rgba(20, 48, 79, 0.15);
+        0 0 0 1px rgba(13, 40, 46, 0.08),
+        0 1px 2px rgba(13, 40, 46, 0.1),
+        0 4px 10px rgba(13, 40, 46, 0.09),
+        0 14px 32px rgba(13, 40, 46, 0.15);
       transform-origin: 20% 100%;
       animation: menu-usuario-entra 150ms cubic-bezier(0.2, 0.75, 0.25, 1);
     }
@@ -188,29 +188,29 @@ import { esCuentaDemo, inicialesDe, nombreVisible } from './cuenta-usuario.rules
     .menu p {
       margin: 0;
       padding: 6px 10px 8px;
-      color: #4d596b;
-      font-size: 13px;
+      color: var(--erp-tinta-2);
+      font-size: var(--erp-letra-13);
       line-height: 18px;
       overflow-wrap: anywhere;
     }
     .menu p.error {
-      color: #8c2626;
+      color: var(--erp-error-texto);
       font-weight: 500;
     }
     .menu button {
       min-height: 44px;
       border-radius: 10px;
       padding: 0 10px;
-      font-size: 15px;
+      font-size: var(--erp-letra-14);
       transition: background-color 150ms;
     }
     .menu button:hover,
     .menu button:focus {
-      background: #eaf1f8;
+      background: var(--erp-primary-soft);
     }
     .menu lucide-icon {
       display: inline-flex;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
     }
     :host(.solo-iconos) .menu {
       right: auto;

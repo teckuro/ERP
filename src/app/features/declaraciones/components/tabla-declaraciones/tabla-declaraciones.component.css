@@ -30,7 +30,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 600;
   text-align: left;
@@ -40,7 +40,7 @@
 }
 
 .nombre:is(:hover, :focus-visible) {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -48,8 +48,8 @@
 .area {
   display: block;
   overflow: hidden;
-  color: #4d596b;
-  font-size: 0.867rem;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
   line-height: 1.38;
   text-overflow: ellipsis;
@@ -60,17 +60,17 @@
   height: 36px;
   max-width: 180px;
   box-sizing: border-box;
-  border: 1px solid #a9b4c4;
+  border: 1px solid var(--erp-neutro);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 10px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
 }
 
 .nomina:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
 

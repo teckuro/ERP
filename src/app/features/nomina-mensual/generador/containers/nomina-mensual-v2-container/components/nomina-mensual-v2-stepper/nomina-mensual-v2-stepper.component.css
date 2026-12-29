@@ -5,7 +5,7 @@
 
 .pasos {
   display: flex;
-  border-bottom: 1px solid #d5dce6;
+  border-bottom: 1px solid var(--erp-linea);
   background: #ffffff;
 }
 
@@ -21,7 +21,7 @@
   border-bottom: 2px solid transparent;
   background: transparent;
   padding: 8px 16px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -29,21 +29,21 @@
 }
 
 .paso:hover:not(:disabled) {
-  background: #f3f6fa;
+  background: var(--erp-fondo-suave);
 }
 
 .paso[aria-current='step'] {
-  border-bottom-color: #1f4e8c;
-  background: #eaf1f8;
+  border-bottom-color: var(--erp-primary);
+  background: var(--erp-primary-soft);
 }
 
 .paso:disabled {
-  color: #5b6678;
+  color: var(--erp-tinta-3);
   cursor: not-allowed;
 }
 
 .paso:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: -2px;
 }
 
@@ -54,29 +54,29 @@
   width: 22px;
   height: 22px;
   box-sizing: border-box;
-  border: 1.5px solid #98a3b3;
+  border: 1.5px solid var(--erp-neutro);
   border-radius: 50%;
   background: #ffffff;
-  color: #4d596b;
-  font-size: 12px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-12);
   font-weight: 600;
   line-height: 1;
 }
 
 .paso[aria-current='step'] .paso__marca {
-  border-color: #1f4e8c;
-  color: #1f4e8c;
+  border-color: var(--erp-primary);
+  color: var(--erp-primary);
 }
 
 .paso[data-marca='listo'] .paso__marca {
-  border-color: #1f4e8c;
-  background: #1f4e8c;
+  border-color: var(--erp-primary);
+  background: var(--erp-primary);
   color: #ffffff;
 }
 
 .paso[data-marca='atencion'] .paso__marca {
-  border-color: #a86400;
-  background: #a86400;
+  border-color: var(--erp-aviso-texto);
+  background: var(--erp-aviso-texto);
   color: #ffffff;
 }
 
@@ -92,14 +92,14 @@
 }
 
 .paso__texto strong {
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   line-height: 20px;
 }
 
 .paso__texto small {
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }
 
@@ -108,7 +108,7 @@
   .pasos {
     justify-content: space-between;
     border-bottom: 0;
-    background: #14304f;
+    background: var(--erp-marca);
     padding: 0 8px 6px;
   }
 
@@ -138,29 +138,29 @@
   .paso[aria-current='step'] .paso__marca {
     width: 26px;
     height: 26px;
-    border-color: #b9c8da;
+    border-color: var(--erp-primary-linea);
     background: transparent;
     color: #ffffff;
-    font-size: 13px;
+    font-size: var(--erp-letra-13);
   }
 
   .paso:disabled .paso__marca {
-    border-color: #6f88a5;
-    color: #b9c8da;
+    border-color: var(--erp-primary-medio);
+    color: var(--erp-primary-linea);
   }
 
   .paso[data-marca='listo'] .paso__marca,
   .paso[data-marca='listo'][aria-current='step'] .paso__marca {
     border-color: #ffffff;
     background: #ffffff;
-    color: #14304f;
+    color: var(--erp-marca);
   }
 
   .paso[data-marca='atencion'] .paso__marca,
   .paso[data-marca='atencion'][aria-current='step'] .paso__marca {
-    border-color: #f3cf83;
-    background: #f3cf83;
-    color: #14304f;
+    border-color: var(--erp-aviso-linea);
+    background: var(--erp-aviso-linea);
+    color: var(--erp-marca);
   }
 
   .paso__texto {

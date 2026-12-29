@@ -2,8 +2,8 @@
 
 .labor-inline-note {
   margin: 0 0 14px;
-  color: #4d596b;
-  font-size: 0.867rem;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 1.385;
 }
 
@@ -20,29 +20,29 @@
 .weekday-chip {
   min-height: var(--erp-control-height);
   flex: 1 1 88px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 10px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 0.934rem;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   cursor: pointer;
 }
 
 .weekday-chip:hover {
-  background: #f3f5f8;
+  background: var(--erp-fondo-suave);
 }
 
 .weekday-chip:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
 
 .weekday-chip.is-selected {
-  border-color: #1f4e8c;
-  background: #e4ecf5;
-  color: #1f4e8c;
+  border-color: var(--erp-primary);
+  background: var(--erp-elegido);
+  color: var(--erp-primary);
   font-weight: 600;
 }

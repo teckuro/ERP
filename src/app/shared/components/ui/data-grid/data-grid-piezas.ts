@@ -58,25 +58,25 @@ export interface GridPestana<Id extends string = string> {
       border: 0;
       border-bottom: 2px solid transparent;
       background: transparent;
-      color: #5b6678;
-      font-size: 0.934rem;
+      color: var(--erp-tinta-3);
+      font-size: var(--erp-letra-14);
       font-weight: 500;
       white-space: nowrap;
       cursor: pointer;
     }
 
     .pestana:hover:not(:disabled) {
-      color: #172033;
+      color: var(--erp-tinta);
     }
 
     .pestana[aria-pressed='true'] {
-      border-bottom-color: #1f4e8c;
-      color: #1f4e8c;
+      border-bottom-color: var(--erp-primary);
+      color: var(--erp-primary);
       font-weight: 600;
     }
 
     .pestana:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 
@@ -128,8 +128,8 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       align-items: center;
       gap: 7px;
       max-width: 100%;
-      color: #172033;
-      font-size: 0.867rem;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-13);
       font-weight: 400;
       line-height: 1.4;
     }
@@ -140,15 +140,15 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
       width: 7px;
       height: 7px;
       border-radius: 50%;
-      background: #98a3b3;
+      background: var(--erp-neutro);
     }
 
     :host([data-tono='listo'])::before {
-      background: #3f7d5c;
+      background: var(--erp-listo);
     }
 
     :host([data-tono='curso'])::before {
-      background: #1f4e8c;
+      background: var(--erp-primary);
     }
 
     :host([data-tono='pendiente']),
@@ -157,19 +157,19 @@ export type EstadoTono = 'listo' | 'curso' | 'neutro' | 'pendiente' | 'critico';
     }
 
     :host([data-tono='pendiente']) {
-      color: #6b4409;
+      color: var(--erp-aviso-texto);
     }
 
     :host([data-tono='pendiente'])::before {
-      background: #c27a12;
+      background: var(--erp-aviso);
     }
 
     :host([data-tono='critico']) {
-      color: #8c2626;
+      color: var(--erp-error-texto);
     }
 
     :host([data-tono='critico'])::before {
-      background: #b3372f;
+      background: var(--erp-error);
     }
   `,
   host: { '[attr.data-tono]': 'tono()' },
@@ -205,7 +205,7 @@ export class EstadoFilaComponent {
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
       cursor: pointer;
       transition: background-color 120ms ease;
     }
@@ -217,17 +217,17 @@ export class EstadoFilaComponent {
     }
 
     :host ::ng-deep > :is(button, a):hover {
-      background: #dfe8f2;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
     }
 
     :host ::ng-deep > [data-peligro]:hover {
-      background: #f9e4e4;
-      color: #9b2c2c;
+      background: var(--erp-error-fondo);
+      color: var(--erp-error);
     }
 
     :host ::ng-deep > :is(button, a):focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 

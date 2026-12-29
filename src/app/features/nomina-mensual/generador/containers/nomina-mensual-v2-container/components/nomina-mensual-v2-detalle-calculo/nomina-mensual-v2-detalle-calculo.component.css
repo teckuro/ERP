@@ -1,7 +1,7 @@
 :host {
   display: block;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -11,9 +11,9 @@ section + section {
 
 h3 {
   margin: 0;
-  border-bottom: 1px solid #98a3b3;
+  border-bottom: 1px solid var(--erp-neutro);
   padding-bottom: 6px;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   line-height: 20px;
 }
@@ -28,7 +28,7 @@ dl > div {
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 8px 0;
 }
 
@@ -40,19 +40,19 @@ dl > .total {
 dl > .liquido {
   margin-inline: -12px;
   border-radius: 6px;
-  background: #eaf1f8;
+  background: var(--erp-primary-soft);
   padding: 12px;
-  font-size: 16px;
+  font-size: var(--erp-letra-16);
 }
 
 .liquido dd {
-  border-bottom: 3px double #1f4e8c;
+  border-bottom: 3px double var(--erp-primary);
 }
 
 small {
   display: block;
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
   line-height: 18px;
 }

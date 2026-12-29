@@ -3,13 +3,13 @@
   inset: 0;
   z-index: 900;
   display: block;
-  color: #172033;
+  color: var(--erp-tinta);
 }
 
 .panel-lateral__fondo {
   position: absolute;
   inset: 0;
-  background: rgba(20, 48, 79, 0.28);
+  background: rgba(13, 40, 46, 0.28);
 }
 
 .panel-lateral {
@@ -20,7 +20,7 @@
   box-sizing: border-box;
   width: min(460px, 100%);
   background: #ffffff;
-  box-shadow: -12px 0 32px rgba(20, 48, 79, 0.16);
+  box-shadow: -12px 0 32px rgba(13, 40, 46, 0.16);
   outline: 0;
   animation: panel-lateral-entra 220ms ease;
   transition: width 180ms ease;
@@ -42,7 +42,7 @@
   flex: none;
   align-items: flex-start;
   gap: 12px;
-  border-bottom: 1px solid #d5dbe3;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 18px 16px 14px 24px;
 }
 
@@ -53,15 +53,15 @@
 
 .panel-lateral__cabecera h2 {
   margin: 0;
-  font-size: 16px;
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   line-height: 24px;
 }
 
 .panel-lateral__cabecera p {
   margin: 0;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -75,7 +75,7 @@
   border-radius: 6px;
   background: transparent;
   padding: 0;
-  color: #4d596b;
+  color: var(--erp-tinta-2);
   cursor: pointer;
 }
 
@@ -84,18 +84,18 @@
 }
 
 .panel-lateral__x:hover {
-  background: #eef2f7;
-  color: #172033;
+  background: var(--erp-fondo-2);
+  color: var(--erp-tinta);
 }
 
 .panel-lateral__x:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: -2px;
 }
 
 .panel-lateral__pestanas {
   flex: none;
-  border-bottom: 1px solid #d5dbe3;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 0 24px;
 }
 
@@ -114,7 +114,7 @@
   display: flex;
   flex: none;
   gap: 8px;
-  border-top: 1px solid #d5dbe3;
+  border-top: 1px solid var(--erp-linea);
   padding: 14px 24px;
 }
 

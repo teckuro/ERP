@@ -106,8 +106,8 @@ type Campo = 'actual' | 'nueva' | 'repetir';
     /* La cuenta regresiva va en el botón deshabilitado y tiene que leerse. */
     .boton--principal:disabled {
       opacity: 1;
-      background: #dfe7f0;
-      color: #4d596b;
+      background: var(--erp-linea);
+      color: var(--erp-tinta-2);
     }
     form {
       display: flex;
@@ -131,8 +131,8 @@ type Campo = 'actual' | 'nueva' | 'repetir';
       flex-wrap: wrap;
       gap: 4px 18px;
       padding-top: 9px;
-      color: #4d596b;
-      font-size: 14px;
+      color: var(--erp-tinta-2);
+      font-size: var(--erp-letra-14);
       line-height: 20px;
     }
     li {
@@ -140,7 +140,7 @@ type Campo = 'actual' | 'nueva' | 'repetir';
       align-items: center;
     }
     li.cumple {
-      color: #172033;
+      color: var(--erp-tinta);
     }
     .marca-req {
       display: grid;
@@ -150,12 +150,12 @@ type Campo = 'actual' | 'nueva' | 'repetir';
       box-sizing: border-box;
       place-items: center;
       margin-right: 7px;
-      border: 1.5px solid #7c8798;
+      border: 1.5px solid var(--erp-borde);
       border-radius: 50%;
     }
     .cumple .marca-req {
-      border-color: #1f4e8c;
-      background: #1f4e8c;
+      border-color: var(--erp-primary);
+      background: var(--erp-primary);
     }
     .cumple .marca-req::after {
       width: 8px;

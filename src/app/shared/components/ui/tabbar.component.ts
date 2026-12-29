@@ -88,10 +88,10 @@ export interface TabbarItem {
         max-width: 100%;
         gap: 2px;
         padding: 4px 6px 0;
-        border: 1px solid #e2e8f0;
-        border-bottom-color: #dbe2ea;
+        border: 1px solid var(--erp-linea);
+        border-bottom-color: var(--erp-linea);
         border-radius: 8px 8px 0 0;
-        background: #f8fafc;
+        background: var(--erp-fondo-suave);
         box-shadow: none;
         overflow-x: auto;
         scrollbar-width: none;
@@ -124,12 +124,12 @@ export interface TabbarItem {
         min-width: max-content;
         max-width: none;
         flex: 0 0 auto;
-        border: 1px solid #dbe2ea;
-        border-bottom-color: #dbe2ea;
+        border: 1px solid var(--erp-linea);
+        border-bottom-color: var(--erp-linea);
         border-radius: 8px 8px 0 0;
         background: #ffffff;
         padding: 0.5rem 0.68rem 0.56rem;
-        color: #64748b;
+        color: var(--erp-tinta-3);
         opacity: 0.96;
         text-align: left;
         cursor: pointer;
@@ -164,25 +164,25 @@ export interface TabbarItem {
       }
 
       .tabbar-button:hover:not(.is-disabled) {
-        color: #334155;
-        background: #f8fafc;
-        border-color: #cbd5e1;
+        color: var(--erp-tinta);
+        background: var(--erp-fondo-suave);
+        border-color: var(--erp-linea-fuerte);
       }
 
       .tabbar-button:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 3px rgba(31, 78, 140, 0.12);
+        box-shadow: 0 0 0 3px rgba(15, 96, 104, 0.12);
       }
 
       .tabbar-button.is-active {
-        color: #172033;
+        color: var(--erp-tinta);
         z-index: 2;
         opacity: 1;
-        border-color: #c7d0c4;
+        border-color: var(--erp-linea-fuerte);
         border-bottom-color: #ffffff;
         background: #ffffff;
         margin-bottom: -1px;
-        box-shadow: inset 0 0 0 1px #eef2f7;
+        box-shadow: inset 0 0 0 1px var(--erp-fondo-2);
       }
 
       .tabbar-button.is-disabled {
@@ -215,28 +215,28 @@ export interface TabbarItem {
         height: 6px;
         flex: 0 0 auto;
         border-radius: 999px;
-        background: #cbd5e1;
+        background: var(--erp-linea-fuerte);
       }
 
       .tabbar-button.is-active .tabbar-status-dot {
-        background: #1f4e8c;
+        background: var(--erp-primary);
       }
 
       .tabbar-button.is-complete .tabbar-status-dot {
-        background: #166534;
+        background: var(--erp-listo-texto);
       }
 
       .tabbar-button.is-invalid .tabbar-status-dot {
-        background: #963a34;
+        background: var(--erp-error);
       }
 
       .tabbar-button.is-upcoming .tabbar-status-dot {
-        background: #94a3b8;
+        background: var(--erp-neutro);
       }
 
       .tabbar-label {
         min-width: 0;
-        font-size: 0.82rem;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         letter-spacing: 0;
         overflow: hidden;
@@ -249,7 +249,7 @@ export interface TabbarItem {
       }
 
       .tabbar-description {
-        font-size: 0.8rem;
+        font-size: var(--erp-letra-12);
         line-height: 1.25;
         color: rgba(100, 116, 139, 0.92);
       }
@@ -263,7 +263,7 @@ export interface TabbarItem {
       }
 
       .is-focus-active-mode .tabbar-button:not(.is-active) .tabbar-label {
-        font-size: 0.8rem;
+        font-size: var(--erp-letra-12);
         max-width: calc(min(var(--tab-collapsed-width), 150px) - 1.8rem);
       }
 

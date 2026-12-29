@@ -112,7 +112,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .franja {
         padding: 14px 16px 16px;
-        background: #14304f;
+        background: var(--erp-marca);
         color: #ffffff;
       }
 
@@ -127,7 +127,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .franja__mes {
-        font-size: 14px;
+        font-size: var(--erp-letra-14);
         font-weight: 600;
         line-height: 20px;
         white-space: nowrap;
@@ -170,14 +170,14 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .franja__contexto {
-        color: #c9d6e5;
-        font-size: 13px;
+        color: var(--erp-primary-linea);
+        font-size: var(--erp-letra-13);
         line-height: 18px;
       }
 
       .franja__titulo {
         padding-top: 2px;
-        font-size: 19px;
+        font-size: var(--erp-letra-18);
         font-weight: 600;
         line-height: 25px;
         text-wrap: balance;
@@ -190,9 +190,9 @@ import { ShellPageContextService } from './shell-page-context.service';
         border: 0;
         border-radius: 6px;
         background: #ffffff;
-        color: #14304f;
+        color: var(--erp-marca);
         font: inherit;
-        font-size: 14px;
+        font-size: var(--erp-letra-14);
         font-weight: 500;
         cursor: pointer;
       }

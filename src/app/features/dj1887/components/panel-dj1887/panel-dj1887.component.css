@@ -1,7 +1,7 @@
 .aviso {
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 10px 0;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 

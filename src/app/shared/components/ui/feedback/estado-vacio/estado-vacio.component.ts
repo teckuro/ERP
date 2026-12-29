@@ -34,7 +34,7 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
       box-sizing: border-box;
       width: min(100%, 440px);
       padding: 24px 28px;
-      border: 1px solid #d5dbe3;
+      border: 1px solid var(--erp-linea);
       border-radius: 8px;
       background: #ffffff;
       text-align: center;
@@ -43,18 +43,18 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
     h3,
     p {
       margin: 0;
-      font-size: 14px;
+      font-size: var(--erp-letra-14);
       line-height: 20px;
     }
 
     h3 {
-      color: #172033;
+      color: var(--erp-tinta);
       font-weight: 600;
     }
 
     p {
       margin-top: 4px;
-      color: #4d596b;
+      color: var(--erp-tinta-2);
     }
 
     .accion {

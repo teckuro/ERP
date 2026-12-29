@@ -2,7 +2,7 @@
 
 Incumplimientos que ya existen. **No se copian** en código nuevo. Los de la primera tabla tocan componentes compartidos o estilos globales: se hacen solo con el OK explícito del usuario, uno por cambio.
 
-Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-18 y G-19 se midieron sobre `acb28a0` (25-12-2026).
+Medición sobre `008be11` (29-11-2026), sin contar specs. G-6 y G-19 se midieron sobre `acb28a0` (25-12-2026).
 
 ## Componentes y estilos compartidos
 
@@ -15,7 +15,6 @@ Medición sobre `008be11` (29-11-2026), sin contar specs. G-6, G-18 y G-19 se mi
 | G-11 | Los colores de estado no tienen token global; cada módulo los repite. | V-2 | `--erp-ok-*`, `--erp-review-*`, `--erp-danger-*` e `--erp-info-*` en `:root`. | Global |
 | G-15 | `app-search-select`: al recorrer la lista con flechas, la opción activa no se anuncia (falta `aria-activedescendant`). | A-11 | Darle `id` a cada opción y enlazar la activa desde la búsqueda. | Un archivo |
 | G-16 | El paso Cierre de nómina v2 importa la copia antigua `ui/message-box.component.ts`: sus 5 MessageBox no reciben las mejoras (G-4). | A-6 | Cambiar el import a `ui/feedback/message-box/` y revisar las diferencias. | Un archivo |
-| G-18 | El diseño aprobado no tiene tokens: `#1f4e8c` está escrito a mano 218 veces en `src/app` (61 usos de `--erp-primary`), y letras, grises y alto de campos (36 px) se repiten en cada módulo. Los tokens globales guardan los valores anteriores. | V-2, V-8 | Actualizar los tokens globales con los valores de [Tokens](tokens.md) y reemplazar los escritos a mano, módulo por módulo, con capturas de antes y después. | Global |
 | G-19 | `styles.css` quita el marco de las grillas con una lista de nombres de pantalla. Las nuevas (Pagos, Vacaciones, Finiquitos, Vencimientos, Reportes) no están en ella. | V-1 | Que lo resuelva `app-data-grid`, y borrar la lista. | Componente compartido |
 | G-17 | Con dos MessageBox abiertos, Escape cierra ambos. | A-6 | Atender Escape solo en el último abierto, con la misma pila de `trampa-foco.util.ts`. | Dos archivos |
 
@@ -23,7 +22,7 @@ Orden sugerido:
 
 1. **G-15, G-16, G-17** — pequeños y sin cambio visual.
 2. **G-5, G-9, G-10, G-11** — cambios visibles y acotados.
-3. **G-19 y G-18** — unifican las pantallas; G-18 incluye a G-11.
+3. **G-19** — unifica las pantallas. Los colores y las letras (antes G-18) quedaron en la paleta el 28-12-2026.
 4. **G-6** — cambia el aspecto de todos los formularios; conviene ver una muestra antes.
 
 ## Hechas

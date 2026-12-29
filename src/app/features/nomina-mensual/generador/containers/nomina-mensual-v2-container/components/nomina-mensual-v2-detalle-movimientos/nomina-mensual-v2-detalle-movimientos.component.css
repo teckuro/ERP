@@ -6,16 +6,16 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 12px 0;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
 h4 {
   margin: 0;
   overflow-wrap: anywhere;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   line-height: 20px;
 }
@@ -27,18 +27,18 @@ h4 {
 }
 
 .monto[data-categoria='haber'] {
-  color: #1f4e8c;
+  color: var(--erp-primary);
 }
 
 .monto[data-categoria='descuento'] {
-  color: #9c5223;
+  color: var(--erp-descuento);
 }
 
 .descripcion {
   grid-column: 1 / -1;
   margin: 0;
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }
 
@@ -59,23 +59,23 @@ h4 {
 
 .accion {
   min-height: 32px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 12px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 500;
   cursor: pointer;
 }
 
 .accion:hover {
-  background: #f3f6fa;
+  background: var(--erp-fondo-suave);
 }
 
 .accion.is-peligro:hover {
-  border-color: #9b2c2c;
-  color: #9b2c2c;
+  border-color: var(--erp-error);
+  color: var(--erp-error);
 }
 
 .accion:disabled {
@@ -84,7 +84,7 @@ h4 {
 }
 
 .accion:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }
 

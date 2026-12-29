@@ -88,14 +88,14 @@ const VIGENCIA_MS = 5 * 60_000;
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         cursor: pointer;
       }
 
       .aviso-btn:hover,
       .aviso-btn[aria-expanded='true'] {
-        background: #eef2f7;
-        color: #172033;
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
       }
 
       .aviso-btn--hay,
@@ -118,17 +118,17 @@ const VIGENCIA_MS = 5 * 60_000;
         height: 18px;
         padding: 0 5px;
         border-radius: 9px;
-        background: #b3261e;
+        background: var(--erp-error);
         box-shadow: 0 0 0 2px #ffffff;
         color: #ffffff;
-        font-size: 12px;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
         line-height: 18px;
         text-align: center;
       }
 
       .aviso-btn:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: 2px;
       }
 

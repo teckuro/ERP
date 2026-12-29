@@ -201,7 +201,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         z-index: 10;
         box-sizing: border-box;
         container-type: inline-size;
-        border-bottom: 1px solid #e2e8f0;
+        border-bottom: 1px solid var(--erp-linea);
         background: #ffffff;
         transition: left 160ms ease;
       }
@@ -237,7 +237,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         padding: 0;
         cursor: pointer;
       }
@@ -248,8 +248,8 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__mes:hover:not(:disabled) {
-        background: #eef2f7;
-        color: #172033;
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
       }
 
       .erp-shell-header__mes:disabled {
@@ -258,7 +258,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__mes:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: -2px;
       }
 
@@ -307,14 +307,14 @@ import { ShellPageContextService } from './shell-page-context.service';
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         padding: 0;
         cursor: pointer;
       }
 
       .erp-shell-header__panel-btn:hover {
-        background: #eef2f7;
-        color: #172033;
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
       }
 
       .erp-shell-header__panel-btn lucide-icon {
@@ -334,12 +334,12 @@ import { ShellPageContextService } from './shell-page-context.service';
         border: 0;
         border-radius: 6px;
         background: transparent;
-        color: #5b6678;
+        color: var(--erp-tinta-3);
         cursor: pointer;
       }
 
       .erp-shell-header__menu:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: -2px;
       }
 
@@ -378,17 +378,17 @@ import { ShellPageContextService } from './shell-page-context.service';
         border-radius: 999px;
         background: transparent;
         padding: 0;
-        color: #64748b;
+        color: var(--erp-tinta-3);
         cursor: help;
       }
 
       .erp-shell-header__info:hover {
-        background: #f1f5f9;
-        color: #0f172a;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .erp-shell-header__info:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: 1px;
       }
 
@@ -401,7 +401,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         min-width: 0;
         margin: 0;
         overflow: hidden;
-        color: #172033;
+        color: var(--erp-tinta);
         font-size: var(--erp-letra-18);
         font-weight: 600;
         line-height: 1.3;
@@ -412,7 +412,7 @@ import { ShellPageContextService } from './shell-page-context.service';
       /* Con mes, el nombre de la pantalla es el nivel anterior: manda él y el mes va más chico. */
       @media (min-width: 768px) {
         .erp-shell-header__crumb-item--pantalla .erp-shell-header__crumb {
-          color: #172033;
+          color: var(--erp-tinta);
           font-size: var(--erp-letra-18);
           font-weight: 600;
           line-height: 1.3;
@@ -451,16 +451,16 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header__nota {
         flex: 0 0 auto;
         margin-left: 2px;
-        color: #4d596b;
-        font-size: 13px;
+        color: var(--erp-tinta-2);
+        font-size: var(--erp-letra-13);
         line-height: 1.2;
         white-space: nowrap;
       }
 
       .erp-shell-header__entorno {
         flex: 0 0 auto;
-        color: #4d596b;
-        font-size: 13px;
+        color: var(--erp-tinta-2);
+        font-size: var(--erp-letra-13);
         line-height: 1.2;
         white-space: nowrap;
       }
@@ -488,13 +488,13 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__crumb-sep {
-        color: #cbd5e1;
-        font-size: 13px;
+        color: var(--erp-linea-fuerte);
+        font-size: var(--erp-letra-13);
       }
 
       .erp-shell-header__crumb {
         overflow: hidden;
-        color: #4d596b;
+        color: var(--erp-tinta-2);
         font-size: var(--erp-letra-13);
         line-height: 1.3;
         text-decoration: none;
@@ -503,14 +503,14 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       a.erp-shell-header__crumb:hover {
-        color: #0f172a;
+        color: var(--erp-tinta);
         text-decoration: underline;
         text-underline-offset: 3px;
       }
 
       .erp-shell-header__crumb:focus-visible {
         border-radius: 4px;
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: -2px;
       }
 
@@ -540,10 +540,10 @@ import { ShellPageContextService } from './shell-page-context.service';
         gap: 6px;
         border: 0;
         border-radius: 6px;
-        background: #1f4e8c;
+        background: var(--erp-primary);
         padding: 0 16px;
         color: #ffffff;
-        font-size: 14px;
+        font-size: var(--erp-letra-14);
         font-weight: 500;
         white-space: nowrap;
         cursor: pointer;
@@ -553,22 +553,22 @@ import { ShellPageContextService } from './shell-page-context.service';
       }
 
       .erp-shell-header__cta:hover:not(:disabled) {
-        background: #193f72;
+        background: var(--erp-primary-hover);
       }
 
       .erp-shell-header__cta--secundario {
-        border: 1px solid #7c8798;
+        border: 1px solid var(--erp-borde);
         background: #ffffff;
-        color: #172033;
+        color: var(--erp-tinta);
       }
 
       .erp-shell-header__cta--secundario:hover:not(:disabled) {
-        background: #f3f5f8;
+        background: var(--erp-fondo-suave);
       }
 
       .erp-shell-header__cta--secundario .erp-shell-header__spinner {
-        border-color: #c3ccd8;
-        border-top-color: #1f4e8c;
+        border-color: var(--erp-linea-fuerte);
+        border-top-color: var(--erp-primary);
       }
 
       /* Con espacio basta el texto; el ícono lo reemplaza en móvil. */
@@ -614,7 +614,7 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       .erp-shell-header__cta:focus-visible,
       .erp-shell-header__panel-btn:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: 2px;
       }
 
@@ -630,6 +630,24 @@ import { ShellPageContextService } from './shell-page-context.service';
 
         .erp-shell-header__crumb-item--parent {
           min-width: 36px;
+        }
+
+        /* Primero se recorta el nivel superior; la pantalla y el mes se leen completos. */
+        .erp-shell-header__crumb-item--parent:not(.erp-shell-header__crumb-item--pantalla) {
+          flex-shrink: 200;
+        }
+
+        /* El entorno en su forma corta deja sitio al nombre de la pantalla y al mes. */
+        .erp-shell-header__entorno-corto {
+          display: inline;
+        }
+
+        .erp-shell-header__entorno-largo {
+          position: absolute;
+          width: 1px;
+          height: 1px;
+          overflow: hidden;
+          clip-path: inset(50%);
         }
 
         .erp-shell-header__inner .erp-shell-header__cta {
