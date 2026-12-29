@@ -19,7 +19,7 @@ import type {
   VistaLiquidaciones,
 } from '../models/liquidacion-vista.model';
 import { esAporteReferenciaEmpleador } from '../rules/liquidacion-detalle-panel.rules';
-import { liquidacionPagada, type PagoAnterior } from '../rules/pago-anterior.rules';
+import { liquidacionPagada, saldoSueldo, type PagoAnterior } from '../rules/pago-anterior.rules';
 import {
   estadoInicialLiquidacionUi,
   type LiquidacionAccionUiEstado,
@@ -77,8 +77,7 @@ function presentarFila(
   const estadoRevision = estadoInicialLiquidacionUi(liquidacion);
   const estado = ESTADO_VISTA[estadoRevision];
   const pagada = liquidacionPagada(liquidacion);
-  const porPagar = pagada ? 0 : Math.max(0, liquidacion.liquidoPagar - (pagoAnterior?.monto ?? 0));
-  const saldada = pagada || (!!pagoAnterior && porPagar === 0);
+  const { porPagar, saldada } = saldoSueldo(liquidacion, pagoAnterior);
   const yaPagada = saldada && !pagada;
   const estadoVisible = yaPagada ? 'pagada' : estado;
   const rut = empleado?.rut || liquidacion.rut || '—';
