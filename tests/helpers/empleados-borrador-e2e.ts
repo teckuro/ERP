@@ -304,9 +304,8 @@ export async function finalizarAlta(page: Page): Promise<void> {
 }
 
 export async function expectFinalizarAltaExito(page: Page): Promise<void> {
-  await expect(page.getByRole('dialog', { name: 'Empleado registrado correctamente' })).toBeVisible(
-    { timeout: 60_000 },
-  );
+  // Al terminar vuelve directo al listado, sin ventana de por medio.
+  await expect(page).toHaveURL(/\/empleados(\?|$)/, { timeout: 60_000 });
 }
 
 async function fillDomicilio(page: Page): Promise<void> {

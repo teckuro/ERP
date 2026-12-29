@@ -277,6 +277,19 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     expect(TestBed.inject(Router).navigate).toHaveBeenCalled();
   });
 
+  it('si finalizar falla se queda en la ficha, con el error y lo escrito', async () => {
+    const { component } = await setupFixture();
+    component.form.controls.datosPersonales.controls.nombres.setValue('Ana');
+    component.form.markAsDirty();
+
+    await component.enviarModoAvanzado();
+
+    expect(component.mensajeError()).toBeTruthy();
+    expect(component.form.dirty).toBe(true);
+    expect(component.form.controls.datosPersonales.controls.nombres.value).toBe('Ana');
+    expect(TestBed.inject(Router).navigate).not.toHaveBeenCalled();
+  });
+
   it('cerrar con cambios pregunta antes y no pierde lo escrito', async () => {
     const { component } = await setupFixture();
     component.form.controls.datosPersonales.controls.nombres.setValue('Ana');
@@ -505,7 +518,7 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     expect(controls.gratificacionProporcional.value).toBe(false);
   });
 
-  it('Boleta de honorarios completa emite modal de exito al finalizar', async () => {
+  it('Boleta de honorarios completa vuelve directo al listado al finalizar', async () => {
     const finalizarAltaAvanzadaExistente = vi.fn().mockResolvedValue(undefined);
     const catalogos = {
       ...EMPTY_EMPLEADO_FORM_CATALOGOS,
@@ -608,7 +621,10 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
       99,
       expect.objectContaining({ relacionLaboral: 'HONORARIOS', tipoPrevision: 'NINGUNA' }),
     );
-    expect(component.mensajeExito()).toMatch(/guardada correctamente/i);
+    expect(component.form.dirty).toBe(false);
+    expect(TestBed.inject(Router).navigate).toHaveBeenLastCalledWith(['/empleados'], {
+      replaceUrl: true,
+    });
   });
 
   it('Siguiente muestra MsgBox de coherencia y permite activar seguro de cesantía', async () => {

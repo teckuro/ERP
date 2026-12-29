@@ -188,7 +188,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
   /** RUT duplicado: modal estructurado (mismo layout que éxito básico, variante error). */
   readonly rutModalRutDuplicado = this.presentacion.rutModalRutDuplicado;
 
-  readonly mensajeExito = this.presentacion.mensajeExito;
   /** Flujo que originó el último guardado exitoso (para el modal, sin depender solo de la ruta). */
   readonly flujoExito = this.presentacion.flujoExito;
   readonly idEmpleadoCreado = this.presentacion.idEmpleadoCreado;
@@ -396,7 +395,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
 
     this.mensajeError.set(null);
     this.rutModalRutDuplicado.set(null);
-    this.mensajeExito.set(null);
     this.retroalimentacionBorrador.set(null);
     this.guardandoBorrador.set(true);
     const prevId = this.borradorPersonaId();
@@ -576,7 +574,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     }
     this.mensajeError.set(null);
     this.rutModalRutDuplicado.set(null);
-    this.mensajeExito.set(null);
     this.flujoExito.set(null);
     this.idEmpleadoCreado.set(null);
     this.marcarControlesEnvioComoTocados();
@@ -632,7 +629,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     this.guardando.set(true);
     this.mensajeError.set(null);
     this.rutModalRutDuplicado.set(null);
-    this.mensajeExito.set(null);
     this.flujoExito.set(null);
     this.idEmpleadoCreado.set(null);
 
@@ -643,26 +639,12 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
           borradorId,
           mapEmpleadoFormToPayload(this.form, this.catalogos()),
         );
-        this.mensajeExito.set(
-          "La ficha avanzada fue guardada correctamente y el empleado quedó listo para operar.",
-        );
-        this.flujoExito.set("avanzado");
-        this.idEmpleadoCreado.set(borradorId);
-        this.borradorPersonaId.set(null);
-        this.form.markAsPristine();
-        void this.router.navigate(["/empleados/nuevo"], { replaceUrl: true });
       } else {
-        const created = await this.empleadosService.crear(
+        await this.empleadosService.crear(
           mapEmpleadoFormToPayload(this.form, this.catalogos()),
         );
-
-        this.mensajeExito.set(
-          "La ficha avanzada fue guardada correctamente y el empleado quedó listo para operar.",
-        );
-        this.flujoExito.set("avanzado");
-        this.idEmpleadoCreado.set(created.id);
-        this.form.markAsPristine();
       }
+      this.irAListadoEmpleados({ replaceUrl: true });
     } catch (error) {
       if (error instanceof EmpleadoRutDuplicadoError) {
         this.rutModalRutDuplicado.set(error.rut);
@@ -781,41 +763,12 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     });
   }
 
-  seccionesExitoAlta(): MessageBoxSection[] {
-    const fichaId = this.idEmpleadoCreado();
-    const items = fichaId ? [`Ficha N° ${fichaId}`] : [];
-    if (this.flujoExito() === "basico") {
-      return [
-        {
-          title: "Acción recomendada",
-          text: "Complete contrato, previsión, salud, banco y remuneración desde la ficha del empleado cuando corresponda.",
-          items,
-          tone: "info",
-        },
-      ];
-    }
-
-    return [
-      {
-        title: "Acción recomendada",
-        text: "Puede revisar o completar información adicional desde la ficha del empleado.",
-        items,
-        tone: "info",
-      },
-    ];
-  }
-
-  irAListadoEmpleados(): void {
+  irAListadoEmpleados(extras: { replaceUrl?: boolean } = {}): void {
     // Aquí ya se guardó o se aceptó cerrar sin guardar: la ruta no vuelve a preguntar.
     this.form.markAsPristine();
-    this.mensajeExito.set(null);
     this.flujoExito.set(null);
     this.idEmpleadoCreado.set(null);
-    void this.router.navigate(["/empleados"]);
-  }
-
-  manejarAccionExito(): void {
-    this.irAListadoEmpleados();
+    void this.router.navigate(["/empleados"], extras);
   }
 
   manejarPrimariaModalAccionAvanzada(): void {
@@ -878,18 +831,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       return;
     }
     void this.enviarFormulario();
-  }
-
-  /** Modal de exito: titulo (solo copia distinta en creacion basica). */
-  tituloModalExito(): string {
-    return this.flujoExito() === "basico"
-      ? "Empleado registrado correctamente"
-      : "Empleado registrado correctamente";
-  }
-
-  /** Modal de exito: texto del boton principal. */
-  etiquetaPrimariaModalExito(): string {
-    return "Ir al listado";
   }
 
   irAPestanaAnterior(): void {
