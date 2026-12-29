@@ -11,7 +11,17 @@ Si el proyecto tiene sus propios valores, mandan los suyos. Los de aquí son el 
 
 ## 1. Decida antes de dibujar
 
-Escriba estos valores como variables al inicio del CSS y no use otros. Si le falta uno, revise primero la composición.
+**Tres perillas, de 1 a 10.** Fíjelas con el encargo y escríbalas en la hoja de traspaso; evitan que cada pantalla salga con otro carácter.
+
+| Perilla    | Bajo (1 a 3)                          | Alto (8 a 10)                        | Herramienta de trabajo | Página que presenta algo |
+| ---------- | ------------------------------------- | ------------------------------------ | ---------------------- | ------------------------ |
+| Densidad   | Aire de 32 a 96, un mensaje por vista | Filas de 32 a 40, espacios de 8 a 24 | 7 a 8                  | 2 a 4                    |
+| Variación  | Rejilla pareja, sin sorpresas         | Asimetría y escalas extremas         | 3 a 5                  | 6 a 9                    |
+| Movimiento | Solo cursor, foco y abrir o cerrar    | Coreografía entre escenas            | 2 a 4                  | 4 a 8                    |
+
+**Cuando dos reglas chocan**, gana la de más arriba: 1) que se pueda leer y usar con teclado, 2) que se pueda tocar, 3) que nada quede tapado ni se salga, 4) jerarquía y letra, 5) movimiento, 6) adorno.
+
+**Los valores.** Escriba estos valores como variables al inicio del CSS y no use otros. Si le falta uno, revise primero la composición.
 
 | Qué      | Punto de partida                                                      | Tope                          |
 | -------- | --------------------------------------------------------------------- | ----------------------------- |
@@ -63,33 +73,49 @@ Medio píxel de letra (14,5) o pesos intermedios (550, 640) casi nunca se notan 
 
 - Cada control dibuja: normal, cursor encima, foco, presionado, deshabilitado y cargando. Cada paso cambia algo visible, y el foco se distingue del cursor.
 - Ningún estado mueve lo de al lado: reserve el lugar del ícono de carga y del error, y no engrose bordes ni letras al elegir.
-- Cada lista dibuja: cargando, vacía, sin resultados, con error y llena.
+- Cada lista dibuja: cargando, vacía, sin resultados, con error y llena. La vacía y la sin resultados dicen qué hacer; el error ofrece reintentar.
+- Si una espera pasa de 300 ms, se nota: el control que la causó lo muestra, y lo que llega ocupa un lugar ya reservado.
 - Zona de clic de 24 × 24 como mínimo, y 44 de alto en celular, aunque el dibujo sea más chico.
 
 **Contenido**
 
 - Pruebe el nombre más largo, el monto más grande, el dato que falta y una sola fila. Si un texto se corta, tiene que haber una forma de leerlo entero.
+- Nada fijo tapa contenido: ni la cabecera, ni la barra de abajo, ni una columna fija. Si la tabla no cabe, esconda o junte columnas; la columna principal se ve siempre entera.
+- Un aviso destacado que sale en la mayoría de las filas ya no avisa. Júntelo en un solo lugar o déjelo en gris.
+- Texto corrido entre 65 y 75 caracteres por línea.
+- La tableta vertical es donde más se rompe: tiene ancho de celular grande y tabla de PC. Mírela siempre.
 - Celular no es PC angosto: en 390 una fila de tabla se arma de nuevo en dos líneas. En los campos, letra de 16 para que el teléfono no acerque la página.
 
-## 3. Vea un ejemplo
+## 3. Lo que delata una plantilla
+
+Si aparece algo de esto sin una razón propia de la pantalla, cámbielo:
+
+- Degradado morado o rosado, brillo de neón, vidrio esmerilado sobre fondos planos.
+- Emojis como íconos, o íconos de juegos distintos.
+- Fila de tarjetas con número gigante, ícono en un círculo de color y porcentaje inventado.
+- Todo centrado, todo con la misma sombra, todo con la misma curva grande.
+- Tarjetas que crecen al pasar el cursor.
+- Portada con titular y dos botones en una herramienta que se usa todos los días.
+
+## 4. Vea un ejemplo
 
 `ejemplos/antes.html` y `ejemplos/despues.html` son la misma pantalla con el mismo contenido. Lea el CSS de ambas antes de su primera maqueta. Mire el oficio, no lo copie: el color, la letra y la composición son de cada proyecto. `referentes.md` dice qué aprender de productos conocidos y de dónde sale cada regla.
 
-## 4. Mida
+## 5. Mida
 
 ```
 node <carpeta de esta skill>/medir.mjs maqueta.html --capturas <carpeta>
 node <carpeta de esta skill>/medir.mjs maqueta.html --clic ".abrir-panel" --zona ".panel"
 ```
 
-Sin opciones mide 1366 × 768 y 390 × 844. Mida también cada panel o ventana abierta, y pase `--escala` si el proyecto usa otros espacios.
+Sin opciones mide 1366 × 768, 768 × 1024 y 390 × 844. Si la aplicación pide entrar, pase `--sesion` con una sesión guardada de Playwright, de una cuenta de prueba, fuera del repositorio. Mida también cada panel o ventana abierta, y pase `--escala` si el proyecto usa otros espacios.
 
 - **Debe corregirse:** se arregla hasta llegar a cero. Si un caso está bien como está, anótelo con su motivo.
 - **Conviene:** se corrige o se justifica en una línea.
 
 El medidor no ve los íconos ni los bordes con poco contraste, los márgenes, el texto sobre degradados ni los estados con el cursor encima. Tampoco dice si la pantalla es buena: cero errores es el piso.
 
-## 5. Mire
+## 6. Mire
 
 Amplíe las capturas al 200 % y revise, en este orden:
 

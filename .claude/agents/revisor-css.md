@@ -13,7 +13,7 @@ Lea `PROYECTO.md` en la raíz (si no existe, `CLAUDE.md` y el README) y, de las 
 
 ## Qué revisar
 
-Parta por `node .claude/skills/pixel-perfecto/medir.mjs <dirección> --escala <espacios del proyecto>`, y repita con `--clic` y `--zona` en cada panel. Abre la dirección sin iniciar sesión: si la pantalla la pide, mida con su propio script. Es una pista, no un hallazgo: confirme cada caso en la captura y busque la causa en el código. Lo que no mide (márgenes, bordes e íconos con poco contraste, cursor encima, texto sobre degradados) lo revisa usted.
+Parta por `node .claude/skills/pixel-perfecto/medir.mjs <dirección> --escala <espacios del proyecto>`, y repita con `--clic` y `--zona` en cada panel. Si la pantalla pide entrar, guarde una sesión de prueba con Playwright en su carpeta temporal, pásela con `--sesion` y bórrela al terminar. Es una pista, no un hallazgo: confirme cada caso en la captura y busque la causa en el código. Lo que no mide (márgenes, bordes e íconos con poco contraste, cursor encima, texto sobre degradados) lo revisa usted.
 
 1. **Pantalla:** en PC, tableta y celular, busque contenido tapado o cortado, desborde horizontal, desalineaciones, textos montados y objetivos de clic pequeños. Mida con el navegador (`getBoundingClientRect`, `getComputedStyle`), no a ojo.
 2. **Coherencia:** compare la pantalla con dos de referencia: letra, alto de controles, bordes, espacios, cabecera, panel y estados. Diga cuál es la distinta. Si hay una maqueta aprobada, mida las dos igual y compare los valores.

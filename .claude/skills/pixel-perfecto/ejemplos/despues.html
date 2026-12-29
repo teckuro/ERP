@@ -222,6 +222,18 @@
         margin-top: 24px;
       }
 
+      /* Con el dedo, los controles crecen aunque la pantalla sea ancha. */
+      @media (pointer: coarse) {
+        button,
+        .buscar {
+          height: 44px;
+        }
+        .buscar input {
+          height: 42px;
+          font-size: 16px;
+        }
+      }
+
       /* En celular la fila se arma de nuevo: cliente y total arriba, hora y estado abajo. */
       @media (max-width: 760px) {
         .barra {

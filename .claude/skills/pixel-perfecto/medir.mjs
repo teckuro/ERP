@@ -4,9 +4,11 @@
  *
  *   node medir.mjs <archivo.html | dirección> [opciones]
  *
- *   --tamanos 1366x768,390x844   tamaños que se miden (estos son los que usa si no se indica)
+ *   --tamanos 1366x768,390x844   tamaños que se miden (sin esto: PC, tableta y celular)
  *   --zona ".panel"              mide solo dentro de ese elemento
  *   --clic "button.abrir"        pulsa antes de medir (se puede repetir; sirve para abrir un panel)
+ *   --sesion estado.json         entra con una sesión guardada (storageState de Playwright);
+ *                                guárdela fuera del repositorio y bórrela al terminar
  *   --escala 0,2,4,8,12,16,24    espacios permitidos, en px
  *   --capturas carpeta           guarda una captura por tamaño
  *   --json                       entrega el detalle completo
@@ -23,11 +25,12 @@ import { pathToFileURL } from 'node:url';
 function leerOpciones(argumentos) {
   const opciones = {
     destino: '',
-    tamanos: '1366x768,390x844',
+    tamanos: '1366x768,768x1024,390x844',
     zona: 'body',
     clics: [],
     escala: '0,1,2,4,6,8,10,12,16,20,24,32,40,48,64,80',
     capturas: '',
+    sesion: '',
     json: false,
   };
   const conValor = {
@@ -35,6 +38,7 @@ function leerOpciones(argumentos) {
     '--zona': 'zona',
     '--escala': 'escala',
     '--capturas': 'capturas',
+    '--sesion': 'sesion',
   };
   for (let i = 0; i < argumentos.length; i++) {
     const actual = argumentos[i];
@@ -297,14 +301,20 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
         const interior = textos.filter((t) => celda.contains(t.el));
         if (interior.length === 0 || celda.colSpan > 1) return;
         // Un ícono o una etiqueta con fondo también marcan el borde de la columna.
-        const bordes = [...celda.querySelectorAll('svg, img, input')].filter((x) => estilos.has(x));
+        const conCaja = (x) => {
+          const e = estilos.get(x);
+          return color(e.backgroundColor)[3] > 0 || px(e.borderTopWidth) > 0;
+        };
+        const adornos = [...celda.querySelectorAll('*')].filter(
+          (x) =>
+            estilos.has(x) &&
+            (x.matches('svg, img, input') || (!x.textContent.trim() && conCaja(x))),
+        );
         const cajas = [
           ...interior.map((t) =>
-            color(t.estilo.backgroundColor)[3] > 0 && t.el !== celda
-              ? t.el.getBoundingClientRect()
-              : t.r,
+            t.el !== celda && conCaja(t.el) ? t.el.getBoundingClientRect() : t.r,
           ),
-          ...bordes.map((x) => x.getBoundingClientRect()),
+          ...adornos.map((x) => x.getBoundingClientRect()),
         ];
         const dato = {
           celda,
@@ -324,7 +334,9 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
       const montos = cuerpo.filter((d) => esMonto.test(d.texto));
       const mide = (lista, lado) =>
         Math.max(...lista.map((d) => d[lado])) - Math.min(...lista.map((d) => d[lado]));
-      const donde = titulo ? `columna «${titulo.texto}»` : `columna de ${nombre(cuerpo[0].celda)}`;
+      const donde = titulo
+        ? `columna «${titulo.texto.replace(/\s*\?$/, '')}»`
+        : `columna de ${nombre(cuerpo[0].celda)}`;
       const sonMontos = montos.length >= 2 && montos.length === cuerpo.length;
       if (sonMontos) {
         if (mide(montos, 'derecha') > 1)
@@ -333,10 +345,12 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
           anotar('conviene', 'cifras', donde, 'sin font-variant-numeric: tabular-nums');
         }
       }
-      const lado =
-        mide(cuerpo, 'derecha') <= 1 && mide(cuerpo, 'izquierda') > 1 ? 'derecha' : 'izquierda';
-      if (titulo && mide(cuerpo, lado) <= 1) {
-        const corrido = titulo[lado] - cuerpo[0][lado];
+      // Con todos los datos iguales calzan los dos lados: vale el que esté más cerca del título.
+      const lados = ['izquierda', 'derecha'].filter((l) => mide(cuerpo, l) <= 1);
+      if (titulo && lados.length) {
+        const distancia = (l) => titulo[l] - cuerpo[0][l];
+        const lado = lados.sort((a, b) => Math.abs(distancia(a)) - Math.abs(distancia(b)))[0];
+        const corrido = distancia(lado);
         if (Math.abs(corrido) > 1) {
           anotar(
             'debe',
@@ -349,10 +363,134 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
     }
   }
 
-  // 5. Contraste
+  // 5. Tablas: columnas tapadas o fuera de la vista, y avisos que se repiten
+  let filasALaVista = 0;
+  for (const tabla of todos.filter((el) => el.matches('table, [role=table], [role=grid]'))) {
+    const filas = [...tabla.querySelectorAll('tr, [role=row]')].filter((f) => estilos.has(f));
+    const caja = [
+      ...(function* () {
+        for (let a = tabla; a; a = a.parentElement) yield a;
+      })(),
+    ].find((a) => ['auto', 'scroll', 'hidden'].includes(getComputedStyle(a).overflowX));
+    const limite = Math.min(innerWidth, caja ? caja.getBoundingClientRect().right : innerWidth);
+    const titulos = [
+      ...(filas.find((f) => f.querySelector('th, [role=columnheader]'))?.children ?? []),
+    ];
+    const cuerpo = filas.filter((f) => f.querySelector('td, [role=cell], [role=gridcell]'));
+    filasALaVista += cuerpo.filter((f) => {
+      const c = f.getBoundingClientRect();
+      return c.top >= 0 && c.bottom <= innerHeight;
+    }).length;
+    const tapadas = new Map();
+    const afuera = new Set();
+    const repetidos = new Map();
+    for (const fila of cuerpo) {
+      const celdas = [...fila.children];
+      const fijas = celdas.filter((c) => {
+        const e = getComputedStyle(c);
+        return e.position === 'sticky' && (e.left !== 'auto' || e.right !== 'auto');
+      });
+      celdas.forEach((celda, i) => {
+        const texto = celda.textContent.trim().replace(/\s+/g, ' ');
+        if (!texto || fijas.includes(celda) || !celda.checkVisibility()) return;
+        const rango = document.createRange();
+        rango.selectNodeContents(celda);
+        const t = rango.getBoundingClientRect();
+        const titulo = titulos[i]?.textContent.trim().replace(/\s*\?$/, '') || `${i + 1}`;
+        const cubre = Math.max(
+          0,
+          ...fijas.map((f) => {
+            const c = f.getBoundingClientRect();
+            return Math.min(t.right, c.right) - Math.max(t.left, c.left);
+          }),
+        );
+        if (cubre > 2) tapadas.set(titulo, Math.max(cubre, tapadas.get(titulo) ?? 0));
+        else if (t.left >= limite) afuera.add(titulo);
+        const llamativo = textos.find((x) => {
+          if (!celda.contains(x.el)) return false;
+          const [r, g, b] = color(x.estilo.color);
+          return (
+            Math.max(r, g, b) - Math.min(r, g, b) > 60 || color(x.estilo.backgroundColor)[3] > 0
+          );
+        });
+        if (llamativo) {
+          const clave = `${titulo}|${llamativo.texto}`;
+          repetidos.set(clave, (repetidos.get(clave) ?? 0) + 1);
+        }
+      });
+    }
+    for (const [titulo, ancho] of tapadas) {
+      anotar(
+        'debe',
+        'columna tapada',
+        `columna «${titulo}»`,
+        `una columna fija le cubre ${n(ancho)} px`,
+      );
+    }
+    if (afuera.size) {
+      anotar(
+        'conviene',
+        'columnas fuera',
+        nombre(tabla).split(' «')[0],
+        `hay que desplazar para ver: ${[...afuera].join(', ')}`,
+      );
+    }
+    for (const [clave, veces] of repetidos) {
+      const [titulo, texto] = clave.split('|');
+      if (cuerpo.length >= 6 && veces >= cuerpo.length * 0.6) {
+        anotar(
+          'conviene',
+          'aviso repetido',
+          `columna «${titulo}»`,
+          `«${texto.slice(0, 40)}» destaca en ${veces} de ${cuerpo.length} filas: ya no avisa`,
+        );
+      }
+    }
+  }
+
+  // 6. Nombres de los controles y emojis usados como íconos
+  for (const el of controles) {
+    if (el.closest('[aria-hidden=true]')) continue;
+    const conNombre =
+      el.getAttribute('aria-label')?.trim() ||
+      el.getAttribute('aria-labelledby') ||
+      el.title ||
+      [...(el.labels ?? [])].some((l) => l.textContent.trim() || l.getAttribute('aria-label')) ||
+      (!el.matches('input, select, textarea') &&
+        (el.textContent.trim() || el.querySelector('img[alt]:not([alt=""]), svg title'))) ||
+      el.matches('input[type=submit], input[type=button]');
+    if (conNombre) continue;
+    if (el.placeholder)
+      anotar(
+        'debe',
+        'sin nombre',
+        `${nombre(el)} «${el.placeholder}»`,
+        'el texto de ejemplo desaparece al escribir; falta una etiqueta',
+      );
+    else anotar('debe', 'sin nombre', nombre(el), 'un lector de pantalla no puede decir qué es');
+  }
+  const emojis = textos.filter((t) =>
+    /\p{Emoji_Presentation}/u.test(
+      [...t.el.childNodes]
+        .filter((h) => h.nodeType === 3)
+        .map((h) => h.textContent)
+        .join(''),
+    ),
+  );
+  if (emojis.length)
+    anotar(
+      'conviene',
+      'emoji',
+      nombre(emojis[0].el),
+      `${emojis.length} textos con emoji; cambia en cada equipo, use un ícono dibujado`,
+    );
+
+  // 7. Contraste
   let sinFondo = 0;
-  for (const { el, estilo } of textos) {
+  for (const { el, estilo, texto } of textos) {
     if (el.closest(':disabled, [aria-disabled=true]')) continue;
+    // Un separador («/», «·») es adorno: no hay nada que leer.
+    if (!/[\p{L}\p{N}]/u.test(texto)) continue;
     const fondo = fondoDe(el);
     if (!fondo) {
       sinFondo++;
@@ -369,7 +507,7 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
       anotar('debe', 'contraste', nombre(el), `${razon.toFixed(2)}:1, y necesita ${minimo}:1`);
   }
 
-  // 6. Zona de clic
+  // 8. Zona de clic
   const zonaClic = (el) => (el.matches('input') && el.closest('label')) || el;
   const cajasClic = controles.map((el) => ({ el, r: zonaClic(el).getBoundingClientRect() }));
   for (const { el, r } of cajasClic) {
@@ -397,12 +535,12 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
         'conviene',
         'zona de toque',
         nombre(el),
-        `${n(r.height)} px de alto; en celular conviene 44`,
+        `${n(r.height)} px de alto; con el dedo conviene 44`,
       );
     }
   }
 
-  // 7. Curvas una dentro de otra
+  // 9. Curvas una dentro de otra
   const conCuerpo = (e) =>
     color(e.backgroundColor)[3] > 0 ||
     e.backgroundImage !== 'none' ||
@@ -429,7 +567,7 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
     }
   }
 
-  // 8. Valores en uso
+  // 10. Valores en uso
   const contar = (valores) => {
     const cuenta = new Map();
     for (const v of valores) cuenta.set(v, (cuenta.get(v) ?? 0) + 1);
@@ -491,7 +629,21 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
       `${apretados.length} textos de varias líneas bajo 1,2`,
     );
 
-  // 9. Movimiento
+  const largos = textos.filter((t) => {
+    const lineas = Math.round(
+      t.r.height / (px(t.estilo.lineHeight) || px(t.estilo.fontSize) * 1.2),
+    );
+    return lineas >= 2 && t.texto.length / lineas > 85;
+  });
+  if (largos.length)
+    anotar(
+      'conviene',
+      'líneas largas',
+      nombre(largos[0].el),
+      `${largos.length} textos pasan de 85 caracteres por línea; se leen bien entre 65 y 75`,
+    );
+
+  // 11. Movimiento
   const mueve = todos.filter((el) => {
     const e = estilos.get(el);
     return px(e.transitionDuration) > 0 && e.transitionProperty.split(', ').includes('all');
@@ -504,7 +656,14 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
       `${mueve.length} elementos con transition: all; nombre las propiedades`,
     );
 
-  return { hallazgos, valores, textos: textos.length, controles: controles.length, sinFondo };
+  return {
+    hallazgos,
+    valores,
+    filasALaVista,
+    textos: textos.length,
+    controles: controles.length,
+    sinFondo,
+  };
 }
 
 /** Recorre con Tab y devuelve los controles que no cambian al recibir el foco. */
@@ -584,6 +743,8 @@ function imprimir({ tamano, medida }) {
   console.log(
     `\nEn uso: letra ${junta(valores.letras)} | peso ${junta(valores.pesos)} | radio ${junta(valores.radios) || 'ninguno'} | ${valores.coloresTexto.length} colores de texto | ${valores.sombras.length} sombras`,
   );
+  if (medida.filasALaVista)
+    console.log(`Filas de tabla completas a la vista: ${medida.filasALaVista}`);
   if (medida.sinFondo)
     console.log(
       `Sin medir: el contraste de ${medida.sinFondo} textos sobre imagen o degradado. Mírelos.`,
@@ -600,9 +761,9 @@ async function principal() {
     : pathToFileURL(path.resolve(opciones.destino)).href;
   const ejecutable = process.env.CHROMIUM_PATH;
   const navegador = await cargarChromium().launch(ejecutable ? { executablePath: ejecutable } : {});
-  const resultados = [];
+  let resultados = [];
   try {
-    for (const [width, height] of opciones.tamanos) {
+    const medirTamano = async ([width, height]) => {
       const tactil = width < 900;
       const contexto = await navegador.newContext({
         viewport: { width, height },
@@ -610,10 +771,14 @@ async function principal() {
         isMobile: tactil,
         hasTouch: tactil,
         reducedMotion: 'reduce',
+        ...(opciones.sesion ? { storageState: opciones.sesion } : {}),
       });
       const pagina = await contexto.newPage();
       await pagina.goto(direccion, { waitUntil: 'load' });
       await pagina.evaluate(() => document.fonts.ready);
+      if (/^http/.test(direccion)) {
+        await pagina.waitForLoadState('networkidle', { timeout: 12_000 }).catch(() => undefined);
+      }
       await pagina.waitForTimeout(400);
       for (const selector of opciones.clics) {
         await pagina.locator(selector).first().click({ timeout: 5000 });
@@ -640,9 +805,10 @@ async function principal() {
           detalle: 'no cambia al llegar con Tab',
         });
       }
-      resultados.push({ tamano, medida });
       await contexto.close();
-    }
+      return { tamano, medida };
+    };
+    resultados = await Promise.all(opciones.tamanos.map(medirTamano));
   } finally {
     await navegador.close();
   }

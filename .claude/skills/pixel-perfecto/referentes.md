@@ -14,6 +14,13 @@ Qué aprender de cada uno. No se copia su aspecto: se copia la decisión. Consul
 | [Josh Comeau, perfección al píxel](https://joshwcomeau.com/css/pixel-perfection/)              | Medir hasta la letra y no hasta su caja, y comparar maqueta y resultado lado a lado.                                                                                   | `medir.mjs` mide las letras. La meta es ser fiel y coherente, no idéntico en cada equipo. |
 | [WCAG 2.2, zona de clic](https://www.w3.org/WAI/WCAG22/understanding/target-size-minimum.html) | 24 × 24, o un círculo de 24 libre alrededor del centro.                                                                                                                | Así lo calcula `medir.mjs`.                                                               |
 
+## UI UX Pro Max
+
+[nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill), licencia MIT. Es un catálogo de estilos, paletas y letras con un buscador en Python. Se leyeron su guía actual y el código del paquete `uipro-cli` 2.2.3: solo lee sus tablas y, si se le pide, escribe archivos; no usa la red.
+
+- **Se tomó, con redacción propia:** las tres perillas, el orden cuando dos reglas chocan, lo que delata una plantilla, el largo de línea, los estados de espera y vacío, y revisar varios anchos.
+- **No se tomó:** el generador de diseño. Elige por palabras sueltas: con «payroll dashboard internal tool», esa versión propuso una portada con llamado a la acción, fondo casi negro y letra de programación. Tampoco sus letras remotas, animar cifras ni abreviar montos.
+
 Los topes de la guía (cinco tamaños de letra, tres pesos, cuatro radios) son criterio propio, no una norma.
 
 ## Recetas
