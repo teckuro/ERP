@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { sinCortar } from '../../../shared/dominio/texto-contrato';
 import type { FaltaContrato } from '../models/contrato-documento.model';
 import { contratoEmitidoDePrueba } from '../testing/contrato-documento.fixture';
 import {
@@ -7,10 +8,8 @@ import {
   detalleHistorialContrato,
   estadoContrato,
   filasContrato,
-  ordinal,
   repartirFaltas,
   tituloFaltas,
-  sinCortar,
 } from './contrato-documento.presenter';
 
 describe('estado de un contrato (art. 9 del Código del Trabajo)', () => {
@@ -44,24 +43,6 @@ describe('estado de un contrato (art. 9 del Código del Trabajo)', () => {
 });
 
 describe('textos', () => {
-  it('una fecha o un RUT no se parte en el guion; el resto del texto queda igual', () => {
-    expect(sinCortar('12-01-2027')).toBe('12-\u206001-\u20602027');
-    expect(sinCortar('RUT 27.000.010-K')).toBe('RUT 27.000.010-\u2060K');
-    expect(sinCortar('Ñuñoa, post-venta')).toBe('Ñuñoa, post-venta');
-  });
-
-  it('numera hasta el máximo de cláusulas de una plantilla', () => {
-    expect([1, 9, 10, 11, 20, 23, 30].map(ordinal)).toEqual([
-      'Primero',
-      'Noveno',
-      'Décimo',
-      'Décimo primero',
-      'Vigésimo',
-      'Vigésimo tercero',
-      'Trigésimo',
-    ]);
-  });
-
   it('la fila de la ficha dice tipo, fecha y quién lo emitió, si se sabe', () => {
     const [fila] = filasContrato([contratoEmitidoDePrueba({ tipo: 'PLAZO_FIJO' })], '2026-12-29');
     expect(fila).toMatchObject({

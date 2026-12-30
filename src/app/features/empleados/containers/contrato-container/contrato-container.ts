@@ -104,7 +104,7 @@ export class ContratoContainer implements OnInit {
 
   readonly hoja = computed(() => this.hojaEmitida() ?? this.vista()?.documento ?? null);
   /** Quien firma por su lado es la persona trabajadora. */
-  readonly nombre = computed(() => this.hojaEmitida()?.firmas[1]?.[0] ?? '');
+  readonly nombre = computed(() => this.hojaEmitida()?.firmas[1]?.[1] ?? '');
   private readonly formulario = viewChild(FormularioContratoComponent);
 
   /** Solo sirve la respuesta del último pedido. */

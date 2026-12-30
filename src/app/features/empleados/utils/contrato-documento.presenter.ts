@@ -1,6 +1,7 @@
 import type { EstadoTono } from '../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { sumarDias } from '../../../shared/dominio/feriados';
+import { sinCortar } from '../../../shared/dominio/texto-contrato';
 import type {
   CampoContrato,
   ContratoEmitido,
@@ -44,29 +45,6 @@ export const DOCUMENTOS_ENTREGADOS: readonly { id: string; texto: string }[] = [
   { id: 'protocolo', texto: 'Protocolo de acoso y violencia' },
   { id: 'aparte', texto: 'Se entregan aparte, con otro recibo' },
 ];
-
-const ORDINALES = [
-  'Primero',
-  'Segundo',
-  'Tercero',
-  'Cuarto',
-  'Quinto',
-  'Sexto',
-  'Séptimo',
-  'Octavo',
-  'Noveno',
-];
-const DECENAS = ['', 'Décimo', 'Vigésimo', 'Trigésimo'];
-
-/** «Primero», «Décimo primero». La plantilla admite hasta 30 cláusulas. */
-export function ordinal(numero: number): string {
-  const unidad = ORDINALES[(numero % 10) - 1] ?? '';
-  const decena = DECENAS[Math.floor(numero / 10)] ?? '';
-  return decena && unidad ? `${decena} ${unidad.toLowerCase()}` : decena || unidad;
-}
-
-/** Una fecha o un RUT no se parte en el guion al llegar al borde de la línea. */
-export const sinCortar = (texto: string): string => texto.replace(/(?<=\d)-(?=[\dkK])/g, '-\u2060');
 
 const fechaEntera = (iso: string): string => sinCortar(formatearFecha(iso));
 

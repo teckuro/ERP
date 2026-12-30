@@ -73,7 +73,7 @@ describe('ContratoContainer', () => {
       'Atender clientes',
     );
     expect(uno('contrato-hoja')?.textContent).toContain('[Funciones]');
-    expect(uno('contrato-hoja')?.textContent).toContain('PRIMERO.');
+    expect(uno('contrato-hoja')?.textContent).toContain('PRIMERO: Funciones');
     expect(uno('contrato-horas')?.textContent).toContain('42 horas');
     expect(TestBed.inject(CambiosSinGuardarService).hayCambios()).toBe(false);
   });

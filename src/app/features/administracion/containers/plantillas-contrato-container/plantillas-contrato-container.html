@@ -37,23 +37,57 @@
         Un contrato no se emite si su plantilla está sin revisar.
       </p>
     </div>
+    <nav class="indice" aria-label="Cláusulas">
+      <h2>Cláusulas</h2>
+      <ol>
+        @for (fila of filas(); track fila.clausula.clave) {
+          <li>
+            <button type="button" (click)="irAClausula(fila.clausula.clave)">
+              <span>{{ fila.numero }}</span> {{ fila.titulo }}
+            </button>
+          </li>
+        }
+      </ol>
+    </nav>
   </div>
 
-  <div class="clausulas">
+  <div class="clausulas" tabindex="0" role="region" aria-label="Plantilla">
     <div class="clausulas__cabeza">
       <div>
         <h2>{{ nombre() }}</h2>
         <p class="texto">{{ nota() }}</p>
       </div>
-      @if (!revisada() && !modificada() && !revisando()) {
-        <button
-          type="button"
-          class="boton"
-          data-testid="plantilla-revisar"
-          (click)="abrirRevision()"
-        >
-          Marcar como revisada
-        </button>
+      @if (!pegando() && !revisando()) {
+        <div class="herramientas">
+          <label class="employee-checkbox-row">
+            <input
+              type="checkbox"
+              data-testid="plantilla-ejemplo"
+              [checked]="conEjemplo()"
+              (change)="conEjemplo.set(!conEjemplo())"
+            />
+            Ver con datos de ejemplo
+          </label>
+          <button
+            type="button"
+            class="boton"
+            data-testid="plantilla-pegar"
+            [disabled]="guardando()"
+            (click)="pegando.set(true)"
+          >
+            Pegar un contrato
+          </button>
+          @if (!revisada() && !modificada()) {
+            <button
+              type="button"
+              class="boton"
+              data-testid="plantilla-revisar"
+              (click)="abrirRevision()"
+            >
+              Marcar como revisada
+            </button>
+          }
+        </div>
       }
     </div>
 
@@ -94,13 +128,37 @@
       </form>
     }
 
-    <ol>
+    @if (faltan().length) {
+      <p class="nota nota--alerta aviso" data-testid="plantilla-faltan">
+        Falta poner en el texto: <strong>{{ faltan().join(', ') }}</strong>. La ley pide esos datos.
+      </p>
+    }
+
+    @if (pegando()) {
+      <app-pegar-contrato
+        class="hoja"
+        (usar)="usarPegado($event)"
+        (cancelar)="pegando.set(false)"
+      />
+    }
+    <ol class="hoja" [hidden]="pegando()">
+      <li class="hoja__fijo">
+        <strong>Contrato individual de trabajo</strong>
+        <p>
+          Aquí van la ciudad, la fecha y los datos de la empresa y de la persona. Los pone el
+          sistema.
+        </p>
+      </li>
       @for (fila of filas(); track fila.clausula.clave) {
-        <li class="clausula" data-testid="clausula">
-          <span class="clausula__numero">{{ fila.numero }}</span>
+        <li
+          class="clausula"
+          data-testid="clausula"
+          [attr.data-clausula]="fila.clausula.clave"
+          [class.clausula--abierta]="editando() === fila.clausula.clave"
+        >
           <div class="clausula__cuerpo">
             <h3>
-              {{ fila.titulo }}
+              {{ fila.ordinal }}: {{ fila.titulo }}
               @if (fila.nota) {
                 <span>{{ fila.nota }}</span>
               }
@@ -108,18 +166,25 @@
             @if (editando() === fila.clausula.clave) {
               <app-editor-clausula
                 [clausula]="fila.clausula"
-                [marcas]="actual.marcas"
+                [marcas]="marcasOrdenadas()"
                 [problema]="intentado() ? fila.problema : ''"
                 (cambiar)="escribir(fila.clausula.clave, $event)"
                 (quitar)="quitar(fila.clausula.clave)"
                 (listo)="cerrarEditor(fila.clausula.clave)"
               />
             } @else {
-              <p>
-                @for (trozo of fila.trozos; track $index) {
-                  <span [class.dato]="trozo.dato">{{ trozo.texto }}</span>
-                }
-              </p>
+              @for (linea of fila.lineas; track $index) {
+                <p [class.punto]="linea.vineta">
+                  @if (linea.vineta) {
+                    <span>{{ linea.vineta }}</span>
+                  }
+                  <span>
+                    @for (trozo of linea.partes; track $index) {
+                      <span [class.dato]="trozo.dato">{{ sinCortar(trozo.t) }}</span>
+                    }
+                  </span>
+                </p>
+              }
             }
           </div>
           <app-acciones-fila>
@@ -155,8 +220,11 @@
           </app-acciones-fila>
         </li>
       }
+      <li class="hoja__fijo">
+        <p>Al final van las firmas de la empresa y de la persona, con su nombre y RUT.</p>
+      </li>
     </ol>
-    @if (!llena()) {
+    @if (!llena() && !pegando()) {
       <button
         type="button"
         class="boton agregar"
@@ -168,7 +236,7 @@
       </button>
     }
 
-    @if (modificada()) {
+    @if (modificada() && !pegando()) {
       <div class="pie guardar">
         <button
           type="button"

@@ -1,9 +1,9 @@
-import type { Clausula } from '../models/plantilla-contrato.model';
+import type { Clausula, MarcaExigida } from '../models/plantilla-contrato.model';
 
 /** Los mismos topes que valida la base (CON-01). */
-export const MAXIMO_CLAUSULAS = 30;
+export const MAXIMO_CLAUSULAS = 40;
 export const LARGO_TITULO = 80;
-export const LARGO_TEXTO = 3000;
+export const LARGO_TEXTO = 6000;
 
 /** Mueve la cláusula un lugar. En el borde, la lista queda igual. */
 export function moverClausula(
@@ -37,22 +37,39 @@ export function marcasDesconocidas(texto: string, marcas: readonly string[]): st
 export function problemaClausula(clausula: Clausula, marcas: readonly string[]): string {
   if (!clausula.titulo.trim()) return 'Escriba el título.';
   if (!clausula.texto.trim()) return 'Escriba el texto.';
+  if (clausula.titulo.trim().length > LARGO_TITULO) return 'El título es demasiado largo.';
+  if (clausula.texto.trim().length > LARGO_TEXTO) return 'El texto es demasiado largo. Divídalo.';
   const [desconocida] = marcasDesconocidas(clausula.texto, marcas);
   return desconocida === undefined
     ? ''
     : `El dato [${desconocida}] no existe. Use los botones para insertar un dato.`;
 }
 
-/** El texto partido para mostrar los datos con otro color. */
+/** Los datos que exige la ley y que ninguna cláusula pide todavía. */
+export function marcasQueFaltan(
+  clausulas: readonly Clausula[],
+  exigidas: readonly MarcaExigida[],
+): MarcaExigida[] {
+  return exigidas.filter(
+    ({ marca, cuando }) =>
+      !clausulas.some(
+        (clausula) => clausula.cuando === cuando && clausula.texto.includes(`[${marca}]`),
+      ),
+  );
+}
+
+/** El texto partido en trozos: los datos aparte, con su ejemplo si se piden. */
 export function trozosClausula(
   texto: string,
   marcas: readonly string[],
-): { texto: string; dato: boolean }[] {
+  ejemplos: Readonly<Record<string, string>> | null = null,
+): { t: string; dato: boolean }[] {
   return texto
     .split(/(\[[^\][]*\])/)
     .filter(Boolean)
-    .map((trozo) => ({
-      texto: trozo,
-      dato: trozo.startsWith('[') && marcas.includes(trozo.slice(1, -1)),
-    }));
+    .map((t) => {
+      const marca = t.slice(1, -1);
+      const dato = t.startsWith('[') && marcas.includes(marca);
+      return { t: dato ? (ejemplos?.[marca] ?? t) : t, dato };
+    });
 }

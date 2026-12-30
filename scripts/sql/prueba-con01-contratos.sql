@@ -166,7 +166,15 @@ BEGIN
     -- Jornada: tramos distintos, 42 horas, 10 al día, y lo mismo que la ficha.
     v := public.contrato_documento_vista(x.contrato, c_datos);
     ASSERT v ->> 'horas' = '42' AND v -> 'faltan' = '[]', 'jornada de dos tramos: ' || (v ->> 'faltan');
-    ASSERT v::TEXT LIKE '%de lunes a jueves, de 09:00 a 18:30 horas; el día viernes, de 09:00 a 18:00 horas%', 'texto de la jornada';
+    ASSERT v::TEXT LIKE '%de la siguiente forma: \\na) de lunes a jueves, de 09:00 a 18:30 horas;\\nb) el día viernes, de 09:00 a 18:00 horas%', 'texto de la jornada: ' || (v #>> '{documento,clausulas,2}');
+    -- Cada cláusula lleva su título, y lo escrito en varias líneas sale como lista.
+    ASSERT v #>> '{documento,clausulas,0,titulo}' = 'Funciones' AND v #>> '{documento,firmas,0,0}' = 'Empleador', 'título y firmas';
+    v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('funciones', E'Atender clientes.\n\nOrdenar la bodega'));
+    ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\na) Atender clientes;\nb) Ordenar la bodega')), 'lista de funciones';
+    ASSERT v #>> '{datos,funciones}' = E'Atender clientes.\n\nOrdenar la bodega', 'cambió lo escrito';
+    v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('funciones', E'1. Vender\n2. Cobrar'));
+    ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\n1. Vender\n2. Cobrar')), 'no respetó los números';
+    v := public.contrato_documento_vista(x.contrato, c_datos);
     ASSERT v::TEXT LIKE '%"$900.000"%' AND v::TEXT LIKE '%novecientos mil pesos%', 'sueldo';
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"horarios": [{"dias": [1,2,3,4,5], "entra": "09:00", "sale": "20:00"}]}');
     ASSERT v ->> 'faltan' LIKE '%máximo legal es%', 'aceptó 50 horas';
@@ -204,7 +212,7 @@ BEGIN
         c_datos || JSONB_BUILD_OBJECT('zona', REPEAT('a', 201)))) LIKE 'P0001 Uno de los textos%', 'aceptó una zona larga';
     PERFORM pg_temp.haberes(TRUE);
     v := public.contrato_documento_vista(x.contrato, c_datos);
-    ASSERT v::TEXT LIKE '%"Bono de prueba: $40.000; Bono de prueba: 7,5 % del sueldo base; Bono de prueba: 2,5 UF por quincena"%',
+    ASSERT v::TEXT LIKE '%a) Bono de prueba: $40.000;\\nb) Bono de prueba: 7,5 % del sueldo base;\\nc) Bono de prueba: 2,5 UF por quincena"%',
         'haberes fijos';
     PERFORM pg_temp.haberes(FALSE);
 
@@ -290,11 +298,13 @@ BEGIN
     PERFORM pg_temp.entrar(x.admin, x.empresa);
     v := public.contrato_plantilla_listar();
     v_clausulas := v #> '{plantillas,0,clausulas}';
-    ASSERT JSONB_ARRAY_LENGTH(v -> 'plantillas') = 3 AND v ->> 'exigirRevision' = 'false', 'listar';
+    ASSERT JSONB_ARRAY_LENGTH(v -> 'plantillas') = 3 AND v ->> 'exigirRevision' = 'false'
+       AND v #> '{plantillas,0,exigidas}' @> '[{"marca": "Cargo", "cuando": "siempre"}, {"marca": "Beneficios", "cuando": "dato"}]', 'listar';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas - 5)) LIKE 'P0001 La plantilla debe incluir [%', 'dejó quitar el sueldo';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{0,cuando}', '"opcional"'))) LIKE 'P0001 La plantilla debe incluir%', 'dejó opcional el cargo';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', '"Hola [Fecha de término]"'))) LIKE 'P0001 El dato [Fecha de término]%', 'aceptó un dato de otro tipo';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas || v_clausulas -> 0)) LIKE 'P0001%', 'aceptó una cláusula repetida';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', TO_JSONB(REPEAT('a', 6001))))) LIKE 'P0001 Cada cláusula%', 'aceptó un texto de más de 6.000';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas - 6)) LIKE 'P0001 La plantilla debe incluir [Haberes fijos]%', 'dejó quitar los haberes';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', '"Hola [Beneficios]"'))) LIKE 'P0001 La plantilla debe incluir [Beneficios]%', 'un dato que puede faltar en una cláusula que va siempre';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,cuando}', '"dato"'))) LIKE 'P0001 La cláusula «Horas extraordinarias»%', 'una cláusula sin dato que falte';

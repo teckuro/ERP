@@ -10,6 +10,7 @@ const plantilla = (datos: Partial<PlantillaContrato> = {}): PlantillaContrato =>
   revisadaPor: null,
   clausulas: [],
   marcas: [],
+  exigidas: [],
   ...datos,
 });
 

@@ -16,6 +16,7 @@ const plantilla = (datos: Partial<PlantillaContrato> = {}): PlantillaContrato =>
     { clave: 'b', titulo: 'Reserva', texto: 'Mantendrá reserva.', cuando: 'opcional' },
   ],
   marcas: ['Cargo'],
+  exigidas: [{ marca: 'Cargo', cuando: 'siempre' }],
   ...datos,
 });
 
@@ -108,12 +109,57 @@ describe('PlantillasContratoContainer', () => {
 
   it('si la base no la acepta, lo escrito queda con el motivo', async () => {
     await abrir();
-    pantalla.escribir('a', { texto: 'Sin el cargo.' });
-    servicio.guardar.mockRejectedValue(new Error('La plantilla debe incluir [Cargo].'));
+    pantalla.escribir('a', { texto: 'Como [Cargo], otra cosa.' });
+    servicio.guardar.mockRejectedValue(new Error('Otra persona cambió esta plantilla.'));
     await pantalla.guardar();
     await ver();
-    expect(host().textContent).toContain('La plantilla debe incluir [Cargo].');
+    expect(host().textContent).toContain('Otra persona cambió esta plantilla.');
     expect(pantalla.modificada()).toBe(true);
+  });
+
+  it('sin un dato que pide la ley, dice cuál falta y no guarda', async () => {
+    await abrir();
+    expect(uno('plantilla-faltan')).toBeNull();
+    pantalla.escribir('a', { texto: 'Sin el cargo.' });
+    await pantalla.guardar();
+    await ver();
+    expect(uno('plantilla-faltan')?.textContent).toContain('Cargo');
+    expect(servicio.guardar).not.toHaveBeenCalled();
+    expect(host().textContent).toContain('Para guardar falta poner: Cargo.');
+  });
+
+  it('con datos de ejemplo se lee como un contrato', async () => {
+    await abrir();
+    expect(uno('clausula')?.textContent).toContain('PRIMERO: Funciones');
+    expect(uno('clausula')?.textContent).toContain('[Cargo]');
+    uno('plantilla-ejemplo')?.click();
+    await ver();
+    expect(uno('clausula')?.textContent).toContain('Ejecutiva de Ventas');
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('un contrato pegado reemplaza el borrador y se puede descartar', async () => {
+    await abrir();
+    uno('plantilla-pegar')?.click();
+    await ver();
+    const texto = host().querySelector<HTMLTextAreaElement>('#pegar-texto')!;
+    const boton = () => host().querySelector<HTMLButtonElement>('app-pegar-contrato [type=submit]');
+    const escribir = async (valor: string) => {
+      texto.value = valor;
+      texto.dispatchEvent(new Event('input'));
+      await ver();
+      boton()?.click();
+      await ver();
+    };
+    await escribir('Sin numerar.');
+    expect(host().textContent).toContain('No se encontraron cláusulas');
+    expect(pantalla.modificada()).toBe(false);
+    await escribir('PRIMERO: Jornada. De 42 horas.\nSEGUNDO: Pago. El día 5.');
+    expect(titulos()).toEqual(['Jornada', 'Pago']);
+    expect(uno('plantilla-faltan')?.textContent).toContain('Cargo');
+    uno('plantilla-descartar')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
   });
 
   it('agrega una cláusula propia y la quita', async () => {

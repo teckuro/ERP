@@ -84,11 +84,14 @@
           rows="4"
           maxlength="1500"
           placeholder="Atender clientes, preparar cotizaciones y cerrar ventas"
-          aria-describedby="contrato-funciones-error"
+          aria-describedby="contrato-funciones-nota contrato-funciones-error"
           class="employee-control employee-control--textarea"
           [class.is-invalid]="errores().funciones"
           [attr.aria-invalid]="errores().funciones ? 'true' : null"
         ></textarea>
+        <p id="contrato-funciones-nota" class="field-message field-message--nota">
+          Con una función por línea, salen como lista a), b), c).
+        </p>
         <p
           id="contrato-funciones-error"
           class="field-message"

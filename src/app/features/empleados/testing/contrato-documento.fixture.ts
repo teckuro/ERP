@@ -32,22 +32,28 @@ export function hojaContratoDePrueba(over: Partial<HojaContrato> = {}): HojaCont
     titulo: 'Contrato individual de trabajo',
     encabezado: [{ t: 'Entre ' }, { m: 'Empresa', t: 'Empresa Demo SpA' }, { t: ':' }],
     clausulas: [
-      [
-        { t: 'Prestará servicios como ' },
-        { m: 'Cargo', t: 'Vendedora' },
-        { t: ', con estas funciones: ' },
-        { m: 'Funciones', t: null, campo: 'funciones' },
-        { t: '.' },
-      ],
-      [
-        { t: 'Se pagará ' },
-        { m: 'Día de pago', t: 'el día 5 del mes siguiente', campo: 'diaPago' },
-        { t: '.' },
-      ],
+      {
+        titulo: 'Funciones',
+        partes: [
+          { t: 'Prestará servicios como ' },
+          { m: 'Cargo', t: 'Vendedora' },
+          { t: ', con estas funciones: ' },
+          { m: 'Funciones', t: null, campo: 'funciones' },
+          { t: '.' },
+        ],
+      },
+      {
+        titulo: 'Obligaciones',
+        partes: [
+          { t: 'Se obliga a:\na) cumplir su horario;\nb) avisar sus atrasos.\nSe pagará ' },
+          { m: 'Día de pago', t: 'el día 5 del mes siguiente', campo: 'diaPago' },
+          { t: '.' },
+        ],
+      },
     ],
     firmas: [
-      ['Rosa Soto', 'Empresa Demo SpA'],
-      ['Ana Prueba', 'RUT 27.000.010-K'],
+      ['Empleador', 'Rosa Soto', 'Empresa Demo SpA'],
+      ['Persona trabajadora', 'Ana Prueba', 'RUT 27.000.010-K'],
     ],
     ...over,
   };

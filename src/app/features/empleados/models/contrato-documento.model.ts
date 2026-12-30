@@ -54,11 +54,17 @@ export interface ParteContrato {
   campo?: CampoContrato;
 }
 
+export interface ClausulaContrato {
+  titulo: string;
+  partes: ParteContrato[];
+}
+
 /** El contrato ya redactado, tal como se imprime. */
 export interface HojaContrato {
   titulo: string;
   encabezado: ParteContrato[];
-  clausulas: ParteContrato[][];
+  clausulas: ClausulaContrato[];
+  /** En cada una, quién firma va primero. */
   firmas: string[][];
 }
 

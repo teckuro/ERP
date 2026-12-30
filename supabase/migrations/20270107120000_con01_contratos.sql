@@ -263,6 +263,36 @@ BEGIN
 END;
 $$;
 
+-- Una cosa queda dentro de la frase; varias, como en un contrato: a), b), c), una por línea.
+CREATE OR REPLACE FUNCTION public.contrato_lista(p_cosas TEXT[])
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT CASE WHEN CARDINALITY(p_cosas) > 1 THEN E'\n' ELSE '' END
+        || STRING_AGG(CASE WHEN CARDINALITY(p_cosas) = 1 THEN ''
+                           WHEN k.orden <= 26 THEN CHR(96 + k.orden::INTEGER) || ') ' ELSE '- ' END || k.cosa,
+                      E';\n' ORDER BY k.orden)
+      FROM UNNEST(p_cosas) WITH ORDINALITY AS k (cosa, orden);
+$$;
+
+-- Lo escrito en varias líneas sale como lista. Si ya trae letras, números o guiones, se respetan.
+CREATE OR REPLACE FUNCTION public.contrato_lista_escrita(p_texto TEXT)
+RETURNS TEXT
+LANGUAGE sql
+IMMUTABLE
+SET search_path = ''
+AS $$
+    SELECT CASE WHEN COUNT(*) < 2 THEN p_texto
+                WHEN BOOL_OR(l.linea ~* '^([a-zñ]\)|[0-9]{1,2}[.)]|[-•–])')
+                THEN E'\n' || STRING_AGG(l.linea, E'\n' ORDER BY l.orden)
+                ELSE public.contrato_lista(ARRAY_AGG(RTRIM(l.linea, '.;, ') ORDER BY l.orden)) END
+      FROM (SELECT BTRIM(k.linea, E' \t\r') AS linea, k.orden
+              FROM REGEXP_SPLIT_TO_TABLE(p_texto, E'\n') WITH ORDINALITY AS k (linea, orden)) AS l
+     WHERE l.linea <> '';
+$$;
+
 -- Texto de partida. Lo tiene que revisar un abogado laboral antes de usarlo con trabajadores reales.
 -- «cuando»: siempre, opcional (se elige en cada contrato), variable (solo con sueldo variable)
 -- o dato (solo si existe el dato que pide: haberes, beneficios, procedencia, zona, documentos).
@@ -279,15 +309,15 @@ AS $$
         (1, 'funciones', 'Funciones', 'siempre',
          'La persona trabajadora se obliga a prestar servicios como [Cargo], con las siguientes funciones: [Funciones].'),
         (2, 'lugar', 'Lugar de trabajo', 'siempre',
-         'Los servicios se prestarán en [Lugar de trabajo]. El empleador podrá cambiar el lugar dentro de la misma ciudad y para labores similares, sin menoscabo para la persona trabajadora, según el artículo 12 del Código del Trabajo.'),
+         E'Los servicios se prestarán en [Lugar de trabajo].\nEl empleador podrá cambiar el lugar dentro de la misma ciudad y para labores similares, sin menoscabo para la persona trabajadora, según el artículo 12 del Código del Trabajo.'),
         (3, 'zona', 'Zona de trabajo', 'dato',
          'Como los servicios exigen desplazarse, el lugar de trabajo comprende también la siguiente zona: [Zona de trabajo].'),
         (4, 'jornada', 'Jornada', 'siempre',
          'La persona trabajadora cumplirá [Jornada].'),
         (5, 'horas-extra', 'Horas extraordinarias', 'siempre',
-         'Las horas extraordinarias se pactarán por escrito, solo para atender necesidades temporales de la empresa, y se pagarán con el recargo legal.'),
-        (6, 'sueldo', 'Sueldo y pago', 'siempre',
-         'El empleador pagará un sueldo base mensual de [Sueldo base] ([Sueldo en palabras]). La remuneración se pagará por meses vencidos, [Día de pago], [Forma de pago], con los descuentos que ordena la ley.'),
+         E'Las horas extraordinarias solo se pactarán para atender necesidades o situaciones temporales de la empresa. El pacto constará por escrito y no durará más de tres meses, aunque las partes podrán renovarlo.\nSe pagarán con un recargo del 50 % sobre el sueldo convenido, junto con las remuneraciones del mismo período, según el artículo 32 del Código del Trabajo.'),
+        (6, 'sueldo', 'Remuneración', 'siempre',
+         E'El empleador pagará un sueldo base mensual de [Sueldo base] ([Sueldo en palabras]).\nLa remuneración se pagará por meses vencidos, [Día de pago], [Forma de pago].\nEl empleador descontará los impuestos, las cotizaciones de seguridad social y las demás sumas que ordena el artículo 58 del Código del Trabajo. Con cada pago entregará un comprobante con el monto pagado, la forma en que se determinó y los descuentos.'),
         (7, 'haberes', 'Otros haberes', 'dato',
          'Además del sueldo base, el empleador pagará cada mes los siguientes haberes: [Haberes fijos].'),
         (8, 'variable', 'Remuneración variable', 'variable',
@@ -296,22 +326,29 @@ AS $$
          'Además, el empleador entregará los siguientes beneficios: [Beneficios].'),
         (10, 'gratificacion', 'Gratificación', 'siempre',
          'El empleador pagará por concepto de gratificación legal [Gratificación].'),
-        (11, 'confidencialidad', 'Confidencialidad', 'opcional',
+        (11, 'obligaciones', 'Obligaciones de la persona trabajadora', 'siempre',
+         E'La persona trabajadora se obliga a:\na) realizar su trabajo con cuidado y seguir las instrucciones de su jefatura;\nb) cumplir su horario, cuando lo tenga, y registrar su asistencia en el sistema de la empresa;\nc) avisar y justificar sus inasistencias y atrasos;\nd) usar los elementos de protección y cumplir las normas de higiene y seguridad;\ne) tratar con respeto a sus compañeros, jefaturas y clientes;\nf) informar los cambios de su domicilio, correo y demás datos de este contrato.'),
+        (12, 'prohibiciones', 'Prohibiciones', 'siempre',
+         E'Se prohíbe a la persona trabajadora:\na) ejecutar, por su cuenta o para otros, negociaciones dentro del giro del negocio del empleador;\nb) trabajar bajo los efectos del alcohol o de drogas, o llevarlos al lugar de trabajo;\nc) usar los bienes, sistemas o información de la empresa para fines ajenos al trabajo;\nd) dejar el lugar de trabajo durante la jornada sin permiso ni causa justificada;\ne) incurrir en conductas de acoso sexual, de acoso laboral o de violencia en el trabajo.'),
+        (13, 'confidencialidad', 'Confidencialidad', 'opcional',
          'La persona trabajadora mantendrá en reserva la información de clientes, precios y procesos que conozca por su trabajo, durante el contrato y después de su término.'),
-        (12, 'equipos', 'Cuidado de equipos', 'opcional',
+        (14, 'equipos', 'Cuidado de equipos', 'opcional',
          'La persona trabajadora cuidará los equipos que reciba para su trabajo y los devolverá al término del contrato. La entrega constará por escrito.'),
-        (13, 'duracion', 'Duración', 'siempre',
+        (15, 'datos', 'Datos personales', 'siempre',
+         'El empleador usará los datos personales de la persona trabajadora para cumplir este contrato y las obligaciones que le impone la ley, y los mantendrá en reserva, según el artículo 154 ter del Código del Trabajo. La persona trabajadora podrá pedir acceso a sus datos y su rectificación.'),
+        (16, 'documentos', 'Documentos entregados', 'dato',
+         'La persona trabajadora declara recibir, al firmar este contrato, [Documentos entregados].'),
+        (17, 'duracion', 'Duración', 'siempre',
          CASE p_tipo
              WHEN 'PLAZO_FIJO' THEN 'El presente contrato durará hasta el [Fecha de término].'
              WHEN 'OBRA_SERVICIO' THEN 'El presente contrato durará lo que dure la siguiente obra o faena: [Obra o faena].'
-             ELSE 'El presente contrato es de duración indefinida.' END),
-        (14, 'ingreso', 'Fecha de ingreso', 'siempre',
+             ELSE 'El presente contrato es de duración indefinida.' END
+         || ' Podrá terminar por las causales que establece la ley.'),
+        (18, 'ingreso', 'Fecha de ingreso', 'siempre',
          'Se deja constancia de que la persona trabajadora ingresó a prestar servicios el [Fecha de ingreso].'),
-        (15, 'procedencia', 'Lugar de procedencia', 'dato',
+        (19, 'procedencia', 'Lugar de procedencia', 'dato',
          'Se deja constancia de que la persona trabajadora cambió de domicilio para este trabajo y de que procede de [Lugar de procedencia].'),
-        (16, 'documentos', 'Documentos entregados', 'dato',
-         'La persona trabajadora declara recibir, al firmar este contrato, [Documentos entregados].'),
-        (17, 'ejemplares', 'Ejemplares y registro', 'siempre',
+        (20, 'ejemplares', 'Ejemplares y registro', 'siempre',
          'El contrato se firma en dos ejemplares y la persona trabajadora declara recibir el suyo en este acto. El empleador lo registrará en el sitio de la Dirección del Trabajo dentro del plazo legal.')
       ) AS c (orden, clave, titulo, cuando, texto);
 $$;
@@ -611,16 +648,19 @@ BEGIN
         IF v_total > 0 AND (v_turnos OR NOT v_horario_malo) THEN
             v_jornada := 'una jornada ordinaria de ' || v_horas
                 || CASE WHEN v_total = 60 THEN ' hora semanal, ' ELSE ' horas semanales, ' END
-                || CASE WHEN v_turnos
-                        THEN 'distribuidas en turnos según el reglamento interno de orden, higiene y seguridad'
-                        ELSE 'distribuidas ' || ARRAY_TO_STRING(v_tramos, '; ') END
-                || ', con ' || v_colacion || ' minutos de colación que no se imputan a la jornada';
+                || CASE WHEN CARDINALITY(v_tramos) > 1 AND NOT v_turnos THEN ''
+                        WHEN v_turnos
+                        THEN 'distribuidas en turnos según el reglamento interno de orden, higiene y seguridad, '
+                        ELSE 'distribuidas ' || v_tramos[1] || ', ' END
+                || 'con ' || v_colacion || ' minutos de colación que no se imputan a la jornada'
+                || CASE WHEN CARDINALITY(v_tramos) > 1 AND NOT v_turnos
+                        THEN ', distribuidas de la siguiente forma: ' || public.contrato_lista(v_tramos) ELSE '' END;
         END IF;
     END IF;
 
     -- Haberes de la ficha que se pagan todos los meses. Los que parten o terminan después lo dicen.
     v_desde := GREATEST(v_hoy, c.fecha_inicio);
-    SELECT STRING_AGG(
+    SELECT public.contrato_lista(ARRAY_AGG(
                CASE WHEN k.nombre = UPPER(k.nombre) THEN UPPER(LEFT(k.nombre, 1)) || LOWER(SUBSTRING(k.nombre FROM 2))
                     ELSE k.nombre END || ': '
                || CASE WHEN h.tipo IN ('UF', 'UTM')
@@ -631,8 +671,8 @@ BEGIN
                || CASE WHEN UPPER(h.periodicidad) = 'QUINCENAL' THEN ' por quincena' ELSE '' END
                || COALESCE(' desde el ' || public.contrato_fecha_larga(
                       CASE WHEN h.vigencia_inicio > v_desde THEN h.vigencia_inicio END), '')
-               || COALESCE(' hasta el ' || public.contrato_fecha_larga(h.vigencia_fin), ''),
-               '; ' ORDER BY k.orden_impresion, h.id_asignacion)
+               || COALESCE(' hasta el ' || public.contrato_fecha_larga(h.vigencia_fin), '')
+               ORDER BY k.orden_impresion, h.id_asignacion))
       INTO v_haberes
       FROM public.haberdescuento_persona h
       JOIN public.concepto k ON k.id_concepto = h.id_concepto
@@ -731,11 +771,11 @@ BEGIN
         'Nombre', JSONB_BUILD_OBJECT('t', v_nombre),
         'Empresa', JSONB_BUILD_OBJECT('t', e.razon_social),
         'Cargo', JSONB_BUILD_OBJECT('t', NULLIF(BTRIM(c.cargo, c_blancos), '')),
-        'Funciones', JSONB_BUILD_OBJECT('t', v_funciones, 'campo', 'funciones'),
+        'Funciones', JSONB_BUILD_OBJECT('t', public.contrato_lista_escrita(v_funciones), 'campo', 'funciones'),
         'Lugar de trabajo', JSONB_BUILD_OBJECT('t', v_lugar, 'campo', 'lugar'),
         'Zona de trabajo', JSONB_BUILD_OBJECT('t', v_zona, 'campo', 'zona'),
         'Haberes fijos', JSONB_BUILD_OBJECT('t', v_haberes),
-        'Beneficios', JSONB_BUILD_OBJECT('t', v_beneficios, 'campo', 'beneficios'),
+        'Beneficios', JSONB_BUILD_OBJECT('t', public.contrato_lista_escrita(v_beneficios), 'campo', 'beneficios'),
         'Lugar de procedencia', JSONB_BUILD_OBJECT('t', v_procedencia, 'campo', 'procedencia'),
         'Documentos entregados', JSONB_BUILD_OBJECT('campo', 'documentos', 't', CASE v_documentos
             WHEN 'reglamento' THEN 'un ejemplar impreso y gratuito del reglamento interno de orden, higiene y seguridad, que incluye el protocolo de prevención del acoso sexual, laboral y la violencia en el trabajo y su procedimiento de investigación y sanción'
@@ -785,7 +825,9 @@ BEGIN
             || COALESCE(', correo ' || NULLIF(BTRIM(p.email, c_blancos), ''), '')
             || ', en adelante la persona trabajadora, se acuerda el siguiente contrato de trabajo:', v_valores),
         'clausulas', (
-            SELECT JSONB_AGG(public.contrato_partes(k.clausula ->> 'texto', v_valores) ORDER BY k.orden)
+            SELECT JSONB_AGG(JSONB_BUILD_OBJECT('titulo', k.clausula -> 'titulo',
+                                               'partes', public.contrato_partes(k.clausula ->> 'texto', v_valores))
+                             ORDER BY k.orden)
               FROM JSONB_ARRAY_ELEMENTS(v_clausulas) WITH ORDINALITY AS k (clausula, orden)
              WHERE CASE k.clausula ->> 'cuando'
                        WHEN 'opcional' THEN v_opcionales @> JSONB_BUILD_ARRAY(k.clausula -> 'clave')
@@ -796,9 +838,9 @@ BEGIN
                               AND POSITION('[' || x.marca || ']' IN k.clausula ->> 'texto') > 0)
                        ELSE TRUE END),
         'firmas', JSONB_BUILD_ARRAY(
-            JSONB_BUILD_ARRAY(COALESCE(NULLIF(BTRIM(e.representante_legal_nombre, c_blancos), ''), 'Representante legal'),
+            JSONB_BUILD_ARRAY('Empleador', COALESCE(NULLIF(BTRIM(e.representante_legal_nombre, c_blancos), ''), 'Representante legal'),
                               e.razon_social, 'RUT ' || public.contrato_rut(e.rut, e.dv)),
-            JSONB_BUILD_ARRAY(v_nombre, 'RUT ' || public.contrato_rut(p.rut, p.dv))));
+            JSONB_BUILD_ARRAY('Persona trabajadora', v_nombre, 'RUT ' || public.contrato_rut(p.rut, p.dv))));
 
     RETURN JSONB_BUILD_OBJECT(
         'idPersona', c.id_persona,
@@ -1103,7 +1145,10 @@ BEGIN
                        'revisadaEl', k.revisada_el,
                        'revisadaPor', k.revisada_por,
                        'clausulas', COALESCE(k.clausulas, public.contrato_plantilla_base(t.tipo)),
-                       'marcas', (SELECT JSONB_AGG(m.marca) FROM public.contrato_marcas(t.tipo) m))
+                       'marcas', (SELECT JSONB_AGG(m.marca) FROM public.contrato_marcas(t.tipo) m),
+                       -- Sin estos la plantilla no se guarda; «cuando»: en qué cláusula van.
+                       'exigidas', (SELECT JSONB_AGG(JSONB_BUILD_OBJECT('marca', m.marca, 'cuando', m.cuando))
+                                      FROM public.contrato_marcas(t.tipo) m WHERE m.obligatoria))
                        ORDER BY t.orden)
               FROM (VALUES (1, 'INDEFINIDO'), (2, 'PLAZO_FIJO'), (3, 'OBRA_SERVICIO')) AS t (orden, tipo)
               LEFT JOIN public.contrato_plantilla k ON k.id_empresa = v_empresa AND k.tipo = t.tipo));
@@ -1144,8 +1189,8 @@ DECLARE
 BEGIN
     PERFORM public.contrato_plantilla_version(v_empresa, p_tipo, p_version);
     IF JSONB_TYPEOF(p_clausulas) IS DISTINCT FROM 'array'
-       OR JSONB_ARRAY_LENGTH(p_clausulas) NOT BETWEEN 1 AND 30 THEN
-        RAISE EXCEPTION 'La plantilla admite hasta 30 cláusulas.';
+       OR JSONB_ARRAY_LENGTH(p_clausulas) NOT BETWEEN 1 AND 40 THEN
+        RAISE EXCEPTION 'La plantilla admite hasta 40 cláusulas.';
     END IF;
     IF EXISTS (SELECT 1 FROM JSONB_ARRAY_ELEMENTS(p_clausulas) AS k
                 WHERE JSONB_TYPEOF(k) <> 'object'
@@ -1163,8 +1208,8 @@ BEGIN
     END IF;
     IF EXISTS (SELECT 1 FROM JSONB_ARRAY_ELEMENTS(v_limpias) AS k
                 WHERE CHAR_LENGTH(k ->> 'titulo') NOT BETWEEN 1 AND 80
-                   OR CHAR_LENGTH(k ->> 'texto') NOT BETWEEN 1 AND 3000) THEN
-        RAISE EXCEPTION 'Cada cláusula lleva un título de hasta 80 caracteres y un texto de hasta 3.000.';
+                   OR CHAR_LENGTH(k ->> 'texto') NOT BETWEEN 1 AND 6000) THEN
+        RAISE EXCEPTION 'Cada cláusula lleva un título de hasta 80 caracteres y un texto de hasta 6.000.';
     END IF;
     SELECT m[1] INTO v_mala
       FROM JSONB_ARRAY_ELEMENTS(v_limpias) AS k,
@@ -1267,7 +1312,7 @@ BEGIN
            AND (p.proname LIKE 'contrato\_documento\_%' OR p.proname LIKE 'contrato\_plantilla\_%'
                 OR p.proname IN ('contrato_fecha_larga', 'contrato_pesos_en_palabras',
                                  'contrato_dias_en_palabras', 'contrato_minutos', 'contrato_partes', 'contrato_rut',
-                                 'contrato_marcas'))
+                                 'contrato_marcas', 'contrato_lista', 'contrato_lista_escrita'))
     LOOP
         EXECUTE FORMAT('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated, service_role', f.firma);
         IF f.de_la_app THEN

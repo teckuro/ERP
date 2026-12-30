@@ -32,12 +32,15 @@
   </div>
   <div class="form-field">
     <div class="field-label-row"><label for="clausula-texto">Texto</label></div>
+    <p id="clausula-nota" class="field-message field-message--nota">
+      Cada línea es un párrafo. Si parte con a), b) o 1., 2., sale como lista.
+    </p>
     <textarea
       #texto
       id="clausula-texto"
       name="texto"
-      rows="6"
-      aria-describedby="clausula-problema"
+      rows="8"
+      aria-describedby="clausula-nota clausula-problema"
       class="employee-control employee-control--textarea"
       [class.is-invalid]="!!problema()"
       [attr.aria-invalid]="problema() ? 'true' : null"
@@ -47,7 +50,8 @@
     ></textarea>
     <p id="clausula-problema" class="field-message" role="status" [textContent]="problema()"></p>
   </div>
-  <div class="insertar" role="group" aria-label="Insertar un dato en el texto">
+  <p id="clausula-insertar" class="insertar__titulo">Insertar un dato</p>
+  <div class="insertar" role="group" aria-labelledby="clausula-insertar">
     @for (marca of marcas(); track marca) {
       <button type="button" (click)="insertar(marca)">{{ marca }}</button>
     }

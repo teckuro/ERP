@@ -15,6 +15,12 @@ export type Clausula = {
   cuando: CuandoClausula;
 };
 
+/** Un dato que la plantilla debe pedir, y en qué cláusula. */
+export interface MarcaExigida {
+  marca: string;
+  cuando: CuandoClausula;
+}
+
 export interface PlantillaContrato {
   tipo: TipoPlantilla;
   /** 0: texto de partida del sistema, que la empresa todavía no cambia ni revisa. */
@@ -25,6 +31,8 @@ export interface PlantillaContrato {
   clausulas: readonly Clausula[];
   /** Datos que el texto puede pedir entre corchetes. */
   marcas: readonly string[];
+  /** Los que pide la ley: sin ellos no se guarda. */
+  exigidas: readonly MarcaExigida[];
 }
 
 export interface PlantillasEmpresa {

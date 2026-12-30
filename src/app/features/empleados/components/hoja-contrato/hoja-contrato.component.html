@@ -6,12 +6,21 @@
   />
 </p>
 @for (clausula of clausulas(); track $index) {
-  <p>
-    <strong>{{ clausula.numero }}.</strong>&ngsp;<ng-container
-      [ngTemplateOutlet]="lista"
-      [ngTemplateOutletContext]="{ $implicit: clausula.partes }"
-    />
-  </p>
+  <section>
+    <h3>{{ clausula.numero }}: {{ clausula.titulo }}</h3>
+    @for (linea of clausula.lineas; track $index) {
+      <p [class.punto]="linea.vineta">
+        @if (linea.vineta) {
+          <span class="vineta">{{ linea.vineta }}</span>
+        }
+        <span
+          ><ng-container
+            [ngTemplateOutlet]="lista"
+            [ngTemplateOutletContext]="{ $implicit: linea.partes }"
+        /></span>
+      </p>
+    }
+  </section>
 }
 <div class="firmas">
   @for (firma of hoja().firmas; track $index) {

@@ -1,8 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { lineasTexto, ordinal, sinCortar } from '../../../../shared/dominio/texto-contrato';
 import type { CampoContrato, HojaContrato } from '../../models/contrato-documento.model';
-import { ordinal, sinCortar } from '../../utils/contrato-documento.presenter';
 
 /** El contrato como se lee en papel. En borrador marca los datos y lleva a cada campo. */
 @Component({
@@ -20,7 +20,11 @@ export class HojaContratoComponent {
   readonly elegir = output<CampoContrato>();
 
   readonly clausulas = computed(() =>
-    this.hoja().clausulas.map((partes, i) => ({ numero: ordinal(i + 1).toUpperCase(), partes })),
+    this.hoja().clausulas.map(({ titulo, partes }, i) => ({
+      numero: ordinal(i + 1).toUpperCase(),
+      titulo,
+      lineas: lineasTexto(partes),
+    })),
   );
 
   protected readonly sinCortar = sinCortar;

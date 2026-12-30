@@ -5,7 +5,14 @@ app-impresion-contrato {
 @media print {
   /* Sin tamaño fijo: en Chile se imprime en carta u oficio. */
   @page {
-    margin: 20mm;
+    margin: 22mm 22mm 20mm;
+
+    @bottom-right {
+      content: 'Página ' counter(page) ' de ' counter(pages);
+      color: #000000;
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 9pt;
+    }
   }
 
   html,

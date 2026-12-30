@@ -10,6 +10,21 @@
   gap: 12px;
 }
 
+.editor textarea {
+  /* Crece con el texto: una cláusula larga se lee entera. */
+  field-sizing: content;
+  min-height: 176px;
+  max-height: 60vh;
+  line-height: 24px;
+}
+
+.insertar__titulo {
+  margin: 0 0 -4px;
+  font-size: var(--erp-letra-13);
+  font-weight: 500;
+  line-height: 20px;
+}
+
 .insertar {
   display: flex;
   flex-wrap: wrap;
@@ -57,4 +72,8 @@
   .editor__par {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+
+.form-field > .field-message--nota {
+  margin: 0 0 6px;
 }

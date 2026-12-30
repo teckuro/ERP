@@ -12,13 +12,36 @@ h2 {
   text-align: center;
 }
 
-p {
-  margin: 0 0 12px;
-  overflow-wrap: anywhere;
-  white-space: pre-line;
+h3 {
+  margin: 20px 0 4px;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  /* Un título no queda solo al final de la hoja. */
+  break-after: avoid;
 }
 
-strong,
+p {
+  margin: 0 0 8px;
+  orphans: 3;
+  overflow-wrap: anywhere;
+  text-align: justify;
+  widows: 3;
+}
+
+/* a), b), c): el texto que sigue calza con la primera línea, no con la letra. */
+.punto {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  margin-bottom: 4px;
+  padding-left: 16px;
+  break-inside: avoid;
+}
+
+.vineta {
+  text-align: left;
+}
+
 .fijo {
   font-weight: 600;
 }
@@ -67,7 +90,7 @@ strong,
   break-before: avoid;
 }
 
-p:last-of-type {
+section:last-of-type {
   break-inside: avoid;
 }
 
@@ -81,7 +104,16 @@ p:last-of-type {
   overflow-wrap: anywhere;
 }
 
+.firmas span:first-child {
+  font-weight: 600;
+}
+
 @media (max-width: 767px) {
+  /* En una columna angosta, justificar deja huecos entre las palabras. */
+  p {
+    text-align: left;
+  }
+
   .firmas {
     gap: 24px;
   }
