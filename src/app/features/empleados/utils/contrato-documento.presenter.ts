@@ -1,5 +1,6 @@
 import type { EstadoTono } from '../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearFecha } from '../../../shared/dominio/fecha';
+import { sumarDias } from '../../../shared/dominio/feriados';
 import type {
   CampoContrato,
   ContratoEmitido,
@@ -25,9 +26,9 @@ export const DIAS_SEMANA: readonly { id: number; nombre: string; letra: string }
 ];
 
 export const DIAS_PAGO: readonly { id: string; texto: string }[] = [
-  { id: 'ultimo_habil', texto: 'Último día hábil del mes' },
-  { id: 'ultimo', texto: 'Último día del mes' },
-  ...[1, 2, 3, 4, 5].map((dia) => ({ id: String(dia), texto: `Día ${dia} del mes siguiente` })),
+  { id: 'ultimo_habil', texto: 'Último día hábil' },
+  { id: 'ultimo', texto: 'Último día' },
+  ...[1, 2, 3, 4, 5].map((dia) => ({ id: String(dia), texto: `Día ${dia} siguiente` })),
 ];
 
 export const FORMAS_PAGO: readonly { id: string; texto: string }[] = [
@@ -74,16 +75,24 @@ export interface EstadoContrato {
   tono: EstadoTono;
 }
 
+/**
+ * Art. 9 bis: quince días desde que se celebra. La Dirección del Trabajo habla de días hábiles;
+ * se cuentan corridos, como dice la ley, que es el plazo más corto.
+ */
+export const registrarHasta = ({ fecha }: Pick<ContratoEmitido, 'fecha'>): string =>
+  sumarDias(fecha, 15);
+
 /** Art. 9 del Código del Trabajo: el plazo corre desde que la persona empieza a trabajar. */
 export function estadoContrato(
-  { rutaFirmado, firmarHasta }: ContratoEmitido,
+  { rutaFirmado, firmarHasta, registradoEl, fecha }: ContratoEmitido,
   hoy: string,
 ): EstadoContrato {
-  if (rutaFirmado) return { texto: 'Firmado', tono: 'listo' };
-  const fecha = fechaEntera(firmarHasta);
-  return firmarHasta < hoy
-    ? { texto: `Por firmar, el plazo venció el ${fecha}`, tono: 'critico' }
-    : { texto: `Por firmar, a más tardar el ${fecha}`, tono: 'pendiente' };
+  if (rutaFirmado && registradoEl) return { texto: 'Firmado y registrado', tono: 'listo' };
+  const plazo = rutaFirmado ? registrarHasta({ fecha }) : firmarHasta;
+  const falta = rutaFirmado ? 'Firmado, por registrar' : 'Por firmar';
+  return plazo < hoy
+    ? { texto: `${falta}, el plazo venció el ${fechaEntera(plazo)}`, tono: 'critico' }
+    : { texto: `${falta}, a más tardar el ${fechaEntera(plazo)}`, tono: 'pendiente' };
 }
 
 export interface FilaContrato {
@@ -138,6 +147,7 @@ const CAMPOS: readonly string[] = [
   'procedencia',
   'beneficios',
   'documentos',
+  'fecha',
 ] satisfies CampoContrato[];
 
 /** Separa lo que se corrige en esta pantalla de lo que se corrige en otra. */

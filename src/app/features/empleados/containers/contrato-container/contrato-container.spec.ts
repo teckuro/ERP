@@ -1,7 +1,10 @@
+import type { WritableSignal } from '@angular/core';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { PermisosPorModulo } from '../../../../core/auth/erp-permisos-modulos.rules';
+import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import type { VistaContrato } from '../../models/contrato-documento.model';
@@ -22,6 +25,7 @@ describe('ContratoContainer', () => {
     vista: vi.fn(),
     emitir: vi.fn(),
     anular: vi.fn(),
+    registrar: vi.fn(),
     guardarFirmada: vi.fn(),
   };
   const documentos = { revisarArchivo: vi.fn(), enlace: vi.fn() };
@@ -207,6 +211,44 @@ describe('ContratoContainer', () => {
     expect(document.activeElement?.id).toBe('contrato-diaPago');
   });
 
+  it('dice de qué contrato vienen los datos propuestos, también después de escribir', async () => {
+    servicio.vista.mockResolvedValueOnce(vistaContratoDePrueba({ copiadoDe: 12 }));
+    await abrir();
+    expect(uno('contrato-copiado')?.textContent).toContain('N° 12');
+    await pantalla.actualizarVista();
+    await ver();
+    expect(uno('contrato-copiado')).not.toBeNull();
+  });
+
+  it('un campo guardado en los poco usados se abre al ir a él', async () => {
+    await abrir();
+    const mas = host().querySelector('details')!;
+    expect(mas.open).toBe(false);
+    pantalla.irAlCampo('zona');
+    await ver();
+    expect(mas.open).toBe(true);
+    expect(document.activeElement?.id).toBe('contrato-zona');
+  });
+
+  it('sin acceso a Empresas no ofrece el enlace: dice a quién pedirlo', async () => {
+    servicio.vista.mockResolvedValue(
+      vistaContratoDePrueba({
+        faltan: [{ campo: 'representante', en: 'empresa', texto: 'Falta el representante legal' }],
+      }),
+    );
+    await abrir();
+    const nota = () => uno('contrato-falta-fuera')!;
+    expect(nota().querySelector('a')?.textContent).toContain('Ir a Empresas');
+    const permisos = TestBed.inject(ErpPermisosRemuneracionesService);
+    (permisos.permisosModulos as WritableSignal<PermisosPorModulo>).update((modulos) => ({
+      ...modulos,
+      empresas: { ver: false, editar: false },
+    }));
+    await ver();
+    expect(nota().querySelector('a')).toBeNull();
+    expect(nota().textContent).toContain('dueño del ERP');
+  });
+
   it('un día va en un solo horario', async () => {
     await abrir();
     uno('contrato-otro-horario')?.click();
@@ -249,6 +291,36 @@ describe('ContratoContainer', () => {
       expect(uno('contrato-anular')).toBeNull();
     });
 
+    it('registrar en la DT: se ofrece recién con la copia firmada, y se puede deshacer', async () => {
+      await abrir();
+      expect(uno('contrato-registrar')).toBeNull();
+      const firmado = contratoEmitidoDePrueba({ rutaFirmado: 'x', seFirmo: true });
+      servicio.delContrato.mockResolvedValue(firmado);
+      await pantalla.cargar();
+      await ver();
+      servicio.delContrato.mockResolvedValue({ ...firmado, registradoEl: '2026-12-30' });
+      uno('contrato-registrar')?.click();
+      await ver();
+      await ver();
+      expect(servicio.registrar).toHaveBeenCalledWith(3, true);
+      expect(host().textContent).toContain('Marcado como registrado');
+      expect(uno('contrato-desmarcar')).not.toBeNull();
+    });
+
+    it('si tuvo copia firmada, anular exige un motivo', async () => {
+      servicio.delContrato.mockResolvedValue(contratoEmitidoDePrueba({ seFirmo: true }));
+      await abrir();
+      uno('contrato-anular')?.click();
+      await ver();
+      await pantalla.anular();
+      await ver();
+      expect(servicio.anular).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain('Escriba el motivo.');
+      pantalla.motivo.set(' Otro sueldo ');
+      await pantalla.anular();
+      expect(servicio.anular).toHaveBeenCalledWith(3, 'Otro sueldo');
+    });
+
     it('un archivo que no sirve no se sube', async () => {
       await abrir();
       documentos.revisarArchivo.mockResolvedValue('Elija un PDF, JPG o PNG.');
@@ -267,7 +339,7 @@ describe('ContratoContainer', () => {
       servicio.delContrato.mockResolvedValue(null);
       await pantalla.anular();
       await ver();
-      expect(servicio.anular).toHaveBeenCalledWith(3);
+      expect(servicio.anular).toHaveBeenCalledWith(3, '');
       expect(uno('contrato-emitir')).not.toBeNull();
     });
   });

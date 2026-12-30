@@ -88,6 +88,31 @@ h2 {
   line-height: 20px;
 }
 
+details.mas {
+  display: block;
+  border-top: 1px solid var(--erp-linea);
+  border-bottom: 1px solid var(--erp-linea);
+}
+
+.mas summary {
+  padding: 12px 0;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.mas summary:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.mas__campos {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
 p.grupo {
   display: block;
 }

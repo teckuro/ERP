@@ -10,7 +10,7 @@
     </p>
 
     <ol>
-      <li>
+      <li [class.hecho]="firmado()">
         <h3>Imprimir dos ejemplares</h3>
         <p class="texto">Uno para la empresa y otro para la persona trabajadora.</p>
         <button
@@ -24,17 +24,22 @@
           <lucide-icon [img]="imprimirIcon" [size]="16" aria-hidden="true" /> Imprimir
         </button>
       </li>
-      <li>
+      <li [class.hecho]="firmado()">
         <h3>Firmar las dos partes</h3>
-        <p class="texto">
-          A más tardar el <span class="sin-cortar">{{ firmarHasta() }}</span>. Si la persona se
-          niega a firmar, envíe el contrato a la Inspección del Trabajo dentro de ese plazo.
-        </p>
+        @if (!firmado()) {
+          <p class="texto">
+            A más tardar el <span class="sin-cortar">{{ firmarHasta() }}</span>. Si la persona se
+            niega a firmar, envíe el contrato a la Inspección del Trabajo dentro de ese plazo.
+          </p>
+        }
       </li>
-      <li>
+      <li [class.hecho]="firmado()">
         <h3>Guardar la copia firmada</h3>
         @if (firmado()) {
-          <p class="texto">Está entre los documentos de la ficha.</p>
+          <p class="texto">
+            Está entre los documentos de la ficha. Si no es la correcta, elimínela ahí y guarde
+            otra.
+          </p>
           <button
             type="button"
             class="boton"
@@ -64,6 +69,42 @@
           <p class="texto">Todavía no se guarda.</p>
         }
       </li>
+      <li [class.hecho]="registrado()">
+        <h3>Registrar en la Dirección del Trabajo</h3>
+        @if (registrado()) {
+          <p class="texto">
+            Marcado como registrado el <span class="sin-cortar">{{ registrado() }}</span>.
+          </p>
+          @if (puedeEditar()) {
+            <button
+              type="button"
+              class="boton"
+              data-testid="contrato-desmarcar"
+              [disabled]="ocupado()"
+              (click)="registrar.emit(false)"
+            >
+              Quitar la marca
+            </button>
+          }
+        } @else {
+          <p class="texto">
+            A más tardar el <span class="sin-cortar">{{ registrarHasta() }}</span>, en
+            <a href="https://midt.dirtrab.cl/" target="_blank" rel="noopener">Mi DT</a>, con el
+            contrato ya firmado. Se hace ahí; aquí solo queda anotado.
+          </p>
+          @if (puedeEditar() && firmado()) {
+            <button
+              type="button"
+              class="boton boton--principal"
+              data-testid="contrato-registrar"
+              [disabled]="ocupado()"
+              (click)="registrar.emit(true)"
+            >
+              Marcar como registrado
+            </button>
+          }
+        }
+      </li>
     </ol>
   </div>
   <!-- Junto al botón: arriba quedaría fuera de la vista. -->
@@ -72,7 +113,7 @@
   }
   <div class="datos__pie">
     <button type="button" class="boton" (click)="volver.emit()">Volver a la ficha</button>
-    @if (puedeEditar() && !firmado()) {
+    @if (puedeEditar() && !firmado() && !registrado()) {
       <button
         type="button"
         class="boton boton--peligro"

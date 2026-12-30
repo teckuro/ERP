@@ -35,8 +35,12 @@ export class ContratosDocumentoService {
     return this.repository.emitir(idContrato, datos);
   }
 
-  anular(id: number): Promise<void> {
-    return this.repository.anular(id);
+  anular(id: number, motivo: string): Promise<void> {
+    return this.repository.anular(id, motivo);
+  }
+
+  registrar(id: number, registrado: boolean): Promise<void> {
+    return this.repository.registrar(id, registrado);
   }
 
   /** Queda entre los documentos de la persona y unida al contrato. */

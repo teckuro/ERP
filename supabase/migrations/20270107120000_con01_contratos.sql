@@ -7,7 +7,8 @@
 --     contrato_plantilla_base(). Cambiar un texto borra la revisión del abogado.
 --   - contrato_ajuste: si la empresa exige la revisión para emitir. Parte apagado.
 --   - contrato_documento: copia fija y numerada de lo que se emitió. Por firmar, firmado (tiene su
---     copia en documento_trabajador) o anulado. Uno vigente por contrato.
+--     copia en documento_trabajador) o anulado. Uno vigente por contrato. Guarda además cuándo se
+--     registró en la Dirección del Trabajo.
 --   - La app solo lee; toda escritura pasa por RPC y deja historial.
 --
 -- El documento lo arma siempre la base: la vista previa y la emisión usan la misma función, con los
@@ -64,12 +65,20 @@ CREATE TABLE IF NOT EXISTS public.contrato_documento (
     contenido          JSONB NOT NULL CHECK (JSONB_TYPEOF(contenido) = 'object'),
     datos              JSONB NOT NULL CHECK (JSONB_TYPEOF(datos) = 'object'),
     emitido_el         DATE NOT NULL,
+    -- La que lleva el texto. Puede ser posterior a la emisión: se prepara antes de firmar.
+    fecha              DATE NOT NULL,
     firmar_hasta       DATE NOT NULL,
     -- Si se elimina la copia firmada, el contrato vuelve a quedar por firmar.
     id_documento_firmado BIGINT CONSTRAINT uq_contrato_documento_firmado UNIQUE
                        REFERENCES public.documento_trabajador (id_documento) ON DELETE SET NULL,
+    -- Primera vez que tuvo copia firmada. No se borra con ella: anularlo después pide un motivo.
+    firmado_el         DATE,
+    -- Art. 9 bis: cuándo se marcó como registrado en la Dirección del Trabajo.
+    registrado_el      DATE,
+    registrado_por_nombre TEXT,
     anulado_en         TIMESTAMPTZ,
     anulado_por_nombre TEXT,
+    anulado_motivo     TEXT CHECK (CHAR_LENGTH(anulado_motivo) BETWEEN 1 AND 300),
     creado_en          TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     creado_por         UUID,
     creado_por_nombre  TEXT,
@@ -346,6 +355,7 @@ DECLARE
     c_blancos CONSTANT TEXT := E' \t\r\n';
     v_hoy DATE := (NOW() AT TIME ZONE 'America/Santiago')::DATE;
     v_datos JSONB := COALESCE(p_datos, '{}');
+    v_fecha DATE;
     c public.contrato%ROWTYPE;
     p public.persona%ROWTYPE;
     e public.empresa%ROWTYPE;
@@ -458,6 +468,16 @@ BEGIN
         WHEN 'UY' THEN 'uruguaya' WHEN 'MX' THEN 'mexicana' WHEN 'ES' THEN 'española'
         WHEN 'US' THEN 'estadounidense' ELSE 'de ' || v_pais END;
 
+    -- Fecha del contrato: hoy o después. Una pasada sería antedatarlo; vuelve a ser hoy.
+    v_fecha := v_hoy;
+    IF v_datos ->> 'fecha' ~ '^20[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$' THEN
+        BEGIN
+            v_fecha := GREATEST((v_datos ->> 'fecha')::DATE, v_hoy);
+        EXCEPTION WHEN datetime_field_overflow THEN
+            v_fecha := v_hoy;
+        END;
+    END IF;
+
     -- Lo que se escribe al crear el contrato. Un valor desconocido cuenta como vacío.
     v_funciones := RTRIM(BTRIM(v_datos ->> 'funciones', c_blancos), '. ');
     v_obra := RTRIM(BTRIM(v_datos ->> 'obra', c_blancos), '. ');
@@ -567,9 +587,14 @@ BEGIN
         v_horas := REPLACE(TRIM_SCALE(ROUND(v_total / 60.0, 2))::TEXT, '.', ',');
         IF v_total <= 0 AND v_turnos THEN
             v_faltan := v_faltan || '[{"campo": "horas", "en": "ficha", "texto": "Indique las horas semanales"}]';
+        ELSIF r.horas_semanales > v_maximo THEN
+            -- Bajar el horario no basta: tiene que coincidir con la ficha.
+            v_faltan := v_faltan || JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('campo', 'horas', 'en', 'ficha',
+                'texto', 'La ficha dice ' || REPLACE(TRIM_SCALE(ROUND(r.horas_semanales::NUMERIC, 2))::TEXT, '.', ',')
+                    || ' horas semanales y el máximo legal es ' || v_maximo || '. Cámbielas en la ficha'));
         ELSIF v_total > v_maximo * 60 THEN
             v_faltan := v_faltan || JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('campo', 'horario',
-                'en', CASE WHEN v_turnos THEN 'ficha' ELSE 'datos' END,
+                'en', 'datos',
                 'texto', 'La jornada suma ' || v_horas || ' horas y el máximo legal es ' || v_maximo));
         ELSIF NOT v_horario_malo AND NOT v_turnos AND r.horas_semanales IS NOT NULL
               AND ABS(v_total / 60.0 - r.horas_semanales) >= 0.1 THEN
@@ -667,9 +692,19 @@ BEGIN
             v_avisos := v_avisos || '["Un abogado todavía no revisa esta plantilla."]';
         END IF;
     END IF;
+    -- Art. 10 N° 5: con turnos, la jornada se detalla en el reglamento interno.
+    IF v_turnos AND NOT c.excluido_limite_jornada AND v_documentos = 'protocolo' THEN
+        v_avisos := v_avisos || '["Los turnos deben estar en el reglamento interno. Si la empresa no tiene uno, escriba el horario."]';
+    END IF;
+    IF v_fecha > v_hoy + 60 THEN
+        v_faltan := v_faltan || '[{"campo": "fecha", "en": "datos", "texto": "La fecha del contrato no puede pasar de 60 días más"}]';
+    END IF;
     IF v_firmar_hasta < v_hoy THEN
         v_avisos := v_avisos || JSONB_BUILD_ARRAY(
             'El plazo legal para firmar venció el ' || TO_CHAR(v_firmar_hasta, 'DD-MM-YYYY') || '.');
+    ELSIF v_firmar_hasta < v_fecha THEN
+        v_avisos := v_avisos || JSONB_BUILD_ARRAY('La fecha del contrato pasa el plazo legal para firmar, que es el '
+            || TO_CHAR(v_firmar_hasta, 'DD-MM-YYYY') || '.');
     END IF;
     IF v_tipo = 'PLAZO_FIJO' AND c.fecha_termino >= (c.fecha_inicio + INTERVAL '1 year')::DATE THEN
         v_avisos := v_avisos || '["Un plazo fijo de más de un año es solo para gerentes o personas con título profesional o técnico."]';
@@ -729,6 +764,7 @@ BEGIN
         'Obra o faena', JSONB_BUILD_OBJECT('t', v_obra, 'campo', 'obra'),
         'Fecha de ingreso', JSONB_BUILD_OBJECT('t', public.contrato_fecha_larga(c.fecha_inicio)),
         -- Solo para el encabezado.
+        'Fecha del contrato', JSONB_BUILD_OBJECT('t', public.contrato_fecha_larga(v_fecha), 'campo', 'fecha'),
         'Domicilio', JSONB_BUILD_OBJECT('t', v_direccion),
         'Nacionalidad', JSONB_BUILD_OBJECT('t', v_nacionalidad),
         'Representante', JSONB_BUILD_OBJECT('t', NULLIF(BTRIM(e.representante_legal_nombre, c_blancos), '')),
@@ -740,7 +776,7 @@ BEGIN
         'titulo', 'Contrato individual de trabajo',
         'encabezado', public.contrato_partes(
             'En ' || COALESCE(NULLIF(BTRIM(e.ciudad, c_blancos), ''), NULLIF(BTRIM(e.comuna, c_blancos), ''), 'Chile')
-            || ', a ' || public.contrato_fecha_larga(v_hoy) || ', entre [Empresa], RUT ' || public.contrato_rut(e.rut, e.dv)
+            || ', a [Fecha del contrato], entre [Empresa], RUT ' || public.contrato_rut(e.rut, e.dv)
             || ', representada por [Representante], RUT [RUT del representante], ambos con domicilio en [Dirección de la empresa]'
             || COALESCE(', correo ' || NULLIF(BTRIM(e.email_contacto, c_blancos), ''), '')
             || ', en adelante el empleador, y [Nombre], RUT ' || public.contrato_rut(p.rut, p.dv)
@@ -781,6 +817,7 @@ BEGIN
         'faltan', v_faltan,
         'avisos', v_avisos,
         'datos', JSONB_BUILD_OBJECT(
+            'fecha', v_fecha,
             'funciones', COALESCE(v_funciones, ''), 'lugar', COALESCE(v_lugar, ''),
             'obra', COALESCE(v_obra, ''), 'variable', COALESCE(v_variable, ''),
             'beneficios', COALESCE(v_beneficios, ''), 'procedencia', COALESCE(v_procedencia, ''),
@@ -819,12 +856,45 @@ SET search_path = ''
 AS $$
 DECLARE
     v_empresa INTEGER := public.contrato_documento_exigir_edicion();
+    v_datos JSONB := p_datos;
+    v_ultimo JSONB;
+    v_mismo JSONB;
+    v_numero INTEGER;
+    v JSONB;
 BEGIN
     -- Sin datos: los del último contrato anulado, para no escribirlos de nuevo.
-    RETURN public.contrato_documento_armar(v_empresa, p_id_contrato, COALESCE(p_datos, (
-        SELECT d.datos FROM public.contrato_documento d
+    IF v_datos IS NULL THEN
+        SELECT d.datos INTO v_datos FROM public.contrato_documento d
          WHERE d.id_contrato = p_id_contrato AND d.id_empresa = v_empresa
-         ORDER BY d.id_contrato_documento DESC LIMIT 1)));
+         ORDER BY d.id_contrato_documento DESC LIMIT 1;
+    END IF;
+    IF v_datos IS NOT NULL THEN
+        RETURN public.contrato_documento_armar(v_empresa, p_id_contrato, v_datos);
+    END IF;
+
+    -- El primero de esta persona: el pago, como en el último de la empresa; las funciones y el
+    -- horario, como en el último del mismo cargo. Lo propio de cada persona no se copia.
+    SELECT d.datos INTO v_ultimo FROM public.contrato_documento d
+     WHERE d.id_empresa = v_empresa AND d.anulado_en IS NULL
+     ORDER BY d.id_contrato_documento DESC LIMIT 1;
+    SELECT d.datos, d.numero INTO v_mismo, v_numero
+      FROM public.contrato_documento d
+      JOIN public.contrato otro ON otro.id_contrato = d.id_contrato
+      JOIN public.contrato este ON este.id_contrato = p_id_contrato AND este.id_empresa = v_empresa
+     WHERE d.id_empresa = v_empresa AND d.anulado_en IS NULL
+       AND LOWER(BTRIM(otro.cargo)) = LOWER(BTRIM(este.cargo)) AND BTRIM(este.cargo) <> ''
+     ORDER BY d.id_contrato_documento DESC LIMIT 1;
+    v_datos := COALESCE((SELECT JSONB_OBJECT_AGG(k.key, k.value) FROM JSONB_EACH(v_ultimo) AS k
+                          WHERE k.key IN ('diaPago', 'formaPago', 'documentos')), '{}')
+        || COALESCE((SELECT JSONB_OBJECT_AGG(k.key, k.value) FROM JSONB_EACH(v_mismo) AS k
+                      WHERE k.key IN ('funciones', 'variable', 'turnos', 'horarios', 'colacion', 'opcionales')), '{}');
+    v := public.contrato_documento_armar(v_empresa, p_id_contrato, v_datos);
+    -- Otra jornada en la ficha: se propone el horario de siempre.
+    IF v_numero IS NOT NULL AND v -> 'faltan' @> '[{"campo": "horario"}]' THEN
+        v := public.contrato_documento_armar(v_empresa, p_id_contrato,
+                                             v_datos - ARRAY['turnos', 'horarios', 'colacion']);
+    END IF;
+    RETURN v || JSONB_BUILD_OBJECT('copiadoDe', v_numero);
 END;
 $$;
 
@@ -855,11 +925,12 @@ BEGIN
     SELECT COALESCE(MAX(d.numero), 0) + 1 INTO v_numero
       FROM public.contrato_documento d WHERE d.id_empresa = v_empresa;
     INSERT INTO public.contrato_documento (
-        id_empresa, numero, id_contrato, id_persona, tipo, contenido, datos, emitido_el, firmar_hasta,
+        id_empresa, numero, id_contrato, id_persona, tipo, contenido, datos, emitido_el, fecha, firmar_hasta,
         creado_por, creado_por_nombre
     ) VALUES (
         v_empresa, v_numero, p_id_contrato, (v ->> 'idPersona')::INTEGER, v ->> 'tipo',
         v -> 'documento', v -> 'datos', (NOW() AT TIME ZONE 'America/Santiago')::DATE,
+        (v #>> '{datos,fecha}')::DATE,
         (v ->> 'firmarHasta')::DATE, auth.uid(), public.erp_usuario_sesion_label()
     ) RETURNING id_contrato_documento INTO v_id;
     PERFORM public.contrato_documento_anotar(v_id, 'Contrato emitido', 'INSERT');
@@ -894,13 +965,57 @@ BEGIN
                       AND t.id_persona = d.id_persona AND t.tipo = 'contrato') THEN
         RAISE EXCEPTION 'No se encontró la copia firmada. Súbala de nuevo.';
     END IF;
-    UPDATE public.contrato_documento SET id_documento_firmado = p_id_documento
+    UPDATE public.contrato_documento
+       SET id_documento_firmado = p_id_documento,
+           firmado_el = COALESCE(d.firmado_el, (NOW() AT TIME ZONE 'America/Santiago')::DATE)
      WHERE id_contrato_documento = p_id;
     PERFORM public.contrato_documento_anotar(p_id, 'Contrato firmado', 'UPDATE');
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION public.contrato_documento_anular(p_id BIGINT)
+CREATE OR REPLACE FUNCTION public.contrato_documento_anular(p_id BIGINT, p_motivo TEXT DEFAULT NULL)
+RETURNS VOID
+LANGUAGE plpgsql
+VOLATILE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_empresa INTEGER := public.contrato_documento_exigir_edicion();
+    d public.contrato_documento%ROWTYPE;
+    v_motivo TEXT := NULLIF(BTRIM(p_motivo, E' \t\r\n'), '');
+BEGIN
+    SELECT * INTO d FROM public.contrato_documento x
+     WHERE x.id_contrato_documento = p_id AND x.id_empresa = v_empresa FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Contrato no encontrado.';
+    END IF;
+    IF d.anulado_en IS NOT NULL THEN
+        RAISE EXCEPTION 'El contrato ya está anulado.';
+    END IF;
+    IF d.id_documento_firmado IS NOT NULL THEN
+        RAISE EXCEPTION 'Un contrato firmado no se anula.';
+    END IF;
+    IF d.registrado_el IS NOT NULL THEN
+        RAISE EXCEPTION 'Un contrato registrado en la Dirección del Trabajo no se anula.';
+    END IF;
+    IF CHAR_LENGTH(v_motivo) > 300 THEN
+        RAISE EXCEPTION 'El motivo admite hasta 300 caracteres.';
+    END IF;
+    -- Tuvo una copia firmada que se eliminó: puede haber un papel firmado con este número.
+    IF d.firmado_el IS NOT NULL AND v_motivo IS NULL THEN
+        RAISE EXCEPTION 'Este contrato tuvo una copia firmada. Escriba el motivo para anularlo.';
+    END IF;
+    UPDATE public.contrato_documento
+       SET anulado_en = NOW(), anulado_por_nombre = public.erp_usuario_sesion_label(),
+           anulado_motivo = v_motivo
+     WHERE id_contrato_documento = p_id;
+    PERFORM public.contrato_documento_anotar(p_id, 'Contrato anulado', 'UPDATE');
+END;
+$$;
+
+-- Art. 9 bis: el registro se hace en el sitio de la Dirección del Trabajo; aquí queda la constancia.
+CREATE OR REPLACE FUNCTION public.contrato_documento_registrar(p_id BIGINT, p_registrado BOOLEAN)
 RETURNS VOID
 LANGUAGE plpgsql
 VOLATILE
@@ -917,15 +1032,20 @@ BEGIN
         RAISE EXCEPTION 'Contrato no encontrado.';
     END IF;
     IF d.anulado_en IS NOT NULL THEN
-        RAISE EXCEPTION 'El contrato ya está anulado.';
+        RAISE EXCEPTION 'El contrato está anulado.';
     END IF;
-    IF d.id_documento_firmado IS NOT NULL THEN
-        RAISE EXCEPTION 'Un contrato firmado no se anula.';
+    IF p_registrado IS NULL OR p_registrado = (d.registrado_el IS NOT NULL) THEN
+        RETURN;
+    END IF;
+    IF p_registrado AND d.id_documento_firmado IS NULL THEN
+        RAISE EXCEPTION 'Guarde primero la copia firmada.';
     END IF;
     UPDATE public.contrato_documento
-       SET anulado_en = NOW(), anulado_por_nombre = public.erp_usuario_sesion_label()
+       SET registrado_el = CASE WHEN p_registrado THEN (NOW() AT TIME ZONE 'America/Santiago')::DATE END,
+           registrado_por_nombre = CASE WHEN p_registrado THEN public.erp_usuario_sesion_label() END
      WHERE id_contrato_documento = p_id;
-    PERFORM public.contrato_documento_anotar(p_id, 'Contrato anulado', 'UPDATE');
+    PERFORM public.contrato_documento_anotar(p_id,
+        CASE WHEN p_registrado THEN 'Contrato registrado en la DT' ELSE 'Registro en la DT desmarcado' END, 'UPDATE');
 END;
 $$;
 
@@ -939,7 +1059,7 @@ AS $$
         id_persona, id_contrato, seccion, evento, tabla_origen, id_registro, operacion, datos_despues, usuario
     )
     SELECT d.id_persona, d.id_contrato, 'documentos', p_evento, 'contrato_documento', p_id, p_operacion,
-           JSONB_BUILD_OBJECT('numero', d.numero), public.erp_usuario_sesion_label()
+           JSONB_STRIP_NULLS(JSONB_BUILD_OBJECT('numero', d.numero, 'motivo', d.anulado_motivo)), public.erp_usuario_sesion_label()
       FROM public.contrato_documento d WHERE d.id_contrato_documento = p_id;
 $$;
 
@@ -1139,6 +1259,7 @@ BEGIN
         SELECT p.oid::REGPROCEDURE AS firma,
                p.proname IN ('contrato_documento_vista', 'contrato_documento_emitir',
                              'contrato_documento_firmar', 'contrato_documento_anular',
+                             'contrato_documento_registrar',
                              'contrato_plantilla_listar', 'contrato_plantilla_guardar',
                              'contrato_plantilla_revisar', 'contrato_plantilla_exigir') AS de_la_app
           FROM pg_proc p

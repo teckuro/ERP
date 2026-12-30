@@ -14,7 +14,8 @@ export type CampoContrato =
   | 'zona'
   | 'procedencia'
   | 'beneficios'
-  | 'documentos';
+  | 'documentos'
+  | 'fecha';
 
 /** Los tipos que viajan a la base son `type`: una `interface` no se puede enviar como `Json`. */
 export type TramoHorario = {
@@ -41,6 +42,8 @@ export type DatosContrato = {
   beneficios: string;
   /** Qué se entrega al firmar: `reglamento`, `protocolo` o `aparte`. */
   documentos: string;
+  /** `aaaa-mm-dd`: la que lleva el texto. */
+  fecha: string;
   opcionales: string[];
 };
 
@@ -79,6 +82,8 @@ export interface VistaContrato {
   /** Sin límite de jornada (art. 22, inciso segundo): no se pide horario. */
   sinHorario: boolean;
   conVariable: boolean;
+  /** N° del contrato del mismo cargo del que salen las funciones y el horario propuestos. */
+  copiadoDe?: number | null;
   opcionales: { clave: string; titulo: string }[];
   faltan: FaltaContrato[];
   avisos: string[];
@@ -94,8 +99,14 @@ export interface ContratoEmitido {
   idPersona: number;
   tipo: TipoContratoDocumento;
   emitidoEl: string;
+  /** Fecha del contrato: desde ella corre el plazo para registrarlo. */
+  fecha: string;
   firmarHasta: string;
   emitidoPor: string;
   /** Archivo de la copia firmada, o `null` si falta. */
   rutaFirmado: string | null;
+  /** Tuvo copia firmada, aunque después se eliminara: anularlo pide un motivo. */
+  seFirmo: boolean;
+  /** Cuándo se marcó como registrado en la Dirección del Trabajo. */
+  registradoEl: string | null;
 }

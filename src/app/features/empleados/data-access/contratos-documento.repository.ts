@@ -15,7 +15,7 @@ import type {
 } from '../models/contrato-documento.model';
 
 const SELECT_CONTRATO =
-  'id_contrato_documento, numero, id_contrato, id_persona, tipo, emitido_el, firmar_hasta, creado_por_nombre, firmado:documento_trabajador(ruta)';
+  'id_contrato_documento, numero, id_contrato, id_persona, tipo, emitido_el, fecha, firmado_el, registrado_el, firmar_hasta, creado_por_nombre, firmado:documento_trabajador(ruta)';
 
 interface ContratoRow {
   id_contrato_documento: number;
@@ -24,6 +24,9 @@ interface ContratoRow {
   id_persona: number;
   tipo: string;
   emitido_el: string;
+  fecha: string;
+  firmado_el: string | null;
+  registrado_el: string | null;
   firmar_hasta: string;
   creado_por_nombre: string | null;
   firmado: { ruta: string } | null;
@@ -57,6 +60,9 @@ export class ContratosDocumentoRepository {
       idPersona: fila.id_persona,
       tipo: fila.tipo as TipoContratoDocumento,
       emitidoEl: fila.emitido_el,
+      fecha: fila.fecha,
+      seFirmo: fila.firmado_el !== null,
+      registradoEl: fila.registrado_el,
       firmarHasta: fila.firmar_hasta,
       emitidoPor: fila.creado_por_nombre?.trim() ?? '',
       rutaFirmado: fila.firmado?.ruta ?? null,
@@ -103,8 +109,20 @@ export class ContratosDocumentoRepository {
     if (error) lanzarErrorDeAccion(error, 'guardar la copia firmada');
   }
 
-  async anular(id: number): Promise<void> {
-    const { error } = await this.supabase.rpc('contrato_documento_anular', { p_id: id });
+  /** Constancia de que se registró en el sitio de la Dirección del Trabajo, o que no. */
+  async registrar(id: number, registrado: boolean): Promise<void> {
+    const { error } = await this.supabase.rpc('contrato_documento_registrar', {
+      p_id: id,
+      p_registrado: registrado,
+    });
+    if (error) lanzarErrorDeAccion(error, 'marcar el registro');
+  }
+
+  async anular(id: number, motivo: string): Promise<void> {
+    const { error } = await this.supabase.rpc('contrato_documento_anular', {
+      p_id: id,
+      p_motivo: motivo,
+    });
     if (error) lanzarErrorDeAccion(error, 'anular el contrato');
   }
 }

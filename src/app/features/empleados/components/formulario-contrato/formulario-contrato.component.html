@@ -12,6 +12,11 @@
       {{ tipo() }}, desde el {{ inicio() }}. Debe firmarse a más tardar el
       <span class="sin-cortar">{{ firmarHasta() }}</span>.
     </p>
+    @if (copiadoDe(); as numero) {
+      <p class="nota aviso" data-testid="contrato-copiado">
+        Las funciones y el horario vienen del contrato N° {{ numero }}, del mismo cargo. Revíselos.
+      </p>
+    }
 
     @if (intentado() && faltanAqui().length > 1) {
       <div
@@ -33,12 +38,16 @@
     }
     @if (faltanFuera().length) {
       <div class="nota nota--alerta aviso" data-testid="contrato-falta-fuera">
-        <strong>Antes de emitir, complete en otra pestaña:</strong>
+        <strong>Antes de emitir falta:</strong>
         <ul>
           @for (falta of faltanFuera(); track falta.texto) {
             <li>
               {{ falta.texto }}.
-              <a target="_blank" [routerLink]="falta.enlace.ruta">{{ falta.enlace.texto }}</a>
+              @if (falta.enlace.ruta; as ruta) {
+                <a target="_blank" [routerLink]="ruta">{{ falta.enlace.texto }}</a>
+              } @else {
+                {{ falta.enlace.texto }}
+              }
             </li>
           }
         </ul>
@@ -287,63 +296,32 @@
     </fieldset>
 
     <fieldset class="grupo">
-      <legend>Solo si corresponde</legend>
-      <div class="form-field" data-campo="beneficios">
-        <div class="field-label-row"><label for="contrato-beneficios">Beneficios</label></div>
-        <textarea
-          id="contrato-beneficios"
-          formControlName="beneficios"
-          rows="2"
-          maxlength="500"
-          aria-describedby="contrato-beneficios-nota"
-          class="employee-control employee-control--textarea"
-        ></textarea>
-        <p id="contrato-beneficios-nota" class="field-message field-message--nota">
-          Alimentación, vivienda, transporte u otros en especie.
-        </p>
+      <legend>Al firmar</legend>
+      <div class="form-field medio" data-campo="fecha">
+        <div class="field-label-row"><label for="contrato-fecha">Fecha del contrato</label></div>
+        <app-calendar-input
+          id="contrato-fecha"
+          formControlName="fecha"
+          ariaDescribedby="contrato-fecha-error"
+          [clearable]="false"
+          [min]="hoy"
+          [invalid]="!!errores().fecha"
+        />
+        <p
+          id="contrato-fecha-error"
+          class="field-message"
+          [class.field-message--nota]="!errores().fecha"
+          [textContent]="errores().fecha || 'El día en que se firma.'"
+        ></p>
       </div>
-      <div class="form-field" data-campo="zona">
-        <div class="field-label-row">
-          <label for="contrato-zona">Zona de trabajo en terreno</label>
-        </div>
-        <textarea
-          id="contrato-zona"
-          formControlName="zona"
-          rows="1"
-          maxlength="200"
-          aria-describedby="contrato-zona-nota"
-          class="employee-control employee-control--textarea"
-        ></textarea>
-        <p id="contrato-zona-nota" class="field-message field-message--nota">
-          Si el trabajo exige desplazarse.
-        </p>
-      </div>
-      <div class="form-field" data-campo="procedencia">
-        <div class="field-label-row">
-          <label for="contrato-procedencia">Lugar de procedencia</label>
-        </div>
-        <textarea
-          id="contrato-procedencia"
-          formControlName="procedencia"
-          rows="1"
-          maxlength="200"
-          aria-describedby="contrato-procedencia-nota"
-          class="employee-control employee-control--textarea"
-        ></textarea>
-        <p id="contrato-procedencia-nota" class="field-message field-message--nota">
-          Si se cambió de domicilio para este trabajo.
-        </p>
-      </div>
-    </fieldset>
-
-    <fieldset class="grupo">
-      <legend>Documentos que se entregan al firmar</legend>
       <div class="form-field" data-campo="documentos">
+        <div class="field-label-row">
+          <label for="contrato-documentos">Documentos que se entregan</label>
+        </div>
         <select
           id="contrato-documentos"
           formControlName="documentos"
           class="employee-control"
-          aria-label="Documentos que se entregan al firmar"
           aria-describedby="contrato-documentos-nota"
         >
           @for (opcion of documentos; track opcion.id) {
@@ -355,6 +333,58 @@
         </p>
       </div>
     </fieldset>
+
+    <details class="grupo mas" [open]="masDatos()" (toggle)="alAbrirMas($event)">
+      <summary data-testid="contrato-mas">Beneficios, terreno o cambio de domicilio</summary>
+      <div class="mas__campos">
+        <div class="form-field" data-campo="beneficios">
+          <div class="field-label-row"><label for="contrato-beneficios">Beneficios</label></div>
+          <textarea
+            id="contrato-beneficios"
+            formControlName="beneficios"
+            rows="2"
+            maxlength="500"
+            aria-describedby="contrato-beneficios-nota"
+            class="employee-control employee-control--textarea"
+          ></textarea>
+          <p id="contrato-beneficios-nota" class="field-message field-message--nota">
+            Alimentación, vivienda, transporte u otros en especie.
+          </p>
+        </div>
+        <div class="form-field" data-campo="zona">
+          <div class="field-label-row">
+            <label for="contrato-zona">Zona de trabajo en terreno</label>
+          </div>
+          <textarea
+            id="contrato-zona"
+            formControlName="zona"
+            rows="1"
+            maxlength="200"
+            aria-describedby="contrato-zona-nota"
+            class="employee-control employee-control--textarea"
+          ></textarea>
+          <p id="contrato-zona-nota" class="field-message field-message--nota">
+            Si el trabajo exige desplazarse.
+          </p>
+        </div>
+        <div class="form-field" data-campo="procedencia">
+          <div class="field-label-row">
+            <label for="contrato-procedencia">Lugar de procedencia</label>
+          </div>
+          <textarea
+            id="contrato-procedencia"
+            formControlName="procedencia"
+            rows="1"
+            maxlength="200"
+            aria-describedby="contrato-procedencia-nota"
+            class="employee-control employee-control--textarea"
+          ></textarea>
+          <p id="contrato-procedencia-nota" class="field-message field-message--nota">
+            Si se cambió de domicilio para este trabajo.
+          </p>
+        </div>
+      </div>
+    </details>
 
     @if (vista().opcionales.length) {
       <fieldset class="grupo">

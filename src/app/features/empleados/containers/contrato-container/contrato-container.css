@@ -169,3 +169,38 @@
     margin: 12px 16px 0;
   }
 }
+
+.motivo {
+  display: grid;
+  gap: 4px;
+  font-size: var(--erp-letra-14);
+}
+
+.motivo label {
+  font-weight: 500;
+}
+
+.motivo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--erp-borde);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--erp-tinta);
+  font: inherit;
+}
+
+.motivo textarea[aria-invalid='true'] {
+  border-color: var(--erp-error-texto);
+}
+
+.motivo textarea:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.motivo p {
+  min-height: 20px;
+  margin: 0;
+  color: var(--erp-error-texto);
+}

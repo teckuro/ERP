@@ -5,9 +5,13 @@ import { Printer, Upload } from 'lucide-angular/src/icons';
 import { EstadoFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import type { ContratoEmitido } from '../../models/contrato-documento.model';
-import { detalleEmision, estadoContrato } from '../../utils/contrato-documento.presenter';
+import {
+  detalleEmision,
+  estadoContrato,
+  registrarHasta,
+} from '../../utils/contrato-documento.presenter';
 
-/** Qué sigue después de emitir: imprimir, firmar y guardar la copia. */
+/** Qué sigue después de emitir: imprimir, firmar, guardar la copia y registrar en la DT. */
 @Component({
   selector: 'app-pasos-contrato',
   imports: [EstadoFilaComponent, LucideAngularModule],
@@ -28,6 +32,7 @@ export class PasosContratoComponent {
   readonly imprimir = output<void>();
   readonly subir = output<File>();
   readonly verFirmado = output<void>();
+  readonly registrar = output<boolean>();
   readonly anular = output<void>();
   readonly volver = output<void>();
 
@@ -36,6 +41,11 @@ export class PasosContratoComponent {
 
   readonly estado = computed(() => estadoContrato(this.contrato(), this.hoy()));
   readonly firmado = computed(() => this.contrato().rutaFirmado !== null);
+  readonly registrado = computed(() => {
+    const { registradoEl } = this.contrato();
+    return registradoEl ? formatearFecha(registradoEl) : '';
+  });
+  readonly registrarHasta = computed(() => formatearFecha(registrarHasta(this.contrato())));
   readonly detalle = computed(() => detalleEmision(this.contrato()));
   readonly firmarHasta = computed(() => formatearFecha(this.contrato().firmarHasta));
 

@@ -127,6 +127,11 @@ export const MIGRACIONES = [
   },
   {
     version: '20270106120000',
+    nombre: 'emp02_empresas_solo_del_dueno',
+    presente: cuerpo('sec_permiso_modulo', 'dueno_erp'),
+  },
+  {
+    version: '20270107120000',
     nombre: 'con01_contratos',
     presente: tabla('contrato_documento'),
   },

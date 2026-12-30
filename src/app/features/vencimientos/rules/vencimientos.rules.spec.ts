@@ -66,6 +66,8 @@ describe('contratos por firmar (art. 9 del Código del Trabajo)', () => {
           idPersona: 7,
           nombre: 'Ana Prueba',
           firmarHasta: '2026-12-09',
+          firmado: false,
+          fecha: '2026-11-30',
         },
       ],
     });
@@ -76,6 +78,60 @@ describe('contratos por firmar (art. 9 del Código del Trabajo)', () => {
       estado: 'vencido',
       ruta: '/empleados/7/contrato/9',
     });
+  });
+});
+
+describe('contratos por registrar en la DT (art. 9 bis)', () => {
+  it('ya firmado, vence quince días después de su fecha', () => {
+    const [plazo] = construir({
+      porFirmar: [
+        {
+          id: 3,
+          numero: 14,
+          idContrato: 9,
+          idPersona: 7,
+          nombre: 'Ana Prueba',
+          firmarHasta: '2026-12-09',
+          firmado: true,
+          fecha: '2026-12-01',
+        },
+      ],
+    });
+    expect(plazo).toMatchObject({
+      titulo: 'Registrar en la DT el contrato de Ana Prueba',
+      fecha: '2026-12-16',
+    });
+  });
+});
+
+describe('contratos por hacer (art. 9)', () => {
+  const plazo = (datos: object) =>
+    construir({
+      porCrear: [
+        {
+          idContrato: 9,
+          idPersona: 7,
+          nombre: 'Ana Prueba',
+          tipo: 'INDEFINIDO',
+          fechaInicio: '2026-12-01',
+          fechaTermino: null,
+          ...datos,
+        },
+      ],
+    })[0];
+
+  it('quince días desde el ingreso, y lleva a crearlo', () => {
+    expect(plazo({})).toMatchObject({
+      titulo: 'Hacer el contrato de Ana Prueba',
+      fecha: '2026-12-16',
+      ruta: '/empleados/7/contrato/9',
+    });
+  });
+
+  it('cinco días si es por obra o dura menos de treinta', () => {
+    expect(plazo({ tipo: 'OBRA_SERVICIO' }).fecha).toBe('2026-12-06');
+    expect(plazo({ tipo: 'PLAZO_FIJO', fechaTermino: '2026-12-29' }).fecha).toBe('2026-12-06');
+    expect(plazo({ tipo: 'PLAZO_FIJO', fechaTermino: '2026-12-30' }).fecha).toBe('2026-12-16');
   });
 });
 

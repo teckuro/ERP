@@ -21,6 +21,7 @@ export function datosContratoDePrueba(over: Partial<DatosContrato> = {}): DatosC
     procedencia: '',
     beneficios: '',
     documentos: 'protocolo',
+    fecha: '2026-12-29',
     opcionales: [],
     ...over,
   };
@@ -79,9 +80,12 @@ export function contratoEmitidoDePrueba(over: Partial<ContratoEmitido> = {}): Co
     idPersona: 7,
     tipo: 'INDEFINIDO',
     emitidoEl: '2026-12-29',
+    fecha: '2026-12-29',
     firmarHasta: '2027-01-12',
     emitidoPor: 'Rosa Soto',
     rutaFirmado: null,
+    seFirmo: false,
+    registradoEl: null,
     ...over,
   };
 }

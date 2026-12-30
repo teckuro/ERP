@@ -81,8 +81,21 @@ li:not(:last-child)::after {
   content: '';
 }
 
+/* Hecho: el visto reemplaza al número. */
+.hecho::before {
+  border-color: var(--erp-primary);
+  color: var(--erp-primary);
+  content: '✓' / 'Hecho';
+}
+
 h3 {
   margin: 0;
+}
+
+.texto a {
+  color: var(--erp-primary);
+  font-weight: 500;
+  text-underline-offset: 3px;
 }
 
 li .boton {

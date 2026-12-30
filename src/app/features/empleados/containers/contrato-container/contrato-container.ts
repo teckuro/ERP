@@ -11,6 +11,7 @@ import {
   viewChild,
   type OnInit,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
@@ -47,6 +48,7 @@ const ESPERA_MS = 400;
   selector: 'app-contrato-container',
   imports: [
     AvisoBreveComponent,
+    FormsModule,
     FormularioContratoComponent,
     HojaContratoComponent,
     ImpresionContratoComponent,
@@ -71,6 +73,11 @@ export class ContratoContainer implements OnInit {
   private readonly idPersona = Number(this.ruta.paramMap.get('id'));
   private readonly idContrato = Number(this.ruta.paramMap.get('idContrato'));
   readonly hoy = fechaLocalIso(new Date());
+  /** Quién puede abrir las pantallas donde se corrige lo que falta. */
+  readonly puedeAbrir = computed(() => {
+    const { empresas, administracion } = this.permisos.permisosModulos();
+    return { empresa: empresas.ver, plantilla: administracion.ver };
+  });
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empleados.editar);
 
   readonly cargando = signal(true);
@@ -89,6 +96,8 @@ export class ContratoContainer implements OnInit {
   readonly errorAccion = signal('');
   readonly avisoBreve = signal('');
   readonly porAnular = signal(false);
+  readonly motivo = signal('');
+  readonly errorMotivo = signal('');
   readonly imprimiendo = signal(false);
   /** En tableta y celular se ve una parte a la vez. */
   readonly parte = signal<'datos' | 'hoja'>('datos');
@@ -240,12 +249,34 @@ export class ContratoContainer implements OnInit {
     });
   }
 
-  async anular(): Promise<void> {
-    this.porAnular.set(false);
+  async registrar(registrado: boolean): Promise<void> {
     const emitido = this.emitido();
     if (!emitido) return;
+    await this.ejecutar(
+      registrado ? 'Contrato marcado como registrado' : 'Marca quitada',
+      'marcar el registro',
+      () => this.servicio.registrar(emitido.id, registrado),
+    );
+  }
+
+  preguntarAnular(): void {
+    this.motivo.set('');
+    this.errorMotivo.set('');
+    this.porAnular.set(true);
+  }
+
+  async anular(): Promise<void> {
+    const emitido = this.emitido();
+    if (!emitido) return;
+    const motivo = this.motivo().trim();
+    if (emitido.seFirmo && !motivo) {
+      this.errorMotivo.set('Escriba el motivo.');
+      this.host.nativeElement.querySelector<HTMLElement>('#contrato-motivo')?.focus();
+      return;
+    }
+    this.porAnular.set(false);
     await this.ejecutar(`Contrato N° ${emitido.numero} anulado`, 'anular el contrato', () =>
-      this.servicio.anular(emitido.id),
+      this.servicio.anular(emitido.id, motivo),
     );
   }
 

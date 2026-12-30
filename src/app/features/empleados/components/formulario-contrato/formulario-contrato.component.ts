@@ -9,13 +9,15 @@ import {
   inject,
   input,
   output,
+  signal,
   type OnInit,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
-import { formatearFecha } from '../../../../shared/dominio/fecha';
+import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
+import { fechaLocalIso, formatearFecha } from '../../../../shared/dominio/fecha';
 import type {
   CampoContrato,
   DatosContrato,
@@ -39,7 +41,7 @@ const MAXIMO_TRAMOS = 7;
 /** Lo que falta para el contrato y no está en la ficha. La vista previa la pide el contenedor. */
 @Component({
   selector: 'app-formulario-contrato',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [CalendarInputComponent, ReactiveFormsModule, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './formulario-contrato.component.html',
   styleUrls: [
@@ -56,6 +58,11 @@ export class FormularioContratoComponent implements OnInit {
 
   /** Sus `datos` llenan el formulario al abrirlo; después manda lo que se escribe. */
   readonly vista = input.required<VistaContrato>();
+  /** Sin acceso no se ofrece el enlace: se dice a quién pedirlo. */
+  readonly puedeAbrir = input<{ empresa: boolean; plantilla: boolean }>({
+    empresa: true,
+    plantilla: true,
+  });
   /** Se intentó emitir: cada campo muestra lo suyo. */
   readonly intentado = input(false);
   readonly emitiendo = input(false);
@@ -69,6 +76,11 @@ export class FormularioContratoComponent implements OnInit {
   readonly diasPago = DIAS_PAGO;
   readonly formasPago = FORMAS_PAGO;
   readonly documentos = DOCUMENTOS_ENTREGADOS;
+  readonly hoy = fechaLocalIso(new Date());
+  /** Lo dice solo la primera vista; se avisa mientras el formulario está abierto. */
+  readonly copiadoDe = signal<number | null>(null);
+  /** Beneficios, zona y procedencia: pocos contratos los llevan. */
+  readonly masDatos = signal(false);
 
   readonly form = this.fb.group({
     funciones: '',
@@ -84,6 +96,7 @@ export class FormularioContratoComponent implements OnInit {
     procedencia: '',
     beneficios: '',
     documentos: '',
+    fecha: '',
     opcionales: this.fb.control<string[]>([]),
   });
 
@@ -115,6 +128,8 @@ export class FormularioContratoComponent implements OnInit {
       this.form.controls.horarios.push(this.tramo(tramo), { emitEvent: false }),
     );
     this.form.patchValue(datos, { emitEvent: false });
+    this.copiadoDe.set(this.vista().copiadoDe ?? null);
+    this.masDatos.set(!!(datos.beneficios || datos.zona || datos.procedencia));
     this.form.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe(() => this.cambiar.emit(this.form.getRawValue()));
@@ -165,9 +180,18 @@ export class FormularioContratoComponent implements OnInit {
 
   /** Lleva al campo, también desde el documento. */
   enfocar(campo: CampoContrato): void {
-    this.enfocarElemento(
-      campo === 'horario' ? '#horario-0 input, #contrato-turnos' : `#contrato-${campo}`,
-    );
+    if (campo === 'beneficios' || campo === 'zona' || campo === 'procedencia') {
+      this.masDatos.set(true);
+    }
+    const propios: Partial<Record<CampoContrato, string>> = {
+      horario: '#horario-0 input, #contrato-turnos',
+      fecha: '[data-campo="fecha"] input',
+    };
+    this.enfocarElemento(propios[campo] ?? `#contrato-${campo}`);
+  }
+
+  alAbrirMas(evento: Event): void {
+    this.masDatos.set((evento.target as HTMLDetailsElement).open);
   }
 
   enfocarResumen(): void {
@@ -183,12 +207,18 @@ export class FormularioContratoComponent implements OnInit {
     return this.fb.group({ dias: this.fb.control<number[]>(dias), entra, sale });
   }
 
-  private enlace({ en }: FaltaContrato): { ruta: (string | number)[]; texto: string } {
+  /** `ruta` nula: esta persona no puede abrir esa pantalla. */
+  private enlace({ en }: FaltaContrato): { ruta: (string | number)[] | null; texto: string } {
+    const puede = this.puedeAbrir();
     switch (en) {
       case 'empresa':
-        return { ruta: ['/empresas'], texto: 'Ir a Empresas' };
+        return puede.empresa
+          ? { ruta: ['/empresas'], texto: 'Ir a Empresas' }
+          : { ruta: null, texto: 'Pídalo al dueño del ERP.' };
       case 'plantilla':
-        return { ruta: ['/administracion'], texto: 'Ir a Administrador' };
+        return puede.plantilla
+          ? { ruta: ['/administracion'], texto: 'Ir a Administrador' }
+          : { ruta: null, texto: 'Pídalo a un administrador.' };
       default:
         return { ruta: ['/empleados', this.vista().idPersona], texto: 'Ir a la ficha' };
     }

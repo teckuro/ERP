@@ -22,6 +22,13 @@ test('las versiones van en orden y no se repiten en la carpeta', () => {
     .map((archivo) => archivo.split('_')[0])
     .filter((version) => version >= versiones[0]);
   assert.equal(new Set(recientes).size, recientes.length);
+  // Una migración que no está en la lista no llegaría a producción.
+  // Excepción: corrige datos de ejemplo de enero de 2024 y quedó fuera de la lista desde el inicio.
+  const aparte = ['20261225180000_param_iusc02_tramos_enero_2024.sql'];
+  const nombres = readdirSync(carpeta).filter(
+    (archivo) => archivo.split('_')[0] >= versiones[0] && !aparte.includes(archivo),
+  );
+  assert.deepEqual(nombres.sort(), MIGRACIONES.map(archivoDe).sort());
 });
 
 test('cada migración se comprueba y se registra antes de su COMMIT', () => {

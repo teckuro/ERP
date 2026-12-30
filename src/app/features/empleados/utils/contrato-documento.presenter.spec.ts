@@ -23,9 +23,23 @@ describe('estado de un contrato (art. 9 del Código del Trabajo)', () => {
     expect(estadoContrato(contrato, '2027-01-13')).toMatchObject({ tono: 'critico' });
   });
 
-  it('con su copia queda firmado, aunque pasara el plazo', () => {
-    const contrato = contratoEmitidoDePrueba({ rutaFirmado: '1/7/x.pdf' });
-    expect(estadoContrato(contrato, '2028-01-01')).toEqual({ texto: 'Firmado', tono: 'listo' });
+  it('con su copia falta registrarlo: quince días desde su fecha (art. 9 bis)', () => {
+    const contrato = contratoEmitidoDePrueba({ rutaFirmado: '1/7/x.pdf', fecha: '2026-12-29' });
+    expect(estadoContrato(contrato, '2027-01-13')).toEqual({
+      texto: sinCortar('Firmado, por registrar, a más tardar el 13-01-2027'),
+      tono: 'pendiente',
+    });
+    expect(estadoContrato(contrato, '2027-01-14')).toMatchObject({ tono: 'critico' });
+  });
+
+  it('firmado y registrado queda listo; sin su copia vuelve a faltar', () => {
+    const registrado = { registradoEl: '2027-01-02', rutaFirmado: '1/7/x.pdf' };
+    expect(estadoContrato(contratoEmitidoDePrueba(registrado), '2028-01-01')).toEqual({
+      texto: 'Firmado y registrado',
+      tono: 'listo',
+    });
+    const sinCopia = contratoEmitidoDePrueba({ ...registrado, rutaFirmado: null });
+    expect(estadoContrato(sinCopia, '2028-01-01')).toMatchObject({ tono: 'critico' });
   });
 });
 

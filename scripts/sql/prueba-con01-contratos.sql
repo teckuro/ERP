@@ -64,6 +64,22 @@ BEGIN
     END IF;
 END;
 $$;
+-- Otra persona de la misma empresa y con el mismo cargo, con otra jornada si se pide.
+CREATE FUNCTION pg_temp.companero(p_horas NUMERIC) RETURNS INTEGER LANGUAGE plpgsql SECURITY DEFINER AS $$
+DECLARE
+    v_id INTEGER;
+BEGIN
+    SELECT MIN(c.id_contrato) INTO v_id
+      FROM public.contrato c JOIN public.persona p USING (id_persona), con01_ctx x
+     WHERE c.id_empresa = x.empresa AND c.id_contrato <> x.contrato AND c.id_persona <> x.persona
+       AND p.estado::TEXT = 'ACTIVO' AND p.paso_alta_avanzada IS NULL
+       AND c.relacion_laboral = 'CONTRATO' AND c.estado IS DISTINCT FROM 'TERMINADO';
+    DELETE FROM public.contrato_documento WHERE id_contrato = v_id;
+    UPDATE public.contrato SET cargo = '  ejecutiva comercial ' WHERE id_contrato = v_id;
+    UPDATE public.remuneracion SET horas_semanales = p_horas, dias_semanales = 5 WHERE id_contrato = v_id;
+    RETURN v_id;
+END;
+$$;
 CREATE FUNCTION pg_temp.sueldo(p_monto NUMERIC, p_horas NUMERIC) RETURNS VOID LANGUAGE sql SECURITY DEFINER AS $$
     UPDATE public.remuneracion SET sueldo_base = p_monto, horas_semanales = p_horas
      WHERE id_contrato = (SELECT contrato FROM con01_ctx);
@@ -108,7 +124,7 @@ CREATE FUNCTION pg_temp.borrar_copia(p_id BIGINT) RETURNS VOID LANGUAGE sql SECU
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.entrar(UUID, INTEGER), pg_temp.falla(TEXT),
     pg_temp.copia(INTEGER, INTEGER, TEXT), pg_temp.borrar_copia(BIGINT),
-    pg_temp.haberes(BOOLEAN), pg_temp.sueldo(NUMERIC, NUMERIC) TO authenticated;
+    pg_temp.haberes(BOOLEAN), pg_temp.companero(NUMERIC), pg_temp.sueldo(NUMERIC, NUMERIC) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 
@@ -199,8 +215,23 @@ BEGIN
     PERFORM pg_temp.sueldo(300000, 20);
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"horarios": [{"dias": [1,2,3,4,5], "entra": "09:00", "sale": "14:00"}]}');
     ASSERT v ->> 'horas' = '20' AND v ->> 'avisos' NOT LIKE '%mínimo legal%', 'no usa el mínimo proporcional';
+    -- Ficha con más horas que el máximo: manda a la ficha y no pide cambiar el horario.
+    PERFORM pg_temp.sueldo(900000, 44);
+    v := public.contrato_documento_vista(x.contrato, c_datos);
+    ASSERT v -> 'faltan' @> '[{"campo": "horas", "en": "ficha"}]' AND JSONB_ARRAY_LENGTH(v -> 'faltan') = 1, 'ficha de 44 horas: ' || (v ->> 'faltan');
     PERFORM pg_temp.sueldo(900000, 42);
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"turnos": true, "documentos": "protocolo"}');
+    ASSERT v ->> 'avisos' LIKE '%Los turnos deben estar en el reglamento%', 'turnos sin reglamento';
     ASSERT public.contrato_documento_vista(x.contrato, c_datos) ->> 'avisos' NOT LIKE '%mínimo legal%', 'avisa sin motivo';
+
+    -- Fecha del contrato: hoy o después; nunca antedatada.
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"fecha": "2020-01-01"}');
+    ASSERT (v #>> '{datos,fecha}')::DATE = (NOW() AT TIME ZONE 'America/Santiago')::DATE, 'antedató el contrato';
+    v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('fecha', CURRENT_DATE + 5));
+    ASSERT (v #>> '{datos,fecha}')::DATE = CURRENT_DATE + 5 AND v -> 'faltan' = '[]', 'no usa la fecha elegida';
+    v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('fecha', CURRENT_DATE + 90));
+    ASSERT v ->> 'faltan' LIKE '%60 días más%', 'aceptó una fecha lejana';
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos || '{"fecha": "2027-02-31"}') -> 'faltan' = '[]', 'falló con una fecha que no existe';
 
     -- Emitir: uno vigente, copia fija, anular y volver a crear con los mismos datos.
     v_id := public.contrato_documento_emitir(x.contrato, c_datos);
@@ -226,12 +257,34 @@ BEGIN
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_firmar(%s, %s)', v_otro, pg_temp.copia(x.empresa, x.persona, 'anexo'))) LIKE 'P0001%', 'firmó con un anexo';
     v_copia := pg_temp.copia(x.empresa, x.persona, 'contrato');
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_firmar(%s, %s)', v_id, v_copia)) LIKE 'P0001 El contrato está anulado%', 'firmó un anulado';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_registrar(%s, TRUE)', v_otro)) LIKE 'P0001 Guarde primero%', 'registró sin firmar';
     PERFORM public.contrato_documento_firmar(v_otro, v_copia);
+    PERFORM public.contrato_documento_registrar(v_otro, TRUE);
+    SELECT COUNT(*) INTO v_n FROM public.contrato_documento WHERE id_contrato_documento = v_otro AND registrado_el IS NOT NULL;
+    ASSERT v_n = 1, 'no quedó registrado';
+    PERFORM pg_temp.entrar(x.consulta, x.empresa);
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_registrar(%s, FALSE)', v_otro)) LIKE '42501%', 'consulta desmarcó el registro';
+    PERFORM pg_temp.entrar(x.ajeno, x.otra);
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_registrar(%s, FALSE)', v_otro)) LIKE 'P0001 Contrato no encontrado%', 'otra empresa desmarcó el registro';
+    PERFORM pg_temp.entrar(x.editor, x.empresa);
+
+    -- El siguiente del mismo cargo parte con lo que se repite, y no con lo propio de la persona.
+    v_n := pg_temp.companero(42);
+    v := public.contrato_documento_vista(v_n, NULL);
+    ASSERT (v -> 'copiadoDe')::TEXT ~ '^[0-9]+$' AND v #>> '{datos,funciones}' = 'Atender clientes'
+       AND v #>> '{datos,diaPago}' = 'ultimo_habil' AND JSONB_ARRAY_LENGTH(v #> '{datos,horarios}') = 2, 'no propone lo del mismo cargo';
+    ASSERT v #>> '{datos,lugar}' IS DISTINCT FROM 'Casa matriz', 'copió el lugar de otra persona';
+    v_n := pg_temp.companero(40);
+    v := public.contrato_documento_vista(v_n, NULL);
+    ASSERT JSONB_ARRAY_LENGTH(v #> '{datos,horarios}') = 1 AND v #>> '{datos,funciones}' = 'Atender clientes', 'propuso un horario que no calza';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_anular(%s)', v_otro)) LIKE 'P0001 Un contrato firmado%', 'anuló un firmado';
     PERFORM pg_temp.borrar_copia(v_copia);
     SELECT COUNT(*) INTO v_n FROM public.contrato_documento WHERE id_contrato_documento = v_otro AND id_documento_firmado IS NULL;
     ASSERT v_n = 1, 'sigue firmado sin su copia';
-    PERFORM public.contrato_documento_anular(v_otro);
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_anular(%s)', v_otro)) LIKE 'P0001 Un contrato registrado%', 'anuló un registrado';
+    PERFORM public.contrato_documento_registrar(v_otro, FALSE);
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_anular(%s, %L)', v_otro, '  ')) LIKE 'P0001 Este contrato tuvo una copia firmada%', 'anuló sin motivo uno que se firmó';
+    PERFORM public.contrato_documento_anular(v_otro, 'Se imprimió con otro sueldo');
 
     -- Plantillas: cambiar el texto quita la revisión; lo que pide la ley no se quita.
     PERFORM pg_temp.entrar(x.admin, x.empresa);

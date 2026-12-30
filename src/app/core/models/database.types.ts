@@ -1220,10 +1220,15 @@ export type Database = {
           contenido: Json
           datos: Json
           emitido_el: string
+          fecha: string
           firmar_hasta: string
           id_documento_firmado: number | null
+          firmado_el: string | null
+          registrado_el: string | null
+          registrado_por_nombre: string | null
           anulado_en: string | null
           anulado_por_nombre: string | null
+          anulado_motivo: string | null
           creado_en: string
           creado_por: string | null
           creado_por_nombre: string | null
@@ -1239,10 +1244,15 @@ export type Database = {
           contenido: Json
           datos: Json
           emitido_el: string
+          fecha: string
           firmar_hasta: string
           id_documento_firmado?: number | null
+          firmado_el?: string | null
+          registrado_el?: string | null
+          registrado_por_nombre?: string | null
           anulado_en?: string | null
           anulado_por_nombre?: string | null
+          anulado_motivo?: string | null
           creado_en?: string
           creado_por?: string | null
           creado_por_nombre?: string | null
@@ -1257,10 +1267,15 @@ export type Database = {
           contenido?: Json
           datos?: Json
           emitido_el?: string
+          fecha?: string
           firmar_hasta?: string
           id_documento_firmado?: number | null
+          firmado_el?: string | null
+          registrado_el?: string | null
+          registrado_por_nombre?: string | null
           anulado_en?: string | null
           anulado_por_nombre?: string | null
+          anulado_motivo?: string | null
           creado_en?: string
           creado_por?: string | null
           creado_por_nombre?: string | null
@@ -8102,13 +8117,17 @@ export type Database = {
         }
         Returns: number
       }
-      contrato_documento_anular: { Args: { p_id: number }; Returns: undefined }
+      contrato_documento_anular: { Args: { p_id: number; p_motivo?: string }; Returns: undefined }
       contrato_documento_emitir: {
         Args: { p_datos: Json; p_id_contrato: number }
         Returns: number
       }
       contrato_documento_firmar: {
         Args: { p_id: number; p_id_documento: number }
+        Returns: undefined
+      }
+      contrato_documento_registrar: {
+        Args: { p_id: number; p_registrado: boolean }
         Returns: undefined
       }
       contrato_documento_vista: {
