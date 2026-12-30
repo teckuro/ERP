@@ -145,6 +145,11 @@ export const MIGRACIONES = [
     nombre: 'con01_contratos',
     presente: tabla('contrato_documento'),
   },
+  {
+    version: '20270108130000',
+    nombre: 'con02_contratos_correcciones',
+    presente: cuerpo('contrato_documento_armar', 'excluido_limite_jornada, FALSE'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

@@ -28,8 +28,13 @@
         <h3>Firmar las dos partes</h3>
         @if (!firmado()) {
           <p class="texto">
-            A más tardar el <span class="sin-cortar">{{ firmarHasta() }}</span>. Si la persona se
-            niega a firmar, envíe el contrato a la Inspección del Trabajo dentro de ese plazo.
+            @if (firmaVencida()) {
+              El plazo venció el <span class="sin-cortar">{{ firmarHasta() }}</span>. Fírmenlo
+              cuanto antes.
+            } @else {
+              A más tardar el <span class="sin-cortar">{{ firmarHasta() }}</span>. Si la persona se
+              niega a firmar, envíe el contrato a la Inspección del Trabajo dentro de ese plazo.
+            }
           </p>
         }
       </li>
@@ -88,7 +93,12 @@
           }
         } @else {
           <p class="texto">
-            A más tardar el <span class="sin-cortar">{{ registrarHasta() }}</span>, en
+            @if (registroVencido()) {
+              El plazo venció el <span class="sin-cortar">{{ registrarHasta() }}</span>. Hágalo
+              cuanto antes en
+            } @else {
+              A más tardar el <span class="sin-cortar">{{ registrarHasta() }}</span>, en
+            }
             <a href="https://midt.dirtrab.cl/" target="_blank" rel="noopener">Mi DT</a>, con el
             contrato ya firmado. Se hace ahí; aquí solo queda anotado.
           </p>

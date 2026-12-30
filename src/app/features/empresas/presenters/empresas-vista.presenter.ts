@@ -16,6 +16,8 @@ const NOMBRES_FALTANTE: Readonly<Record<FaltanteEmpresa, string>> = {
   comuna: 'la comuna',
   mutual: 'la mutual',
   tasa: 'la tasa de la mutual',
+  direccion: 'la dirección',
+  giro: 'el giro',
   representante: 'el representante',
   rutRepresentante: 'el RUT del representante',
 };

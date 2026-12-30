@@ -41,6 +41,8 @@ export function faltantesEmpresa(
     | 'aplicaMutual'
     | 'idOrganismoMutual'
     | 'tasaAdicionalDiferenciada'
+    | 'direccionLinea1'
+    | 'giro'
     | 'representanteLegalNombre'
     | 'representanteLegalRut'
   >,
@@ -49,6 +51,8 @@ export function faltantesEmpresa(
   if (!comunaReconocida(datos.comuna)) faltan.push('comuna');
   if (!datos.aplicaMutual || !datos.idOrganismoMutual) faltan.push('mutual');
   if (!datos.aplicaMutual || datos.tasaAdicionalDiferenciada === null) faltan.push('tasa');
+  if (!datos.direccionLinea1?.trim()) faltan.push('direccion');
+  if (!datos.giro?.trim()) faltan.push('giro');
   if (!datos.representanteLegalNombre?.trim()) faltan.push('representante');
   if (!datos.representanteLegalRut?.trim()) faltan.push('rutRepresentante');
   return faltan;

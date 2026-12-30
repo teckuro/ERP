@@ -16,6 +16,9 @@ const FIRMAS = /^\s*(?:[_.…\s]{8,}$|_{4,}|firmas?\b)/i;
 /** Hasta dónde un comienzo de cláusula se lee como título. */
 const PALABRAS_TITULO = 8;
 
+/** Arts. 22 y 30: sin límite de jornada no hay horas extraordinarias. */
+const HORAS_EXTRA = /^(?:horas? extra|sobretiempo)/i;
+
 /** Título para una cláusula que no lo trae, según de qué habla su comienzo. */
 const TITULOS: readonly (readonly [RegExp, string])[] = [
   [/horas? extraordinari|sobretiempo/i, 'Horas extraordinarias'],
@@ -122,7 +125,8 @@ export function clausulasDesdeTexto(texto: string): { titulo: string; texto: str
 }
 
 /**
- * La plantilla nueva: lo pegado va en todos los contratos. Se conservan, antes del cierre, las
+ * La plantilla nueva: lo pegado va en todos los contratos, salvo las horas extraordinarias, que
+ * dependen de la jornada. Se conservan, antes del cierre, las
  * cláusulas que solo salen cuando existe su dato (haberes, beneficios, zona…).
  */
 export function plantillaDesdePegado(
@@ -133,7 +137,7 @@ export function plantillaDesdePegado(
   const nuevas: Clausula[] = [];
   for (const { titulo, texto } of pegadas) {
     const clave = claveNueva([...conservadas, ...nuevas]);
-    nuevas.push({ clave, titulo, texto, cuando: 'siempre' });
+    nuevas.push({ clave, titulo, texto, cuando: HORAS_EXTRA.test(titulo) ? 'jornada' : 'siempre' });
   }
   return [...nuevas.slice(0, -1), ...conservadas, ...nuevas.slice(-1)];
 }

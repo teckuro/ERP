@@ -73,6 +73,20 @@ export function estadoContrato(
     : { texto: `${falta}, a más tardar el ${fechaEntera(plazo)}`, tono: 'pendiente' };
 }
 
+/** Qué contrato emitido tiene el plazo vencido, para la cabecera de la ficha. `''` si ninguno. */
+export function atrasoContrato(
+  contratos: readonly ContratoEmitido[],
+  idContrato: number | null,
+  hoy: string,
+): string {
+  const atrasado = contratos.find(
+    (contrato) =>
+      contrato.idContrato === idContrato && estadoContrato(contrato, hoy).tono === 'critico',
+  );
+  if (!atrasado) return '';
+  return atrasado.rutaFirmado ? 'Contrato sin registrar' : 'Contrato sin firmar';
+}
+
 export interface FilaContrato {
   id: number;
   titulo: string;
