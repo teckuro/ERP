@@ -82,7 +82,10 @@ export function mapSaludCatalog<
 >(rows: T[]): EmpleadoSaludCatalogOption[] {
   return rows.map((row) => ({
     value: row.id_salud,
-    label: row.tipo ? `${row.nombre} (${row.tipo})` : row.nombre,
+    label:
+      row.tipo && row.tipo.toLowerCase() !== row.nombre.trim().toLowerCase()
+        ? `${row.nombre} (${row.tipo})`
+        : row.nombre,
     tipo: row.tipo,
   }));
 }

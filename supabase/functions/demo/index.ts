@@ -73,6 +73,9 @@ Deno.serve(async (req) => {
   const admin = createClient(url, serviceRole, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+  // Después de responder: quien pide su demo no espera por los archivos de otra.
+  // deno-lint-ignore no-explicit-any
+  (globalThis as any).EdgeRuntime?.waitUntil(borrarArchivosPendientes(admin));
   try {
     if (cuerpo['accion'] === 'solicitar') {
       return await solicitar(
@@ -91,6 +94,22 @@ Deno.serve(async (req) => {
     return responder({ error: NO_DISPONIBLE }, 500);
   }
 });
+
+/** Documentos de demos ya vencidas. Si falla, quedan anotados para la próxima llamada. */
+async function borrarArchivosPendientes(admin: AdminClient): Promise<void> {
+  try {
+    const { data, error } = await admin.rpc('demo_archivos_por_borrar');
+    if (error) throw error;
+    const rutas = (data ?? []).map((fila: { ruta: string }) => fila.ruta);
+    if (!rutas.length) return;
+    const { error: errorBorrado } = await admin.storage.from('documentos-trabajador').remove(rutas);
+    if (errorBorrado) throw errorBorrado;
+    const { error: errorLista } = await admin.rpc('demo_archivos_revisar', { p_rutas: rutas });
+    if (errorLista) throw errorLista;
+  } catch (error) {
+    console.error('demo: archivos pendientes', detalleErrorParaLog(error));
+  }
+}
 
 async function solicitar(
   admin: AdminClient,

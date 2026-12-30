@@ -246,6 +246,12 @@ BEGIN
     v_deptos := v_deptos || v_id;
   END LOOP;
 
+  -- Desde dónde se paga: sin ella, Pagos parte pidiendo una cuenta.
+  INSERT INTO public.pago_cuenta_empresa (id_empresa, id_banco, id_tipo_cuenta_bancaria, numero)
+  VALUES (v_empresa, v_bancos[1],
+          (SELECT id_tipo_cuenta_bancaria FROM public.tipo_cuenta_bancaria WHERE nombre ILIKE '%corriente%' LIMIT 1),
+          '000' || v_rut);
+
   -- La plantilla mensual de scripts/sql/crear-empresa.sql. Los anticipos parten desactivados.
   INSERT INTO public.nomina_plantilla_ciclo (
     id_empresa, codigo, nombre, tipo, naturaleza, configuracion,
@@ -303,6 +309,12 @@ BEGIN
       (SELECT id_tipo_jornada FROM public.tipo_jornada WHERE UPPER(nombre) = 'COMPLETA'),
       'CONTRATO', 'INDEFINIDO', v_inicio, v_inicio, t.cargo, 'ACTIVO', TRUE
     ) RETURNING id_contrato INTO v_contrato;
+
+    -- Saldo de partida de este año; quien entró después parte de cero en su ingreso.
+    INSERT INTO public.vacacion_contrato (id_contrato, id_empresa, saldo_inicial_fecha, saldo_inicial_dias)
+    VALUES (v_contrato, v_empresa, GREATEST(v_inicio, DATE_TRUNC('year', CURRENT_DATE)::DATE),
+            CASE WHEN v_inicio >= DATE_TRUNC('year', CURRENT_DATE)::DATE THEN 0
+                 ELSE LEAST(FLOOR(1.25 * t.antiguedad), 2 + 2 * (t.n % 6)) END);
 
     INSERT INTO public.contrato_centro_costo (id_contrato, id_centro_costo, porcentaje)
     SELECT v_contrato, MIN(c.id_centro_costo), 100 FROM public.centro_costo c
@@ -525,6 +537,38 @@ BEGIN
 END;
 $$;
 
+-- Los archivos no se pueden borrar desde SQL (Storage lo impide): quedan anotados y los borra la
+-- Edge Function `demo` en su siguiente llamada. Mientras tanto nadie los ve: ya no tienen registro.
+CREATE TABLE IF NOT EXISTS public.demo_archivo_pendiente (
+  ruta        TEXT PRIMARY KEY,
+  anotado_en  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.demo_archivo_pendiente ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.demo_archivo_pendiente FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.demo_archivos_por_borrar()
+RETURNS TABLE (ruta TEXT)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT a.ruta FROM public.demo_archivo_pendiente a ORDER BY a.anotado_en LIMIT 100;
+$$;
+
+-- Se quita de la lista solo lo que Storage ya no tiene.
+CREATE OR REPLACE FUNCTION public.demo_archivos_revisar(p_rutas TEXT[])
+RETURNS VOID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  DELETE FROM public.demo_archivo_pendiente a
+   WHERE a.ruta = ANY (p_rutas)
+     AND NOT EXISTS (SELECT 1 FROM storage.objects o
+                      WHERE o.bucket_id = 'documentos-trabajador' AND o.name = a.ruta);
+$$;
+
 CREATE OR REPLACE FUNCTION public.demo_borrar(p_solicitud UUID, p_estado TEXT DEFAULT 'terminada')
 RETURNS VOID
 LANGUAGE plpgsql
@@ -548,6 +592,13 @@ BEGIN
 
   -- Sin usuario no hay acceso: desde aquí nadie escribe en la empresa.
   DELETE FROM auth.users WHERE id = v_fila.id_usuario;
+
+  -- La ruta parte con la empresa: <id_empresa>/<id_persona>/<archivo>.
+  INSERT INTO public.demo_archivo_pendiente (ruta)
+  SELECT o.name FROM storage.objects o
+   WHERE o.bucket_id = 'documentos-trabajador'
+     AND SPLIT_PART(o.name, '/', 1) = v_fila.id_demo_empresa::TEXT
+  ON CONFLICT DO NOTHING;
 
   PERFORM public.demo_reunir_filas(v_fila.id_demo_empresa);
 
@@ -606,7 +657,9 @@ GRANT EXECUTE ON FUNCTION
   public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
   public.demo_envio_fallido(TEXT),
   public.demo_abrir(TEXT),
-  public.demo_borrar_vencidas()
+  public.demo_borrar_vencidas(),
+  public.demo_archivos_por_borrar(),
+  public.demo_archivos_revisar(TEXT[])
 TO service_role;
 
 -- -----------------------------------------------------------------------------

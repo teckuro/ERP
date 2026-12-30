@@ -136,6 +136,11 @@ export const MIGRACIONES = [
     presente: cuerpo('listar_movimientos_trabajadores_nomina', 'novedad_remuneracion_periodo'),
   },
   {
+    version: '20270107130000',
+    nombre: 'mov_per01_mes_sin_abrir',
+    presente: trigger('trg_novedad_abrir_periodo'),
+  },
+  {
     version: '20270108120000',
     nombre: 'con01_contratos',
     presente: tabla('contrato_documento'),
