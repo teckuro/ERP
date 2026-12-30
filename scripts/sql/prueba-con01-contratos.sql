@@ -134,7 +134,8 @@ CREATE FUNCTION pg_temp.borrar_copia(p_id BIGINT) RETURNS VOID LANGUAGE sql SECU
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.entrar(UUID, INTEGER), pg_temp.falla(TEXT),
     pg_temp.copia(INTEGER, INTEGER, TEXT), pg_temp.borrar_copia(BIGINT),
-    pg_temp.haberes(BOOLEAN), pg_temp.companero(NUMERIC), pg_temp.sueldo(NUMERIC, NUMERIC) TO authenticated;
+    pg_temp.haberes(BOOLEAN), pg_temp.companero(NUMERIC), pg_temp.sueldo(NUMERIC, NUMERIC),
+    pg_temp.sin_limite(BOOLEAN), pg_temp.ubicar_empresa(TEXT, TEXT) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 
