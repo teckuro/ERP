@@ -48,3 +48,23 @@ describe('ContratoComponent: tope de gratificación proporcional a la jornada', 
     expect(crear(42, 'LEGAL_ART_50', true).casilla?.checked).toBe(true);
   });
 });
+
+describe('ContratoComponent: días de la semana corrida', () => {
+  it('cambiar solo los días cuenta como cambio, para que la ficha lo guarde', () => {
+    const form = TestBed.runInInjectionContext(() =>
+      inject(EmpleadosFormOrchestratorService).createForm(),
+    );
+    form.controls.contrato.controls.semanaCorridaActiva.setValue(true);
+    form.markAsPristine();
+    const fixture = TestBed.createComponent(ContratoComponent);
+    fixture.componentInstance.formGroup = form.controls.contrato;
+    fixture.detectChanges();
+
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('.weekday-grid button')
+      ?.click();
+
+    expect(form.controls.contrato.controls.semanaCorridaDiasLaborables.value).toEqual([1]);
+    expect(form.dirty).toBe(true);
+  });
+});

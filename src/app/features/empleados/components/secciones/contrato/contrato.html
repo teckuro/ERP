@@ -793,11 +793,7 @@
         <div class="form-field form-field--wide">
           <div class="field-label-row">
             <span class="campo-titulo">Días laborables</span>
-            @if (esRequerido('semanaCorridaDiasLaborables')) {
-              <app-empleado-field-required />
-            } @else {
-              <span class="campo-opcional">(opcional)</span>
-            }
+            <app-empleado-field-required />
           </div>
           <div class="weekday-grid">
             @for (day of opcionesDiasSemana; track day.value) {

@@ -368,6 +368,8 @@ export class ContratoComponent {
 
     this.formGroup.controls.semanaCorridaDiasLaborables.setValue(nextDays);
     this.formGroup.controls.semanaCorridaDiasLaborables.markAsTouched();
+    // Son botones: sin esto, cambiar solo los días no cuenta como cambio y la ficha no los guarda.
+    this.formGroup.controls.semanaCorridaDiasLaborables.markAsDirty();
   }
 
   tieneDiaSemana(dayValue: number): boolean {
