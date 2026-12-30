@@ -1,7 +1,9 @@
-import { formatearFecha } from '../../../shared/dominio/fecha';
+import { formatearFecha, formatearFechaHora } from '../../../shared/dominio/fecha';
 import {
   FORMATOS_DOCUMENTO,
+  GRUPOS_DOCUMENTO,
   TIPOS_DOCUMENTO,
+  type CambioDocumento,
   type DocumentoTrabajador,
   type TipoDocumento,
 } from '../models/documento-trabajador.model';
@@ -13,6 +15,43 @@ export interface FilaDocumento {
   datos: string;
   vence: { texto: string; vencido: boolean } | null;
   documento: DocumentoTrabajador;
+}
+
+export interface GrupoDocumentos {
+  titulo: string;
+  filas: FilaDocumento[];
+}
+
+export interface FilaHistorico {
+  id: number;
+  fecha: string;
+  accion: string;
+  documento: string;
+  usuario: string;
+}
+
+/** Por tema, y dentro de cada uno en el orden en que vienen. Un grupo sin documentos no aparece. */
+export function gruposDocumentos(
+  documentos: readonly DocumentoTrabajador[],
+  hoy: string,
+): GrupoDocumentos[] {
+  return GRUPOS_DOCUMENTO.map(({ titulo, tipos }) => ({
+    titulo,
+    filas: filasDocumentos(
+      documentos.filter(({ tipo }) => tipos.includes(tipo)),
+      hoy,
+    ),
+  })).filter(({ filas }) => filas.length > 0);
+}
+
+export function filasHistorico(cambios: readonly CambioDocumento[]): FilaHistorico[] {
+  return cambios.map(({ id, eliminado, datos, fecha, usuario }) => ({
+    id,
+    fecha: formatearFechaHora(fecha),
+    accion: eliminado ? 'Eliminado' : 'Agregado',
+    documento: detalleHistorialDocumento(datos),
+    usuario: usuario || 'Sistema',
+  }));
 }
 
 export function filasDocumentos(

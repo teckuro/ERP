@@ -24,14 +24,22 @@ import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
-import type { DocumentoTrabajador, TipoDocumento } from '../../models/documento-trabajador.model';
+import type {
+  CambioDocumento,
+  DocumentoTrabajador,
+  TipoDocumento,
+} from '../../models/documento-trabajador.model';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
 import {
-  filasDocumentos,
+  filasHistorico,
+  gruposDocumentos,
   opcionesTipoDocumento,
   tamanoTexto,
   type FilaDocumento,
 } from '../../utils/documentos-ficha.presenter';
+
+/** Cuántos cambios del histórico se ven sin pedir el resto. */
+const HISTORICO_A_LA_VISTA = 5;
 
 /** Documentos guardados de una persona, dentro de su ficha. */
 @Component({
@@ -71,7 +79,18 @@ export class FichaDocumentosContainer implements OnInit {
   readonly cargando = signal(true);
   readonly mensajeError = signal('');
   readonly aviso = signal<{ texto: string; error: boolean } | null>(null);
-  readonly filas = computed(() => filasDocumentos(this.documentos(), fechaLocalIso(new Date())));
+  readonly grupos = computed(() => gruposDocumentos(this.documentos(), fechaLocalIso(new Date())));
+
+  private readonly cambios = signal<CambioDocumento[]>([]);
+  readonly errorHistorico = signal('');
+  readonly todoElHistorico = signal(false);
+  private readonly filasCambios = computed(() => filasHistorico(this.cambios()));
+  readonly historico = computed(() =>
+    this.todoElHistorico()
+      ? this.filasCambios()
+      : this.filasCambios().slice(0, HISTORICO_A_LA_VISTA),
+  );
+  readonly totalHistorico = computed(() => this.cambios().length);
 
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empleados.editar);
   readonly tipos = computed(() =>
@@ -109,12 +128,24 @@ export class FichaDocumentosContainer implements OnInit {
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.mensajeError.set('');
+    const historico = this.cargarHistorico();
     try {
       this.documentos.set(await this.servicio.listar(this.idPersona()));
+      await historico;
     } catch (error: unknown) {
       this.mensajeError.set(mensajeErrorParaUsuario(error, 'cargar los documentos'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /** Aparte de la lista: si falla, los documentos se ven igual. */
+  async cargarHistorico(): Promise<void> {
+    this.errorHistorico.set('');
+    try {
+      this.cambios.set(await this.servicio.historico(this.idPersona()));
+    } catch (error: unknown) {
+      this.errorHistorico.set(mensajeErrorParaUsuario(error, 'cargar el histórico de archivos'));
     }
   }
 

@@ -10,6 +10,7 @@ import { FichaDocumentosContainer } from './ficha-documentos-container';
 describe('FichaDocumentosContainer', () => {
   const servicio = {
     listar: vi.fn(),
+    historico: vi.fn(),
     enlace: vi.fn(),
     revisarArchivo: vi.fn(),
     agregar: vi.fn(),
@@ -50,6 +51,7 @@ describe('FichaDocumentosContainer', () => {
   beforeEach(() => {
     Object.values(servicio).forEach((fn) => fn.mockReset());
     servicio.listar.mockResolvedValue([documentoDePrueba()]);
+    servicio.historico.mockResolvedValue([]);
     servicio.revisarArchivo.mockResolvedValue('');
   });
   afterEach(() => vi.restoreAllMocks());
@@ -65,6 +67,36 @@ describe('FichaDocumentosContainer', () => {
     servicio.listar.mockResolvedValue([]);
     await abrir();
     expect(host().textContent).toContain('Sin documentos guardados');
+  });
+
+  it('muestra los últimos cinco cambios y el resto a pedido', async () => {
+    servicio.historico.mockResolvedValue(
+      [7, 6, 5, 4, 3, 2, 1].map((id) => ({
+        id,
+        eliminado: id === 7,
+        datos: { tipo: 'anexo' },
+        fecha: '2027-01-04T15:00:00Z',
+        usuario: 'Rosa Soto',
+      })),
+    );
+    await abrir();
+    const cambios = () => [...host().querySelectorAll('[data-testid="documento-cambio"]')];
+    expect(cambios()).toHaveLength(5);
+    expect(cambios()[0].textContent).toContain('Eliminado');
+    uno('historico-todo')?.click();
+    await ver();
+    expect(cambios()).toHaveLength(7);
+    expect(uno('historico-todo')).toBeNull();
+  });
+
+  it('si solo falla el histórico, los documentos se ven igual', async () => {
+    servicio.historico.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await abrir();
+    expect(uno('documento')).not.toBeNull();
+    expect(uno('documentos-historico')?.textContent).toContain('No hay conexión');
+    await componente.cargarHistorico();
+    await ver();
+    expect(uno('documentos-historico')).toBeNull();
   });
 
   it('solo consulta puede ver, no agregar ni eliminar', async () => {
@@ -169,12 +201,12 @@ describe('FichaDocumentosContainer', () => {
     const ventana = { opener: {}, close: vi.fn(), location: { replace: vi.fn() } };
     vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
     servicio.enlace.mockResolvedValueOnce('https://x.test/a');
-    await componente.ver(componente.filas()[0]);
+    await componente.ver(componente.grupos()[0].filas[0]);
     expect(ventana.opener).toBeNull();
     expect(ventana.location.replace).toHaveBeenCalledWith('https://x.test/a');
 
     servicio.enlace.mockRejectedValueOnce(new Error('Failed to fetch'));
-    await componente.ver(componente.filas()[0]);
+    await componente.ver(componente.grupos()[0].filas[0]);
     expect(ventana.close).toHaveBeenCalledOnce();
     expect(componente.aviso()?.error).toBe(true);
   });

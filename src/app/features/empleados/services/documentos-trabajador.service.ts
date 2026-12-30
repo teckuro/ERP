@@ -4,6 +4,7 @@ import { EmpresaActivaService } from '../../../core/services/empresa-activa.serv
 import { DocumentosTrabajadorRepository } from '../data-access/documentos-trabajador.repository';
 import {
   FORMATOS_DOCUMENTO,
+  type CambioDocumento,
   type DocumentoTrabajador,
   type FormatoDocumento,
   type NuevoDocumento,
@@ -21,6 +22,10 @@ export class DocumentosTrabajadorService {
 
   listar(idPersona: number): Promise<DocumentoTrabajador[]> {
     return this.repository.listar(idPersona);
+  }
+
+  historico(idPersona: number): Promise<CambioDocumento[]> {
+    return this.repository.historico(idPersona);
   }
 
   enlace(ruta: string): Promise<string> {

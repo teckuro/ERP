@@ -126,48 +126,53 @@
     <p class="nota nota--error">{{ mensajeError() }}</p>
     <button type="button" class="boton" (click)="cargar()">Reintentar</button>
   </div>
-} @else if (cargando() && filas().length === 0) {
+} @else if (cargando() && grupos().length === 0) {
   <p class="texto" role="status">Cargando los documentos…</p>
 } @else {
-  <ul>
-    @for (fila of filas(); track fila.id) {
-      <li class="doc" data-testid="documento">
-        <div class="doc__texto">
-          <strong>{{ fila.titulo }}</strong>
-          @if (fila.detalle) {
-            <span>{{ fila.detalle }}</span>
-          }
-          @if (fila.vence; as vence) {
-            <span [class.doc__vencido]="vence.vencido">{{ vence.texto }}</span>
-          }
-          <small>{{ fila.datos }}</small>
-        </div>
-        <app-acciones-fila>
-          <button
-            type="button"
-            title="Ver documento"
-            [attr.aria-label]="'Ver ' + fila.titulo + ' ' + fila.detalle"
-            (click)="ver(fila)"
-          >
-            <lucide-icon [img]="verIcon" aria-hidden="true" />
-          </button>
-          @if (puedeEditar()) {
-            <button
-              type="button"
-              title="Eliminar documento"
-              data-peligro
-              [attr.aria-label]="'Eliminar ' + fila.titulo + ' ' + fila.detalle"
-              [disabled]="eliminando() !== null"
-              (click)="porEliminar.set(fila)"
-            >
-              <lucide-icon [img]="eliminarIcon" aria-hidden="true" />
-            </button>
-          }
-        </app-acciones-fila>
-      </li>
-    }
-  </ul>
-  @if (filas().length === 0 && !agregando()) {
+  @for (grupo of grupos(); track grupo.titulo) {
+    <section class="bloque doc-grupo" data-testid="documentos-grupo">
+      <h3>{{ grupo.titulo }}</h3>
+      <ul>
+        @for (fila of grupo.filas; track fila.id) {
+          <li class="doc" data-testid="documento">
+            <div class="doc__texto">
+              <strong>{{ fila.titulo }}</strong>
+              @if (fila.detalle) {
+                <span>{{ fila.detalle }}</span>
+              }
+              @if (fila.vence; as vence) {
+                <span [class.doc__vencido]="vence.vencido">{{ vence.texto }}</span>
+              }
+              <small>{{ fila.datos }}</small>
+            </div>
+            <app-acciones-fila>
+              <button
+                type="button"
+                title="Ver documento"
+                [attr.aria-label]="'Ver ' + fila.titulo + ' ' + fila.detalle"
+                (click)="ver(fila)"
+              >
+                <lucide-icon [img]="verIcon" aria-hidden="true" />
+              </button>
+              @if (puedeEditar()) {
+                <button
+                  type="button"
+                  title="Eliminar documento"
+                  data-peligro
+                  [attr.aria-label]="'Eliminar ' + fila.titulo + ' ' + fila.detalle"
+                  [disabled]="eliminando() !== null"
+                  (click)="porEliminar.set(fila)"
+                >
+                  <lucide-icon [img]="eliminarIcon" aria-hidden="true" />
+                </button>
+              }
+            </app-acciones-fila>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @if (grupos().length === 0 && !agregando()) {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Sin documentos guardados">
       @if (puedeEditar()) {
         Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.
@@ -175,6 +180,40 @@
         Aquí aparecen el contrato firmado, sus anexos y los demás papeles de esta persona.
       }
     </app-estado-vacio>
+  }
+
+  @if (errorHistorico() || totalHistorico() > 0) {
+    <section class="bloque doc-historico" data-testid="documentos-historico">
+      <h3>Histórico de archivos</h3>
+      @if (errorHistorico()) {
+        <div role="alert">
+          <p class="nota nota--error">{{ errorHistorico() }}</p>
+          <button type="button" class="boton" (click)="cargarHistorico()">Reintentar</button>
+        </div>
+      } @else {
+        <ul>
+          @for (cambio of historico(); track cambio.id) {
+            <li class="doc-cambio" data-testid="documento-cambio">
+              <time>{{ cambio.fecha }}</time>
+              <div>
+                <strong>{{ cambio.accion }}</strong> {{ cambio.documento }}
+                <small>{{ cambio.usuario }}</small>
+              </div>
+            </li>
+          }
+        </ul>
+        @if (totalHistorico() > historico().length) {
+          <button
+            type="button"
+            class="boton"
+            data-testid="historico-todo"
+            (click)="todoElHistorico.set(true)"
+          >
+            Ver los {{ totalHistorico() }} cambios
+          </button>
+        }
+      }
+    </section>
   }
 }
 

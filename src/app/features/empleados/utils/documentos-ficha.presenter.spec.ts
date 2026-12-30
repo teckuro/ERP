@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
+import { GRUPOS_DOCUMENTO, TIPOS_DOCUMENTO } from '../models/documento-trabajador.model';
 import { documentoDePrueba } from '../testing/documento-trabajador.fixture';
 import {
   detalleHistorialDocumento,
   filasDocumentos,
+  filasHistorico,
+  gruposDocumentos,
   opcionesTipoDocumento,
   tamanoTexto,
 } from './documentos-ficha.presenter';
@@ -31,6 +34,54 @@ describe('filasDocumentos', () => {
       vencido: true,
     });
   });
+});
+
+it('agrupa por tema, sin grupos vacíos y conservando el orden', () => {
+  const grupos = gruposDocumentos(
+    [
+      documentoDePrueba({ id: 4, tipo: 'otro' }),
+      documentoDePrueba({ id: 3, tipo: 'anexo' }),
+      documentoDePrueba({ id: 2, tipo: 'identidad' }),
+      documentoDePrueba({ id: 1, tipo: 'contrato' }),
+    ],
+    '2027-01-05',
+  );
+  expect(grupos.map(({ titulo, filas }) => [titulo, filas.map(({ id }) => id)])).toEqual([
+    ['Contrato', [3, 1]],
+    ['Identidad, previsión y estudios', [2]],
+    ['Otros', [4]],
+  ]);
+  expect(gruposDocumentos([], '2027-01-05')).toEqual([]);
+});
+
+it('cada tipo de documento va en un grupo y solo uno', () => {
+  const enGrupos = GRUPOS_DOCUMENTO.flatMap(({ tipos }) => tipos);
+  expect([...enGrupos].sort()).toEqual(Object.keys(TIPOS_DOCUMENTO).sort());
+});
+
+it('el histórico dice qué pasó, con qué documento y quién', () => {
+  const base = { fecha: '2027-01-04', usuario: 'Rosa Soto' };
+  expect(
+    filasHistorico([
+      { ...base, id: 2, eliminado: true, datos: { tipo: 'salud' }, usuario: '' },
+      { ...base, id: 1, eliminado: false, datos: { tipo: 'anexo', detalle: 'Marzo' } },
+    ]),
+  ).toEqual([
+    {
+      id: 2,
+      fecha: '04-01-2027',
+      accion: 'Eliminado',
+      documento: 'Licencia o certificado médico',
+      usuario: 'Sistema',
+    },
+    {
+      id: 1,
+      fecha: '04-01-2027',
+      accion: 'Agregado',
+      documento: 'Anexo de contrato: Marzo',
+      usuario: 'Rosa Soto',
+    },
+  ]);
 });
 
 it('tamanoTexto usa KB bajo 1 MB y nunca 0', () => {

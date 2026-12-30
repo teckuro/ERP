@@ -6,6 +6,7 @@ import {
 } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type {
+  CambioDocumento,
   DocumentoTrabajador,
   FormatoDocumento,
   NuevoDocumento,
@@ -15,6 +16,7 @@ import type {
 const BUCKET = 'documentos-trabajador';
 /** Lo justo para que el navegador lo abra: el enlace no sirve después. */
 const SEGUNDOS_ENLACE = 60;
+const MAX_HISTORICO = 200;
 
 /** `P0001`: la base ya escribió el motivo para la persona; el resto se traduce. */
 function lanzarErrorDeAccion(error: { code?: string; message: string }, contexto: string): never {
@@ -43,6 +45,27 @@ export class DocumentosTrabajadorRepository {
       bytes: fila.bytes,
       creadoEn: fila.creado_en,
       creadoPor: fila.creado_por_nombre ?? '',
+    }));
+  }
+
+  /** Lo agregado y lo eliminado, lo más reciente primero. */
+  async historico(idPersona: number): Promise<CambioDocumento[]> {
+    const { data, error } = await this.supabase
+      .from('empleado_historial')
+      .select('id_historial,datos_antes,datos_despues,usuario,fecha')
+      .eq('id_persona', idPersona)
+      .eq('tabla_origen', 'documento_trabajador')
+      .order('fecha', { ascending: false })
+      .order('id_historial', { ascending: false })
+      .limit(MAX_HISTORICO);
+    lanzarSiErrorSupabase(error, 'cargar el histórico de archivos');
+    return (data ?? []).map((fila) => ({
+      id: fila.id_historial,
+      // Solo lo eliminado queda sin datos posteriores.
+      eliminado: fila.datos_despues === null,
+      datos: fila.datos_despues ?? fila.datos_antes,
+      fecha: fila.fecha,
+      usuario: fila.usuario?.trim() ?? '',
     }));
   }
 

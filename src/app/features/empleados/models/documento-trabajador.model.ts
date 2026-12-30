@@ -14,6 +14,15 @@ export const TIPOS_DOCUMENTO = {
 
 export type TipoDocumento = keyof typeof TIPOS_DOCUMENTO;
 
+/** Cómo se ordena la lista de la ficha. Cada tipo va en un solo grupo. */
+export const GRUPOS_DOCUMENTO: readonly { titulo: string; tipos: readonly TipoDocumento[] }[] = [
+  { titulo: 'Contrato', tipos: ['contrato', 'anexo', 'finiquito'] },
+  { titulo: 'Identidad, previsión y estudios', tipos: ['identidad', 'prevision', 'estudios'] },
+  { titulo: 'Entregas y cartas', tipos: ['entrega', 'amonestacion'] },
+  { titulo: 'Salud', tipos: ['salud'] },
+  { titulo: 'Otros', tipos: ['otro'] },
+];
+
 /** Formatos que acepta el bucket, con la extensión que se guarda. */
 export const FORMATOS_DOCUMENTO = {
   'application/pdf': 'pdf',
@@ -34,6 +43,16 @@ export interface DocumentoTrabajador {
   bytes: number;
   creadoEn: string;
   creadoPor: string;
+}
+
+/** Un archivo agregado o eliminado, tal como quedó en el historial de la ficha. */
+export interface CambioDocumento {
+  id: number;
+  eliminado: boolean;
+  /** `{ tipo, detalle? }`; los de salud no traen detalle. */
+  datos: unknown;
+  fecha: string | null;
+  usuario: string;
 }
 
 /** Lo que escribe la persona al agregar un documento. */

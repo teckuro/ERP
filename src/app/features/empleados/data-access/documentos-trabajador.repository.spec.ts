@@ -11,7 +11,8 @@ describe('DocumentosTrabajadorRepository', () => {
   const createSignedUrl = vi.fn();
   const bucket = vi.fn();
   const order = vi.fn();
-  const eq = vi.fn(() => ({ order }));
+  const limit = vi.fn();
+  const eq = vi.fn((): object => ({ eq, order }));
   let repository: DocumentosTrabajadorRepository;
 
   beforeEach(() => {
@@ -48,6 +49,37 @@ describe('DocumentosTrabajadorRepository', () => {
     const [documento] = await repository.listar(7);
     expect(eq).toHaveBeenCalledWith('id_persona', 7);
     expect(documento).toMatchObject({ id: 5, tipo: 'anexo', detalle: '', creadoPor: '' });
+  });
+
+  it('el histórico lee solo los documentos y distingue lo eliminado', async () => {
+    order.mockReturnValue({ order, limit });
+    const fila = { usuario: ' Rosa Soto ', fecha: '2027-01-04T15:00:00Z' };
+    limit.mockResolvedValue({
+      data: [
+        { ...fila, id_historial: 2, datos_antes: { tipo: 'anexo' }, datos_despues: null },
+        { ...fila, id_historial: 1, datos_antes: null, datos_despues: { tipo: 'anexo' } },
+      ],
+      error: null,
+    });
+    const cambios = await repository.historico(7);
+    expect(eq).toHaveBeenCalledWith('id_persona', 7);
+    expect(eq).toHaveBeenCalledWith('tabla_origen', 'documento_trabajador');
+    expect(cambios).toEqual([
+      { id: 2, eliminado: true, datos: { tipo: 'anexo' }, fecha: fila.fecha, usuario: 'Rosa Soto' },
+      {
+        id: 1,
+        eliminado: false,
+        datos: { tipo: 'anexo' },
+        fecha: fila.fecha,
+        usuario: 'Rosa Soto',
+      },
+    ]);
+  });
+
+  it('si el histórico no carga, traduce el error', async () => {
+    order.mockReturnValue({ order, limit });
+    limit.mockResolvedValue({ data: null, error: { code: '42501', message: 'denied' } });
+    await expect(repository.historico(7)).rejects.toThrow();
   });
 
   it('sube al bucket privado con el formato revisado y sin reemplazar', async () => {
