@@ -133,6 +133,10 @@ BEGIN
     ASSERT v ->> 'horas' = '42', 'turno de noche';
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"colacion": 15}');
     ASSERT v ->> 'faltan' LIKE '%media hora%', 'aceptó una colación corta';
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"colacion": 90, "horarios": [{"dias": [1,2,3], "entra": "09:00", "sale": "15:00"}]}');
+    ASSERT v ->> 'faltan' LIKE '%una hora como máximo%', 'aceptó una colación larga en jornada parcial';
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"colacion": 90, "horarios": [{"dias": [1,2,3,4,5], "entra": "09:00", "sale": "18:54"}]}');
+    ASSERT v -> 'faltan' = '[]', 'rechazó una colación larga en jornada completa: ' || (v ->> 'faltan');
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"turnos": true}');
     ASSERT v::TEXT LIKE '%en turnos según el reglamento interno%' AND v -> 'faltan' = '[]', 'turnos';
     -- Un corchete escrito a mano queda como texto.

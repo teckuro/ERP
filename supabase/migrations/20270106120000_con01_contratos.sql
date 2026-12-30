@@ -292,7 +292,7 @@ AS $$
         (11, 'ingreso', 'Fecha de ingreso', 'siempre',
          'Se deja constancia de que la persona trabajadora ingresó a prestar servicios el [Fecha de ingreso].'),
         (12, 'ejemplares', 'Ejemplares y registro', 'siempre',
-         'El contrato se firma en dos ejemplares y queda uno en poder de cada parte. El empleador lo registrará en el sitio de la Dirección del Trabajo dentro del plazo legal.')
+         'El contrato se firma en dos ejemplares y la persona trabajadora declara recibir el suyo en este acto. El empleador lo registrará en el sitio de la Dirección del Trabajo dentro del plazo legal.')
       ) AS c (orden, clave, titulo, cuando, texto);
 $$;
 
@@ -545,6 +545,9 @@ BEGIN
         END IF;
         IF v_colacion NOT BETWEEN 30 AND 240 THEN
             v_faltan := v_faltan || '[{"campo": "colacion", "en": "datos", "texto": "La colación es de media hora como mínimo"}]';
+        -- Art. 40 bis A: hasta 30 horas semanales, la colación no pasa de una hora.
+        ELSIF v_total BETWEEN 1 AND 1800 AND v_colacion > 60 THEN
+            v_faltan := v_faltan || '[{"campo": "colacion", "en": "datos", "texto": "En jornada parcial, la colación es de una hora como máximo"}]';
         END IF;
         IF v_total > 0 AND (v_turnos OR NOT v_horario_malo) THEN
             v_jornada := 'una jornada ordinaria de ' || v_horas
@@ -586,7 +589,7 @@ BEGIN
          v_tipo = 'PLAZO_FIJO' AND c.fecha_termino IS NULL),
         (7, 'termino', 'ficha', 'La fecha de término debe ser posterior a la de inicio',
          v_tipo = 'PLAZO_FIJO' AND c.fecha_termino <= c.fecha_inicio),
-        -- Art. 159 N° 4: dos años es el tope, y solo con título profesional o técnico.
+        -- Art. 159 N° 4: dos años es el tope, y solo para gerentes o con título profesional o técnico.
         (8, 'termino', 'ficha', 'Un plazo fijo no puede pasar de dos años',
          v_tipo = 'PLAZO_FIJO' AND c.fecha_termino >= (c.fecha_inicio + INTERVAL '2 years')::DATE),
         (9, 'representante', 'empresa', 'Falta el representante legal',
@@ -612,7 +615,7 @@ BEGIN
             'El plazo legal para firmar venció el ' || TO_CHAR(v_firmar_hasta, 'DD-MM-YYYY') || '.');
     END IF;
     IF v_tipo = 'PLAZO_FIJO' AND c.fecha_termino >= (c.fecha_inicio + INTERVAL '1 year')::DATE THEN
-        v_avisos := v_avisos || '["Un plazo fijo de más de un año es solo para quien tiene título profesional o técnico."]';
+        v_avisos := v_avisos || '["Un plazo fijo de más de un año es solo para gerentes o personas con título profesional o técnico."]';
     END IF;
 
     v_valores := JSONB_BUILD_OBJECT(
