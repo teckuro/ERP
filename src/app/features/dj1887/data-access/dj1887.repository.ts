@@ -3,6 +3,7 @@ import { Injectable } from '@angular/core';
 import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
+import { TRAZA_REBAJA_ZONA_EXTREMA } from '../../nomina-mensual/rules/proceso-mensual-zona-extrema.rules';
 import type { FiniquitoDj } from '../models/dj1887.model';
 import {
   mapFiniquitoDj,
@@ -11,13 +12,14 @@ import {
   type FiniquitoDjRow,
   type LiquidacionDjRow,
   type LiquidacionLeida,
+  type RebajaZonaRow,
 } from './dj1887.mapper';
 
 /** Los ids van en la dirección de la consulta: por bloques para que no se corte. */
 const IDS_POR_BLOQUE = 150;
 
 const SELECT_LIQUIDACION =
-  'id_liquidacion_trabajador, id_liquidacion_periodo, id_persona, nombre_trabajador, rut, base_tributable, base_imponible, total_haberes, fecha_pago, estado_revision';
+  'id_liquidacion_trabajador, id_liquidacion_periodo, id_calculo_periodo, id_persona, nombre_trabajador, rut, base_tributable, base_imponible, total_haberes, fecha_pago, estado_revision';
 const SELECT_CONCEPTO =
   'id_liquidacion_concepto, id_liquidacion_trabajador, tipo, codigo_lre, monto, metadata';
 const SELECT_FINIQUITO = `
@@ -63,9 +65,39 @@ export class Dj1887Repository {
     );
     lanzarSiErrorSupabase(error, 'cargar las liquidaciones del año');
     const conceptos = await this.listarConceptos(data.map((f) => f.id_liquidacion_trabajador));
+    const rebajas = await this.listarRebajasZona(data.flatMap((f) => f.id_calculo_periodo ?? []));
     return data.map((fila) =>
-      mapLiquidacionDj(fila, conceptos.get(fila.id_liquidacion_trabajador) ?? []),
+      mapLiquidacionDj(
+        fila,
+        conceptos.get(fila.id_liquidacion_trabajador) ?? [],
+        rebajas.get(`${fila.id_calculo_periodo}:${fila.id_persona}`),
+      ),
     );
+  }
+
+  /** Rebaja de zona extrema que el cálculo dejó en su traza, por cálculo y persona. */
+  private async listarRebajasZona(idsCalculo: readonly number[]): Promise<Map<string, number>> {
+    const rebajas = new Map<string, number>();
+    for (const bloque of enBloques([...new Set(idsCalculo)])) {
+      const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+        this.supabase
+          .from('nomina_calculo_trazabilidad')
+          .select(
+            'id_trazabilidad, valor_resultado, trabajador:nomina_calculo_trabajador!inner(id_calculo_periodo, id_persona)',
+          )
+          .eq('codigo', TRAZA_REBAJA_ZONA_EXTREMA)
+          .in('id_calculo_periodo', bloque)
+          .order('id_trazabilidad')
+          .range(desde, hasta)
+          .returns<RebajaZonaRow[]>(),
+      );
+      lanzarSiErrorSupabase(error, 'cargar la rebaja de zona extrema');
+      for (const { valor_resultado, trabajador } of data) {
+        const clave = `${trabajador.id_calculo_periodo}:${trabajador.id_persona}`;
+        rebajas.set(clave, Number(valor_resultado) || 0);
+      }
+    }
+    return rebajas;
   }
 
   private async listarConceptos(ids: readonly number[]): Promise<Map<number, ConceptoDjRow[]>> {

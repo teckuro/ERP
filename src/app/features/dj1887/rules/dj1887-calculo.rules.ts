@@ -17,8 +17,6 @@ import { actualizarMonto, type AnioDj } from './dj1887-anio.rules';
 const IMPUESTO: ReadonlySet<string> = new Set(['3161', '3162', '3165']);
 /** Artículo 88 de la Ley de la Renta: va en su propia columna. */
 const MAYOR_RETENCION = '3163';
-/** Franquicia del DL 889: el ERP no separa la renta que la usa. */
-const ZONA_EXTREMA = '3167';
 /** El APV del régimen A no rebaja la renta neta, así que no cuenta como ley social. */
 const APV_REGIMEN_A: ReadonlySet<string> = new Set(['3155', '3157']);
 
@@ -34,13 +32,14 @@ const APORTE_CESANTIA = 'aporte-cesantia';
 const OTRO_PAGO = 'otro-pago';
 
 const MESES_DEL_ANIO = 12;
-const CAMPOS = ['renta', 'impuesto', 'mayorRetencion', 'noGravada'] as const;
+const CAMPOS = ['renta', 'impuesto', 'mayorRetencion', 'noGravada', 'zonaExtrema'] as const;
 
 const montosEnCero = (): MontosDj => ({
   renta: 0,
   impuesto: 0,
   mayorRetencion: 0,
   noGravada: 0,
+  zonaExtrema: 0,
 });
 
 interface Persona {
@@ -211,11 +210,11 @@ function avisosDe(
       ),
     );
   }
-  if (conceptos.some((c) => c.codigoLre === ZONA_EXTREMA && c.monto !== 0)) {
+  if (liquidaciones.some((l) => l.esRectificacion && l.rebajaZona)) {
     avisos.push(
       revisar(
-        'Usa la rebaja de zona extrema',
-        'Esa columna va en 0. Complétela en el sitio del SII.',
+        'Rebaja de zona extrema con rectificación',
+        'La columna trae la rebaja de la nómina original. Revise si cambió.',
       ),
     );
   }
@@ -253,6 +252,10 @@ function calcularMeses(persona: Persona, jornada: JornadaDj): MesDj[] {
       mayorRetencion: Math.round(suma(conceptos, conCodigo(new Set([MAYOR_RETENCION])))),
       noGravada: Math.round(
         suma(conceptos, (c) => esHaber(c) && esTributable(c) === false) + porFiniquito,
+      ),
+      // La rectificación recalcula el mes entero: sumarla contaría la rebaja dos veces.
+      zonaExtrema: Math.round(
+        liquidaciones.reduce((t, l) => (l.esRectificacion ? t : t + (l.rebajaZona ?? 0)), 0),
       ),
       imponible: Math.round(liquidaciones.reduce((total, l) => total + l.baseImponible, 0)),
     };

@@ -347,8 +347,9 @@ describe('licencia médica: SIS y expectativa de vida sobre RI + RIMA (desde 202
   });
 
   it('antes de 2026-08 no usa la RIMA ni advierte', () => {
+    // Julio paga 31 - 12 = 19 días.
     const l = calcular({ periodo: '2026-07', diasLicencia: 12, rentaAnterior: 1_000_000 });
-    expect(aportes(l)).toEqual({ sis: 10_680, cev: 5_400, crp: 0, cuenta: 600 });
+    expect(aportes(l)).toEqual({ sis: 11_273, cev: 5_700, crp: 0, cuenta: 633 });
     expect(codigos(l)).not.toContain('RIMA_NO_DISPONIBLE');
   });
 
@@ -378,7 +379,8 @@ describe('licencia médica: seguro de cesantía de la empresa', () => {
     [
       'antes de 2026-08 también',
       { periodo: '2026-07', diasLicencia: 12, rentaAnterior: 1_000_000 },
-      [3_600, 24_000],
+      // Julio paga 31 - 12 = 19 días.
+      [3_800, 24_800],
     ],
     [
       'usa la renta sin el tope AFP',

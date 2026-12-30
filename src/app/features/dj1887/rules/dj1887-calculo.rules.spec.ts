@@ -22,6 +22,7 @@ describe('calcularDj1887', () => {
       impuesto: 40_000,
       mayorRetencion: 0,
       noGravada: 100_000,
+      zonaExtrema: 0,
     });
     // Enero con 5,0 % y diciembre sin actualizar.
     expect(ana.actualizado).toEqual({
@@ -29,6 +30,7 @@ describe('calcularDj1887', () => {
       impuesto: 21_000 + 20_000,
       mayorRetencion: 0,
       noGravada: 52_500 + 50_000,
+      zonaExtrema: 0,
     });
     expect(ana.meses.map((m) => m.codigo).join('')).toBe('CC');
     expect(ana.meses[0].codigo).toBe('C');
@@ -178,13 +180,20 @@ describe('calcularDj1887', () => {
       expect(solo.totales.casos).toBe(0);
     });
 
-    it('sueldo sin pago y zona extrema se revisan', () => {
-      const base = crearLiquidacion({ pagada: false, fechaPago: null });
-      const r = calcular([{ ...base, conceptos: [...base.conceptos, descuento('3167', 5_000)] }]);
-      expect(titulos(r)).toEqual([
-        'revisar: Hay sueldos sin pago registrado',
-        'revisar: Usa la rebaja de zona extrema',
-      ]);
+    it('sueldo sin pago se revisa', () => {
+      const r = calcular([crearLiquidacion({ pagada: false, fechaPago: null })]);
+      expect(titulos(r)).toEqual(['revisar: Hay sueldos sin pago registrado']);
+    });
+
+    it('zona extrema: va en su columna y la rectificación no la suma otra vez', () => {
+      const original = crearLiquidacion({ rebajaZona: 400_000 });
+      const cero = { baseTributable: 0, baseImponible: 0, totalHaberes: 0, conceptos: [] };
+      const r = calcular([original, { ...original, ...cero, esRectificacion: true }]);
+
+      // Enero se actualiza con 5,0 %.
+      expect(r.trabajadores[0].anual.zonaExtrema).toBe(400_000);
+      expect(r.trabajadores[0].actualizado.zonaExtrema).toBe(420_000);
+      expect(titulos(r)).toEqual(['revisar: Rebaja de zona extrema con rectificación']);
     });
   });
 });

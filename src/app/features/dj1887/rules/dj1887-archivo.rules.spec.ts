@@ -34,6 +34,17 @@ describe('archivo de la DJ 1887', () => {
     expect(archivo).toMatch(/^[\x20-\x7e\r\n]+$/);
   });
 
+  it('zona extrema: C9 actualizado y cada mes suma la renta neta más la rebaja', () => {
+    const archivo = generarArchivoDj1887(
+      crearDeclaracion([crearLiquidacion({ rebajaZona: 400_000 })]),
+    );
+    const campos = archivo.trim().split(';');
+
+    expect(campos[2]).toBe('1312500');
+    expect(campos[7]).toBe('420000');
+    expect(campos[21]).toBe('1650000');
+  });
+
   it('no se descarga vacío, sin declaración ni con alguien por corregir', () => {
     expect(puedeDescargarDj(null)).toBe(false);
     expect(puedeDescargarDj(crearDeclaracion([]))).toBe(false);

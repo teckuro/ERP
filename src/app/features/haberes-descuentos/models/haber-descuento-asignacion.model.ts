@@ -120,6 +120,7 @@ export interface HaberDescuentoAsignacionListado {
   /** CONC-02: el concepto se prorratea por días trabajados. */
   proporcionalDias?: boolean;
   /** Entra en el sueldo con que se calcula la hora extra. */
+  afectoSemanaCorrida?: boolean;
   afectoHorasExtra?: boolean;
   monto: number | null;
   porcentaje: number | null;

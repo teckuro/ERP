@@ -11,7 +11,7 @@ function consulta(respuesta: Respuesta) {
   const q: Record<string, ReturnType<typeof vi.fn>> & PromiseLike<Respuesta> = {
     then: (ok: never, mal: never) => Promise.resolve(respuesta).then(ok, mal),
   } as never;
-  for (const metodo of ['select', 'in', 'neq', 'gte', 'lte', 'order', 'range', 'returns']) {
+  for (const metodo of ['select', 'eq', 'in', 'neq', 'gte', 'lte', 'order', 'range', 'returns']) {
     q[metodo] = vi.fn(() => q);
   }
   return q;
@@ -65,6 +65,30 @@ describe('Dj1887Repository', () => {
       { tipo: 'haber', codigoLre: '2101', tributable: null, monto: 9 },
     ]);
     expect(conceptos['in']).toHaveBeenCalledWith('id_liquidacion_trabajador', [7]);
+  });
+
+  it('trae la rebaja de zona extrema que dejó el cálculo de esa persona', async () => {
+    const trazas = consulta({
+      data: [
+        { valor_resultado: 400000, trabajador: { id_calculo_periodo: 5, id_persona: 1 } },
+        { valor_resultado: 999, trabajador: { id_calculo_periodo: 5, id_persona: 2 } },
+      ],
+      error: null,
+    });
+    const repository = crear({
+      nomina_liquidacion_trabajador: consulta({
+        data: [{ ...LIQUIDACION, id_calculo_periodo: 5 }],
+        error: null,
+      }),
+      nomina_liquidacion_concepto: consulta({ data: [], error: null }),
+      nomina_calculo_trazabilidad: trazas,
+    });
+
+    const [fila] = await repository.listarLiquidaciones([3]);
+
+    expect(fila.rebajaZona).toBe(400_000);
+    expect(trazas['eq']).toHaveBeenCalledWith('codigo', 'ZONA_EXTREMA_REBAJA');
+    expect(trazas['in']).toHaveBeenCalledWith('id_calculo_periodo', [5]);
   });
 
   it('sin versiones no consulta', async () => {

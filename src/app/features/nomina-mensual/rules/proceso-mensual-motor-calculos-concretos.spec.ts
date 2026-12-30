@@ -483,14 +483,43 @@ describe('motor — datos de la ficha que no se calculan solos', () => {
     });
   });
 
-  it('semana corrida: avisa sin cambiar los montos', () => {
-    const liq = calcular({ semanaCorridaActiva: true });
+  describe('semana corrida (art. 45 del Código del Trabajo)', () => {
+    const ficha = { semanaCorridaActiva: true, semanaCorridaDiasLaborables: [1, 2, 3, 4, 5] };
+    const comision = (afectoSemanaCorrida: boolean) => ({
+      entradasMensuales: [
+        {
+          idEntrada: 'n1', origen: 'novedad_mensual' as const, origenId: 1, periodo: '2026-05',
+          idPersona: 1, idContrato: 1, idConcepto: 9, tipoEntrada: 'haber' as const,
+          categoria: 'haber_variable', tipoMovimiento: 'haber', cantidad: null, unidad: null,
+          monto: 200_000, moneda: 'CLP', estado: 'aprobada' as const, afectaBase: null,
+          imponible: true, tributable: true, metadata: { afectoSemanaCorrida },
+        },
+      ],
+    });
+    const linea = (liq: ReturnType<typeof calcular>) =>
+      liq.haberesImponibles.find((h) => h.codigo === 'SEMANA_CORRIDA');
 
-    expect(liq.baseImponiblePrevisional).toBe(800_000);
-    expect(avisos(liq)).toContain('SEMANA_CORRIDA_NO_CALCULADA');
-    expect(avisos(calcular({ semanaCorridaActiva: false }))).not.toContain(
-      'SEMANA_CORRIDA_NO_CALCULADA',
-    );
+    it('mayo de 2026: 19 días de trabajo, 5 domingos y 2 festivos', () => {
+      const liq = calcular(ficha, comision(true));
+
+      expect(linea(liq)).toMatchObject({ monto: 73_684, imponible: true, tributable: true });
+      expect(liq.baseImponiblePrevisional).toBe(1_073_684);
+      expect(avisos(liq).filter((a) => a.startsWith('SEMANA_CORRIDA'))).toEqual([]);
+    });
+
+    it('sin haberes marcados no calcula y avisa', () => {
+      const liq = calcular(ficha, comision(false));
+
+      expect(linea(liq)).toBeUndefined();
+      expect(avisos(liq)).toContain('SEMANA_CORRIDA_SIN_BASE');
+    });
+
+    it('no calcula sin la marca de la ficha ni con menos de cinco días a la semana', () => {
+      expect(linea(calcular({}, comision(true)))).toBeUndefined();
+      const parcial = calcular({ ...ficha, semanaCorridaDiasLaborables: [1, 2, 3] }, comision(true));
+      expect(linea(parcial)).toBeUndefined();
+      expect(avisos(parcial)).toContain('SEMANA_CORRIDA_NO_CALCULADA');
+    });
   });
 
   it('técnico extranjero: avisa que el impuesto no rebaja lo que cotiza en su país', () => {
@@ -507,15 +536,31 @@ describe('motor — datos de la ficha que no se calculan solos', () => {
     expect(avisos(calcular({}, conImpuesto))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
   });
 
-  it('zona extrema: avisa solo si se descontó impuesto', () => {
+  it('zona extrema: baja la base del impuesto y no lo imponible (DL 889)', () => {
     const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
     const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };
 
-    expect(avisos(calcular({ zonaExtremaActiva: true }, conImpuesto))).toContain(
-      'ZONA_EXTREMA_NO_REBAJADA',
+    const sin = calcular({ sueldoBase: 1_500_000 }, { ...conImpuesto, periodo: '2026-07' });
+    const con = calcular(
+      { sueldoBase: 1_500_000, zonaExtremaActiva: true, zonaExtremaPorcentaje: 56 },
+      { ...conImpuesto, periodo: '2026-07' },
     );
-    expect(avisos(calcular({ zonaExtremaActiva: true }))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
-    expect(avisos(calcular({}, conImpuesto))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+    const rebaja = con.trazabilidad.find((x) => x.codigo === 'ZONA_EXTREMA_REBAJA')?.valorResultado;
+
+    expect(rebaja).toBe(417_276);
+    expect(con.baseTributable).toBe(sin.baseTributable - 417_276);
+    expect(con.impuestoUnico).toBeLessThan(sin.impuestoUnico);
+    expect(con.baseImponiblePrevisional).toBe(sin.baseImponiblePrevisional);
+    expect(con.totalHaberes).toBe(sin.totalHaberes);
+    expect(avisos(con)).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+  });
+
+  it('zona extrema sin porcentaje: no rebaja y avisa', () => {
+    const liq = calcular({ zonaExtremaActiva: true, zonaExtremaPorcentaje: null });
+
+    expect(liq.baseTributable).toBe(calcular({}).baseTributable);
+    expect(avisos(liq)).toContain('ZONA_EXTREMA_NO_REBAJADA');
+    expect(avisos(calcular({}))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
   });
 });
 
