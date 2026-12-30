@@ -10,6 +10,8 @@ type AppConfig = {
   supportEmail?: string;
   /** Ambiente de la base: 'dev' (erp-staging) o 'prod'. Lo escribe scripts/generate-app-config.mjs. */
   ambiente?: 'dev' | 'prod';
+  /** Dirección de «Usar demo» en producción, donde la demo no existe. Vacía: sin botón. */
+  demoUrl?: string;
   /**
    * Edge Function `calcular-nomina`:
    * - 'servidor' (CALC-SRV-03): la función calcula y guarda; el navegador no calcula.
@@ -46,6 +48,7 @@ function normalizeConfig(input: Partial<AppConfig> | null | undefined): AppConfi
     asistentePreguntorFunction: fn || DEFAULT_ASISTENTE_FUNCTION,
     supportEmail: EMAIL_OK.test(support) ? support : DEFAULT_SUPPORT_EMAIL,
     ambiente: input?.ambiente === 'dev' ? 'dev' : 'prod',
+    demoUrl: input?.demoUrl?.startsWith('https://') ? input.demoUrl : '',
     calculoServidor: modoCalculoServidor(input?.calculoServidor),
   };
 }
@@ -136,6 +139,19 @@ export function getSupportEmail(): string {
 export function getSupportMailtoHref(subject = 'Acceso ERP Remuneraciones'): string {
   const email = getSupportEmail();
   return `mailto:${email}?subject=${encodeURIComponent(subject)}`;
+}
+
+/**
+ * Adónde lleva «Usar demo»: en la base de pruebas, a su propio formulario; en producción, a la
+ * versión de pruebas, para no crear nunca datos ficticios en la base real. `null`: sin botón.
+ */
+export function getDemoHref(): string | null {
+  try {
+    const { ambiente, demoUrl } = getAppConfig();
+    return ambiente === 'dev' ? '/usar-demo' : demoUrl || null;
+  } catch {
+    return null;
+  }
 }
 
 export type EtiquetaAmbiente = 'dev' | 'prod-local' | null;

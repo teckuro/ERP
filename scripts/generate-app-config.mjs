@@ -39,6 +39,12 @@ const key = (
 )?.trim();
 const supportEmail = (process.env.SUPPORT_EMAIL ?? 'admin@erp.cl').trim().toLowerCase();
 
+// DEMO-01: la demo para clientes vive en la base de pruebas. Desde producción, «Usar demo» lleva
+// a la versión de develop; ERP_DEMO_URL la cambia (por ejemplo, al tener dominio propio).
+const demoUrl =
+  process.env.ERP_DEMO_URL?.trim() ||
+  'https://erp-git-develop-juan-huertas-projects-9c0351cb.vercel.app/usar-demo';
+
 const PLACEHOLDER_KEY = /YOUR_|REPLACE_ME|CHANGEME/i;
 const PLACEHOLDER_URL = /YOUR_PROJECT|example\.com/i;
 const PUBLISHABLE_KEY = /^sb_publishable_[A-Za-z0-9_-]+$/;
@@ -83,6 +89,7 @@ writeFileSync(
       asistentePreguntorFunction: 'super-service',
       supportEmail,
       ambiente: esDev ? 'dev' : 'prod',
+      demoUrl,
       // CALC-SRV-01/03: ERP_CALCULO_SERVIDOR=servidor hace que la Edge Function calcular-nomina calcule
       // y guarde; =comparar solo compara el cálculo del navegador. Cualquier otro valor la apaga.
       calculoServidor: ['comparar', 'servidor'].includes(process.env.ERP_CALCULO_SERVIDOR?.trim().toLowerCase())
