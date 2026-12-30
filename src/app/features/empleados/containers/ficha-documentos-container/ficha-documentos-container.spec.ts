@@ -1,0 +1,213 @@
+import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
+import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
+import { documentoDePrueba } from '../../testing/documento-trabajador.fixture';
+import { FichaDocumentosContainer } from './ficha-documentos-container';
+
+describe('FichaDocumentosContainer', () => {
+  const servicio = {
+    listar: vi.fn(),
+    historico: vi.fn(),
+    enlace: vi.fn(),
+    revisarArchivo: vi.fn(),
+    agregar: vi.fn(),
+    eliminar: vi.fn(),
+  };
+  let fixture: ComponentFixture<FichaDocumentosContainer>;
+  let componente: FichaDocumentosContainer;
+  const host = () => fixture.nativeElement as HTMLElement;
+  const uno = (testid: string) => host().querySelector<HTMLElement>(`[data-testid="${testid}"]`);
+  const ver = async () => {
+    fixture.changeDetectorRef.markForCheck();
+    await fixture.whenStable();
+  };
+
+  async function abrir(soloConsulta = false): Promise<void> {
+    TestBed.configureTestingModule({
+      imports: [FichaDocumentosContainer],
+      providers: [
+        provideErpPermisosStub({ soloConsulta }),
+        { provide: DocumentosTrabajadorService, useValue: servicio },
+      ],
+    });
+    fixture = TestBed.createComponent(FichaDocumentosContainer);
+    fixture.componentRef.setInput('idPersona', 7);
+    componente = fixture.componentInstance;
+    await fixture.whenStable();
+    await ver();
+  }
+
+  async function elegir(archivo = new File(['%PDF-1.7'], 'contrato.pdf')): Promise<void> {
+    componente.abrirFormulario();
+    await ver();
+    const target = { files: [archivo], value: 'x' };
+    await componente.elegirArchivo({ target } as unknown as Event);
+    await ver();
+  }
+
+  beforeEach(() => {
+    Object.values(servicio).forEach((fn) => fn.mockReset());
+    servicio.listar.mockResolvedValue([documentoDePrueba()]);
+    servicio.historico.mockResolvedValue([]);
+    servicio.revisarArchivo.mockResolvedValue('');
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  it('lista los documentos de la persona', async () => {
+    await abrir();
+    expect(servicio.listar).toHaveBeenCalledWith(7);
+    expect(uno('documento')?.textContent).toContain('Contrato de trabajo');
+    expect(uno('documento-agregar')).not.toBeNull();
+  });
+
+  it('sin documentos dice para qué sirve', async () => {
+    servicio.listar.mockResolvedValue([]);
+    await abrir();
+    expect(host().textContent).toContain('Sin documentos guardados');
+  });
+
+  it('muestra los últimos cinco cambios y el resto a pedido', async () => {
+    servicio.historico.mockResolvedValue(
+      [7, 6, 5, 4, 3, 2, 1].map((id) => ({
+        id,
+        eliminado: id === 7,
+        datos: { tipo: 'anexo' },
+        fecha: '2027-01-04T15:00:00Z',
+        usuario: 'Rosa Soto',
+      })),
+    );
+    await abrir();
+    const cambios = () => [...host().querySelectorAll('[data-testid="documento-cambio"]')];
+    expect(cambios()).toHaveLength(5);
+    expect(cambios()[0].textContent).toContain('Eliminado');
+    uno('historico-todo')?.click();
+    await ver();
+    expect(cambios()).toHaveLength(7);
+    expect(uno('historico-todo')).toBeNull();
+  });
+
+  it('si solo falla el histórico, los documentos se ven igual', async () => {
+    servicio.historico.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await abrir();
+    expect(uno('documento')).not.toBeNull();
+    expect(uno('documentos-historico')?.textContent).toContain('No hay conexión');
+    await componente.cargarHistorico();
+    await ver();
+    expect(uno('documentos-historico')).toBeNull();
+  });
+
+  it('solo consulta puede ver, no agregar ni eliminar', async () => {
+    await abrir(true);
+    expect(uno('documento-agregar')).toBeNull();
+    expect([...host().querySelectorAll('button')].map((b) => b.title)).toEqual(['Ver documento']);
+  });
+
+  it('si no carga lo dice y deja reintentar', async () => {
+    servicio.listar.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await abrir();
+    expect(host().querySelector('[role="alert"]')?.textContent).toContain('No hay conexión');
+    await componente.cargar();
+    await ver();
+    expect(uno('documento')).not.toBeNull();
+  });
+
+  it('pide archivo y tipo antes de guardar', async () => {
+    await abrir();
+    componente.abrirFormulario();
+    await componente.guardar();
+    await ver();
+    expect(host().textContent).toContain('Elija el archivo.');
+    expect(host().textContent).toContain('Elija el tipo de documento.');
+    expect(servicio.agregar).not.toHaveBeenCalled();
+  });
+
+  it('no guarda un archivo con problemas', async () => {
+    await abrir();
+    servicio.revisarArchivo.mockResolvedValue('El archivo pesa más de 10 MB.');
+    await elegir();
+    componente.tipo.set('contrato');
+    await componente.guardar();
+    await ver();
+    expect(host().textContent).toContain('El archivo pesa más de 10 MB.');
+    expect(servicio.agregar).not.toHaveBeenCalled();
+  });
+
+  it('guarda, avisa y vuelve a leer la lista', async () => {
+    await abrir();
+    const cambio = vi.fn();
+    componente.cambio.subscribe(cambio);
+    await elegir();
+    componente.tipo.set('anexo');
+    componente.venceEl.set('2027-03-01');
+    await componente.guardar();
+    await ver();
+    expect(servicio.agregar).toHaveBeenCalledWith(
+      7,
+      expect.objectContaining({ tipo: 'anexo', venceEl: '2027-03-01' }),
+    );
+    expect(host().textContent).toContain('Documento guardado.');
+    expect(componente.agregando()).toBe(false);
+    expect(cambio).toHaveBeenCalledOnce();
+    expect(servicio.listar).toHaveBeenCalledTimes(2);
+  });
+
+  it('si falla conserva lo escrito y no repite con un doble clic', async () => {
+    await abrir();
+    await elegir();
+    componente.tipo.set('anexo');
+    componente.detalle.set('Marzo');
+    let fallar!: (error: Error) => void;
+    servicio.agregar.mockReturnValue(new Promise((_, rechazar) => (fallar = rechazar)));
+    const primero = componente.guardar();
+    await componente.guardar();
+    fallar(new Error('Failed to fetch'));
+    await primero;
+    await ver();
+    expect(servicio.agregar).toHaveBeenCalledOnce();
+    expect(host().querySelector('[role="alert"]')?.textContent).toContain('No hay conexión');
+    expect(componente.detalle()).toBe('Marzo');
+    expect(componente.archivo()).not.toBeNull();
+  });
+
+  it('un documento a medio agregar cuenta como cambio sin guardar', async () => {
+    await abrir();
+    const cambios = TestBed.inject(CambiosSinGuardarService);
+    componente.abrirFormulario();
+    expect(cambios.hayCambios()).toBe(false);
+    componente.detalle.set('Marzo');
+    expect(cambios.hayCambios()).toBe(true);
+    componente.cancelar();
+    expect(cambios.hayCambios()).toBe(false);
+  });
+
+  it('elimina solo después de confirmar', async () => {
+    await abrir();
+    host().querySelector<HTMLElement>('[title="Eliminar documento"]')?.click();
+    await ver();
+    expect(host().textContent).toContain('se borra para siempre');
+    expect(servicio.eliminar).not.toHaveBeenCalled();
+    servicio.listar.mockResolvedValue([]);
+    await componente.eliminar();
+    await ver();
+    expect(servicio.eliminar).toHaveBeenCalledWith(documentoDePrueba());
+    expect(host().textContent).toContain('Documento eliminado.');
+  });
+
+  it('abre la ventana antes de pedir el enlace, y la cierra si falla', async () => {
+    await abrir();
+    const ventana = { opener: {}, close: vi.fn(), location: { replace: vi.fn() } };
+    vi.spyOn(window, 'open').mockReturnValue(ventana as unknown as Window);
+    servicio.enlace.mockResolvedValueOnce('https://x.test/a');
+    await componente.ver(componente.grupos()[0].filas[0]);
+    expect(ventana.opener).toBeNull();
+    expect(ventana.location.replace).toHaveBeenCalledWith('https://x.test/a');
+
+    servicio.enlace.mockRejectedValueOnce(new Error('Failed to fetch'));
+    await componente.ver(componente.grupos()[0].filas[0]);
+    expect(ventana.close).toHaveBeenCalledOnce();
+    expect(componente.aviso()?.error).toBe(true);
+  });
+});

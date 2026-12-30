@@ -20,13 +20,20 @@ import {
   unirTextos as unir,
 } from './empleado-texto.util';
 
-export type PestanaFicha = 'trabajo' | 'prevision' | 'pago-contacto' | 'vacaciones' | 'historial';
+export type PestanaFicha =
+  | 'trabajo'
+  | 'prevision'
+  | 'pago-contacto'
+  | 'vacaciones'
+  | 'documentos'
+  | 'historial';
 
 export const PESTANAS_FICHA: readonly { id: PestanaFicha; label: string }[] = [
   { id: 'trabajo', label: 'Trabajo' },
   { id: 'prevision', label: 'Previsión' },
   { id: 'pago-contacto', label: 'Pago y contacto' },
   { id: 'vacaciones', label: 'Vacaciones' },
+  { id: 'documentos', label: 'Documentos' },
   { id: 'historial', label: 'Historial' },
 ];
 
@@ -207,8 +214,9 @@ export function bloquesFicha(
     trabajo: () => gruposTrabajo(raw, catalogos),
     prevision: () => gruposPrevision(raw, catalogos),
     'pago-contacto': () => gruposPagoContacto(raw, catalogos),
-    // Vienen de Vacaciones y del historial, no de los datos de la ficha.
+    // Vienen de otras tablas, no de los datos de la ficha.
     vacaciones: () => [],
+    documentos: () => [],
     historial: () => [],
   };
   return ubicarPendientes(armar[pestana](), pendientes).filter(({ datos }) => datos.length > 0);
