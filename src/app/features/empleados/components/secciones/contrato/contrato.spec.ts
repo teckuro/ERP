@@ -68,3 +68,35 @@ describe('ContratoComponent: días de la semana corrida', () => {
     expect(form.dirty).toBe(true);
   });
 });
+
+describe('ContratoComponent: textos de ayuda', () => {
+  function crearSeccion(idSucursal: number | null) {
+    const form = TestBed.runInInjectionContext(() =>
+      inject(EmpleadosFormOrchestratorService).createForm(),
+    );
+    form.controls.contrato.controls.idSucursal.setValue(idSucursal);
+    const fixture = TestBed.createComponent(ContratoComponent);
+    fixture.componentInstance.formGroup = form.controls.contrato;
+    fixture.componentInstance.tramosCarga = [
+      { value: 1, tramo: 'A', desde: 0, hasta: 649038, valor: 22601, periodo: '2026-12' },
+      { value: 2, tramo: 'D', desde: 1478540, hasta: null, valor: 0, periodo: '2026-12' },
+    ];
+    fixture.detectChanges();
+    return fixture;
+  }
+
+  it.each([
+    [null, 'Elija primero la sucursal.'],
+    [7, 'No hay departamentos para la sucursal seleccionada.'],
+  ])('sucursal %s: %s', (idSucursal, texto) => {
+    expect((crearSeccion(idSucursal).nativeElement as HTMLElement).textContent).toContain(texto);
+  });
+
+  it('los tramos van en pesos y el mes con su nombre', () => {
+    const { componentInstance } = crearSeccion(7);
+    expect(componentInstance.tramosCargaSelectOptions.map((o) => o.label)).toEqual(
+      expect.arrayContaining(['A ($0 a $649.038)', 'D ($1.478.540 a sin tope)']),
+    );
+    expect(componentInstance.periodoTramoVigente).toBe('diciembre 2026');
+  });
+});

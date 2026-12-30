@@ -316,7 +316,11 @@
         ></app-search-select>
         @if (!departamentosFiltrados.length) {
           <p class="field-message field-message--warning">
-            No hay departamentos para la sucursal seleccionada.
+            {{
+              formGroup.controls.idSucursal.value
+                ? 'No hay departamentos para la sucursal seleccionada.'
+                : 'Elija primero la sucursal.'
+            }}
           </p>
         } @else {
           <p class="field-message"></p>
