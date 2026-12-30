@@ -2,6 +2,8 @@
 
 Un cliente entra a «Usar demo», llena un formulario y recibe su propia empresa ficticia por 14 días. Por ahora vive en **dev** (`erp-staging`). No existe en producción: las rutas exigen el ambiente `dev`, la función responde 404 fuera de él y el SQL no es una migración.
 
+En producción, «Usar demo» (junto a «Ayuda») lleva a la versión de `develop`. La dirección la fija `ERP_DEMO_URL` en Vercel; sin ella se usa la de `scripts/generate-app-config.mjs`.
+
 ## Recorrido
 
 1. `/usar-demo`: nombre, empresa, correo, teléfono opcional y aceptación del uso de sus datos.

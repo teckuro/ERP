@@ -14,7 +14,6 @@ import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
-import { getEtiquetaAmbiente } from '../config/runtime-config';
 import { AuthService, ErrorIngreso } from '../core/auth/auth.service';
 import { CampoContrasenaComponent } from '../shared/components/ui/forms/campo-contrasena.component';
 import { AccesoMarcoComponent } from './acceso-marco.component';
@@ -49,6 +48,7 @@ const SALIDA_MS = 160;
       titulo="Ingresar"
       [tituloOculto]="true"
       [anuncio]="anuncio()"
+      [conDemo]="true"
       [saliendo]="saliendo()"
     >
       <form class="pila" [formGroup]="form" (ngSubmit)="submit()" novalidate>
@@ -141,9 +141,6 @@ const SALIDA_MS = 160;
         >
           Olvidé mi contraseña
         </a>
-        @if (mostrarDemo) {
-          <a class="enlace" routerLink="/usar-demo">Usar demo</a>
-        }
       </div>
     </app-acceso-marco>
   `,
@@ -182,8 +179,6 @@ export class LoginPage implements OnInit {
 
   protected readonly contrasenaGuardada = this.estadoNavegacion?.['contrasenaGuardada'] === true;
   protected readonly pantallaPedida = computed(() => nombrePantalla(this.retorno()));
-  /** La demo para clientes existe solo con la base de pruebas. */
-  protected readonly mostrarDemo = getEtiquetaAmbiente() === 'dev';
 
   readonly form = new FormGroup({
     email: new FormControl(this.correoInicial, { nonNullable: true }),
