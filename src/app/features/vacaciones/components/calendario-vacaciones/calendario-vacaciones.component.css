@@ -7,8 +7,8 @@
 
 h3 {
   margin: 0;
-  color: #172033;
-  font-size: 15px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   line-height: 22px;
 }
@@ -34,14 +34,14 @@ h3 {
   position: sticky;
   top: 0;
   background: #ffffff;
-  color: #5b6678;
-  font-size: 12px;
+  color: var(--erp-tinta-3);
+  font-size: var(--erp-letra-12);
   line-height: 20px;
 }
 
 .semana {
   grid-row: 1;
-  border-left: 1px solid #d5dbe3;
+  border-left: 1px solid var(--erp-linea);
   padding-left: 4px;
 }
 
@@ -49,22 +49,22 @@ h3 {
   align-items: center;
   min-height: 32px;
   border: 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--erp-linea);
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   text-align: left;
   cursor: pointer;
 }
 
 .fila--persona:hover {
-  background: #f7f9fc;
+  background: var(--erp-fondo-suave);
 }
 
 .fila--persona:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: -2px;
 }
 
@@ -80,21 +80,21 @@ h3 {
   grid-row: 1;
   height: 20px;
   overflow: hidden;
-  border: 1px solid #1f4e8c;
+  border: 1px solid var(--erp-primary);
   border-radius: 4px;
-  background: #1f4e8c;
+  background: var(--erp-primary);
   padding: 0 6px;
   color: #ffffff;
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
 }
 
 .tira--pendiente {
-  border: 1px dashed #9c5223;
-  background: #fbf0d9;
-  color: #172033;
+  border: 1px dashed var(--erp-descuento);
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-tinta);
 }
 
 @media (max-width: 767px) {

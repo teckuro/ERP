@@ -11,7 +11,17 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { ChevronRight } from 'lucide-angular/src/icons';
+import {
+  CalendarPlus,
+  ChevronRight,
+  ClipboardList,
+  FileCheck2,
+  FileText,
+  HeartPulse,
+  Landmark,
+  Settings,
+  Users,
+} from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -39,16 +49,39 @@ import {
   periodoAnteriorYm,
   type ResumenParametrosEconomicos,
 } from '../../rules/resumen-operativo.rules';
-import { construirBarrasCosto, construirDetalleCostoMes } from '../../rules/resumen-costo-mes.rules';
+import {
+  construirBarrasCosto,
+  construirDetalleCostoMes,
+} from '../../rules/resumen-costo-mes.rules';
 import {
   construirPendientesHoy,
   pendientesMesesAnteriores,
+  pendienteVencidos,
 } from '../../rules/resumen-pendientes.rules';
+
+import { hoyEnSantiago } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
+import { marcasDeRegla, plazosMensuales } from '../../../vencimientos/rules/plazos-regla.rules';
+import { PlazosService, type PlazosLeidos } from '../../../vencimientos/services/plazos.service';
+import { LineaPlazosComponent } from '../../components/linea-plazos/linea-plazos.component';
+import { construirPrincipal } from '../../rules/resumen-principal.rules';
+
+/** El ícono con que el menú muestra cada módulo. */
+const ICONOS = {
+  Parámetros: Settings,
+  Movimientos: CalendarPlus,
+  Nóminas: ClipboardList,
+  Liquidaciones: FileCheck2,
+  Pagos: Landmark,
+  Declaraciones: FileText,
+  Empleados: Users,
+  'Licencias médicas': HeartPulse,
+} as const;
 
 @Component({
   selector: 'app-resumen-container',
   standalone: true,
   imports: [
+    LineaPlazosComponent,
     RouterLink,
     LucideAngularModule,
     WorkspaceLoadingComponent,
@@ -60,6 +93,7 @@ import {
 })
 export class ResumenContainer implements OnInit {
   readonly iconoIr = ChevronRight;
+  readonly iconos: Readonly<Record<string, typeof ChevronRight>> = ICONOS;
   private readonly router = inject(Router);
   readonly periodoActivo = inject(PeriodoActivoService);
   private readonly nominaService = inject(NominaPeriodoService);
@@ -69,6 +103,7 @@ export class ResumenContainer implements OnInit {
   private readonly novedadesService = inject(NovedadesMensualesService);
   private readonly parametrosService = inject(ParametrosGeneralesService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly plazosService = inject(PlazosService);
   private readonly destroyRef = inject(DestroyRef);
   private pantallaInicializada = false;
 
@@ -81,6 +116,10 @@ export class ResumenContainer implements OnInit {
   readonly parametros = signal<ResumenParametrosEconomicos | null>(null);
   readonly parametrosAnterior = signal<ResumenParametrosEconomicos | null>(null);
   readonly ultimaActualizacion = signal('');
+  /** Plazos de la empresa; cargan aparte y no frenan el resto. */
+  readonly leidos = signal<PlazosLeidos | null>(null);
+  readonly errorPlazos = signal(false);
+  private solicitudPlazos = 0;
 
   /** Mes que se mira en el gráfico; sin elegir, el período activo. */
   readonly mesElegido = signal<string | null>(null);
@@ -115,12 +154,32 @@ export class ResumenContainer implements OnInit {
 
   /** G1 · Qué falta para cerrar el mes activo. */
   readonly avance = this.avanceMes.avance;
+  readonly hoy = computed(() => this.leidos()?.hoy ?? hoyEnSantiago(new Date()));
+  readonly plazos = computed(() => {
+    const leidos = this.leidos();
+    return leidos && plazosMensuales(leidos.vencimientos, leidos.hoy, leidos.conNomina);
+  });
+  readonly marcas = computed(() => {
+    const leidos = this.leidos();
+    return leidos ? marcasDeRegla(leidos.vencimientos, leidos.hoy, leidos.conNomina) : null;
+  });
+  readonly principal = computed(() =>
+    construirPrincipal(
+      this.plazos()?.[0] ?? null,
+      this.avance(),
+      this.periodoActivo.periodoYm(),
+      this.nominas() ?? [],
+    ),
+  );
+  /** Todo lo pendiente, sin lo que ya se dice arriba. */
   readonly pendientes = computed(() => {
     const avance = this.avance();
+    const yaDicho = this.leidos() || this.errorPlazos() ? this.principal()?.etapa : null;
     return [
+      ...pendienteVencidos(this.leidos()?.vencimientos ?? []),
       ...pendientesMesesAnteriores(this.nominas() ?? [], this.periodoActivo.periodoYm()),
       ...(avance ? construirPendientesHoy(avance, this.snapshot().atencion) : []),
-    ];
+    ].filter(({ id }) => id !== yaDicho);
   });
   readonly barras = computed(() =>
     construirBarrasCosto(this.snapshot().evolucion, this.nominas() ?? []),
@@ -163,6 +222,8 @@ export class ResumenContainer implements OnInit {
       titulo: siguiente.titulo,
       detalle: siguiente.detalle,
       cantidad: this.pendientes().length || undefined,
+      // En celular la pantalla parte por lo primero que vence.
+      sinFranja: true,
       accion: {
         label: siguiente.accion,
         ejecutar: () =>
@@ -194,10 +255,7 @@ export class ResumenContainer implements OnInit {
 
   private computeShellContext(): ShellPageContext {
     return {
-      breadcrumbs: [
-        { label: 'Inicio' },
-        { label: 'Resumen' },
-      ],
+      breadcrumbs: [{ label: 'Inicio' }, { label: 'Resumen' }],
       pageTitle: this.periodoActivo.etiqueta(),
       mes: mesDeTrabajo(this.periodoActivo),
       aviso: this.aviso(),
@@ -205,8 +263,22 @@ export class ResumenContainer implements OnInit {
     };
   }
 
+  async cargarPlazos(desdeCero = false): Promise<void> {
+    const solicitud = ++this.solicitudPlazos;
+    this.errorPlazos.set(false);
+    try {
+      const leidos = await this.plazosService.leer(desdeCero);
+      if (solicitud === this.solicitudPlazos) this.leidos.set(leidos);
+    } catch {
+      if (solicitud !== this.solicitudPlazos) return;
+      this.leidos.set(null);
+      this.errorPlazos.set(true);
+    }
+  }
+
   /** `desdeCero` vuelve a consultar también el avance del mes, aunque sea reciente. */
   async cargar(desdeCero = false): Promise<void> {
+    void this.cargarPlazos(desdeCero);
     this.loading.set(true);
     this.erroresCarga.set([]);
     const periodo = this.periodoActivo.periodoYm();
@@ -293,7 +365,6 @@ function mapearParametrosEconomicos(
     utm: parametro.utm,
     uta: parametro.uta,
     sueldoMinimo: parametro.sueldoMinimo,
-    dolarObservado: null,
   };
 }
 

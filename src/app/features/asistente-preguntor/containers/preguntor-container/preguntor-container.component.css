@@ -1,97 +1,361 @@
-﻿.preguntor {
+:host {
+  --asis-franja: var(--erp-marca);
+  --asis-claro: var(--bitacora-surface);
+  --asis-claro-2: var(--erp-primary-linea);
+  /* Solo sobre la franja oscura; la menta es la del calendario de plazos. */
+  --asis-menta: #7fd0c0;
+  --asis-pauta: #28545b;
+  --asis-borde: #7fa3a8;
+  --asis-apagado: #1c4a51;
+  --asis-orilla: 28px;
+  --asis-control: 36px;
+
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: calc(20 / 14);
+}
+
+.asistente {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--bitacora-surface);
+}
+
+.asistente__pregunta,
+.asistente__hoja {
   display: grid;
-  gap: 0.65rem;
-  max-width: 42rem;
-  padding: 12px;
+  grid-template-columns: 200px minmax(0, 592px);
+  column-gap: 24px;
+  padding: 24px var(--asis-orilla);
 }
 
-.preguntor__lead {
-  margin: 0;
-  color: #4b5563;
-  font-size: 0.8125rem;
-  line-height: 1.45;
+.asistente__pregunta {
+  flex: none;
+  background: var(--asis-franja);
+  color: var(--asis-claro);
 }
 
-.preguntor__label {
-  color: #111827;
-  font-size: 0.8125rem;
+.asistente__etiqueta {
+  grid-row: 1 / span 2;
+  padding-top: 6px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
 }
 
-.preguntor__input {
+.asistente__etiqueta small {
+  display: block;
+  color: var(--asis-claro-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+  line-height: calc(20 / 13);
+}
+
+/* Sin caja: el texto de la pregunta parte en el mismo borde que la respuesta. */
+.asistente__campo {
+  display: block;
+  grid-column: 2;
   width: 100%;
-  min-height: 6rem;
-  resize: vertical;
-  border: 1px solid #e5e7eb;
-  border-radius: 6px;
-  padding: 0.5rem 0.65rem;
-  color: #111827;
-  font-size: 0.875rem;
-  line-height: 1.45;
-  background: #fff;
+  height: 160px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  resize: none;
+  background: repeating-linear-gradient(transparent 0 31px, var(--asis-pauta) 31px 32px) local;
+  box-shadow: 0 1px 0 var(--asis-borde);
+  color: var(--asis-claro);
+  caret-color: var(--asis-menta);
+  font-family: inherit;
+  font-size: var(--erp-letra-18);
+  font-weight: 500;
+  line-height: 32px;
+  transition: box-shadow 120ms ease;
 }
 
-.preguntor__input:focus-visible {
-  outline: 2px solid #e8edf2;
-  outline-offset: 1px;
-  border-color: #d7dde5;
+.asistente__campo--lleno {
+  overflow-y: auto;
 }
 
-.preguntor__input:disabled {
-  background: #f9fafb;
-  color: #6b7280;
+.asistente__campo::placeholder {
+  color: var(--asis-claro-2);
+  font-weight: 400;
+  opacity: 1;
 }
 
-.preguntor__actions {
+.asistente__campo:hover {
+  box-shadow: 0 1px 0 var(--asis-claro);
+}
+
+.asistente__campo:focus {
+  box-shadow: 0 2px 0 var(--asis-menta);
+}
+
+.asistente__acciones {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+  grid-column: 2;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
 }
 
-.preguntor__estado {
-  margin: 0;
-  color: #6b7280;
-  font-size: 0.8125rem;
-}
-
-.preguntor__loading {
-  position: relative;
-  min-height: 10rem;
-}
-
-.preguntor__bloque {
-  border: 1px solid #e5e7eb;
+.asistente__boton {
+  height: var(--asis-control);
+  padding: 0 16px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  padding: 0.65rem 0.75rem;
+  background: none;
+  color: var(--asis-claro);
+  cursor: pointer;
+  font-family: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
 }
 
-.preguntor__bloque--error {
-  border-color: #e7cfcc;
-  background: #faf1f0;
-  color: #991b1b;
+.asistente__boton--tenue {
+  color: var(--asis-claro-2);
 }
 
-.preguntor__bloque--respuesta {
-  background: #f8fafc;
+.asistente__boton:hover {
+  background: var(--asis-apagado);
 }
 
-.preguntor__bloque-titulo {
-  margin: 0 0 0.35rem;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  color: #111827;
+.asistente__boton:focus-visible {
+  outline: 2px solid var(--asis-menta);
+  outline-offset: 2px;
 }
 
-.preguntor__bloque--error .preguntor__bloque-titulo {
-  color: #991b1b;
+/* Los dos textos ocupan el mismo lugar: el botón no cambia de ancho. */
+.asistente__boton--principal {
+  display: grid;
+  place-items: center;
+  background: var(--asis-claro);
+  color: var(--asis-franja);
 }
 
-.preguntor__bloque p {
+.asistente__boton--principal > span {
+  grid-area: 1 / 1;
+}
+
+.asistente__oculto-en-sitio {
+  visibility: hidden;
+}
+
+.asistente__boton--principal:hover {
+  background: var(--erp-elegido);
+}
+
+.asistente__boton--principal:disabled,
+.asistente__boton--principal[aria-disabled='true'] {
+  background: var(--asis-apagado);
+  color: var(--asis-claro-2);
+  cursor: default;
+}
+
+.asistente__atajo {
+  margin-left: auto;
+  color: var(--asis-claro-2);
+  font-size: var(--erp-letra-12);
+  line-height: calc(16 / 12);
+}
+
+.asistente__hoja {
+  flex: 1 1 0;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  background: var(--bitacora-surface);
+}
+
+.asistente__hoja:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+/* 2 px: la línea base de 14 calza con la del texto de 16. */
+.asistente__cabeza {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  padding-top: 2px;
+}
+
+.asistente__titulo {
   margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.5;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: calc(20 / 14);
 }
 
-.preguntor__respuesta-texto {
+.asistente__titulo span {
+  color: var(--erp-tinta-2);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.asistente--error .asistente__titulo {
+  color: var(--erp-error-texto);
+}
+
+.asistente__aviso {
+  margin: 4px 0 0;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: calc(20 / 13);
+}
+
+.asistente__texto {
+  overflow-wrap: anywhere;
+  font-size: var(--erp-letra-16);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.asistente__texto p {
+  margin: 0;
+  animation: asistente-llega 200ms ease-out both;
   white-space: pre-wrap;
+}
+
+.asistente__texto p + p {
+  margin-top: 16px;
+}
+
+.asistente--anterior .asistente__texto {
+  color: var(--erp-tinta-2);
+}
+
+.asistente__espera {
+  display: grid;
+  gap: 12px;
+  padding-top: 6px;
+}
+
+.asistente__espera i {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--erp-fondo-2);
+  animation: asistente-llega 200ms ease-out both;
+}
+
+.asistente__espera i:nth-child(4) {
+  margin-bottom: 16px;
+}
+
+.asistente__voz {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes asistente-llega {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (max-width: 1024px) {
+  :host {
+    --asis-control: 44px;
+  }
+
+  .asistente__pregunta,
+  .asistente__hoja {
+    grid-template-columns: minmax(0, 592px);
+  }
+
+  .asistente__etiqueta {
+    grid-row: auto;
+    padding: 0 0 8px;
+  }
+
+  .asistente__etiqueta small {
+    display: inline;
+    margin-left: 8px;
+  }
+
+  .asistente__campo,
+  .asistente__acciones {
+    grid-column: 1;
+  }
+
+  /* 12 px invisibles arriba: un solo renglón igual ofrece 44 px para el dedo. */
+  .asistente__campo:not(.asistente__campo--lleno) {
+    margin-top: -12px;
+    padding-top: 12px;
+    background-position: 0 12px;
+  }
+
+  .asistente__cabeza {
+    position: static;
+    padding: 0;
+  }
+
+  .asistente__texto,
+  .asistente__espera {
+    margin-top: 16px;
+  }
+
+  .asistente__atajo {
+    display: none;
+  }
+}
+
+/* Celular: la pantalla completa se desplaza junta. */
+@media (max-width: 767px) {
+  :host {
+    --asis-orilla: 16px;
+  }
+
+  .asistente {
+    overflow-y: auto;
+  }
+
+  .asistente__pregunta {
+    padding-block: 16px;
+  }
+
+  .asistente__etiqueta small {
+    display: block;
+    margin: 0;
+  }
+
+  .asistente__hoja {
+    flex: 1 0 auto;
+    padding-block: 16px 24px;
+    overflow: visible;
+  }
+
+  .asistente__boton--principal {
+    flex: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .asistente__campo,
+  .asistente__boton,
+  .asistente__texto p,
+  .asistente__espera i {
+    animation: none;
+    transition: none;
+  }
 }

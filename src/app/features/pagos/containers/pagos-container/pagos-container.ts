@@ -19,6 +19,7 @@ import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { FranjaAvisoComponent } from '../../../../shared/components/ui/feedback/franja-aviso/franja-aviso.component';
 import { hoyEnSantiago } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
 import { PanelArchivoPagoComponent } from '../../components/panel-archivo/panel-archivo.component';
 import { PanelCrearArchivoComponent } from '../../components/panel-crear/panel-crear.component';
@@ -60,6 +61,7 @@ const SIN_DATOS: DatosPagos = { pendientes: [], archivos: [], cuentas: [] };
   selector: 'app-pagos-container',
   imports: [
     AvisoBreveComponent,
+    FranjaAvisoComponent,
     PanelArchivoPagoComponent,
     PanelCrearArchivoComponent,
     PanelPagoPendienteComponent,
@@ -103,6 +105,8 @@ export class PagosContainer implements OnInit {
   readonly otrosMeses = computed(() =>
     pagosDeOtrosMeses(this.datos().pendientes, this.periodoActivo.periodoYm()),
   );
+  /** Todos los pendientes: al cambiar de mes, un aviso cerrado sigue cerrado. */
+  readonly clavesOtrosMeses = computed(() => this.datos().pendientes.map((p) => `pago:${p.id}`));
   readonly pagos = computed(() => filasPago(this.pendientesDelMes()));
   readonly archivos = computed(() => filasArchivoPago(this.datos().archivos));
   readonly pago = computed(() => {

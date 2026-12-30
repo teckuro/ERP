@@ -2,7 +2,7 @@
   border: 0;
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
@@ -13,26 +13,32 @@
 .cambio small {
   display: block;
   color: inherit;
-  font-size: 0.867rem;
+  font-size: var(--erp-letra-13);
   font-weight: 400;
+  line-height: 18px;
 }
 
 @media (max-width: 767px) {
   .cambio {
     text-align: left;
   }
+
+  .cambio small {
+    display: inline;
+    margin-left: 6px;
+  }
 }
 
 .cambio[data-tono='suma'] {
-  color: #1f4e8c;
+  color: var(--erp-primary);
 }
 
 .cambio[data-tono='descuenta'] {
-  color: #9c5223;
+  color: var(--erp-descuento);
 }
 
 .cambio[data-tono='igual'] {
-  color: #4d596b;
+  color: var(--erp-tinta-2);
 }
 
 .cambio:is(:hover, :focus-visible) {
@@ -50,7 +56,7 @@
 .paso-calc__diferencias-tabla {
   width: 100%;
   border-collapse: collapse;
-  font-size: var(--erp-text-sm, 0.72rem);
+  font-size: var(--erp-letra-12);
 }
 
 .paso-calc__diferencias-tabla caption {
@@ -64,7 +70,7 @@
 .paso-calc__diferencias-tabla th,
 .paso-calc__diferencias-tabla td {
   padding: 4px 8px;
-  border-bottom: 1px solid var(--bitacora-border, #d7dde5);
+  border-bottom: 1px solid var(--bitacora-border, var(--erp-linea));
   text-align: left;
 }
 
@@ -76,7 +82,7 @@
 
 .paso-calc__diferencias-nota {
   margin: 0;
-  color: var(--bitacora-muted, #647084);
+  color: var(--bitacora-muted, var(--erp-tinta-3));
 }
 
 .paso-calc__bloqueos {
@@ -93,7 +99,7 @@
   justify-content: space-between;
   gap: 8px 16px;
   padding: 10px 2px;
-  border-bottom: 1px solid var(--bitacora-border, #d7dde5);
+  border-bottom: 1px solid var(--bitacora-border, var(--erp-linea));
   text-align: left;
 }
 
@@ -111,36 +117,36 @@
 
 .paso-calc__bloqueo p {
   margin: 2px 0 0;
-  color: var(--bitacora-muted, #647084);
+  color: var(--bitacora-muted, var(--erp-tinta-3));
 }
 
 .paso-calc__bloqueos-parametros {
   margin-top: 8px;
   padding: 10px 2px 0;
-  border-top: 1px solid var(--bitacora-border, #d7dde5);
+  border-top: 1px solid var(--bitacora-border, var(--erp-linea));
   text-align: left;
 }
 
 .paso-calc__bloqueos-parametros p {
   margin: 2px 0 0;
-  color: var(--bitacora-muted, #647084);
+  color: var(--bitacora-muted, var(--erp-tinta-3));
 }
 
 .paso-calc__bloqueo-accion {
   flex: 0 0 auto;
   padding: 6px 10px;
-  border: 1px solid var(--erp-primary, #1f4e8c);
+  border: 1px solid var(--erp-primary);
   border-radius: 6px;
-  color: var(--erp-primary, #1f4e8c);
+  color: var(--erp-primary);
   font-weight: 600;
   text-decoration: none;
 }
 
 .paso-calc__bloqueo-accion:hover {
-  background: var(--erp-primary-soft, #eff6ff);
+  background: var(--erp-primary-soft);
 }
 
 .paso-calc__bloqueo-accion:focus-visible {
-  outline: 2px solid var(--erp-primary, #1f4e8c);
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }

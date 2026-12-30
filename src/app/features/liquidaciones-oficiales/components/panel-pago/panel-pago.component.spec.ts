@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
 
 import { crearFilas } from '../../testing/liquidaciones.fixtures';
@@ -6,6 +7,7 @@ import { PanelPagoComponent } from './panel-pago.component';
 
 describe('PanelPagoComponent', () => {
   function crear() {
+    TestBed.configureTestingModule({ providers: [provideRouter([])] });
     const fixture = TestBed.createComponent(PanelPagoComponent);
     fixture.componentRef.setInput('filas', crearFilas({}));
     fixture.componentRef.setInput('hoy', '2026-11-30');
@@ -37,6 +39,24 @@ describe('PanelPagoComponent', () => {
       expect(mensaje()).not.toBe('');
     }
     expect(registrar).not.toHaveBeenCalled();
+  });
+
+  it('no acepta un pago anterior a la última autorización', () => {
+    const { fixture, panel, registrar } = crear();
+    const autorizadaEl = (registradoEn: string) =>
+      crearFilas({ metadata: { autorizacion: { registradoEn } } })[0];
+    fixture.componentRef.setInput('filas', [
+      autorizadaEl('2026-11-20T15:00:00Z'),
+      autorizadaEl('2026-11-25T15:00:00Z'),
+    ]);
+    panel.fecha.set('2026-11-24');
+    panel.guardar();
+    fixture.detectChanges();
+    expect(registrar).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.textContent).toContain('Se autorizó el 25-11-2026');
+    panel.fecha.set('2026-11-25');
+    panel.guardar();
+    expect(registrar).toHaveBeenCalledOnce();
   });
 
   it('mientras guarda no se envía dos veces', () => {

@@ -28,6 +28,12 @@ import {
   type MonedaCatalogo,
   type MonedaPlanSalud,
 } from '../rules/moneda-plan-salud.rules';
+import {
+  normalizarRegimenApv,
+  normalizarTipoTrabajoPesado,
+  type RegimenApv,
+  type TipoTrabajoPesado,
+} from '../../empleados/models/empleado.model';
 
 export type ProcesoMensualEstado =
   | 'SIN_EVALUAR'
@@ -231,6 +237,14 @@ export interface LineaLiquidacionCalculada {
   idConcepto?: number | null;
 }
 
+export interface ApvTrabajadorSnapshot {
+  idInstitucion: number | null;
+  /** En la moneda pactada. */
+  valor: number;
+  moneda: MonedaPlanSalud | null;
+  regimen: RegimenApv | null;
+}
+
 export interface TrabajadorMotorCalculoSnapshot {
   idPersona: number;
   idContrato: number | null;
@@ -252,6 +266,12 @@ export interface TrabajadorMotorCalculoSnapshot {
   idTramoCarga: number | null;
   tipoGratificacion: string | null;
   gratificacionProporcional: boolean | null;
+  semanaCorridaActiva?: boolean | null;
+  /** Días de la semana que trabaja: 1 es lunes y 7, domingo. */
+  semanaCorridaDiasLaborables?: readonly number[] | null;
+  zonaExtremaActiva?: boolean | null;
+  /** Porcentaje de zona, ya aumentado en 40 % (Ley 19.354). */
+  zonaExtremaPorcentaje?: number | null;
   /** Fecha de ingreso del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
   fechaIngreso?: string | null;
   /** Fecha de retiro/termino del contrato ('YYYY-MM-DD'); acota dias trabajados del periodo. */
@@ -261,6 +281,19 @@ export interface TrabajadorMotorCalculoSnapshot {
   /** Condición de pensionado (excluye del seguro de cesantía, salvo invalidez parcial). */
   pensionado?: boolean | null;
   pensionadoInvalidezParcial?: boolean | null;
+  sexo?: string | null;
+  /** Condiciones con respaldo en la ficha. */
+  exentoCotizacionPension?: boolean | null;
+  exencionPensionConRespaldo?: boolean | null;
+  exencionPensionDesde?: string | null;
+  exencionPensionHasta?: string | null;
+  tecnicoExtranjeroExento?: boolean | null;
+  /** Art. 22 inc. 2° del Código del Trabajo o casa particular puertas adentro. */
+  sinLimiteJornada?: boolean | null;
+  /** Calificación del puesto (Ley 19.404): suma cotización del trabajador y de la empresa. */
+  tipoTrabajoPesado?: TipoTrabajoPesado | null;
+  /** Ahorro previsional voluntario de la ficha; null si no tiene. */
+  apv?: ApvTrabajadorSnapshot | null;
 }
 
 export interface EmpresaLey16744CalculoSnapshot {
@@ -307,11 +340,24 @@ export interface MotorCalculoInput {
   empresaLey16744: EmpresaLey16744CalculoSnapshot | null;
   /** Renta imponible del último mes sin licencia, por idPersona (base de la RIMA). */
   rentasImponiblesMesAnterior?: ReadonlyMap<number, number>;
+  /** La misma renta sin rebajarla al tope AFP: el tope del seguro de cesantía es más alto. */
+  rentasCesantiaMesAnterior?: ReadonlyMap<number, number>;
   /**
    * CONC-02: método de descuento de ausencias de la empresa. Sin valor se usa BASE_30
    * (criterio histórico), de modo que un cálculo anterior se reproduce igual.
    */
   metodoDescuentoAusencias?: 'BASE_30' | 'DIAS_MES';
+  /** ANT-01: anticipos del mes entregados con nóminas de anticipo, por idPersona. */
+  anticiposNomina?: ReadonlyMap<number, AnticipoNominaTrabajador>;
+}
+
+export interface AnticipoNominaTrabajador {
+  /** Lo que se descuenta: la liquidación del anticipo o lo ya pagado, lo que sea mayor. */
+  monto: number;
+  /** Parte de `monto` sin pago registrado. */
+  sinPago: number;
+  /** Anticipo calculado que aún no tiene liquidaciones: no se descuenta. */
+  porCerrar: number;
 }
 
 export interface LiquidacionCalculada {
@@ -339,6 +385,8 @@ export interface LiquidacionCalculada {
   cotizacionRentabilidadProtegida?: number;
   cotizacionExpectativaVida?: number;
   cotizacionCuentaIndividualEmpleador?: number;
+  /** Ley 19.404: parte de la empresa por trabajo pesado; la del trabajador va en sus descuentos. */
+  cotizacionTrabajoPesadoEmpleador?: number;
   impuestoUnico: number;
   totalHaberes: number;
   totalDescuentos: number;
@@ -629,11 +677,37 @@ export function trabajadorSnapshotDesdeFicha(
       typeof contrato['gratificacionProporcional'] === 'boolean'
         ? contrato['gratificacionProporcional']
         : null,
+    semanaCorridaActiva: contrato['semanaCorridaActiva'] === true,
+    semanaCorridaDiasLaborables: Array.isArray(contrato['semanaCorridaDiasLaborables'])
+      ? contrato['semanaCorridaDiasLaborables'].map(Number)
+      : [],
+    zonaExtremaActiva: contrato['zonaExtremaActiva'] === true,
+    zonaExtremaPorcentaje: asNumber(contrato['zonaExtremaPorcentaje']),
     fechaIngreso: asString(contrato['fechaIngreso']) ?? asString(ficha.fechaIngreso),
     fechaRetiro: asString(contrato['fechaTermino']) ?? asString(contrato['fechaRetiro']),
     fechaNacimiento: asString(ficha.formValue.datosPersonales?.['fechaNacimiento']),
     pensionado:
       perfilLaboral?.['pensionado'] === true || perfilLaboral?.['pensionadoInvalidezTotal'] === true,
     pensionadoInvalidezParcial: perfilLaboral?.['pensionadoInvalidezParcial'] === true,
+    sexo: asString(ficha.formValue.datosPersonales?.['sexo']),
+    exentoCotizacionPension: perfilLaboral?.['exentoCotizacionPension'] === true,
+    exencionPensionConRespaldo: perfilLaboral?.['respaldoRegistrado'] === true,
+    exencionPensionDesde: asString(perfilLaboral?.['vigenciaInicio']),
+    exencionPensionHasta: asString(perfilLaboral?.['vigenciaFin']),
+    tecnicoExtranjeroExento: perfilLaboral?.['tecnicoExtranjeroExento'] === true,
+    sinLimiteJornada:
+      contrato['excluidoLimiteJornada'] === true ||
+      (contrato['tipoContrato'] === 'CASA_PARTICULAR' &&
+        contrato['casaParticularModalidad'] === 'PUERTAS_ADENTRO'),
+    tipoTrabajoPesado: normalizarTipoTrabajoPesado(contrato['tipoTrabajoPesado']),
+    apv:
+      previsionSalud['tieneApv'] === true
+        ? {
+            idInstitucion: asNumber(previsionSalud['idInstitucionApv']),
+            valor: asNumber(previsionSalud['montoApv']) ?? 0,
+            moneda: resolverMonedaPlanSalud(asNumber(previsionSalud['idMonedaApv']), monedas),
+            regimen: normalizarRegimenApv(previsionSalud['regimenApv']),
+          }
+        : null,
   };
 }

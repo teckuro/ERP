@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { NovedadesMensualesService } from '../../nomina-mensual/novedades/services/novedades-mensuales.service';
+import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type {
   GuardarLicenciaMedicaInput,
   LicenciaMedica,
@@ -8,6 +9,7 @@ import type {
 } from '../models/licencia-medica.model';
 import {
   licenciaMedicaEstadoEsFinal,
+  mensajeMesesSinParametros,
   planificarNovedadesLicencia,
   type NovedadLicenciaPeriodoPlan,
 } from '../rules/licencia-medica-novedades.rules';
@@ -21,13 +23,17 @@ import { LicenciasMedicasService } from '../services/licencias-medicas.service';
 export class LicenciasMedicasNovedadesOrquestador {
   private readonly licencias = inject(LicenciasMedicasService);
   private readonly novedades = inject(NovedadesMensualesService);
+  private readonly parametros = inject(ParametrosGeneralesService);
 
   /** Guarda sin tocar la nómina: queda por revisar. */
   guardarPorRevisar(input: GuardarLicenciaMedicaInput): Promise<LicenciaMedica> {
     return this.licencias.guardar({ ...input, estado: 'pendiente_revision' });
   }
 
-  /** Crea un movimiento autorizado por cada mes que toca el reposo. */
+  /**
+   * Crea un movimiento autorizado por cada mes que toca el reposo. La base solo acepta meses con
+   * parámetros cargados: los demás quedan pendientes, y la licencia por revisar hasta completarlos.
+   */
   async vincular(idLicencia: number, usuario: string): Promise<LicenciaMedica> {
     const actual = await this.licencias.obtener(idLicencia);
     if (!actual || licenciaMedicaEstadoEsFinal(actual.estado)) {
@@ -38,8 +44,11 @@ export class LicenciasMedicasNovedadesOrquestador {
       throw new Error('Complete la persona, el folio y las fechas de la licencia.');
     }
     const plan = planificarNovedadesLicencia({ fechaInicio, fechaTermino, tipo: actual.tipo });
-
-    await this.licencias.confirmar(idLicencia);
+    const cargados = await Promise.all(
+      plan.map((tramo) => this.parametros.obtenerPeriodoRemuneracion(tramo.periodo)),
+    );
+    const listos = plan.filter((_, indice) => cargados[indice] !== null);
+    const pendientes = plan.filter((_, indice) => cargados[indice] === null);
     const vigentes = await this.licencias.listarNovedadesVigentes(idLicencia);
     const coincide = (novedad: NovedadDeLicencia, tramo: NovedadLicenciaPeriodoPlan) =>
       novedad.idPersona === idPersona &&
@@ -48,9 +57,15 @@ export class LicenciasMedicasNovedadesOrquestador {
       novedad.fechaEvento === tramo.fechaEvento &&
       novedad.codigoMotivoAusencia === tramo.codigoMotivoAusencia;
 
-    // De un intento anterior con otras fechas u otra persona.
+    // De un intento anterior con otras fechas u otra persona. Se anulan aunque no haya ningún mes
+    // disponible: si no, ese sueldo seguiría con días descontados que ya no corresponden.
     await this.anular(vigentes.filter((n) => !plan.some((tramo) => coincide(n, tramo))));
-    for (const tramo of plan) {
+    if (listos.length === 0 && pendientes.length > 0) {
+      throw new Error(mensajeMesesSinParametros(listos, pendientes));
+    }
+
+    await this.licencias.confirmar(idLicencia);
+    for (const tramo of listos) {
       const existente = vigentes.find((n) => coincide(n, tramo));
       if (existente) {
         if (existente.estado !== 'aprobada') {
@@ -80,6 +95,7 @@ export class LicenciasMedicasNovedadesOrquestador {
         { estado: 'aprobada', aprobadoPor: usuario },
       );
     }
+    if (pendientes.length > 0) throw new Error(mensajeMesesSinParametros(listos, pendientes));
     return this.licencias.marcarVinculadaNomina(idLicencia);
   }
 

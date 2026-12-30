@@ -3,17 +3,17 @@
  * Mapeados a bitacora / ERP; no importar en estilos globales.
  */
 :host {
-  --emp-bg: var(--bitacora-bg, #f6f8fa);
+  --emp-bg: var(--bitacora-bg, var(--erp-fondo-suave));
   --emp-panel: var(--bitacora-surface, #ffffff);
-  --emp-soft: var(--bitacora-surface-soft, #f9fafb);
-  --emp-border: var(--bitacora-border, #dde3ea);
-  --emp-text: var(--bitacora-text, #172033);
-  --emp-muted: var(--bitacora-muted, #647084);
-  --emp-accent: var(--bitacora-primary, #1f4e8c);
-  --emp-accent-soft: var(--bitacora-primary-soft, #f3f4f6);
-  --emp-success-soft: #eaf7ee;
-  --emp-warning-soft: #fff7e6;
-  --emp-danger-soft: #fdecec;
+  --emp-soft: var(--bitacora-surface-soft, var(--erp-fondo-suave));
+  --emp-border: var(--bitacora-border, var(--erp-linea));
+  --emp-text: var(--bitacora-text, var(--erp-tinta));
+  --emp-muted: var(--bitacora-muted, var(--erp-tinta-3));
+  --emp-accent: var(--bitacora-primary, var(--erp-primary));
+  --emp-accent-soft: var(--bitacora-primary-soft, var(--erp-fondo-suave));
+  --emp-success-soft: var(--erp-listo-fondo);
+  --emp-warning-soft: var(--erp-aviso-fondo);
+  --emp-danger-soft: var(--erp-error-fondo);
   --emp-rail-width-min: 260px;
   --emp-rail-width-max: 280px;
   --emp-diag-width-min: 300px;
@@ -38,14 +38,14 @@
   --employee-floating-ui-z: var(--emp-floating-z);
   --erp-select-panel-z: 11060;
 
-  --form-bg: #f8fafc;
+  --form-bg: var(--erp-fondo-suave);
   --form-surface: var(--emp-panel);
   --form-border: var(--emp-border);
   --form-text: var(--emp-text);
   --form-muted: var(--emp-muted);
 
   color: var(--emp-text);
-  font-size: var(--erp-text-md, 0.8rem);
+  font-size: var(--erp-letra-12);
   line-height: 1.45;
   background-color: var(--emp-bg);
 }

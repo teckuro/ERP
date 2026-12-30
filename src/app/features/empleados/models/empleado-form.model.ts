@@ -6,11 +6,13 @@ import {
   CasaParticularRegistroDtEstado,
   CausalExclusionJornada,
   EmpleadoSexo,
+  RegimenApv,
   RelacionLaboral,
   TipoContrato,
   TipoEstadoCivil,
   TipoGratificacion,
   TipoRegimenPrevisional,
+  TipoTrabajoPesado,
 } from './empleado.model';
 
 export type DatosPersonalesFormGroup = FormGroup<{
@@ -49,6 +51,7 @@ export type ContratoFormGroup = FormGroup<{
   excluidoLimiteJornada: FormControl<boolean>;
   causalExclusionJornada: FormControl<CausalExclusionJornada | null>;
   justificacionExclusionJornada: FormControl<string>;
+  tipoTrabajoPesado: FormControl<TipoTrabajoPesado | null>;
   casaParticularModalidad: FormControl<CasaParticularModalidad | null>;
   casaParticularLabores: FormControl<string>;
   casaParticularDomicilioEspecifico: FormControl<string>;
@@ -114,6 +117,7 @@ export type PrevisionSaludFormGroup = FormGroup<{
   idMonedaApv: FormControl<number | null>;
   montoApv: FormControl<number | null>;
   idFormaPagoApv: FormControl<number | null>;
+  regimenApv: FormControl<RegimenApv | null>;
   depositoConvenidoApvi: FormControl<number | null>;
 }>;
 

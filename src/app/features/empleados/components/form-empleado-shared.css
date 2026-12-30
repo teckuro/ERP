@@ -6,14 +6,14 @@
   display: block;
   min-width: 0;
   font-family: var(--erp-font-sans, system-ui, sans-serif);
-  color: #172033;
-  --form-text: #172033;
-  --form-muted: #4d596b;
-  --form-border: #98a3b3;
-  --form-error: #9b2c2c;
+  color: var(--erp-tinta);
+  --form-text: var(--erp-tinta);
+  --form-muted: var(--erp-tinta-2);
+  --form-border: var(--erp-borde);
+  --form-error: var(--erp-error);
   /* Los selectores y calendarios compartidos leen estas medidas. */
   --erp-control-height: 36px;
-  --erp-control-border: #98a3b3;
+  --erp-control-border: var(--erp-borde);
 }
 
 .employee-section-shell {
@@ -45,15 +45,15 @@
   display: var(--titulo-campos, block);
   margin: var(--margen-titulo-campos, 0 0 14px);
   padding: 0 0 6px;
-  border-bottom: var(--linea-titulo-campos, 1px solid #d5dbe3);
+  border-bottom: var(--linea-titulo-campos, 1px solid var(--erp-linea));
 }
 
 .employee-block-head h4 {
   margin: 0;
   color: var(--form-text);
-  font-size: 0.934rem;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
-  line-height: 1.43;
+  line-height: calc(20 / 14);
 }
 
 .employee-grid {
@@ -93,7 +93,7 @@
   display: block;
   width: 100%;
   min-width: 0;
-  --erp-text-sm: 0.934rem;
+  --erp-text-sm: calc(14rem / 15);
 }
 
 .field-label-row,
@@ -110,22 +110,22 @@
 .campo-titulo,
 .campo-opciones legend {
   color: var(--form-text);
-  font-size: 0.934rem;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
-  line-height: 1.43;
+  line-height: calc(20 / 14);
 }
 
 .campo-opcional {
   color: var(--form-muted);
-  font-size: 0.934rem;
-  line-height: 1.43;
+  font-size: var(--erp-letra-14);
+  line-height: calc(20 / 14);
 }
 
 .field-message {
   margin: 4px 0 0;
   color: var(--form-error);
-  font-size: 0.867rem;
-  line-height: 1.385;
+  font-size: var(--erp-letra-13);
+  line-height: calc(18 / 13);
 }
 
 .field-message:empty {
@@ -137,7 +137,7 @@
 }
 
 .field-message--warning {
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
 }
 
 .employee-control {
@@ -151,28 +151,45 @@
   padding: 0 10px;
   color: var(--form-text);
   font-family: inherit;
-  font-size: 0.934rem;
-  line-height: 1.43;
+  font-size: var(--erp-letra-14);
+  line-height: calc(20 / 14);
+}
+
+/* Sin la flecha del navegador: ocupa otro lugar y corre el texto 4 px. */
+select.employee-control {
+  appearance: none;
+  background: #ffffff var(--erp-flecha-lista) no-repeat right 9px center / 16px;
+  padding-right: 32px;
+  text-overflow: ellipsis;
+}
+
+/* Sin elegir se ve como los demás campos vacíos. */
+select.employee-control:has(option[value='']:checked) {
+  color: var(--erp-tinta-3);
+}
+
+select.employee-control option {
+  color: var(--erp-tinta);
 }
 
 .employee-control::placeholder {
-  color: #5b6678;
+  color: var(--erp-tinta-3);
 }
 
 .employee-control:hover:not(:disabled) {
-  border-color: #6b7788;
+  border-color: var(--erp-tinta-3);
 }
 
 .employee-control:focus-visible {
-  border-color: #1f4e8c;
-  outline: 2px solid #1f4e8c;
+  border-color: var(--erp-primary);
+  outline: 2px solid var(--erp-primary);
   outline-offset: -1px;
 }
 
 .employee-control:disabled,
 .readonly-field {
-  border-color: #d5dbe3;
-  background: #f3f5f8;
+  border-color: var(--erp-linea);
+  background: var(--erp-fondo-suave);
   color: var(--form-muted);
 }
 
@@ -192,10 +209,10 @@
   box-sizing: border-box;
   height: var(--erp-control-height);
   align-items: center;
-  border: 1px solid #d5dbe3;
+  border: 1px solid var(--erp-linea);
   border-radius: 6px;
   padding: 0 10px;
-  font-size: 0.934rem;
+  font-size: var(--erp-letra-14);
 }
 
 /* Casilla con su texto; la ayuda y las notas van a continuación. */
@@ -223,8 +240,8 @@
   align-items: center;
   gap: 8px;
   color: var(--form-text);
-  font-size: 0.934rem;
-  line-height: 1.43;
+  font-size: var(--erp-letra-14);
+  line-height: calc(20 / 14);
   cursor: pointer;
 }
 
@@ -233,7 +250,7 @@
   height: 18px;
   flex: none;
   margin: 0;
-  accent-color: #1f4e8c;
+  accent-color: var(--erp-primary);
   cursor: pointer;
 }
 
@@ -259,14 +276,14 @@
   text-align: center;
   place-items: center;
   box-sizing: border-box;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 6px 10px;
   color: var(--form-text);
-  font-size: 0.934rem;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
-  line-height: 1.43;
+  line-height: calc(20 / 14);
   text-align: center;
   cursor: pointer;
 }
@@ -282,18 +299,18 @@
 }
 
 .opcion:hover {
-  background: #f3f5f8;
+  background: var(--erp-fondo-suave);
 }
 
 .opcion:has(input:checked) {
-  border-color: #1f4e8c;
-  background: #e4ecf5;
-  color: #1f4e8c;
+  border-color: var(--erp-primary);
+  background: var(--erp-elegido);
+  color: var(--erp-primary);
   font-weight: 600;
 }
 
 .opcion:has(input:focus-visible) {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
 
@@ -308,6 +325,11 @@
 @media (max-width: 767px) {
   :host {
     --erp-control-height: 44px;
+  }
+
+  /* Con menos de 16 px el teléfono acerca la página al tocar el campo. */
+  .employee-control {
+    font-size: var(--erp-letra-16);
   }
 
   .employee-checkbox-row {

@@ -95,25 +95,25 @@ const ARROW_EDGE_PADDING = 8;
         border: 0;
         border-radius: 999px;
         background: transparent;
-        color: var(--erp-field-help-tip-muted, #6b7280);
+        color: var(--erp-field-help-tip-muted, var(--erp-tinta-3));
         cursor: help;
         line-height: 0;
       }
 
       .erp-field-help-tip__trigger:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px var(--erp-field-help-tip-focus-ring, #eff6ff);
-        color: var(--erp-field-help-tip-focus, #1f4e8c);
+        box-shadow: 0 0 0 2px var(--erp-field-help-tip-focus-ring, var(--erp-primary-soft));
+        color: var(--erp-field-help-tip-focus, var(--erp-primary));
       }
 
       .erp-field-help-tip__trigger--required {
-        color: var(--form-error, #a3403a);
+        color: var(--form-error, var(--erp-error));
         cursor: default;
       }
 
       .erp-field-help-tip__trigger--required:focus-visible {
-        box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-error, #a3403a) 18%, transparent);
-        color: var(--form-error, #a3403a);
+        box-shadow: 0 0 0 2px color-mix(in srgb, var(--form-error, var(--erp-error)) 18%, transparent);
+        color: var(--form-error, var(--erp-error));
       }
 
       .erp-field-help-tip__icon--required svg {
@@ -138,7 +138,7 @@ const ARROW_EDGE_PADDING = 8;
 
       .erp-field-help-tip__popover {
         --erp-field-help-tip-bg: #ffffff;
-        --erp-field-help-tip-border: var(--erp-field-help-tip-border-color, #e5e7eb);
+        --erp-field-help-tip-border: var(--erp-field-help-tip-border-color, var(--erp-linea));
         position: fixed;
         top: 0;
         left: 0;
@@ -150,13 +150,13 @@ const ARROW_EDGE_PADDING = 8;
         border: 1px solid var(--erp-field-help-tip-border);
         border-radius: 6px;
         background: var(--erp-field-help-tip-bg);
-        color: var(--erp-field-help-tip-text, #111827);
+        color: var(--erp-field-help-tip-text, var(--erp-tinta));
         font-family: inherit;
-        font-size: var(--erp-text-xs, 0.665rem);
+        font-size: var(--erp-letra-12);
         font-weight: 500;
         line-height: 1.35;
         text-align: left;
-        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 4px 12px rgba(13, 40, 46, 0.1);
         pointer-events: none;
         visibility: hidden;
         opacity: 0;

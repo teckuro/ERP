@@ -29,7 +29,8 @@ import type {
 } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
-import { fechaLocalIso } from '../../../../shared/dominio/fecha';
+import { ReglaDiasComponent } from '../../../../shared/components/ui/regla-dias/regla-dias.component';
+import type { MarcaRegla } from '../../../../shared/components/ui/regla-dias/regla-dias.rules';
 import { esPeriodoRemuneracionValido, formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type { EmpleadoListado } from '../../../empleados/models/empleado-listado.model';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
@@ -45,6 +46,8 @@ import {
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
 import { PreviredExportacionModalComponent } from '../../../previred/components/previred-exportacion-modal/previred-exportacion-modal.component';
 import { puedeExportarPreviredNomina } from '../../../previred/rules/previred-exportacion-ui.rules';
+import { marcasDeRegla } from '../../../vencimientos/rules/plazos-regla.rules';
+import { PlazosService } from '../../../vencimientos/services/plazos.service';
 import { HojasImpresionComponent } from '../../components/hojas-impresion/hojas-impresion.component';
 import {
   PanelLiquidacionComponent,
@@ -76,9 +79,10 @@ import {
   presentarHistorial,
   type MovimientoLiquidacion,
 } from '../../presenters/liquidaciones-revision-historial.presenter';
-import type {
-  DatosPagoLiquidacion,
-  LiquidacionAccionLote,
+import {
+  diaEnSantiago,
+  type DatosPagoLiquidacion,
+  type LiquidacionAccionLote,
 } from '../../rules/liquidaciones-pago.rules';
 import {
   ImpresionLiquidacionesService,
@@ -112,6 +116,7 @@ const RUTA_NOMINAS = '/remuneraciones/nominas';
     PanelPagoComponent,
     PanelVersionesComponent,
     PreviredExportacionModalComponent,
+    ReglaDiasComponent,
     TablaLiquidacionesComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -126,6 +131,7 @@ export class LiquidacionesOficialesContainer {
   private readonly documento = inject(DocumentoLiquidacionService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
+  private readonly plazos = inject(PlazosService);
   private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly parametrosRuta = toSignal<Record<string, string | undefined>>(
@@ -234,7 +240,11 @@ export class LiquidacionesOficialesContainer {
     const ids = new Set(panel.ids);
     return { filas: this.filas().filter((fila) => ids.has(fila.id)), desde: panel.desde };
   });
-  readonly hoy = fechaLocalIso(new Date());
+  readonly hoy = diaEnSantiago(new Date());
+  /** Plazos del calendario; `null` mientras se leen. */
+  readonly marcas = signal<readonly MarcaRegla[] | null>(null);
+  readonly errorPlazos = signal(false);
+  private solicitudPlazos = 0;
 
   constructor() {
     bindShellPageContext(inject(DestroyRef), () => this.contextoShell());
@@ -247,6 +257,24 @@ export class LiquidacionesOficialesContainer {
       this.ultimaCarga = pedido;
       untracked(() => void this.cargar());
     });
+    // Un pago o una autorización pueden dejar listo un plazo.
+    effect(() => {
+      this.cambiosMes.version();
+      untracked(() => void this.cargarPlazos());
+    });
+  }
+
+  /** El calendario es una ayuda: si no se puede leer, se oculta y la pantalla sigue igual. */
+  private async cargarPlazos(): Promise<void> {
+    const solicitud = ++this.solicitudPlazos;
+    try {
+      const { vencimientos, hoy, conNomina } = await this.plazos.leer();
+      if (solicitud !== this.solicitudPlazos) return;
+      this.marcas.set(marcasDeRegla(vencimientos, hoy, conNomina));
+      this.errorPlazos.set(false);
+    } catch {
+      if (solicitud === this.solicitudPlazos) this.errorPlazos.set(true);
+    }
   }
 
   /** El de la URL, si trae uno; si no, el mes de trabajo. */

@@ -8,6 +8,7 @@ import { CONDICIONES_TRABAJADOR_UI } from '../models/empleado-perfil-laboral.mod
 import type { AptitudFicha } from '../rules/empleado-completitud-ficha.rules';
 import type { ClaveTabFichaEmpleado } from '../rules/ficha-empleado-presentacion.rules';
 import type { PendienteVisible } from '../rules/pendiente-ficha-lugar.rules';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { formatearTelefonoChile } from './empleado-telefono';
 import { etiquetaEstadoEmpleado } from './tabla-empleados-listado.presenter';
 import {
@@ -337,6 +338,16 @@ function gruposTrabajo(
                   'contrato.diasSemanales',
                 ),
             opcional(
+              'Trabajo pesado',
+              contrato.tipoTrabajoPesado === 'PESADO'
+                ? 'Sí'
+                : contrato.tipoTrabajoPesado === 'MENOS_PESADO'
+                  ? 'Menos pesado'
+                  : '',
+              '',
+              'contrato.tipoTrabajoPesado',
+            ),
+            opcional(
               'Distribución',
               contrato.distribucionJornada,
               '',
@@ -364,7 +375,7 @@ function gruposTrabajo(
             opcional(
               'Gratificación',
               etiqueta(catalogos.tiposGratificacion, contrato.tipoGratificacion),
-              contrato.gratificacionProporcional ? 'Proporcional a la jornada' : '',
+              contrato.gratificacionProporcional ? 'Tope proporcional a la jornada' : '',
             ),
             opcional('Sueldo variable', contrato.sueldoVariable ? 'Sí' : '', ''),
             contrato.zonaExtremaActiva
@@ -477,7 +488,7 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
             ),
           ]
         : []),
-      ...(regimen && regimen !== 'NINGUNA'
+      ...(requiereSaludEnFicha(regimen, raw.perfilLaboral.tecnicoExtranjeroExento)
         ? [
             esencial(
               'Salud',
@@ -544,6 +555,12 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
               etiqueta(catalogos.formasPagoApv, prevision.idFormaPagoApv),
               '',
               'previsionSalud.idFormaPagoApv',
+            ),
+            opcional(
+              'Régimen tributario',
+              prevision.regimenApv ? `Régimen ${prevision.regimenApv}` : '',
+              '',
+              'previsionSalud.regimenApv',
             ),
             opcional(
               'Depósito convenido',

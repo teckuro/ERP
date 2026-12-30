@@ -46,4 +46,16 @@ describe('empleado-payload-guard.rules', () => {
       /número de cuenta solo puede contener dígitos/i,
     );
   });
+
+  it('acepta el número temporal con que el borrador guarda una cuenta vacía', () => {
+    const payload = payloadUsuarioDependienteCompleto({ numeroCuenta: 'DRAFT-700000000123' });
+    expect(() => assertPayloadIdentificacionValida(payload)).not.toThrow();
+  });
+
+  it('rechaza un número temporal mal formado', () => {
+    const payload = payloadUsuarioDependienteCompleto({ numeroCuenta: 'DRAFT-12B' });
+    expect(() => assertPayloadIdentificacionValida(payload)).toThrow(
+      /número de cuenta solo puede contener dígitos/i,
+    );
+  });
 });

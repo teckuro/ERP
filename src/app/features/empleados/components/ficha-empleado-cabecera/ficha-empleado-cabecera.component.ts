@@ -73,7 +73,8 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
       min-height: 40px;
       align-items: center;
       padding-right: 40px;
-      font-size: 13px;
+      font-size: var(--erp-letra-13);
+      line-height: 18px;
     }
 
     .estado--con-vecinos {
@@ -106,9 +107,9 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
     }
 
     .nombre {
-      font-size: 22px;
+      font-size: var(--erp-letra-24);
       letter-spacing: -0.01em;
-      line-height: 1.2;
+      line-height: 28px;
       overflow-wrap: anywhere;
       text-wrap: balance;
     }
@@ -122,7 +123,7 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
       flex-wrap: wrap;
       gap: 0 14px;
       margin-top: 3px;
-      font-size: 14.5px;
+      font-size: var(--erp-letra-14);
       line-height: 20px;
       overflow-wrap: anywhere;
     }
@@ -149,21 +150,21 @@ import type { CabeceraFicha } from '../../utils/ficha-empleado-panel.presenter';
     dt {
       margin-top: 4px;
       color: var(--ficha-gris);
-      font-size: 13px;
+      font-size: var(--erp-letra-13);
       line-height: 18px;
     }
 
     .sueldo {
-      font-size: 26px;
+      font-size: var(--erp-letra-24);
       font-weight: 650;
       letter-spacing: -0.02em;
       line-height: 1;
     }
 
     .contrato {
-      font-size: 16px;
+      font-size: var(--erp-letra-16);
       font-weight: 600;
-      line-height: 1.15;
+      line-height: 20px;
     }
 
     .solo-lector {

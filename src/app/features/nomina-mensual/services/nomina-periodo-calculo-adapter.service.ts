@@ -27,7 +27,6 @@ import {
 } from './proceso-mensual.service';
 import { CALCULO_SERVIDOR_SOMBRA } from './calculo-servidor-sombra.service';
 import { calcularTotalesRectificacionVista } from '../rules/proceso-mensual-motor-rectificacion.rules';
-import { validarAlcanceMotorPiloto } from '../rules/nomina-motor-01-acotado.rules';
 import { esSnapshotCalculoNomina } from '../rules/nomina-calculo-version-diff.rules';
 
 export interface CalculoNominaSinGuardar {
@@ -66,14 +65,18 @@ export class NominaPeriodoCalculoAdapterService {
     }
 
     const trabajadorIds = nomina.trabajadorIds.map(Number).filter(Number.isFinite);
-    const alcance = validarAlcanceMotorPiloto(trabajadorIds);
-    if (!alcance.ok) throw new Error(alcance.mensaje);
 
     const opcionesMotor: OpcionesCalculoMotor = {
       nominaPeriodoId,
       movimientosNomina: await this.nominas.listarMovimientos(nominaPeriodoId),
       ...(opciones.insumosFicha ? { insumosFicha: opciones.insumosFicha } : {}),
     };
+
+    if (nomina.naturaleza === 'liquidacion_legal' || nomina.naturaleza === 'rectificacion') {
+      // Si no se pueden leer, el cálculo se detiene: sin ellos el sueldo se pagaría completo.
+      const anticipos = await this.consolidacion.listarAnticipos(nominaPeriodoId);
+      if (anticipos.size > 0) opcionesMotor.anticiposNomina = anticipos;
+    }
 
     let resultado: MotorCalculoPeriodoResultado;
     if (nomina.naturaleza === 'anticipo') {

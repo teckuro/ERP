@@ -82,16 +82,16 @@ export interface StepperItem {
 
       .stepper-caption {
         margin: 0;
-        font-size: 0.78rem;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
-        color: #64748b;
+        color: var(--erp-tinta-3);
       }
 
       .stepper-progress {
         margin: 0;
-        font-size: 0.88rem;
+        font-size: var(--erp-letra-13);
         font-weight: 600;
-        color: #0f172a;
+        color: var(--erp-tinta);
       }
 
       .stepper-list {
@@ -118,7 +118,7 @@ export interface StepperItem {
         background: transparent;
         padding: 0;
         text-align: left;
-        color: #334155;
+        color: var(--erp-tinta);
         cursor: pointer;
         transition: opacity 150ms ease;
       }
@@ -136,11 +136,11 @@ export interface StepperItem {
         height: 1.9rem;
         flex-shrink: 0;
         border-radius: 999px;
-        border: 1px solid #cbd5e1;
+        border: 1px solid var(--erp-linea-fuerte);
         background: #ffffff;
-        font-size: 0.82rem;
+        font-size: var(--erp-letra-12);
         font-weight: 600;
-        color: #64748b;
+        color: var(--erp-tinta-3);
         transition: border-color 150ms ease, background 150ms ease, color 150ms ease;
       }
 
@@ -155,10 +155,10 @@ export interface StepperItem {
       .stepper-label {
         display: block;
         min-width: 0;
-        font-size: 0.9rem;
+        font-size: var(--erp-letra-14);
         font-weight: 600;
         line-height: 1.2;
-        color: #334155;
+        color: var(--erp-tinta);
         white-space: normal;
         word-break: break-word;
         overflow-wrap: anywhere;
@@ -172,57 +172,57 @@ export interface StepperItem {
       .stepper-state {
         display: block;
         min-width: 0;
-        font-size: 0.76rem;
+        font-size: var(--erp-letra-12);
         font-weight: 500;
         line-height: 1.2;
-        color: #64748b;
+        color: var(--erp-tinta-3);
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
       }
 
       .stepper-item.is-active .stepper-circle {
-        border-color: #cbd6e4;
-        background: #eff6ff;
-        color: #193f72;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-primary-soft);
+        color: var(--erp-primary-hover);
       }
 
       .stepper-item.is-active .stepper-label {
-        color: #0f172a;
+        color: var(--erp-tinta);
       }
 
       .stepper-item.is-active .stepper-state {
-        color: #193f72;
+        color: var(--erp-primary-hover);
       }
 
       .stepper-item.is-complete .stepper-circle {
-        border-color: #c9dccf;
-        background: #f3f7f4;
-        color: #166534;
+        border-color: var(--erp-listo-linea);
+        background: var(--erp-listo-fondo);
+        color: var(--erp-listo-texto);
       }
 
       .stepper-item.is-complete .stepper-label {
-        color: #0f172a;
+        color: var(--erp-tinta);
       }
 
       .stepper-item.is-complete .stepper-state {
-        color: #166534;
+        color: var(--erp-listo-texto);
       }
 
       .stepper-item.is-invalid .stepper-circle {
-        border-color: #e7cfcc;
-        background: #faf1f0;
-        color: #963a34;
+        border-color: var(--erp-error-linea);
+        background: var(--erp-error-fondo);
+        color: var(--erp-error);
       }
 
       .stepper-item.is-invalid .stepper-state {
-        color: #963a34;
+        color: var(--erp-error);
       }
 
       .stepper-item.is-upcoming .stepper-circle {
-        border-color: #cbd5e1;
-        background: #f8fafc;
-        color: #94a3b8;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-fondo-suave);
+        color: var(--erp-neutro);
       }
 
       .stepper-connector {
@@ -232,12 +232,12 @@ export interface StepperItem {
         min-width: 0.5rem;
         margin: 0.9rem 0.35rem 0;
         border-radius: 999px;
-        background: #dbe2ea;
+        background: var(--erp-linea);
         transition: background 150ms ease;
       }
 
       .stepper-connector.is-complete {
-        background: #cbd6e4;
+        background: var(--erp-elegido);
       }
 
       .stepper-check {

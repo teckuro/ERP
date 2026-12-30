@@ -18,6 +18,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarSiErrorSupabase, mensajeErrorParaUsuario } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerPorBloques, leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
   EstadoNomina,
   EventoAuditoriaNomina,
@@ -158,14 +159,15 @@ export class NominaPeriodoRepository {
       .select('*')
       .eq('id_nomina_periodo', id)
       .order('ordinal', { ascending: true });
-    const movPromise = this.supabase
-      .from('movimiento_nomina')
-      .select('*')
-      .eq('id_nomina_periodo', id);
-    const incPromise = this.supabase
-      .from('incidencia_nomina')
-      .select('*')
-      .eq('id_nomina_periodo', id);
+    const movPromise = this.leerMovimientos(id);
+    const incPromise = leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('incidencia_nomina')
+        .select('*')
+        .eq('id_nomina_periodo', id)
+        .order('id', { ascending: true })
+        .range(desde, hasta),
+    );
 
     const [cab, seg, mov, inc] = await Promise.all([cabPromise, segPromise, movPromise, incPromise]);
 
@@ -178,8 +180,8 @@ export class NominaPeriodoRepository {
     return ensamblarNominaPeriodo({
       cabecera: cab.data,
       segmentos: seg.data ?? [],
-      movimientos: mov.data ?? [],
-      incidencias: inc.data ?? [],
+      movimientos: mov.data,
+      incidencias: inc.data,
     });
   }
 
@@ -327,12 +329,16 @@ export class NominaPeriodoRepository {
   /** RUT y nombre de las personas indicadas (para etiquetas de trabajadores en la nómina). */
   async listarPersonasResumidas(idsPersona: number[]): Promise<PersonaResumenRow[]> {
     if (idsPersona.length === 0) return [];
-    const { data, error } = await this.supabase
-      .from('persona')
-      .select('id_persona, rut, dv, nombres, apellido_paterno, apellido_materno')
-      .in('id_persona', idsPersona);
+    const { data, error } = await leerPorBloques(idsPersona, (bloque, desde, hasta) =>
+      this.supabase
+        .from('persona')
+        .select('id_persona, rut, dv, nombres, apellido_paterno, apellido_materno')
+        .in('id_persona', bloque)
+        .order('id_persona', { ascending: true })
+        .range(desde, hasta),
+    );
     lanzarSiErrorSupabase(error, 'consultar los datos de los trabajadores');
-    return data ?? [];
+    return data;
   }
 
   /**
@@ -468,16 +474,21 @@ export class NominaPeriodoRepository {
     nominaPeriodoId: string,
     filtro: FiltroRapidoDotacion,
   ): Promise<string[]> {
-    const { data, error } = await this.supabase.rpc('listar_ids_dotacion_nomina', {
-      p_nomina_id: nominaPeriodoId,
-      p_busqueda: filtro.busqueda ?? undefined,
-      p_estado: filtro.estado ?? undefined,
-      p_segmento_id: filtro.segmentoId ?? undefined,
-      p_con_incidencias: filtro.conIncidencias ?? undefined,
-      p_con_movimientos: filtro.conMovimientos ?? undefined,
-    });
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .rpc('listar_ids_dotacion_nomina', {
+          p_nomina_id: nominaPeriodoId,
+          p_busqueda: filtro.busqueda ?? undefined,
+          p_estado: filtro.estado ?? undefined,
+          p_segmento_id: filtro.segmentoId ?? undefined,
+          p_con_incidencias: filtro.conIncidencias ?? undefined,
+          p_con_movimientos: filtro.conMovimientos ?? undefined,
+        })
+        .order('trabajador_id', { ascending: true })
+        .range(desde, hasta),
+    );
     lanzarSiErrorSupabase(error, 'consultar los trabajadores de la nómina');
-    return (data ?? []).map((row) => String(row.trabajador_id));
+    return data.map((row) => String(row.trabajador_id));
   }
 
   async obtenerResumenDotacion(nominaPeriodoId: string): Promise<DotacionResumenNomina> {
@@ -577,12 +588,20 @@ export class NominaPeriodoRepository {
   // -------------------------------------------------------------------------
 
   async listarMovimientos(nominaPeriodoId: string): Promise<MovimientoNomina[]> {
-    const { data, error } = await this.supabase
-      .from('movimiento_nomina')
-      .select('*')
-      .eq('id_nomina_periodo', nominaPeriodoId);
+    const { data, error } = await this.leerMovimientos(nominaPeriodoId);
     lanzarSiErrorSupabase(error, 'consultar los movimientos');
-    return (data ?? []).map(rowToMovimientoNomina);
+    return data.map(rowToMovimientoNomina);
+  }
+
+  private leerMovimientos(nominaPeriodoId: string) {
+    return leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('movimiento_nomina')
+        .select('*')
+        .eq('id_nomina_periodo', nominaPeriodoId)
+        .order('id', { ascending: true })
+        .range(desde, hasta),
+    );
   }
 
   /** BKL-02: movimientos de UN trabajador dentro de la nómina (payload acotado). */
@@ -720,13 +739,17 @@ export class NominaPeriodoRepository {
   // -------------------------------------------------------------------------
 
   async listarIncidencias(nominaPeriodoId: string): Promise<IncidenciaNomina[]> {
-    const { data, error } = await this.supabase
-      .from('incidencia_nomina')
-      .select('*')
-      .eq('id_nomina_periodo', nominaPeriodoId)
-      .eq('estado_decision', 'pendiente');
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('incidencia_nomina')
+        .select('*')
+        .eq('id_nomina_periodo', nominaPeriodoId)
+        .eq('estado_decision', 'pendiente')
+        .order('id', { ascending: true })
+        .range(desde, hasta),
+    );
     lanzarSiErrorSupabase(error, 'consultar las observaciones de la nómina');
-    return (data ?? []).map(rowToIncidenciaNomina);
+    return data.map(rowToIncidenciaNomina);
   }
 
   async sincronizarIncidenciasNomina(nominaPeriodoId: string): Promise<void> {

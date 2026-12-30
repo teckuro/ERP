@@ -137,6 +137,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
   readonly consolidaciones = signal<readonly NominaConsolidacion[]>([]);
   readonly liquidaciones = signal<readonly NominaLiquidacionResumen[]>([]);
   readonly diferencias = signal<DiferenciasCierre | null>(null);
+  private readonly liquidosNegativos = signal<readonly string[]>([]);
   readonly cargando = signal(false);
   readonly ejecutando = signal(false);
   private readonly etapaEnCurso = signal<EtapaCierreNomina | null>(null);
@@ -176,6 +177,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       porConciliar: this.esMensualConsolidadora() ? this.consolidaciones().length : null,
       conLiquidacion: referencia?.totalTrabajadores ?? null,
       diferencias: this.diferencias(),
+      liquidosNegativos: this.liquidosNegativos(),
     };
   });
 
@@ -387,23 +389,39 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
     this.error.set(null);
     try {
       const nomina = await this.servicio.obtenerNomina(nominaPeriodoId);
-      const [resumen, consolidaciones, liquidaciones, diferencias] = await Promise.all([
+      const [resumen, consolidaciones, liquidaciones, diferencias, negativos] = await Promise.all([
         this.servicio.obtenerResumenValidacionNomina(nominaPeriodoId),
         nomina?.tipo === 'mensual' && nomina.naturaleza === 'liquidacion_legal'
           ? this.servicio.listarConsolidacionesPendientes(nominaPeriodoId)
           : Promise.resolve([]),
         this.servicio.listarLiquidacionesNomina(nominaPeriodoId),
         this.leerDiferencias(nominaPeriodoId, nomina?.evidenciaCalculo?.idCalculoPeriodo),
+        this.leerLiquidosNegativos(nomina),
       ]);
       this.nomina.set(nomina);
       this.resumen.set(resumen);
       this.consolidaciones.set(consolidaciones);
       this.liquidaciones.set(liquidaciones);
       this.diferencias.set(diferencias);
+      this.liquidosNegativos.set(negativos);
     } catch (error) {
       this.error.set(mensajeErrorAccion(error, 'cargar el resumen de cierre'));
     } finally {
       this.cargando.set(false);
+    }
+  }
+
+  /**
+   * En una rectificación el líquido es una diferencia y puede ser negativo. Si no se puede leer,
+   * la pantalla sigue: la base igual impide cerrar.
+   */
+  private async leerLiquidosNegativos(nomina: NominaPeriodo | null): Promise<readonly string[]> {
+    const idCalculo = nomina?.evidenciaCalculo?.idCalculoPeriodo;
+    if (idCalculo == null || nomina?.naturaleza === 'rectificacion') return [];
+    try {
+      return await this.verificaciones.listarLiquidosNegativos(idCalculo);
+    } catch {
+      return [];
     }
   }
 

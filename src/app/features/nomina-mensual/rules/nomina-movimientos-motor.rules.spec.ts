@@ -166,4 +166,11 @@ describe('nomina-movimientos-motor.rules', () => {
     expect(resultado.recurrentesFiltrados).toHaveLength(1);
     expect(resultado.entradasFusionadas.some((e) => e.idConcepto === 9)).toBe(true);
   });
+
+  it('sin monto distingue por cantidad: dos registros de horas extra no son duplicados', () => {
+    const horas = (cantidad: number) => entradaCanonica({ monto: null, cantidad, unidad: 'horas' });
+
+    expect(claveDedupeEntradaMensual(horas(4))).not.toBe(claveDedupeEntradaMensual(horas(6)));
+    expect(claveDedupeEntradaMensual(horas(4))).toBe(claveDedupeEntradaMensual(horas(4)));
+  });
 });

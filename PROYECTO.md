@@ -24,8 +24,9 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 ## Cómo verlo
 
 - Local: `npm run start` (base de pruebas; requiere `.env.staging`).
-- Sin credenciales: la versión de `develop` desplegada, con «Ver demo» (solo consulta). El repositorio es público, así que la dirección la entrega quien hace el encargo.
+- Sin credenciales: la versión de `develop` desplegada, con la cuenta demo de solo consulta que usa `scripts/capturas.mjs`, o con «Usar demo» para una empresa ficticia propia. El repositorio es público, así que la dirección la entrega quien hace el encargo.
 - Capturas: `ERP_CAPTURAS_URL=<dirección> node scripts/capturas.mjs /empleados /pagos`. Quedan en `tmp/capturas/`, en PC (1366 × 768), tableta (768 × 1024) y celular (390 × 844). En la nube agregue `ERP_CHROMIUM=/opt/pw-browsers/chromium`.
+- Medidas: `node scripts/medir-pantalla.mjs /empleados`, con las mismas variables. Avisa de medidas con fracción de píxel, letras fuera de escala y desbordes.
 - **Nunca** en producción: ver o imprimir una liquidación oficial ya deja un registro.
 
 ## Dónde está la verdad
@@ -41,7 +42,19 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 | Datos y permisos                           | `guias/consultas-supabase.md`                            |
 | Seguridad y pruebas                        | `.claude/rules/seguridad.md`, `.claude/rules/testing.md` |
 
-**Pantallas de referencia** (diseño aprobado): Empleados, Nóminas, Liquidaciones, Pagos y Vacaciones. **No copiar** el Asistente (`/preguntor`): aún no tiene el diseño nuevo.
+**Pantallas de referencia** (diseño aprobado): Empleados, Nóminas, Liquidaciones, Pagos y Vacaciones.
+
+## Para maquetar
+
+Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
+
+- **Valores:** de `guias/diseno/tokens.md`, solo «Color», «Tipografía», «Espacio», «Medidas», «Radio», «Foco», «Elevación» y «Movimiento». Mandan sobre los de la skill `pixel-perfecto`.
+- **Letra:** IBM Plex Sans, `public/fuentes/ibm-plex-sans-latin.woff2`. Va incrustada en el HTML (`base64`), para que la maqueta se vea igual en cualquier equipo.
+- **Íconos:** los de Lucide, copiados como SVG desde `node_modules/lucide-angular`.
+- **Medidor:** `--escala 0,1,2,4,6,8,10,12,16,24`. `scripts/medir-pantalla.mjs` es para la app ya construida, no para maquetas.
+- **Marco:** el menú lateral y la cabecera se dibujan como en la captura, con sus medidas; se maqueta lo de adentro. Los 18 y 28 px que el medidor avise ahí son del marco y están bien.
+- **Referencia:** capturas de Empleados y Liquidaciones, más la pantalla actual.
+- **Dónde queda:** `tmp/maquetas/<pantalla>/`, fuera de git. Quien hizo el encargo la entrega al dueño.
 
 ## Qué no se toca sin el OK del dueño
 
@@ -53,9 +66,14 @@ ERP de remuneraciones para empresas chilenas. Es una herramienta de trabajo diar
 ## Decisiones del dueño
 
 - Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
+- Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
+- En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
+- Los íconos van solos, sin cuadro ni color de fondo.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
+- El sello del ERP es el calendario de plazos: una línea con los próximos 35 días en Resumen, Vencimientos y Liquidaciones.
+- Las medidas son exactas al píxel (`node scripts/medir-pantalla.mjs`).
 - El mes se cambia con las flechas de la cabecera.
 - Los listados se diseñan para miles de registros.
 - Un dato no se repite encima de la grilla si ya está dentro.

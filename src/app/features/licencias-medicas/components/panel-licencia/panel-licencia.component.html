@@ -48,9 +48,8 @@
             id="licencia-persona-nota"
             class="field-message"
             [class.field-message--nota]="!error.idPersona"
-          >
-            {{ error.idPersona || notaPersona() }}
-          </p>
+            [textContent]="error.idPersona || notaPersona()"
+          ></p>
         </div>
         <div class="form-field form-field--wide">
           <div class="field-label-row"><label for="licencia-tipo">Tipo</label></div>
@@ -88,9 +87,8 @@
             id="licencia-folio-nota"
             class="field-message"
             [class.field-message--nota]="!error.folio"
-          >
-            {{ error.folio || 'Está en el encabezado de la licencia.' }}
-          </p>
+            [textContent]="error.folio || 'Está en el encabezado de la licencia.'"
+          ></p>
         </div>
         <div class="form-field">
           <div class="field-label-row"><label for="licencia-desde">Desde</label></div>
@@ -119,9 +117,8 @@
             id="licencia-hasta-nota"
             class="field-message"
             [class.field-message--nota]="!error.hasta"
-          >
-            {{ error.hasta || notaDias() }}
-          </p>
+            [textContent]="error.hasta || notaDias()"
+          ></p>
         </div>
         <div class="form-field form-field--wide">
           <ng-container [ngTemplateOutlet]="campoSubsidio" />
@@ -209,7 +206,7 @@
       <button
         type="button"
         class="boton"
-        title="Queda por revisar y no descuenta días"
+        title="Queda por revisar, sin cambios en la nómina"
         data-testid="guardar-licencia"
         [disabled]="guardando()"
         (click)="guardarParaDespues()"
@@ -287,9 +284,11 @@
     (ngModelChange)="cambiarSubsidio($event)"
     [ngModelOptions]="{ standalone: true }"
   />
-  <p id="licencia-subsidio-nota" class="field-message field-message--nota">
-    {{ notaSubsidio() }}
-  </p>
+  <p
+    id="licencia-subsidio-nota"
+    class="field-message field-message--nota"
+    [textContent]="notaSubsidio()"
+  ></p>
 </ng-template>
 
 @if (confirmando(); as accion) {

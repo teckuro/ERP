@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NovedadesMensualesService } from '../../nomina-mensual/novedades/services/novedades-mensuales.service';
+import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type { NovedadDeLicencia } from '../models/licencia-medica.model';
 import { LicenciasMedicasService } from '../services/licencias-medicas.service';
 import { licenciaFicticia } from '../testing/licencias.fixtures';
@@ -28,16 +29,19 @@ describe('LicenciasMedicasNovedadesOrquestador', () => {
     listarNovedadesVigentes: vi.fn(),
   };
   const novedades = { crearNovedad: vi.fn(), autorizarNovedad: vi.fn(), anularNovedad: vi.fn() };
+  const parametros = { obtenerPeriodoRemuneracion: vi.fn() };
   let orquestador: LicenciasMedicasNovedadesOrquestador;
 
   beforeEach(() => {
     vi.resetAllMocks();
     licencias.obtener.mockResolvedValue(licenciaFicticia());
     licencias.listarNovedadesVigentes.mockResolvedValue([]);
+    parametros.obtenerPeriodoRemuneracion.mockResolvedValue({ estado: 'cargado' });
     TestBed.configureTestingModule({
       providers: [
         { provide: LicenciasMedicasService, useValue: licencias },
         { provide: NovedadesMensualesService, useValue: novedades },
+        { provide: ParametrosGeneralesService, useValue: parametros },
       ],
     });
     orquestador = TestBed.inject(LicenciasMedicasNovedadesOrquestador);
@@ -83,6 +87,64 @@ describe('LicenciasMedicasNovedadesOrquestador', () => {
     novedades.crearNovedad.mockRejectedValue(new Error('sin red'));
     await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow('sin red');
     expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
+  });
+
+  describe('un mes sin parámetros cargados', () => {
+    const soloCargado = (mes: string) =>
+      parametros.obtenerPeriodoRemuneracion.mockImplementation(async (periodo: string) =>
+        periodo === mes ? { estado: 'cargado' } : null,
+      );
+    beforeEach(() =>
+      licencias.obtener.mockResolvedValue(
+        licenciaFicticia({ fechaInicio: '2026-12-28', fechaTermino: '2027-01-03' }),
+      ),
+    );
+
+    it('descuenta el mes disponible, avisa el que falta y no la marca en la nómina', async () => {
+      soloCargado('2026-12');
+      await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow(
+        'Ya en la nómina: 4 días de diciembre 2026. Falta descontar 3 días de enero 2027',
+      );
+      expect(novedades.crearNovedad).toHaveBeenCalledTimes(1);
+      expect(novedades.crearNovedad.mock.calls[0][0]).toMatchObject({ periodo: '2026-12' });
+      expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
+    });
+
+    it('al reintentar con el mes cargado crea solo el que faltaba y la termina', async () => {
+      licencias.listarNovedadesVigentes.mockResolvedValue([
+        novedad({ cantidad: 4, fechaEvento: '2026-12-28' }),
+      ]);
+      await orquestador.vincular(1, USUARIO);
+      expect(novedades.crearNovedad).toHaveBeenCalledTimes(1);
+      expect(novedades.crearNovedad.mock.calls[0][0]).toMatchObject({ periodo: '2027-01' });
+      expect(novedades.anularNovedad).not.toHaveBeenCalled();
+      expect(licencias.marcarVinculadaNomina).toHaveBeenCalledWith(1);
+    });
+
+    it('con las fechas corregidas a un mes sin parámetros, anula lo que ya no corresponde', async () => {
+      licencias.obtener.mockResolvedValue(
+        licenciaFicticia({ fechaInicio: '2027-01-01', fechaTermino: '2027-01-03' }),
+      );
+      const anterior = novedad({ cantidad: 4, fechaEvento: '2026-12-28' });
+      licencias.listarNovedadesVigentes.mockResolvedValue([anterior]);
+      soloCargado('2026-12');
+      await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow(
+        'Falta descontar 3 días de enero 2027',
+      );
+      expect(novedades.anularNovedad).toHaveBeenCalledTimes(1);
+      expect(novedades.anularNovedad).toHaveBeenCalledWith(anterior.idNovedad);
+      expect(novedades.crearNovedad).not.toHaveBeenCalled();
+      expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
+    });
+
+    it('si no hay ningún mes disponible o no se puede comprobar, no toca nada', async () => {
+      soloCargado('');
+      await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow('Falta descontar');
+      parametros.obtenerPeriodoRemuneracion.mockRejectedValue(new Error('sin red'));
+      await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow('sin red');
+      expect(licencias.confirmar).not.toHaveBeenCalled();
+      expect(novedades.crearNovedad).not.toHaveBeenCalled();
+    });
   });
 
   it('no vincula una cerrada por otra persona ni una incompleta', async () => {

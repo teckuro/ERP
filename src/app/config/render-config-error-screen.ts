@@ -32,10 +32,10 @@ export function renderConfigErrorScreen(message: string): void {
         max-width: 40rem;
         margin: 2.5rem auto;
         padding: 1.25rem 1.5rem;
-        border: 1px solid #e2e8f0;
+        border: 1px solid #dce4e6;
         border-radius: 6px;
         background: #fff;
-        color: #1e293b;
+        color: #14232a;
         font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
         font-size: 14px;
         line-height: 1.45;
@@ -51,14 +51,14 @@ export function renderConfigErrorScreen(message: string): void {
         font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.04em;
-        color: #64748b;
+        color: #56666c;
       }
       .erp-config-error__lead {
         margin: 0 0 1rem;
         padding: 0.625rem 0.75rem;
         border-radius: 4px;
-        background: #faf1f0;
-        color: #963a34;
+        background: #f9e9e7;
+        color: #b3372f;
       }
       .erp-config-error__steps {
         margin: 0 0 0.75rem;
@@ -72,14 +72,14 @@ export function renderConfigErrorScreen(message: string): void {
       }
       .erp-config-error code {
         font-size: 0.8125rem;
-        background: #f8fafc;
+        background: #f6f9f9;
         padding: 0.1rem 0.25rem;
         border-radius: 3px;
       }
       .erp-config-error__hint {
         margin: 0;
         font-size: 0.8125rem;
-        color: #64748b;
+        color: #56666c;
       }
     `;
     document.head.appendChild(style);

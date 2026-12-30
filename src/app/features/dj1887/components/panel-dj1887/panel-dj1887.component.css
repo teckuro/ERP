@@ -1,0 +1,11 @@
+.aviso {
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 10px 0;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.aviso strong {
+  display: block;
+  font-weight: 600;
+}

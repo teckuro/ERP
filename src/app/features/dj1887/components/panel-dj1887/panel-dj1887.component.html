@@ -1,0 +1,40 @@
+<app-panel-lateral [titulo]="titulo()" [subtitulo]="subtitulo()" (cerrar)="cerrar.emit()">
+  @if (avisos().length) {
+    <section class="bloque" aria-labelledby="dj1887-avisos">
+      <h3 id="dj1887-avisos">{{ tituloAvisos() }}</h3>
+      <ul>
+        @for (aviso of avisos(); track aviso.titulo) {
+          <li class="aviso">
+            <strong>{{ aviso.titulo }}</strong>
+            @if (aviso.detalle) {
+              <small>{{ aviso.detalle }}</small>
+            }
+          </li>
+        }
+      </ul>
+    </section>
+  }
+  @for (bloque of bloques(); track bloque.titulo) {
+    <section class="bloque">
+      <h3>{{ bloque.titulo }}</h3>
+      <dl>
+        @for (par of bloque.pares; track par.nombre) {
+          <div class="par">
+            <dt>
+              {{ par.nombre }}
+              @if (par.nota) {
+                <small>{{ par.nota }}</small>
+              }
+            </dt>
+            <dd class="sin-cortar">{{ par.valor }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+
+  <div pie class="pie">
+    <ng-content />
+    <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+  </div>
+</app-panel-lateral>

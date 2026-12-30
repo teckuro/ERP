@@ -58,7 +58,7 @@ export interface PestanaConPendientes {
       padding: 3px 0 0;
       color: var(--ficha-gris);
       font: inherit;
-      font-size: 13.5px;
+      font-size: var(--erp-letra-14);
       font-weight: 500;
       line-height: 16px;
       white-space: nowrap;
@@ -86,7 +86,7 @@ export interface PestanaConPendientes {
       border-radius: 999px;
       background: var(--ficha-numero-fondo);
       color: var(--ficha-numero);
-      font-size: 11.5px;
+      font-size: var(--erp-letra-12);
       font-weight: 700;
       line-height: 17px;
       text-align: center;
@@ -122,7 +122,7 @@ export interface PestanaConPendientes {
       }
 
       .pestana {
-        font-size: 13px;
+        font-size: var(--erp-letra-13);
       }
 
       .pestana--larga {
@@ -136,7 +136,7 @@ export interface PestanaConPendientes {
         right: -9px;
         min-width: 15px;
         margin: 0;
-        font-size: 11px;
+        font-size: var(--erp-letra-12);
         line-height: 15px;
       }
     }

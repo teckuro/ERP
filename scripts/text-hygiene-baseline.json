@@ -129,11 +129,11 @@
       "excerpt": "el().querySelector<HTMLButtonElement>('#concepto-codigo')!.click();"
     },
     {
-      "key": "accent|src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts|codigo|.select('codigo, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')",
+      "key": "accent|src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts|codigo|.select('codigo, codigo_motor, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')",
       "file": "src/app/features/haberes-descuentos/data-access/haberes-descuentos.repository.ts",
       "token": "codigo",
       "suggestion": "código",
-      "excerpt": ".select('codigo, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')"
+      "excerpt": ".select('codigo, codigo_motor, nombre, tipo, es_sistema, calculo_automatico, vigente, vigencia_inicio, vigencia_fin')"
     },
     {
       "key": "accent|src/app/features/haberes-descuentos/rules/haber-descuento-vigencia.rules.ts|asignacion|if (haySolapamiento && !motivos.includes('Ya existe una asignacion vigente para este concepto en el trabajador.')) {",

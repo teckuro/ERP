@@ -2,8 +2,10 @@ import type { NovedadMensual } from '../../nomina-mensual/novedades/models/noved
 import type { ParametroGeneral } from '../../parametros-generales/models/parametro-general.model';
 import {
   calcularRimaPrevired,
+  faltaFechaMovimiento,
   parametrosLicenciaPrevired,
   resolverMovimientoPersonalPrevired,
+  type ContratoMovimientoPrevired,
 } from './previred-movimiento-personal.rules';
 
 const licencia = (cambios: Partial<NovedadMensual>): NovedadMensual =>
@@ -91,7 +93,7 @@ describe('resolverMovimientoPersonalPrevired', () => {
       expect(r).toMatchObject({ codigoMovimientoPersonal: 0, diasLicencia: 0 });
     });
 
-    it('la licencia va en la línea y el permiso queda aparte para agregarlo a mano', () => {
+    it('la licencia va en la línea y el permiso queda aparte para su propia línea', () => {
       const r = resolverMovimientoPersonalPrevired([
         ausencia('PERMISO_SIN_GOCE', { fechaEvento: '2026-11-02', cantidad: 2 }),
         licencia({}),
@@ -123,6 +125,60 @@ describe('resolverMovimientoPersonalPrevired', () => {
   });
 });
 
+describe('ingresos y retiros del mes (M12)', () => {
+  const contrato = (cambios: Partial<ContratoMovimientoPrevired> = {}) => ({
+    periodo: '2026-11',
+    tipoContrato: 'INDEFINIDO',
+    fechaIngreso: '2024-03-01',
+    fechaRetiro: null,
+    ...cambios,
+  });
+  const resolver = (
+    cambios: Partial<ContratoMovimientoPrevired>,
+    novedades: NovedadMensual[] = [],
+  ) => resolverMovimientoPersonalPrevired(novedades, contrato(cambios));
+
+  it.each([
+    ['INDEFINIDO', 1],
+    ['CASA_PARTICULAR', 1],
+    ['PLAZO_FIJO', 7],
+    ['OBRA_SERVICIO', 7],
+  ])('ingreso con contrato %s es código %i, solo con fecha desde', (tipoContrato, codigo) => {
+    expect(resolver({ tipoContrato, fechaIngreso: '2026-11-10' })).toMatchObject({
+      codigoMovimientoPersonal: codigo,
+      fechaDesde: '10-11-2026',
+      fechaHasta: '',
+      otros: [],
+    });
+  });
+
+  it('retiro es código 2, solo con fecha hasta', () => {
+    expect(resolver({ fechaRetiro: '2026-11-20' })).toMatchObject({
+      codigoMovimientoPersonal: 2,
+      fechaDesde: '',
+      fechaHasta: '20-11-2026',
+      diasLicencia: 0,
+    });
+  });
+
+  it('un ingreso o un retiro de otro mes no se informa', () => {
+    const r = resolver({ fechaIngreso: '2026-10-31', fechaRetiro: '2026-12-01' });
+    expect(r.codigoMovimientoPersonal).toBe(0);
+  });
+
+  it('la licencia queda en la línea principal y el ingreso y el retiro, después', () => {
+    const r = resolver({ fechaIngreso: '2026-11-02', fechaRetiro: '2026-11-25' }, [licencia({})]);
+    expect(r.codigoMovimientoPersonal).toBe(3);
+    expect(r.otros.map((m) => m.codigo)).toEqual([1, 2]);
+  });
+
+  it('cada código exige su propia fecha', () => {
+    expect(faltaFechaMovimiento({ codigo: 2, desde: '', hasta: '2026-11-20' })).toBe(false);
+    expect(faltaFechaMovimiento({ codigo: 2, desde: '2026-11-20', hasta: '' })).toBe(true);
+    expect(faltaFechaMovimiento({ codigo: 3, desde: '', hasta: '' })).toBe(true);
+  });
+});
+
 describe('parametrosLicenciaPrevired', () => {
   const oficial = (datos: Partial<ParametroGeneral>) =>
     ({ sis: 1.78, topeAfp: 3_500_000, ...datos }) as ParametroGeneral;
@@ -137,14 +193,23 @@ describe('parametrosLicenciaPrevired', () => {
     }
     expect(parametrosLicenciaPrevired(null, 'liquidacion_legal')).toEqual({
       topeImponible: null,
+      topeCesantia: null,
       tasaSis: null,
+      tasaSaludCcaf: null,
     });
+  });
+
+  it('entrega el tope de cesantía y la parte de la caja', () => {
+    const datos = oficial({ topeCesantia: 5_500_000, saludCcaf: 4.2 });
+    const { topeCesantia, tasaSaludCcaf } = parametrosLicenciaPrevired(datos, 'liquidacion_legal');
+    expect(topeCesantia).toBe(5_500_000);
+    expect(tasaSaludCcaf).toBeCloseTo(0.042, 6);
   });
 
   it.each(['rectificacion', 'anticipo'] as const)(
     'en una nómina de %s no contrasta el SIS, porque no trae el mes completo',
     (naturaleza) => {
-      expect(parametrosLicenciaPrevired(oficial({}), naturaleza)).toEqual({
+      expect(parametrosLicenciaPrevired(oficial({}), naturaleza)).toMatchObject({
         topeImponible: 3_500_000,
         tasaSis: null,
       });

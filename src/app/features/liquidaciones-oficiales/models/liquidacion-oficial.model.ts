@@ -56,6 +56,17 @@ export interface LiquidacionPeriodo {
   metadata: Record<string, unknown>;
 }
 
+/** Lo mínimo de una liquidación vigente para saber si falta pagar a alguien. */
+export interface LiquidacionPeriodoPago {
+  idLiquidacionPeriodo: number;
+  idCalculoPeriodo: number;
+  periodo: string;
+  version: number;
+  conPersonas: boolean;
+  /** Alguna persona sin pago en esta versión; pudo cobrar con una anterior. */
+  conSinPagar: boolean;
+}
+
 export interface LiquidacionTrabajador {
   idLiquidacionTrabajador: number;
   idPersona: number | null;

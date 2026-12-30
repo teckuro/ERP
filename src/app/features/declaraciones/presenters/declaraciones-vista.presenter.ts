@@ -12,6 +12,7 @@ import type {
 } from '../../lre/models/lre-export.model';
 import { ETIQUETAS_IDENTIFICACION_LRE } from '../../lre/presenters/lre-export.presenter';
 import type {
+  MovimientoInformadoPrevired,
   PreviredAdvertencia,
   PreviredTrabajadorFila,
 } from '../../previred/models/previred-export.model';
@@ -118,8 +119,17 @@ export function presentarPrevired(
   );
 }
 
+function notaMovimiento({
+  codigo,
+  desde,
+  hasta,
+}: MovimientoInformadoPrevired): string | undefined {
+  if (!codigo || (!desde && !hasta)) return undefined;
+  const fechas = desde && hasta ? `del ${desde} al ${hasta}` : `el ${desde || hasta}`;
+  return `Código ${codigo}, ${fechas}`;
+}
+
 export function bloquesPrevired(t: PreviredTrabajadorFila): BloqueDeclaracion[] {
-  const { codigo, desde, hasta } = t.movimiento;
   return [
     {
       titulo: 'Lo que se informa a Previred',
@@ -128,11 +138,12 @@ export function bloquesPrevired(t: PreviredTrabajadorFila): BloqueDeclaracion[] 
         { nombre: 'Días trabajados', valor: String(t.diasTrabajados ?? 30) },
         { nombre: 'AFP', valor: t.afp ?? '—' },
         { nombre: 'Salud', valor: t.salud ?? '—' },
-        {
+        ...[t.movimiento, ...t.otrosMovimientos].map((movimiento) => ({
           nombre: 'Movimiento',
-          valor: ETIQUETAS_MOVIMIENTO_PREVIRED[codigo] ?? `Código ${codigo}`,
-          nota: codigo && desde ? `Código ${codigo}, del ${desde} al ${hasta}` : undefined,
-        },
+          valor:
+            ETIQUETAS_MOVIMIENTO_PREVIRED[movimiento.codigo] ?? `Código ${movimiento.codigo}`,
+          nota: notaMovimiento(movimiento),
+        })),
       ],
     },
     {
@@ -243,7 +254,9 @@ export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
   });
   return [
     {
-      titulo: 'Lo que va en el libro',
+      titulo: t.rectificado
+        ? 'Lo que va en el libro, con la rectificación'
+        : 'Lo que va en el libro',
       pares: [
         ...t.lineas.map((l) =>
           linea(l.nombreConcepto, l.codigoLre, l.monto, l.tipo === 'cotizacion'),
@@ -265,13 +278,15 @@ export function bloquesLibro(t: LreTrabajadorLibro): BloqueDeclaracion[] {
 
 // --- Avance -----------------------------------------------------------------
 
-export type AccionDeclaracion = 'corregir' | 'empresa' | 'descargar' | 'registrar_envio';
+export type AccionDeclaracion = 'corregir' | 'empresa' | 'caja' | 'descargar' | 'registrar_envio';
 
 export interface AvanceDeclaracion {
   tipo: TipoDeclaracion;
   filas: readonly DeclaracionFila[];
-  /** La empresa no tiene mutual reconocida: impide el archivo de Previred y no es de una persona. */
+  /** La empresa no tiene mutual reconocida: impide el archivo y no es de una persona. */
   faltaMutual?: boolean;
+  /** La caja del mes está sin confirmar o no se reconoce: también impide el archivo. */
+  faltaCaja?: boolean;
   /** El archivo que se sube al portal ya se descargó. */
   descargado: boolean;
   envio: EnvioDeclaracion | null;
@@ -299,12 +314,21 @@ export function avisoDeclaracion(
   const contexto = textoVencimiento(avance.vence, avance.hoy);
   const pendientes = porCorregir(filas);
   const faltan = pendientes.length;
+  const archivo = tipo === 'lre' ? 'el libro' : 'la planilla';
   if (avance.faltaMutual) {
     return {
       contexto,
-      titulo: 'Falta la mutual de la empresa para enviar la planilla',
+      titulo: `Falta la mutual de la empresa para enviar ${archivo}`,
       cantidad: 1,
       accion: { tipo: 'empresa', label: 'Indicar la mutual' },
+    };
+  }
+  if (avance.faltaCaja) {
+    return {
+      contexto,
+      titulo: `Falta la caja de compensación del mes para enviar ${archivo}`,
+      cantidad: 1,
+      accion: { tipo: 'caja', label: 'Indicar la caja' },
     };
   }
   // Falta en todas las personas, pero se corrige una sola vez.
@@ -320,7 +344,7 @@ export function avisoDeclaracion(
     const personas = faltan === 1 ? '1 persona' : `${faltan} personas`;
     return {
       contexto,
-      titulo: `${faltan === 1 ? 'Falta' : 'Faltan'} ${personas} para enviar ${tipo === 'lre' ? 'el libro' : 'la planilla'}`,
+      titulo: `${faltan === 1 ? 'Falta' : 'Faltan'} ${personas} para enviar ${archivo}`,
       cantidad: faltan,
       accion: { tipo: 'corregir', label: `Corregir ${personas}` },
     };

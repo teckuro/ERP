@@ -12,6 +12,7 @@ import {
   CONDICIONES_TRABAJADOR_UI,
   CondicionTrabajadorPayload,
 } from '../models/empleado-perfil-laboral.model';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { normalizeText } from '../utils/empleado-form.helpers';
 
 function pickFirstCatalogId(options: EmpleadoCatalogOption[], label: string): number {
@@ -113,7 +114,7 @@ function resolveEmpleadoCatalogFallbacks(
       numeroCuentaRaw.length > 0
         ? numeroCuentaRaw
         : options.allowPlaceholderCuenta
-          ? String(Date.now() % 1_000_000_000_000).padStart(12, '0')
+          ? `DRAFT-${String(Date.now() % 1_000_000_000_000).padStart(12, '0')}`
           : '';
   }
 
@@ -175,6 +176,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     excluidoLimiteJornada: false,
     causalExclusionJornada: null,
     justificacionExclusionJornada: null,
+    tipoTrabajoPesado: null,
     casaParticularModalidad: null,
     casaParticularLabores: null,
     casaParticularDomicilioEspecifico: null,
@@ -224,6 +226,7 @@ function mapEmpleadoFormToPayloadHonorarios(
     idMonedaApv: null,
     montoApv: null,
     idFormaPagoApv: null,
+    regimenApv: null,
     depositoConvenidoApvi: null,
     idBanco: fb.idBanco,
     idTipoCuentaBancaria: fb.idTipoCuentaBancaria,
@@ -247,7 +250,10 @@ export function mapEmpleadoFormToPayload(
     tipoPrevision === 'AFP' &&
     (rawValue.previsionSalud.idMonedaCuenta2 !== null ||
       rawValue.previsionSalud.valorCuenta2 !== null);
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    rawValue.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolveTipoSalud(rawValue.previsionSalud.idSalud, catalogos)
     : null;
@@ -289,6 +295,7 @@ export function mapEmpleadoFormToPayload(
     justificacionExclusionJornada: rawValue.contrato.excluidoLimiteJornada
       ? rawValue.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado: rawValue.contrato.tipoTrabajoPesado,
     casaParticularModalidad: rawValue.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? rawValue.contrato.casaParticularModalidad
       : null,
@@ -412,6 +419,7 @@ export function mapEmpleadoFormToPayload(
     idFormaPagoApv: tieneApvi
       ? requireSelection(rawValue.previsionSalud.idFormaPagoApv, 'la forma de pago APVI')
       : null,
+    regimenApv: tieneApvi ? rawValue.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi
       ? requireNumber(rawValue.previsionSalud.depositoConvenidoApvi, 'el depósito convenido APVI')
       : null,
@@ -460,6 +468,7 @@ export function mapEmpleadoFormToPayloadBasico(form: EmpleadoFormGroup): CrearEm
     excluidoLimiteJornada: false,
     causalExclusionJornada: null,
     justificacionExclusionJornada: null,
+    tipoTrabajoPesado: null,
     casaParticularModalidad: null,
     casaParticularLabores: null,
     casaParticularDomicilioEspecifico: null,
@@ -508,6 +517,7 @@ export function mapEmpleadoFormToPayloadBasico(form: EmpleadoFormGroup): CrearEm
     idMonedaApv: null,
     montoApv: null,
     idFormaPagoApv: null,
+    regimenApv: null,
     depositoConvenidoApvi: null,
     idBanco: 0,
     idTipoCuentaBancaria: 0,
@@ -535,7 +545,10 @@ export function mapEmpleadoFormToPayloadBorrador(
     tipoPrevision === 'AFP' &&
     (rawValue.previsionSalud.idMonedaCuenta2 !== null ||
       rawValue.previsionSalud.valorCuenta2 !== null);
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    rawValue.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolveTipoSalud(rawValue.previsionSalud.idSalud, catalogos)
     : null;
@@ -577,6 +590,7 @@ export function mapEmpleadoFormToPayloadBorrador(
     justificacionExclusionJornada: rawValue.contrato.excluidoLimiteJornada
       ? rawValue.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado: rawValue.contrato.tipoTrabajoPesado,
     casaParticularModalidad: rawValue.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? rawValue.contrato.casaParticularModalidad
       : null,
@@ -651,6 +665,7 @@ export function mapEmpleadoFormToPayloadBorrador(
     idMonedaApv: tieneApvi ? rawValue.previsionSalud.idMonedaApv : null,
     montoApv: tieneApvi ? rawValue.previsionSalud.montoApv : null,
     idFormaPagoApv: tieneApvi ? rawValue.previsionSalud.idFormaPagoApv : null,
+    regimenApv: tieneApvi ? rawValue.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi ? rawValue.previsionSalud.depositoConvenidoApvi : null,
     idBanco: fb.idBanco,
     idTipoCuentaBancaria: fb.idTipoCuentaBancaria,

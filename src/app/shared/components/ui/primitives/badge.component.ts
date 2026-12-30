@@ -12,10 +12,10 @@ type BadgeSize = 'sm' | 'md';
       :host {
         display: inline-flex;
         align-items: center;
-        border: 1px solid #daddd6;
+        border: 1px solid var(--erp-linea);
         border-radius: 0.45rem;
-        background: #fafaf7;
-        color: #647084;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta-3);
         font-weight: 650;
         line-height: 1;
         white-space: nowrap;
@@ -23,36 +23,36 @@ type BadgeSize = 'sm' | 'md';
 
       :host(.erp-badge--sm) {
         padding: 0.22rem 0.5rem;
-        font-size: 0.68rem;
+        font-size: var(--erp-letra-12);
       }
 
       :host(.erp-badge--md) {
         padding: 0.28rem 0.62rem;
-        font-size: 0.75rem;
+        font-size: var(--erp-letra-12);
       }
 
       :host(.erp-badge--success) {
-        border-color: #c9dccf;
-        background: #f3f7f4;
-        color: #166534;
+        border-color: var(--erp-listo-linea);
+        background: var(--erp-listo-fondo);
+        color: var(--erp-listo-texto);
       }
 
       :host(.erp-badge--warning) {
-        border-color: #e6d8b8;
-        background: #faf7ef;
-        color: #a16207;
+        border-color: var(--erp-aviso-linea);
+        background: var(--erp-aviso-fondo);
+        color: var(--erp-aviso-texto);
       }
 
       :host(.erp-badge--error) {
-        border-color: #e7cfcc;
-        background: #faf1f0;
-        color: #963a34;
+        border-color: var(--erp-error-linea);
+        background: var(--erp-error-fondo);
+        color: var(--erp-error);
       }
 
       :host(.erp-badge--info) {
-        border-color: #cbd6e4;
-        background: #eff6ff;
-        color: #24477a;
+        border-color: var(--erp-linea-fuerte);
+        background: var(--erp-primary-soft);
+        color: var(--erp-primary-hover);
       }
     `,
   ],

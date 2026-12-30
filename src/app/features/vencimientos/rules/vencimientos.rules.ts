@@ -1,9 +1,11 @@
 import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
+import type { PermisosPorModulo } from '../../../core/auth/erp-permisos-modulos.rules';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-declaracion.rules';
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
+  AccesoVencimientos,
   ContratoConTermino,
   DeclaracionMes,
   EntradaVencimientos,
@@ -21,6 +23,15 @@ export const DIAS_PROXIMOS = 9;
 export const DIAS_CONTRATO_ATRAS = 60;
 export const DIAS_ADELANTE = 90;
 const DIAS_HABILES_LICENCIA = 3;
+
+/** Qué fuentes se leen según lo que el perfil puede ver. */
+export function accesoVencimientos(ver: PermisosPorModulo): AccesoVencimientos {
+  return {
+    nomina: ver.nominas.ver && ver.liquidaciones.ver,
+    empleados: ver.empleados.ver,
+    licencias: ver.licencias.ver,
+  };
+}
 
 type SinEstado = Omit<Vencimiento, 'estado'>;
 
@@ -62,7 +73,7 @@ export function plazoLicencia(recibidaEl: string): string {
 }
 
 /** Con el año solo si no es el actual: «mayo», «mayo de 2025». */
-function nombreMes(periodo: string, hoy: string): string {
+export function nombreMes(periodo: string, hoy: string): string {
   const mes = formatearPeriodo(periodo).split(' ')[0].toLowerCase();
   const anio = periodo.slice(0, 4);
   return anio === hoy.slice(0, 4) ? mes : `${mes} de ${anio}`;
@@ -84,6 +95,7 @@ function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
     {
       ...base,
       id: `previred-${mes.periodo}`,
+      mensual: { obligacion: 'previred', periodo: mes.periodo },
       fecha: vencimientoDeclaracion('previred', mes.periodo),
       titulo: `Pagar Previred de ${nombreMes(mes.periodo, hoy)}`,
       detalle: 'Hasta el día 13 por internet',
@@ -93,6 +105,7 @@ function declaraciones(mes: DeclaracionMes, hoy: string): SinEstado[] {
     {
       ...base,
       id: `libro-${mes.periodo}`,
+      mensual: { obligacion: 'libro', periodo: mes.periodo },
       fecha: vencimientoDeclaracion('lre', mes.periodo),
       titulo: `Enviar el Libro de ${nombreMes(mes.periodo, hoy)} a la DT`,
       detalle: '15.º día hábil del mes siguiente',
@@ -115,6 +128,7 @@ function sueldos({ periodo, nomina, pagados }: SueldosMes, hoy: string): SinEsta
   return {
     ...destino,
     id: `sueldos-${periodo}`,
+    mensual: { obligacion: 'sueldos', periodo },
     fecha: nomina?.fechaPago ?? ultimoDiaHabil(periodo),
     titulo: `Pagar los sueldos de ${nombreMes(periodo, hoy)}`,
     detalle: nomina?.fechaPago ? 'Fecha de pago de la nómina' : 'Último día hábil del mes',

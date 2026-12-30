@@ -77,6 +77,8 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
   bloqueados: 0,
 };
 
+import { rutConPuntos } from '../../../../../../../shared/dominio/rut';
+
 @Component({
   selector: 'app-nomina-mensual-v2-paso-dotacion',
   standalone: true,
@@ -100,6 +102,7 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class NominaMensualV2PasoDotacionComponent implements PasoNominaPort {
+  readonly rutConPuntos = rutConPuntos;
   readonly iconoVer = Eye;
   readonly iconoFicha = IdCard;
 

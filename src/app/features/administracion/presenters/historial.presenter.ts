@@ -75,6 +75,72 @@ const TITULOS: Readonly<Record<string, Titulos>> = {
     editar: 'Parámetros modificados',
     eliminar: 'Parámetros eliminados',
   },
+  // Parámetros oficiales, iguales para todas las empresas
+  parametros_generales: {
+    crear: 'Valores oficiales del mes cargados',
+    editar: 'Valor oficial modificado',
+    eliminar: 'Valores oficiales del mes eliminados',
+  },
+  parametros_legales: {
+    crear: 'Topes y valores legales cargados',
+    editar: 'Tope o valor legal modificado',
+    eliminar: 'Tope o valor legal eliminado',
+  },
+  afp: {
+    crear: 'AFP agregada',
+    editar: 'AFP modificada',
+    eliminar: 'AFP eliminada',
+  },
+  afp_vigencia: {
+    crear: 'Tasas de AFP cargadas',
+    editar: 'Tasa de AFP modificada',
+    eliminar: 'Tasa de AFP eliminada',
+  },
+  salud: {
+    crear: 'Institución de salud agregada',
+    editar: 'Institución de salud modificada',
+    eliminar: 'Institución de salud eliminada',
+  },
+  afc_parametro: {
+    crear: 'Tasas del seguro de cesantía cargadas',
+    editar: 'Tasa del seguro de cesantía modificada',
+    eliminar: 'Tasa del seguro de cesantía eliminada',
+  },
+  tramo_carga: {
+    crear: 'Tramos de carga familiar cargados',
+    editar: 'Tramo de carga familiar modificado',
+    eliminar: 'Tramo de carga familiar eliminado',
+  },
+  tabla_impuesto_unico: {
+    crear: 'Tabla del impuesto único cargada',
+    editar: 'Tabla del impuesto único modificada',
+    eliminar: 'Tramo del impuesto único eliminado',
+  },
+  tramo_impuesto: {
+    crear: 'Tramos del impuesto único cargados',
+    editar: 'Tramo del impuesto único modificado',
+    eliminar: 'Tramo del impuesto único eliminado',
+  },
+  reforma_previsional_parametro: {
+    crear: 'Cotización de la reforma previsional cargada',
+    editar: 'Cotización de la reforma previsional modificada',
+    eliminar: 'Cotización de la reforma previsional eliminada',
+  },
+  ley_16744_parametros: {
+    crear: 'Seguro de accidentes cargado',
+    editar: 'Seguro de accidentes modificado',
+    eliminar: 'Seguro de accidentes eliminado',
+  },
+  trabajo_pesado_parametro: {
+    crear: 'Tasas de trabajo pesado cargadas',
+    editar: 'Tasa de trabajo pesado modificada',
+    eliminar: 'Tasa de trabajo pesado eliminada',
+  },
+  ips_ex_caja_tasa_basica: {
+    crear: 'Tasas de ex cajas del IPS cargadas',
+    editar: 'Tasa de ex caja del IPS modificada',
+    eliminar: 'Tasa de ex caja del IPS eliminada',
+  },
   empresa: {
     crear: 'Empresa creada',
     editar: 'Empresa modificada',
@@ -157,6 +223,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   excluido_limite_jornada: 'Sin límite de jornada',
   causal_exclusion_jornada: 'Causal sin límite de jornada',
   justificacion_exclusion_jornada: 'Motivo sin límite de jornada',
+  tipo_trabajo_pesado: 'Trabajo pesado',
   fecha_contrato: 'Fecha del contrato',
   fecha_inicio: 'Fecha de inicio',
   fecha_termino: 'Fecha de término',
@@ -172,7 +239,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   tiempo_colacion_minutos: 'Colación (minutos)',
   semana_corrida_activa: 'Semana corrida',
   zona_extrema_activa: 'Zona extrema',
-  gratificacion_proporcional: 'Gratificación proporcional',
+  gratificacion_proporcional: 'Tope de gratificación proporcional a la jornada',
   dias_laborables: 'Días laborables',
   id_zona_extrema_catalogo: 'Zona',
   // Previsión, salud y cuentas
@@ -193,6 +260,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   observaciones_salud: 'Observaciones',
   id_institucion_apv: 'Institución de APV',
   id_forma_pago_apv: 'Forma de pago del APV',
+  regimen_tributario: 'Régimen tributario del APV',
   deposito_convenido_apvi: 'Depósito convenido',
   id_banco: 'Banco',
   id_tipo_cuenta_bancaria: 'Tipo de cuenta',
@@ -226,6 +294,47 @@ const CAMPOS: Readonly<Record<string, string>> = {
   uf: 'UF',
   utm: 'UTM',
   uta: 'UTA',
+  sueldo_minimo18_65: 'Sueldo mínimo, 18 a 65 años',
+  sueldo_minimo_menor18_mayor65: 'Sueldo mínimo, menores de 18 y mayores de 65',
+  sueldo_minimo_casa_particular: 'Sueldo mínimo, casa particular',
+  ingreso_minimo_no_remuneracional: 'Ingreso mínimo no remuneracional',
+  tope_afp_uf: 'Tope AFP (UF)',
+  tope_afp: 'Tope AFP',
+  tope_ips_uf: 'Tope IPS (UF)',
+  tope_ips: 'Tope IPS',
+  tope_cesantia_uf: 'Tope del seguro de cesantía (UF)',
+  tope_cesantia: 'Tope del seguro de cesantía',
+  tope_apv_mensual_uf: 'Tope mensual de APV (UF)',
+  tope_apv_mensual: 'Tope mensual de APV',
+  tope_apv_anual_uf: 'Tope anual de APV (UF)',
+  tope_apv_anual: 'Tope anual de APV',
+  tope_deposito_convenido_anual_uf: 'Tope anual del depósito convenido (UF)',
+  tope_deposito_convenido_anual: 'Tope anual del depósito convenido',
+  tope_imponible_uf: 'Tope imponible (UF)',
+  tope_afpvoluntario: 'Tope de AFP voluntario',
+  salud_obligatoria: 'Salud obligatoria',
+  salud_ccaf: 'Salud, parte de la caja',
+  salud_fonasa_con_ccaf: 'Salud, parte de Fonasa con caja',
+  afc_trabajador_indefinido: 'Cesantía del trabajador, indefinido',
+  afc_empleador_indefinido: 'Cesantía del empleador, indefinido',
+  afc_empleador_plazo: 'Cesantía del empleador, plazo fijo',
+  valor_decimal: 'Valor',
+  valor_entero: 'Valor en pesos',
+  tasa_obligatoria: 'Tasa obligatoria',
+  comision: 'Comisión',
+  tasa_trabajador: 'Tasa del trabajador',
+  tasa_empleador: 'Tasa del empleador',
+  porcentaje_cotizacion: 'Cotización',
+  tasa_cotizacion: 'Cotización',
+  cotizacion_basica_empleador: 'Cotización básica del empleador',
+  aporte_empleador_total: 'Aporte total del empleador',
+  cuenta_capitalizacion_individual: 'Cuenta individual',
+  fapp_seguro_social: 'Seguro Social (FAPP)',
+  cotizacion_rentabilidad_protegida: 'Cotización con rentabilidad protegida',
+  seguro_social_sis_cev: 'Seguro Social, SIS y expectativa de vida',
+  requiere_dictamen_cen: 'Requiere dictamen de la CEN',
+  dsctosbpordia: 'Descuentos por día',
+  forma_pago_apvi: 'Forma de pago del APV',
   sueldo_minimo: 'Sueldo mínimo',
   sis: 'SIS',
   sanna: 'SANNA',
@@ -313,9 +422,15 @@ function tituloRegistro({ tabla, accion, antes, despues }: CambioRegistro): stri
 }
 
 function textoSobre({ sobre, tabla }: CambioRegistro): string {
-  if (sobre) return esPeriodoRemuneracionValido(sobre) ? formatearPeriodo(sobre) : sobre;
+  // Los parámetros oficiales traen el nombre y el mes: «Cuprum · 2026-12».
+  if (sobre) return sobre.split(' · ').map(textoParte).join(' · ');
   if (tabla === 'empresa_config_documento') return 'Liquidación';
   return tabla === 'vacacion_solicitud' ? 'Toda la empresa' : 'Persona que ya no está';
+}
+
+function textoParte(parte: string): string {
+  if (esPeriodoRemuneracionValido(parte)) return formatearPeriodo(parte);
+  return CODIGO.test(parte) ? enFrase(parte) : parte;
 }
 
 function datosRegistro({ accion, antes, despues }: CambioRegistro): DatoVista[] {
@@ -335,6 +450,9 @@ function etiquetaCampo(campo: string): string {
   return CAMPOS[campo] ?? enFrase(campo.replace(/^id_/, ''));
 }
 
+/** Códigos de la base, como EN_PROCESO. */
+const CODIGO = /^[A-Z0-9]+(_[A-Z0-9]+)+$/;
+
 const NUMERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 6 });
 
 function textoValor(campo: string, valor: unknown): string {
@@ -343,9 +461,8 @@ function textoValor(campo: string, valor: unknown): string {
   if (typeof valor === 'number') return NUMERO.format(valor);
   const texto = String(valor);
   if (/^\d{4}-\d{2}-\d{2}$/.test(texto)) return formatearFecha(texto);
-  // Códigos de la base, como EN_PROCESO.
   const esCodigo =
-    /^[A-Z0-9]+(_[A-Z0-9]+)+$/.test(texto) ||
+    CODIGO.test(texto) ||
     (/^(estado|tipo|naturaleza|relacion|distribucion)/.test(campo) && /^[A-Z]+$/.test(texto));
   return esCodigo ? enFrase(texto) : texto;
 }

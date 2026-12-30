@@ -9,7 +9,7 @@
 
 h3 {
   margin: 0 0 4px;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
   line-height: 24px;
 }
@@ -17,8 +17,8 @@ h3 {
 .texto,
 .nota {
   margin: 0;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -29,19 +29,19 @@ h3 {
 .nota {
   margin-bottom: 16px;
   border-radius: 6px;
-  background: #eef2f7;
+  background: var(--erp-fondo-2);
   padding: 10px 12px;
-  color: #172033;
+  color: var(--erp-tinta);
 }
 
 .nota--alerta {
-  background: #fbf0d9;
-  color: #6b4409;
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
 }
 
 .nota--error {
-  background: #f9e9e7;
-  color: #8c2626;
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
 }
 
 .nota a {
@@ -57,19 +57,23 @@ ul {
   list-style: none;
 }
 
+ul + .boton {
+  margin-top: 12px;
+}
+
 .par {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 8px 0;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
 .par--total {
-  border-bottom: 3px double #1f4e8c;
+  border-bottom: 3px double var(--erp-primary);
   font-weight: 600;
 }
 
@@ -91,22 +95,22 @@ dd {
 
 small {
   display: block;
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   font-weight: 400;
   line-height: 18px;
 }
 
 .suma {
-  color: #1f4e8c;
+  color: var(--erp-primary);
 }
 
 .descuenta {
-  color: #9c5223;
+  color: var(--erp-descuento);
 }
 
 .problema {
-  color: #9b2c2c;
+  color: var(--erp-error);
 }
 
 .fila {
@@ -115,19 +119,19 @@ small {
   gap: 12px;
   width: 100%;
   border: 0;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   background: transparent;
   padding: 10px 0;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: left;
   cursor: pointer;
 }
 
 .fila:hover {
-  background: #f7f9fc;
+  background: var(--erp-fondo-suave);
 }
 
 .fila__texto {
@@ -143,11 +147,9 @@ small {
 .fila__marca {
   display: inline-block;
   margin-top: 4px;
-  border-radius: 3px;
-  background: #fbf0d9;
-  padding: 1px 8px;
-  color: #6b4409;
-  font-size: 13px;
+  font-weight: 500;
+  color: var(--erp-aviso-texto);
+  font-size: var(--erp-letra-13);
   line-height: 20px;
 }
 
@@ -159,7 +161,7 @@ small {
 
 .fila lucide-icon {
   flex: none;
-  color: #5b6678;
+  color: var(--erp-tinta-3);
 }
 
 details {
@@ -167,8 +169,8 @@ details {
 }
 
 summary {
-  color: #1f4e8c;
-  font-size: 14px;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   line-height: 24px;
   cursor: pointer;
@@ -188,30 +190,30 @@ summary {
   justify-content: center;
   min-height: 40px;
   box-sizing: border-box;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   text-decoration: none;
   cursor: pointer;
 }
 
 .boton:hover:not(:disabled) {
-  background: #f3f5f8;
+  background: var(--erp-fondo-suave);
 }
 
 .boton--principal {
-  border-color: #1f4e8c;
-  background: #1f4e8c;
+  border-color: var(--erp-primary);
+  background: var(--erp-primary);
   color: #ffffff;
 }
 
 .boton--principal:hover:not(:disabled) {
-  background: #193f72;
+  background: var(--erp-primary-hover);
 }
 
 .boton:disabled {
@@ -220,7 +222,7 @@ summary {
 }
 
 :is(.boton, .fila, .nota a, summary):focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
 
@@ -235,11 +237,11 @@ summary {
 .marca {
   display: inline;
   border-radius: 3px;
-  background: #fbf0d9;
+  background: var(--erp-aviso-fondo);
   padding: 2px 6px;
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
   box-decoration-break: clone;
-  font-size: 15px;
+  font-size: var(--erp-letra-14);
   line-height: 26px;
 }
 
@@ -250,8 +252,8 @@ summary {
 a.enlace {
   display: inline-block;
   margin-top: 16px;
-  color: #1f4e8c;
-  font-size: 14px;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   text-underline-offset: 3px;
 }
@@ -260,8 +262,8 @@ a.enlace {
 .motivo label {
   display: block;
   margin-bottom: 6px;
-  color: #172033;
-  font-size: 14px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
   font-weight: 500;
 }
 
@@ -269,26 +271,26 @@ a.enlace {
   width: 100%;
   min-height: 68px;
   box-sizing: border-box;
-  border: 1px solid #98a3b3;
+  border: 1px solid var(--erp-neutro);
   border-radius: 6px;
   padding: 8px 10px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   resize: vertical;
 }
 
 .motivo textarea:focus-visible {
-  border-color: #1f4e8c;
-  outline: 2px solid #1f4e8c;
+  border-color: var(--erp-primary);
+  outline: 2px solid var(--erp-primary);
   outline-offset: -1px;
 }
 
 .motivo p {
   margin: 4px 0 0;
-  color: #9b2c2c;
-  font-size: 13px;
+  color: var(--erp-error);
+  font-size: var(--erp-letra-13);
 }
 
 .motivo p:empty {

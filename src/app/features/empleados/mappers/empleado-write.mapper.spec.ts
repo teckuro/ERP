@@ -8,6 +8,7 @@ import {
 } from '../testing/empleado-payload.fixtures';
 import { parseRut } from '../utils/empleado-rut';
 import {
+  buildApvInsert,
   buildContratoInsert,
   buildCuentaBancariaInsert,
   buildPersonaActivacionUpdate,
@@ -82,6 +83,12 @@ describe('empleado-write.mapper persistencia', () => {
     expect(salud).toBeNull();
   });
 
+  it('«Sin previsión» con salud (exento por edad o pensión): la salud se guarda', () => {
+    const payload = { ...payloadUsuarioDependienteCompleto(), tipoPrevision: 'NINGUNA' as const };
+
+    expect(buildSaludTrabajadorInsert(payload, contratoId)?.id_salud).toBe(1);
+  });
+
   it('usuario dependiente completo: previsión, salud y cuenta bancaria listos para insert', () => {
     const payload = payloadUsuarioDependienteCompleto();
     const prevision = buildPrevisionInsert(payload, contratoId);
@@ -133,5 +140,27 @@ describe('empleado-write.mapper persistencia', () => {
 
     expect(creado.aptoParaRemuneraciones).toBe(false);
     expect(creado.estadoFicha).toBe('INCOMPLETO');
+  });
+
+  it.each([true, false])('persiste el tope de gratificación proporcional (%s)', (marcado) => {
+    const payload = payloadUsuarioDependienteCompleto({ gratificacionProporcional: marcado });
+
+    expect(buildRemuneracionInsert(payload, contratoId).gratificacion_proporcional).toBe(marcado);
+  });
+
+  it('persiste el trabajo pesado del contrato y el régimen del APV', () => {
+    const payload = payloadUsuarioDependienteCompleto({
+      tipoTrabajoPesado: 'MENOS_PESADO',
+      tieneApv: true,
+      idInstitucionApv: 2,
+      idMonedaApv: 1,
+      montoApv: 50000,
+      idFormaPagoApv: 1,
+      regimenApv: 'B',
+      depositoConvenidoApvi: 0,
+    });
+
+    expect(buildContratoInsert(payload, personaId, empresaId).tipo_trabajo_pesado).toBe('MENOS_PESADO');
+    expect(buildApvInsert(payload, contratoId)?.regimen_tributario).toBe('B');
   });
 });

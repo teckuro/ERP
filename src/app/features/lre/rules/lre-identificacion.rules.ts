@@ -30,7 +30,11 @@ export interface LreDatosTrabajador {
   saludNombre: string | null;
   seguroCesantia: boolean | null;
   cargas: number | null;
+  /** Letra del tramo de asignación familiar con que se calculó. */
+  tramoAsignacionFamiliar?: string | null;
   tipoJornadaNombre: string | null;
+  /** Art. 22 inc. 2° del Código del Trabajo: 1107 informa 701. */
+  excluidoLimiteJornada?: boolean;
   tipoTrabajadorNombre: string | null;
   diasTrabajados: number | null;
   diasLicencia: number;
@@ -48,6 +52,10 @@ export interface LreDatosTrabajador {
   /** 1108 y 1109: condiciones activas del contrato. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Exento de AFP en la liquidación del mes (art. 69 DL 3.500). */
+  exentoAfp?: boolean;
+  /** 1146: exento por la Ley 18.156, sin AFP ni salud en la liquidación del mes. */
+  tecnicoExtranjeroExento?: boolean;
   pensionadoInvalidezTotal?: boolean;
   /** 1122: renta imponible del mes anterior a la licencia y la del mes. */
   rentaImponibleMesAnterior?: number | null;
@@ -57,11 +65,16 @@ export interface LreDatosTrabajador {
 /** Datos de la empresa para el período. Los códigos CCAF y mutual vienen en formato Previred. */
 export interface LreDatosEmpresa {
   comuna: string | null;
-  codigoCcafPrevired: string;
-  codigoMutualPrevired: string;
+  /** `null`: sin confirmar o no reconocida. No se informa como «sin caja» ni como ISL. */
+  codigoCcafPrevired: string | null;
+  codigoMutualPrevired: string | null;
   /** Tope imponible AFP del período, en pesos (1122). */
   topeImponible?: number | null;
 }
+
+/** Datos de la empresa: faltan en todas las personas y se corrigen una sola vez. */
+export const CODIGO_LRE_CAJA = '1110';
+export const CODIGO_LRE_MUTUAL = '1152';
 
 export interface LreDatoPendiente {
   codigo: string;
@@ -81,6 +94,8 @@ const INICIO_SEGURO_SOCIAL = '2025-08-01';
 const AVISO_INCORPORACION = `Se informa ${fechaLre(INICIO_SEGURO_SOCIAL)} como incorporación al Seguro Social. Si este es su primer trabajo con AFP, cambie la fecha en Mi DT por la de ingreso.`;
 const AVISO_SIN_RENTA_ANTERIOR =
   'No se conoce la renta imponible anterior a la licencia. La columna 1122 va vacía: complétela en Mi DT.';
+const AVISO_TECNICO_EXTRANJERO =
+  'Es técnico extranjero exento: la salud (1143) va vacía, porque la tabla de la Dirección del Trabajo no tiene un código para este caso. Si cotiza en su país, agregue el monto en el 3146 en Mi DT.';
 const AVISO_SIN_VACACIONES =
   'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.';
 
@@ -321,9 +336,11 @@ export function construirIdentificacionLre(input: {
   }
 
   valores.set('1170', '1');
-  valores.set('1146', '0');
+  const tecnico = t.tecnicoExtranjeroExento === true;
+  valores.set('1146', tecnico ? '1' : '0');
+  if (tecnico) avisos.push(AVISO_TECNICO_EXTRANJERO);
 
-  const jornada = codigoJornadaLre(t.tipoJornadaNombre);
+  const jornada = t.excluidoLimiteJornada ? '701' : codigoJornadaLre(t.tipoJornadaNombre);
   valores.set('1107', jornada ?? '');
   if (!jornada) pendiente('1107', 'Tipo de jornada', 'Falta el tipo de jornada en el contrato.');
 
@@ -339,7 +356,7 @@ export function construirIdentificacionLre(input: {
   valores.set('1108', invalidez);
   valores.set('1109', vejez);
 
-  const afp = codigoAfpLre(t);
+  const afp = tecnico ? '100' : codigoAfpLre(t);
   valores.set('1141', afp ?? '');
   if (!afp) pendiente('1141', 'AFP', `No se reconoce la AFP «${t.afpNombre ?? ''}».`);
 
@@ -360,19 +377,29 @@ export function construirIdentificacionLre(input: {
     valores.set('1142', '0');
   }
 
-  const salud = codigoSaludLre(t.saludTipo, t.saludNombre);
+  // La tabla del 1143 solo trae Fonasa e isapres: para quien no cotiza salud va vacío y se avisa.
+  const salud = tecnico ? '' : codigoSaludLre(t.saludTipo, t.saludNombre);
   valores.set('1143', salud ?? '');
-  if (!salud) pendiente('1143', 'Salud', `No se reconoce la institución de salud «${t.saludNombre ?? ''}».`);
+  if (!salud && !tecnico) pendiente('1143', 'Salud', `No se reconoce la institución de salud «${t.saludNombre ?? ''}».`);
 
   valores.set('1151', t.seguroCesantia ? '1' : '0');
-  valores.set('1110', CCAF_PREVIRED_A_LRE[empresa.codigoCcafPrevired] ?? '0');
-  valores.set('1152', MUTUAL_PREVIRED_A_LRE[empresa.codigoMutualPrevired] ?? '0');
+  const { codigoCcafPrevired: caja, codigoMutualPrevired: mutual } = empresa;
+  valores.set('1110', caja == null ? '' : (CCAF_PREVIRED_A_LRE[caja] ?? '0'));
+  if (caja == null) {
+    pendiente(CODIGO_LRE_CAJA, 'Caja de compensación', 'Falta la caja de compensación del mes en Parámetros.');
+  }
+  valores.set('1152', mutual == null ? '' : (MUTUAL_PREVIRED_A_LRE[mutual] ?? '0'));
+  if (mutual == null) {
+    pendiente(CODIGO_LRE_MUTUAL, 'Mutual', 'Falta la mutual de la empresa en Empresas.');
+  }
 
   const cargas = Math.max(0, Math.trunc(Number(t.cargas ?? 0)) || 0);
   valores.set('1111', String(cargas));
   valores.set('1112', '0');
   valores.set('1113', '0');
-  valores.set('1114', cargas > 0 ? 'S' : 'D');
+  // A, B o C según la renta; D es sin derecho y S, sin información (Suplemento LRE, 1114).
+  const tramo = t.tramoAsignacionFamiliar?.trim().toUpperCase() ?? '';
+  valores.set('1114', cargas === 0 ? 'D' : /^[ABCD]$/.test(tramo) ? tramo : 'S');
 
   for (let n = 1171; n <= 1180; n++) valores.set(String(n), '');
 
@@ -393,6 +420,7 @@ export function construirIdentificacionLre(input: {
       fechaNacimiento: t.fechaNacimiento ?? null,
       pensionado: t.pensionado ?? null,
       pensionadoInvalidezParcial: t.pensionadoInvalidezParcial ?? null,
+      exentoAfp: t.exentoAfp,
     }).reforma;
     if (enAfp && cotiza && t.diasLicencia > 0 && !input.soloDiferencias) {
       if (t.rentaImponibleMesAnterior) {

@@ -46,31 +46,32 @@ type ButtonSize = 'sm' | 'md' | 'lg';
     `
       .erp-button {
         min-width: 0;
-        border-radius: 0.5rem;
-        font-weight: 600;
+        border-radius: 6px;
+        font-weight: 500;
+        line-height: 20px;
         letter-spacing: 0;
         box-shadow: none;
       }
 
       .erp-button--primary {
-        border-color: var(--erp-primary, #1e3a8a);
-        background: var(--erp-primary, #1e3a8a);
+        border-color: var(--erp-primary);
+        background: var(--erp-primary);
         color: #ffffff;
       }
 
       .erp-button--primary:hover:not(:disabled) {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
+        border-color: var(--erp-primary-hover);
+        background: var(--erp-primary-hover);
       }
 
       .erp-button--primary:active:not(:disabled) {
-        border-color: var(--erp-primary-hover, #193f72);
-        background: var(--erp-primary-hover, #193f72);
+        border-color: var(--erp-primary-hover);
+        background: var(--erp-primary-hover);
       }
 
       .erp-button:focus-visible {
         outline: none;
-        box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(30, 58, 138, 0.18));
+        box-shadow: 0 0 0 2px var(--erp-primary-ring, rgba(15, 96, 104, 0.18));
       }
 
       .erp-button:disabled {

@@ -33,7 +33,7 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
     :host > * + * {
       display: block;
       margin-top: 20px;
-      border-top: 1px solid #e6ebf1;
+      border-top: 1px solid var(--erp-linea-suave);
       padding-top: 18px;
     }
 
@@ -83,19 +83,12 @@ export class FichaEmpleadoEdicionComponent {
 
   detecciones(): { controlName: CondicionTrabajadorControlName; reason: string }[] {
     const perfil = this.form().controls.perfilLaboral.controls;
-    const regimen = this.form().controls.previsionSalud.controls.tipoRegimenPrevisional.value;
     const detecciones: { controlName: CondicionTrabajadorControlName; reason: string }[] = [];
 
     if (this.perfil()?.esMenor18 && !perfil.trabajadorAdolescenteProtegido.value) {
       detecciones.push({
         controlName: 'trabajadorAdolescenteProtegido',
         reason: 'Tiene menos de 18 años en el período activo.',
-      });
-    }
-    if (regimen === 'NINGUNA' && !perfil.exentoCotizacionPension.value) {
-      detecciones.push({
-        controlName: 'exentoCotizacionPension',
-        reason: 'Su régimen es «Sin previsión», que no cotiza pensión.',
       });
     }
     return detecciones;

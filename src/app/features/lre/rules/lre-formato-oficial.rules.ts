@@ -95,10 +95,31 @@ function agruparLineasPorTrabajador(
     }
     const codigo = (linea.codigoLre ?? '').trim();
     if (!codigo || !esCodigoMontoLre(codigo)) continue;
-    const monto = Math.max(0, Math.round(Number(linea.monto) || 0));
+    // Con signo: una diferencia a la baja resta en su columna.
+    const monto = Math.round(Number(linea.monto) || 0);
     grupo.montos.set(codigo, (grupo.montos.get(codigo) ?? 0) + monto);
   }
   return mapa;
+}
+
+/** Columnas de una persona que quedarían en negativo: la DT recibe solo montos positivos. */
+export function columnasNegativasLre(
+  lineas: readonly LreLineaExport[],
+  periodo: string,
+): { codigo: string; monto: number }[] {
+  const columnas = columnasLre(periodo);
+  const montos = new Map<string, number>();
+  for (const { codigoLre, monto } of lineas) {
+    if (!columnas.includes(codigoLre) || !esCodigoMontoLre(codigoLre)) continue;
+    montos.set(codigoLre, (montos.get(codigoLre) ?? 0) + Math.round(monto));
+  }
+  const negativas = [...montos].filter(([, monto]) => monto < 0);
+  const liquido = calcularTotales(montos).get('5501') ?? 0;
+  return [
+    ...negativas,
+    // Si ya hay una columna negativa, el líquido es su consecuencia.
+    ...(negativas.length === 0 && liquido < 0 ? [['5501', liquido] as [string, number]] : []),
+  ].map(([codigo, monto]) => ({ codigo, monto }));
 }
 
 function construirFilaTrabajador(
@@ -156,7 +177,7 @@ function calcularTotales(montos: Map<string, number>): Map<string, number> {
 
   const haberes = t21 + t22 + t23 + t24;
   const descuentos = cotiz + impRem + impInd + otrosDesc;
-  const liquido = Math.max(0, haberes - descuentos);
+  const liquido = haberes - descuentos;
 
   return new Map<string, number>([
     ['5210', t21],

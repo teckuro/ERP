@@ -31,6 +31,7 @@ export interface CatalogoLreOpcion {
 export interface ConceptoListado {
   idConcepto: number;
   codigo: string;
+  codigoMotor?: string | null;
   nombre: string;
   tipo: string | null;
   naturaleza: string | null;
@@ -118,6 +119,9 @@ export interface HaberDescuentoAsignacionListado {
   tributable: boolean;
   /** CONC-02: el concepto se prorratea por días trabajados. */
   proporcionalDias?: boolean;
+  /** Entra en el sueldo con que se calcula la hora extra. */
+  afectoSemanaCorrida?: boolean;
+  afectoHorasExtra?: boolean;
   monto: number | null;
   porcentaje: number | null;
   /** CONC-02: cantidad en UF o UTM cuando tipoValor es UF o UTM. */

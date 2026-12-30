@@ -14,6 +14,7 @@ import {
   CasaParticularModalidad,
   CasaParticularRegistroDtEstado,
   CausalExclusionJornada,
+  TipoTrabajoPesado,
   RelacionLaboral,
   TipoContrato,
   TipoGratificacion,
@@ -35,6 +36,10 @@ import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/em
 import { EmpleadoFieldTipComponent } from '../../empleado-field-tip/empleado-field-tip.component';
 import { buildTodayValue } from '../../../utils/empleado-form-defaults';
 import { CAUSALES_TERMINO_LRE } from '../../../catalogs/causal-termino-lre.options';
+import {
+  TERRITORIOS_ZONA_EXTREMA,
+  porcentajeDeTerritorio,
+} from '../../../../nomina-mensual/rules/proceso-mensual-zona-extrema.rules';
 import { tiposContratoConRespaldo } from '../../../utils/empleado-texto.util';
 
 type NombreControlContrato = keyof ContratoFormGroup['controls'];
@@ -107,6 +112,11 @@ export class ContratoComponent {
       value: 'SIN_FISCALIZACION_SUPERIOR_INMEDIATA',
       label: 'Sin fiscalización superior inmediata',
     },
+  ];
+
+  readonly opcionesTrabajoPesado: OpcionSeleccion<TipoTrabajoPesado>[] = [
+    { value: 'PESADO', label: 'Sí, trabajo pesado' },
+    { value: 'MENOS_PESADO', label: 'Sí, menos pesado' },
   ];
 
   readonly opcionesCausalTermino = CAUSALES_TERMINO_LRE;
@@ -194,6 +204,17 @@ export class ContratoComponent {
       : 'Monto base mensual pactado en la moneda del contrato.';
   }
 
+  readonly territoriosZona = TERRITORIOS_ZONA_EXTREMA;
+
+  /** Con un territorio de la lista, el porcentaje es el de la ley. Con otro, se escribe a mano. */
+  completarPorcentajeZona(): void {
+    const { zonaExtremaTerritorio, zonaExtremaPorcentaje } = this.formGroup.controls;
+    const porcentaje = porcentajeDeTerritorio(zonaExtremaTerritorio.value);
+    if (porcentaje === null) return;
+    zonaExtremaPorcentaje.setValue(porcentaje);
+    zonaExtremaPorcentaje.markAsDirty();
+  }
+
   readonly opcionesDiasSemana: OpcionDiaSemana[] = [
     { value: 1, label: 'Lunes' },
     { value: 2, label: 'Martes' },
@@ -241,6 +262,16 @@ export class ContratoComponent {
 
   get tiposContratoDisponibles(): OpcionSeleccion<TipoContrato>[] {
     return tiposContratoConRespaldo(this.tiposContrato);
+  }
+
+  /** Art. 40 bis B: con jornada parcial. Si ya está marcado se muestra siempre, para poder quitarlo. */
+  get ofreceTopeGratificacionProporcional(): boolean {
+    const { gratificacionProporcional, tipoGratificacion, horasSemanales } = this.formGroup.controls;
+    const horas = Number(horasSemanales.value ?? 0);
+    return (
+      gratificacionProporcional.value ||
+      (tipoGratificacion.value === 'LEGAL_ART_50' && horas > 0 && horas <= 30)
+    );
   }
 
   get tiposGratificacionDisponibles(): OpcionSeleccion<TipoGratificacion>[] {

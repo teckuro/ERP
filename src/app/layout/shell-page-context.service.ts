@@ -8,15 +8,19 @@ export type ShellBreadcrumbItem = {
   path?: string;
 };
 
-/** Lo más urgente de la pantalla: campana en la cabecera y, en móvil, franja bajo ella. */
+/** Lo más urgente de la pantalla: arriba en el panel de la campana y, en móvil, franja bajo ella. */
 export type ShellAviso = {
   /** Sobre qué es el aviso. Ej.: «Diciembre 2026, en revisión». */
   contexto: string;
   titulo: string;
   detalle?: string;
-  /** Número junto a la campana. */
+  /** Cuántas cosas faltan. Con número, el aviso suma uno a la campana. */
   cantidad?: number;
   accion?: { label: string; ejecutar: () => void };
+  /** Ya es una de las notificaciones de la campana: ahí no se repite. */
+  yaEnCampana?: boolean;
+  /** En móvil la pantalla ya lo muestra arriba: la franja no lo repite. */
+  sinFranja?: boolean;
 };
 
 /** Mes que muestra la pantalla, como último nivel de la ruta, con flechas para cambiarlo. */

@@ -4,6 +4,8 @@ import {
   ApplicationConfig,
   DEFAULT_CURRENCY_CODE,
   importProvidersFrom,
+  inject,
+  Injector,
   LOCALE_ID,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
@@ -115,6 +117,7 @@ import { historialAlCancelar } from './core/cambios-sin-guardar/cambios-sin-guar
 import { SUPABASE_CLIENT, createSupabaseClient } from './core/services/supabase.service';
 import { provideCalculoServidorSombra } from './features/nomina-mensual/services/calculo-servidor-sombra.service';
 import { ADMIN_NOMINAS_LUCIDE_ICONS } from './features/nomina-mensual/containers/administrador-nominas-container/lucide/admin-nominas-lucide.icons';
+import { FUENTE_NOTIFICACIONES, type FuenteNotificaciones } from './layout/shell-notificaciones';
 
 registerLocaleData(localeEsCl);
 
@@ -126,6 +129,18 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, historialAlCancelar),
     { provide: SUPABASE_CLIENT, useFactory: createSupabaseClient },
     provideCalculoServidorSombra(),
+    {
+      provide: FUENTE_NOTIFICACIONES,
+      // Aparte del arranque: lee los módulos de donde salen los plazos.
+      useFactory: (injector = inject(Injector)): FuenteNotificaciones => ({
+        cargar: async (desdeCero) => {
+          const { NotificacionesVencimientosService } = await import(
+            './features/vencimientos/services/notificaciones-vencimientos.service'
+          );
+          return injector.get(NotificacionesVencimientosService).cargar(desdeCero);
+        },
+      }),
+    },
     importProvidersFrom(
       LucideAngularModule.pick({
         Activity,

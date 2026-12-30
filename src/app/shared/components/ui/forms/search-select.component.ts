@@ -216,39 +216,46 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         width: 100%;
         height: var(--erp-control-height, 21px);
         min-height: var(--erp-control-height, 21px);
-        border: 1px solid var(--erp-control-border, #daddd6);
+        border: 1px solid var(--erp-control-border, var(--erp-linea));
         border-radius: 6px;
         background: #ffffff;
-        padding: 0 4px 0 8px;
-        color: #8a94a6;
+        padding: 0 9px 0 10px;
+        color: var(--erp-tinta-3);
         font: inherit;
-        font-size: var(--erp-text-sm, 0.72rem);
-        font-weight: 500;
+        font-size: var(--erp-letra-14);
+        font-weight: 400;
         text-align: left;
         transition: border-color 160ms ease, box-shadow 160ms ease;
       }
 
+      @media (max-width: 767px) {
+        .select-field,
+        .select-search input {
+          font-size: var(--erp-letra-16);
+        }
+      }
+
       .select-field:hover {
-        border-color: #c7d0c4;
+        border-color: var(--erp-tinta-3);
       }
 
       .select-field:focus,
       .select-field.is-open {
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.14);
         outline: none;
       }
 
       .select-field.is-invalid {
-        border-color: #a3403a;
+        border-color: var(--erp-error);
       }
 
       .select-field.is-invalid:focus {
-        box-shadow: 0 0 0 2px #faf1f0;
+        box-shadow: 0 0 0 2px var(--erp-error-fondo);
       }
 
       .select-field.has-value {
-        color: #172033;
+        color: var(--erp-tinta);
       }
 
       .select-value {
@@ -256,7 +263,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        line-height: 18px;
+        line-height: 20px;
       }
 
       .select-control.has-clear .select-value {
@@ -269,7 +276,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
 
       .select-field.is-open .select-chevron {
         transform: rotate(180deg);
-        color: #1f4e8c;
+        color: var(--erp-primary);
       }
 
       .select-icon-button,
@@ -280,14 +287,14 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         align-items: center;
         justify-content: center;
         border-radius: 5px;
-        color: #647084;
+        color: var(--erp-tinta-3);
       }
 
-      /* Sobre el campo, a la izquierda del chevron (15px + 4px de padding + 1px de borde). */
+      /* Sobre el campo, a la izquierda del chevron (16px + 9px de padding + 1px de borde). */
       .select-icon-button {
         position: absolute;
         top: 50%;
-        right: 20px;
+        right: 26px;
         border: 0;
         background: transparent;
         padding: 0;
@@ -303,20 +310,20 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-icon-button:focus-visible {
-        outline: 2px solid var(--erp-primary, #1f4e8c);
+        outline: 2px solid var(--erp-primary);
         outline-offset: 1px;
       }
 
       .select-icon-button:hover {
-        background: #fafaf7;
-        color: #172033;
+        background: var(--erp-fondo-suave);
+        color: var(--erp-tinta);
       }
 
       .select-icon-button lucide-icon,
       .select-chevron,
       .select-check {
-        width: 15px;
-        height: 15px;
+        width: 16px;
+        height: 16px;
       }
 
       .select-panel {
@@ -327,16 +334,16 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         z-index: var(--erp-select-panel-z);
         transition: none;
         animation: none;
-        border: 1px solid #c7d0c4;
+        border: 1px solid var(--erp-linea-fuerte);
         border-radius: 0 0 6px 6px;
         background: #ffffff;
         padding: 6px;
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 10px 24px rgba(13, 40, 46, 0.1);
       }
 
       .select-panel.opens-above {
         border-radius: 6px 6px 0 0;
-        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.1);
+        box-shadow: 0 10px 24px rgba(13, 40, 46, 0.1);
       }
 
       .select-search {
@@ -344,11 +351,11 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         grid-template-columns: 18px minmax(0, 1fr);
         align-items: center;
         height: calc(var(--erp-control-height, 21px) + 6px);
-        border: 1px solid #daddd6;
+        border: 1px solid var(--erp-linea);
         border-radius: 5px;
         background: #ffffff;
         padding: 0 8px;
-        color: #647084;
+        color: var(--erp-tinta-3);
       }
 
       .select-search lucide-icon {
@@ -362,8 +369,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-search:focus-within {
-        border-color: #1f4e8c;
-        box-shadow: 0 0 0 2px rgba(31, 78, 140, 0.14);
+        border-color: var(--erp-primary);
+        box-shadow: 0 0 0 2px rgba(15, 96, 104, 0.14);
       }
 
       .select-search input {
@@ -372,10 +379,10 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         border: 0;
         background: transparent;
         padding: 0 0 0 8px;
-        color: #172033;
+        color: var(--erp-tinta);
         font: inherit;
-        font-size: var(--erp-text-sm, 0.72rem);
-        font-weight: 500;
+        font-size: var(--erp-letra-14);
+        font-weight: 400;
         outline: none;
       }
 
@@ -385,17 +392,17 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         align-items: center;
         justify-content: space-between;
         gap: 8px;
-        border-bottom: 1px solid #eef1ec;
+        border-bottom: 1px solid var(--erp-linea-suave);
         padding: 0 2px;
-        color: #647084;
-        font-size: 13px;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-13);
         font-weight: 500;
       }
 
       .select-panel-current {
         min-width: 0;
         overflow: hidden;
-        color: #172033;
+        color: var(--erp-tinta);
         text-overflow: ellipsis;
         white-space: nowrap;
       }
@@ -404,7 +411,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         max-height: 216px;
         overflow: auto;
         padding-top: 4px;
-        scrollbar-color: #c7d0c4 #eef1ec;
+        scrollbar-color: var(--erp-linea-fuerte) var(--erp-linea-suave);
         scrollbar-width: thin;
       }
 
@@ -419,18 +426,18 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         border-radius: 5px;
         background: transparent;
         padding: 6px 8px;
-        color: #172033;
+        color: var(--erp-tinta);
         text-align: left;
       }
 
       .select-option:hover:not(:disabled),
       .select-option.is-active {
-        background: #fafaf7;
+        background: var(--erp-fondo-suave);
       }
 
       .select-option.is-selected {
-        background: #eff6ff;
-        color: #24477a;
+        background: var(--erp-primary-soft);
+        color: var(--erp-primary-hover);
       }
 
       .select-option-marker {
@@ -441,11 +448,11 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-option.is-active .select-option-marker {
-        background: #c7d0c4;
+        background: var(--erp-linea-fuerte);
       }
 
       .select-option.is-selected .select-option-marker {
-        background: #1f4e8c;
+        background: var(--erp-primary);
       }
 
       .select-option:disabled {
@@ -457,7 +464,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         display: grid;
         min-width: 0;
         gap: 2px;
-        font-size: 14px;
+        font-size: var(--erp-letra-14);
         font-weight: 500;
       }
 
@@ -469,8 +476,8 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
       }
 
       .select-option-text small {
-        color: #647084;
-        font-size: 13px;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-13);
         font-weight: 600;
       }
 
@@ -480,7 +487,7 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         height: 18px;
         align-items: center;
         justify-content: center;
-        color: #1f4e8c;
+        color: var(--erp-primary);
       }
 
       .select-check ::ng-deep svg {
@@ -492,24 +499,24 @@ export interface SearchSelectOption<T extends SearchSelectValue = SearchSelectVa
         display: grid;
         gap: 3px;
         margin: 4px 0 0;
-        border: 1px solid #daddd6;
+        border: 1px solid var(--erp-linea);
         border-radius: 6px;
-        background: #fafaf7;
+        background: var(--erp-fondo-suave);
         padding: 10px 8px;
-        color: #647084;
+        color: var(--erp-tinta-3);
         text-align: center;
       }
 
       .select-empty span {
-        color: #172033;
-        font-size: 14px;
+        color: var(--erp-tinta);
+        font-size: var(--erp-letra-14);
         font-weight: 650;
         line-height: 1.2;
       }
 
       .select-empty small {
-        color: #647084;
-        font-size: 13px;
+        color: var(--erp-tinta-3);
+        font-size: var(--erp-letra-13);
         font-weight: 500;
         line-height: 1.3;
       }

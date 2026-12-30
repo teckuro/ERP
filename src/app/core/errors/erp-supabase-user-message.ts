@@ -158,6 +158,7 @@ export function mensajeErrorAccion(error: unknown, accion: string): string {
  * propio y un mensaje ya escrito para el usuario. Se muestra tal cual.
  */
 const HINTS_CON_MENSAJE = new Set([
+  'NOMINA_LIQUIDO_NEGATIVO',
   'CALCULO_SIN_VERIFICAR',
   'CALCULO_CON_DIFERENCIAS',
   'CALCULO_VERIFICADO_CONGELADO',
@@ -165,6 +166,12 @@ const HINTS_CON_MENSAJE = new Set([
   'NOMINA_CON_RECTIFICACION',
   'NOMINA_CON_FINIQUITO',
   'LIQUIDACION_ANULADA',
+  'NOMINA_ANTICIPO_APLICADO',
+  'NOMINA_ANTICIPO_POR_CERRAR',
+  'NOMINA_ANTICIPO_SIN_DESCONTAR',
+  'NOMINA_ANTICIPO_TARDIO',
+  'DEMO_LIMITE_TRABAJADORES',
+  'DEMO_LIMITE_CALCULOS',
 ]);
 
 function mensajeCalculoVerificado(error: unknown): string | null {

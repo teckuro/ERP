@@ -64,7 +64,7 @@
     >
       {{ fila.nombre }}
     </button>
-    <span class="sub">{{ fila.rut }}</span>
+    <span class="sub">{{ rutConPuntos(fila.rut) }}</span>
   </ng-template>
   <ng-template appDataGridCell="estado" let-fila>
     <app-estado-fila [tono]="tonoEstado(fila.estado)">{{
@@ -95,7 +95,7 @@
 @if (trabajadorSeleccionado()) {
   <app-panel-lateral
     [titulo]="detalleTrabajadorIdentidad()?.nombre ?? 'Detalle del trabajador'"
-    [subtitulo]="detalleTrabajadorIdentidad()?.rut ?? ''"
+    [subtitulo]="rutConPuntos(detalleTrabajadorIdentidad()?.rut)"
     (cerrar)="cerrarDetalle()"
   >
     @if (detalleLoading()) {

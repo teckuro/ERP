@@ -5,8 +5,8 @@
   align-items: center;
   gap: 4px 12px;
   margin-bottom: 12px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -25,7 +25,7 @@
 }
 
 .reintentar:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }
 
@@ -33,15 +33,15 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  border-bottom: 1px solid #e2e8f0;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 8px 0;
-  color: #6b4409;
-  font-size: 14px;
+  color: var(--erp-aviso-texto);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
 .observacion--critica {
-  color: #8c2626;
+  color: var(--erp-error-texto);
 }
 
 .observacion lucide-icon {
@@ -54,12 +54,12 @@
 }
 
 .boton--peligro {
-  border-color: #c98a86;
-  color: #9b2c2c;
+  border-color: var(--erp-error-linea);
+  color: var(--erp-error);
 }
 
 .boton--peligro:hover:not(:disabled) {
-  background: #f9e9e7;
+  background: var(--erp-error-fondo);
 }
 
 .boton:disabled {

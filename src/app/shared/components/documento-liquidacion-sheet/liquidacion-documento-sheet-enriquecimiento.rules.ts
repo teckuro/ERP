@@ -2,7 +2,7 @@ import type { EmpleadoFichaDetalle } from '../../../features/empleados/models/em
 import { TIPO_CONTRATO_OPTIONS } from '../../../features/empleados/catalogs/tipo-contrato.options';
 import type { TipoContrato } from '../../../features/empleados/models/empleado.model';
 import type { LiquidacionCalculada } from '../../../features/nomina-mensual/models/proceso-mensual.model';
-import { calcularDiasPagablesBase30 } from '../../../features/nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
+import { calcularDiasPagablesBase30, diasEnMes } from '../../../features/nomina-mensual/rules/proceso-mensual-motor-entradas.rules';
 import type {
   LiquidacionConcepto,
   LiquidacionEmision,
@@ -154,8 +154,19 @@ export function formatearNumeroDocumentoLiquidacion(
   return `S-${secuencia}-${anio}`;
 }
 
+/**
+ * Ausencias del documento según los días trabajados. En un mes que no tiene 30 días no se deducen:
+ * la licencia se descuenta del largo real del mes y la ausencia, de 30, y aquí no se sabe cuál fue.
+ */
+function ausenciasDeducidas(periodo: string, diasTrabajados: number | null | undefined): number {
+  if (diasTrabajados == null || diasEnMes(periodo.slice(0, 7)) !== DIAS_BASE_MES) return 0;
+  return Math.max(0, DIAS_BASE_MES - diasTrabajados);
+}
+
 export function mapDetalleDocumentoDesdeFuentes(input: {
   trabajador: LiquidacionTrabajador;
+  /** `aaaa-mm` */
+  periodo: string;
   parametros?: ParametrosPeriodoDocumentoInput | null;
 }): LiquidacionDocumentoDetalleInput {
   const meta = input.trabajador.metadata ?? {};
@@ -167,7 +178,7 @@ export function mapDetalleDocumentoDesdeFuentes(input: {
     (diasTrabajados != null ? DIAS_BASE_MES : DIAS_BASE_MES);
   const ausencias =
     numeroMetadata(meta, 'ausencias', 'diasAusencia', 'dias_ausencia') ??
-    (diasTrabajados != null ? Math.max(0, diasBase - diasTrabajados) : 0);
+    ausenciasDeducidas(input.periodo, diasTrabajados);
 
   return {
     diasBase,
@@ -246,7 +257,10 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
   const metaOficial = mapTrabajadorMetaEnriquecida(input.trabajador, input.conceptos);
   const metaFicha =
     input.ficha && input.catalogos
-      ? mapTrabajadorMetaDesdeFichaEmpleado(input.ficha, input.catalogos)
+      ? {
+          ...mapTrabajadorMetaDesdeFichaEmpleado(input.ficha, input.catalogos),
+          fechaTermino: mapFechaTerminoDesdeFicha(input.ficha, input.periodo),
+        }
       : null;
   const metaConceptos = inferirInstitucionesDesdeConceptos(input.conceptos);
   const instEmpresa = input.catalogos
@@ -261,6 +275,7 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
 
   let detalle = mapDetalleDocumentoDesdeFuentes({
     trabajador: input.trabajador,
+    periodo: input.periodo,
     parametros: input.parametros,
   });
 
@@ -288,8 +303,12 @@ export function enriquecerDocumentoDesdeLiquidacionOficial(
     emision: input.emision,
     periodo: input.periodo,
   });
-  if (!cierre.unidadNegocio && input.ficha) {
-    cierre = { ...cierre, unidadNegocio: mapUnidadNegocioDesdeFicha(input.ficha) };
+  if (input.ficha) {
+    const unidadNegocio = conPorcentaje(
+      cierre.unidadNegocio ?? mapUnidadNegocioDesdeFicha(input.ficha),
+      input.ficha.porcentajeCentroCosto,
+    );
+    cierre = { ...cierre, unidadNegocio };
   }
 
   const fechaEmision =
@@ -398,6 +417,7 @@ export function mergeTrabajadorMeta(
     cargo: valorPreferidoMeta(oficial.cargo, ficha?.cargo) ?? null,
     diasTrabajados: valorPreferidoMeta(oficial.diasTrabajados, ficha?.diasTrabajados) ?? null,
     fechaIngreso: valorPreferidoMeta(oficial.fechaIngreso, ficha?.fechaIngreso) ?? null,
+    fechaTermino: valorPreferidoMeta(oficial.fechaTermino, ficha?.fechaTermino) ?? null,
     tipoContrato: valorPreferidoMeta(oficial.tipoContrato, ficha?.tipoContrato) ?? null,
     afp: valorPreferidoMeta(oficial.afp, ficha?.afp, conceptos?.afp) ?? null,
     salud: valorPreferidoMeta(oficial.salud, ficha?.salud, conceptos?.salud) ?? null,
@@ -502,6 +522,30 @@ export function mapDiasTrabajadosDesdeFicha(
   });
 }
 
+/**
+ * Término del contrato para la liquidación de `periodo`. En un contrato indefinido, un término
+ * posterior al mes todavía no existía al pagarlo, así que no se muestra.
+ */
+export function mapFechaTerminoDesdeFicha(
+  ficha: EmpleadoFichaDetalle,
+  periodo: string,
+): string | null {
+  const contrato = ficha.formValue.contrato;
+  const fecha = leerTextoFormulario(contrato, 'fechaTermino');
+  if (!fecha) return null;
+  const indefinido = leerTextoFormulario(contrato, 'tipoContrato') === 'INDEFINIDO';
+  return indefinido && fecha.slice(0, 7) > periodo ? null : fecha;
+}
+
+/** «Operaciones (100 %)». */
+function conPorcentaje(
+  centroCosto: string | null,
+  porcentaje: number | null | undefined,
+): string | null {
+  if (!centroCosto || porcentaje == null) return centroCosto;
+  return `${centroCosto} (${porcentaje.toLocaleString('es-CL', { maximumFractionDigits: 2 })} %)`;
+}
+
 export function mapUnidadNegocioDesdeFicha(ficha: EmpleadoFichaDetalle): string | null {
   const depto = ficha.departamento?.trim();
   if (depto && depto !== 'Sin centro de costo') return depto;
@@ -603,7 +647,7 @@ export function enriquecerDocumentoDesdeCalculo(input: {
   const diasTrabajados = metaBase.diasTrabajados ?? null;
   const detalle: LiquidacionDocumentoDetalleInput = {
     diasBase: DIAS_BASE_MES,
-    ausencias: diasTrabajados != null ? Math.max(0, DIAS_BASE_MES - diasTrabajados) : 0,
+    ausencias: ausenciasDeducidas(input.liquidacion.periodo, diasTrabajados),
     diasTrabajados,
     utm: input.parametros?.utm ?? null,
     uf: input.parametros?.uf ?? null,

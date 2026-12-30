@@ -49,10 +49,7 @@ const SALIDA_MS = 160;
       titulo="Ingresar"
       [tituloOculto]="true"
       [anuncio]="anuncio()"
-      [conDemo]="mostrarDemo"
-      [demoDetenida]="isSubmitting() || espera.activa()"
       [saliendo]="saliendo()"
-      (demo)="loginDemo()"
     >
       <form class="pila" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         @if (contrasenaGuardada) {
@@ -144,6 +141,9 @@ const SALIDA_MS = 160;
         >
           Olvidé mi contraseña
         </a>
+        @if (mostrarDemo) {
+          <a class="enlace" routerLink="/usar-demo">Usar demo</a>
+        }
       </div>
     </app-acceso-marco>
   `,
@@ -182,7 +182,7 @@ export class LoginPage implements OnInit {
 
   protected readonly contrasenaGuardada = this.estadoNavegacion?.['contrasenaGuardada'] === true;
   protected readonly pantallaPedida = computed(() => nombrePantalla(this.retorno()));
-  /** La cuenta demo es solo para la base de pruebas. */
+  /** La demo para clientes existe solo con la base de pruebas. */
   protected readonly mostrarDemo = getEtiquetaAmbiente() === 'dev';
 
   readonly form = new FormGroup({
@@ -223,12 +223,6 @@ export class LoginPage implements OnInit {
     afterNextRender(() => this.campoCorreo()?.nativeElement.focus(), { injector: this.injector });
   }
 
-  async loginDemo(): Promise<void> {
-    if (this.isSubmitting() || this.espera.activa()) return;
-    this.limpiarErrores();
-    await this.ingresar('demo@demo.cl', 'DEMO1234', true);
-  }
-
   async submit(): Promise<void> {
     if (this.isSubmitting() || this.espera.activa()) return;
     this.limpiarErrores();
@@ -247,7 +241,7 @@ export class LoginPage implements OnInit {
     await this.ingresar(correo, this.form.controls.password.value);
   }
 
-  private async ingresar(correo: string, clave: string, esDemo = false): Promise<void> {
+  private async ingresar(correo: string, clave: string): Promise<void> {
     this.isSubmitting.set(true);
     this.anuncio.set('Ingresando…');
     try {
@@ -255,11 +249,11 @@ export class LoginPage implements OnInit {
     } catch (error: unknown) {
       this.isSubmitting.set(false);
       this.anuncio.set('');
-      this.explicarRechazo(error, esDemo);
+      this.explicarRechazo(error);
       return;
     }
 
-    if (!esDemo) recordarCorreo(this.recordar() ? correo : '');
+    recordarCorreo(this.recordar() ? correo : '');
     try {
       await this.mostrarSalida();
       await this.router.navigateByUrl(this.retorno());
@@ -269,7 +263,7 @@ export class LoginPage implements OnInit {
     }
   }
 
-  private explicarRechazo(error: unknown, esDemo: boolean): void {
+  private explicarRechazo(error: unknown): void {
     if (this.auth.loginCooldownRemainingSec() > 0) {
       this.form.controls.password.reset();
       this.esperar();
@@ -277,7 +271,7 @@ export class LoginPage implements OnInit {
       return;
     }
     const motivo = error instanceof ErrorIngreso ? error.motivo : 'otro';
-    if (motivo === 'no-coincide' && !esDemo) {
+    if (motivo === 'no-coincide') {
       this.errorClave.set(textoNoCoincide(this.auth.intentosRestantes()));
       this.campoClave().enfocar(true);
       return;
@@ -286,7 +280,7 @@ export class LoginPage implements OnInit {
     this.mensajeError.set(
       this.sinConexion()
         ? 'Sin conexión. Lo escrito no se pierde.'
-        : `No pudimos ${esDemo ? 'abrir la demo' : 'ingresar'}. Intente nuevamente en unos minutos.`,
+        : 'No pudimos ingresar. Intente nuevamente en unos minutos.',
     );
     this.boton().nativeElement.focus();
   }

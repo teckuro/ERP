@@ -1,3 +1,5 @@
+import { formatearClp } from '../../../shared/dominio/moneda';
+import { esConceptoHorasExtra } from '../../haberes-descuentos/rules/concepto-horas-extra.rules';
 import type {
   AfpParametro,
   IsapreParametro,
@@ -6,6 +8,7 @@ import type {
   TramoCargaParametro,
 } from '../../parametros-generales/models/parametro-general.model';
 import type {
+  EntradaMensualMotor,
   LineaLiquidacionCalculada,
   LiquidacionCalculada,
   MotorCalculoInput,
@@ -22,11 +25,29 @@ import {
   calcularDiasPagablesBase30,
   calcularFraccionPagadaMes,
   clasificarEntradaMensualMotor,
+  esLicenciaMedicaEntrada,
   normalizarMetodoDescuentoAusencias,
+  type EntradaMotorClasificada,
 } from './proceso-mensual-motor-entradas.rules';
+import { descontarAnticipoNomina } from './proceso-mensual-motor-descuento-anticipo.rules';
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
+import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
+import { esLineaApv, rebajaTributariaApv, resolverApv } from './proceso-mensual-apv.rules';
+import { horasInformadas, montoHorasExtra } from './proceso-mensual-horas-extra.rules';
+import {
+  ausenciasJustificadas,
+  calcularSemanaCorrida,
+  type ResultadoSemanaCorrida,
+} from './proceso-mensual-semana-corrida.rules';
+import {
+  TRAZA_REBAJA_ZONA_EXTREMA,
+  calcularRebajaZonaExtrema,
+  sueldoGrado1A,
+} from './proceso-mensual-zona-extrema.rules';
+import { ORIGEN_APV, avisosTopeDescuentos } from './proceso-mensual-tope-descuentos.rules';
 import {
   PERIODO_INICIO_SIS_CEV,
+  puedeEximirseDeAfp,
   calcularRima,
   requiereReforma,
   resolverExclusionAportes,
@@ -105,7 +126,7 @@ export function calcularTrabajador(args: {
   // Mirror de fn_calcular_dias_trabajados (ingreso/retiro/licencia) sobre base 30 chilena.
   const diasTrabajados = calcularDiasPagablesBase30(parametrosDias);
   // LRE-DT: la liquidación toma de esta traza los días trabajados (columna 1115 del LRE).
-  pushTraza(trazabilidad, 'DIAS_TRABAJADOS', 'motor', 'resultado', 'diasTrabajados', `ausencias ${diasAusencia}, licencias ${diasLicenciaMedica}`, 'dias base 30 por ingreso y retiro - ausencias - licencias', diasTrabajados, input.parametrosPeriodo?.periodo ?? null, null);
+  pushTraza(trazabilidad, 'DIAS_TRABAJADOS', 'motor', 'resultado', 'diasTrabajados', `ausencias ${diasAusencia}, licencias ${diasLicenciaMedica}`, 'dias del mes o tramo (30 si trabajo el mes completo) - licencias - ausencias', diasTrabajados, input.parametrosPeriodo?.periodo ?? null, null);
   // CONC-02: el prorrateo de montos sigue el método de ausencias de la empresa (base 30 o días del mes).
   const metodoAusencias = normalizarMetodoDescuentoAusencias(input.metodoDescuentoAusencias);
   const fraccion = calcularFraccionPagadaMes(parametrosDias, metodoAusencias);
@@ -127,6 +148,10 @@ export function calcularTrabajador(args: {
   const recurrentesTrabajador = input.recurrentes.filter(
     (r) => r.asignacion.idPersona === trabajador.idPersona && r.intersectaPeriodo && r.asignacion.estado,
   );
+  // L3: sueldo del mes completo sobre el que se paga la hora extra (los días no trabajados no lo bajan).
+  let sueldoHoraExtra = sueldoBase;
+  // Art. 45 del Código del Trabajo: solo los haberes que la empresa marcó como variables.
+  let baseSemanaCorrida = 0;
   for (const r of recurrentesTrabajador) {
     const a = r.asignacion;
     const tipo = normalizar(a.tipoConcepto);
@@ -144,6 +169,7 @@ export function calcularTrabajador(args: {
     if (montoValor.moneda) {
       pushTraza(trazabilidad, 'RECURRENTE_CONVERTIDO_MONEDA', 'parametros', 'parametros_generales', montoValor.moneda.toLowerCase(), montoValor.valorMoneda ?? null, `cantidad * ${montoValor.moneda}`, monto, input.parametrosPeriodo?.periodo ?? null, null);
     }
+    if (tipo === 'HABER' && a.afectoHorasExtra === true) sueldoHoraExtra += monto;
     if (a.proporcionalDias === true && prorrateaSueldo) {
       const proporcional = prorratear(monto);
       pushTraza(trazabilidad, 'RECURRENTE_PRORRATEADO_DIAS', 'motor', 'concepto', a.codigoConcepto, `${monto} * ${fraccion.dias} / ${fraccion.divisor}`, 'monto * diasTrabajados / divisor', proporcional, a.vigenciaInicio, a.vigenciaFin);
@@ -162,6 +188,7 @@ export function calcularTrabajador(args: {
       };
       if (a.imponible || naturaleza === 'IMPONIBLE') {
         haberesImponibles.push(linea);
+        if (a.afectoSemanaCorrida === true) baseSemanaCorrida += monto;
         pushTraza(trazabilidad, 'HABER_IMPONIBLE_SUMADO', 'haber_recurrente', 'concepto', 'imponible', a.imponible ? 'true' : naturaleza, 'suma haber imponible', monto, a.vigenciaInicio, a.vigenciaFin);
       } else if (naturaleza === 'NO_IMPONIBLE') {
         haberesNoImponibles.push(linea);
@@ -190,11 +217,24 @@ export function calcularTrabajador(args: {
       pushTraza(trazabilidad, 'ENTRADA_AUSENCIA_DIAS', 'entrada_mensual', 'novedad', 'cantidad', entrada.cantidad ?? 0, 'dias de ausencia', entrada.cantidad ?? 0, periodoEntrada, null);
       continue;
     }
+    // Sus días ya se descontaron arriba (DIAS_TRABAJADOS): no es una entrada sin soporte.
+    if (esLicenciaMedicaEntrada(entrada)) continue;
     if (clasificada.clase === 'NO_SOPORTADO') {
       pushIssue(issues, 'ENTRADA_NO_SOPORTADA', 'INFO', `Entrada mensual ${clasificada.descripcion} aun no soportada por el motor. No altera montos.`, 'entrada_mensual', entrada.idEntrada, 'tipoEntrada');
       continue;
     }
-    const monto = entrada.monto;
+    let monto = entrada.monto;
+    const horasExtra = horasExtraSinMonto(entrada, clasificada);
+    if (horasExtra != null) {
+      const horasSemanales = trabajador.horasSemanales ?? 0;
+      if (horasSemanales <= 0) {
+        pushIssue(issues, 'HORAS_EXTRA_SIN_JORNADA', 'BLOQUEO', 'Falta la jornada semanal para calcular las horas extra.', 'empleados', trabajador.idPersona, 'horasSemanales');
+        continue;
+      }
+      if (sueldoBase <= 0) continue; // Ya quedó el bloqueo FALTA_SUELDO_BASE.
+      monto = montoHorasExtra(sueldoHoraExtra, horasSemanales, horasExtra);
+      pushTraza(trazabilidad, 'HORAS_EXTRA_CALCULADAS', 'entrada_mensual', 'novedad', 'cantidad', `${horasExtra} h, sueldo ${sueldoHoraExtra}, jornada ${horasSemanales} h`, 'sueldo / 30 * 28 / (horasSemanales * 4) * 1,5 * horas', redondear(monto), periodoEntrada, null);
+    }
     if (monto == null || !Number.isFinite(monto) || monto <= 0) {
       pushIssue(issues, 'ENTRADA_SIN_MONTO', 'ADVERTENCIA', `Entrada mensual ${clasificada.descripcion} sin monto valido. No se calcula.`, 'entrada_mensual', entrada.idEntrada, 'monto');
       continue;
@@ -203,6 +243,7 @@ export function calcularTrabajador(args: {
     switch (clasificada.clase) {
       case 'HABER_IMPONIBLE':
         haberesImponibles.push({ codigo: clasificada.codigo, descripcion: clasificada.descripcion, monto: montoRed, origen: 'entrada_mensual', codigoLre: clasificada.codigoLre ?? null, imponible: true, tributable: clasificada.tributable });
+        if (entrada.metadata?.['afectoSemanaCorrida'] === true) baseSemanaCorrida += montoRed;
         pushTraza(trazabilidad, 'ENTRADA_HABER_IMPONIBLE', 'entrada_mensual', 'novedad', clasificada.codigo, montoRed, 'suma haber imponible', montoRed, periodoEntrada, null);
         break;
       case 'HABER_NO_IMPONIBLE':
@@ -226,6 +267,9 @@ export function calcularTrabajador(args: {
     }
   }
 
+  // Antes de la gratificación: también es remuneración del mes.
+  aplicarSemanaCorrida(input.periodo, trabajador, entradasTrabajador, baseSemanaCorrida, haberesImponibles, issues, trazabilidad);
+
   const gratificacionRecurrente = sumar(
     [...haberesImponibles, ...haberesNoImponibles]
       .filter((h) => esConceptoGratificacion(h.codigo, h.descripcion))
@@ -233,7 +277,7 @@ export function calcularTrabajador(args: {
   );
   const gratificacionAutomatica = gratificacionRecurrente > 0
     ? 0
-    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, fraccion, issues, trazabilidad);
+    : calcularGratificacionArticulo50(input.parametrosPeriodo, trabajador, haberesImponibles, input.periodo, issues, trazabilidad);
   if (gratificacionAutomatica > 0) {
     haberesImponibles.push({
       codigo: 'GRATIFICACION_ART_50',
@@ -274,12 +318,48 @@ export function calcularTrabajador(args: {
   }
   pushTraza(trazabilidad, 'BASE_IMPONIBLE_PREVISIONAL', 'motor', 'resultado', 'haberesImponibles', baseImponibleSinTope, 'min(sum(haberesImponibles), topePrevisionalDisponible)', baseImponiblePrevisional);
 
+  // Ley 18.156: el técnico extranjero exento no cotiza pensión ni salud en Chile, desde que la empresa lo
+  // comunica por escrito a la AFP. El seguro de cesantía, el de accidentes y SANNA siguen (DT, ord. 659 de 2025).
+  const tecnicoExento = trabajador.tecnicoExtranjeroExento === true && condicionVigente(trabajador, input.periodo);
+  if (tecnicoExento) {
+    if (trabajador.exencionPensionConRespaldo !== true || !trabajador.exencionPensionDesde) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_SIN_RESPALDO', 'BLOQUEO', 'Su ficha dice técnico extranjero exento, pero falta marcar el respaldo o la fecha en que se comunicó a la AFP.', 'empleados', trabajador.idPersona, 'respaldoRegistrado');
+    } else if (empiezaAMitadDeMes(trabajador, input.periodo)) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_MES_PARCIAL', 'ADVERTENCIA', 'La exención de técnico extranjero empezó este mes, después de su ingreso. No se descontó AFP ni salud en todo el mes: revise los días anteriores.', 'empleados', trabajador.idPersona, 'vigenciaInicio');
+    }
+    pushTraza(trazabilidad, 'TECNICO_EXTRANJERO_EXENTO', 'empleados', 'condicion_trabajador', 'tecnicoExtranjeroExento', 'true', 'sin AFP, SIS, aportes de la reforma ni salud (Ley 18.156)', 0);
+  }
+
   const afp = resolverAfp(input.catalogos.afp, trabajador.idAfp);
-  const tasaAfp = tasaAfpTrabajador(afp);
-  if (!trabajador.idAfp || !afp) {
+  const exencionVigente = !tecnicoExento && trabajador.exentoCotizacionPension === true && condicionVigente(trabajador, input.periodo);
+  const cumpleExencion = puedeEximirseDeAfp({
+    periodo: input.periodo,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    sexo: trabajador.sexo ?? null,
+    pensionado: trabajador.pensionado ?? null,
+  });
+  const exentoAfp = exencionVigente && trabajador.exencionPensionConRespaldo === true && cumpleExencion;
+  const tasaAfp = exentoAfp || tecnicoExento ? null : tasaAfpTrabajador(afp);
+  if (exencionVigente && !exentoAfp) {
+    const mensaje = cumpleExencion
+      ? 'Su ficha dice que está exento de cotizar pensión, pero falta marcar el respaldo de la solicitud escrita. Se descontó AFP igual.'
+      : 'Su ficha dice que está exento de cotizar pensión, pero no figura como pensionado ni cumple la edad. Se descontó AFP igual.';
+    pushIssue(issues, 'EXENCION_AFP_NO_APLICADA', 'ADVERTENCIA', mensaje, 'empleados', trabajador.idPersona, 'exentoCotizacionPension');
+  }
+  const exclusion = resolverExclusionAportes({
+    periodo: input.periodo,
+    fechaNacimiento: trabajador.fechaNacimiento ?? null,
+    pensionado: trabajador.pensionado ?? null,
+    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
+    exentoAfp,
+    tecnicoExtranjeroExento: tecnicoExento,
+  });
+  if (exentoAfp) {
+    pushTraza(trazabilidad, 'AFP_EXENTO', 'empleados', 'condicion_trabajador', 'exentoCotizacionPension', 'true', 'sin cotizacion AFP (art. 69 DL 3.500)', 0);
+  } else if (!tecnicoExento && (!trabajador.idAfp || !afp)) {
     pushIssue(issues, 'FALTA_AFP_VIGENTE', 'BLOQUEO', 'Falta AFP vigente del trabajador para el periodo.', 'afp_vigencia', trabajador.idPersona, 'idAfp');
-  } else if (tasaAfp == null) {
-    pushIssue(issues, 'FALTA_AFP_TASA', 'BLOQUEO', 'Falta tasa obligatoria o comision AFP vigente.', 'afp_vigencia', afp.idAfp, 'tasa_obligatoria/comision');
+  } else if (!tecnicoExento && tasaAfp == null) {
+    pushIssue(issues, 'FALTA_AFP_TASA', 'BLOQUEO', 'Falta tasa obligatoria o comisión AFP vigente.', 'afp_vigencia', afp?.idAfp ?? null, 'tasa_obligatoria/comision');
   }
   const cotizacionAfp = tasaAfp == null ? 0 : redondear(baseImponiblePrevisional * tasaAfp);
   if (tasaAfp != null) {
@@ -287,13 +367,44 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'AFP_TASA_APLICADA', 'parametros', 'afp_vigencia', 'tasa_obligatoria+comision', tasaAfp, 'baseImponiblePrevisional * tasa', cotizacionAfp, afp?.vigenciaInicio, afp?.vigenciaFin);
   }
 
+  // Ley 19.404 (art. 17 bis del DL 3.500): misma base que la AFP, a cargo de ambos.
+  let cotizacionTrabajoPesado = 0;
+  let cotizacionTrabajoPesadoEmpleador = 0;
+  // SP, oficio 1.476 de 2016: financia adelantar la pensión, así que ya pensionado por vejez o invalidez
+  // total no se cobra a ninguno de los dos. La exención del art. 69 por sí sola no la quita.
+  const pensionadoSinPesado = trabajador.pensionado === true && trabajador.pensionadoInvalidezParcial !== true;
+  if (trabajador.tipoTrabajoPesado && tecnicoExento) {
+    pushIssue(issues, 'TRABAJO_PESADO_TECNICO_EXTRANJERO', 'ADVERTENCIA', 'Es técnico extranjero exento: no se cobró trabajo pesado, porque no tiene cuenta en una AFP.', 'empleados', trabajador.idPersona, 'tipoTrabajoPesado');
+  } else if (trabajador.tipoTrabajoPesado && pensionadoSinPesado) {
+    pushTraza(trazabilidad, 'TRABAJO_PESADO_NO_APLICA', 'empleados', 'condicion_trabajador', 'pensionado', 'true', 'sin trabajo pesado (SP, oficio 1.476 de 2016)', 0);
+    const cumplioEdadLegal = puedeEximirseDeAfp({
+      periodo: input.periodo,
+      fechaNacimiento: trabajador.fechaNacimiento ?? null,
+      sexo: trabajador.sexo ?? null,
+      pensionado: false,
+    });
+    if (!cumplioEdadLegal) {
+      pushIssue(issues, 'TRABAJO_PESADO_PENSIONADO', 'ADVERTENCIA', 'Es pensionado: no se cobró trabajo pesado. Si su pensión es de Capredena o Dipreca y aún no cumple la edad legal, sí corresponde: revíselo antes de pagar.', 'empleados', trabajador.idPersona, 'pensionado');
+    }
+  } else if (trabajador.tipoTrabajoPesado) {
+    const codigo = trabajador.tipoTrabajoPesado;
+    const pesado = input.catalogos.trabajosPesados?.find((t) => normalizar(t.codigo) === codigo);
+    if (!pesado) {
+      pushIssue(issues, 'FALTA_TRABAJO_PESADO', 'BLOQUEO', 'Falta la tasa de cotización por trabajo pesado del período.', 'trabajo_pesado_parametro', input.periodo, 'tasa_trabajador');
+    } else {
+      const tasaTrabajador = porcentajeAFraccion(pesado.tasaTrabajador) ?? 0;
+      const tasaEmpleador = porcentajeAFraccion(pesado.tasaEmpleador) ?? 0;
+      cotizacionTrabajoPesado = redondear(baseImponiblePrevisional * tasaTrabajador);
+      cotizacionTrabajoPesadoEmpleador = redondear(baseImponiblePrevisional * tasaEmpleador);
+      if (cotizacionTrabajoPesado > 0) {
+        descuentosLegales.push({ codigo: 'TRABAJO_PESADO', descripcion: 'Trabajo pesado', monto: cotizacionTrabajoPesado, origen: 'trabajo_pesado_parametro' });
+      }
+      pushTraza(trazabilidad, 'TRABAJO_PESADO_TRABAJADOR_APLICADO', 'parametros', 'trabajo_pesado_parametro', 'tasa_trabajador', tasaTrabajador, 'baseImponiblePrevisional * tasaTrabajador', cotizacionTrabajoPesado, pesado.vigenciaInicio, pesado.vigenciaFin);
+      pushTraza(trazabilidad, 'TRABAJO_PESADO_EMPLEADOR_APLICADO', 'parametros', 'trabajo_pesado_parametro', 'tasa_empleador', tasaEmpleador, 'baseImponiblePrevisional * tasaEmpleador', cotizacionTrabajoPesadoEmpleador, pesado.vigenciaInicio, pesado.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
+    }
+  }
+
   // SIS y aportes de la reforma (Ley 21.735): cargo empleador, no afectan el líquido.
-  const exclusion = resolverExclusionAportes({
-    periodo: input.periodo,
-    fechaNacimiento: trabajador.fechaNacimiento ?? null,
-    pensionado: trabajador.pensionado ?? null,
-    pensionadoInvalidezParcial: trabajador.pensionadoInvalidezParcial ?? null,
-  });
   const reforma = exclusion.reforma
     ? null
     : resolverReformaPeriodo(input.catalogos.reformaPrevisional ?? [], input.periodo);
@@ -359,7 +470,9 @@ export function calcularTrabajador(args: {
   }
 
   const salud = resolverSalud(input.catalogos.saludInstituciones, input.catalogos.isapres, trabajador.idSalud);
-  const saludCalc = calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
+  const saludCalc = tecnicoExento
+    ? SIN_SALUD
+    : calcularSalud(baseImponiblePrevisional, salud, trabajador, input.parametrosPeriodo, issues, trazabilidad);
   if (saludCalc.monto > 0) {
     descuentosLegales.push({ codigo: 'SALUD', descripcion: saludCalc.descripcion, monto: saludCalc.monto, origen: saludCalc.origen });
     pushTraza(trazabilidad, 'SALUD_PARAMETRO_APLICADO', 'parametros', saludCalc.origenTabla, saludCalc.campo, saludCalc.valorEntrada, saludCalc.formula, saludCalc.monto, salud?.vigenciaInicio, salud?.vigenciaFin);
@@ -394,11 +507,33 @@ export function calcularTrabajador(args: {
     descuentosLegales.push({ codigo: 'AFC', descripcion: 'Seguro de cesantia trabajador', monto: cotizacionAfc, origen: 'afc_parametro' });
     pushTraza(trazabilidad, 'AFC_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_trabajador', tasaAfc, 'baseAfc * tasaTrabajador', cotizacionAfc, afc?.vigenciaInicio, afc?.vigenciaFin);
   }
-  // Aporte empleador al seguro de cesantía (Ley 19.728): misma base AFC; no afecta el líquido.
+  // Aporte empleador al seguro de cesantía (Ley 19.728); no afecta el líquido. Con licencia médica la
+  // empresa sigue aportando por esos días, sobre la renta del mes anterior (AFC). El 0,6 % del trabajador
+  // por esos días lo paga quien paga el subsidio: su descuento va solo sobre la renta del mes.
   const tasaAfcEmpleador = afcResuelta.estado === 'aplica' ? normalizarTasa(afcResuelta.tasaEmpleador) : null;
-  const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear(baseAfc * tasaAfcEmpleador);
+  let licenciaAfc = 0;
+  if (tasaAfcEmpleador != null && diasLicenciaMedica > 0) {
+    const rentaConocida = input.rentasCesantiaMesAnterior?.get(trabajador.idPersona)
+      ?? input.rentasImponiblesMesAnterior?.get(trabajador.idPersona)
+      ?? 0;
+    // Sin mes anterior manda la renta del contrato (SUSESO).
+    const rentaAnterior = rentaConocida > 0 ? rentaConocida : rentaMensualContrato(input, trabajador);
+    if (rentaConocida <= 0) {
+      pushIssue(issues, 'AFC_LICENCIA_RENTA_CONTRATO', 'ADVERTENCIA', 'Sin renta imponible del mes anterior a la licencia: el seguro de cesantía de la empresa usa la renta del contrato por esos días.', 'nomina_liquidacion_trabajador', trabajador.idPersona, 'base_imponible');
+    }
+    if (rentaAnterior > 0) {
+      licenciaAfc = calcularRima({
+        rentaMesAnterior: rentaAnterior,
+        diasLicencia: diasLicenciaMedica,
+        baseImponible: baseAfc,
+        tope: topeAfc?.valor ?? null,
+      });
+      pushTraza(trazabilidad, 'AFC_LICENCIA_APLICADA', 'motor', 'nomina_liquidacion_trabajador', 'base_imponible', `${rentaAnterior} / 30 * ${diasLicenciaMedica}`, 'min(renta mes anterior / 30 * min(dias licencia, 30), tope cesantia - baseAfc)', licenciaAfc);
+    }
+  }
+  const cotizacionAfcEmpleador = tasaAfcEmpleador == null ? 0 : redondear((baseAfc + licenciaAfc) * tasaAfcEmpleador);
   if (cotizacionAfcEmpleador > 0) {
-    pushTraza(trazabilidad, 'AFC_EMPLEADOR_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_empleador', tasaAfcEmpleador, 'baseAfc * tasaEmpleador', cotizacionAfcEmpleador, afc?.vigenciaInicio, afc?.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
+    pushTraza(trazabilidad, 'AFC_EMPLEADOR_PARAMETRO_APLICADO', 'parametros', 'afc_parametro', 'tasa_empleador', tasaAfcEmpleador, licenciaAfc > 0 ? '(baseAfc + renta de los dias de licencia) * tasaEmpleador' : 'baseAfc * tasaEmpleador', cotizacionAfcEmpleador, afc?.vigenciaInicio, afc?.vigenciaFin, 'Cargo empleador separado de descuentos trabajador');
   }
 
   // parametros_generales.sanna se guarda e ingresa en porcentaje (0.03 = 0,03 %, Ley 21.063).
@@ -437,9 +572,11 @@ export function calcularTrabajador(args: {
   if (topePrevisional != null && saludTributaria < saludCalc.monto) {
     pushTraza(trazabilidad, 'SALUD_TOPE_TRIBUTARIO', 'parametros', 'parametros_generales', topePrevisional.campo, saludCalc.monto, 'min(cotizacion salud, 7% del tope imponible)', saludTributaria, input.parametrosPeriodo?.periodo ?? null, null);
   }
-  const descuentosLegalesTributarios = cotizacionAfp + saludTributaria + cotizacionAfc;
-  const baseTributable = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
-  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - salud - AFC)', baseTributable);
+  const rebajaApv = aplicarApv(input, trabajador, baseImponibleSinTope, descuentosVoluntarios, issues, trazabilidad);
+  const descuentosLegalesTributarios = cotizacionAfp + cotizacionTrabajoPesado + saludTributaria + cotizacionAfc + rebajaApv;
+  const baseAntesDeZona = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
+  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B)', baseAntesDeZona);
+  const baseTributable = baseAntesDeZona - rebajarZonaExtrema(input.periodo, trabajador, baseAntesDeZona, issues, trazabilidad);
 
   const impuesto = calcularImpuestoUnico(baseTributable, input.catalogos.tablaImpuestoUnico);
   if (impuesto.issue) {
@@ -449,6 +586,9 @@ export function calcularTrabajador(args: {
   }
   if (impuesto.monto > 0) {
     descuentosLegales.push({ codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico preliminar', monto: impuesto.monto, origen: 'tabla_impuesto_unico' });
+    if (tecnicoExento) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_IMPUESTO', 'ADVERTENCIA', 'El impuesto se calculó sin rebajar lo que cotiza en su país. Si tiene los comprobantes, revise el impuesto antes de pagar.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
+    }
   }
   if (impuesto.tramo) {
     pushTraza(trazabilidad, 'IMPUESTO_UNICO_TRAMO', 'parametros', 'tabla_impuesto_unico', 'desde/hasta', `${impuesto.tramo.desde}/${impuesto.tramo.hasta ?? 'sin_tope'}`, 'baseTributable dentro de tramo', impuesto.tramo.tramo, impuesto.tramo.vigenciaInicio, impuesto.tramo.vigenciaFin);
@@ -457,10 +597,28 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'IMPUESTO_UNICO_RESULTADO', 'parametros', 'tabla_impuesto_unico', 'factor/rebaja', `${impuesto.tramo.factor}/${impuesto.tramo.rebaja}`, 'max(0, baseTributable * factor - rebaja)', impuesto.monto, impuesto.tramo.vigenciaInicio, impuesto.tramo.vigenciaFin);
   }
 
+  const anticipo = descontarAnticipoNomina(
+    descuentosVoluntarios,
+    input.anticiposNomina?.get(trabajador.idPersona),
+    trabajador.idPersona,
+  );
+  issues.push(...anticipo.issues);
+  if (anticipo.monto > 0) {
+    pushTraza(trazabilidad, 'ANTICIPO_NOMINA_DESCONTADO', 'nomina_anticipo', 'nomina_liquidacion_trabajador', 'liquido_pagar', anticipo.monto, 'suma de anticipos del mes', anticipo.monto, input.periodo, null);
+  }
+
   const totalHaberes = sumar([...haberesImponibles, ...haberesNoImponibles].map((h) => h.monto));
-  const totalDescuentos = sumar([...descuentosLegales, ...descuentosVoluntarios].map((d) => d.monto));
+  const totalDescuentos = sumar([...descuentosLegales, ...anticipo.descuentos].map((d) => d.monto));
   const liquidoAPago = redondear(totalHaberes - totalDescuentos);
   pushTraza(trazabilidad, 'LIQUIDO_PRELIMINAR', 'motor', 'resultado', 'totalHaberes-totalDescuentos', `${totalHaberes}-${totalDescuentos}`, 'totalHaberes - totalDescuentos', liquidoAPago);
+
+  // M6: se guarda como advertencia para poder revisarlo; la base no deja validar ni cerrar así.
+  if (liquidoAPago < 0) {
+    pushIssue(issues, 'LIQUIDO_NEGATIVO', 'ADVERTENCIA', `Los descuentos superan los haberes: el líquido queda en ${formatearClp(liquidoAPago)}. Reduzca los descuentos y recalcule para poder cerrar la nómina.`, 'motor', trabajador.idPersona, 'liquidoAPago');
+  }
+  for (const aviso of avisosTopeDescuentos(anticipo.descuentos, baseImponibleSinTope)) {
+    pushIssue(issues, 'TOPE_DESCUENTOS_SUPERADO', 'ADVERTENCIA', aviso, 'motor', trabajador.idPersona, 'descuentosVoluntarios');
+  }
 
   const estado = issues.some((i) => i.severidad === 'BLOQUEO')
     ? 'con_bloqueos'
@@ -476,7 +634,7 @@ export function calcularTrabajador(args: {
     haberesImponibles,
     haberesNoImponibles,
     descuentosLegales,
-    descuentosVoluntarios,
+    descuentosVoluntarios: anticipo.descuentos,
     baseImponiblePrevisional,
     baseTributable,
     gratificacionLegal,
@@ -491,6 +649,7 @@ export function calcularTrabajador(args: {
     cotizacionRentabilidadProtegida,
     cotizacionExpectativaVida,
     cotizacionCuentaIndividualEmpleador,
+    cotizacionTrabajoPesadoEmpleador,
     impuestoUnico: impuesto.monto,
     totalHaberes,
     totalDescuentos,
@@ -499,6 +658,150 @@ export function calcularTrabajador(args: {
     trazabilidad,
     estado,
   };
+}
+
+/** Lo imponible de un mes completo según el contrato: sueldo, haberes fijos y gratificación. */
+function rentaMensualContrato(input: MotorCalculoInput, trabajador: TrabajadorMotorCalculoSnapshot): number {
+  const mesCompleto = calcularTrabajador({
+    input: { ...input, entradasMensuales: [] },
+    trabajador: { ...trabajador, fechaIngreso: null, fechaRetiro: null },
+  });
+  return sumar(mesCompleto.haberesImponibles.map((h) => h.monto));
+}
+
+const MOTIVO_SIN_SEMANA_CORRIDA: Readonly<
+  Record<Exclude<ResultadoSemanaCorrida['estado'], 'calculada'>, string>
+> = {
+  menos_de_cinco_dias: 'trabaja menos de cinco días a la semana',
+  trabaja_domingo: 'trabaja domingos y su descanso cambia cada semana',
+  ausencia_sin_fecha: 'tiene un permiso o una licencia sin fecha de inicio',
+  sin_dias_de_trabajo: 'no tuvo días de trabajo en el mes',
+};
+
+/** L1: agrega la semana corrida, salvo que ya venga como haber del mes. */
+function aplicarSemanaCorrida(
+  periodo: string,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  entradas: readonly EntradaMensualMotor[],
+  base: number,
+  haberesImponibles: LineaLiquidacionCalculada[],
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): void {
+  if (
+    trabajador.semanaCorridaActiva !== true ||
+    haberesImponibles.some((h) => esConceptoSemanaCorrida(h.codigo, h.descripcion))
+  ) {
+    return;
+  }
+  if (base <= 0) {
+    pushIssue(issues, 'SEMANA_CORRIDA_SIN_BASE', 'ADVERTENCIA', 'Su ficha tiene semana corrida, pero este mes no tiene haberes marcados para calcularla. Si recibió comisiones, tratos o bonos individuales, márquelos en Haberes y descuentos.', 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
+    return;
+  }
+  const resultado = calcularSemanaCorrida({
+    periodo,
+    base,
+    diasLaborables: trabajador.semanaCorridaDiasLaborables ?? [],
+    fechaIngreso: trabajador.fechaIngreso,
+    fechaRetiro: trabajador.fechaRetiro,
+    ausencias: ausenciasJustificadas(entradas),
+  });
+  if (resultado.estado !== 'calculada') {
+    pushIssue(issues, 'SEMANA_CORRIDA_NO_CALCULADA', 'ADVERTENCIA', `No se calculó la semana corrida: ${MOTIVO_SIN_SEMANA_CORRIDA[resultado.estado]}. Si le corresponde, agréguela como movimiento.`, 'empleados', trabajador.idPersona, 'semanaCorridaActiva');
+    return;
+  }
+  const { monto, diasTrabajo, descansos } = resultado;
+  if (monto <= 0) return;
+  haberesImponibles.push({ codigo: 'SEMANA_CORRIDA', descripcion: 'Semana corrida', monto, origen: 'motor_semana_corrida', imponible: true, tributable: true });
+  pushTraza(trazabilidad, 'SEMANA_CORRIDA_CALCULADA', 'motor', 'semana_corrida', 'dias_laborables', `${base} / ${diasTrabajo} * ${descansos}`, 'haberes variables / dias que debia trabajar * domingos y festivos (art. 45 CT)', monto, periodo, null);
+}
+
+/** L2: lo que baja la base del impuesto por zona extrema (DL 889). No cambia lo imponible. */
+function rebajarZonaExtrema(
+  periodo: string,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  base: number,
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number {
+  if (trabajador.zonaExtremaActiva !== true || base <= 0) return 0;
+  const porcentaje = trabajador.zonaExtremaPorcentaje ?? 0;
+  const grado1A = sueldoGrado1A(periodo);
+  if (porcentaje <= 0 || !grado1A) {
+    const motivo = porcentaje <= 0 ? 'falta el porcentaje en su ficha' : 'el ERP no tiene el tope de ese mes';
+    pushIssue(issues, 'ZONA_EXTREMA_NO_REBAJADA', 'ADVERTENCIA', `El impuesto se calculó sin la rebaja de zona extrema: ${motivo}.`, 'empleados', trabajador.idPersona, 'zonaExtremaPorcentaje');
+    return 0;
+  }
+  if (grado1A.porConfirmar) {
+    pushIssue(issues, 'ZONA_EXTREMA_TOPE_POR_CONFIRMAR', 'ADVERTENCIA', 'La rebaja de zona extrema usa el último tope conocido. Confirme si el SII publicó uno nuevo para este mes.', 'motor', trabajador.idPersona, 'zonaExtremaPorcentaje');
+  }
+  const rebaja = calcularRebajaZonaExtrema({ base, porcentaje, grado1A: grado1A.monto });
+  pushTraza(trazabilidad, TRAZA_REBAJA_ZONA_EXTREMA, 'empleados', 'zona_extrema', 'porcentaje', porcentaje, `min(base * p / (100 + p), ${grado1A.monto} * p / 100) (DL 889, art. 13)`, rebaja, periodo, null);
+  return rebaja;
+}
+
+/** M7: descuenta el APV de la ficha y devuelve lo que rebaja del impuesto (solo régimen B). */
+function aplicarApv(
+  input: MotorCalculoInput,
+  trabajador: TrabajadorMotorCalculoSnapshot,
+  remuneracion: number,
+  descuentosVoluntarios: LineaLiquidacionCalculada[],
+  issues: MotorCalculoIssue[],
+  trazabilidad: MotorCalculoTrazabilidad[],
+): number {
+  const parametros = input.parametrosPeriodo;
+  const apv = resolverApv(trabajador.apv, input.catalogos.apvInstituciones ?? [], parametros);
+  if (apv.estado === 'no_aplica') return 0;
+  if (apv.estado === 'falta_moneda') {
+    pushIssue(issues, 'APV_SIN_MONEDA', 'BLOQUEO', 'Falta la moneda del APV (pesos o UF).', 'apv', trabajador.idPersona, 'idMonedaApv');
+    return 0;
+  }
+  if (apv.estado === 'falta_uf') {
+    pushIssue(issues, 'FALTA_VALOR_MONEDA', 'BLOQUEO', 'Falta el valor de la UF del período para convertir el APV.', 'parametros_generales', input.periodo, 'uf');
+    return 0;
+  }
+  if (remuneracion <= 0) {
+    pushIssue(issues, 'APV_SIN_REMUNERACION', 'INFO', 'Sin remuneración en el mes: no se descuenta el APV.', 'apv', trabajador.idPersona, 'montoApv');
+    return 0;
+  }
+
+  const regimen = trabajador.apv?.regimen ?? null;
+  const yaInformado = descuentosVoluntarios.filter(esLineaApv);
+  let monto = redondear(apv.monto);
+  if (yaInformado.length > 0) {
+    monto = sumar(yaInformado.map((linea) => linea.monto));
+    pushIssue(issues, 'APV_YA_INFORMADO', 'ADVERTENCIA', 'El APV ya viene en los movimientos o descuentos del mes: no se descuenta otra vez el de la ficha.', 'apv', trabajador.idPersona, 'montoApv');
+  } else {
+    descuentosVoluntarios.push({ codigo: 'APV', descripcion: apv.descripcion, monto, origen: ORIGEN_APV, codigoLre: apv.codigoLre });
+    pushTraza(trazabilidad, 'APV_DESCONTADO', 'empleados', 'apv', 'monto', `${trabajador.apv?.valor} ${trabajador.apv?.moneda}`, apv.uf == null ? 'monto pactado' : 'monto pactado * UF', monto, parametros?.periodo ?? null, null);
+  }
+  if (regimen == null) {
+    pushIssue(issues, 'APV_SIN_REGIMEN', 'ADVERTENCIA', 'Falta el régimen tributario del APV en la ficha: se descuenta sin rebajar el impuesto.', 'apv', trabajador.idPersona, 'regimenApv');
+  }
+
+  const rebaja = rebajaTributariaApv(monto, regimen, parametros);
+  if (rebaja == null) {
+    pushIssue(issues, 'APV_SIN_TOPE', 'ADVERTENCIA', 'Falta el tope mensual de APV del período: se descuenta sin rebajar el impuesto.', 'parametros_generales', input.periodo, 'tope_apv_mensual');
+    return 0;
+  }
+  if (rebaja > 0) {
+    pushTraza(trazabilidad, 'APV_REBAJA_IMPUESTO', 'parametros', 'parametros_generales', 'tope_apv_mensual', parametros?.topeApvMensual ?? parametros?.topeApvMensualUf ?? null, 'régimen B: min(APV, tope mensual)', redondear(rebaja), parametros?.periodo ?? null, null);
+  }
+  return redondear(rebaja);
+}
+
+/** Horas extra que vienen solo en horas. Con un monto escrito, manda el monto. */
+function horasExtraSinMonto(
+  entrada: EntradaMensualMotor,
+  clasificada: EntradaMotorClasificada,
+): number | null {
+  if (!clasificada.clase.startsWith('HABER') || (entrada.monto ?? 0) > 0) return null;
+  const codigoMotor = entrada.metadata?.['codigoMotor'];
+  const esHorasExtra = esConceptoHorasExtra({
+    codigo: clasificada.codigo,
+    codigoMotor: typeof codigoMotor === 'string' ? codigoMotor : null,
+  });
+  return esHorasExtra ? horasInformadas(entrada) : null;
 }
 
 function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {
@@ -524,6 +827,19 @@ function validarEntradaPeriodo(input: MotorCalculoInput): MotorCalculoIssue[] {
   return issues;
 }
 
+/** Una exención no es retroactiva: rige desde el mes de su fecha. Sin fecha, no se limita. */
+function condicionVigente(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
+  const desde = trabajador.exencionPensionDesde?.slice(0, 7);
+  const hasta = trabajador.exencionPensionHasta?.slice(0, 7);
+  return (!desde || desde <= periodo) && (!hasta || hasta >= periodo);
+}
+
+/** La fecha de la condición cae en el período, pasado el día 1 y después del ingreso. */
+function empiezaAMitadDeMes(trabajador: TrabajadorMotorCalculoSnapshot, periodo: string): boolean {
+  const desde = trabajador.exencionPensionDesde ?? '';
+  return desde > `${periodo}-01` && desde.startsWith(periodo) && desde > (trabajador.fechaIngreso ?? '');
+}
+
 function validarImmJornada(
   periodo: string,
   parametros: ParametroGeneral | null,
@@ -531,18 +847,24 @@ function validarImmJornada(
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): void {
-  const imm = parametros?.sueldoMinimo18a65 ?? parametros?.sueldoMinimo ?? null;
+  const minimo = resolverSueldoMinimoTrabajador(parametros, periodo, trabajador.fechaNacimiento);
+  const imm = minimo?.valor ?? null;
   const sueldoBase = trabajador.sueldoBase ?? 0;
   const horas = trabajador.horasSemanales;
   if (imm == null || imm <= 0 || sueldoBase <= 0 || horas == null || horas <= 0) {
     return;
   }
+  if (minimo?.campo === 'sueldoMinimoMenor18Mayor65') {
+    pushTraza(trazabilidad, 'IMM_SEGUN_EDAD', 'parametros', 'parametros_generales', minimo.campo, imm, 'ingreso minimo de menores de 18 y mayores de 65', imm, parametros?.periodo ?? null, null);
+  }
   const jornadaMaxima = jornadaMaximaLegalPeriodo(periodo);
-  if (horas > jornadaMaxima) {
+  // Sin limite de jornada no hay maximo que superar ni jornada parcial: rige el IMM completo.
+  const sinLimite = trabajador.sinLimiteJornada === true;
+  if (!sinLimite && horas > jornadaMaxima) {
     pushIssue(issues, 'JORNADA_SUPERA_MAXIMO_LEGAL', 'BLOQUEO', 'Jornada semanal supera el maximo legal del periodo.', 'empleados', trabajador.idPersona, 'horasSemanales');
     return;
   }
-  if (horas <= 30) {
+  if (!sinLimite && horas <= 30) {
     const immProporcional = redondear((imm * horas) / jornadaMaxima);
     pushIssue(issues, 'IMM_PROPORCIONAL_APLICADO', 'INFO', 'Jornada parcial permite validar IMM proporcional.', 'parametros_generales', trabajador.idPersona, 'sueldoMinimo');
     pushTraza(trazabilidad, 'IMM_PROPORCIONAL_JORNADA_PARCIAL', 'parametros', 'parametros_generales', 'sueldo_minimo/horasSemanales', `${imm}/${horas}`, 'IMM * horasSemanales / jornadaMaximaPeriodo', immProporcional, parametros?.periodo ?? null, null);
@@ -552,7 +874,7 @@ function validarImmJornada(
     return;
   }
   if (sueldoBase < imm) {
-    pushIssue(issues, 'SUELDO_BASE_BAJO_IMM', 'BLOQUEO', 'Jornada superior a 30 horas exige IMM completo.', 'empleados', trabajador.idPersona, 'sueldoBase');
+    pushIssue(issues, 'SUELDO_BASE_BAJO_IMM', 'BLOQUEO', 'Jornada superior a 30 horas o sin limite exige IMM completo.', 'empleados', trabajador.idPersona, 'sueldoBase');
   }
 }
 
@@ -573,12 +895,14 @@ const PORCENTAJE_GRATIFICACION_LEGAL_DEFECTO = 0.25;
  * Se usa solo si parametros_generales.immGratificacion viene null; no se duplica en la formula.
  */
 const FACTOR_GRATIFICACION_LEGAL_DEFECTO = 4.75;
+/** Art. 40 bis del Codigo del Trabajo: jornada parcial es la de hasta 30 horas a la semana. */
+const HORAS_MAXIMAS_JORNADA_PARCIAL = 30;
 
 function calcularGratificacionArticulo50(
   parametros: ParametroGeneral | null,
   trabajador: TrabajadorMotorCalculoSnapshot,
   haberesImponibles: LineaLiquidacionCalculada[],
-  fraccion: { dias: number; divisor: number },
+  periodo: string,
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): number {
@@ -588,6 +912,14 @@ function calcularGratificacionArticulo50(
     return 0;
   }
   const modalidad = normalizar(trabajador.tipoGratificacion);
+  // «Proporcional» dice como se reduce el tope; no convierte en art. 50 a quien tiene otra modalidad.
+  if (modalidad.includes('ART_47') || modalidad === 'VOLUNTARIA') {
+    const mensaje = modalidad === 'VOLUNTARIA'
+      ? 'Su gratificación es voluntaria y no se calcula sola. Si la recibe este mes, agréguela como movimiento.'
+      : 'Su gratificación es del artículo 47, según las utilidades del año, y no se calcula sola. Agréguela como movimiento cuando corresponda.';
+    pushIssue(issues, 'GRATIFICACION_NO_AUTOMATICA', 'ADVERTENCIA', mensaje, 'empleados', trabajador.idPersona, 'tipoGratificacion');
+    return 0;
+  }
   const habilitada = trabajador.gratificacionProporcional === true
     || modalidad.includes('ART_50')
     || modalidad.includes('ART50')
@@ -610,16 +942,22 @@ function calcularGratificacionArticulo50(
   const topeMensual = redondear((sueldoMinimo * factorGratificacion) / 12);
   const periodoParametro = parametros?.periodo ?? null;
   const campoFactor = parametros?.immGratificacion != null ? 'immGratificacion' : 'factorGratificacionDefecto';
-  // Gratificacion proporcional: el tope mensual se prorratea por dias trabajados (la base ya refleja el sueldo prorrateado).
+  // Art. 40 bis B: en jornada parcial el tope puede bajar segun las horas, si esta pactado (dictamen 553 de 2021).
   let topeAplicable = topeMensual;
-  if (trabajador.gratificacionProporcional === true && fraccion.dias < fraccion.divisor) {
-    topeAplicable = redondear((topeMensual * fraccion.dias) / fraccion.divisor);
+  const horas = trabajador.horasSemanales ?? 0;
+  const jornadaMaxima = jornadaMaximaLegalPeriodo(periodo);
+  if (trabajador.gratificacionProporcional === true) {
+    if (horas > 0 && horas <= HORAS_MAXIMAS_JORNADA_PARCIAL && trabajador.sinLimiteJornada !== true) {
+      topeAplicable = redondear((topeMensual * horas) / jornadaMaxima);
+    } else {
+      pushIssue(issues, 'GRATIFICACION_TOPE_JORNADA_NO_APLICADO', 'ADVERTENCIA', 'La ficha pide un tope de gratificación proporcional a la jornada, pero solo rige con jornada parcial, de hasta 30 horas a la semana. Se usó el tope completo.', 'empleados', trabajador.idPersona, 'gratificacionProporcional');
+    }
   }
   const resultado = redondear(Math.min(base * porcentajeGratificacion, topeAplicable));
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_BASE', 'motor', 'resultado', 'haberesImponiblesRemuneracionales', base, 'sum(haberes imponibles sin gratificacion)', base, periodoParametro, null);
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE', 'parametros', 'parametros_generales', campoFactor, factorGratificacion, 'sueldoMinimo * factorGratificacion / 12', topeMensual, periodoParametro, null);
   if (topeAplicable !== topeMensual) {
-    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/diasTrabajados', `${topeMensual} * ${fraccion.dias} / ${fraccion.divisor}`, 'topeMensual * diasTrabajados / divisor', topeAplicable, periodoParametro, null);
+    pushTraza(trazabilidad, 'GRATIFICACION_ART_50_TOPE_PRORRATEADO', 'motor', 'resultado', 'topeMensual/horasSemanales', `${topeMensual} * ${horas} / ${jornadaMaxima}`, 'topeMensual * horasSemanales / jornadaMaxima', topeAplicable, periodoParametro, null);
   }
   pushTraza(trazabilidad, 'GRATIFICACION_ART_50_RESULTADO', 'motor', 'resultado', 'base/tope', `${base}/${topeAplicable}`, 'min(base * porcentaje, topeAplicable)', resultado, periodoParametro, null);
   if (resultado === topeAplicable && base * porcentajeGratificacion > topeAplicable) {
@@ -669,6 +1007,10 @@ function esConceptoGratificacion(codigo: string, descripcion: string): boolean {
   return v.includes('GRATIFIC');
 }
 
+function esConceptoSemanaCorrida(codigo: string, descripcion: string): boolean {
+  return /SEMANA[\s_-]*CORRIDA/.test(normalizar(`${codigo} ${descripcion}`));
+}
+
 function resolverAfp(afps: AfpParametro[], idAfp: number | null): AfpParametro | null {
   return idAfp == null ? null : afps.find((a) => a.idAfp === idAfp && a.vigente) ?? null;
 }
@@ -684,6 +1026,10 @@ function resolverSalud(instituciones: IsapreParametro[], isapres: IsapreParametr
   if (idSalud == null) return null;
   return [...instituciones, ...isapres].find((s) => s.idSalud === idSalud && s.vigente) ?? null;
 }
+
+const SIN_SALUD: ReturnType<typeof calcularSalud> = {
+  monto: 0, descripcion: 'Salud', origen: 'salud', origenTabla: 'salud', campo: 'id_salud', valorEntrada: null, formula: 'exento (Ley 18.156)',
+};
 
 function calcularSalud(
   base: number,

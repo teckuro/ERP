@@ -55,13 +55,14 @@ export interface ResumenParametrosEconomicos {
   uta: number | null;
   sueldoMinimo: number | null;
   /** Reservado: el sistema aún no persiste dólar observado. */
-  dolarObservado?: number | null;
 }
 
 export interface ResumenAtencionItem {
   id: string;
   titulo: string;
   detalle: string;
+  /** Cuántos hay de lo que dice el título. */
+  cantidad?: number;
   ruta: string;
   icon: string;
   tone: 'warning' | 'danger' | 'info';
@@ -380,6 +381,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'licencias',
       titulo: 'Licencias médicas por revisar',
+      cantidad: licenciasCount,
       detalle: `${licenciasCount} licencia${licenciasCount === 1 ? '' : 's'} esperan confirmación antes de impactar nómina.`,
       ruta: '/licencias-medicas',
       icon: 'clipboard-plus',
@@ -391,6 +393,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'movimientos',
       titulo: 'Movimientos del mes por aprobar',
+      cantidad: movimientosCount,
       detalle: `${movimientosCount} movimiento${movimientosCount === 1 ? '' : 's'} en revisión para el período.`,
       ruta: '/remuneraciones/novedades-mensuales',
       icon: 'list-checks',
@@ -402,6 +405,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'nominas-criticas',
       titulo: 'Nóminas con incidencias críticas',
+      cantidad: criticas,
       detalle: `${criticas} nómina${criticas === 1 ? '' : 's'} del período requieren revisión inmediata.`,
       ruta: '/remuneraciones/nominas',
       icon: 'shield-alert',
@@ -413,6 +417,7 @@ export function construirResumenOperativo(input: {
     atencion.push({
       id: 'fichas',
       titulo: 'Fichas de empleados incompletas',
+      cantidad: fichasIncompletas,
       detalle: detalleFichasIncompletas(empleados),
       ruta: '/empleados?filtro=incompletas',
       icon: 'user-round',
@@ -421,9 +426,7 @@ export function construirResumenOperativo(input: {
     });
   }
 
-  const faltantesEconomicos = economicos.filter(
-    (item) => item.id !== 'dolar' && !item.disponible,
-  );
+  const faltantesEconomicos = economicos.filter((item) => !item.disponible);
   if (faltantesEconomicos.length > 0) {
     atencion.push({
       id: 'parametros-economicos',
@@ -572,14 +575,14 @@ export function construirComposicionCosto(
         label: 'Líquido a pagar',
         monto: liquido,
         porcentaje: pct(liquido),
-        color: '#1f4e8c',
+        color: 'var(--erp-primary)',
       },
       {
         id: 'descuentos',
         label: 'Cotizaciones, impuesto y otros descuentos',
         monto: descuentos,
         porcentaje: pct(descuentos),
-        color: '#a77b2c',
+        color: 'var(--erp-aviso)',
       },
     ],
     hayDatos: haberes > 0,

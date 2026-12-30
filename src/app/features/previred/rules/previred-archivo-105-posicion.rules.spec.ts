@@ -24,6 +24,29 @@ describe('previred-archivo-105-posicion.rules', () => {
     expect(formatearCampoTasaPrevired105(4.11, 5)).toBe('04,11');
   });
 
+  it.each([
+    ['tildes y ñ', 'Muñoz Pérez', 'Munoz Perez'],
+    ['mayúsculas y diéresis', 'ÑANCUPIL GÜELL', 'NANCUPIL GUELL'],
+    ['tilde como carácter aparte', 'Pe\u0301rez', 'Perez'],
+    ['apóstrofo y guion tipográficos', 'O’Higgins–Díaz', "O'Higgins-Diaz"],
+    ['símbolo sin equivalente', 'Sucursal N°5', 'Sucursal N 5'],
+  ])('escribe el texto en ASCII: %s', (_caso, valor, esperado) => {
+    expect(formatearCampoAlfanumericoPrevired105(valor, 30)).toBe(esperado.padEnd(30, ' '));
+  });
+
+  it('cada línea mide 861 bytes en UTF-8 aunque los textos traigan tildes o ñ', () => {
+    const linea = generarLineaPrevired105({
+      3: 'Muñoz',
+      4: 'Yáñez',
+      5: 'José Ángel',
+      27: 750_000,
+      105: 'Administración',
+    }).contenido;
+    expect(new TextEncoder().encode(linea).length).toBe(PREVIRED_105_LONGITUD_LINEA);
+    expect(linea.slice(12, 42).trim()).toBe('Munoz');
+    expect(linea.slice(841, 861).trim()).toBe('Administracion');
+  });
+
   it('informa el campo 95 como numérico de 20, con ceros a la izquierda', () => {
     const linea = generarLineaPrevired105({ 95: 9_000 }).contenido;
     expect(linea.length).toBe(PREVIRED_105_LONGITUD_LINEA);

@@ -21,10 +21,10 @@ app-tabla-movimientos-fijos {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 16px;
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 10px 14px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
 }
 
@@ -36,20 +36,20 @@ app-tabla-movimientos-fijos {
 
 .barra__marca {
   border-radius: 4px;
-  background: #fbf0d9;
+  background: var(--erp-aviso-fondo);
   padding: 2px 8px;
-  color: #6b4409;
+  color: var(--erp-aviso-texto);
 }
 
 .barra a {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font-weight: 500;
   text-underline-offset: 3px;
 }
 
 .barra a:focus-visible,
 .reintentar:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: 2px;
 }
 
@@ -61,13 +61,13 @@ app-tabla-movimientos-fijos {
 
 .reintentar {
   min-height: 40px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   cursor: pointer;
 }

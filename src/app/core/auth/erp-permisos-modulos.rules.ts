@@ -59,7 +59,7 @@ export const ETIQUETAS_MODULO_PERMISO: Record<ModuloPermiso, string> = {
   licencias: 'Licencias médicas',
   empresas: 'Empresas',
   reportes: 'Reportes',
-  asistente: 'Preguntor (asistente)',
+  asistente: 'Asistente',
   administracion: 'Administrador',
 };
 

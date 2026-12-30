@@ -3,11 +3,11 @@
 .aviso-edad {
   margin: 0 0 20px;
   border-radius: 6px;
-  background: #fbf0d9;
+  background: var(--erp-aviso-fondo);
   padding: 8px 12px;
-  color: #6b4409;
-  font-size: 0.934rem;
-  line-height: 1.43;
+  color: var(--erp-aviso-texto);
+  font-size: var(--erp-letra-14);
+  line-height: calc(20 / 14);
 }
 
 .aviso-edad strong {

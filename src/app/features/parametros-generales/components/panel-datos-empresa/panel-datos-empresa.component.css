@@ -18,7 +18,7 @@
 /* Explica el campo de arriba: va pegada a él y lejos del siguiente. */
 .ayuda {
   margin: -8px 0 8px;
-  color: #4d596b;
-  font-size: 13px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
   line-height: 18px;
 }

@@ -1,9 +1,10 @@
 /**
  * Formato Previred oficial: largo fijo por posición, 105 campos (861 caracteres).
- * Especificación: docs/codex/modulos/previred/formato-archivo-105-posicion-reforma.md
+ * Especificación pública, versión 101 (noviembre de 2026):
+ * https://www.previred.com/documents/FormatosArchivos/FormatoLargoFijoPorPosicion.pdf
  */
 
-export const PREVIRED_FORMATO_ARCHIVO_105_POSICION = 'PREVIRED-105-POSICION-v83' as const;
+export const PREVIRED_FORMATO_ARCHIVO_105_POSICION = 'PREVIRED-105-POSICION-v101' as const;
 export const PREVIRED_105_LONGITUD_LINEA = 861 as const;
 export const PREVIRED_105_TOTAL_CAMPOS = 105 as const;
 
@@ -17,7 +18,7 @@ export interface Previred105DefinicionCampo {
   tipo: Previred105TipoCampo;
 }
 
-/** Tabla de posiciones según PDF Previred Reforma 2025 (versión 83). */
+/** Tabla de posiciones, igual en la versión 83 (julio de 2025) y en la 101. */
 export const PREVIRED_105_DEFINICION_CAMPOS: readonly Previred105DefinicionCampo[] = [
   { numero: 1, inicio: 1, fin: 11, largo: 11, tipo: 'numerico' },
   { numero: 2, inicio: 12, fin: 12, largo: 1, tipo: 'alfanumerico' },
@@ -165,8 +166,23 @@ export function formatearCampoNumericoPrevired105(valor: number | string, largo:
   return String(entero).padStart(largo, '0').slice(-largo);
 }
 
+/**
+ * Deja solo caracteres de un byte (ASCII): sin tildes y con N en vez de Ñ. En UTF-8 una tilde o ñ
+ * ocupa dos bytes y correría las posiciones siguientes si el archivo se lee por bytes. El formato
+ * oficial de Previred no indica la codificación; ASCII se lee igual en UTF-8 y en ISO-8859-1.
+ */
+export function textoAsciiPrevired105(valor: string): string {
+  return valor
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[\u2018\u2019\u00b4]/g, "'")
+    .replace(/[\u2013\u2014]/g, '-')
+    .replace(/\r?\n/g, ' ')
+    .replace(/[^\x20-\x7e]/gu, ' ');
+}
+
 export function formatearCampoAlfanumericoPrevired105(valor: string, largo: number): string {
-  const limpio = valor.replace(/\r?\n/g, ' ').trim().slice(0, largo);
+  const limpio = textoAsciiPrevired105(valor).trim().slice(0, largo);
   return limpio.padEnd(largo, ' ');
 }
 
@@ -281,6 +297,27 @@ export function construirRegistro105Minimo(input: {
   };
 
   return { ...base, ...input.montosPorCampo };
+}
+
+/**
+ * Línea adicional (tipo 01) para otro movimiento de la misma persona. Va justo después de la
+ * principal y sin días, rentas ni montos: todo eso ya está en la principal.
+ */
+export function construirLineaMovimientoPrevired105(
+  principal: Previred105ValoresCampo,
+  movimiento: { codigo: number; desde: string; hasta: string },
+): Previred105ValoresCampo {
+  const comunes = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 26, 75, 83, 93, 96, 105];
+  return {
+    ...Object.fromEntries(
+      comunes.flatMap((campo) => (principal[campo] == null ? [] : [[campo, principal[campo]]])),
+    ),
+    13: 0,
+    14: '01',
+    15: movimiento.codigo,
+    16: movimiento.desde,
+    17: movimiento.hasta,
+  };
 }
 
 export function nombreArchivoPrevired105(periodo: string): string {

@@ -16,7 +16,7 @@
   z-index: 13000;
   display: grid;
   place-items: center;
-  background: rgba(20, 48, 79, 0.28);
+  background: rgba(13, 40, 46, 0.28);
 }
 
 .preparando p {
@@ -24,7 +24,7 @@
   border-radius: 8px;
   background: #ffffff;
   padding: 20px 28px;
-  box-shadow: 0 12px 32px rgba(20, 48, 79, 0.18);
-  color: #172033;
-  font-size: 15px;
+  box-shadow: 0 12px 32px rgba(13, 40, 46, 0.18);
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
 }

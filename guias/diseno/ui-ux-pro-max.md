@@ -10,6 +10,8 @@ Contraste entre estas guías y el catálogo **UI UX Pro Max**, para saber de dó
 | Leído | `quick-reference.md`, `pro-rules.md`, `ux-guidelines.csv`, `stacks/angular.csv`, y las referencias de tokens y estados de `design-system` |
 | Instalado | No. Es un catálogo general (web, móvil, landing). Si algún día se instala, estas guías tienen prioridad. |
 
+El 29-12-2026 se volvió a revisar para el agente `maquetador`. Lo que sirve en cualquier proyecto quedó en `.claude/skills/pixel-perfecto/`; en este ERP, lo de abajo y las [reglas](reglas.md) mandan sobre esa skill.
+
 Las reglas están redactadas para este ERP; no son una traducción literal.
 
 ## Adoptado
@@ -38,7 +40,7 @@ Las reglas están redactadas para este ERP; no son una traducción literal.
 
 | El catálogo dice | Aquí | Por qué |
 |------------------|------|---------|
-| Texto de 16 px en móvil | 12 px base; 10 px solo en metadatos | ERP denso de escritorio. A cambio: contraste (A-1), zoom de 200 % (R-2) y tamaño base en porcentaje (G-12). En iPhone, un campo de menos de 16 px provoca zoom al enfocarlo. |
+| Texto de 16 px en móvil | 12 px como mínimo | ERP denso de escritorio. A cambio: contraste (A-1), zoom de 200 % (R-2) y tamaño base en porcentaje (G-12). En iPhone, un campo de menos de 16 px provoca zoom al enfocarlo. |
 | Objetivos táctiles de 44–48 | 24 px | 44–48 es de iOS y Android; en web el mínimo AA es 24 px. |
 | Diseñar primero para móvil | Primero 1366 px | El CSS usa `max-width` y el uso es de oficina. |
 | Breakpoints 375 / 768 / 1024 / 1440 | 1024 / 760 / 640 | Son los más usados en el código. |
@@ -57,7 +59,7 @@ Las reglas están redactadas para este ERP; no son una traducción literal.
 | Animar cifras, escalar al presionar, entradas escalonadas, parallax | M-1 y M-7: en remuneraciones la cifra debe ser estable y legible. |
 | Abreviar números (1,2 K) | El monto exacto es el dato. |
 | Fechas relativas («hace 2 horas») como formato principal | La fecha exacta tiene valor legal. Pueden ir como complemento. |
-| Fuentes de Google | Se usa Archivo, guardada en `public/fuentes`, sin dependencia externa. |
+| Fuentes de Google | Se usa IBM Plex Sans, guardada en `public/fuentes`, sin dependencia externa. |
 | Angular Material, NgRx, Spectator, SSR, `NgOptimizedImage` | No están en el proyecto ni resuelven un problema actual. |
 | `jasmine.createSpyObj` | El proyecto usa Vitest. |
 | Ambientes con `fileReplacements` | Aquí la configuración es runtime (`app-config.json`). |

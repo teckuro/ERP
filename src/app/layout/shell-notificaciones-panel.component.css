@@ -1,0 +1,247 @@
+:host {
+  --notif-tinta: var(--bitacora-text, var(--erp-tinta));
+  --notif-suave: var(--erp-tinta-2);
+  --notif-icono: var(--erp-tinta-3);
+  --notif-linea: var(--erp-linea);
+  --notif-borde: var(--erp-linea);
+  --notif-fondo: var(--erp-fondo-suave);
+  --notif-hover: var(--erp-fondo-2);
+  --notif-primario: var(--erp-primary);
+
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 30;
+  width: 400px;
+}
+
+.notif {
+  display: flex;
+  box-sizing: border-box;
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px);
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--notif-borde);
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(13, 40, 46, 0.18);
+  color: var(--notif-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.notif:focus {
+  outline: none;
+}
+
+.notif :is(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notif button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.notif button:focus-visible {
+  outline: 2px solid var(--notif-primario);
+  outline-offset: -2px;
+}
+
+.notif__cab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 10px 10px 16px;
+}
+
+.notif .notif__cab h2 {
+  font-size: var(--erp-letra-16);
+  font-weight: 600;
+}
+
+.notif button.notif__x {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  place-items: center;
+  border-radius: 6px;
+  color: var(--notif-icono);
+}
+
+.notif button.notif__x:hover {
+  background: var(--notif-hover);
+  color: var(--notif-tinta);
+}
+
+.notif__x lucide-icon,
+.notif__ir {
+  width: 16px;
+  height: 16px;
+}
+
+.notif__lista {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow-y: auto;
+  scroll-padding-top: 32px;
+  overscroll-behavior: contain;
+}
+
+/* Queda a la vista al desplazar la lista, para saber siempre en qué grupo se está. */
+.notif .notif__grupo {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 6px 16px;
+  background: var(--notif-fondo);
+  color: var(--notif-suave);
+  font-size: var(--erp-letra-13);
+  font-weight: 600;
+}
+
+.notif__grupo span {
+  font-weight: 400;
+}
+
+.notif button.notif__fila {
+  display: flex;
+  width: 100%;
+  gap: 12px;
+  padding: 11px 12px 11px 16px;
+  border-top: 1px solid var(--notif-linea);
+  text-align: left;
+}
+
+.notif button.notif__fila:hover {
+  background: var(--notif-fondo);
+}
+
+/* Solo el ícono, como en el menú: el estado lo dice la etiqueta del plazo. */
+.notif__icono {
+  flex: none;
+  color: var(--notif-icono);
+}
+
+.notif__icono lucide-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+
+.notif__texto {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  flex-direction: column;
+  overflow-wrap: anywhere;
+}
+
+.notif__tipo {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--notif-suave);
+  font-size: var(--erp-letra-13);
+}
+
+.notif__plazo {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--notif-hover);
+}
+
+.notif__fila--vencida .notif__plazo {
+  background: var(--erp-error-fondo);
+  color: var(--erp-error-texto);
+}
+
+.notif__fila--hoy .notif__plazo {
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
+}
+
+.notif__titulo {
+  margin: 1px 0;
+  font-weight: 600;
+}
+
+.notif__detalle {
+  color: var(--notif-suave);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
+}
+
+.notif__ir {
+  flex: none;
+  align-self: center;
+  color: var(--notif-icono);
+}
+
+.notif .notif__mas {
+  padding: 8px 16px 10px 48px;
+  border-top: 1px solid var(--notif-linea);
+  color: var(--notif-suave);
+  font-size: var(--erp-letra-13);
+}
+
+.notif .notif__aviso {
+  padding: 12px 16px 14px;
+  border-top: 1px solid var(--notif-linea);
+}
+
+.notif button.notif__accion {
+  min-height: 36px;
+  margin-top: 10px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: var(--notif-primario);
+  color: #ffffff;
+  font-weight: 500;
+}
+
+.notif button.notif__accion:hover {
+  background: var(--erp-primary-hover);
+}
+
+.notif button.notif__accion:focus-visible {
+  outline-offset: 2px;
+}
+
+.notif__pie {
+  flex: none;
+  border-top: 1px solid var(--notif-borde);
+}
+
+.notif .notif__pie button {
+  width: 100%;
+  min-height: 44px;
+  color: var(--notif-primario);
+  font-weight: 600;
+}
+
+.notif .notif__pie button:hover {
+  background: var(--notif-fondo);
+}
+
+@media (max-width: 767px) {
+  :host {
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+
+  .notif button.notif__x {
+    width: 44px;
+    height: 44px;
+  }
+}

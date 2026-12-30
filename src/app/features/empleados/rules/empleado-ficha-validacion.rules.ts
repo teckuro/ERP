@@ -11,6 +11,7 @@ import type {
   TipoRegimenPrevisional,
 } from '../models/empleado.model';
 import { parseRut } from '../utils/empleado-rut';
+import { motivoSinPrevision, requiereSaludEnFicha } from './sin-prevision.rules';
 
 export type EmpleadoFichaValidacionSeverity = 'error' | 'warning' | 'info';
 export type EmpleadoFichaValidacionTab = 'general' | 'laboral' | 'remuneracion' | 'prevision' | 'pago';
@@ -101,6 +102,9 @@ export interface EmpleadoFichaValidacionSnapshot {
   observacionCondiciones?: string | null;
   observacionCondicionesValida?: boolean | null;
   tipoPrevision?: TipoRegimenPrevisional | null;
+  /** Motivos legales de «Sin previsión». */
+  exentoCotizacionPension?: boolean | null;
+  tecnicoExtranjeroExento?: boolean | null;
   idRegimenPrevisional?: number | null;
   idAfp?: number | null;
   idEntidadPrevisionalIps?: number | null;
@@ -167,6 +171,8 @@ export function snapshotValidacionDesdePayload(
     trabajadorAdolescenteProtegido: codigosCondiciones.has('TRABAJADOR_ADOLESCENTE_PROTEGIDO'),
     autorizacionMenorRegistrada: codigosCondiciones.has('AUTORIZACION_MENOR_REGISTRADA'),
     tieneCondicionesEspeciales: (payload.condicionesTrabajador ?? []).length > 0,
+    exentoCotizacionPension: codigosCondiciones.has('EXENTO_COTIZACION_PENSION'),
+    tecnicoExtranjeroExento: codigosCondiciones.has('TECNICO_EXTRANJERO_EXENTO'),
     respaldoRegistrado: respaldoCondiciones,
     vigenciaInicioCondiciones: payload.fechaIngreso,
     observacionCondicionesValida: true,
@@ -199,7 +205,7 @@ function buildItems(s: EmpleadoFichaValidacionSnapshot): EmpleadoFichaValidacion
   const esHonorarios = s.relacionLaboral === 'HONORARIOS';
   const esContratoDependiente = !esHonorarios;
   const tipoPrevision = s.tipoPrevision ?? null;
-  const requiereSalud = tipoPrevision != null && tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(tipoPrevision, s.tecnicoExtranjeroExento);
   const esFonasa = normalize(s.tipoSalud ?? '').includes('fonasa');
   const hasCuenta2 = tipoPrevision === 'AFP' && (s.idMonedaCuenta2 != null || s.valorCuenta2 != null);
   const tieneApv = tipoPrevision === 'AFP' && s.tieneApv === true;
@@ -974,12 +980,14 @@ function addPrevisionItems(
     blocking: true,
     label: 'Seleccione el régimen previsional',
     detalle: s.tipoPrevision === 'NINGUNA'
-      ? 'La opción "Sin previsión" no habilita cálculo de nómina. Seleccione AFP o IPS antes de validar para remuneraciones.'
+      ? 'Elija el motivo legal de «Sin previsión». Si no tiene uno, corresponde registrar su AFP.'
       : 'Seleccione el régimen previsional antes de activar la ficha.',
     controlPath: 'previsionSalud.tipoRegimenPrevisional',
     category: 'Prevision',
     visible: esContratoDependiente,
-    complete: hasText(s.tipoPrevision) && s.tipoPrevision !== 'NINGUNA',
+    complete:
+      hasText(s.tipoPrevision) &&
+      (s.tipoPrevision !== 'NINGUNA' || motivoSinPrevision(s) !== null),
   });
   add({
     id: 'prevision.afp',

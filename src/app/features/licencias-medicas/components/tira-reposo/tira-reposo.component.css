@@ -8,8 +8,8 @@
 
 h2 {
   margin: 0;
-  color: #172033;
-  font-size: 15px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-16);
   font-weight: 600;
   line-height: 22px;
 }
@@ -29,10 +29,10 @@ h2 {
   min-width: 560px;
   min-height: 34px;
   border: 0;
-  border-top: 1px solid #e2e8f0;
+  border-top: 1px solid var(--erp-linea);
   background: transparent;
   padding: 0;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   text-align: left;
 }
@@ -43,11 +43,11 @@ button.fila {
 
 button.fila:hover,
 button.fila:hover .nombre {
-  background: #f4f7fb;
+  background: var(--erp-fondo-suave);
 }
 
 button.fila:focus-visible {
-  outline: 2px solid #1f4e8c;
+  outline: 2px solid var(--erp-primary);
   outline-offset: -2px;
 }
 
@@ -58,14 +58,14 @@ button.fila:focus-visible {
   min-height: 0;
   border-top: 0;
   background: #ffffff;
-  color: #5b6678;
-  font-size: 11px;
+  color: var(--erp-tinta-3);
+  font-size: var(--erp-letra-12);
   line-height: 18px;
   text-align: center;
 }
 
 .hoy {
-  color: #1f4e8c;
+  color: var(--erp-primary);
   font-weight: 700;
 }
 
@@ -79,7 +79,7 @@ button.fila:focus-visible {
   overflow: hidden;
   background: #ffffff;
   padding-right: 8px;
-  font-size: 14px;
+  font-size: var(--erp-letra-14);
   font-weight: 500;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -90,21 +90,21 @@ button.fila:focus-visible {
   height: 20px;
   box-sizing: border-box;
   overflow: hidden;
-  border: 1px solid #1f4e8c;
+  border: 1px solid var(--erp-primary);
   border-radius: 4px;
-  background: #1f4e8c;
+  background: var(--erp-primary);
   padding: 0 6px;
   color: #ffffff;
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   font-weight: 600;
   line-height: 18px;
   white-space: nowrap;
 }
 
 .barra--revisar {
-  border: 1px dashed #9c5223;
-  background: #fbf0d9;
-  color: #172033;
+  border: 1px dashed var(--erp-descuento);
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-tinta);
 }
 
 @media (max-width: 767px) {

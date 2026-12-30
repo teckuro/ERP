@@ -25,18 +25,18 @@
 
 .adm-nom-cadena__origen strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
 }
 
 .adm-nom-cadena__origen small {
   display: block;
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__vacio {
   margin: 0;
-  font-size: 12px;
+  font-size: var(--erp-letra-12);
   color: var(--adm-cadena-muted);
 }
 
@@ -64,57 +64,57 @@
 }
 
 .adm-nom-cadena__indice {
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   font-weight: 700;
   color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__copy strong {
   display: block;
-  font-size: 13px;
+  font-size: var(--erp-letra-13);
 }
 
 .adm-nom-cadena__copy small {
   display: block;
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   color: var(--adm-cadena-muted);
 }
 
 .adm-nom-cadena__estado {
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   font-weight: 500;
   padding: 2px 6px;
   border-radius: 4px;
-  border: 1px solid #e5e7eb;
-  background: #f3f4f6;
-  color: #374151;
+  border: 1px solid var(--erp-linea);
+  background: var(--erp-fondo-suave);
+  color: var(--erp-tinta);
 }
 
 .adm-nom-cadena__estado--info {
-  background: #f3f7fc;
-  border-color: #dde7f3;
-  color: #24477a;
+  background: var(--erp-fondo-suave);
+  border-color: var(--erp-linea-fuerte);
+  color: var(--erp-primary-hover);
 }
 
 .adm-nom-cadena__estado--success {
-  background: #f3faf5;
-  border-color: #dcefe3;
-  color: #3f6b52;
+  background: var(--erp-listo-fondo);
+  border-color: var(--erp-listo-linea);
+  color: var(--erp-listo-texto);
 }
 
 .adm-nom-cadena__estado--warning {
-  background: #fff8ed;
-  border-color: #ece3d4;
-  color: #7d6231;
+  background: var(--erp-aviso-fondo);
+  border-color: var(--erp-aviso-linea);
+  color: var(--erp-aviso-texto);
 }
 
 .adm-nom-cadena__estado--danger {
-  background: #faf1f0;
-  border-color: #e7cfcc;
-  color: #8c4a44;
+  background: var(--erp-error-fondo);
+  border-color: var(--erp-error-linea);
+  color: var(--erp-error-texto);
 }
 
 .adm-nom-cadena__fecha {
-  font-size: 11px;
+  font-size: var(--erp-letra-12);
   color: var(--adm-cadena-muted);
 }

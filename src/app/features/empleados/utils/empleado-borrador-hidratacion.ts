@@ -1,4 +1,5 @@
 import { EmpleadoFichaDetalle } from '../models/empleado-listado.model';
+import { motivoSinPrevision } from '../rules/sin-prevision.rules';
 
 type FichaFormValue = EmpleadoFichaDetalle['formValue'];
 
@@ -73,6 +74,7 @@ export function normalizarBorradorAvanzadoParaFormulario(
     contrato['diasSemanales'] = null;
     contrato['distribucionJornada'] = '';
     contrato['tiempoColacionMinutos'] = null;
+    contrato['tipoTrabajoPesado'] = null;
     limpiarExclusionJornada(contrato);
   } else if (contrato['excluidoLimiteJornada'] !== true) {
     limpiarExclusionJornada(contrato);
@@ -95,7 +97,14 @@ export function normalizarBorradorAvanzadoParaFormulario(
       : new Date().toISOString().slice(0, 10);
   }
 
-  if (previsionSalud['tipoRegimenPrevisional'] === 'NINGUNA' || paso < 5) {
+  // Un borrador sin régimen se guarda como «Sin previsión»: solo es una elección si trae el motivo.
+  const sinRegimen =
+    previsionSalud['tipoRegimenPrevisional'] === 'NINGUNA' &&
+    motivoSinPrevision({
+      exentoCotizacionPension: perfilLaboral['exentoCotizacionPension'] === true,
+      tecnicoExtranjeroExento: perfilLaboral['tecnicoExtranjeroExento'] === true,
+    }) === null;
+  if (sinRegimen || paso < 5) {
     previsionSalud['tipoRegimenPrevisional'] = null;
     previsionSalud['idAfp'] = null;
     previsionSalud['idMonedaCuenta2'] = null;
@@ -143,6 +152,7 @@ export function normalizarBorradorAvanzadoParaFormulario(
     contrato['diasSemanales'] = null;
     contrato['distribucionJornada'] = '';
     contrato['tiempoColacionMinutos'] = null;
+    contrato['tipoTrabajoPesado'] = null;
     contrato['tipoGratificacion'] = null;
   }
 
@@ -192,6 +202,7 @@ function limpiarCamposApvi(previsionSalud: Record<string, unknown>): void {
   previsionSalud['idMonedaApv'] = null;
   previsionSalud['montoApv'] = null;
   previsionSalud['idFormaPagoApv'] = null;
+  previsionSalud['regimenApv'] = null;
   previsionSalud['depositoConvenidoApvi'] = null;
 }
 

@@ -73,6 +73,16 @@ describe('sanitizarLiquidacionDocumentoSheetVm', () => {
     expect(resultado.valorTextoCopyright).toBe('');
   });
 
+  it('escribe las fechas del contrato como dd-mm-aaaa', () => {
+    const base = vmBase();
+    const { trabajador } = sanitizarLiquidacionDocumentoSheetVm({
+      ...base,
+      trabajador: { ...base.trabajador, fechaIngreso: '2024-03-01', fechaTermino: '2026-08-31' },
+    });
+    expect(trabajador.fechaIngreso).toBe('01-03-2024');
+    expect(trabajador.fechaTermino).toBe('31-08-2026');
+  });
+
   it('arma texto AFP con tasa', () => {
     const resultado = sanitizarLiquidacionDocumentoSheetVm(vmBase());
     expect(resultado.textoAfpDetalle).toBe('Cuprum (11,44%)');
@@ -126,11 +136,13 @@ describe('aportes de la reforma previsional en la liquidación', () => {
         cotizacionRentabilidadProtegida: 90,
         cotizacionExpectativaVida: 72,
         cotizacionCuentaIndividualEmpleador: 0,
+        cotizacionTrabajoPesadoEmpleador: 20,
       }),
     );
     expect(vm.aporteRentabilidadProtegida).toBe(90);
     expect(vm.aporteExpectativaVida).toBe(72);
     expect(vm.aporteCuentaIndividual).toBeNull();
-    expect(vm.totalAportesEmpleador).toBe(262);
+    expect(vm.aporteTrabajoPesado).toBe(20);
+    expect(vm.totalAportesEmpleador).toBe(282);
   });
 });

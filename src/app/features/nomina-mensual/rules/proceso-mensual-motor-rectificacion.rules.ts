@@ -5,6 +5,7 @@ import type {
   MotorCalculoPeriodoResultado,
   NominaSnapshotCompletoView,
 } from '../models/proceso-mensual.model';
+import { avisosAnticipoEnRectificacion } from './proceso-mensual-motor-descuento-anticipo.rules';
 import { mapTrabajadorSnapshotToLiquidacion } from './proceso-mensual-snapshot.rules';
 
 function redondear(monto: number): number {
@@ -23,6 +24,7 @@ function tieneCentavos(origen: LiquidacionCalculada): boolean {
     origen.cotizacionRentabilidadProtegida ?? 0,
     origen.cotizacionExpectativaVida ?? 0,
     origen.cotizacionCuentaIndividualEmpleador ?? 0,
+    origen.cotizacionTrabajoPesadoEmpleador ?? 0,
   ].some((monto) => !Number.isInteger(monto));
 }
 
@@ -44,23 +46,46 @@ function diferencia(rectificado: number, original: number, margen: number): numb
   return Math.abs(delta) <= margen ? 0 : delta;
 }
 
+interface LineasDeUnConcepto {
+  /** Datos de la línea para el detalle (la última del concepto). */
+  linea: LineaLiquidacionCalculada;
+  monto: number;
+  cantidad: number;
+}
+
+/** Un concepto puede venir en varias líneas (dos bonos, dos cuotas): se suman antes de comparar. */
+function agruparPorConcepto(
+  lineas: readonly LineaLiquidacionCalculada[],
+): Map<string, LineasDeUnConcepto> {
+  const grupos = new Map<string, LineasDeUnConcepto>();
+  for (const linea of lineas) {
+    const previo = grupos.get(linea.codigo);
+    grupos.set(linea.codigo, {
+      linea,
+      monto: (previo?.monto ?? 0) + redondear(linea.monto),
+      cantidad: (previo?.cantidad ?? 0) + 1,
+    });
+  }
+  return grupos;
+}
+
 function diffLineas(
   orig: readonly LineaLiquidacionCalculada[],
   rect: readonly LineaLiquidacionCalculada[],
   margen: number,
 ): LineaLiquidacionCalculada[] {
-  const mapOrig = new Map(orig.map((l) => [l.codigo, l]));
-  const mapRect = new Map(rect.map((l) => [l.codigo, l]));
-  const codigos = new Set([...mapOrig.keys(), ...mapRect.keys()]);
+  const porOrigen = agruparPorConcepto(orig);
+  const porRectificado = agruparPorConcepto(rect);
   const out: LineaLiquidacionCalculada[] = [];
 
-  for (const codigo of codigos) {
-    const montoOrig = mapOrig.get(codigo)?.monto ?? 0;
-    const montoRect = mapRect.get(codigo)?.monto ?? 0;
-    const delta = diferencia(montoRect, montoOrig, margen);
+  for (const codigo of new Set([...porOrigen.keys(), ...porRectificado.keys()])) {
+    const original = porOrigen.get(codigo);
+    const rectificado = porRectificado.get(codigo);
+    // El redondeo antiguo arrastra hasta un peso por cada línea del original.
+    const margenConcepto = margen * Math.max(1, original?.cantidad ?? 0);
+    const delta = diferencia(rectificado?.monto ?? 0, original?.monto ?? 0, margenConcepto);
     if (delta === 0) continue;
-    const base = mapRect.get(codigo) ?? mapOrig.get(codigo)!;
-    out.push({ ...base, monto: delta });
+    out.push({ ...(rectificado ?? original)!.linea, monto: delta });
   }
 
   return out;
@@ -93,7 +118,9 @@ function sumarLineas(lineas: readonly LineaLiquidacionCalculada[]): number {
  */
 function tieneDelta(liquidacion: LiquidacionCalculada): boolean {
   return (
-    liquidacion.totalHaberes !== 0
+    // Dos conceptos que se compensan dejan los totales en 0, pero el Libro los informa por separado.
+    lineasDe(liquidacion).length > 0
+    || liquidacion.totalHaberes !== 0
     || liquidacion.totalDescuentos !== 0
     || liquidacion.liquidoAPago !== 0
     || liquidacion.cotizacionSis !== 0
@@ -103,6 +130,7 @@ function tieneDelta(liquidacion: LiquidacionCalculada): boolean {
     || (liquidacion.cotizacionRentabilidadProtegida ?? 0) !== 0
     || (liquidacion.cotizacionExpectativaVida ?? 0) !== 0
     || (liquidacion.cotizacionCuentaIndividualEmpleador ?? 0) !== 0
+    || (liquidacion.cotizacionTrabajoPesadoEmpleador ?? 0) !== 0
   );
 }
 
@@ -114,7 +142,7 @@ function calcularTrabajadorRectificacion(args: {
   versionCalculoOrigen: number;
 }): LiquidacionCalculada | null {
   const { periodo, trabajadorRectificado, trabajadorOrigen, nominaOrigenId, versionCalculoOrigen } = args;
-  const issues: MotorCalculoIssue[] = [...trabajadorRectificado.issues];
+  let issues: MotorCalculoIssue[] = [...trabajadorRectificado.issues];
 
   if (!trabajadorOrigen) {
     issues.push({
@@ -144,6 +172,11 @@ function calcularTrabajadorRectificacion(args: {
   // Bases y líquido suman varias líneas: arrastran hasta un peso por cada una.
   const margenSuma = conCentavos ? lineasDe(trabajadorOrigen).length : 0;
   const lineas = clasificarLineasDiff(trabajadorOrigen, trabajadorRectificado, margen);
+  issues = avisosAnticipoEnRectificacion(
+    issues,
+    trabajadorRectificado.descuentosVoluntarios,
+    lineas.descuentosVoluntarios,
+  );
   const totalHaberes = redondear(
     sumarLineas(lineas.haberesImponibles) + sumarLineas(lineas.haberesNoImponibles),
   );
@@ -234,6 +267,11 @@ function calcularTrabajadorRectificacion(args: {
     cotizacionCuentaIndividualEmpleador: diferencia(
       trabajadorRectificado.cotizacionCuentaIndividualEmpleador ?? 0,
       trabajadorOrigen.cotizacionCuentaIndividualEmpleador ?? 0,
+      margen,
+    ),
+    cotizacionTrabajoPesadoEmpleador: diferencia(
+      trabajadorRectificado.cotizacionTrabajoPesadoEmpleador ?? 0,
+      trabajadorOrigen.cotizacionTrabajoPesadoEmpleador ?? 0,
       margen,
     ),
     impuestoUnico: diferencia(

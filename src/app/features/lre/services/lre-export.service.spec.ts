@@ -14,21 +14,43 @@ import { RentaImponibleMesAnteriorService } from '../../nomina-mensual/services/
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import { PreviredExportRepository } from '../../previred/data-access/previred-export.repository';
 import { VacacionesRepository } from '../../vacaciones/data-access/vacaciones.repository';
+import { DatosCierreRepository } from '../../remuneraciones-salidas/data-access/datos-cierre.repository';
 import { LreExportRepository } from '../data-access/lre-export.repository';
 import { LreExportService } from './lre-export.service';
 
 describe('LreExportService: datos de la reforma', () => {
-  const nomina = { obtenerCabeceraNomina: vi.fn() };
+  const nomina = {
+    obtenerCabeceraNomina: vi.fn(),
+    listarResumenes: vi.fn(),
+    obtenerNomina: vi.fn(),
+  };
+  const liquidaciones = {
+    obtenerLiquidacionPeriodo: vi.fn(),
+    obtenerLiquidacionesTrabajadores: vi.fn(),
+    obtenerConceptosTrabajadores: vi.fn(),
+  };
   const previred = {
     obtenerParametrosEmpresaPrevired: vi.fn(),
     obtenerTrabajadoresEnriquecidos: vi.fn(),
   };
   const rentas = { obtener: vi.fn() };
+  const cierre = { leerFichas: vi.fn(), leerTramosPorPersona: vi.fn() };
   const vacaciones = { listarDiasPorMes: vi.fn() };
   let servicio: LreExportService;
 
   beforeEach(() => {
     vi.resetAllMocks();
+    nomina.listarResumenes.mockResolvedValue([]);
+    liquidaciones.obtenerLiquidacionPeriodo.mockResolvedValue({
+      idLiquidacionPeriodo: 1,
+      version: 1,
+    });
+    liquidaciones.obtenerLiquidacionesTrabajadores.mockResolvedValue([
+      crearLiquidacion({ idPersona: 1 }),
+    ]);
+    liquidaciones.obtenerConceptosTrabajadores.mockResolvedValue(
+      new Map([[1, [crearConcepto({ codigoLre: '2101' })]]]),
+    );
     previred.obtenerParametrosEmpresaPrevired.mockResolvedValue({
       codigoCcaf: '00',
       codigoMutual: '00',
@@ -39,19 +61,14 @@ describe('LreExportService: datos de la reforma', () => {
     });
     rentas.obtener.mockResolvedValue(new Map([[1, 1_200_000]]));
     vacaciones.listarDiasPorMes.mockResolvedValue([]);
+    cierre.leerFichas.mockResolvedValue(new Map());
+    cierre.leerTramosPorPersona.mockResolvedValue(new Map());
     TestBed.configureTestingModule({
       providers: [
         { provide: NominaPeriodoService, useValue: nomina },
         {
           provide: LiquidacionesOficialesRepository,
-          useValue: {
-            obtenerLiquidacionPeriodo: () =>
-              Promise.resolve({ idLiquidacionPeriodo: 1, version: 1 }),
-            obtenerLiquidacionesTrabajadores: () =>
-              Promise.resolve([crearLiquidacion({ idPersona: 1 })]),
-            obtenerConceptosTrabajadores: () =>
-              Promise.resolve(new Map([[1, [crearConcepto({ codigoLre: '2101' })]]])),
-          },
+          useValue: liquidaciones,
         },
         {
           provide: LreExportRepository,
@@ -80,6 +97,7 @@ describe('LreExportService: datos de la reforma', () => {
           },
         },
         { provide: RentaImponibleMesAnteriorService, useValue: rentas },
+        { provide: DatosCierreRepository, useValue: cierre },
         { provide: VacacionesRepository, useValue: vacaciones },
         {
           provide: ParametrosGeneralesService,
@@ -97,6 +115,7 @@ describe('LreExportService: datos de la reforma', () => {
 
   async function fila(periodo: string, naturaleza = 'liquidacion_legal') {
     nomina.obtenerCabeceraNomina.mockResolvedValue({
+      id: 'nomina',
       periodo,
       naturaleza,
       empresaNombre: 'Empresa Prueba',
@@ -109,6 +128,29 @@ describe('LreExportService: datos de la reforma', () => {
   const identificacion = async (periodo: string) => (await fila(periodo)).identificacion;
   // El contrato de la liquidación de prueba.
   const idContrato = crearLiquidacion({ idPersona: 1 }).idContrato!;
+
+  it('informa la ficha con que se calculó la nómina, no la de hoy (M22)', async () => {
+    const deHoy = (await identificacion('2026-10'))['1141'];
+    cierre.leerFichas.mockResolvedValue(
+      new Map([
+        [
+          1,
+          {
+            idPersona: 1,
+            idContrato,
+            resumen: { tipo_prevision: 'AFP', afp_nombre: 'Habitat', cargas: 2 },
+            tramoAsignacionFamiliar: 'C',
+            condiciones: new Set(),
+          },
+        ],
+      ]),
+    );
+    const alCierre = await identificacion('2026-10');
+    expect(cierre.leerFichas).toHaveBeenCalledWith('nomina');
+    expect(alCierre['1141']).not.toBe(deHoy);
+    expect(alCierre['1111']).toBe('2');
+    expect(alCierre['1114']).toBe('C');
+  });
 
   it('1117: sin vacaciones va en 0 y sin aviso', async () => {
     const trabajador = await fila('2026-10');
@@ -162,5 +204,104 @@ describe('LreExportService: datos de la reforma', () => {
     expect(await identificacion('2025-07')).not.toHaveProperty('1122');
     expect(previred.obtenerTrabajadoresEnriquecidos).not.toHaveBeenCalled();
     expect(rentas.obtener).toHaveBeenCalledWith('2025-07', []);
+  });
+
+  describe('mes rectificado (M20)', () => {
+    const resumen = (id: string, idCalculoPeriodo: number, cambios = {}) => ({
+      id,
+      periodo: '2026-10',
+      naturaleza: 'rectificacion',
+      nominaOrigenId: 'nomina',
+      estado: 'cerrada',
+      empresaNombre: 'Empresa Prueba',
+      createdAt: `2026-11-0${idCalculoPeriodo}`,
+      evidenciaCalculo: { idCalculoPeriodo },
+      ...cambios,
+    });
+    const original = resumen('nomina', 1, {
+      naturaleza: 'liquidacion_legal',
+      nominaOrigenId: null,
+    });
+
+    /** Cada cálculo con el monto del código 2101 de la persona 1; sin monto, no trae a nadie. */
+    function preparar(montos: Record<number, number | null>, nominas: object[]) {
+      nomina.listarResumenes.mockResolvedValue(nominas);
+      nomina.obtenerCabeceraNomina.mockImplementation((id: string) =>
+        Promise.resolve(nominas.find((n) => (n as { id: string }).id === id)),
+      );
+      liquidaciones.obtenerLiquidacionPeriodo.mockImplementation((_: string, calculo: number) =>
+        Promise.resolve({ idLiquidacionPeriodo: calculo, version: 1 }),
+      );
+      liquidaciones.obtenerLiquidacionesTrabajadores.mockImplementation((id: number) =>
+        Promise.resolve(
+          montos[id] == null
+            ? []
+            : [crearLiquidacion({ idPersona: 1, idLiquidacionTrabajador: id })],
+        ),
+      );
+      liquidaciones.obtenerConceptosTrabajadores.mockImplementation((ids: number[]) =>
+        Promise.resolve(
+          new Map(
+            ids.map((id) => [id, [crearConcepto({ codigoLre: '2101', monto: montos[id]! })]]),
+          ),
+        ),
+      );
+    }
+
+    it('da el mismo Libro completo desde la nómina o desde su rectificación', async () => {
+      preparar({ 1: 500_000, 2: -20_000 }, [original, resumen('r1', 2)]);
+      const desdeNomina = await servicio.construirBorradorDesdeNomina('nomina');
+      const desdeRectificacion = await servicio.construirBorradorDesdeNomina('r1');
+      expect(desdeRectificacion).toEqual(desdeNomina);
+      expect(desdeNomina!.lineas.map((l) => [l.codigoLre, l.monto])).toEqual([['2101', 480_000]]);
+      expect(desdeNomina!.trabajadores).toHaveLength(1);
+      expect(desdeNomina!.trabajadores![0].rectificado).toBe(true);
+    });
+
+    it('anota la descarga y el envío en la última rectificación', async () => {
+      preparar({ 1: 500_000, 2: -20_000 }, [original, resumen('r1', 2)]);
+      expect(await servicio.construirBorradorDesdeNomina('nomina')).toMatchObject({
+        idNominaPeriodo: 'r1',
+        idLiquidacionPeriodo: 2,
+      });
+    });
+
+    it('si la segunda rectificación la deja como al principio, no aplica la primera', async () => {
+      preparar({ 1: 500_000, 2: -20_000, 3: null }, [original, resumen('r1', 2), resumen('r2', 3)]);
+      nomina.obtenerNomina.mockResolvedValue({ trabajadorIds: ['1'] });
+      const borrador = await servicio.construirBorradorDesdeNomina('nomina');
+      expect(borrador!.lineas[0].monto).toBe(500_000);
+      expect(borrador!.idLiquidacionPeriodo).toBe(3);
+    });
+
+    it('no arma el Libro si falta leer una rectificación', async () => {
+      preparar({ 1: 500_000, 2: -20_000 }, [original, resumen('r1', 2)]);
+      liquidaciones.obtenerLiquidacionPeriodo.mockImplementation((_: string, calculo: number) =>
+        Promise.resolve(calculo === 2 ? null : { idLiquidacionPeriodo: calculo, version: 1 }),
+      );
+      expect(await servicio.construirBorradorDesdeNomina('nomina')).toBeNull();
+    });
+
+    it('informa la ficha con que se calculó la rectificación', async () => {
+      preparar({ 1: 500_000, 2: -20_000 }, [original, resumen('r1', 2)]);
+      const ficha = (cargas: number) =>
+        new Map([
+          [
+            1,
+            {
+              idPersona: 1,
+              idContrato,
+              resumen: { tipo_prevision: 'AFP', cargas },
+              tramoAsignacionFamiliar: 'C',
+              condiciones: new Set(),
+            },
+          ],
+        ]);
+      cierre.leerFichas.mockImplementation((id: string) =>
+        Promise.resolve(ficha(id === 'r1' ? 3 : 1)),
+      );
+      const borrador = await servicio.construirBorradorDesdeNomina('nomina');
+      expect(borrador!.trabajadores![0].identificacion['1111']).toBe('3');
+    });
   });
 });

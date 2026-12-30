@@ -49,7 +49,7 @@ describe('evaluarAltaAplicabilidad', () => {
     expect(plazo.campos.fechaTermino.estado).toBe('required');
   });
 
-  it('deja prevision Ninguna en revisión y conecta condiciones especiales', () => {
+  it('«Sin previsión» queda en revisión, pide salud y conecta condiciones especiales', () => {
     const estado = evaluarAltaAplicabilidad({
       ...baseInput,
       tipoRegimenPrevisional: 'NINGUNA',
@@ -58,7 +58,14 @@ describe('evaluarAltaAplicabilidad', () => {
     });
 
     expect(estado.campos.regimenPrevisional.estado).toBe('review');
-    expect(estado.campos.saludDependiente.estado).toBe('review');
+    expect(estado.campos.saludDependiente.estado).toBe('required');
+    expect(
+      evaluarAltaAplicabilidad({
+        ...baseInput,
+        tipoRegimenPrevisional: 'NINGUNA',
+        tecnicoExtranjeroExento: true,
+      }).campos.saludDependiente.estado,
+    ).toBe('review');
     expect(estado.campos.condicionesEspeciales.estado).toBe('warning');
     expect(altaAplicabilidadStep(estado, 8).estado).toBe('warning');
   });

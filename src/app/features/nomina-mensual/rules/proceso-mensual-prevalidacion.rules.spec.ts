@@ -354,4 +354,13 @@ describe('proceso-mensual-prevalidacion.rules', () => {
 
     expect(r.advertencias.some((msg) => msg.codigo === 'ENTRADAS_CONCEPTO_SUELDO_BASE')).toBe(true);
   });
+
+  it.each([
+    ['CONCEPTOS_LECTURA', { lecturaConceptos: 'error' as const }],
+    ['CONCEPTOS_VACIO', { totalConceptosMantenimiento: 0 }],
+  ])('M9: sin catálogo de conceptos la revisión bloquea el cálculo (%s)', (codigo, over) => {
+    const r = construirPrevalidacionMensual(baseHechos(over));
+    expect(r.bloqueos.map((m) => m.codigo)).toContain(codigo);
+    expect(r.advertencias.map((m) => m.codigo)).not.toContain(codigo);
+  });
 });

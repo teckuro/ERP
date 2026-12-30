@@ -1,6 +1,20 @@
 import { resolverExclusionAportes } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
 
-export interface PreviredTrabajadorEnriquecido {
+/** APV de la ficha, con los códigos de las tablas 11 y 12 de Previred. */
+export interface PreviredApvFicha {
+  codigoInstitucion: string | null;
+  codigoFormaPago: string | null;
+  depositoConvenido: number;
+}
+
+/** Trabajo pesado y APV con que se calculó la nómina. */
+export interface PreviredCotizacionesExtra {
+  cargo: string | null;
+  tipoTrabajoPesado: string | null;
+  apv: PreviredApvFicha | null;
+}
+
+export interface PreviredTrabajadorEnriquecido extends Partial<PreviredCotizacionesExtra> {
   idPersona: number;
   idContrato: number | null;
   rut: string | null;
@@ -20,6 +34,7 @@ export interface PreviredTrabajadorEnriquecido {
   cargasSimples: number;
   cargasMaternales: number;
   cargasInvalidas: number;
+  /** Tabla de Previred: A, B o C; D es sin derecho. */
   tramoAsignacionFamiliar: string;
   centroCosto: string | null;
   /** Condición del trabajador: la misma que usa el motor para excluir aportes. */
@@ -27,15 +42,23 @@ export interface PreviredTrabajadorEnriquecido {
   /** Pensionado de vejez o por invalidez total. */
   pensionado?: boolean;
   pensionadoInvalidezParcial?: boolean;
+  /** Marca de la ficha; cuenta como exento solo si además no se le descontó AFP. */
+  exentoCotizacionPension?: boolean;
+  /** Marca de la ficha (Ley 18.156); cuenta solo si no se le descontó AFP ni salud. */
+  tecnicoExtranjeroExento?: boolean;
   /** Solo lo usa el Libro (1108); para Previred cuenta como `pensionado`. */
   pensionadoInvalidezTotal?: boolean;
   /** Nombres de la ficha, para mostrar en pantalla. */
   afpNombre?: string | null;
   saludNombre?: string | null;
+  tipoContrato?: string | null;
+  fechaIngreso?: string | null;
+  fechaRetiro?: string | null;
 }
 
 export interface PreviredDatosEmpresa {
-  codigoCcaf: string;
+  /** `00`, sin caja confirmada; `null`, sin confirmar en el mes o la caja no se reconoce. */
+  codigoCcaf: string | null;
   /** `00` es ISL; `null`, sin dato o mutual no reconocida. */
   codigoMutual: string | null;
 }
@@ -45,6 +68,10 @@ export interface PreviredParametrosEmpresa extends PreviredDatosEmpresa {
   tasaSis?: number | null;
   /** Tope imponible AFP del período, en pesos. */
   topeImponible: number | null;
+  /** Tope del seguro de cesantía del período, en pesos. */
+  topeCesantia?: number | null;
+  /** Parte del 7 % de Fonasa que recibe la caja, como fracción. */
+  tasaSaludCcaf?: number | null;
 }
 
 export interface PreviredDatosPersonaFactoresRow {
@@ -68,6 +95,9 @@ export interface PreviredDatosPersonaFactoresRow {
   salud_nombre_full: string | null;
   seguro_cesantia: boolean | null;
   cargas: number | null;
+  codigo_tipo_contrato?: string | null;
+  fingreso?: string | null;
+  fretiro?: string | null;
 }
 
 const MAPEO_AFP_NOMBRE: Readonly<Record<string, string>> = {
@@ -133,9 +163,17 @@ export function mapearCodigoSaludDesdeNombre(
   return '00';
 }
 
-export function mapearCodigoCcafPrevired(codigoErp: string | null | undefined): string {
-  if (!codigoErp?.trim()) return '00';
-  return MAPEO_CCAF_ERP_PREVIRED[codigoErp.trim().toUpperCase()] ?? '00';
+/** Código de la caja elegida; `null` si no se reconoce: no se declara «sin caja» por error. */
+export function mapearCodigoCcafPrevired(codigoErp: string | null | undefined): string | null {
+  return MAPEO_CCAF_ERP_PREVIRED[codigoErp?.trim().toUpperCase() ?? ''] ?? null;
+}
+
+/** Campo 11: AFP, INP (ex caja, hoy IPS) o SIP (sin institución previsional). */
+export function codigoRegimenPrevired(
+  regimen: PreviredTrabajadorEnriquecido['regimenPrevisional'],
+): 'AFP' | 'INP' | 'SIP' {
+  if (regimen === 'AFP') return 'AFP';
+  return regimen === 'IPS' || regimen === 'INP' ? 'INP' : 'SIP';
 }
 
 export function mapearCodigoMutualPrevired(codigoErp: string | null | undefined): string | null {
@@ -168,17 +206,51 @@ export function mapearTipoTrabajadorPrevired(
 }
 
 /**
+ * Un técnico extranjero exento se informa sin institución previsional ni de salud, aunque su ficha
+ * conserve la AFP de antes. Si la liquidación le descontó alguna, todavía no estaba exento ese mes.
+ */
+export function aplicarExencionTecnicoExtranjero(
+  trabajador: PreviredTrabajadorEnriquecido,
+  cotizaAfpOSalud: boolean,
+): PreviredTrabajadorEnriquecido {
+  if (trabajador.tecnicoExtranjeroExento !== true || cotizaAfpOSalud) return trabajador;
+  return {
+    ...trabajador,
+    regimenPrevisional: 'SIP',
+    codigoAfp: '00',
+    afpNombre: null,
+    saludTipo: null,
+    codigoSalud: '00',
+    saludNombre: null,
+  };
+}
+
+export function esTecnicoExtranjeroSinCotizar(
+  trabajador: Pick<PreviredTrabajadorEnriquecido, 'tecnicoExtranjeroExento' | 'regimenPrevisional'>,
+): boolean {
+  return trabajador.tecnicoExtranjeroExento === true && trabajador.regimenPrevisional === 'SIP';
+}
+
+/**
  * Tipo de trabajador (campo 12) con la condición y la edad que usa el motor. Si nada aplica,
  * queda el que sale del nombre del tipo de trabajador.
  */
 export function resolverTipoTrabajadorPrevired(
   trabajador: Pick<
     PreviredTrabajadorEnriquecido,
-    'tipoTrabajador' | 'fechaNacimiento' | 'pensionado' | 'pensionadoInvalidezParcial'
+    | 'tipoTrabajador'
+    | 'fechaNacimiento'
+    | 'pensionado'
+    | 'pensionadoInvalidezParcial'
+    | 'exentoCotizacionPension'
+    | 'tecnicoExtranjeroExento'
+    | 'regimenPrevisional'
   >,
   periodo: string,
   cotizaAfp: boolean,
 ): number {
+  // Previred: 8 es «exento de cotizar», e incluye a los extranjeros.
+  if (esTecnicoExtranjeroSinCotizar(trabajador)) return 8;
   const mayor65 =
     resolverExclusionAportes({
       periodo,
@@ -187,6 +259,9 @@ export function resolverTipoTrabajadorPrevired(
       pensionadoInvalidezParcial: false,
     }).motivo === 'EDAD_65';
   const parcial = trabajador.pensionadoInvalidezParcial === true;
+  const exento = trabajador.exentoCotizacionPension === true && !cotizaAfp;
+  // Previred: «exento de cotizar» (mujer desde los 60) no lleva SIS ni los aportes nuevos.
+  if (exento && !mayor65 && trabajador.pensionado !== true) return 8;
   // Con 65 años, la invalidez parcial deja de cotizar como tal: es un pensionado.
   if (parcial && !mayor65) return 9;
   if (parcial || trabajador.pensionado === true) return cotizaAfp ? 1 : 2;
@@ -236,6 +311,8 @@ export function mapearFilaPersonaFactores(
   row: PreviredDatosPersonaFactoresRow,
   fallbackNombreCompleto?: string | null,
   condiciones: ReadonlySet<string> = new Set(),
+  tramo: string | null = null,
+  extra: PreviredCotizacionesExtra | null = null,
 ): PreviredTrabajadorEnriquecido | null {
   if (row.id_persona == null) return null;
 
@@ -250,6 +327,8 @@ export function mapearFilaPersonaFactores(
         ? 'ISAPRE'
         : null;
 
+  const cargas = Math.min(13, Math.max(0, Number(row.cargas ?? 0)));
+  const letraTramo = tramo?.trim().toUpperCase() ?? '';
   const sexoRaw = (row.sexo ?? '').trim().toUpperCase();
   const sexo: 'M' | 'F' | null = sexoRaw === 'M' || sexoRaw === 'F' ? sexoRaw : null;
 
@@ -270,17 +349,26 @@ export function mapearFilaPersonaFactores(
     saludTipo,
     codigoSalud: mapearCodigoSaludDesdeNombre(row.salud_nombre_full, saludTipo),
     seguroCesantia: row.seguro_cesantia === true,
-    cargasSimples: Math.min(13, Math.max(0, Number(row.cargas ?? 0))),
+    cargasSimples: cargas,
     cargasMaternales: 0,
     cargasInvalidas: 0,
-    tramoAsignacionFamiliar: 'D',
+    // Sin cargas o sin tramo no hay monto que informar: D, sin derecho.
+    tramoAsignacionFamiliar: cargas > 0 && /^[ABC]$/.test(letraTramo) ? letraTramo : 'D',
     centroCosto: null,
     fechaNacimiento: row.fecha_nacimiento ?? null,
     pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
     pensionadoInvalidezParcial: condiciones.has('PENSIONADO_INVALIDEZ_PARCIAL'),
     pensionadoInvalidezTotal: condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
+    exentoCotizacionPension: condiciones.has('EXENTO_COTIZACION_PENSION'),
+    tecnicoExtranjeroExento: condiciones.has('TECNICO_EXTRANJERO_EXENTO'),
     afpNombre: row.afp_nombre?.trim() || null,
     saludNombre: row.salud_nombre_full?.trim() || (saludTipo === 'FONASA' ? 'Fonasa' : null),
+    tipoContrato: row.codigo_tipo_contrato ?? null,
+    fechaIngreso: row.fingreso ?? null,
+    fechaRetiro: row.fretiro ?? null,
+    cargo: extra?.cargo ?? null,
+    tipoTrabajoPesado: extra?.tipoTrabajoPesado ?? null,
+    apv: extra?.apv ?? null,
   };
 }
 

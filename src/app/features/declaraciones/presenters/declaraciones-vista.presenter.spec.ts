@@ -59,6 +59,24 @@ describe('presentarPrevired', () => {
     expect(valor({ codigo: 4, desde: '03-11-2026', hasta: '05-11-2026' })?.nota).toBe(
       'Código 4, del 03-11-2026 al 05-11-2026',
     );
+    expect(valor({ codigo: 2, desde: '', hasta: '20-11-2026' })).toEqual({
+      nombre: 'Movimiento',
+      valor: 'Retiro',
+      nota: 'Código 2, el 20-11-2026',
+    });
+  });
+
+  it('muestra también los demás movimientos del mes', () => {
+    const [{ pares }] = bloquesPrevired(
+      crearFilaPrevired({
+        movimiento: { codigo: 3, desde: '03-11-2026', hasta: '05-11-2026' },
+        otrosMovimientos: [{ codigo: 7, desde: '02-11-2026', hasta: '' }],
+      }),
+    );
+    expect(pares.filter((p) => p.nombre === 'Movimiento').map((p) => p.valor)).toEqual([
+      'Licencia médica',
+      'Contratación a plazo fijo',
+    ]);
   });
 });
 
@@ -169,6 +187,17 @@ describe('avisoDeclaracion', () => {
       titulo: 'Falta la mutual de la empresa para enviar la planilla',
       accion: { tipo: 'empresa' },
     });
+  });
+
+  it('sin la caja del mes lleva a Parámetros, en Previred y en el libro', () => {
+    const filas = presentarPrevired([crearFilaPrevired()], empleados);
+    expect(avisoDeclaracion(avance({ tipo: 'previred', filas, faltaCaja: true }))).toMatchObject({
+      titulo: 'Falta la caja de compensación del mes para enviar la planilla',
+      accion: { tipo: 'caja' },
+    });
+    expect(avisoDeclaracion(avance({ tipo: 'lre', filas, faltaCaja: true }))?.titulo).toBe(
+      'Falta la caja de compensación del mes para enviar el libro',
+    );
   });
 
   it('con solo consulta no ofrece registrar el envío', () => {

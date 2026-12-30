@@ -75,6 +75,8 @@ export function construirSnapshotValidacionFicha(
     perfilLaboralMenorEdad: entrada.perfilLaboralMenorEdad,
     trabajadorAdolescenteProtegido: raw.perfilLaboral.trabajadorAdolescenteProtegido,
     autorizacionMenorRegistrada: raw.perfilLaboral.autorizacionMenorRegistrada,
+    exentoCotizacionPension: raw.perfilLaboral.exentoCotizacionPension,
+    tecnicoExtranjeroExento: raw.perfilLaboral.tecnicoExtranjeroExento,
     tieneCondicionesEspeciales: entrada.tieneCondicionesEspeciales,
     respaldoRegistrado: raw.perfilLaboral.respaldoRegistrado,
     vigenciaInicioCondiciones: raw.perfilLaboral.vigenciaInicio,

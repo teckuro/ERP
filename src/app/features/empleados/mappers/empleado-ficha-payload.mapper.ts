@@ -3,6 +3,7 @@ import type { EmpleadoFormGroup } from '../models/empleado-form.model';
 import type { EmpleadoFichaDetalle } from '../models/empleado-listado.model';
 import type { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { TipoRegimenPrevisional } from '../models/empleado.model';
+import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { mapCondicionesTrabajadorFromFormValue } from './empleado-form.mapper';
 
 export type FichaEmpleadoRaw = ReturnType<EmpleadoFormGroup['getRawValue']>;
@@ -39,7 +40,10 @@ export function mapFichaRawToPayload(
   catalogos: CatalogosFichaPayload,
 ): CrearEmpleadoPayload {
   const tipoPrevision = raw.previsionSalud.tipoRegimenPrevisional ?? 'NINGUNA';
-  const requiereSalud = tipoPrevision !== 'NINGUNA';
+  const requiereSalud = requiereSaludEnFicha(
+    tipoPrevision,
+    raw.perfilLaboral.tecnicoExtranjeroExento,
+  );
   const tipoSalud = requiereSalud
     ? resolverTipoSalud(raw.previsionSalud.idSalud, catalogos)
     : null;
@@ -84,6 +88,8 @@ export function mapFichaRawToPayload(
     justificacionExclusionJornada: raw.contrato.excluidoLimiteJornada
       ? raw.contrato.justificacionExclusionJornada.trim() || null
       : null,
+    tipoTrabajoPesado:
+      raw.contrato.relacionLaboral === 'HONORARIOS' ? null : raw.contrato.tipoTrabajoPesado,
     casaParticularModalidad: raw.contrato.tipoContrato === 'CASA_PARTICULAR'
       ? raw.contrato.casaParticularModalidad
       : null,
@@ -165,6 +171,7 @@ export function mapFichaRawToPayload(
     idMonedaApv: tieneApvi ? raw.previsionSalud.idMonedaApv : null,
     montoApv: tieneApvi ? raw.previsionSalud.montoApv : null,
     idFormaPagoApv: tieneApvi ? raw.previsionSalud.idFormaPagoApv : null,
+    regimenApv: tieneApvi ? raw.previsionSalud.regimenApv : null,
     depositoConvenidoApvi: tieneApvi ? raw.previsionSalud.depositoConvenidoApvi : null,
     idBanco: raw.bancario.idBanco ?? 0,
     idTipoCuentaBancaria: raw.bancario.idTipoCuentaBancaria ?? 0,

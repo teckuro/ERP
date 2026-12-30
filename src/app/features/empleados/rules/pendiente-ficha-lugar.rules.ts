@@ -151,7 +151,7 @@ const TEXTOS: Readonly<Record<string, TextoPendiente>> = {
     accion: 'Ajustar',
   },
   'prevision.regime': falta('el régimen previsional', {
-    motivo: 'Sin él no se pueden calcular sus cotizaciones.',
+    motivo: 'Elija su AFP o IPS o, si no cotiza pensión, el motivo legal.',
   }),
   'prevision.afp': falta('la AFP', {
     motivo: 'Sin AFP no se pueden calcular sus cotizaciones.',

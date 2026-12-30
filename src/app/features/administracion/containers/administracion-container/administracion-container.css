@@ -14,7 +14,7 @@
 .barra {
   flex: none;
   margin: 0;
-  border-bottom: 1px solid #d7dde5;
+  border-bottom: 1px solid var(--erp-linea);
   padding: 8px 28px 0 16px;
 }
 
@@ -26,8 +26,8 @@
 
 .estado {
   margin: 64px 16px;
-  color: #4d596b;
-  font-size: 14px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
   line-height: 20px;
   text-align: center;
 }
@@ -38,11 +38,11 @@
 
 .estado button {
   min-height: 40px;
-  border: 1px solid #7c8798;
+  border: 1px solid var(--erp-borde);
   border-radius: 6px;
   background: #ffffff;
   padding: 0 14px;
-  color: #172033;
+  color: var(--erp-tinta);
   font: inherit;
   font-weight: 500;
   cursor: pointer;

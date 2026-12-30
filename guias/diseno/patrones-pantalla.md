@@ -105,16 +105,20 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 
 ## Resumen
 
-- Empieza por lo que necesita atención (pendientes, bloqueos, plazos), no por las cifras.
+- Empieza por la tarea que sigue, sobre su día en el calendario: qué hacer, cuánto y un solo botón. Debajo, lo pendiente, el costo y los datos del mes.
+- Lo que necesita atención (pendientes, bloqueos, plazos) va antes que las cifras.
 - Cada cifra dice período y unidad, y lleva al listado filtrado que la explica (D-9).
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
 - Cada bloque carga y falla por separado: un error no vacía la pantalla.
 
 ## Avisos de la pantalla
 
-- Lo que impide avanzar se publica como `aviso` en el contexto de la cabecera (`bindShellPageContext`): en escritorio es la campana y en móvil, una franja bajo la cabecera. No se dibuja una franja propia en la pantalla.
-- `null` significa «se revisó y no hay avisos»; sin definir, la pantalla no usa avisos y la campana no aparece.
+- Lo que impide avanzar se publica como `aviso` en el contexto de la cabecera (`bindShellPageContext`): en escritorio va arriba en el panel de la campana y en móvil, además, en una franja bajo la cabecera. No se dibuja una franja propia en la pantalla.
+- `null` significa «se revisó y no hay avisos»; sin definir, la pantalla no usa avisos. La campana aparece igual en todas las pantallas.
 - Un aviso por pantalla, con una sola acción que lleva a resolverlo.
+- Bajo el aviso, la campana lista las tareas con plazo de la empresa (de hoy, de los próximos 9 días y vencidas, estas desde la más reciente). Salen de los mismos datos y permisos que Vencimientos (`notificaciones-vencimientos.service.ts`) y desaparecen al quedar hechas. Para notificar algo nuevo se agrega como vencimiento, no en la campana.
+- Un aviso que ya es una de esas tareas lleva `yaEnCampana: true`, para no repetirlo.
+- Si la pantalla ya muestra arriba lo mismo que el aviso, lleva `sinFranja: true`: sigue en la campana, sin franja en celular.
 
 ## Diálogo o drawer
 

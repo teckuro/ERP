@@ -159,12 +159,42 @@ export function agregarConceptosACamposPrevired(
   return { montosPorCampo, conceptosSinCampo, conceptosAgregados, conceptosPerdidos };
 }
 
+/**
+ * Con caja de compensación: la caja recibe su parte del 7 % de Fonasa (90, y el resto queda en el
+ * 70), descuenta las cargas (91) y cobra el crédito social (85). Sin caja, las cargas van en el 73.
+ */
+export function repartirConCajaPrevired(input: {
+  montosPorCampo: Readonly<Record<number, number>>;
+  conCaja: boolean;
+  baseImponible: number;
+  saludTipo: 'FONASA' | 'ISAPRE' | null;
+  tasaSaludCcaf: number;
+  creditoSocial: number;
+}): Record<number, number> {
+  const montos = { ...input.montosPorCampo };
+  const cargas = (montos[22] ?? 0) + (montos[23] ?? 0) - (montos[24] ?? 0);
+  if (!input.conCaja) {
+    if (cargas !== 0) montos[73] = cargas;
+    return montos;
+  }
+  if (cargas !== 0) montos[91] = cargas;
+  if (input.creditoSocial !== 0) montos[85] = input.creditoSocial;
+  const salud = montos[70] ?? 0;
+  if (input.saludTipo === 'FONASA' && salud > 0) {
+    const caja = Math.min(salud, Math.round(input.baseImponible * input.tasaSaludCcaf));
+    montos[90] = caja;
+    montos[70] = salud - caja;
+  }
+  return montos;
+}
+
 export function aplicarRentasImponiblesPrevired(input: {
   montosPorCampo: Record<number, number>;
   baseImponible: number;
+  /** Renta del seguro de cesantía: su tope es más alto que el de AFP y salud. */
+  baseCesantia: number;
   regimenPrevisional: string;
   saludTipo: 'FONASA' | 'ISAPRE' | null;
-  seguroCesantia: boolean;
   ccafCodigoPrevired: string | null;
   mutualCodigoPrevired: string | null;
 }): Record<number, number> {
@@ -183,8 +213,9 @@ export function aplicarRentasImponiblesPrevired(input: {
     montos[70] = montos[70] ?? 0;
   }
 
-  if (input.seguroCesantia) {
-    montos[100] = base;
+  // El motor decide si hay seguro (edad, pensión, tipo de contrato): el 100 acompaña al 101 y 102.
+  if ((montos[101] ?? 0) > 0 || (montos[102] ?? 0) > 0) {
+    montos[100] = Math.max(0, Math.round(input.baseCesantia));
   }
 
   if (input.ccafCodigoPrevired && input.ccafCodigoPrevired !== '00') {
@@ -195,12 +226,13 @@ export function aplicarRentasImponiblesPrevired(input: {
     montos[97] = base;
   }
 
-  // El 64 es obligatorio si se informa IPS, Fonasa (70) o ISL (71).
+  // El 64 es obligatorio si se informa IPS, Fonasa (70), ISL (71) o cargas sin caja (73).
   if (
     input.regimenPrevisional === 'INP' ||
     input.regimenPrevisional === 'IPS' ||
     (input.saludTipo === 'FONASA' && (montos[70] ?? 0) > 0) ||
-    (montos[71] ?? 0) > 0
+    (montos[71] ?? 0) > 0 ||
+    (montos[73] ?? 0) > 0
   ) {
     montos[64] = base;
   }

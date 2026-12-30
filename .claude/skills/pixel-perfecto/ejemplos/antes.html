@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Entregas: antes</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+        color: #222;
+        background: #f5f5f5;
+      }
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 13px 18px;
+        background: #fff;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+      }
+      h1 {
+        margin: 0 auto 0 0;
+        font-size: 23px;
+        font-weight: 700;
+      }
+      .buscar {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0 9px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        background: #fff;
+      }
+      .buscar input {
+        width: 190px;
+        height: 33px;
+        border: 0;
+        outline: 0;
+        font: inherit;
+      }
+      svg {
+        fill: none;
+        stroke: #999;
+        stroke-width: 2;
+      }
+      button {
+        border-radius: 8px;
+        font: inherit;
+        transition: all 0.5s;
+      }
+      .principal {
+        height: 38px;
+        padding: 0 17px;
+        border: 0;
+        background: #4a90e2;
+        color: #fff;
+        font-weight: 700;
+        outline: 0;
+      }
+      .secundario {
+        height: 35px;
+        padding: 0 13px;
+        border: 1px solid #ccc;
+        background: #fff;
+      }
+      main {
+        display: flex;
+        gap: 15px;
+        padding: 18px;
+      }
+      .lista,
+      .detalle {
+        border: 1px solid #ddd;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12);
+      }
+      .lista {
+        flex: 1;
+        padding: 6px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th {
+        padding: 11px 12px;
+        font-size: 13px;
+        text-align: left;
+        background: #eee;
+      }
+      td {
+        padding: 11px 15px;
+        border-top: 1px solid #ddd;
+      }
+      td strong {
+        font-weight: 700;
+      }
+      small {
+        display: block;
+        font-size: 11px;
+        color: #aaa;
+      }
+      .elegida {
+        background: #fff6dd;
+      }
+      .estado {
+        padding: 3px 9px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .ruta {
+        background: #cfe2ff;
+        color: #4a90e2;
+      }
+      .atraso {
+        background: #ffd6d6;
+        color: #e05555;
+      }
+      .lista .estado.lista {
+        border: 0;
+        box-shadow: none;
+        background: #d4f5dd;
+        color: #4caf50;
+      }
+      .detalle {
+        width: 330px;
+        padding: 15px 17px;
+      }
+      h2 {
+        margin: 0 0 9px;
+        font-size: 19px;
+        font-weight: 700;
+      }
+      .nota {
+        margin: 0 0 14px;
+        padding: 9px 11px;
+        border-radius: 14px;
+        background: #ffd6d6;
+        font-size: 13px;
+      }
+      dl {
+        margin: 0 0 15px;
+        padding-left: 2px;
+      }
+      dt {
+        margin-top: 9px;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      dd {
+        margin: 9px 0 0;
+        color: #777;
+      }
+      .acciones {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+      }
+      @media (max-width: 760px) {
+        main {
+          flex-direction: column;
+          padding: 9px;
+        }
+        .detalle {
+          width: auto;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="barra">
+      <h1>Entregas</h1>
+      <label class="buscar">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" />
+        </svg>
+        <input type="search" placeholder="Buscar cliente o pedido" />
+      </label>
+      <button type="button" class="secundario">Exportar</button>
+      <button type="button" class="principal">Nueva entrega</button>
+    </header>
+    <main>
+      <section class="lista">
+        <table>
+          <thead>
+            <tr>
+              <th>Cliente</th>
+              <th>Entrega</th>
+              <th>Estado</th>
+              <th class="monto">Total</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Ferretería Los Álamos</strong><small>Pedido 4.812</small></td>
+              <td>Hoy, 11:30</td>
+              <td><span class="estado ruta">En ruta</span></td>
+              <td class="monto">$1.284.500</td>
+            </tr>
+            <tr class="elegida">
+              <td><strong>Panadería Santa Inés</strong><small>Pedido 4.809</small></td>
+              <td>Hoy, 12:00</td>
+              <td><span class="estado atraso">Atrasada</span></td>
+              <td class="monto">$86.900</td>
+            </tr>
+            <tr>
+              <td>
+                <strong>Distribuidora Hermanos Villarroel y Compañía</strong
+                ><small>Pedido 4.815</small>
+              </td>
+              <td>Hoy, 15:45</td>
+              <td><span class="estado ruta">En ruta</span></td>
+              <td class="monto">$12.460.000</td>
+            </tr>
+            <tr>
+              <td><strong>Café Mirador</strong><small>Pedido 4.820</small></td>
+              <td>Mañana, 9:00</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$214.300</td>
+            </tr>
+            <tr>
+              <td><strong>Librería Austral</strong><small>Pedido 4.821</small></td>
+              <td>Mañana, 10:15</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$9.750</td>
+            </tr>
+            <tr>
+              <td><strong>Clínica Veterinaria Sur</strong><small>Pedido 4.826</small></td>
+              <td>Mañana, 16:30</td>
+              <td><span class="estado lista">Lista</span></td>
+              <td class="monto">$540.000</td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+      <aside class="detalle" aria-label="Detalle de la entrega">
+        <h2>Panadería Santa Inés</h2>
+        <p class="nota">El camión salió 40 minutos tarde. Llega a las 12:40.</p>
+        <dl>
+          <dt>Dirección</dt>
+          <dd>Avenida Los Carrera 1820, Concepción</dd>
+          <dt>Recibe</dt>
+          <dd>Ignacia Fuentealba</dd>
+          <dt>Bultos</dt>
+          <dd>14 cajas y 2 sacos</dd>
+        </dl>
+        <div class="acciones">
+          <button type="button" class="principal">Avisar al cliente</button>
+          <button type="button" class="secundario">Cambiar hora</button>
+        </div>
+      </aside>
+    </main>
+  </body>
+</html>

@@ -35,7 +35,7 @@ export class AsistentePreguntorService {
 
     const { data: { session } } = await this.supabase.auth.getSession();
     if (!session?.access_token) {
-      throw new AsistentePreguntorError('Debe iniciar sesión para usar el preguntor.');
+      throw new AsistentePreguntorError('Debe iniciar sesión para usar el asistente.');
     }
 
     const { data, error } = await this.supabase.functions.invoke<PreguntorRespuesta>(
@@ -52,65 +52,26 @@ export class AsistentePreguntorService {
 
     const respuesta = data?.respuesta?.trim() ?? '';
     if (!respuesta) {
-      throw new AsistentePreguntorError('El asistente devolvió una respuesta vacía.');
+      throw new AsistentePreguntorError('El asistente no entregó una respuesta. Intente de nuevo.');
     }
 
     return respuesta;
   }
 
-  private async mensajeDesdeError(error: {
-    message: string;
-    context?: Response;
-  }): Promise<string> {
-    const fn = this.functionName();
-    const response = error.context;
+  /** Solo se muestra el detalle de un rechazo (4xx), que viene escrito para la persona (T-3). */
+  private async mensajeDesdeError(error: { context?: unknown }): Promise<string> {
+    const response = error.context instanceof Response ? error.context : null;
+    if (response?.status === 401) return 'Su sesión venció. Ingrese de nuevo.';
 
-    if (response) {
-      let body: { error?: string; message?: string; code?: string } | null = null;
+    if (response && response.status >= 400 && response.status < 500 && response.status !== 404) {
       try {
-        body = (await response.clone().json()) as {
-          error?: string;
-          message?: string;
-          code?: string;
-        };
+        const body = (await response.clone().json()) as { error?: string } | null;
+        if (body?.error) return body.error;
       } catch {
-        body = null;
-      }
-
-      const detalle = body?.error ?? body?.message;
-      if (detalle) {
-        return detalle;
-      }
-
-      switch (response.status) {
-        case 404:
-          return (
-            `La función "${fn}" no existe en Supabase. ` +
-            'Revise asistentePreguntorFunction en app-config.json (super-service).'
-          );
-        case 500:
-          return (
-            `La función "${fn}" falló al ejecutarse (error 500). ` +
-            'Edge Functions → super-service → Logs. Pegue index.ts de supabase/functions/erp-asistente-preguntor y Deploy.'
-          );
-        case 503:
-          return (
-            'Falta NVIDIA_API_KEY en Supabase → Edge Functions → Secrets. ' +
-            'No la pongas en index.ts; añade el secret y redeploy.'
-          );
-        default:
-          return `Error del asistente (HTTP ${response.status}). Revise los logs de "${fn}".`;
+        // Sin cuerpo legible: se usa el mensaje general.
       }
     }
 
-    const msg = error.message || '';
-    if (msg.includes('Failed to send a request to the Edge Function')) {
-      return (
-        `No se pudo contactar la función "${fn}". ` +
-        'Compruebe que esté desplegada, que app-config.json tenga el nombre correcto y que NVIDIA_API_KEY esté en Secrets.'
-      );
-    }
-
-    return msg || 'No se pudo obtener respuesta.';
+    return 'El asistente no está disponible. Espere un momento e intente de nuevo.';
   }
 }

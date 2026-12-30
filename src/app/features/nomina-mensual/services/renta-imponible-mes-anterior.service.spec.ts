@@ -28,6 +28,7 @@ describe('RentaImponibleMesAnteriorService', () => {
   const liquidaciones = {
     obtenerLiquidacionPeriodo: vi.fn(),
     obtenerLiquidacionesTrabajadores: vi.fn(),
+    obtenerConceptosTrabajadores: vi.fn(),
   };
   const nominas = { listarResumenes: vi.fn() };
   const novedades = { listarPorPeriodo: vi.fn() };
@@ -41,6 +42,7 @@ describe('RentaImponibleMesAnteriorService', () => {
       nomina('2026-07', 7),
     ]);
     novedades.listarPorPeriodo.mockResolvedValue([]);
+    liquidaciones.obtenerConceptosTrabajadores.mockResolvedValue(new Map());
     // El id de la liquidación es el del cálculo; la renta depende de él.
     liquidaciones.obtenerLiquidacionPeriodo.mockImplementation((_p: string, id: number) =>
       Promise.resolve({ idLiquidacionPeriodo: id }),
@@ -72,6 +74,30 @@ describe('RentaImponibleMesAnteriorService', () => {
 
   it('toma la renta del mes anterior, sin contar anticipos', async () => {
     expect(await servicio.obtener('2026-09', [1])).toEqual(new Map([[1, 800_000]]));
+  });
+
+  it('para la cesantía suma los haberes imponibles, sin el tope AFP', async () => {
+    liquidaciones.obtenerLiquidacionesTrabajadores.mockResolvedValue([
+      { idLiquidacionTrabajador: 11, idPersona: 1, baseImponible: 3_600_000, diasTrabajados: 30 },
+      { idLiquidacionTrabajador: 12, idPersona: 2, baseImponible: 500_000, diasTrabajados: 30 },
+    ]);
+    liquidaciones.obtenerConceptosTrabajadores.mockResolvedValue(
+      new Map([
+        [
+          11,
+          [
+            { tipo: 'haber', monto: 5_000_000, clasificacion: null, metadata: { imponible: true } },
+            { tipo: 'haber', monto: 90_000, clasificacion: 'haber_no_imponible', metadata: {} },
+          ],
+        ],
+      ]),
+    );
+    expect(await servicio.obtenerConCesantia('2026-09', [1])).toEqual({
+      imponibles: new Map([[1, 3_600_000]]),
+      cesantia: new Map([[1, 5_000_000]]),
+    });
+    // Solo el detalle de quien tiene licencia.
+    expect(liquidaciones.obtenerConceptosTrabajadores).toHaveBeenCalledWith([11]);
   });
 
   it('si el mes anterior tuvo licencia, retrocede al último mes sin licencia', async () => {

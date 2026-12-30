@@ -13,9 +13,9 @@ import { curvaDelMes } from './plazos-mes.rules';
     <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
       <defs>
         <linearGradient id="acceso-mes-fondo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#1f4e8c" />
-          <stop offset=".6" stop-color="#183b64" />
-          <stop offset="1" stop-color="#14304f" />
+          <stop offset="0" stop-color="#0f6068" />
+          <stop offset=".6" stop-color="#0b4c53" />
+          <stop offset="1" stop-color="#0d3b42" />
         </linearGradient>
       </defs>
       <path d="M-4 76H30Q65 76 100 6L104 -2V104H-4Z" fill="url(#acceso-mes-fondo)" />
@@ -67,7 +67,7 @@ import { curvaDelMes } from './plazos-mes.rules';
     }
     .riel {
       fill: none;
-      stroke: #3a6ba8;
+      stroke: #0f6068;
       stroke-width: 16;
       vector-effect: non-scaling-stroke;
     }
@@ -75,7 +75,7 @@ import { curvaDelMes } from './plazos-mes.rules';
       position: absolute;
       bottom: calc(24% - var(--bola) / 2 - 25px);
       left: var(--izq);
-      color: #cfdff0;
+      color: #bfd8db;
     }
     .dia,
     li {
@@ -88,7 +88,7 @@ import { curvaDelMes } from './plazos-mes.rules';
       height: 4px;
       margin: 0 0 -2px -2px;
       border-radius: 50%;
-      background: #bcd3ec;
+      background: #e0eef0;
     }
     ul {
       margin: 0;
@@ -112,10 +112,10 @@ import { curvaDelMes } from './plazos-mes.rules';
       width: var(--bola);
       height: var(--bola);
       margin: calc(var(--bola) / -2) 0 0 calc(var(--bola) / -2);
-      border: 3px solid #3a6ba8;
+      border: 3px solid #0f6068;
       border-radius: 50%;
       background: #ffffff;
-      color: #14304f;
+      color: #0d3b42;
       font-size: 18px;
       font-variant-numeric: tabular-nums;
       font-weight: 700;
@@ -147,7 +147,7 @@ import { curvaDelMes } from './plazos-mes.rules';
       .arriba .rotulo {
         top: auto;
         bottom: calc(var(--bola) / 2 + 5px);
-        color: #14304f;
+        color: #0d3b42;
         transform: translateX(-85%);
       }
     }

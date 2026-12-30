@@ -1,0 +1,18 @@
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.enlace {
+  align-self: center;
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  text-underline-offset: 3px;
+}

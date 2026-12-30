@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 
 import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
 import { injectSupabase } from '../../../core/services/supabase.service';
+import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
   TrabajadorCalculoIdentidad,
   VerificacionCalculoServidor,
@@ -71,5 +72,21 @@ export class NominaCalculoVerificacionRepository {
       rut: fila.rut,
       nombre: fila.nombre_completo_snapshot,
     }));
+  }
+
+  /** M6: nombres de quienes quedan con líquido negativo en el cálculo. */
+  async listarLiquidosNegativos(idCalculoPeriodo: number): Promise<string[]> {
+    const { data, error } = await leerTodasLasFilas((desde, hasta) =>
+      this.supabase
+        .from('nomina_calculo_trabajador')
+        .select('nombre_completo_snapshot')
+        .eq('id_calculo_periodo', idCalculoPeriodo)
+        .lt('liquido_preliminar', 0)
+        .order('nombre_completo_snapshot', { ascending: true })
+        .order('id_calculo_trabajador', { ascending: true })
+        .range(desde, hasta),
+    );
+    lanzarSiErrorSupabase(error, 'revisar los líquidos del cálculo');
+    return data.map((fila) => fila.nombre_completo_snapshot);
   }
 }

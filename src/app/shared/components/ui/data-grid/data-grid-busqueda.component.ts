@@ -50,17 +50,17 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
       width: 100%;
       height: 38px;
       padding: 0 38px;
-      border: 1px solid #1f4e8c;
-      border-radius: 7px;
+      border: 1px solid var(--erp-borde);
+      border-radius: 6px;
       background: #ffffff;
-      color: #13233a;
-      font-size: 1rem;
+      color: var(--erp-tinta);
+      font-size: var(--erp-letra-14);
       outline: none;
       appearance: none;
     }
 
     input::placeholder {
-      color: #526075;
+      color: var(--erp-tinta-3);
       opacity: 1;
     }
 
@@ -69,8 +69,8 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
     }
 
     input:focus {
-      outline: 2px solid #1f4e8c;
-      outline-offset: 2px;
+      border-color: var(--erp-primary);
+      outline: 1px solid var(--erp-primary);
     }
 
     .lupa,
@@ -83,12 +83,12 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
       left: 12px;
       width: 17px;
       height: 17px;
-      color: #1f4e8c;
+      color: var(--erp-tinta-3);
     }
 
     kbd {
       right: 14px;
-      color: #526075;
+      color: var(--erp-tinta-3);
       font: inherit;
     }
 
@@ -103,17 +103,17 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
       border: 0;
       border-radius: 6px;
       background: transparent;
-      color: #526075;
+      color: var(--erp-tinta-3);
       cursor: pointer;
     }
 
     button:hover {
-      background: #e3ebf5;
-      color: #1f4e8c;
+      background: var(--erp-elegido);
+      color: var(--erp-primary);
     }
 
     button:focus-visible {
-      outline: 2px solid #1f4e8c;
+      outline: 2px solid var(--erp-primary);
       outline-offset: -2px;
     }
 
@@ -125,7 +125,7 @@ import { LucideAngularModule, SearchIcon, XIcon } from 'lucide-angular';
     @media (max-width: 1024px) {
       input {
         height: 44px;
-        font-size: 16px;
+        font-size: var(--erp-letra-16);
       }
 
       button {

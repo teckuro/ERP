@@ -18,6 +18,7 @@ import { totalLiquido } from '../../presenters/liquidaciones-vista.presenter';
 import {
   datosPagoSonValidos,
   FORMAS_PAGO_LIQUIDACION,
+  primerDiaDePago,
   validarDatosPago,
   type DatosPagoLiquidacion,
   type LiquidacionFormaPago,
@@ -56,6 +57,8 @@ export class PanelPagoComponent {
   readonly conCambios = computed(
     () => this.forma() !== FORMA_INICIAL || this.fecha() !== this.hoy(),
   );
+  /** Un pago no puede ser anterior a la autorización de la liquidación. */
+  readonly desde = computed(() => primerDiaDePago(this.filas().map((fila) => fila.liquidacion)));
   readonly intentado = signal(false);
   readonly pesos = formatearClp;
   readonly total = computed(() => formatearClp(totalLiquido(this.filas())));
@@ -63,7 +66,11 @@ export class PanelPagoComponent {
     this.filas().length === 1 ? this.filas()[0].nombre : `${this.filas().length} personas`,
   );
   readonly errores = computed(() =>
-    validarDatosPago({ formaPago: this.forma(), fechaPago: this.fecha() }, this.hoy()),
+    validarDatosPago(
+      { formaPago: this.forma(), fechaPago: this.fecha() },
+      this.hoy(),
+      this.desde(),
+    ),
   );
 
   guardar(): void {

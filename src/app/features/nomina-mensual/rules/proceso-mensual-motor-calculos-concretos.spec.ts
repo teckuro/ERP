@@ -233,6 +233,337 @@ describe('normalizarTasaNomina', () => {
   });
 });
 
+describe('motor — personas sin límite de jornada o exentas de AFP', () => {
+  const calcular = (ficha: Partial<MotorCalculoInput['trabajadores'][number]>) =>
+    generarCalculoPreliminarPeriodo(
+      motorInput({ trabajadores: [{ ...motorInput().trabajadores[0], ...ficha }] }),
+      '2026-05-28T12:00:00Z',
+    ).liquidaciones[0];
+  const codigos = (liq: ReturnType<typeof calcular>) => liq.issues.map((i) => i.codigo);
+
+  it('art. 22 inc. 2° CT: sin límite de jornada, más de 42 horas no bloquea', () => {
+    expect(codigos(calcular({ horasSemanales: 45 }))).toContain('JORNADA_SUPERA_MAXIMO_LEGAL');
+    expect(codigos(calcular({ horasSemanales: 45, sinLimiteJornada: true }))).not.toContain(
+      'JORNADA_SUPERA_MAXIMO_LEGAL',
+    );
+  });
+
+  it('sin límite de jornada exige el sueldo mínimo completo aunque anote pocas horas', () => {
+    const ficha = { horasSemanales: 20, sueldoBase: 300_000 };
+    expect(codigos(calcular(ficha))).not.toContain('SUELDO_BASE_BAJO_IMM');
+    expect(codigos(calcular({ ...ficha, sinLimiteJornada: true }))).toContain(
+      'SUELDO_BASE_BAJO_IMM',
+    );
+  });
+
+  it.each([
+    ['pensionado', { pensionado: true }, true],
+    ['hombre de 65', { sexo: 'M', fechaNacimiento: '1961-05-01' }, true],
+    ['hombre que cumple 65 en el mes', { sexo: 'M', fechaNacimiento: '1961-05-02' }, false],
+    ['mujer de 60', { sexo: 'F', fechaNacimiento: '1966-05-01' }, true],
+    ['hombre de 60', { sexo: 'M', fechaNacimiento: '1966-05-01' }, false],
+    ['invalidez parcial', { pensionadoInvalidezParcial: true }, false],
+  ])('art. 69 DL 3.500, exento de AFP: %s', (_caso, persona, exento) => {
+    const liq = calcular({
+      ...persona,
+      exentoCotizacionPension: true,
+      exencionPensionConRespaldo: true,
+    });
+
+    expect(liq.cotizacionAfp).toBe(exento ? 0 : 88_800);
+    expect(liq.descuentosLegales.some((d) => d.codigo === 'AFP')).toBe(!exento);
+    expect(liq.cotizacionSalud).toBe(56_000);
+    expect(codigos(liq).includes('EXENCION_AFP_NO_APLICADA')).toBe(!exento);
+  });
+
+  const exenta = {
+    sexo: 'F',
+    fechaNacimiento: '1966-05-01',
+    exentoCotizacionPension: true,
+    exencionPensionConRespaldo: true,
+  };
+
+  it('SP oficio 24.851: mujer de 60 exenta, la empresa solo paga cesantía y accidentes', () => {
+    const conAportes = (ficha: Partial<MotorCalculoInput['trabajadores'][number]>) =>
+      calcular({ ...ficha, tipoContrato: 'INDEFINIDO' });
+    const comun = conAportes({});
+    const liq = conAportes(exenta);
+
+    expect(comun.cotizacionSis).toBeGreaterThan(0);
+    expect(liq.cotizacionSis).toBe(0);
+    expect(liq.cotizacionExpectativaVida).toBe(0);
+    expect(liq.cotizacionRentabilidadProtegida).toBe(0);
+    expect(liq.cotizacionCuentaIndividualEmpleador).toBe(0);
+    expect(liq.cotizacionSalud).toBe(comun.cotizacionSalud);
+    expect(liq.cotizacionAfcEmpleador).toBe(comun.cotizacionAfcEmpleador);
+    expect(liq.cotizacionLey16744).toBe(comun.cotizacionLey16744);
+  });
+
+  it('mujer de 60 que no pidió la exención: se paga todo como siempre', () => {
+    const liq = calcular({ ...exenta, exentoCotizacionPension: false });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+  });
+
+  it('sin respaldo de la solicitud escrita no se aplica, y avisa', () => {
+    const liq = calcular({ ...exenta, exencionPensionConRespaldo: false });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+    expect(liq.issues.find((i) => i.codigo === 'EXENCION_AFP_NO_APLICADA')?.mensaje).toContain(
+      'falta marcar el respaldo',
+    );
+  });
+
+  it.each([
+    ['desde el mes siguiente', { exencionPensionDesde: '2026-06-01' }, 88_800],
+    ['desde este mes', { exencionPensionDesde: '2026-05-20' }, 0],
+    ['terminada el mes anterior', { exencionPensionHasta: '2026-04-30' }, 88_800],
+  ])('la exención no es retroactiva: %s', (_caso, fechas, afp) => {
+    expect(calcular({ ...exenta, ...fechas }).cotizacionAfp).toBe(afp);
+  });
+
+  it('un pensionado que no está marcado como exento sigue cotizando', () => {
+    expect(calcular({ pensionado: true }).cotizacionAfp).toBe(88_800);
+  });
+
+  const tecnico = {
+    tecnicoExtranjeroExento: true,
+    exencionPensionConRespaldo: true,
+    exencionPensionDesde: '2026-05-01',
+  };
+
+  it.each([
+    ['con la AFP y la salud de antes en la ficha', {}],
+    ['sin AFP ni salud', { idAfp: null, idSalud: null }],
+  ])('Ley 18.156, técnico extranjero exento %s: sin pensión ni salud', (_caso, prevision) => {
+    const comun = calcular({ tipoContrato: 'INDEFINIDO' });
+    const liq = calcular({ ...tecnico, ...prevision, tipoContrato: 'INDEFINIDO' });
+
+    expect(liq.cotizacionAfp).toBe(0);
+    expect(liq.cotizacionSalud).toBe(0);
+    expect(liq.cotizacionSis).toBe(0);
+    expect(liq.cotizacionExpectativaVida).toBe(0);
+    expect(liq.cotizacionRentabilidadProtegida).toBe(0);
+    expect(liq.cotizacionCuentaIndividualEmpleador).toBe(0);
+    expect(liq.descuentosLegales.map((d) => d.codigo)).toEqual(['AFC']);
+    expect(liq.liquidoAPago).toBe(comun.liquidoAPago + 88_800 + 56_000);
+    expect(liq.issues.filter((i) => i.severidad === 'BLOQUEO')).toEqual([]);
+    // DT, ord. 659 de 2025: la exención no alcanza al seguro de cesantía; tampoco a accidentes ni SANNA.
+    expect(liq.cotizacionAfc).toBe(comun.cotizacionAfc);
+    expect(liq.cotizacionAfcEmpleador).toBe(comun.cotizacionAfcEmpleador);
+    expect(liq.cotizacionLey16744).toBe(comun.cotizacionLey16744);
+    expect(liq.cotizacionSanna).toBe(comun.cotizacionSanna);
+  });
+
+  it.each([
+    ['sin respaldo', { exencionPensionConRespaldo: false }],
+    ['sin la fecha del aviso a la AFP', { exencionPensionDesde: null }],
+  ])('técnico extranjero %s: bloquea en vez de adivinar', (_caso, cambios) => {
+    const liq = calcular({ ...tecnico, ...cambios });
+
+    expect(liq.issues.filter((i) => i.severidad === 'BLOQUEO').map((i) => i.codigo)).toEqual([
+      'TECNICO_EXTRANJERO_SIN_RESPALDO',
+    ]);
+  });
+
+  it.each([
+    ['el aviso a la AFP es del mes siguiente', { exencionPensionDesde: '2026-06-01' }],
+    ['terminó el mes anterior', { exencionPensionHasta: '2026-04-30' }],
+  ])('técnico extranjero: cotiza como todos si %s', (_caso, fechas) => {
+    const liq = calcular({ ...tecnico, ...fechas });
+
+    expect(liq.cotizacionAfp).toBe(88_800);
+    expect(liq.cotizacionSalud).toBe(56_000);
+    expect(liq.cotizacionSis).toBeGreaterThan(0);
+  });
+
+  it('técnico extranjero: avisa si la exención empezó a mitad de mes, salvo que sea su ingreso', () => {
+    const aMitad = { ...tecnico, exencionPensionDesde: '2026-05-15' };
+
+    expect(codigos(calcular({ ...aMitad, fechaIngreso: '2025-01-01' }))).toContain(
+      'TECNICO_EXTRANJERO_MES_PARCIAL',
+    );
+    expect(codigos(calcular({ ...aMitad, fechaIngreso: '2026-05-15' }))).not.toContain(
+      'TECNICO_EXTRANJERO_MES_PARCIAL',
+    );
+  });
+
+  it('técnico extranjero en un puesto pesado: no cobra trabajo pesado y lo avisa', () => {
+    const liq = calcular({ ...tecnico, tipoTrabajoPesado: 'PESADO' });
+
+    expect(liq.cotizacionTrabajoPesadoEmpleador).toBe(0);
+    expect(codigos(liq)).toContain('TRABAJO_PESADO_TECNICO_EXTRANJERO');
+    expect(codigos(liq)).not.toContain('FALTA_TRABAJO_PESADO');
+  });
+});
+
+describe('motor — datos de la ficha que no se calculan solos', () => {
+  const calcular = (
+    ficha: Partial<MotorCalculoInput['trabajadores'][number]>,
+    over: Partial<MotorCalculoInput> = {},
+  ) =>
+    generarCalculoPreliminarPeriodo(
+      motorInput({
+        parametrosPeriodo: parametros({ gratificacion: true, immGratificacion: 4.75 }),
+        trabajadores: [{ ...motorInput().trabajadores[0], ...ficha }],
+        ...over,
+      }),
+      '2026-05-28T12:00:00Z',
+    ).liquidaciones[0];
+  const avisos = (liq: ReturnType<typeof calcular>) =>
+    liq.issues.filter((i) => i.severidad === 'ADVERTENCIA').map((i) => i.codigo);
+
+  it.each(['LEGAL_ART_47', 'VOLUNTARIA'])(
+    'gratificación %s: no paga el art. 50 aunque diga proporcional, y avisa',
+    (tipoGratificacion) => {
+      const liq = calcular({ tipoGratificacion, gratificacionProporcional: true });
+
+      expect(liq.baseImponiblePrevisional).toBe(800_000);
+      expect(avisos(liq)).toContain('GRATIFICACION_NO_AUTOMATICA');
+    },
+  );
+
+  it('art. 50 proporcional se sigue pagando', () => {
+    const liq = calcular({ tipoGratificacion: 'LEGAL_ART_50', gratificacionProporcional: true });
+
+    expect(liq.baseImponiblePrevisional).toBe(1_000_000);
+  });
+
+  describe('tope de gratificación en jornada parcial (art. 40 bis B del Código del Trabajo)', () => {
+    const parametrosPeriodo = parametros({
+      gratificacion: true,
+      immGratificacion: 4.75,
+      sueldoMinimo18a65: 539_000,
+    });
+    // Tope completo: 539.000 * 4,75 / 12 = 213.354.
+    const gratificacion = (ficha: Parameters<typeof calcular>[0], periodo = '2026-05') =>
+      calcular(
+        { tipoGratificacion: 'LEGAL_ART_50', sueldoBase: 1_000_000, ...ficha },
+        { parametrosPeriodo, periodo },
+      );
+
+    it('sin pacto usa el tope completo, sin avisos', () => {
+      const liq = gratificacion({ horasSemanales: 21, gratificacionProporcional: false });
+
+      expect(liq.gratificacionLegal).toBe(213_354);
+      expect(avisos(liq)).not.toContain('GRATIFICACION_TOPE_JORNADA_NO_APLICADO');
+    });
+
+    it.each([
+      ['2026-05', 21, 106_677], // 213.354 * 21 / 42
+      ['2026-05', 30, 152_396], // 213.354 * 30 / 42, el límite de la jornada parcial
+      ['2026-03', 22, 106_677], // antes del 26-04-2026 la jornada ordinaria era de 44 horas
+    ])('con pacto, en %s y %i horas el tope es %i', (periodo, horasSemanales, tope) => {
+      const liq = gratificacion({ horasSemanales, gratificacionProporcional: true }, periodo);
+
+      expect(liq.gratificacionLegal).toBe(tope);
+    });
+
+    it('con pacto, bajo el tope reducido paga el 25 % completo', () => {
+      const liq = gratificacion({
+        horasSemanales: 21,
+        sueldoBase: 400_000,
+        gratificacionProporcional: true,
+      });
+
+      expect(liq.gratificacionLegal).toBe(100_000);
+    });
+
+    it.each([
+      ['más de 30 horas', { horasSemanales: 31 }],
+      ['sin horas', { horasSemanales: null }],
+      ['sin límite de jornada', { horasSemanales: 20, sinLimiteJornada: true }],
+    ])('marcada con %s: tope completo y avisa', (_caso, ficha) => {
+      const liq = gratificacion({ ...ficha, gratificacionProporcional: true });
+
+      expect(liq.gratificacionLegal).toBe(213_354);
+      expect(avisos(liq)).toContain('GRATIFICACION_TOPE_JORNADA_NO_APLICADO');
+    });
+  });
+
+  describe('semana corrida (art. 45 del Código del Trabajo)', () => {
+    const ficha = { semanaCorridaActiva: true, semanaCorridaDiasLaborables: [1, 2, 3, 4, 5] };
+    const comision = (afectoSemanaCorrida: boolean) => ({
+      entradasMensuales: [
+        {
+          idEntrada: 'n1', origen: 'novedad_mensual' as const, origenId: 1, periodo: '2026-05',
+          idPersona: 1, idContrato: 1, idConcepto: 9, tipoEntrada: 'haber' as const,
+          categoria: 'haber_variable', tipoMovimiento: 'haber', cantidad: null, unidad: null,
+          monto: 200_000, moneda: 'CLP', estado: 'aprobada' as const, afectaBase: null,
+          imponible: true, tributable: true, metadata: { afectoSemanaCorrida },
+        },
+      ],
+    });
+    const linea = (liq: ReturnType<typeof calcular>) =>
+      liq.haberesImponibles.find((h) => h.codigo === 'SEMANA_CORRIDA');
+
+    it('mayo de 2026: 19 días de trabajo, 5 domingos y 2 festivos', () => {
+      const liq = calcular(ficha, comision(true));
+
+      expect(linea(liq)).toMatchObject({ monto: 73_684, imponible: true, tributable: true });
+      expect(liq.baseImponiblePrevisional).toBe(1_073_684);
+      expect(avisos(liq).filter((a) => a.startsWith('SEMANA_CORRIDA'))).toEqual([]);
+    });
+
+    it('sin haberes marcados no calcula y avisa', () => {
+      const liq = calcular(ficha, comision(false));
+
+      expect(linea(liq)).toBeUndefined();
+      expect(avisos(liq)).toContain('SEMANA_CORRIDA_SIN_BASE');
+    });
+
+    it('no calcula sin la marca de la ficha ni con menos de cinco días a la semana', () => {
+      expect(linea(calcular({}, comision(true)))).toBeUndefined();
+      const parcial = calcular({ ...ficha, semanaCorridaDiasLaborables: [1, 2, 3] }, comision(true));
+      expect(linea(parcial)).toBeUndefined();
+      expect(avisos(parcial)).toContain('SEMANA_CORRIDA_NO_CALCULADA');
+    });
+  });
+
+  it('técnico extranjero: avisa que el impuesto no rebaja lo que cotiza en su país', () => {
+    const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
+    const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };
+    const tecnico = {
+      tecnicoExtranjeroExento: true,
+      exencionPensionConRespaldo: true,
+      exencionPensionDesde: '2026-05-01',
+    };
+
+    expect(avisos(calcular(tecnico, conImpuesto))).toContain('TECNICO_EXTRANJERO_IMPUESTO');
+    expect(avisos(calcular(tecnico))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
+    expect(avisos(calcular({}, conImpuesto))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
+  });
+
+  it('zona extrema: baja la base del impuesto y no lo imponible (DL 889)', () => {
+    const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
+    const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };
+
+    const sin = calcular({ sueldoBase: 1_500_000 }, { ...conImpuesto, periodo: '2026-07' });
+    const con = calcular(
+      { sueldoBase: 1_500_000, zonaExtremaActiva: true, zonaExtremaPorcentaje: 56 },
+      { ...conImpuesto, periodo: '2026-07' },
+    );
+    const rebaja = con.trazabilidad.find((x) => x.codigo === 'ZONA_EXTREMA_REBAJA')?.valorResultado;
+
+    expect(rebaja).toBe(417_276);
+    expect(con.baseTributable).toBe(sin.baseTributable - 417_276);
+    expect(con.impuestoUnico).toBeLessThan(sin.impuestoUnico);
+    expect(con.baseImponiblePrevisional).toBe(sin.baseImponiblePrevisional);
+    expect(con.totalHaberes).toBe(sin.totalHaberes);
+    expect(avisos(con)).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+  });
+
+  it('zona extrema sin porcentaje: no rebaja y avisa', () => {
+    const liq = calcular({ zonaExtremaActiva: true, zonaExtremaPorcentaje: null });
+
+    expect(liq.baseTributable).toBe(calcular({}).baseTributable);
+    expect(avisos(liq)).toContain('ZONA_EXTREMA_NO_REBAJADA');
+    expect(avisos(calcular({}))).not.toContain('ZONA_EXTREMA_NO_REBAJADA');
+  });
+});
+
 describe('motor — desglose legal previsional (casos concretos)', () => {
   const base = 800_000;
   const tasaAfp = 0.1 + 0.011;

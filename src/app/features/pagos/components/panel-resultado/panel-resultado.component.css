@@ -6,7 +6,7 @@
   flex: none;
   width: 16px;
   height: 16px;
-  accent-color: #1f4e8c;
+  accent-color: var(--erp-primary);
 }
 
 li .form-field {

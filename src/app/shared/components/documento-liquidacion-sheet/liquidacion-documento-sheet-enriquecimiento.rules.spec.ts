@@ -10,6 +10,7 @@ import {
   leerPagoRegistradoPorDesdeMetadata,
   leerRectificacionSolicitadaPorDesdeMetadata,
   mapDiasTrabajadosDesdeFicha,
+  mapFechaTerminoDesdeFicha,
   mapInstitucionesEmpresaDesdeParametros,
   mapTrabajadorMetaDesdeFichaEmpleado,
   normalizarEtiquetaConceptoDocumento,
@@ -325,7 +326,14 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
     expect(extras.detalle.uf).toBe(39_179.12);
     expect(extras.detalle.utm).toBe(68_306);
     expect(extras.detalle.diasBase).toBe(30);
-    expect(extras.detalle.ausencias).toBe(2);
+    // Mayo tiene 31 días: con 28 trabajados no se sabe si faltó 2 o tuvo 3 de licencia.
+    expect(extras.detalle.ausencias).toBe(0);
+    const enJunio = enriquecerDocumentoDesdeLiquidacionOficial({
+      trabajador,
+      conceptos,
+      periodo: '2026-06',
+    });
+    expect(enJunio.detalle.ausencias).toBe(2);
     expect(extras.detalle.cargas).toBe(2);
     expect(extras.trabajadorMeta.afp).toBe('Cuprum');
     expect(extras.trabajadorMeta.tasaAfp).toBe(11.44);
@@ -424,6 +432,38 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
       ccaf: null,
     });
     expect(mapInstitucionesEmpresaDesdeParametros(null, catalogosMock(), 1).mutual).toBe('ACHS');
+  });
+
+  it('muestra el centro de costo con su porcentaje', () => {
+    const unidad = (ficha: EmpleadoFichaDetalle) =>
+      enriquecerDocumentoDesdeLiquidacionOficial({
+        trabajador: trabajadorRpcMock(),
+        conceptos: [],
+        periodo: '2026-05',
+        ficha,
+        catalogos: catalogosMock(),
+      }).cierre.unidadNegocio;
+    expect(unidad({ ...fichaMock(), porcentajeCentroCosto: 62.5 })).toBe('Operaciones (62,5 %)');
+    expect(unidad(fichaMock())).toBe('Operaciones');
+    expect(
+      unidad({
+        ...fichaMock(),
+        departamento: 'Sin centro de costo',
+        porcentajeCentroCosto: 100,
+      }),
+    ).toBeNull();
+  });
+
+  it('muestra el término del contrato, salvo el de un indefinido que terminó después', () => {
+    const termino = (tipoContrato: string, fechaTermino: string | null) => {
+      const ficha = fichaMock();
+      Object.assign(ficha.formValue.contrato, { tipoContrato, fechaTermino });
+      return mapFechaTerminoDesdeFicha(ficha, '2026-05');
+    };
+    expect(termino('PLAZO_FIJO', '2026-08-31')).toBe('2026-08-31');
+    expect(termino('INDEFINIDO', '2026-05-31')).toBe('2026-05-31');
+    expect(termino('INDEFINIDO', '2026-06-01')).toBeNull();
+    expect(termino('INDEFINIDO', null)).toBeNull();
   });
 
   it('calcula días trabajados desde ficha con convención base 30', () => {

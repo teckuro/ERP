@@ -77,4 +77,130 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
       pensionadoInvalidezParcial: false,
     });
   });
+
+  it('declara la AFP, las cargas y el tramo con que se calculó, no los de la ficha de hoy (M22)', async () => {
+    const repo = crear({
+      vw_persona_factores: [
+        {
+          id_persona: 10,
+          id_contrato: 20,
+          nombres: 'Ana María',
+          tipo_prevision: 'AFP',
+          afp_nombre: 'Modelo',
+          cargas: 0,
+        },
+      ],
+      tipo_condicion_trabajador: [{ id_tipo_condicion_trabajador: 3, codigo: 'PENSIONADO' }],
+      persona_condicion_trabajador: [{ id_contrato: 20, id_tipo_condicion_trabajador: 3 }],
+    });
+    const { porPersona } = await repo.obtenerTrabajadoresEnriquecidos(
+      [10],
+      new Map(),
+      new Map([
+        [
+          10,
+          {
+            idPersona: 10,
+            idContrato: 20,
+            resumen: { nombres: 'Ana', tipo_prevision: 'AFP', afp_nombre: 'Habitat', cargas: 1 },
+            tramoAsignacionFamiliar: 'B',
+            condiciones: new Set<string>(),
+          },
+        ],
+      ]),
+    );
+    expect(porPersona.get(10)).toMatchObject({
+      nombres: 'Ana María',
+      codigoAfp: '05',
+      cargasSimples: 1,
+      tramoAsignacionFamiliar: 'B',
+      pensionado: false,
+    });
+  });
+
+  describe('trabajo pesado y APV', () => {
+    const catalogos = {
+      institucion_apv: [
+        { id_institucion_apv: 2, codigo: '003' },
+        { id_institucion_apv: 31, codigo: '237' },
+      ],
+      forma_pago_apv: [
+        { id_forma_pago_apv: 1, codigo: '1' },
+        { id_forma_pago_apv: 2, codigo: '2' },
+      ],
+    };
+    const apv = (id_apv: number, id_institucion_apv: number, id_forma_pago_apv: number) => ({
+      id_apv,
+      id_contrato: 20,
+      id_institucion_apv,
+      id_forma_pago_apv,
+      deposito_convenido_apvi: 50_000,
+    });
+    const hoy = {
+      ...catalogos,
+      vw_persona_factores: [{ id_persona: 10, id_contrato: 20 }],
+      contrato: [{ id_contrato: 20, cargo: 'Minera', tipo_trabajo_pesado: 'PESADO' }],
+      apv: [apv(9, 31, 1), apv(3, 2, 2)],
+    };
+
+    it('sin copia usa la ficha de hoy y el último APV del contrato, como el motor', async () => {
+      const { porPersona } = await crear(hoy).obtenerTrabajadoresEnriquecidos([10], new Map());
+      expect(porPersona.get(10)).toMatchObject({
+        cargo: 'Minera',
+        tipoTrabajoPesado: 'PESADO',
+        apv: { codigoInstitucion: '237', codigoFormaPago: '1', depositoConvenido: 50_000 },
+      });
+    });
+
+    it('con copia usa lo guardado al calcular', async () => {
+      const { porPersona } = await crear(hoy).obtenerTrabajadoresEnriquecidos(
+        [10],
+        new Map(),
+        new Map([
+          [
+            10,
+            {
+              idPersona: 10,
+              idContrato: 20,
+              resumen: {},
+              tramoAsignacionFamiliar: null,
+              condiciones: new Set<string>(),
+              cotizacionesExtra: {
+                cargo: 'Soldadora',
+                tipoTrabajoPesado: 'MENOS_PESADO',
+                apv: apv(3, 2, 2),
+              },
+            },
+          ],
+        ]),
+      );
+      expect(porPersona.get(10)).toMatchObject({
+        cargo: 'Soldadora',
+        tipoTrabajoPesado: 'MENOS_PESADO',
+        apv: { codigoInstitucion: '003', codigoFormaPago: '2' },
+      });
+    });
+  });
+
+  it.each([
+    ['LOS_ANDES', '01'],
+    ['OTRA', null],
+  ])('caja %s', async (codigo, esperado) => {
+    const repo = crear({
+      parametros_generales_cliente: { id_ccaf_entidad: 1 },
+      ccaf_entidad: { codigo },
+    });
+    expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
+  });
+
+  it.each([
+    ['confirmó que no tiene', { observacion_reconciliacion: 'Sin caja de compensación' }, '00'],
+    ['confirmó el mes sin elegir caja', { observacion_reconciliacion: null }, null],
+    ['no confirmó el mes', null, null],
+  ])('sin caja solo si la empresa %s', async (_caso, fila, esperado) => {
+    const repo = crear({
+      parametros_generales_cliente: fila && { id_ccaf_entidad: null, ...fila },
+    });
+    expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
+  });
 });

@@ -2,7 +2,7 @@ import { Injectable, isDevMode } from '@angular/core';
 
 import type { Database, Json } from '../../../core/models/database.types';
 import { lanzarErrorSupabaseRepositorio } from '../../../core/errors/erp-supabase-user-message';
-import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
+import { leerPorBloques, leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import {
   parseEstadoRevisionMetadata,
@@ -21,6 +21,7 @@ import type {
   LiquidacionEmision,
   LiquidacionEmisionCanal,
   LiquidacionPeriodo,
+  LiquidacionPeriodoPago,
   LiquidacionRevisionEvento,
   LiquidacionTrabajador,
 } from '../models/liquidacion-oficial.model';
@@ -34,6 +35,14 @@ type LiquidacionRevisionEventoRow = Tables['nomina_liquidacion_revision_evento']
 
 /** Con unos 25 conceptos por persona, 25 liquidaciones quedan lejos del tope de 1.000 filas. */
 const LIQUIDACIONES_POR_CONSULTA = 25;
+
+/** Sin fecha de pago y sin estado de pagada: lo contrario de `liquidacionPagada`. */
+const PAGADA = '(pago_registrado,documento_enviado)';
+const ESTADO_SIN_PAGAR = [
+  `estado_revision.not.in.${PAGADA}`,
+  'and(estado_revision.is.null,metadata->>estadoRevision.is.null)',
+  `and(estado_revision.is.null,metadata->>estadoRevision.not.in.${PAGADA})`,
+].join(',');
 
 @Injectable({ providedIn: 'root' })
 export class LiquidacionesOficialesRepository {
@@ -56,6 +65,39 @@ export class LiquidacionesOficialesRepository {
     const { data, error } = await query.maybeSingle();
     if (error) lanzarErrorSupabaseRepositorio(error, 'consultar la liquidación oficial del período');
     return data ? mapPeriodoRow(data) : null;
+  }
+
+  /**
+   * Las liquidaciones vigentes de varios cálculos y si falta pagar a alguien. De cada una llega a
+   * lo más una persona por pregunta: el tamaño no depende de la dotación.
+   */
+  async listarPagoPorCalculo(idsCalculo: readonly number[]): Promise<LiquidacionPeriodoPago[]> {
+    const { data, error } = await leerPorBloques(idsCalculo, (bloque, desde, hasta) =>
+      this.supabase
+        .from('nomina_liquidacion_periodo')
+        .select(
+          `id_liquidacion_periodo, id_calculo_periodo, periodo, version,
+          personas:nomina_liquidacion_trabajador(id_liquidacion_trabajador),
+          sin_pagar:nomina_liquidacion_trabajador(id_liquidacion_trabajador)`,
+        )
+        .in('id_calculo_periodo', bloque)
+        .eq('activo', true)
+        .is('sin_pagar.fecha_pago', null)
+        .or(ESTADO_SIN_PAGAR, { referencedTable: 'sin_pagar' })
+        .limit(1, { referencedTable: 'personas' })
+        .limit(1, { referencedTable: 'sin_pagar' })
+        .order('id_liquidacion_periodo', { ascending: true })
+        .range(desde, hasta),
+    );
+    if (error) lanzarErrorSupabaseRepositorio(error, 'consultar las liquidaciones de los meses');
+    return data.map((fila) => ({
+      idLiquidacionPeriodo: fila.id_liquidacion_periodo,
+      idCalculoPeriodo: fila.id_calculo_periodo,
+      periodo: fila.periodo,
+      version: Number(fila.version ?? 1),
+      conPersonas: fila.personas.length > 0,
+      conSinPagar: fila.sin_pagar.length > 0,
+    }));
   }
 
   async obtenerLiquidacionesTrabajadores(idLiquidacionPeriodo: number): Promise<LiquidacionTrabajador[]> {

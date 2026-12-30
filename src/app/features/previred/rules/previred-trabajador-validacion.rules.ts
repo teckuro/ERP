@@ -2,6 +2,7 @@ import type { LiquidacionTrabajador } from '../../liquidaciones-oficiales/models
 import type { PreviredAdvertencia, PreviredSeccionFicha } from '../models/previred-export.model';
 import { descomponerRutPrevired } from './previred-archivo-105-posicion.rules';
 import {
+  esTecnicoExtranjeroSinCotizar,
   parsearNombreCompletoLiquidacion,
   type PreviredTrabajadorEnriquecido,
 } from './previred-trabajador-datos.rules';
@@ -84,7 +85,9 @@ export function evaluarAptitudPreviredTrabajador(
     bloquear('AFP no reconocida. Revise previsión en ficha.', 'prevision');
   }
 
-  if (!enriquecido?.saludTipo) {
+  if (enriquecido && esTecnicoExtranjeroSinCotizar(enriquecido)) {
+    // Exento de salud por la Ley 18.156: no hay institución que informar.
+  } else if (!enriquecido?.saludTipo) {
     bloquear('falta institución de salud en ficha.', 'prevision');
   } else if (!enriquecido.codigoSalud || enriquecido.codigoSalud === '00') {
     bloquear('salud no reconocida para Previred. Revise ficha.', 'prevision');

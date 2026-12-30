@@ -40,7 +40,7 @@
   >
     <ng-template appDataGridCell="nombre" let-fila>
       <strong>{{ fila.nombre }}</strong>
-      <small>{{ fila.rut }}</small>
+      <small>{{ rutConPuntos(fila.rut) }}</small>
     </ng-template>
     <ng-template appDataGridCell="yaEnNomina" let-fila>
       <app-estado-fila [tono]="fila.yaEnNomina ? 'neutro' : 'listo'">{{
