@@ -312,6 +312,42 @@ describe('AdminNominasModalNuevaNominaComponent · tamaño de página guardado',
     return { filas, total: 300 };
   }
 
+  it('sigue cargando hasta que llega la última página pedida, no la que se descarta', async () => {
+    const respuestas: ((v: unknown) => void)[] = [];
+    configurar({
+      listarTrabajadores: vi.fn(() => new Promise((resolver) => respuestas.push(resolver))),
+    });
+    const cmp = crearComponente();
+    TestBed.tick();
+    const pagina = { filas: [{ idPersona: 1, rut: '1-9', nombre: 'Ana', cargo: null }], total: 1 };
+    const previa = cmp.previsualizarDotacion();
+    // La segunda la pide la grilla al aparecer.
+    await vi.waitFor(() => expect(respuestas.length).toBe(2));
+
+    respuestas[0](pagina);
+    await previa;
+    expect(cmp.filasPreview()).toHaveLength(0);
+    expect(cmp.cargandoFilasPreview()).toBe(true);
+
+    respuestas[1](pagina);
+    await vi.waitFor(() => expect(cmp.filasPreview()).toHaveLength(1));
+    expect(cmp.cargandoFilasPreview()).toBe(false);
+  });
+
+  it('si falla una página de la grilla lo informa y deja de cargar', async () => {
+    const listarTrabajadores = vi
+      .fn()
+      .mockResolvedValueOnce({ filas: [], total: 0 })
+      .mockRejectedValueOnce(new Error('red caída'));
+    configurar({ listarTrabajadores });
+    const cmp = crearComponente();
+    TestBed.tick();
+    await cmp.previsualizarDotacion();
+    await cmp.manejarConsultaPreview({ page: 2, pageSize: 25, filterValues: {} } as never);
+    expect(cmp.error()).toBeTruthy();
+    expect(cmp.cargandoFilasPreview()).toBe(false);
+  });
+
   it('una respuesta vieja que llega tarde no pisa la del tamaño guardado', async () => {
     let responderPrimera!: (valor: unknown) => void;
     const primera = new Promise((resolve) => (responderPrimera = resolve));

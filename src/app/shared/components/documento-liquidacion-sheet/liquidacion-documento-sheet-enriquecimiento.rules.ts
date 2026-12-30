@@ -695,12 +695,14 @@ export function normalizarEtiquetaConceptoDocumento(descripcion: string): string
   const mapa: Array<[RegExp, string]> = [
     [/^cotizaci[oó]n\s+afp(\s+trabajador)?$/i, 'Previsión (AFP)'],
     [/^cotizaci[oó]n\s+salud(\s+fonasa)?$/i, 'Salud'],
+    [/^cotizaci[oó]n\s+salud\s+isapre$/i, 'Salud (Isapre)'],
+    [/^asignaci[oó]n\s+familiar$/i, 'Asignación familiar'],
     [/^seguro\s+de\s+cesant[ií]a(\s+trabajador)?$/i, 'Seguro de cesantía'],
     [/^gratificaci[oó]n\s+legal(\s+art\.?\s*50)?$/i, 'Gratificación legal'],
     [/^sueldo\s+base$/i, 'Sueldo base'],
     [/^colaci[oó]n$/i, 'Colación'],
     [/^movilizaci[oó]n$/i, 'Movilización'],
-    [/^impuesto\s+[uú]nico$/i, 'Impuesto único'],
+    [/^impuesto\s+[uú]nico(\s+preliminar)?$/i, 'Impuesto único'],
   ];
   const limpio = descripcion.trim();
   for (const [re, label] of mapa) {
