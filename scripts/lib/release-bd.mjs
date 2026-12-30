@@ -132,6 +132,11 @@ export const MIGRACIONES = [
   },
   {
     version: '20270107120000',
+    nombre: 'nom_mov01_paso_movimientos_con_registrados',
+    presente: cuerpo('listar_movimientos_trabajadores_nomina', 'novedad_remuneracion_periodo'),
+  },
+  {
+    version: '20270108120000',
     nombre: 'con01_contratos',
     presente: tabla('contrato_documento'),
   },
@@ -171,8 +176,8 @@ export const sqlRegistrar = (version) =>
  */
 export function sqlAplicar({ version, nombre, presente }, contenido) {
   const sql = contenido.replace(/\r\n/g, '\n');
-  const cierres = [...sql.matchAll(/^COMMIT;$/gm)];
-  const inicios = [...sql.matchAll(/^BEGIN;$/gm)];
+  const cierres = [...sql.matchAll(/^COMMIT;$/gim)];
+  const inicios = [...sql.matchAll(/^BEGIN;$/gim)];
   if (cierres.length !== 1 || inicios.length !== 1) {
     throw new Error(`${nombre}: se esperaba un solo BEGIN; y un solo COMMIT;`);
   }
