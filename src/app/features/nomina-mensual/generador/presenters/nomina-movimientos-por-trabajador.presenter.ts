@@ -26,6 +26,7 @@ import type {
   GridPestana,
 } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearClp } from '../../../../shared/dominio/moneda';
+import { cantidadEnTexto } from '../../novedades/presenters/movimientos-vista.presenter';
 import type {
   EstadoItemMovimiento,
   FilaTrabajadorMovimientos,
@@ -125,6 +126,8 @@ export function etiquetaEstadoItem(estado: EstadoItemMovimiento): string {
       return 'Aplicado este mes';
     case 'omitido':
       return 'Omitido este mes';
+    case 'por-autorizar':
+      return 'Falta autorizar';
     default: {
       const _exhaustive: never = estado;
       return _exhaustive;
@@ -138,6 +141,8 @@ export function etiquetaOrigenItem(origen: OrigenMovimientoTrabajador): string {
       return 'Configurado en ficha';
     case 'manual':
       return 'Manual del período';
+    case 'registrado':
+      return 'Registrado en Movimientos';
     default: {
       const _exhaustive: never = origen;
       return _exhaustive;
@@ -428,13 +433,18 @@ export interface AccionItemVista {
   etiqueta: string;
 }
 
-const ACCION_PRINCIPAL: Record<EstadoItemMovimiento, AccionItemVista> = {
+const ACCION_PRINCIPAL: Record<
+  Exclude<EstadoItemMovimiento, 'por-autorizar'>,
+  AccionItemVista
+> = {
   pendiente: { id: 'cargar', etiqueta: 'Cargar a la nómina' },
   aplicado: { id: 'omitir', etiqueta: 'Omitir este mes' },
   omitido: { id: 'reaplicar', etiqueta: 'Reaplicar' },
 };
 
 export function accionesDeItem(item: ItemMovimientoTrabajador): AccionItemVista[] {
+  // Lo registrado se corrige en su propia pantalla.
+  if (item.origen === 'registrado' || item.estado === 'por-autorizar') return [];
   const principal = ACCION_PRINCIPAL[item.estado];
   const eliminable = item.estado !== 'pendiente' && itemAdmiteEliminacion(item);
   return eliminable ? [principal, { id: 'eliminar', etiqueta: 'Eliminar' }] : [principal];
@@ -443,7 +453,12 @@ export function accionesDeItem(item: ItemMovimientoTrabajador): AccionItemVista[
 /** Una línea: «Haber, configurado en ficha, mensual, desde 01-05-2026». */
 export function describirItem(item: ItemMovimientoTrabajador): string {
   const categoria = item.categoria.charAt(0).toUpperCase() + item.categoria.slice(1);
-  const cantidad = item.cantidad == null ? '' : `${item.cantidad} ${item.unidad ?? ''}`.trim();
+  const cantidad =
+    item.cantidad == null
+      ? ''
+      : item.unidad === 'uf' || item.unidad === 'utm'
+        ? `${item.cantidad} ${item.unidad.toUpperCase()}`
+        : cantidadEnTexto(item.cantidad, item.unidad ?? null);
   const desde = item.vigenciaDesde ? `desde ${fechaParaPantalla(item.vigenciaDesde)}` : '';
   const hasta = item.vigenciaHasta ? `hasta ${fechaParaPantalla(item.vigenciaHasta)}` : '';
   return [
@@ -479,11 +494,17 @@ export function filtroDePestanaMovimientos(
 
 /** Si lo configurado de la persona ya entró a la nómina. */
 export function cargaDeFila(
-  fila: Pick<FilaTrabajadorMovimientos, 'cuentaPendientes' | 'cuentaAplicados' | 'cuentaOmitidos'>,
+  fila: Pick<
+    FilaTrabajadorMovimientos,
+    'cuentaPendientes' | 'cuentaAplicados' | 'cuentaOmitidos' | 'cuentaItems'
+  >,
 ): { texto: string; tono: EstadoTono } {
   if (fila.cuentaPendientes > 0) {
     return { texto: `${fila.cuentaPendientes} por cargar`, tono: 'pendiente' };
   }
+  const contados = fila.cuentaPendientes + fila.cuentaAplicados + fila.cuentaOmitidos;
+  const porAutorizar = (fila.cuentaItems ?? contados) - contados;
+  if (porAutorizar > 0) return { texto: `${porAutorizar} por autorizar`, tono: 'pendiente' };
   if (fila.cuentaAplicados > 0) return { texto: 'Cargado', tono: 'listo' };
   if (fila.cuentaOmitidos > 0) return { texto: 'Omitido este mes', tono: 'neutro' };
   return { texto: 'Sin movimientos', tono: 'neutro' };

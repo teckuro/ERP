@@ -135,6 +135,11 @@ export class NominaMensualV2Container implements OnInit, OnDestroy {
   readonly currentStep = signal<PayrollStepId>('parameters');
   readonly nominaPeriodoId = signal<string | null>(null);
   readonly nominaCargada = signal<NominaPeriodo | null>(null);
+  /** El cálculo de un anticipo no usa lo registrado en Movimientos. */
+  readonly periodoRegistrados = computed(() => {
+    const nomina = this.nominaCargada();
+    return nomina && nomina.naturaleza !== 'anticipo' ? nomina.periodo : null;
+  });
 
   /**
    * Mes con el que trabaja el generador (F3): el de la nómina abierta. Mientras

@@ -38,6 +38,8 @@ import type {
 } from '../../../../../models/movimiento-nomina.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-periodo.models';
+import { NovedadesMensualesService } from '../../../../../novedades/services/novedades-mensuales.service';
+import { itemsDeRegistrados } from '../../../../../rules/movimientos-registrados.rules';
 import type { ConceptoListado } from '../../../../../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import { HaberesDescuentosService } from '../../../../../../haberes-descuentos/services/haberes-descuentos.service';
 import type {
@@ -151,10 +153,13 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     () => this.permisos.permisosModulos()['nominas']?.editar ?? false,
   );
   private readonly haberesDescuentos = inject(HaberesDescuentosService);
+  private readonly novedades = inject(NovedadesMensualesService);
 
   readonly nominaPeriodoId = input<string | null>(null);
   /** Primer día del rango legal de la nómina — vigencia del catálogo asignable. */
   readonly fechaInicioNomina = input<string | null>(null);
+  /** Mes (`aaaa-mm`) de lo registrado en Movimientos; `null` si esta nómina no lo usa. */
+  readonly periodoRegistrados = input<string | null>(null);
   readonly preparacionExterna = input(false);
   readonly nominaCabeceraCambiada = output<void>();
 
@@ -408,7 +413,11 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     if (!id) return;
     this.itemsCargando.update((s) => new Set(s).add(trabajadorId));
     try {
-      const items = await this.servicio.listarItemsMovimientosDeTrabajador(id, trabajadorId);
+      const [propios, registrados] = await Promise.all([
+        this.servicio.listarItemsMovimientosDeTrabajador(id, trabajadorId),
+        this.listarRegistrados(trabajadorId),
+      ]);
+      const items = [...registrados, ...propios];
       this.filasTrabajadores.update((filas) =>
         filas.map((fila) =>
           fila.trabajadorId === trabajadorId
@@ -426,6 +435,20 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
         return nuevo;
       });
     }
+  }
+
+  /** Lo registrado en Movimientos y las licencias, con el nombre de su concepto. */
+  private async listarRegistrados(trabajadorId: string): Promise<ItemMovimientoTrabajador[]> {
+    const periodo = this.periodoRegistrados();
+    if (!periodo) return [];
+    const novedades = await this.novedades.listarNovedadesPeriodoYPersona(
+      periodo,
+      Number(trabajadorId),
+    );
+    const conceptos = novedades.some((n) => n.idConcepto != null)
+      ? await this.haberesDescuentos.listarConceptos(this.resolverFechaReferenciaConceptos())
+      : [];
+    return itemsDeRegistrados(novedades, conceptos);
   }
 
   /** Consulta los items del trabajador abierto; si salió de la página, cierra el panel. */
