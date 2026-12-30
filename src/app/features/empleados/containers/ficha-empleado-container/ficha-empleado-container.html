@@ -129,6 +129,7 @@
             @defer (on immediate) {
               <app-ficha-documentos
                 [idPersona]="persona.id"
+                [idContrato]="contratoCreable()"
                 (sinGuardar)="documentoSinGuardar.set($event)"
                 (cambio)="historialAtrasado.set(true)"
               />

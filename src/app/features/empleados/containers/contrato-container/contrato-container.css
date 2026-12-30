@@ -1,0 +1,206 @@
+:host {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--erp-tinta);
+}
+
+/* A la izquierda lo que se hace; a la derecha, la hoja. */
+.contrato {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 400px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.columna {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  border-right: 1px solid var(--erp-linea);
+}
+
+.mesa {
+  position: relative;
+  min-width: 0;
+  overflow: auto;
+  background: var(--erp-fondo-2);
+  padding: 24px;
+}
+
+.mesa:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+.mesa__error {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  max-width: 720px;
+  margin: 0 auto 12px;
+  border-radius: 6px;
+  background: var(--erp-error-fondo);
+  padding: 10px 12px;
+  color: var(--erp-error-texto);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.mesa__error button {
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.papel {
+  box-sizing: border-box;
+  max-width: 720px;
+  margin: 0 auto;
+  background: #ffffff;
+  padding: 56px 64px 64px;
+  box-shadow: 0 1px 3px rgb(13 40 46 / 14%);
+}
+
+.partes {
+  display: none;
+}
+
+.estado {
+  margin: 64px 16px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+  text-align: center;
+}
+
+.estado p {
+  margin: 0 0 16px;
+}
+
+.estado button {
+  min-height: 40px;
+  margin: 0 4px;
+  border: 1px solid var(--erp-borde);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 0 14px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+:is(.estado, .mesa__error) button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1024px) {
+  .partes {
+    display: flex;
+    flex: none;
+    border-bottom: 1px solid var(--erp-linea);
+    padding: 0 16px;
+  }
+
+  .partes button {
+    min-height: 44px;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    background: transparent;
+    padding: 0 12px;
+    color: var(--erp-tinta-3);
+    font: inherit;
+    font-size: var(--erp-letra-14);
+    font-weight: 500;
+    cursor: pointer;
+  }
+
+  .partes button[aria-pressed='true'] {
+    border-bottom-color: var(--erp-primary);
+    color: var(--erp-primary);
+    font-weight: 600;
+  }
+
+  .partes button:focus-visible {
+    outline: 2px solid var(--erp-primary);
+    outline-offset: -2px;
+  }
+
+  .contrato {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .columna {
+    border-right: 0;
+  }
+
+  .contrato[data-parte='datos'] .mesa,
+  .contrato[data-parte='hoja'] .columna {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .mesa {
+    background: #ffffff;
+    padding: 0;
+  }
+
+  .papel {
+    padding: 24px 16px 48px;
+    box-shadow: none;
+  }
+
+  .mesa__error {
+    margin: 12px 16px 0;
+  }
+}
+
+.motivo {
+  display: grid;
+  gap: 4px;
+  font-size: var(--erp-letra-14);
+}
+
+.motivo label {
+  font-weight: 500;
+}
+
+.motivo textarea {
+  box-sizing: border-box;
+  width: 100%;
+  border: 1px solid var(--erp-borde);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--erp-tinta);
+  font: inherit;
+}
+
+.motivo textarea[aria-invalid='true'] {
+  border-color: var(--erp-error-texto);
+}
+
+.motivo textarea:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.motivo p {
+  min-height: 20px;
+  margin: 0;
+  color: var(--erp-error-texto);
+}

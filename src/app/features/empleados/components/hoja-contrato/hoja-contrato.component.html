@@ -1,0 +1,59 @@
+<h2>{{ hoja().titulo }}</h2>
+<p>
+  <ng-container
+    [ngTemplateOutlet]="lista"
+    [ngTemplateOutletContext]="{ $implicit: hoja().encabezado }"
+  />
+</p>
+@for (clausula of clausulas(); track $index) {
+  <section>
+    <h3>{{ clausula.numero }}: {{ clausula.titulo }}</h3>
+    @for (linea of clausula.lineas; track $index) {
+      <p [class.punto]="linea.vineta">
+        @if (linea.vineta) {
+          <span class="vineta">{{ linea.vineta }}</span>
+        }
+        <span
+          ><ng-container
+            [ngTemplateOutlet]="lista"
+            [ngTemplateOutletContext]="{ $implicit: linea.partes }"
+        /></span>
+      </p>
+    }
+  </section>
+}
+<div class="firmas">
+  @for (firma of hoja().firmas; track $index) {
+    <div>
+      @for (linea of firma; track $index) {
+        <span>{{ sinCortar(linea) }}</span>
+      }
+    </div>
+  }
+</div>
+
+<!-- Es texto corrido: un `button` no se parte entre dos líneas. -->
+<ng-template #lista let-partes>
+  @for (parte of partes; track $index) {
+    @if (!borrador() || !parte.m) {
+      <span>{{ sinCortar(parte.t ?? '') }}</span>
+    } @else if (parte.campo) {
+      <span
+        class="dato"
+        role="button"
+        tabindex="0"
+        [class.dato--falta]="parte.t === null"
+        [class.dato--mirando]="mirando() === parte.campo"
+        [attr.data-dato]="parte.campo"
+        (click)="elegir.emit(parte.campo)"
+        (keydown.enter)="elegirCon($event, parte.campo)"
+        (keydown.space)="elegirCon($event, parte.campo)"
+        >{{ sinCortar(parte.t ?? '[' + parte.m + ']') }}</span
+      >
+    } @else {
+      <span class="fijo" [class.dato--falta]="parte.t === null">{{
+        sinCortar(parte.t ?? '[' + parte.m + ']')
+      }}</span>
+    }
+  }
+</ng-template>

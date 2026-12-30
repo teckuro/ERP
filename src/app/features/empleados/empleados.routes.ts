@@ -16,6 +16,13 @@ export const empleadosRoutes: Routes = [
     canDeactivate: [cambiosSinGuardarGuard],
   },
   {
+    // Antes que la ficha, que es un panel sobre el listado: el contrato usa toda la pantalla.
+    path: ':id/contrato/:idContrato',
+    loadComponent: () =>
+      import('./containers/contrato-container/contrato-container').then((m) => m.ContratoContainer),
+    canDeactivate: [cambiosSinGuardarGuard],
+  },
+  {
     path: '',
     loadComponent: () =>
       import('./containers/listado-empleados-container/listado-empleados-container').then(
