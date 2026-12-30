@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   combinarPermisosPerfil,
   normalizarPermisosFinos,
+  permisosDueno,
   permisosPorDefectoDesdeRol,
 } from './erp-permisos-modulos.rules';
 
@@ -24,6 +25,25 @@ describe('permiso del asistente (ASIS-01)', () => {
     const efectivos = combinarPermisosPerfil(base, finos);
     expect(efectivos.asistente.ver).toBe(false);
     expect({ ...efectivos, asistente: base.asistente }).toEqual(base);
+  });
+});
+
+describe('Empresas es solo del dueño del ERP (EMP-02)', () => {
+  it.each([
+    'admin_sistema',
+    'admin_remuneraciones',
+    'operador_remuneraciones',
+    'consulta_remuneraciones',
+  ] as const)('%s no la ve, ni con un ajuste del perfil', (rol) => {
+    const base = permisosPorDefectoDesdeRol(rol);
+    const efectivos = combinarPermisosPerfil(base, { empresas: { ver: true, editar: true } });
+    expect(efectivos.empresas).toEqual({ ver: false, editar: false });
+  });
+
+  it('el dueño la ve y la edita, y lo demás no cambia', () => {
+    const base = permisosPorDefectoDesdeRol('admin_sistema');
+    expect(permisosDueno(base, true)).toEqual({ ...base, empresas: { ver: true, editar: true } });
+    expect(permisosDueno(base, false)).toEqual(base);
   });
 });
 
