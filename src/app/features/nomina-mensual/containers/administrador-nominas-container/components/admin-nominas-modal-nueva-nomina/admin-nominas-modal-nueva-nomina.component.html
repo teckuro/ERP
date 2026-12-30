@@ -153,7 +153,7 @@
               [columns]="columnasPreview"
               [rows]="filasPreview()"
               [filtersEnabled]="false"
-              [loading]="previsualizando()"
+              [loading]="previsualizando() || cargandoFilasPreview()"
               loadingLabel="Cargando trabajadores…"
               [trackBy]="trackFilaPreview"
               [persistenceKey]="persistenceKeyPreview"

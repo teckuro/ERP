@@ -345,8 +345,18 @@ describe('LiquidacionesOficialesContainer', () => {
     expect(cabecera().aviso()?.accion?.label).toBe('Ver la versión 2');
   });
 
-  it('una nómina cerrada no admite cambios', async () => {
+  it('con la nómina cerrada se autoriza y se paga: el cierre crea las liquidaciones', async () => {
     nominas.listarResumenes.mockResolvedValue([nomina('nov', '2026-11', 'cerrada')]);
+    const pantalla = await crear();
+    expect(porId('fila-autorizar')).toBeTruthy();
+    expect(cabecera().aviso()?.accion?.label).toContain('Autorizar');
+    await pantalla.cambiarVersion(21);
+    await estable();
+    expect(porId('fila-autorizar')).toBeNull();
+  });
+
+  it('una nómina anulada no admite cambios', async () => {
+    nominas.listarResumenes.mockResolvedValue([nomina('nov', '2026-11', 'anulada')]);
     await crear();
     expect(porId('fila-autorizar')).toBeNull();
   });

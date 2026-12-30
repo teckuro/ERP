@@ -229,6 +229,8 @@ describe('liquidacion-documento-sheet-enriquecimiento.rules', () => {
     expect(normalizarEtiquetaConceptoDocumento('Seguro de cesantía trabajador')).toBe(
       'Seguro de cesantía',
     );
+    expect(normalizarEtiquetaConceptoDocumento('Impuesto unico preliminar')).toBe('Impuesto único');
+    expect(normalizarEtiquetaConceptoDocumento('Cotizacion salud Isapre')).toBe('Salud (Isapre)');
     expect(normalizarEtiquetaConceptoDocumento('Gratificación legal art. 50')).toBe(
       'Gratificación legal',
     );
