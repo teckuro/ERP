@@ -10,6 +10,7 @@
 -- Qué hace:
 --   demo_solicitar()       registra el formulario y decide si se envía el enlace.
 --   demo_envio_fallido()   devuelve el cupo si el correo no salió.
+--   demo_volver()          con el correo y el código personal, vuelve a una demo ya abierta.
 --   demo_abrir()           con el enlace, crea la empresa ficticia (o vuelve a la ya creada).
 --   demo_borrar_vencidas() elimina las empresas vencidas con todo lo suyo.
 -- Solo service_role las ejecuta (Edge Function `demo`). Nadie las llama desde el navegador.
@@ -73,6 +74,9 @@ CREATE TABLE IF NOT EXISTS public.demo_solicitud (
   id_usuario       UUID,
   CHECK (estado <> 'activa' OR (vence_en IS NOT NULL AND id_demo_empresa IS NOT NULL AND id_usuario IS NOT NULL))
 );
+-- Para volver sin comprobar el correo. Nula en las demos pedidas antes de existir el código.
+ALTER TABLE public.demo_solicitud ADD COLUMN IF NOT EXISTS codigo_hash TEXT;
+
 -- Sin clave foránea ni columna `id_empresa` a propósito: el borrado sigue ambas, y la solicitud
 -- debe quedar para que el mismo correo no pida otra demo.
 COMMENT ON TABLE public.demo_solicitud IS
@@ -100,10 +104,17 @@ REVOKE ALL ON public.demo_solicitud, public.demo_intento FROM PUBLIC, anon, auth
 -- -----------------------------------------------------------------------------
 -- 3. Solicitar
 -- -----------------------------------------------------------------------------
+-- La versión sin código: con las dos, una llamada de seis datos sería ambigua.
+DROP FUNCTION IF EXISTS public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT);
+
 CREATE OR REPLACE FUNCTION public.demo_solicitar(
-  p_correo TEXT, p_nombre TEXT, p_empresa TEXT, p_telefono TEXT, p_ip_hash TEXT, p_token_hash TEXT
+  p_correo TEXT, p_nombre TEXT, p_empresa TEXT, p_telefono TEXT, p_ip_hash TEXT, p_token_hash TEXT,
+  p_codigo TEXT DEFAULT NULL,           -- código personal de una demo nueva
+  p_por_correo BOOLEAN DEFAULT FALSE    -- el enlace llega al correo: eso ya prueba de quién es
 )
 -- enviar: mandar el enlace · sin_envio: no corresponde (ya usó su demo o pidió muchos reenvíos)
+-- reenvio: lo mismo para una demo ya abierta, que no recibe código nuevo
+-- con_codigo: ya tiene una demo abierta y se vuelve a ella con demo_volver()
 -- limite_ip y cupo: rechazo que sí se le explica a la persona
 RETURNS TEXT
 LANGUAGE plpgsql
@@ -114,6 +125,7 @@ DECLARE
   v_correo TEXT := LOWER(TRIM(p_correo));
   v_desde  TIMESTAMPTZ := NOW() - INTERVAL '24 hours';
   v_enlace TIMESTAMPTZ := NOW() + MAKE_INTERVAL(hours => public.demo_limite('horas_enlace'));
+  v_codigo TEXT := extensions.crypt(p_codigo, extensions.gen_salt('bf'));
   v_fila   public.demo_solicitud%ROWTYPE;
 BEGIN
   -- De a una: sin esto, varias a la vez pasarían el mismo límite.
@@ -138,9 +150,13 @@ BEGIN
   END IF;
 
   IF v_fila.id_solicitud IS NULL THEN
-    INSERT INTO public.demo_solicitud (correo, nombre, empresa, telefono, token_hash, enlace_vence_en)
-    VALUES (v_correo, TRIM(p_nombre), TRIM(p_empresa), NULLIF(TRIM(p_telefono), ''), p_token_hash, v_enlace)
+    INSERT INTO public.demo_solicitud (correo, nombre, empresa, telefono, token_hash, enlace_vence_en, codigo_hash)
+    VALUES (v_correo, TRIM(p_nombre), TRIM(p_empresa), NULLIF(TRIM(p_telefono), ''), p_token_hash, v_enlace, v_codigo)
     RETURNING * INTO v_fila;
+  ELSIF v_fila.estado = 'activa' AND v_fila.codigo_hash IS NOT NULL AND v_fila.vence_en > NOW()
+        AND NOT p_por_correo THEN
+    INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
+    RETURN 'con_codigo';
   ELSIF v_fila.estado IN ('terminada', 'cortada')
         OR (v_fila.estado = 'activa' AND v_fila.vence_en <= NOW())
         OR (SELECT COUNT(*) FROM public.demo_intento WHERE id_solicitud = v_fila.id_solicitud)
@@ -148,14 +164,47 @@ BEGIN
     INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
     RETURN 'sin_envio';
   ELSE
-    -- Reenvío: vale solo el último enlace. No cambia los datos ni alarga una demo ya abierta.
+    -- Reenvío: vale solo el último enlace. No cambia los datos ni alarga una demo ya abierta, y a
+    -- esa no le pone código: lo elegiría quien solo escribió el correo.
     UPDATE public.demo_solicitud
-       SET token_hash = p_token_hash, enlace_vence_en = v_enlace
+       SET token_hash = p_token_hash, enlace_vence_en = v_enlace,
+           codigo_hash = CASE WHEN estado = 'pendiente' THEN v_codigo ELSE codigo_hash END
      WHERE id_solicitud = v_fila.id_solicitud;
   END IF;
 
   INSERT INTO public.demo_intento (ip_hash, id_solicitud) VALUES (p_ip_hash, v_fila.id_solicitud);
-  RETURN 'enviar';
+  RETURN CASE WHEN v_fila.estado = 'activa' THEN 'reenvio' ELSE 'enviar' END;
+END;
+$$;
+
+-- Vuelve a una demo abierta. No cambia el enlace: el original sigue sirviendo.
+CREATE OR REPLACE FUNCTION public.demo_volver(p_correo TEXT, p_codigo TEXT, p_ip_hash TEXT)
+-- ok · no_coincide (sin decir si falló el correo o el código) · limite_ip
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('DEMO-01-solicitar'));
+
+  -- Los códigos errados cuentan junto con las solicitudes de la misma conexión.
+  IF (SELECT COUNT(*) FROM public.demo_intento
+       WHERE ip_hash = p_ip_hash AND creado_en >= NOW() - INTERVAL '24 hours')
+     >= public.demo_limite('solicitudes_ip') THEN
+    RETURN 'limite_ip';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.demo_solicitud s
+     WHERE s.correo = LOWER(TRIM(p_correo)) AND s.estado = 'activa' AND s.vence_en > NOW()
+       AND s.codigo_hash = extensions.crypt(p_codigo, s.codigo_hash)
+  ) THEN
+    RETURN 'ok';
+  END IF;
+
+  INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
+  RETURN 'no_coincide';
 END;
 $$;
 
@@ -654,7 +703,8 @@ END
 $permisos$;
 
 GRANT EXECUTE ON FUNCTION
-  public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
+  public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN),
+  public.demo_volver(TEXT, TEXT, TEXT),
   public.demo_envio_fallido(TEXT),
   public.demo_abrir(TEXT),
   public.demo_borrar_vencidas(),

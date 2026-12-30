@@ -8,6 +8,8 @@ import {
   huella,
   huellaConClave,
   ipDeSolicitud,
+  leerCodigo,
+  nuevoCodigo,
   nuevoToken,
   revisarSolicitud,
 } from './demo.ts';
@@ -61,6 +63,16 @@ test('el token es largo, distinto cada vez y va tras el #', () => {
   assert.equal(new URL(enlaceDemo('https://demo.test', token)).hash, `#${token}`);
   for (const malo of [undefined, '', 'corto', `${token}x`, `${token.slice(1)}/`]) {
     assert.ok(!esToken(malo));
+  }
+});
+
+test('el código es de 8 letras fáciles de copiar, y se lee aunque lo escriban distinto', () => {
+  const codigos = new Set(Array.from({ length: 200 }, nuevoCodigo));
+  assert.equal(codigos.size, 200);
+  for (const codigo of codigos) assert.match(codigo, /^[A-HJKMNP-Z2-9]{8}$/);
+  assert.equal(leerCodigo(' abcd-2345 '), 'ABCD2345');
+  for (const malo of ['', 'ABC', 'ABCD-23456', "ABCD234'", null, 12345678]) {
+    assert.equal(leerCodigo(malo), null);
   }
 });
 
