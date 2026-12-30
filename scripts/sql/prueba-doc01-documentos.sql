@@ -60,6 +60,10 @@ EXCEPTION WHEN OTHERS THEN
 END;
 $$;
 
+-- En Supabase, lo que crea postgres no queda disponible para los demás roles.
+GRANT EXECUTE ON FUNCTION pg_temp.entrar(UUID, INTEGER), pg_temp.subir(TEXT, UUID),
+    pg_temp.falla(TEXT) TO authenticated;
+
 SET LOCAL ROLE authenticated;
 
 DO $$
