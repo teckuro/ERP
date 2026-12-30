@@ -17,6 +17,10 @@ export function datosContratoDePrueba(over: Partial<DatosContrato> = {}): DatosC
     colacion: 60,
     diaPago: 'ultimo_habil',
     formaPago: 'transferencia',
+    zona: '',
+    procedencia: '',
+    beneficios: '',
+    documentos: 'protocolo',
     opcionales: [],
     ...over,
   };

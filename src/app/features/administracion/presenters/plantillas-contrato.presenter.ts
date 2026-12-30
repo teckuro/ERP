@@ -15,12 +15,14 @@ export const NOTA_CUANDO: Readonly<Record<CuandoClausula, string>> = {
   siempre: '',
   opcional: 'Opcional',
   variable: 'Solo con sueldo variable',
+  dato: 'Solo si hay datos',
 };
 
 export const OPCIONES_CUANDO: readonly { id: CuandoClausula; texto: string }[] = [
   { id: 'siempre', texto: 'En todos los contratos' },
   { id: 'opcional', texto: 'Opcional: se elige en cada contrato' },
   { id: 'variable', texto: 'Solo con sueldo variable' },
+  { id: 'dato', texto: 'Solo si hay datos, como beneficios' },
 ];
 
 export function estadoRevision({ revisadaEl }: PlantillaContrato): string {

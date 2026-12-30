@@ -255,7 +255,8 @@ END;
 $$;
 
 -- Texto de partida. Lo tiene que revisar un abogado laboral antes de usarlo con trabajadores reales.
--- «cuando»: siempre, opcional (se elige en cada contrato) o variable (solo con sueldo variable).
+-- «cuando»: siempre, opcional (se elige en cada contrato), variable (solo con sueldo variable)
+-- o dato (solo si existe el dato que pide: haberes, beneficios, procedencia, zona, documentos).
 CREATE OR REPLACE FUNCTION public.contrato_plantilla_base(p_tipo TEXT)
 RETURNS JSONB
 LANGUAGE sql
@@ -270,48 +271,63 @@ AS $$
          'La persona trabajadora se obliga a prestar servicios como [Cargo], con las siguientes funciones: [Funciones].'),
         (2, 'lugar', 'Lugar de trabajo', 'siempre',
          'Los servicios se prestarán en [Lugar de trabajo]. El empleador podrá cambiar el lugar dentro de la misma ciudad y para labores similares, sin menoscabo para la persona trabajadora, según el artículo 12 del Código del Trabajo.'),
-        (3, 'jornada', 'Jornada', 'siempre',
+        (3, 'zona', 'Zona de trabajo', 'dato',
+         'Como los servicios exigen desplazarse, el lugar de trabajo comprende también la siguiente zona: [Zona de trabajo].'),
+        (4, 'jornada', 'Jornada', 'siempre',
          'La persona trabajadora cumplirá [Jornada].'),
-        (4, 'horas-extra', 'Horas extraordinarias', 'siempre',
+        (5, 'horas-extra', 'Horas extraordinarias', 'siempre',
          'Las horas extraordinarias se pactarán por escrito, solo para atender necesidades temporales de la empresa, y se pagarán con el recargo legal.'),
-        (5, 'sueldo', 'Sueldo y pago', 'siempre',
+        (6, 'sueldo', 'Sueldo y pago', 'siempre',
          'El empleador pagará un sueldo base mensual de [Sueldo base] ([Sueldo en palabras]). La remuneración se pagará por meses vencidos, [Día de pago], [Forma de pago], con los descuentos que ordena la ley.'),
-        (6, 'variable', 'Remuneración variable', 'variable',
+        (7, 'haberes', 'Otros haberes', 'dato',
+         'Además del sueldo base, el empleador pagará cada mes los siguientes haberes: [Haberes fijos].'),
+        (8, 'variable', 'Remuneración variable', 'variable',
          'Además del sueldo base, el empleador pagará [Remuneración variable]. Se pagará junto con el sueldo del mes en que se devengue.'),
-        (7, 'gratificacion', 'Gratificación', 'siempre',
+        (9, 'beneficios', 'Beneficios', 'dato',
+         'Además, el empleador entregará los siguientes beneficios: [Beneficios].'),
+        (10, 'gratificacion', 'Gratificación', 'siempre',
          'El empleador pagará por concepto de gratificación legal [Gratificación].'),
-        (8, 'confidencialidad', 'Confidencialidad', 'opcional',
+        (11, 'confidencialidad', 'Confidencialidad', 'opcional',
          'La persona trabajadora mantendrá en reserva la información de clientes, precios y procesos que conozca por su trabajo, durante el contrato y después de su término.'),
-        (9, 'equipos', 'Cuidado de equipos', 'opcional',
+        (12, 'equipos', 'Cuidado de equipos', 'opcional',
          'La persona trabajadora cuidará los equipos que reciba para su trabajo y los devolverá al término del contrato. La entrega constará por escrito.'),
-        (10, 'duracion', 'Duración', 'siempre',
+        (13, 'duracion', 'Duración', 'siempre',
          CASE p_tipo
              WHEN 'PLAZO_FIJO' THEN 'El presente contrato durará hasta el [Fecha de término].'
              WHEN 'OBRA_SERVICIO' THEN 'El presente contrato durará lo que dure la siguiente obra o faena: [Obra o faena].'
              ELSE 'El presente contrato es de duración indefinida.' END),
-        (11, 'ingreso', 'Fecha de ingreso', 'siempre',
+        (14, 'ingreso', 'Fecha de ingreso', 'siempre',
          'Se deja constancia de que la persona trabajadora ingresó a prestar servicios el [Fecha de ingreso].'),
-        (12, 'ejemplares', 'Ejemplares y registro', 'siempre',
+        (15, 'procedencia', 'Lugar de procedencia', 'dato',
+         'Se deja constancia de que la persona trabajadora cambió de domicilio para este trabajo y de que procede de [Lugar de procedencia].'),
+        (16, 'documentos', 'Documentos entregados', 'dato',
+         'La persona trabajadora declara recibir, al firmar este contrato, [Documentos entregados].'),
+        (17, 'ejemplares', 'Ejemplares y registro', 'siempre',
          'El contrato se firma en dos ejemplares y la persona trabajadora declara recibir el suyo en este acto. El empleador lo registrará en el sitio de la Dirección del Trabajo dentro del plazo legal.')
       ) AS c (orden, clave, titulo, cuando, texto);
 $$;
 
--- Marcas de cada tipo y si la ley pide ese dato (art. 10): esas no se pueden quitar.
+-- Marcas de cada tipo y si la ley pide ese dato (art. 10, 154 bis y 156): esas no se pueden quitar.
+-- «cuando»: en qué cláusulas tiene que ir.
 CREATE OR REPLACE FUNCTION public.contrato_marcas(p_tipo TEXT)
-RETURNS TABLE (marca TEXT, obligatoria BOOLEAN)
+RETURNS TABLE (marca TEXT, obligatoria BOOLEAN, cuando TEXT)
 LANGUAGE sql
 IMMUTABLE
 SET search_path = ''
 AS $$
-    SELECT m.marca, m.obligatoria
+    SELECT m.marca, m.obligatoria, m.cuando
       FROM (VALUES
-        ('Cargo', TRUE, NULL), ('Funciones', TRUE, NULL), ('Lugar de trabajo', TRUE, NULL),
-        ('Jornada', TRUE, NULL), ('Sueldo base', TRUE, NULL), ('Sueldo en palabras', FALSE, NULL),
-        ('Día de pago', TRUE, NULL), ('Forma de pago', TRUE, NULL), ('Gratificación', TRUE, NULL),
-        ('Remuneración variable', TRUE, NULL), ('Fecha de término', TRUE, 'PLAZO_FIJO'),
-        ('Obra o faena', TRUE, 'OBRA_SERVICIO'), ('Fecha de ingreso', TRUE, NULL),
-        ('Nombre', FALSE, NULL), ('Empresa', FALSE, NULL)
-      ) AS m (marca, obligatoria, solo)
+        ('Cargo', TRUE, 'siempre', NULL), ('Funciones', TRUE, 'siempre', NULL),
+        ('Lugar de trabajo', TRUE, 'siempre', NULL), ('Zona de trabajo', TRUE, 'dato', NULL),
+        ('Jornada', TRUE, 'siempre', NULL), ('Sueldo base', TRUE, 'siempre', NULL),
+        ('Sueldo en palabras', FALSE, 'siempre', NULL), ('Haberes fijos', TRUE, 'dato', NULL),
+        ('Día de pago', TRUE, 'siempre', NULL), ('Forma de pago', TRUE, 'siempre', NULL),
+        ('Gratificación', TRUE, 'siempre', NULL), ('Remuneración variable', TRUE, 'variable', NULL),
+        ('Beneficios', TRUE, 'dato', NULL), ('Fecha de término', TRUE, 'siempre', 'PLAZO_FIJO'),
+        ('Obra o faena', TRUE, 'siempre', 'OBRA_SERVICIO'), ('Fecha de ingreso', TRUE, 'siempre', NULL),
+        ('Lugar de procedencia', TRUE, 'dato', NULL), ('Documentos entregados', TRUE, 'dato', NULL),
+        ('Nombre', FALSE, 'siempre', NULL), ('Empresa', FALSE, 'siempre', NULL)
+      ) AS m (marca, obligatoria, cuando, solo)
      WHERE m.solo IS NULL OR m.solo = p_tipo;
 $$;
 
@@ -351,6 +367,13 @@ DECLARE
     v_lugar TEXT;
     v_obra TEXT;
     v_variable TEXT;
+    v_beneficios TEXT;
+    v_procedencia TEXT;
+    v_zona TEXT;
+    v_documentos TEXT;
+    v_haberes TEXT;
+    v_desde DATE;
+    v_minimo NUMERIC;
     v_turnos BOOLEAN;
     v_colacion INTEGER;
     v_horarios JSONB;
@@ -442,6 +465,9 @@ BEGIN
     v_funciones := NULLIF(v_funciones, '');
     v_obra := NULLIF(v_obra, '');
     v_variable := NULLIF(v_variable, '');
+    v_beneficios := NULLIF(RTRIM(BTRIM(v_datos ->> 'beneficios', c_blancos), '. '), '');
+    v_procedencia := NULLIF(RTRIM(BTRIM(v_datos ->> 'procedencia', c_blancos), '. '), '');
+    v_zona := NULLIF(RTRIM(BTRIM(v_datos ->> 'zona', c_blancos), '. '), '');
     IF v_datos ? 'lugar' THEN
         v_lugar := NULLIF(RTRIM(BTRIM(v_datos ->> 'lugar', c_blancos), '. '), '');
     ELSE
@@ -452,13 +478,21 @@ BEGIN
         v_lugar := COALESCE(v_lugar, v_dir_empresa);
     END IF;
     IF CHAR_LENGTH(v_funciones) > 1500 OR CHAR_LENGTH(v_obra) > 500
-       OR CHAR_LENGTH(v_variable) > 500 OR CHAR_LENGTH(v_lugar) > 200 THEN
+       OR CHAR_LENGTH(v_variable) > 500 OR CHAR_LENGTH(v_lugar) > 200
+       OR CHAR_LENGTH(v_beneficios) > 500 OR CHAR_LENGTH(v_procedencia) > 200 OR CHAR_LENGTH(v_zona) > 200 THEN
         RAISE EXCEPTION 'Uno de los textos es demasiado largo.';
     END IF;
     v_dia_pago := CASE WHEN v_datos ->> 'diaPago' IN ('ultimo_habil', 'ultimo', '1', '2', '3', '4', '5')
                        THEN v_datos ->> 'diaPago' END;
     v_forma_pago := COALESCE(CASE WHEN v_datos ->> 'formaPago' IN ('transferencia', 'cheque', 'vale_vista', 'efectivo')
                                   THEN v_datos ->> 'formaPago' END, 'transferencia');
+    -- Art. 153, 154 bis y 156: con diez o más personas, el reglamento interno; si no, el protocolo.
+    v_documentos := CASE WHEN v_datos ->> 'documentos' IN ('reglamento', 'protocolo', 'aparte')
+                         THEN v_datos ->> 'documentos'
+                         WHEN (SELECT COUNT(DISTINCT k.id_persona) FROM public.contrato k
+                                WHERE k.id_empresa = p_empresa AND k.relacion_laboral = 'CONTRATO'
+                                  AND k.estado = 'ACTIVO') >= 10 THEN 'reglamento'
+                         ELSE 'protocolo' END;
     v_turnos := COALESCE(v_datos -> 'turnos' = 'true'::JSONB, FALSE);
     v_colacion := CASE WHEN v_datos ->> 'colacion' ~ '^[0-9]{1,3}$' THEN (v_datos ->> 'colacion')::INTEGER
                        WHEN COALESCE(r.tiempo_colacion_minutos, 0) >= 30 THEN r.tiempo_colacion_minutos
@@ -559,6 +593,29 @@ BEGIN
         END IF;
     END IF;
 
+    -- Haberes de la ficha que se pagan todos los meses. Los que parten o terminan después lo dicen.
+    v_desde := GREATEST(v_hoy, c.fecha_inicio);
+    SELECT STRING_AGG(
+               CASE WHEN k.nombre = UPPER(k.nombre) THEN UPPER(LEFT(k.nombre, 1)) || LOWER(SUBSTRING(k.nombre FROM 2))
+                    ELSE k.nombre END || ': '
+               || CASE WHEN h.tipo IN ('UF', 'UTM')
+                       THEN REPLACE(TRIM_SCALE(h.valor_moneda)::TEXT, '.', ',') || ' ' || h.tipo
+                       WHEN h.porcentaje IS NOT NULL
+                       THEN REPLACE(TRIM_SCALE(h.porcentaje::NUMERIC)::TEXT, '.', ',') || ' % del sueldo base'
+                       ELSE '$' || REPLACE(TO_CHAR(ROUND(h.monto), 'FM999,999,999,999'), ',', '.') END
+               || CASE WHEN UPPER(h.periodicidad) = 'QUINCENAL' THEN ' por quincena' ELSE '' END
+               || COALESCE(' desde el ' || public.contrato_fecha_larga(
+                      CASE WHEN h.vigencia_inicio > v_desde THEN h.vigencia_inicio END), '')
+               || COALESCE(' hasta el ' || public.contrato_fecha_larga(h.vigencia_fin), ''),
+               '; ' ORDER BY k.orden_impresion, h.id_asignacion)
+      INTO v_haberes
+      FROM public.haberdescuento_persona h
+      JOIN public.concepto k ON k.id_concepto = h.id_concepto
+     WHERE h.id_contrato = c.id_contrato AND h.estado IS DISTINCT FROM FALSE
+       AND UPPER(k.tipo) = 'HABER' AND UPPER(COALESCE(h.periodicidad, 'MENSUAL')) IN ('MENSUAL', 'QUINCENAL')
+       AND (h.vigencia_fin IS NULL OR h.vigencia_fin >= v_desde)
+       AND COALESCE(h.valor_moneda, h.porcentaje, h.monto) > 0;
+
     -- Lo que falta, primero lo que se escribe aquí.
     IF v_funciones IS NULL THEN
         v_faltan := '[{"campo": "funciones", "en": "datos", "texto": "Describa las funciones"}]' || v_faltan;
@@ -618,12 +675,36 @@ BEGIN
         v_avisos := v_avisos || '["Un plazo fijo de más de un año es solo para gerentes o personas con título profesional o técnico."]';
     END IF;
 
+    -- Art. 44: el sueldo no baja del ingreso mínimo; hasta 30 horas, en proporción a la jornada.
+    -- El mínimo reducido es para mayores de 65, con el mismo corte por edad que usa la nómina.
+    SELECT CASE WHEN p.fecha_nacimiento <= (DATE_TRUNC('month', v_desde) - INTERVAL '66 years')::DATE
+                     AND g.sueldo_minimo_menor18_mayor65 > 0 THEN g.sueldo_minimo_menor18_mayor65
+                ELSE COALESCE(g.sueldo_minimo18_65, g.sueldo_minimo) END
+      INTO v_minimo
+      FROM public.parametros_generales g
+     WHERE g.periodo <= TO_CHAR(v_desde, 'YYYY-MM') AND COALESCE(g.sueldo_minimo18_65, g.sueldo_minimo) > 0
+     ORDER BY g.periodo DESC LIMIT 1;
+    IF NOT c.excluido_limite_jornada AND v_total BETWEEN 1 AND 1800 THEN
+        v_minimo := ROUND(v_minimo * v_total / 60 / v_maximo);
+    END IF;
+    IF r.sueldo_base > 0 AND COALESCE(v_moneda, 'CLP') = 'CLP' AND r.sueldo_base < v_minimo THEN
+        v_avisos := v_avisos || JSONB_BUILD_ARRAY('El sueldo base es menor que el mínimo legal para esta jornada: $'
+            || REPLACE(TO_CHAR(ROUND(v_minimo), 'FM999,999,999,999'), ',', '.') || '.');
+    END IF;
+
     v_valores := JSONB_BUILD_OBJECT(
         'Nombre', JSONB_BUILD_OBJECT('t', v_nombre),
         'Empresa', JSONB_BUILD_OBJECT('t', e.razon_social),
         'Cargo', JSONB_BUILD_OBJECT('t', NULLIF(BTRIM(c.cargo, c_blancos), '')),
         'Funciones', JSONB_BUILD_OBJECT('t', v_funciones, 'campo', 'funciones'),
         'Lugar de trabajo', JSONB_BUILD_OBJECT('t', v_lugar, 'campo', 'lugar'),
+        'Zona de trabajo', JSONB_BUILD_OBJECT('t', v_zona, 'campo', 'zona'),
+        'Haberes fijos', JSONB_BUILD_OBJECT('t', v_haberes),
+        'Beneficios', JSONB_BUILD_OBJECT('t', v_beneficios, 'campo', 'beneficios'),
+        'Lugar de procedencia', JSONB_BUILD_OBJECT('t', v_procedencia, 'campo', 'procedencia'),
+        'Documentos entregados', JSONB_BUILD_OBJECT('campo', 'documentos', 't', CASE v_documentos
+            WHEN 'reglamento' THEN 'un ejemplar impreso y gratuito del reglamento interno de orden, higiene y seguridad, que incluye el protocolo de prevención del acoso sexual, laboral y la violencia en el trabajo y su procedimiento de investigación y sanción'
+            WHEN 'protocolo' THEN 'el protocolo de prevención del acoso sexual, laboral y la violencia en el trabajo y su procedimiento de investigación y sanción' END),
         'Jornada', JSONB_BUILD_OBJECT('t', v_jornada, 'campo', 'horario'),
         'Sueldo base', JSONB_BUILD_OBJECT('t', CASE WHEN r.sueldo_base > 0
             THEN '$' || REPLACE(TO_CHAR(ROUND(r.sueldo_base), 'FM999,999,999,999'), ',', '.') END),
@@ -673,6 +754,10 @@ BEGIN
              WHERE CASE k.clausula ->> 'cuando'
                        WHEN 'opcional' THEN v_opcionales @> JSONB_BUILD_ARRAY(k.clausula -> 'clave')
                        WHEN 'variable' THEN COALESCE(r.sueldo_variable, FALSE)
+                       WHEN 'dato' THEN NOT EXISTS (
+                           SELECT 1 FROM public.contrato_marcas(v_tipo) x
+                            WHERE x.cuando = 'dato' AND v_valores -> x.marca -> 't' = 'null'::JSONB
+                              AND POSITION('[' || x.marca || ']' IN k.clausula ->> 'texto') > 0)
                        ELSE TRUE END),
         'firmas', JSONB_BUILD_ARRAY(
             JSONB_BUILD_ARRAY(COALESCE(NULLIF(BTRIM(e.representante_legal_nombre, c_blancos), ''), 'Representante legal'),
@@ -698,6 +783,8 @@ BEGIN
         'datos', JSONB_BUILD_OBJECT(
             'funciones', COALESCE(v_funciones, ''), 'lugar', COALESCE(v_lugar, ''),
             'obra', COALESCE(v_obra, ''), 'variable', COALESCE(v_variable, ''),
+            'beneficios', COALESCE(v_beneficios, ''), 'procedencia', COALESCE(v_procedencia, ''),
+            'zona', COALESCE(v_zona, ''), 'documentos', v_documentos,
             'turnos', v_turnos, 'horarios', v_horarios, 'colacion', v_colacion,
             'diaPago', COALESCE(v_dia_pago, ''), 'formaPago', v_forma_pago, 'opcionales', v_opcionales),
         'documento', v_documento);
@@ -933,6 +1020,7 @@ DECLARE
     v_empresa INTEGER := public.contrato_plantilla_exigir_admin();
     v_limpias JSONB;
     v_mala TEXT;
+    v_cuando TEXT;
 BEGIN
     PERFORM public.contrato_plantilla_version(v_empresa, p_tipo, p_version);
     IF JSONB_TYPEOF(p_clausulas) IS DISTINCT FROM 'array'
@@ -942,7 +1030,7 @@ BEGIN
     IF EXISTS (SELECT 1 FROM JSONB_ARRAY_ELEMENTS(p_clausulas) AS k
                 WHERE JSONB_TYPEOF(k) <> 'object'
                    OR COALESCE(k ->> 'clave', '') !~ '^[a-z0-9-]{1,40}$'
-                   OR COALESCE(k ->> 'cuando', '') NOT IN ('siempre', 'opcional', 'variable')) THEN
+                   OR COALESCE(k ->> 'cuando', '') NOT IN ('siempre', 'opcional', 'variable', 'dato')) THEN
         RAISE EXCEPTION 'Una de las cláusulas no es válida.';
     END IF;
     SELECT JSONB_AGG(JSONB_BUILD_OBJECT(
@@ -965,16 +1053,34 @@ BEGIN
     IF v_mala IS NOT NULL THEN
         RAISE EXCEPTION 'El dato [%] no existe en esta plantilla.', LEFT(v_mala, 60);
     END IF;
-    -- Art. 10: lo que todo contrato tiene que decir no se puede quitar ni dejar opcional.
-    SELECT x.marca INTO v_mala
-      FROM public.contrato_marcas(p_tipo) x
-     WHERE x.obligatoria AND NOT EXISTS (
-        SELECT 1 FROM JSONB_ARRAY_ELEMENTS(v_limpias) AS k
-         WHERE POSITION('[' || x.marca || ']' IN k ->> 'texto') > 0
-           AND k ->> 'cuando' = CASE x.marca WHEN 'Remuneración variable' THEN 'variable' ELSE 'siempre' END)
+    -- Un dato que puede no existir dejaría un vacío en una cláusula que va siempre.
+    SELECT x.marca, x.cuando INTO v_mala, v_cuando
+      FROM public.contrato_marcas(p_tipo) x, JSONB_ARRAY_ELEMENTS(v_limpias) AS k
+     WHERE x.cuando <> 'siempre' AND k ->> 'cuando' <> x.cuando
+       AND POSITION('[' || x.marca || ']' IN k ->> 'texto') > 0
+     LIMIT 1;
+    IF v_mala IS NULL THEN
+        -- Lo que la ley pide no se puede quitar ni dejar opcional.
+        SELECT x.marca, x.cuando INTO v_mala, v_cuando
+          FROM public.contrato_marcas(p_tipo) x
+         WHERE x.obligatoria AND NOT EXISTS (
+            SELECT 1 FROM JSONB_ARRAY_ELEMENTS(v_limpias) AS k
+             WHERE POSITION('[' || x.marca || ']' IN k ->> 'texto') > 0 AND k ->> 'cuando' = x.cuando)
+         LIMIT 1;
+    END IF;
+    IF v_mala IS NOT NULL THEN
+        RAISE EXCEPTION 'La plantilla debe incluir [%] en una cláusula que vaya %.', v_mala,
+            CASE v_cuando WHEN 'variable' THEN 'solo con sueldo variable'
+                          WHEN 'dato' THEN 'solo si hay datos' ELSE 'en todos los contratos' END;
+    END IF;
+    SELECT k ->> 'titulo' INTO v_mala
+      FROM JSONB_ARRAY_ELEMENTS(v_limpias) AS k
+     WHERE k ->> 'cuando' = 'dato' AND NOT EXISTS (
+        SELECT 1 FROM public.contrato_marcas(p_tipo) x
+         WHERE x.cuando = 'dato' AND POSITION('[' || x.marca || ']' IN k ->> 'texto') > 0)
      LIMIT 1;
     IF v_mala IS NOT NULL THEN
-        RAISE EXCEPTION 'La plantilla debe incluir [%] en una cláusula que vaya siempre.', v_mala;
+        RAISE EXCEPTION 'La cláusula «%» no pide un dato que pueda faltar. Elija otra opción en «Va en».', v_mala;
     END IF;
 
     INSERT INTO public.contrato_plantilla AS k (id_empresa, tipo, clausulas, version)

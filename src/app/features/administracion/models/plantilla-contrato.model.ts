@@ -1,8 +1,11 @@
 /** Mismos valores que el CHECK de `contrato_plantilla.tipo` (CON-01). */
 export type TipoPlantilla = 'INDEFINIDO' | 'PLAZO_FIJO' | 'OBRA_SERVICIO';
 
-/** `opcional` se elige en cada contrato; `variable` va solo con sueldo variable. */
-export type CuandoClausula = 'siempre' | 'opcional' | 'variable';
+/**
+ * `opcional` se elige en cada contrato; `variable` va solo con sueldo variable; `dato`, solo si
+ * existe el dato que pide (haberes, beneficios, zona…).
+ */
+export type CuandoClausula = 'siempre' | 'opcional' | 'variable' | 'dato';
 
 // `type` y no `interface`: así se puede enviar como `Json`.
 export type Clausula = {

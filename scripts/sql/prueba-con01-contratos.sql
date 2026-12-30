@@ -39,6 +39,36 @@ UPDATE public.empresa SET representante_legal_nombre = 'Rosa Soto Leiva',
        direccion_linea_1 = 'Av. Los Aromos 1250'
  WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 
+-- Haberes de prueba: fijo, en porcentaje, en UF, uno que ya terminó, uno de una vez y un descuento.
+DELETE FROM public.haberdescuento_persona WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+CREATE TEMP TABLE con01_concepto ON COMMIT DROP AS
+SELECT (SELECT MIN(id_concepto) FROM public.concepto WHERE UPPER(tipo) = 'HABER') AS haber,
+       (SELECT MIN(id_concepto) FROM public.concepto WHERE UPPER(tipo) = 'DESCUENTO') AS descuento;
+UPDATE public.concepto SET nombre = 'BONO DE PRUEBA' WHERE id_concepto = (SELECT haber FROM con01_concepto);
+CREATE FUNCTION pg_temp.haberes(p_si BOOLEAN) RETURNS VOID LANGUAGE plpgsql SECURITY DEFINER AS $$
+BEGIN
+    DELETE FROM public.haberdescuento_persona WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+    IF p_si THEN
+        INSERT INTO public.haberdescuento_persona
+            (id_concepto, id_contrato, id_persona, tipo, monto, porcentaje, valor_moneda, periodicidad, vigencia_inicio, vigencia_fin)
+        SELECT CASE WHEN h.haber THEN k.haber ELSE k.descuento END, x.contrato, x.persona,
+               h.tipo, h.monto, h.porcentaje, h.moneda, h.periodicidad, h.desde, h.hasta
+          FROM con01_ctx x, con01_concepto k, (VALUES
+            (TRUE, 'FIJO', 40000, NULL::NUMERIC, NULL::NUMERIC, 'MENSUAL', CURRENT_DATE - 60, NULL::DATE),
+            (TRUE, 'PORCENTAJE', NULL, 7.5, NULL, 'MENSUAL', CURRENT_DATE - 60, NULL),
+            (TRUE, 'UF', NULL, NULL, 2.5, 'QUINCENAL', CURRENT_DATE - 60, NULL),
+            (TRUE, 'FIJO', 11111, NULL, NULL, 'MENSUAL', CURRENT_DATE - 60, CURRENT_DATE - 30),
+            (TRUE, 'FIJO', 22222, NULL, NULL, 'UNICA', CURRENT_DATE - 60, NULL),
+            (FALSE, 'FIJO', 33333, NULL, NULL, 'MENSUAL', CURRENT_DATE - 60, NULL)
+          ) AS h (haber, tipo, monto, porcentaje, moneda, periodicidad, desde, hasta);
+    END IF;
+END;
+$$;
+CREATE FUNCTION pg_temp.sueldo(p_monto NUMERIC, p_horas NUMERIC) RETURNS VOID LANGUAGE sql SECURITY DEFINER AS $$
+    UPDATE public.remuneracion SET sueldo_base = p_monto, horas_semanales = p_horas
+     WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+$$;
+
 INSERT INTO auth.users (id, email, raw_app_meta_data)
 SELECT u.id, u.correo, u.meta
   FROM con01_ctx x, LATERAL (VALUES
@@ -77,7 +107,8 @@ CREATE FUNCTION pg_temp.borrar_copia(p_id BIGINT) RETURNS VOID LANGUAGE sql SECU
     DELETE FROM public.documento_trabajador WHERE id_documento = p_id;
 $$;
 GRANT EXECUTE ON FUNCTION pg_temp.entrar(UUID, INTEGER), pg_temp.falla(TEXT),
-    pg_temp.copia(INTEGER, INTEGER, TEXT), pg_temp.borrar_copia(BIGINT) TO authenticated;
+    pg_temp.copia(INTEGER, INTEGER, TEXT), pg_temp.borrar_copia(BIGINT),
+    pg_temp.haberes(BOOLEAN), pg_temp.sueldo(NUMERIC, NUMERIC) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 
@@ -143,6 +174,34 @@ BEGIN
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"funciones": "Usar [Sueldo base]"}');
     ASSERT v::TEXT LIKE '%"Usar [Sueldo base]"%', 'interpretó lo escrito';
 
+    -- Lo que solo va si existe: sin datos no hay cláusula; con datos, sí.
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"documentos": "aparte"}');
+    v_n := JSONB_ARRAY_LENGTH(v #> '{documento,clausulas}');
+    ASSERT v::TEXT NOT LIKE '%Haberes fijos%' AND v::TEXT NOT LIKE '%"m": "Beneficios"%'
+       AND v::TEXT NOT LIKE '%"m": "Documentos entregados"%', 'imprime cláusulas vacías';
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"documentos": "protocolo", "zona": "Región Metropolitana.",
+        "beneficios": "Almuerzo en el casino", "procedencia": "Talca"}');
+    ASSERT JSONB_ARRAY_LENGTH(v #> '{documento,clausulas}') = v_n + 4 AND v -> 'faltan' = '[]', 'faltan cláusulas con datos';
+    ASSERT v::TEXT LIKE '%"Región Metropolitana"%' AND v::TEXT LIKE '%"Almuerzo en el casino"%'
+       AND v::TEXT LIKE '%"Talca"%' AND v::TEXT LIKE '%"el protocolo de prevención%', 'texto de los datos opcionales';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_vista(%s, %L)', x.contrato,
+        c_datos || JSONB_BUILD_OBJECT('zona', REPEAT('a', 201)))) LIKE 'P0001 Uno de los textos%', 'aceptó una zona larga';
+    PERFORM pg_temp.haberes(TRUE);
+    v := public.contrato_documento_vista(x.contrato, c_datos);
+    ASSERT v::TEXT LIKE '%"Bono de prueba: $40.000; Bono de prueba: 7,5 % del sueldo base; Bono de prueba: 2,5 UF por quincena"%',
+        'haberes fijos';
+    PERFORM pg_temp.haberes(FALSE);
+
+    -- Art. 44: aviso si el sueldo no llega al mínimo, en proporción hasta 30 horas.
+    PERFORM pg_temp.sueldo(300000, 42);
+    v := public.contrato_documento_vista(x.contrato, c_datos);
+    ASSERT v ->> 'avisos' LIKE '%menor que el mínimo legal%' AND v -> 'faltan' = '[]', 'no avisa el sueldo bajo';
+    PERFORM pg_temp.sueldo(300000, 20);
+    v := public.contrato_documento_vista(x.contrato, c_datos || '{"horarios": [{"dias": [1,2,3,4,5], "entra": "09:00", "sale": "14:00"}]}');
+    ASSERT v ->> 'horas' = '20' AND v ->> 'avisos' NOT LIKE '%mínimo legal%', 'no usa el mínimo proporcional';
+    PERFORM pg_temp.sueldo(900000, 42);
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos) ->> 'avisos' NOT LIKE '%mínimo legal%', 'avisa sin motivo';
+
     -- Emitir: uno vigente, copia fija, anular y volver a crear con los mismos datos.
     v_id := public.contrato_documento_emitir(x.contrato, c_datos);
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_emitir(%s, %L)', x.contrato, c_datos)) LIKE 'P0001 Esta persona ya tiene%', 'dos vigentes';
@@ -179,14 +238,17 @@ BEGIN
     v := public.contrato_plantilla_listar();
     v_clausulas := v #> '{plantillas,0,clausulas}';
     ASSERT JSONB_ARRAY_LENGTH(v -> 'plantillas') = 3 AND v ->> 'exigirRevision' = 'false', 'listar';
-    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas - 4)) LIKE 'P0001 La plantilla debe incluir [%', 'dejó quitar el sueldo';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas - 5)) LIKE 'P0001 La plantilla debe incluir [%', 'dejó quitar el sueldo';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{0,cuando}', '"opcional"'))) LIKE 'P0001 La plantilla debe incluir%', 'dejó opcional el cargo';
-    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{3,texto}', '"Hola [Fecha de término]"'))) LIKE 'P0001 El dato [Fecha de término]%', 'aceptó un dato de otro tipo';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', '"Hola [Fecha de término]"'))) LIKE 'P0001 El dato [Fecha de término]%', 'aceptó un dato de otro tipo';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas || v_clausulas -> 0)) LIKE 'P0001%', 'aceptó una cláusula repetida';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', v_clausulas - 6)) LIKE 'P0001 La plantilla debe incluir [Haberes fijos]%', 'dejó quitar los haberes';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', '"Hola [Beneficios]"'))) LIKE 'P0001 La plantilla debe incluir [Beneficios]%', 'un dato que puede faltar en una cláusula que va siempre';
+    ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,cuando}', '"dato"'))) LIKE 'P0001 La cláusula «Horas extraordinarias»%', 'una cláusula sin dato que falte';
     PERFORM public.contrato_plantilla_revisar('INDEFINIDO', 0, 'Laura Pinto');
     PERFORM public.contrato_plantilla_exigir(TRUE);
     ASSERT public.contrato_documento_vista(x.contrato, c_datos) -> 'faltan' = '[]', 'revisada y no deja emitir';
-    PERFORM public.contrato_plantilla_guardar('INDEFINIDO', 1, JSONB_SET(v_clausulas, '{3,texto}', '"Texto nuevo."'));
+    PERFORM public.contrato_plantilla_guardar('INDEFINIDO', 1, JSONB_SET(v_clausulas, '{4,texto}', '"Texto nuevo."'));
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_revisar(%L, 1, %L)', 'INDEFINIDO', 'Laura Pinto')) LIKE 'P0001 Otra persona cambió%', 'aprobó un texto que no leyó';
     ASSERT public.contrato_plantilla_listar() #> '{plantillas,0,revisadaEl}' = 'null', 'cambió el texto y sigue revisada';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_emitir(%s, %L)', x.contrato, c_datos)) LIKE 'P0001 Falta que un abogado%', 'emitió sin revisión';

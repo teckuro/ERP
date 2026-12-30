@@ -74,6 +74,23 @@ describe('ContratoContainer', () => {
     expect(TestBed.inject(CambiosSinGuardarService).hayCambios()).toBe(false);
   });
 
+  it('lo que solo va si corresponde viaja a la base con el resto', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    await abrir();
+    const zona = host().querySelector<HTMLTextAreaElement>('#contrato-zona')!;
+    zona.value = 'Región Metropolitana';
+    zona.dispatchEvent(new Event('input'));
+    const documentos = host().querySelector<HTMLSelectElement>('#contrato-documentos')!;
+    expect(documentos.value).toBe('protocolo');
+    documentos.value = 'reglamento';
+    documentos.dispatchEvent(new Event('change'));
+    await vi.advanceTimersByTimeAsync(2000);
+    expect(servicio.vista).toHaveBeenLastCalledWith(
+      9,
+      datosContratoDePrueba({ zona: 'Región Metropolitana', documentos: 'reglamento' }),
+    );
+  });
+
   it('solo consulta no crea: no pide la vista previa', async () => {
     await abrir(true);
     expect(servicio.vista).not.toHaveBeenCalled();

@@ -26,6 +26,7 @@ import type {
 import {
   DIAS_PAGO,
   DIAS_SEMANA,
+  DOCUMENTOS_ENTREGADOS,
   FORMAS_PAGO,
   NOMBRES_TIPO_CONTRATO,
   repartirFaltas,
@@ -67,6 +68,7 @@ export class FormularioContratoComponent implements OnInit {
   readonly dias = DIAS_SEMANA;
   readonly diasPago = DIAS_PAGO;
   readonly formasPago = FORMAS_PAGO;
+  readonly documentos = DOCUMENTOS_ENTREGADOS;
 
   readonly form = this.fb.group({
     funciones: '',
@@ -78,6 +80,10 @@ export class FormularioContratoComponent implements OnInit {
     colacion: 60,
     diaPago: '',
     formaPago: '',
+    zona: '',
+    procedencia: '',
+    beneficios: '',
+    documentos: '',
     opcionales: this.fb.control<string[]>([]),
   });
 

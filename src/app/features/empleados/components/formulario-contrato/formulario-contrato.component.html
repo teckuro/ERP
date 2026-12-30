@@ -286,6 +286,76 @@
       }
     </fieldset>
 
+    <fieldset class="grupo">
+      <legend>Solo si corresponde</legend>
+      <div class="form-field" data-campo="beneficios">
+        <div class="field-label-row"><label for="contrato-beneficios">Beneficios</label></div>
+        <textarea
+          id="contrato-beneficios"
+          formControlName="beneficios"
+          rows="2"
+          maxlength="500"
+          aria-describedby="contrato-beneficios-nota"
+          class="employee-control employee-control--textarea"
+        ></textarea>
+        <p id="contrato-beneficios-nota" class="field-message field-message--nota">
+          Alimentación, vivienda, transporte u otros en especie.
+        </p>
+      </div>
+      <div class="form-field" data-campo="zona">
+        <div class="field-label-row">
+          <label for="contrato-zona">Zona de trabajo en terreno</label>
+        </div>
+        <textarea
+          id="contrato-zona"
+          formControlName="zona"
+          rows="1"
+          maxlength="200"
+          aria-describedby="contrato-zona-nota"
+          class="employee-control employee-control--textarea"
+        ></textarea>
+        <p id="contrato-zona-nota" class="field-message field-message--nota">
+          Si el trabajo exige desplazarse.
+        </p>
+      </div>
+      <div class="form-field" data-campo="procedencia">
+        <div class="field-label-row">
+          <label for="contrato-procedencia">Lugar de procedencia</label>
+        </div>
+        <textarea
+          id="contrato-procedencia"
+          formControlName="procedencia"
+          rows="1"
+          maxlength="200"
+          aria-describedby="contrato-procedencia-nota"
+          class="employee-control employee-control--textarea"
+        ></textarea>
+        <p id="contrato-procedencia-nota" class="field-message field-message--nota">
+          Si se cambió de domicilio para este trabajo.
+        </p>
+      </div>
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend>Documentos que se entregan al firmar</legend>
+      <div class="form-field" data-campo="documentos">
+        <select
+          id="contrato-documentos"
+          formControlName="documentos"
+          class="employee-control"
+          aria-label="Documentos que se entregan al firmar"
+          aria-describedby="contrato-documentos-nota"
+        >
+          @for (opcion of documentos; track opcion.id) {
+            <option [value]="opcion.id">{{ opcion.texto }}</option>
+          }
+        </select>
+        <p id="contrato-documentos-nota" class="field-message field-message--nota">
+          Con diez o más personas, la ley exige reglamento interno.
+        </p>
+      </div>
+    </fieldset>
+
     @if (vista().opcionales.length) {
       <fieldset class="grupo">
         <legend>Cláusulas opcionales</legend>
@@ -305,7 +375,8 @@
     }
 
     <p class="texto grupo">
-      El cargo, el sueldo, la gratificación, el domicilio y las fechas vienen de la ficha.
+      El cargo, el sueldo, los haberes fijos, la gratificación, el domicilio y las fechas vienen de
+      la ficha.
       <a target="_blank" [routerLink]="['/empleados', vista().idPersona]"
         >Abrir la ficha en otra pestaña</a
       >

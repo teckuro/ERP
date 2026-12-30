@@ -3,7 +3,18 @@ export type TipoContratoDocumento = 'INDEFINIDO' | 'PLAZO_FIJO' | 'OBRA_SERVICIO
 
 /** Lo que se escribe al crear el contrato. */
 export type CampoContrato =
-  'funciones' | 'lugar' | 'obra' | 'variable' | 'horario' | 'colacion' | 'diaPago' | 'formaPago';
+  | 'funciones'
+  | 'lugar'
+  | 'obra'
+  | 'variable'
+  | 'horario'
+  | 'colacion'
+  | 'diaPago'
+  | 'formaPago'
+  | 'zona'
+  | 'procedencia'
+  | 'beneficios'
+  | 'documentos';
 
 /** Los tipos que viajan a la base son `type`: una `interface` no se puede enviar como `Json`. */
 export type TramoHorario = {
@@ -24,6 +35,12 @@ export type DatosContrato = {
   colacion: number;
   diaPago: string;
   formaPago: string;
+  /** Los tres que siguen, vacíos si no corresponden: su cláusula no se imprime. */
+  zona: string;
+  procedencia: string;
+  beneficios: string;
+  /** Qué se entrega al firmar: `reglamento`, `protocolo` o `aparte`. */
+  documentos: string;
   opcionales: string[];
 };
 

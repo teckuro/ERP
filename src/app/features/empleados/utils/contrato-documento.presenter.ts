@@ -37,6 +37,13 @@ export const FORMAS_PAGO: readonly { id: string; texto: string }[] = [
   { id: 'efectivo', texto: 'Efectivo' },
 ];
 
+/** Art. 154 bis y 156: con diez o más personas, el reglamento interno; si no, el protocolo. */
+export const DOCUMENTOS_ENTREGADOS: readonly { id: string; texto: string }[] = [
+  { id: 'reglamento', texto: 'Reglamento interno, con su protocolo de acoso' },
+  { id: 'protocolo', texto: 'Protocolo de acoso y violencia' },
+  { id: 'aparte', texto: 'Se entregan aparte, con otro recibo' },
+];
+
 const ORDINALES = [
   'Primero',
   'Segundo',
@@ -127,6 +134,10 @@ const CAMPOS: readonly string[] = [
   'colacion',
   'diaPago',
   'formaPago',
+  'zona',
+  'procedencia',
+  'beneficios',
+  'documentos',
 ] satisfies CampoContrato[];
 
 /** Separa lo que se corrige en esta pantalla de lo que se corrige en otra. */
