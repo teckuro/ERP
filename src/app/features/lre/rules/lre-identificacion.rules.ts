@@ -390,7 +390,7 @@ export function construirIdentificacionLre(input: {
   }
   valores.set('1152', mutual == null ? '' : (MUTUAL_PREVIRED_A_LRE[mutual] ?? '0'));
   if (mutual == null) {
-    pendiente(CODIGO_LRE_MUTUAL, 'Mutual', 'Falta la mutual de la empresa en Empresas.');
+    pendiente(CODIGO_LRE_MUTUAL, 'Mutual', 'Falta la mutual de la empresa.');
   }
 
   const cargas = Math.max(0, Math.trunc(Number(t.cargas ?? 0)) || 0);

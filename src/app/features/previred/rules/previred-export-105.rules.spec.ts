@@ -549,7 +549,7 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
     expect(archivo.listoParaEnvio105).toBe(false);
     expect(archivo.advertencias[0]).toMatchObject({
       nivel: 'bloqueo',
-      mensaje: 'Indique la mutual en Empresas.',
+      mensaje: 'Indique la mutual de la empresa.',
       empresa: true,
     });
   });

@@ -50,6 +50,22 @@ describe('ErpPermisosRemuneracionesService', () => {
     expect(service.rol()).toBe('sin_acceso');
   });
 
+  it('Empresas solo se abre con la marca de dueño que pone el servidor (EMP-02)', () => {
+    const empresas = (usuario: Record<string, unknown>) =>
+      configurar(usuario).permisosModulos().empresas.ver;
+    const role = 'admin_sistema';
+    expect(empresas({ app_metadata: { role, dueno_erp: true } })).toBe(true);
+  });
+
+  it.each([
+    { app_metadata: { role: 'admin_sistema' } },
+    { app_metadata: { role: 'admin_sistema', dueno_erp: 'true' } },
+    { app_metadata: { role: 'admin_sistema' }, user_metadata: { dueno_erp: true } },
+    { app_metadata: { dueno_erp: true } },
+  ])('sin esa marca o sin acceso, Empresas queda cerrada: %j', (usuario) => {
+    expect(configurar(usuario).permisosModulos().empresas).toEqual({ ver: false, editar: false });
+  });
+
   describe('con perfil asignado (SEC-11)', () => {
     const usuario = { id: 'u1', app_metadata: { role: 'admin_sistema', id_perfil: 7 } };
 

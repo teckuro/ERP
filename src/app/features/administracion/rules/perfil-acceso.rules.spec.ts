@@ -29,8 +29,8 @@ describe('perfil-acceso.rules', () => {
     const accesos = accesosPerfil('consulta_remuneraciones');
     expect(ajustesDesdeAccesos('consulta_remuneraciones', accesos)).toEqual({});
     expect(
-      ajustesDesdeAccesos('consulta_remuneraciones', { ...accesos, empresas: 'editar' }),
-    ).toEqual({ empresas: { ver: true, editar: true } });
+      ajustesDesdeAccesos('consulta_remuneraciones', { ...accesos, conceptos: 'editar' }),
+    ).toEqual({ conceptos: { ver: true, editar: true } });
   });
 
   it('nunca guarda un ajuste sobre Administrador: eso lo da el nivel', () => {

@@ -39,6 +39,7 @@ ERP remuneraciones Chile: Angular 21 standalone + Supabase alojado. No requiere 
 |------|---------------|------------|
 | `main` | Producción | Vercel Production (`erp-beta-bay.vercel.app`) |
 | `develop` | Dev (`erp-staging`) | Vercel Preview de la rama `develop` (URL fija `…-git-develop-…`) |
+| `demo` | Dev | Copia de `main` para la demo de clientes. La actualiza `actualizar-demo.yml`; nadie trabaja en ella |
 | `fix/*`, `feat/*`, `chore/*` | Dev | Vercel Preview del PR |
 
 - Toda rama de trabajo sale de **`develop`** y vuelve a `develop` por PR. La rama por defecto del repo es `main`: al abrir un PR, elegir **`develop` como base** (`gh pr create --base develop`).

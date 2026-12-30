@@ -81,6 +81,6 @@ describe('PanelDatosEmpresaComponent', () => {
     expect(deshabilitado('empresa-caja')).toBe(false);
     expect(deshabilitado('empresa-mutual')).toBe(true);
     expect(deshabilitado('empresa-tasa')).toBe(true);
-    expect(elemento.textContent).toContain('necesita permiso de Empresas');
+    expect(elemento.textContent).toContain('las cambia el administrador del ERP');
   });
 });

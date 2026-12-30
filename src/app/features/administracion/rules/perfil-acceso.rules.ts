@@ -1,4 +1,5 @@
 import {
+  esModuloFijo,
   combinarPermisosPerfil,
   moduloAdmiteEdicion,
   MODULOS_PERMISO,
@@ -44,7 +45,7 @@ export function ajustesDesdeAccesos(rolBase: RolBasePerfil, accesos: Accesos): P
   const delNivel = accesosPerfil(rolBase);
   const ajustes: PermisosFinosPerfil = {};
   for (const modulo of MODULOS_PERMISO) {
-    if (modulo === 'administracion' || accesos[modulo] === delNivel[modulo]) continue;
+    if (esModuloFijo(modulo) || accesos[modulo] === delNivel[modulo]) continue;
     ajustes[modulo] = { ver: accesos[modulo] !== 'sin', editar: accesos[modulo] === 'editar' };
   }
   return ajustes;
