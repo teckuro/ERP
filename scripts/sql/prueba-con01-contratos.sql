@@ -73,7 +73,9 @@ BEGIN
       FROM public.contrato c JOIN public.persona p USING (id_persona), con01_ctx x
      WHERE c.id_empresa = x.empresa AND c.id_contrato <> x.contrato AND c.id_persona <> x.persona
        AND p.estado::TEXT = 'ACTIVO' AND p.paso_alta_avanzada IS NULL
-       AND c.relacion_laboral = 'CONTRATO' AND c.estado IS DISTINCT FROM 'TERMINADO';
+       AND c.relacion_laboral = 'CONTRATO' AND c.estado IS DISTINCT FROM 'TERMINADO'
+       AND c.codigo_tipo_contrato::TEXT = 'INDEFINIDO' AND NOT c.excluido_limite_jornada
+       AND p.fecha_nacimiento <= (LEAST(c.fecha_inicio, CURRENT_DATE) - INTERVAL '18 years')::DATE;
     DELETE FROM public.contrato_documento WHERE id_contrato = v_id;
     UPDATE public.contrato SET cargo = '  ejecutiva comercial ' WHERE id_contrato = v_id;
     UPDATE public.remuneracion SET horas_semanales = p_horas, dias_semanales = 5 WHERE id_contrato = v_id;
