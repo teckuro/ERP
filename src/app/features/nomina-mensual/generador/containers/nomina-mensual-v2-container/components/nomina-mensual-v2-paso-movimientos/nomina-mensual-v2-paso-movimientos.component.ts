@@ -270,8 +270,18 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   /** Hay al menos un pendiente global → CTA "Cargar pendientes" habilitado. */
   readonly hayPendientesGlobales = computed(() => this.statsGlobales().totalPendientes > 0);
 
-  /** El paso queda válido cuando hay al menos un movimiento aplicado (global, no por página). */
-  readonly puedeAvanzar = computed(() => this.resumen().totalAplicados > 0);
+  /** Nómina a la que corresponde el resumen: sin él, un total en cero no significa «sin movimientos». */
+  private readonly resumenDeNomina = signal<string | null>(null);
+  private readonly resumenCargado = computed(() => {
+    const id = this.nominaPeriodoId();
+    return !!id && this.resumenDeNomina() === id;
+  });
+
+  /** Un mes sin movimientos es válido; lo que no se puede es dejar todo lo pendiente sin cargar. */
+  readonly puedeAvanzar = computed(() => {
+    const { totalAplicados, totalPendientes } = this.resumen();
+    return this.resumenCargado() && (totalAplicados > 0 || totalPendientes === 0);
+  });
 
   /** Identidades para fallback en mensajes (compatibilidad con specs previos). */
   private readonly identidadesTrabajador = new Map<
@@ -340,8 +350,9 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
           ? this.servicio.obtenerResumenMovimientos(id)
           : Promise.resolve(this.resumen()),
       ]);
-      if (refrescarResumen) {
+      if (refrescarResumen && id === this.nominaPeriodoId()) {
         this.resumen.set(resumen);
+        this.resumenDeNomina.set(id);
       }
       if (secuencia !== this.secuenciaCarga) return;
       this.filasTrabajadores.set(pagina.filas);
@@ -779,11 +790,11 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
     if (this.aplicando()) {
       return { ok: false, razon: 'Hay movimientos aplicándose.' };
     }
+    if (!this.resumenCargado()) {
+      return { ok: false, razon: 'No se han podido revisar los movimientos. Actualice la lista.' };
+    }
     if (!this.puedeAvanzar()) {
-      return {
-        ok: false,
-        razon: 'Cargue al menos un movimiento configurado o agregue uno manual antes de continuar.',
-      };
+      return { ok: false, razon: 'Cargue los movimientos pendientes antes de continuar.' };
     }
     return { ok: true };
   }

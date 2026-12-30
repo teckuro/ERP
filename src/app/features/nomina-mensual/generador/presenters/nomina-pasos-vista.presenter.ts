@@ -94,7 +94,7 @@ function situacionPaso(
     case 'movements': {
       const pendientes = movimientosPendientes ?? 0;
       if (pendientes > 0) return { detalle: `${pendientes} por cargar`, marca: 'atencion' };
-      return segunAvance('Cargados', 'Por revisar');
+      return segunAvance('Revisados', 'Por revisar');
     }
     case 'calculation': {
       const evidencia = nomina?.evidenciaCalculo;

@@ -471,11 +471,49 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
   });
 
   describe('puedeContinuar() / avanzar()', () => {
-    it('retorna ok:false sin movimientos aplicados', () => {
+    async function crearCargado() {
       configurarTestBed(servicio);
       const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
-      const r = fixture.componentInstance.puedeContinuar();
-      expect(r.ok).toBe(false);
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+      await fixture.componentInstance.cargar();
+      return fixture;
+    }
+
+    it('un mes sin ningún movimiento deja continuar', async () => {
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar()).toEqual({ ok: true });
+    });
+
+    it('con pendientes y nada cargado no deja continuar y dice por qué', async () => {
+      (servicio['obtenerResumenMovimientos'] as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...RESUMEN_VACIO,
+        totalPendientes: 2,
+      });
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar()).toEqual({
+        ok: false,
+        razon: 'Cargue los movimientos pendientes antes de continuar.',
+      });
+    });
+
+    it('antes de cargar el resumen no deja continuar', () => {
+      configurarTestBed(servicio);
+      const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
+    });
+
+    it('si el resumen falla, el cero inicial no cuenta como «sin movimientos»', async () => {
+      (servicio['obtenerResumenMovimientos'] as ReturnType<typeof vi.fn>).mockRejectedValue(
+        new Error('red caída'),
+      );
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
+    });
+
+    it('al cambiar de nómina, el resumen de la anterior no sirve', async () => {
+      const fixture = await crearCargado();
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-2');
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
     });
 
     it('retorna ok:true cuando el resumen global reporta aplicados', async () => {
