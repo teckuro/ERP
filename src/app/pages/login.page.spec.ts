@@ -44,11 +44,12 @@ async function refrescar(): Promise<void> {
   (harness.fixture as ComponentFixture<unknown>).detectChanges();
 }
 
-async function usarAmbiente(ambiente: 'dev' | 'prod'): Promise<void> {
+async function usarAmbiente(ambiente: 'dev' | 'prod', demoUrl?: string): Promise<void> {
   const configuracion = {
     supabaseUrl: 'https://ficticio.supabase.co',
     supabaseAnonKey: 'sb_publishable_ficticia',
     ambiente,
+    demoUrl,
   };
   vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(configuracion)));
   await loadRuntimeConfig();
@@ -295,16 +296,26 @@ describe('LoginPage', () => {
     expect(campo('login-email').value).toBe('rrhh@empresa.cl');
   });
 
-  it('ofrece usar la demo solo con la base de pruebas', async () => {
-    await usarAmbiente('prod');
-    await abrir();
-    expect(texto()).not.toContain('Usar demo');
+  it('«Usar demo» abre el formulario propio en pruebas y la versión de pruebas en producción', async () => {
+    const enlace = () =>
+      [...raiz().querySelectorAll('.extras a')]
+        .find((a) => a.textContent?.trim() === 'Usar demo')
+        ?.getAttribute('href');
 
-    await router.navigateByUrl('/otra');
-    await usarAmbiente('dev');
-    await router.navigateByUrl('/login');
-    await refrescar();
-    expect(raiz().querySelector('a[href="/usar-demo"]')).not.toBeNull();
-    expect(texto()).not.toContain('Ver demo');
+    await usarAmbiente('dev', 'https://demo.test/usar-demo');
+    await abrir();
+    expect(enlace()).toBe('/usar-demo');
+
+    for (const [url, esperado] of [
+      ['https://demo.test/usar-demo', 'https://demo.test/usar-demo'],
+      ['javascript:alert(1)', undefined],
+      [undefined, undefined],
+    ]) {
+      await router.navigateByUrl('/otra');
+      await usarAmbiente('prod', url);
+      await router.navigateByUrl('/login');
+      await refrescar();
+      expect(enlace()).toBe(esperado);
+    }
   });
 });
