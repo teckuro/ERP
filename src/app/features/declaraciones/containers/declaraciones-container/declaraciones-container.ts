@@ -554,7 +554,9 @@ export class DeclaracionesContainer {
   private sinArchivo(): void {
     this.errorAccion.set(
       this.faltaMutual()
-        ? 'Falta la mutual de la empresa. Indíquela en Empresas y vuelva a descargar el archivo.'
+        ? this.puedeCorregir().comuna
+          ? 'Falta la mutual de la empresa. Indíquela en Empresas y vuelva a descargar el archivo.'
+          : 'Falta la mutual de la empresa. Pida al administrador del ERP que la agregue.'
         : this.faltaCaja()
           ? 'Falta la caja de compensación del mes. Indíquela en Parámetros y vuelva a descargar el archivo.'
           : 'Faltan datos para armar el archivo. Actualice la lista y corrija a las personas marcadas.',
@@ -702,6 +704,7 @@ export class DeclaracionesContainer {
       tipo: this.tipo(),
       filas: this.filas(),
       faltaMutual: this.faltaMutual(),
+      puedeEditarEmpresa: this.puedeCorregir().comuna,
       faltaCaja: this.faltaCaja(),
       descargado: !!exportaciones.archivo,
       envio: exportaciones.envio,

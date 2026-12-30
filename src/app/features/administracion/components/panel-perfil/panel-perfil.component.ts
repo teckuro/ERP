@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import {
   ETIQUETAS_MODULO_PERMISO,
   moduloAdmiteEdicion,
+  esModuloFijo,
   MODULOS_PERMISO,
   type ModuloPermiso,
 } from '../../../../core/auth/erp-permisos-modulos.rules';
@@ -67,16 +68,14 @@ export class PanelPerfilComponent {
   readonly cerrar = output<void>();
 
   readonly niveles = NIVELES_ACCESO.map((id) => ({ id, nombre: etiquetaRolBase(id) }));
-  /** Administrador no se elige aquí: lo da el nivel de acceso. */
-  readonly pantallas = MODULOS_PERMISO.filter((modulo) => modulo !== 'administracion').map(
-    (id) => ({
-      id,
-      nombre: ETIQUETAS_MODULO_PERMISO[id],
-      accesos: ACCESOS.filter((acceso) => acceso !== 'editar' || moduloAdmiteEdicion(id)).map(
-        (acceso) => ({ id: acceso, nombre: TEXTOS_ACCESO[acceso] }),
-      ),
-    }),
-  );
+  /** Administrador lo da el nivel de acceso y Empresas es solo del dueño: no se eligen aquí. */
+  readonly pantallas = MODULOS_PERMISO.filter((modulo) => !esModuloFijo(modulo)).map((id) => ({
+    id,
+    nombre: ETIQUETAS_MODULO_PERMISO[id],
+    accesos: ACCESOS.filter((acceso) => acceso !== 'editar' || moduloAdmiteEdicion(id)).map(
+      (acceso) => ({ id: acceso, nombre: TEXTOS_ACCESO[acceso] }),
+    ),
+  }));
 
   private readonly inicial = computed(() => formularioPerfil(this.perfil()?.perfil ?? null));
   readonly formulario = linkedSignal(() => this.inicial());

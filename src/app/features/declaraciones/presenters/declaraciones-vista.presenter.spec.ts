@@ -158,6 +158,7 @@ describe('avisoDeclaracion', () => {
     vence: '2026-12-22',
     hoy: '2026-12-20',
     puedeRegistrar: true,
+    puedeEditarEmpresa: true,
     ...datos,
   });
 
@@ -187,6 +188,19 @@ describe('avisoDeclaracion', () => {
       titulo: 'Falta la mutual de la empresa para enviar la planilla',
       accion: { tipo: 'empresa' },
     });
+  });
+
+  it('a quien no es el dueño le pide avisar, sin un botón que no puede usar (EMP-02)', () => {
+    const previred = presentarPrevired([crearFilaPrevired()], empleados);
+    const libro = presentarLibro(crearLibro({ pendientes: [COMUNA] }), empleados);
+    for (const datos of [
+      { tipo: 'previred' as const, filas: previred, faltaMutual: true },
+      { filas: libro },
+    ]) {
+      const aviso = avisoDeclaracion(avance({ ...datos, puedeEditarEmpresa: false }));
+      expect(aviso?.titulo).toContain('Pida al administrador del ERP');
+      expect(aviso?.accion).toBeUndefined();
+    }
   });
 
   it('sin la caja del mes lleva a Parámetros, en Previred y en el libro', () => {

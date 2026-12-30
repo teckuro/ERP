@@ -696,7 +696,7 @@ export function construirArchivo105Previred(
   if (input.parametrosEmpresa.codigoMutual == null) {
     advertencias.unshift({
       nivel: 'bloqueo',
-      mensaje: 'Indique la mutual en Empresas.',
+      mensaje: 'Indique la mutual de la empresa.',
       empresa: true,
     });
   }

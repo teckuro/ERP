@@ -285,6 +285,8 @@ export interface AvanceDeclaracion {
   filas: readonly DeclaracionFila[];
   /** La empresa no tiene mutual reconocida: impide el archivo y no es de una persona. */
   faltaMutual?: boolean;
+  /** EMP-02: los datos de la empresa solo los cambia el dueño del ERP. */
+  puedeEditarEmpresa: boolean;
   /** La caja del mes está sin confirmar o no se reconoce: también impide el archivo. */
   faltaCaja?: boolean;
   /** El archivo que se sube al portal ya se descargó. */
@@ -297,6 +299,8 @@ export interface AvanceDeclaracion {
 
 export const porCorregir = (filas: readonly DeclaracionFila[]): DeclaracionFila[] =>
   filas.filter((fila) => fila.estado === 'corregir');
+
+const PEDIR_AL_DUENO = 'Pida al administrador del ERP que la agregue.';
 
 /** En qué va la declaración, qué falta y el botón para seguir. `null`: no hay a quién declarar. */
 export function avisoDeclaracion(
@@ -318,9 +322,13 @@ export function avisoDeclaracion(
   if (avance.faltaMutual) {
     return {
       contexto,
-      titulo: `Falta la mutual de la empresa para enviar ${archivo}`,
       cantidad: 1,
-      accion: { tipo: 'empresa', label: 'Indicar la mutual' },
+      ...(avance.puedeEditarEmpresa
+        ? {
+            titulo: `Falta la mutual de la empresa para enviar ${archivo}`,
+            accion: { tipo: 'empresa', label: 'Indicar la mutual' },
+          }
+        : { titulo: `Falta la mutual de la empresa para enviar ${archivo}. ${PEDIR_AL_DUENO}` }),
     };
   }
   if (avance.faltaCaja) {
@@ -335,9 +343,13 @@ export function avisoDeclaracion(
   if (faltan > 0 && pendientes.every((fila) => fila.correcciones[0]?.tipo === 'comuna')) {
     return {
       contexto,
-      titulo: 'Falta la comuna de la empresa para enviar el libro',
       cantidad: 1,
-      accion: { tipo: 'corregir', label: 'Agregar la comuna' },
+      ...(avance.puedeEditarEmpresa
+        ? {
+            titulo: 'Falta la comuna de la empresa para enviar el libro',
+            accion: { tipo: 'corregir', label: 'Agregar la comuna' },
+          }
+        : { titulo: `Falta la comuna de la empresa para enviar el libro. ${PEDIR_AL_DUENO}` }),
     };
   }
   if (faltan > 0) {
