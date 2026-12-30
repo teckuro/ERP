@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { erroresFormularioDemo, tokenDeEnlace } from './demo.rules';
+import {
+  codigoLegible,
+  erroresFormularioDemo,
+  erroresVolverDemo,
+  tokenDeEnlace,
+} from './demo.rules';
 
 const BUENO = {
   nombre: 'Ana Pérez',
@@ -25,6 +30,17 @@ describe('demo.rules', () => {
       acepta: false,
     });
     expect(Object.keys(errores)).toEqual(['nombre', 'empresa', 'correo', 'telefono', 'acepta']);
+  });
+
+  it('el código se escribe con o sin guion, en mayúsculas o minúsculas', () => {
+    expect(codigoLegible('ABCD2345')).toBe('ABCD-2345');
+    for (const codigo of ['ABCD2345', 'abcd-2345', ' ABCD 2345 ']) {
+      expect(erroresVolverDemo({ correo: 'ana@empresa.test', clave: codigo })).toEqual({});
+    }
+    expect(Object.keys(erroresVolverDemo({ correo: 'ana@', clave: 'ABC' }))).toEqual([
+      'correo',
+      'clave',
+    ]);
   });
 
   it('solo toma un token completo', () => {

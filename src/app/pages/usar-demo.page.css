@@ -31,3 +31,26 @@
   overflow: hidden;
   clip-path: inset(50%);
 }
+
+.codigo {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  border-radius: 12px;
+  background: var(--erp-elegido);
+  padding: 12px 16px;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.codigo strong {
+  font-size: var(--erp-letra-24);
+  font-weight: 600;
+  line-height: 32px;
+  letter-spacing: 2px;
+  user-select: all;
+}
+
+.codigo-campo {
+  text-transform: uppercase;
+}

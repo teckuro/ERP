@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 
 import { injectSupabase } from '../../../core/services/supabase.service';
-import type { FormularioDemo } from '../models/demo.model';
+import type { DemoCreada, FormularioDemo } from '../models/demo.model';
 
 /** Rechazo ya redactado para quien pide o abre una demo. */
 export class ErrorDemo extends Error {
@@ -9,6 +9,8 @@ export class ErrorDemo extends Error {
     mensaje: string,
     /** El enlace venció: hay que pedir otro, no reintentar. */
     readonly enlaceVencido = false,
+    /** Ese correo ya tiene una demo abierta: se vuelve a ella con su código. */
+    readonly pideCodigo = false,
   ) {
     super(mensaje);
   }
@@ -17,6 +19,7 @@ export class ErrorDemo extends Error {
 interface RespuestaDemo {
   readonly ok?: boolean;
   readonly enlace?: string;
+  readonly codigo?: string;
   readonly pase?: string;
 }
 
@@ -27,17 +30,31 @@ export class DemoRepository {
   private readonly supabase = injectSupabase();
 
   /**
-   * Pide la demo. Devuelve el enlace solo mientras no haya envío de correo; si no, `null`.
+   * Pide la demo. Devuelve el enlace y el código solo mientras no haya envío de correo; si no, `null`.
    * `sitio` es el campo que las personas no ven.
    */
-  async solicitar(datos: FormularioDemo, sitio: string): Promise<string | null> {
-    const { enlace } = await this.llamar({ accion: 'solicitar', ...datos, sitio });
-    return enlace ?? null;
+  async solicitar(datos: FormularioDemo, sitio: string): Promise<DemoCreada | null> {
+    const { enlace, codigo } = await this.llamar({
+      accion: 'solicitar',
+      ...datos,
+      sitio,
+      conCodigo: true,
+    });
+    return enlace ? { enlace, codigo: codigo ?? null } : null;
   }
 
   /** Crea la empresa ficticia, o vuelve a la ya creada, y entrega el pase para iniciar sesión. */
   async abrir(token: string): Promise<string> {
-    const { pase } = await this.llamar({ accion: 'abrir', token });
+    return this.pedirPase({ accion: 'abrir', token });
+  }
+
+  /** Vuelve a una demo ya abierta. */
+  async volver(correo: string, codigo: string): Promise<string> {
+    return this.pedirPase({ accion: 'volver', correo, codigo });
+  }
+
+  private async pedirPase(body: Record<string, unknown>): Promise<string> {
+    const { pase } = await this.llamar(body);
     if (!pase) throw new ErrorDemo(SIN_RESPUESTA);
     return pase;
   }
@@ -58,6 +75,7 @@ export class DemoRepository {
     throw new ErrorDemo(
       typeof cuerpo?.error === 'string' ? cuerpo.error : SIN_RESPUESTA,
       cuerpo?.codigo === 'enlace',
+      cuerpo?.codigo === 'con_codigo',
     );
   }
 }

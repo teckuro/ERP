@@ -15,7 +15,7 @@ import { UsarDemoPage } from './usar-demo.page';
 class PaginaVacia {}
 
 const TOKEN = 'a'.repeat(43);
-const repositorio = { solicitar: vi.fn(), abrir: vi.fn() };
+const repositorio = { solicitar: vi.fn(), abrir: vi.fn(), volver: vi.fn() };
 const auth = { ingresarConPase: vi.fn() };
 let harness: RouterTestingHarness;
 
@@ -62,6 +62,7 @@ describe('Demo para clientes', () => {
   beforeEach(async () => {
     repositorio.solicitar.mockReset().mockResolvedValue(null);
     repositorio.abrir.mockReset().mockResolvedValue('pase');
+    repositorio.volver.mockReset().mockResolvedValue('pase');
     auth.ingresarConPase.mockReset().mockResolvedValue(undefined);
     await usarAmbiente('dev');
   });
@@ -100,9 +101,13 @@ describe('Demo para clientes', () => {
       expect(raiz().querySelectorAll('.campo__error')).toHaveLength(1);
     });
 
-    it('sin envío de correo muestra el enlace', async () => {
-      repositorio.solicitar.mockResolvedValue(`https://demo.test/abrir-demo#${TOKEN}`);
+    it('sin envío de correo muestra el enlace y el código', async () => {
+      repositorio.solicitar.mockResolvedValue({
+        enlace: `https://demo.test/abrir-demo#${TOKEN}`,
+        codigo: 'ABCD2345',
+      });
       await llenarYEnviar();
+      expect(texto()).toContain('ABCD-2345');
       expect(raiz().querySelector('a.boton')?.getAttribute('href')).toContain(TOKEN);
     });
 
@@ -110,6 +115,36 @@ describe('Demo para clientes', () => {
       await llenarYEnviar();
       expect(texto()).toContain('Revise su correo');
       expect(texto()).toContain('ana@empresa.test');
+    });
+
+    it('si el correo ya tiene una demo pide el código, sin volver a escribir el correo', async () => {
+      repositorio.solicitar.mockRejectedValue(new ErrorDemo('Ya tiene.', false, true));
+      const page = await llenarYEnviar();
+      expect(texto()).toContain('Volver a mi demo');
+
+      page.formVolver.patchValue({ clave: 'abcd-2345' });
+      raiz().querySelector('form')!.dispatchEvent(new Event('submit'));
+      await refrescar();
+      expect(repositorio.volver).toHaveBeenCalledWith('ana@empresa.test', 'abcd-2345');
+      expect(auth.ingresarConPase).toHaveBeenCalledWith('pase');
+      expect(TestBed.inject(Router).url).toBe('/');
+    });
+
+    it('un código incompleto no se envía y uno errado muestra el motivo', async () => {
+      repositorio.volver.mockRejectedValue(new ErrorDemo('No coinciden.'));
+      await abrir('/usar-demo');
+      const page = harness.routeDebugElement?.componentInstance as UsarDemoPage;
+      page.mostrarVolver(true);
+      for (const codigo of ['ABC', 'ABCD2345']) {
+        await refrescar();
+        expect(repositorio.volver).not.toHaveBeenCalled();
+        page.formVolver.setValue({ correo: 'ana@empresa.test', clave: codigo });
+        raiz().querySelector('form')!.dispatchEvent(new Event('submit'));
+      }
+      await refrescar();
+      expect(raiz().querySelectorAll('.campo__error')).toHaveLength(0);
+      expect(texto()).toContain('No coinciden.');
+      expect(auth.ingresarConPase).not.toHaveBeenCalled();
     });
 
     it('un rechazo conserva lo escrito', async () => {
