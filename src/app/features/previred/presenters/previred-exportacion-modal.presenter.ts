@@ -127,7 +127,7 @@ function accionCorreccion(falta: {
   recalcular: boolean;
 }): string {
   const pasos = [
-    ...(falta.empresa ? ['indique la mutual en Empresas'] : []),
+    ...(falta.empresa ? ['indique la mutual de la empresa'] : []),
     ...(falta.parametros ? ['confirme la caja en Parámetros'] : []),
     ...(falta.ficha ? ['complete las fichas en Empleados'] : []),
     ...(falta.recalcular ? ['vuelva a calcular la nómina y genere las liquidaciones'] : []),

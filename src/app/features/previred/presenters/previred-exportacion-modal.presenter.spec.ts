@@ -154,7 +154,7 @@ describe('previred-exportacion-modal.presenter', () => {
       bloqueos: [
         { nivel: 'bloqueo', mensaje: 'Ana Prueba: falta el sexo.', seccion: 'general' },
         { nivel: 'bloqueo', mensaje: 'Luis Prueba: falta el SIS.', recalcular: true },
-        { nivel: 'bloqueo', mensaje: 'Indique la mutual en Empresas.', empresa: true },
+        { nivel: 'bloqueo', mensaje: 'Indique la mutual de la empresa.', empresa: true },
       ],
       revisiones: [],
       puedeDescargar: false,
@@ -162,7 +162,7 @@ describe('previred-exportacion-modal.presenter', () => {
     });
 
     expect(secciones[1].text).toBe(
-      'Indique la mutual en Empresas; después, complete las fichas en Empleados; después, vuelva a calcular la nómina y genere las liquidaciones.',
+      'Indique la mutual de la empresa; después, complete las fichas en Empleados; después, vuelva a calcular la nómina y genere las liquidaciones.',
     );
   });
 
