@@ -29,6 +29,13 @@ export const MODULOS_PERMISO = [
 
 export type ModuloPermiso = (typeof MODULOS_PERMISO)[number];
 
+/** No dependen del perfil: Administrador lo da el nivel de acceso y Empresas, ser dueño del ERP. */
+export type ModuloFijo = 'empresas' | 'administracion';
+
+export function esModuloFijo(modulo: ModuloPermiso): modulo is ModuloFijo {
+  return modulo === 'empresas' || modulo === 'administracion';
+}
+
 export interface PermisoModulo {
   ver: boolean;
   editar: boolean;
@@ -85,7 +92,8 @@ export function permisosPorDefectoDesdeRol(rol: RolRemuneracionesLogico): Permis
     conceptos: permiso(conSesion, esAdmin),
     movimientos: permiso(conSesion, esAdmin || esOperador),
     licencias: permiso(conSesion, esAdmin || esOperador),
-    empresas: permiso(conSesion, esAdmin),
+    // EMP-02: solo del dueño del ERP. Ver `permisosDueno`.
+    empresas: permiso(false, false),
     reportes: permiso(conSesion, esAdmin),
     // Solo consulta: no hay nada que editar. La Edge Function valida «ver» en la base (ASIS-01).
     asistente: permiso(conSesion, false),
@@ -97,8 +105,7 @@ export function permisosPorDefectoDesdeRol(rol: RolRemuneracionesLogico): Permis
  * Combina los permisos por defecto del rol base con los ajustes finos del
  * perfil. Solo se aplican claves definidas; `editar: true` implica `ver: true` y
  * quitar «ver» quita también el «editar» que venía del rol base.
- * La administración de seguridad nunca se habilita vía ajuste fino: requiere
- * rol base admin del sistema.
+ * La administración de seguridad y Empresas nunca se habilitan vía ajuste fino.
  */
 export function combinarPermisosPerfil(
   base: PermisosPorModulo,
@@ -110,7 +117,7 @@ export function combinarPermisosPerfil(
   for (const modulo of MODULOS_PERMISO) {
     const ajuste = finos[modulo];
     if (!ajuste) continue;
-    if (modulo === 'administracion') continue;
+    if (esModuloFijo(modulo)) continue;
 
     const ver = ajuste.ver ?? resultado[modulo].ver;
     const editar = ajuste.editar ?? (ver && resultado[modulo].editar);
@@ -120,6 +127,14 @@ export function combinarPermisosPerfil(
     };
   }
   return resultado;
+}
+
+/**
+ * EMP-02: Empresas es solo del dueño del ERP, marcado con `dueno_erp` en `app_metadata`.
+ * Ningún nivel ni perfil la otorga. `sec_permiso_modulo()` aplica lo mismo en la base.
+ */
+export function permisosDueno(permisos: PermisosPorModulo, esDueno: boolean): PermisosPorModulo {
+  return { ...permisos, empresas: permiso(esDueno, esDueno) };
 }
 
 /** Normaliza el jsonb crudo de BD a `PermisosFinosPerfil` (ignora claves extrañas). */

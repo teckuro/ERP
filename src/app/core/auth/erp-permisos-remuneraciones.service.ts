@@ -8,6 +8,7 @@ import { AuthService } from './auth.service';
 import {
   combinarPermisosPerfil,
   normalizarPermisosFinos,
+  permisosDueno,
   permisosPorDefectoDesdeRol,
   type PermisosFinosPerfil,
   type PermisosPorModulo,
@@ -30,6 +31,11 @@ export function resolverRolRemuneracionesDesdeUser(user: User | null): RolRemune
     autenticado: true,
     appMetadataRole: appMeta?.['role'] ?? appMeta?.['rol'],
   });
+}
+
+/** Lo asigna solo el servidor (SEC-07). Se exige el booleano, no un texto parecido. */
+function esDuenoErp(user: User | null): boolean {
+  return (user?.app_metadata as Record<string, unknown> | undefined)?.['dueno_erp'] === true;
 }
 
 function tienePerfilAsignado(user: User | null): boolean {
@@ -83,7 +89,10 @@ export class ErpPermisosRemuneracionesService {
     // Sin acceso, un ajuste del perfil tampoco lo otorga.
     return rol === 'sin_acceso' || rol === 'sin_sesion'
       ? base
-      : combinarPermisosPerfil(base, this.perfilState()?.permisos);
+      : permisosDueno(
+          combinarPermisosPerfil(base, this.perfilState()?.permisos),
+          esDuenoErp(this.auth.currentUser()),
+        );
   });
 
   /** Carga el perfil una vez por sesión. Si falla, la siguiente llamada reintenta. */

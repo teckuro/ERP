@@ -22,6 +22,16 @@ Anticipos y nóminas extraordinarias parten desactivados (`feature_gates`).
 
 La cuenta nueva nace con una clave aleatoria que nadie conoce: el administrador define la suya en **Recuperar contraseña**. Después crea al resto desde Administrador → Usuarios, que les asigna su empresa.
 
+## Dueño del ERP (EMP-02)
+
+La pantalla Empresas y los cambios a empresa, sucursales y departamentos son solo del dueño del ERP. Ningún nivel de acceso ni perfil los da. La cuenta se marca una vez, desde la base (en producción, con el OK explícito del dueño), y la persona vuelve a ingresar:
+
+```sql
+update auth.users set raw_app_meta_data = raw_app_meta_data || '{"dueno_erp": true}' where id = '…';
+```
+
+Si a un cliente le falta la mutual o la comuna, la pantalla le pide avisar al administrador del ERP.
+
 ## Qué rechaza
 
 - RUT inválido o ya registrado, o un campo desconocido en el JSON.
