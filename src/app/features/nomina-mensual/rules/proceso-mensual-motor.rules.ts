@@ -33,6 +33,7 @@ import { descontarAnticipoNomina } from './proceso-mensual-motor-descuento-antic
 import { resolverAfcTrabajador } from './proceso-mensual-afc.rules';
 import { resolverSueldoMinimoTrabajador } from './proceso-mensual-sueldo-minimo.rules';
 import { esLineaApv, rebajaTributariaApv, resolverApv } from './proceso-mensual-apv.rules';
+import { resolverCotizacionExterior } from './proceso-mensual-cotizacion-exterior.rules';
 import { horasInformadas, montoHorasExtra } from './proceso-mensual-horas-extra.rules';
 import {
   ausenciasJustificadas,
@@ -573,9 +574,16 @@ export function calcularTrabajador(args: {
     pushTraza(trazabilidad, 'SALUD_TOPE_TRIBUTARIO', 'parametros', 'parametros_generales', topePrevisional.campo, saludCalc.monto, 'min(cotizacion salud, 7% del tope imponible)', saludTributaria, input.parametrosPeriodo?.periodo ?? null, null);
   }
   const rebajaApv = aplicarApv(input, trabajador, baseImponibleSinTope, descuentosVoluntarios, issues, trazabilidad);
-  const descuentosLegalesTributarios = cotizacionAfp + cotizacionTrabajoPesado + saludTributaria + cotizacionAfc + rebajaApv;
+  const exterior = resolverCotizacionExterior([...descuentosLegales, ...descuentosVoluntarios], tecnicoExento, topePrevisional?.valor ?? null);
+  if (exterior.aviso) {
+    pushIssue(issues, exterior.aviso.codigo, 'ADVERTENCIA', exterior.aviso.mensaje, 'motor', trabajador.idPersona, 'descuentosVoluntarios');
+  }
+  if (exterior.rebaja > 0 && topePrevisional != null) {
+    pushTraza(trazabilidad, 'COTIZACION_EXTERIOR_REBAJA_IMPUESTO', 'parametros', 'parametros_generales', topePrevisional.campo, topePrevisional.valor, 'min(cotización fuera de Chile, tope imponible) (Ley 18.156, art. 2)', exterior.rebaja, input.parametrosPeriodo?.periodo ?? null, null);
+  }
+  const descuentosLegalesTributarios = cotizacionAfp + cotizacionTrabajoPesado + saludTributaria + cotizacionAfc + rebajaApv + exterior.rebaja;
   const baseAntesDeZona = redondear(Math.max(0, haberesTributables - descuentosLegalesTributarios));
-  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B)', baseAntesDeZona);
+  pushTraza(trazabilidad, 'BASE_TRIBUTABLE', 'motor', 'resultado', 'haberesTributables-descuentosLegales', `${haberesTributables}-${descuentosLegalesTributarios}`, 'max(0, haberes tributables - AFP - trabajo pesado - salud - AFC - APV régimen B - cotización fuera de Chile)', baseAntesDeZona);
   const baseTributable = baseAntesDeZona - rebajarZonaExtrema(input.periodo, trabajador, baseAntesDeZona, issues, trazabilidad);
 
   const impuesto = calcularImpuestoUnico(baseTributable, input.catalogos.tablaImpuestoUnico);
@@ -586,8 +594,8 @@ export function calcularTrabajador(args: {
   }
   if (impuesto.monto > 0) {
     descuentosLegales.push({ codigo: 'IMPUESTO_UNICO', descripcion: 'Impuesto unico preliminar', monto: impuesto.monto, origen: 'tabla_impuesto_unico' });
-    if (tecnicoExento) {
-      pushIssue(issues, 'TECNICO_EXTRANJERO_IMPUESTO', 'ADVERTENCIA', 'El impuesto se calculó sin rebajar lo que cotiza en su país. Si tiene los comprobantes, revise el impuesto antes de pagar.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
+    if (tecnicoExento && exterior.descontado === 0) {
+      pushIssue(issues, 'TECNICO_EXTRANJERO_IMPUESTO', 'ADVERTENCIA', 'El impuesto se calculó sin rebajar lo que cotiza en su país. Si la empresa se lo descuenta, agréguelo en Movimientos con un concepto de código 3146. Si lo paga por su cuenta, revise el impuesto antes de pagar.', 'empleados', trabajador.idPersona, 'tecnicoExtranjeroExento');
     }
   }
   if (impuesto.tramo) {

@@ -137,7 +137,7 @@ export class PanelConceptoComponent {
   readonly aviso = computed(() =>
     this.editaMarcas() ? avisoClasificacion(this.formulario(), this.codigo()) : '',
   );
-  readonly ejemplo = computed(() => ejemploConcepto(this.formulario()));
+  readonly ejemplo = computed(() => ejemploConcepto(this.formulario(), this.codigo()?.codigoLre));
   readonly cambiaCalculo = computed(() => {
     const concepto = this.concepto();
     const formulario = this.formulario();

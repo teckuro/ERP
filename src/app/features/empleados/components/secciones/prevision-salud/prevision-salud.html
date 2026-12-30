@@ -47,7 +47,9 @@
               </div>
               <p class="field-message field-message--nota">
                 @if (motivo) {
-                  Marque la fecha y el respaldo en Condiciones especiales.
+                  Marque la fecha y el respaldo en Condiciones especiales{{
+                    enFicha ? ', en la pestaña Trabajo' : ''
+                  }}.
                 } @else {
                   Sin uno de estos motivos, le corresponde una AFP.
                 }

@@ -59,7 +59,12 @@ describe('conceptos-vista.presenter', () => {
     expect(libre.pares[2].nota).toBe('No paga impuesto');
     const descuento = ejemploConcepto({ grupo: 'descuento', imponible: false, tributable: false });
     expect(descuento.pares).toEqual([]);
-    expect(descuento.texto).toContain('El líquido baja $50.000');
+    expect(descuento.texto).toContain('No cambia las cotizaciones ni el impuesto');
+    const exterior = ejemploConcepto(
+      { grupo: 'descuento', imponible: false, tributable: false },
+      '3146',
+    );
+    expect(exterior.texto).toContain('también baja la base de su impuesto');
   });
 
   it('avisa si el código y las marcas no dicen lo mismo', () => {
