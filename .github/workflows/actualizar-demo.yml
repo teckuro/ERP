@@ -1,0 +1,29 @@
+name: actualizar-demo
+
+# DEMO-02: la demo para clientes corre en la rama `demo`, una copia exacta de `main` que Vercel publica
+# con las variables de Preview (base de pruebas). Así no ve lo que está a medio probar en `develop`.
+# Nunca se trabaja en `demo`: si el avance no es directo, falla en vez de sobrescribir.
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: actualizar-demo
+
+permissions:
+  contents: write
+
+jobs:
+  copiar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Llevar main a demo
+        run: git push origin HEAD:refs/heads/demo

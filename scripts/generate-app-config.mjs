@@ -40,10 +40,10 @@ const key = (
 const supportEmail = (process.env.SUPPORT_EMAIL ?? 'admin@erp.cl').trim().toLowerCase();
 
 // DEMO-01: la demo para clientes vive en la base de pruebas. Desde producción, «Usar demo» lleva
-// a la versión de develop; ERP_DEMO_URL la cambia (por ejemplo, al tener dominio propio).
+// a la rama `demo`, copia de main (actualizar-demo.yml); ERP_DEMO_URL la cambia (por ejemplo, al tener dominio propio).
 const demoUrl =
   process.env.ERP_DEMO_URL?.trim() ||
-  'https://erp-git-develop-juan-huertas-projects-9c0351cb.vercel.app/usar-demo';
+  'https://erp-git-demo-juan-huertas-projects-9c0351cb.vercel.app/usar-demo';
 
 const PLACEHOLDER_KEY = /YOUR_|REPLACE_ME|CHANGEME/i;
 const PLACEHOLDER_URL = /YOUR_PROJECT|example\.com/i;
