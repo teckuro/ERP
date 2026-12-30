@@ -13,23 +13,35 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
-import { Eye, Trash2 } from 'lucide-angular/src/icons';
+import { Eye, Printer, Trash2, Upload } from 'lucide-angular/src/icons';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
-import { AccionesFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
+import {
+  AccionesFilaComponent,
+  EstadoFilaComponent,
+} from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
+import { ImpresionContratoComponent } from '../../components/impresion-contrato/impresion-contrato.component';
+import type { ContratoEmitido, HojaContrato } from '../../models/contrato-documento.model';
 import type {
   CambioDocumento,
   DocumentoTrabajador,
   TipoDocumento,
 } from '../../models/documento-trabajador.model';
+import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
+import {
+  enlaceContrato,
+  filasContrato,
+  type FilaContrato,
+} from '../../utils/contrato-documento.presenter';
 import {
   filasHistorico,
   gruposDocumentos,
@@ -37,6 +49,7 @@ import {
   tamanoTexto,
   type FilaDocumento,
 } from '../../utils/documentos-ficha.presenter';
+import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
 
 /** Cuántos cambios del histórico se ven sin pedir el resto. */
 const HISTORICO_A_LA_VISTA = 5;
@@ -47,10 +60,13 @@ const HISTORICO_A_LA_VISTA = 5;
   imports: [
     AccionesFilaComponent,
     CalendarInputComponent,
+    EstadoFilaComponent,
     EstadoVacioComponent,
     FormsModule,
+    ImpresionContratoComponent,
     LucideAngularModule,
     MessageBoxComponent,
+    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ficha-documentos-container.html',
@@ -62,11 +78,14 @@ const HISTORICO_A_LA_VISTA = 5;
 })
 export class FichaDocumentosContainer implements OnInit {
   private readonly servicio = inject(DocumentosTrabajadorService);
+  private readonly servicioContratos = inject(ContratosDocumentoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   readonly idPersona = input.required<number>();
+  /** Contrato que puede tener su documento; `null` en honorarios o si ya no trabaja. */
+  readonly idContrato = input<number | null>(null);
   /** Hay un documento a medio agregar: la ficha pregunta antes de cambiar de pestaña. */
   readonly sinGuardar = output<boolean>();
   /** Se agregó o eliminó uno: el historial de la ficha quedó atrasado. */
@@ -74,12 +93,31 @@ export class FichaDocumentosContainer implements OnInit {
 
   readonly verIcon = Eye;
   readonly eliminarIcon = Trash2;
+  readonly imprimirIcon = Printer;
+  readonly subirIcon = Upload;
 
   private readonly documentos = signal<DocumentoTrabajador[]>([]);
   readonly cargando = signal(true);
   readonly mensajeError = signal('');
   readonly aviso = signal<{ texto: string; error: boolean } | null>(null);
   readonly grupos = computed(() => gruposDocumentos(this.documentos(), fechaLocalIso(new Date())));
+
+  /** `null`: no se han podido leer. */
+  private readonly emitidos = signal<ContratoEmitido[] | null>(null);
+  readonly errorContratos = signal('');
+  readonly contratos = computed(() =>
+    filasContrato(this.emitidos() ?? [], fechaLocalIso(new Date())),
+  );
+  /** Solo si se sabe que no hay uno vigente. */
+  readonly enlaceCrear = computed(() => {
+    const idContrato = this.idContrato();
+    return idContrato !== null &&
+      this.puedeEditar() &&
+      this.emitidos()?.every((emitido) => emitido.idContrato !== idContrato)
+      ? enlaceContrato(this.idPersona(), idContrato)
+      : null;
+  });
+  readonly imprimiendo = signal<HojaContrato | null>(null);
 
   private readonly cambios = signal<CambioDocumento[]>([]);
   readonly errorHistorico = signal('');
@@ -128,10 +166,10 @@ export class FichaDocumentosContainer implements OnInit {
   async cargar(): Promise<void> {
     this.cargando.set(true);
     this.mensajeError.set('');
-    const historico = this.cargarHistorico();
+    const aparte = Promise.all([this.cargarHistorico(), this.cargarContratos()]);
     try {
       this.documentos.set(await this.servicio.listar(this.idPersona()));
-      await historico;
+      await aparte;
     } catch (error: unknown) {
       this.mensajeError.set(mensajeErrorParaUsuario(error, 'cargar los documentos'));
     } finally {
@@ -146,6 +184,29 @@ export class FichaDocumentosContainer implements OnInit {
       this.cambios.set(await this.servicio.historico(this.idPersona()));
     } catch (error: unknown) {
       this.errorHistorico.set(mensajeErrorParaUsuario(error, 'cargar el histórico de archivos'));
+    }
+  }
+
+  /** Aparte de la lista, igual que el histórico. */
+  async cargarContratos(): Promise<void> {
+    this.errorContratos.set('');
+    try {
+      this.emitidos.set(await this.servicioContratos.listar(this.idPersona()));
+    } catch (error: unknown) {
+      this.emitidos.set(null);
+      this.errorContratos.set(mensajeErrorParaUsuario(error, 'cargar los contratos'));
+    }
+  }
+
+  async imprimirContrato({ id }: FilaContrato): Promise<void> {
+    this.aviso.set(null);
+    try {
+      this.imprimiendo.set(await this.servicioContratos.hoja(id));
+    } catch (error: unknown) {
+      this.aviso.set({
+        texto: mensajeErrorParaUsuario(error, 'imprimir el contrato'),
+        error: true,
+      });
     }
   }
 
@@ -218,21 +279,10 @@ export class FichaDocumentosContainer implements OnInit {
 
   async ver({ documento }: FilaDocumento): Promise<void> {
     this.aviso.set(null);
-    // Se abre antes de pedir el enlace: después, el navegador la bloquea como ventana emergente.
-    const ventana = window.open('', '_blank');
-    if (ventana) ventana.opener = null;
     try {
-      const enlace = await this.servicio.enlace(documento.ruta);
-      if (!ventana) {
-        this.aviso.set({
-          texto: 'El navegador bloqueó la ventana. Permita las ventanas emergentes de este sitio.',
-          error: true,
-        });
-        return;
-      }
-      ventana.location.replace(enlace);
+      const texto = await abrirEnOtraVentana(() => this.servicio.enlace(documento.ruta));
+      if (texto) this.aviso.set({ texto, error: true });
     } catch (error: unknown) {
-      ventana?.close();
       this.aviso.set({ texto: mensajeErrorParaUsuario(error, 'abrir el documento'), error: true });
     }
   }

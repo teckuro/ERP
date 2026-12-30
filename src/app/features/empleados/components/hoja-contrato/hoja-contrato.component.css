@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  font-size: var(--hoja-letra, var(--erp-letra-14));
+  line-height: var(--hoja-interlinea, 24px);
+}
+
+h2 {
+  margin: 0 0 24px;
+  font-size: var(--hoja-titulo, var(--erp-letra-16));
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+strong,
+.fijo {
+  font-weight: 600;
+}
+
+.dato {
+  --fondo: var(--erp-primary-soft);
+  border-radius: 4px;
+  background: var(--fondo);
+  padding: 2px 0;
+  box-shadow: 0 0 0 2px var(--fondo);
+  box-decoration-break: clone;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.dato:hover {
+  --fondo: var(--erp-monto-cabeza);
+}
+
+.dato--falta {
+  --fondo: var(--erp-aviso-fondo);
+  border-radius: 4px;
+  background: var(--fondo);
+  color: var(--erp-aviso-texto);
+  font-weight: 500;
+}
+
+.dato--mirando,
+.dato--mirando:hover {
+  --fondo: var(--erp-primary);
+  color: #ffffff;
+}
+
+.dato:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 3px;
+}
+
+.firmas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: 72px;
+  break-inside: avoid;
+  /* Las firmas nunca quedan solas en una hoja. */
+  break-before: avoid;
+}
+
+p:last-of-type {
+  break-inside: avoid;
+}
+
+.firmas div {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid currentcolor;
+  padding-top: 8px;
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .firmas {
+    gap: 24px;
+  }
+}

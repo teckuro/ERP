@@ -9,7 +9,7 @@ describe('VencimientosRepository', () => {
   let respuesta: { data: unknown[] | null; error: unknown };
 
   const consulta: Record<string, unknown> = {};
-  for (const paso of ['select', 'eq', 'or', 'order', 'range']) {
+  for (const paso of ['select', 'eq', 'is', 'or', 'order', 'range']) {
     consulta[paso] = (...args: unknown[]) => {
       pasos.push([paso, args]);
       return consulta;
@@ -43,6 +43,27 @@ describe('VencimientosRepository', () => {
     expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
     expect(pasos).toContainEqual(['or', ['fecha_termino.is.null,fecha_termino.gte.2026-10-11']]);
     expect(pasos).toContainEqual(['or', ['estado.is.null,estado.neq.TERMINADO']]);
+  });
+
+  it('por firmar: ni anulados ni con copia, solo de personas activas', async () => {
+    respuesta = {
+      data: [
+        {
+          id_contrato_documento: 3,
+          numero: 14,
+          id_contrato: 9,
+          id_persona: 7,
+          firmar_hasta: '2027-01-12',
+          persona: { nombres: 'Ana', apellido_paterno: 'Prueba', apellido_materno: null },
+        },
+      ],
+      error: null,
+    };
+    const [fila] = await TestBed.inject(VencimientosRepository).listarPorFirmar();
+    expect(fila).toMatchObject({ id: 3, nombre: 'Ana Prueba', firmarHasta: '2027-01-12' });
+    expect(pasos).toContainEqual(['is', ['anulado_en', null]]);
+    expect(pasos).toContainEqual(['is', ['id_documento_firmado', null]]);
+    expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
   });
 
   it('traduce el error', async () => {

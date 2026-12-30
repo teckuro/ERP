@@ -38,7 +38,11 @@ const vigente = (periodo: string, idLiquidacionPeriodo: number, datos: object = 
 });
 
 describe('VencimientosService', () => {
-  const contratos = { listarContratos: vi.fn(), listarFiniquitos: vi.fn() };
+  const contratos = {
+    listarContratos: vi.fn(),
+    listarFiniquitos: vi.fn(),
+    listarPorFirmar: vi.fn(),
+  };
   const recordatorios = { listar: vi.fn() };
   const nominas = { listarResumenes: vi.fn(), listarLiquidacionesNomina: vi.fn() };
   const repositorio = { listarPagoPorCalculo: vi.fn() };
@@ -53,6 +57,7 @@ describe('VencimientosService', () => {
     vi.resetAllMocks();
     contratos.listarContratos.mockResolvedValue([]);
     contratos.listarFiniquitos.mockResolvedValue([]);
+    contratos.listarPorFirmar.mockResolvedValue([]);
     recordatorios.listar.mockResolvedValue([]);
     nominas.listarResumenes.mockResolvedValue([
       nomina('2026-11'),
@@ -254,6 +259,7 @@ describe('VencimientosService', () => {
       nominas.listarResumenes,
       contratos.listarContratos,
       contratos.listarFiniquitos,
+      contratos.listarPorFirmar,
       vacaciones.cargar,
       licencias.listar,
       recordatorios.listar,

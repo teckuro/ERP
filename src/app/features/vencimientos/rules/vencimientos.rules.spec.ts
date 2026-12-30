@@ -55,6 +55,30 @@ describe('estado de un plazo', () => {
   });
 });
 
+describe('contratos por firmar (art. 9 del Código del Trabajo)', () => {
+  it('vence en el plazo que guardó la base y lleva al contrato', () => {
+    const [plazo] = construir({
+      porFirmar: [
+        {
+          id: 3,
+          numero: 14,
+          idContrato: 9,
+          idPersona: 7,
+          nombre: 'Ana Prueba',
+          firmarHasta: '2026-12-09',
+        },
+      ],
+    });
+    expect(plazo).toMatchObject({
+      titulo: 'Firmar el contrato de Ana Prueba',
+      detalle: 'Contrato N° 14: falta guardar la copia firmada',
+      fecha: '2026-12-09',
+      estado: 'vencido',
+      ruta: '/empleados/7/contrato/9',
+    });
+  });
+});
+
 describe('fechas', () => {
   it('mueve el período a través del año', () => {
     expect(moverPeriodo('2027-01', -3)).toBe('2026-10');

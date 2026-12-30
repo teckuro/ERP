@@ -7,6 +7,7 @@ import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
   AccesoVencimientos,
   ContratoConTermino,
+  ContratoPorFirmar,
   DeclaracionMes,
   EntradaVencimientos,
   EstadoVencimiento,
@@ -201,6 +202,27 @@ function vacaciones(persona: VacacionesPendientes, hoy: string): SinEstado[] {
   ];
 }
 
+/** Art. 9 del Código del Trabajo: la base calcula el plazo al emitir (CON-01). */
+function firma({
+  id,
+  numero,
+  idContrato,
+  idPersona,
+  nombre,
+  firmarHasta,
+}: ContratoPorFirmar): SinEstado {
+  return {
+    id: `firma-${id}`,
+    fecha: firmarHasta,
+    titulo: `Firmar el contrato de ${nombre}`,
+    detalle: `Contrato N° ${numero}: falta guardar la copia firmada`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}`,
+    queryParams: {},
+  };
+}
+
 function finiquito({ idContrato, nombre, plazoPago }: FiniquitoDeContrato): SinEstado {
   return {
     id: `finiquito-${idContrato}`,
@@ -270,6 +292,7 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
     ...contratos(entrada.contratos, hoy).filter(
       ({ queryParams }) => !conFiniquito.has(queryParams['contrato']),
     ),
+    ...(entrada.porFirmar ?? []).map(firma),
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
     ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),

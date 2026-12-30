@@ -1193,6 +1193,108 @@ export type Database = {
           },
         ]
       }
+      contrato_ajuste: {
+        Row: {
+          id_empresa: number
+          exigir_revision: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          id_empresa: number
+          exigir_revision?: boolean
+        }
+        Update: {
+          id_empresa?: number
+          exigir_revision?: boolean
+        }
+        Relationships: []
+      }
+      contrato_documento: {
+        Row: {
+          id_contrato_documento: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          contenido: Json
+          datos: Json
+          emitido_el: string
+          firmar_hasta: string
+          id_documento_firmado: number | null
+          anulado_en: string | null
+          anulado_por_nombre: string | null
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_contrato_documento?: number
+          id_empresa: number
+          numero: number
+          id_contrato: number
+          id_persona: number
+          tipo: string
+          contenido: Json
+          datos: Json
+          emitido_el: string
+          firmar_hasta: string
+          id_documento_firmado?: number | null
+          anulado_en?: string | null
+          anulado_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_contrato_documento?: number
+          id_empresa?: number
+          numero?: number
+          id_contrato?: number
+          id_persona?: number
+          tipo?: string
+          contenido?: Json
+          datos?: Json
+          emitido_el?: string
+          firmar_hasta?: string
+          id_documento_firmado?: number | null
+          anulado_en?: string | null
+          anulado_por_nombre?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
+      contrato_plantilla: {
+        Row: {
+          id_empresa: number
+          tipo: string
+          clausulas: Json
+          version: number
+          revisada_el: string | null
+          revisada_por: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_empresa: number
+          tipo: string
+          clausulas: Json
+          version: number
+          revisada_el?: string | null
+          revisada_por?: string | null
+        }
+        Update: {
+          id_empresa?: number
+          tipo?: string
+          clausulas?: Json
+          version?: number
+          revisada_el?: string | null
+          revisada_por?: string | null
+        }
+        Relationships: []
+      }
       documento_trabajador: {
         Row: {
           id_documento: number
@@ -7999,6 +8101,29 @@ export type Database = {
           p_tipo: string
         }
         Returns: number
+      }
+      contrato_documento_anular: { Args: { p_id: number }; Returns: undefined }
+      contrato_documento_emitir: {
+        Args: { p_datos: Json; p_id_contrato: number }
+        Returns: number
+      }
+      contrato_documento_firmar: {
+        Args: { p_id: number; p_id_documento: number }
+        Returns: undefined
+      }
+      contrato_documento_vista: {
+        Args: { p_datos: Json | null; p_id_contrato: number }
+        Returns: Json
+      }
+      contrato_plantilla_exigir: { Args: { p_exigir: boolean }; Returns: undefined }
+      contrato_plantilla_guardar: {
+        Args: { p_clausulas: Json; p_tipo: string; p_version: number }
+        Returns: undefined
+      }
+      contrato_plantilla_listar: { Args: never; Returns: Json }
+      contrato_plantilla_revisar: {
+        Args: { p_revisor: string; p_tipo: string; p_version: number }
+        Returns: undefined
       }
       documento_trabajador_eliminar: { Args: { p_id: number }; Returns: undefined }
       documento_trabajador_registrar: {

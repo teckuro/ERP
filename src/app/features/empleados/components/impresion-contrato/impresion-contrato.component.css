@@ -1,0 +1,31 @@
+app-impresion-contrato {
+  display: none;
+}
+
+@media print {
+  /* Sin tamaño fijo: en Chile se imprime en carta u oficio. */
+  @page {
+    margin: 20mm;
+  }
+
+  html,
+  body.imprimiendo-contrato {
+    height: auto !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+  }
+
+  body.imprimiendo-contrato > :not(app-impresion-contrato) {
+    display: none !important;
+  }
+
+  body.imprimiendo-contrato > app-impresion-contrato {
+    --hoja-letra: 11pt;
+    --hoja-titulo: 13pt;
+    --hoja-interlinea: 1.5;
+    display: block;
+    color: #000000;
+  }
+}

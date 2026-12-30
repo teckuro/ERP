@@ -77,6 +77,16 @@ export interface FiniquitoDeContrato {
   pagado: boolean;
 }
 
+/** Contrato emitido que todavía no tiene su copia firmada. */
+export interface ContratoPorFirmar {
+  id: number;
+  numero: number;
+  idContrato: number;
+  idPersona: number;
+  nombre: string;
+  firmarHasta: string;
+}
+
 export interface LicenciaPorTramitar {
   idLicencia: number;
   nombre: string | null;
@@ -106,6 +116,7 @@ export interface EntradaVencimientos {
   contratos: readonly ContratoConTermino[];
   vacaciones: readonly VacacionesPendientes[];
   licencias: readonly LicenciaPorTramitar[];
+  porFirmar?: readonly ContratoPorFirmar[];
   finiquitos?: readonly FiniquitoDeContrato[];
   recordatorios?: readonly Recordatorio[];
 }

@@ -49,6 +49,7 @@ import {
 import { presentarHistorial } from '../../presenters/historial.presenter';
 import { armarVistaPreviaDocumento } from '../../rules/administracion.rules';
 import { AdministracionService, MAXIMO_CAMBIOS } from '../../services/administracion.service';
+import { PlantillasContratoContainer } from '../plantillas-contrato-container/plantillas-contrato-container';
 
 type PanelAbierto =
   | { tipo: 'usuario'; id: string | null }
@@ -66,6 +67,7 @@ type PanelAbierto =
     PanelCambioComponent,
     PanelPerfilComponent,
     PanelUsuarioComponent,
+    PlantillasContratoContainer,
     TablaHistorialComponent,
     TablaPerfilesComponent,
     TablaUsuariosComponent,
@@ -110,6 +112,7 @@ export class AdministracionContainer implements OnInit {
   readonly configLista = signal(false);
   readonly errorConfig = signal('');
   readonly errorFormato = signal('');
+  readonly plantillaSinGuardar = signal(false);
 
   readonly usuarios = computed(() =>
     presentarUsuarios(
@@ -145,6 +148,11 @@ export class AdministracionContainer implements OnInit {
       id: 'formato',
       label: 'Formato de liquidación',
       nota: this.formatoModificado() ? 'sin guardar' : undefined,
+    },
+    {
+      id: 'plantillas',
+      label: 'Plantillas de contrato',
+      nota: this.plantillaSinGuardar() ? 'sin guardar' : undefined,
     },
     { id: 'historial', label: 'Historial de cambios', nota: this.cantidadCambios() },
   ]);
@@ -242,9 +250,11 @@ export class AdministracionContainer implements OnInit {
 
   cambiarVista(vista: VistaAdministracion): void {
     if (vista === this.vista()) return;
-    const modificado = this.formatoModificado();
-    this.cambiosSinGuardar.antesDePerder(modificado, () => {
-      if (modificado) this.descartarFormato();
+    const formato = this.formatoModificado();
+    this.cambiosSinGuardar.antesDePerder(formato || this.plantillaSinGuardar(), () => {
+      if (formato) this.descartarFormato();
+      // Lo escrito en las plantillas se va con su pestaña.
+      this.plantillaSinGuardar.set(false);
       this.mostrarVista(vista);
     });
   }

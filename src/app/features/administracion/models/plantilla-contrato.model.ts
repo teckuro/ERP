@@ -1,0 +1,31 @@
+/** Mismos valores que el CHECK de `contrato_plantilla.tipo` (CON-01). */
+export type TipoPlantilla = 'INDEFINIDO' | 'PLAZO_FIJO' | 'OBRA_SERVICIO';
+
+/** `opcional` se elige en cada contrato; `variable` va solo con sueldo variable. */
+export type CuandoClausula = 'siempre' | 'opcional' | 'variable';
+
+// `type` y no `interface`: así se puede enviar como `Json`.
+export type Clausula = {
+  clave: string;
+  titulo: string;
+  texto: string;
+  cuando: CuandoClausula;
+};
+
+export interface PlantillaContrato {
+  tipo: TipoPlantilla;
+  /** 0: texto de partida del sistema, que la empresa todavía no cambia ni revisa. */
+  version: number;
+  /** `aaaa-mm-dd` */
+  revisadaEl: string | null;
+  revisadaPor: string | null;
+  clausulas: readonly Clausula[];
+  /** Datos que el texto puede pedir entre corchetes. */
+  marcas: readonly string[];
+}
+
+export interface PlantillasEmpresa {
+  /** Sin revisión, el contrato no se emite. */
+  exigirRevision: boolean;
+  plantillas: readonly PlantillaContrato[];
+}

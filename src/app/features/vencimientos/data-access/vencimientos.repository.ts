@@ -5,6 +5,7 @@ import { injectSupabase } from '../../../core/services/supabase.service';
 import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
   ContratoConTermino,
+  ContratoPorFirmar,
   FiniquitoDeContrato,
   TipoContrato,
 } from '../models/vencimiento.model';
@@ -27,6 +28,15 @@ interface ContratoFila {
     apellido_paterno: string | null;
     apellido_materno: string | null;
   };
+}
+
+interface PorFirmarFila {
+  id_contrato_documento: number;
+  numero: number;
+  id_contrato: number;
+  id_persona: number;
+  firmar_hasta: string;
+  persona: ContratoFila['persona'];
 }
 
 interface FiniquitoFila {
@@ -69,6 +79,31 @@ export class VencimientosRepository {
       nombre: nombreDe(fila.persona),
       fechaTermino: fila.fecha_termino,
       tipo: fila.codigo_tipo_contrato,
+    }));
+  }
+
+  async listarPorFirmar(): Promise<ContratoPorFirmar[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('contrato_documento')
+        .select(
+          'id_contrato_documento, numero, id_contrato, id_persona, firmar_hasta, persona:persona!inner(nombres, apellido_paterno, apellido_materno)',
+        )
+        .is('anulado_en', null)
+        .is('id_documento_firmado', null)
+        .eq('persona.estado', 'ACTIVO')
+        .order('id_contrato_documento')
+        .range(primera, ultima)
+        .returns<PorFirmarFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los contratos por firmar');
+    return data.map((fila) => ({
+      id: fila.id_contrato_documento,
+      numero: fila.numero,
+      idContrato: fila.id_contrato,
+      idPersona: fila.id_persona,
+      nombre: nombreDe(fila.persona),
+      firmarHasta: fila.firmar_hasta,
     }));
   }
 

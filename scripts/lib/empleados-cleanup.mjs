@@ -35,6 +35,15 @@ BEGIN
          OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
   END IF;
 END $$;
+-- CON-01: los contratos emitidos también.
+DO $$
+BEGIN
+  IF to_regclass('public.contrato_documento') IS NOT NULL THEN
+    DELETE FROM public.contrato_documento
+      WHERE id_persona IN (${list})
+         OR id_contrato IN (SELECT id_contrato FROM public.contrato WHERE id_persona IN (${list}));
+  END IF;
+END $$;
 -- PAG-01: el detalle de los archivos de pago impide borrar finiquitos y liquidaciones.
 DO $$
 BEGIN

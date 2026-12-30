@@ -1,0 +1,256 @@
+:host {
+  display: grid;
+  grid-template-columns: 272px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  min-height: 0;
+}
+
+.carga {
+  grid-column: 1 / -1;
+  margin: 24px 28px;
+}
+
+.tipos {
+  overflow-y: auto;
+  border-right: 1px solid var(--erp-linea);
+  padding: 16px;
+}
+
+.tipos__lista {
+  display: grid;
+  gap: 4px;
+}
+
+.tipos button {
+  display: grid;
+  justify-items: start;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 10px 12px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tipos button:hover {
+  background: var(--erp-fondo-suave);
+}
+
+.tipos button[aria-pressed='true'] {
+  background: var(--erp-elegido);
+}
+
+.tipos button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+.tipos strong {
+  font-weight: 600;
+}
+
+.exigir {
+  margin-top: 16px;
+  border-top: 1px solid var(--erp-linea);
+  padding: 12px 12px 0;
+}
+
+.exigir .field-message {
+  margin: 0;
+}
+
+.clausulas {
+  overflow-y: auto;
+  padding: 16px 28px 0 24px;
+}
+
+.clausulas > * {
+  max-width: 800px;
+}
+
+.clausulas__cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.clausulas__cabeza .boton {
+  flex: none;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--erp-letra-18);
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.aviso {
+  margin: 12px 0 0;
+}
+
+.revision {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.revision .form-field {
+  flex: 1 1 260px;
+}
+
+.revision .pie {
+  flex: none;
+}
+
+.revision .boton {
+  min-height: var(--erp-control-height);
+}
+
+ol {
+  margin: 16px 0 0;
+  border-top: 1px solid var(--erp-linea);
+  padding: 0;
+  list-style: none;
+}
+
+.clausula {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: start;
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 12px 0;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.clausula__numero {
+  color: var(--erp-tinta-2);
+  font-variant-numeric: tabular-nums;
+  line-height: 32px;
+  text-align: right;
+}
+
+.clausula h3 {
+  margin: 0;
+  line-height: 32px;
+}
+
+.clausula h3 span {
+  margin-left: 4px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+}
+
+.clausula p {
+  margin: 0;
+  color: var(--erp-tinta-2);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.clausula .dato {
+  color: var(--erp-primary);
+  font-weight: 500;
+}
+
+.agregar {
+  margin: 16px 0 24px;
+}
+
+/* Siempre a la vista mientras haya cambios. */
+.guardar {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--erp-linea);
+  background: #ffffff;
+  padding: 12px 0;
+}
+
+.guardar .boton {
+  flex: none;
+}
+
+@media (max-width: 1024px) {
+  :host {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .tipos {
+    overflow-y: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--erp-linea);
+    padding: 8px 16px;
+  }
+
+  .tipos__lista {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .tipos button {
+    flex: none;
+  }
+
+  .exigir {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 12px;
+    margin-top: 8px;
+    padding: 4px 12px 0;
+  }
+
+  .clausulas {
+    padding-left: 28px;
+  }
+
+  .clausula__numero,
+  .clausula h3 {
+    line-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  :host {
+    display: block;
+    height: auto;
+  }
+
+  /* Se desplaza la página entera: así «Guardar plantilla» queda fijo abajo. */
+  .clausulas {
+    overflow: visible;
+    padding: 16px 16px 0;
+  }
+
+  .clausulas__cabeza {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .clausulas__cabeza .boton {
+    align-self: stretch;
+  }
+
+  .clausula__numero,
+  .clausula h3 {
+    line-height: 24px;
+  }
+
+  .clausula app-acciones-fila {
+    grid-column: 2;
+    justify-content: flex-start;
+    margin-left: -14px;
+  }
+}
