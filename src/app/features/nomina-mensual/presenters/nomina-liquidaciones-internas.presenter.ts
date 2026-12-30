@@ -69,6 +69,20 @@ export function liquidacionVigente(
   return filas.find((fila) => fila.clasificacion === 'vigente') ?? null;
 }
 
+/**
+ * La versión que se autoriza, se paga y se entrega. Cerrar la nómina congela los montos, no los
+ * pagos: el cierre genera las liquidaciones, así que todo eso ocurre después.
+ */
+export function liquidacionEnTramite(
+  filas: readonly FilaLiquidacionInterna[],
+  estadoNomina: EstadoNomina,
+): FilaLiquidacionInterna | null {
+  if (estadoNomina === 'anulada') return null;
+  if (estadoNomina !== 'cerrada') return liquidacionVigente(filas);
+  const ultima = filas[0];
+  return ultima?.activo ? ultima : null;
+}
+
 /** Versión de referencia para medir cobertura de trabajadores (vigente o última materializada). */
 export function liquidacionReferenciaCobertura(
   filas: readonly FilaLiquidacionInterna[],

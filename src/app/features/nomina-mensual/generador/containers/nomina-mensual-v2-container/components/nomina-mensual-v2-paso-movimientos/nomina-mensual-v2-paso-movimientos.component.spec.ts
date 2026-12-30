@@ -9,6 +9,7 @@ import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-p
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { HaberesDescuentosService } from '../../../../../../haberes-descuentos/services/haberes-descuentos.service';
 import { NominaMensualV2PasoMovimientosComponent } from './nomina-mensual-v2-paso-movimientos.component';
+import { NovedadesMensualesService } from '../../../../../novedades/services/novedades-mensuales.service';
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 
 const CONCEPTOS_CATALOGO_MOCK = [
@@ -93,6 +94,7 @@ function configurarTestBed(
     providers: [
       provideErpPermisosStub(),
       { provide: NominaPeriodoService, useValue: servicio },
+      { provide: NovedadesMensualesService, useValue: {} },
       { provide: HaberesDescuentosService, useValue: haberesDescuentos },
     ],
   });
@@ -233,6 +235,62 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
     const actualizada = cmp.filasTrabajadores()[0];
     expect(actualizada.items).toEqual(items);
     expect(actualizada.itemsCargados).toBe(true);
+  });
+
+  describe('lo registrado en Movimientos', () => {
+    const abrir = async (periodo: string | null, novedades = vi.fn()) => {
+      (servicio['filtrarMovimientosPorTrabajador'] as ReturnType<typeof vi.fn>).mockResolvedValue({
+        filas: [filaMock({ trabajadorId: '10', itemsCargados: false })],
+        total: 1,
+      });
+      (
+        servicio['listarItemsMovimientosDeTrabajador'] as ReturnType<typeof vi.fn>
+      ).mockResolvedValue([]);
+      configurarTestBed(servicio);
+      TestBed.overrideProvider(NovedadesMensualesService, {
+        useValue: { listarNovedadesPeriodoYPersona: novedades },
+      });
+      const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+      fixture.componentRef.setInput('periodoRegistrados', periodo);
+      const cmp = fixture.componentInstance;
+      await cmp.cargar();
+      await cmp.abrirDetalle(cmp.filasTrabajadores()[0]);
+      return cmp;
+    };
+
+    it('la licencia del mes aparece en el detalle de la persona', async () => {
+      const novedades = vi.fn().mockResolvedValue([
+        {
+          idNovedad: 7,
+          idConcepto: null,
+          categoria: 'licencia_permiso',
+          tipoMovimiento: 'informativo',
+          codigoMotivoAusencia: 'LICENCIA_MEDICA',
+          cantidad: 5,
+          unidad: 'dias',
+          monto: null,
+          fechaEvento: '2026-12-21',
+          estado: 'aprobada',
+        },
+      ]);
+      const cmp = await abrir('2026-12', novedades);
+      expect(novedades).toHaveBeenCalledWith('2026-12', 10);
+      expect(cmp.filaDetalle()?.items.map((i) => i.origen)).toEqual(['registrado']);
+    });
+
+    it('un anticipo no los consulta, porque su cálculo no los usa', async () => {
+      const novedades = vi.fn();
+      const cmp = await abrir(null, novedades);
+      expect(novedades).not.toHaveBeenCalled();
+      expect(cmp.filaDetalle()?.items).toEqual([]);
+    });
+
+    it('si no se pueden leer, avisa en vez de mostrar que no hay', async () => {
+      const cmp = await abrir('2026-12', vi.fn().mockRejectedValue(new Error('sin red')));
+      expect(cmp.error()).not.toBeNull();
+      expect(cmp.filaDetalle()).toBeNull();
+    });
   });
 
   it('el panel se cierra si el trabajador sale de la página', async () => {
@@ -471,11 +529,49 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
   });
 
   describe('puedeContinuar() / avanzar()', () => {
-    it('retorna ok:false sin movimientos aplicados', () => {
+    async function crearCargado() {
       configurarTestBed(servicio);
       const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
-      const r = fixture.componentInstance.puedeContinuar();
-      expect(r.ok).toBe(false);
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+      await fixture.componentInstance.cargar();
+      return fixture;
+    }
+
+    it('un mes sin ningún movimiento deja continuar', async () => {
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar()).toEqual({ ok: true });
+    });
+
+    it('con pendientes y nada cargado no deja continuar y dice por qué', async () => {
+      (servicio['obtenerResumenMovimientos'] as ReturnType<typeof vi.fn>).mockResolvedValue({
+        ...RESUMEN_VACIO,
+        totalPendientes: 2,
+      });
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar()).toEqual({
+        ok: false,
+        razon: 'Cargue los movimientos pendientes antes de continuar.',
+      });
+    });
+
+    it('antes de cargar el resumen no deja continuar', () => {
+      configurarTestBed(servicio);
+      const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
+    });
+
+    it('si el resumen falla, el cero inicial no cuenta como «sin movimientos»', async () => {
+      (servicio['obtenerResumenMovimientos'] as ReturnType<typeof vi.fn>).mockRejectedValue(
+        new Error('red caída'),
+      );
+      const fixture = await crearCargado();
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
+    });
+
+    it('al cambiar de nómina, el resumen de la anterior no sirve', async () => {
+      const fixture = await crearCargado();
+      fixture.componentRef.setInput('nominaPeriodoId', 'np-2');
+      expect(fixture.componentInstance.puedeContinuar().ok).toBe(false);
     });
 
     it('retorna ok:true cuando el resumen global reporta aplicados', async () => {

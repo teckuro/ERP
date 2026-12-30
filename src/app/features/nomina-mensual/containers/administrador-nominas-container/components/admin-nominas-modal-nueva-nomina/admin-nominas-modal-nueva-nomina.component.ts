@@ -131,6 +131,8 @@ export class AdminNominasModalNuevaNominaComponent {
   readonly pageSizePreview = signal(25);
   /** Descarta respuestas de cargas anteriores que llegan tarde. */
   private secuenciaFilasPreview = 0;
+  /** La grilla pide su página al aparecer: hasta que llega la última respuesta, no está vacía. */
+  readonly cargandoFilasPreview = signal(false);
   /** La grilla muestra a quienes quedan fuera, con el motivo, en vez de los incluidos. */
   readonly verExcluidos = signal(false);
   readonly columnasExcluidos = COLUMNAS_EXCLUIDOS_CREACION;
@@ -325,7 +327,7 @@ export class AdminNominasModalNuevaNominaComponent {
         // Mantener el resumen del preview; el detalle es secundario.
         this.filasPreview.set([]);
         this.totalPreview.set(resultado.totales.incluidos);
-        this.error.set(mensajeErrorSupabaseParaUsuario(errFilas, 'cargar trabajadores del preview'));
+        this.error.set(mensajeErrorSupabaseParaUsuario(errFilas, 'cargar los trabajadores incluidos'));
       }
     } catch (err) {
       this.preview.set(null);
@@ -344,7 +346,11 @@ export class AdminNominasModalNuevaNominaComponent {
     this.pageSizePreview.set(consulta.pageSize);
     const busqueda = String(consulta.filterValues?.['busqueda'] ?? '').trim();
     this.busquedaPreview.set(busqueda);
-    await this.cargarFilasPreview(snap, consulta.page, consulta.pageSize, busqueda);
+    try {
+      await this.cargarFilasPreview(snap, consulta.page, consulta.pageSize, busqueda);
+    } catch (err) {
+      this.error.set(mensajeErrorSupabaseParaUsuario(err, 'cargar los trabajadores incluidos'));
+    }
   }
 
   enlaceFicha(idPersona: number) {
@@ -399,17 +405,24 @@ export class AdminNominasModalNuevaNominaComponent {
   ): Promise<void> {
     const secuencia = ++this.secuenciaFilasPreview;
     if (snap.detallePaginado) {
-      const pagina = await this.servicio.listarPreviewCreacionTrabajadores(
-        this.periodo(),
-        'mensual',
-        'incluidos',
-        { page, pageSize, total: 0 },
-        busqueda || undefined,
-        snap.codigoCiclo ?? null,
-      );
-      if (secuencia !== this.secuenciaFilasPreview) return;
-      this.filasPreview.set(mapearFilasPreviewCreacion(pagina.filas as TrabajadorIncluidoPreview[]));
-      this.totalPreview.set(pagina.total);
+      this.cargandoFilasPreview.set(true);
+      try {
+        const pagina = await this.servicio.listarPreviewCreacionTrabajadores(
+          this.periodo(),
+          'mensual',
+          'incluidos',
+          { page, pageSize, total: 0 },
+          busqueda || undefined,
+          snap.codigoCiclo ?? null,
+        );
+        if (secuencia !== this.secuenciaFilasPreview) return;
+        this.filasPreview.set(
+          mapearFilasPreviewCreacion(pagina.filas as TrabajadorIncluidoPreview[]),
+        );
+        this.totalPreview.set(pagina.total);
+      } finally {
+        if (secuencia === this.secuenciaFilasPreview) this.cargandoFilasPreview.set(false);
+      }
       return;
     }
 

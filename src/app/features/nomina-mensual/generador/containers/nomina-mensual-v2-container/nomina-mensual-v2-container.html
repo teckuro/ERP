@@ -90,6 +90,7 @@
               <app-nomina-mensual-v2-paso-movimientos
                 [nominaPeriodoId]="nominaPeriodoId()"
                 [fechaInicioNomina]="nominaCargada()?.fechaInicio ?? null"
+                [periodoRegistrados]="periodoRegistrados()"
                 [preparacionExterna]="preparacionOverlayActiva()"
                 (nominaCabeceraCambiada)="manejarNominaCabeceraCambiada()"
               />

@@ -19,7 +19,12 @@ export interface SolicitudItemMovimiento {
   item: ItemMovimientoTrabajador;
 }
 
-const TONO = { pendiente: 'pendiente', aplicado: 'listo', omitido: 'neutro' } as const;
+const TONO = {
+  pendiente: 'pendiente',
+  aplicado: 'listo',
+  omitido: 'neutro',
+  'por-autorizar': 'pendiente',
+} as const;
 
 @Component({
   selector: 'app-nomina-detalle-movimientos',
