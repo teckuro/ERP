@@ -4,7 +4,7 @@ Un cliente entra a «Usar demo», llena un formulario y recibe su propia empresa
 
 En producción, «Usar demo» (junto a «Ayuda») lleva a la rama `demo`: una copia exacta de `main` que Vercel publica con las variables de Preview (base de pruebas). Así un cambio a medio probar en `develop` no llega al cliente. La dirección la fija `ERP_DEMO_URL` en Vercel; sin ella se usa la de `scripts/generate-app-config.mjs`.
 
-La copia la actualiza `.github/workflows/actualizar-demo.yml` en cada publicación. Si falla, por ejemplo porque la publicación cambió un workflow, se hace a mano: `git push origin origin/main:demo`. Nunca se trabaja en `demo`.
+La copia la actualiza `.github/workflows/actualizar-demo.yml` en cada publicación. Si falla, por ejemplo porque la publicación cambió un workflow, se hacen a mano los mismos pasos. Vercel no publica dos veces un mismo commit, así que `demo` lleva uno propio con los archivos de `main`. Nunca se trabaja en `demo`.
 
 La base sí es compartida con `develop`: una migración aplicada en dev debe seguir funcionando con el código de `main`, o la demo se rompe hasta la siguiente publicación.
 
