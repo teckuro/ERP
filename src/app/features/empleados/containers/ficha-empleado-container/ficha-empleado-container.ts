@@ -73,6 +73,7 @@ import {
   buscarPrimerControlNgInvalido,
   enfocarElemento,
 } from '../../utils/empleado-alta-foco.util';
+import { admiteContrato } from '../../utils/contrato-documento.presenter';
 import { evaluarCompletitudYAptitudEmpleado } from '../../utils/empleado-completitud.rules';
 import {
   PESTANAS_FICHA,
@@ -300,6 +301,16 @@ export class FichaEmpleadoContainer implements OnInit {
       const count = this.pendientes().filter((p) => pestanaDePendiente(p) === opcion.id).length;
       return count > 0 ? { ...opcion, count } : opcion;
     });
+  });
+  /** Contrato del que se puede crear el documento, o `null`. */
+  readonly contratoCreable = computed(() => {
+    const empleado = this.empleado();
+    return empleado &&
+      empleado.estado !== 'inactivo' &&
+      empleado.estado !== 'desvinculado' &&
+      admiteContrato(empleado.valoresGuardados.contrato)
+      ? empleado.idContrato
+      : null;
   });
   readonly puedeValidar = computed(() => {
     const empleado = this.empleado();
@@ -706,6 +717,14 @@ export class FichaEmpleadoContainer implements OnInit {
   private abrirDatoPendiente(): void {
     const seccion = this.contextoNomina?.seccion;
     if (!this.empleado()) return;
+    // Al volver del contrato se abre donde estaba.
+    if (
+      this.route.snapshot.queryParamMap.get('pestana') === 'documentos' &&
+      this.pestanas().some(({ id }) => id === 'documentos')
+    ) {
+      this.pestana.set('documentos');
+      return;
+    }
     if (seccion) {
       this.pestana.set(pestanaDeBloque(seccion));
       return;

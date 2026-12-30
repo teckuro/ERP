@@ -1,5 +1,12 @@
-.doc-agregar {
-  margin-bottom: 8px;
+.doc-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.doc-reintentar {
+  margin-bottom: 16px;
 }
 
 /* El tema se lee como rótulo; el nombre del documento es lo que destaca. */
@@ -124,6 +131,6 @@
 }
 
 .doc-form__pie .boton,
-.doc-agregar {
+.doc-acciones .boton {
   flex: none;
 }

@@ -1,0 +1,198 @@
+.datos {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.datos__cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px 24px 24px 28px;
+}
+
+.datos__error {
+  flex: none;
+  margin: 0 24px 12px 28px;
+}
+
+.datos__pie {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  border-top: 1px solid var(--erp-linea);
+  padding: 12px 24px 12px 28px;
+}
+
+.datos__pie .boton {
+  flex: none;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--erp-letra-18);
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+.aviso {
+  margin: 12px 0 0;
+}
+
+.aviso strong {
+  font-weight: 600;
+}
+
+.aviso button,
+.enlace-boton {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.enlace-boton {
+  justify-self: start;
+  color: var(--erp-primary);
+}
+
+:is(.aviso button, .enlace-boton, .texto a):focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.grupo {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  margin: 24px 0 0;
+  border: 0;
+  padding: 0;
+}
+
+.grupo legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+details.mas {
+  display: block;
+  border-top: 1px solid var(--erp-linea);
+  border-bottom: 1px solid var(--erp-linea);
+}
+
+.mas summary {
+  padding: 12px 0;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+.mas summary:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.mas__campos {
+  display: grid;
+  gap: 12px;
+  padding-bottom: 16px;
+}
+
+p.grupo {
+  display: block;
+}
+
+.texto a {
+  color: var(--erp-primary);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+.field-message {
+  margin-top: 4px;
+}
+
+.grupo > .field-message {
+  margin: 0;
+}
+
+.horario {
+  display: grid;
+  gap: 8px;
+}
+
+.horario + .horario {
+  border-top: 1px solid var(--erp-linea);
+  padding-top: 12px;
+}
+
+.dias {
+  display: flex;
+  gap: 4px;
+}
+
+.dias .opcion {
+  padding: 0;
+}
+
+.horas {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.horas .form-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.horas .enlace-boton {
+  height: var(--erp-control-height);
+}
+
+.par-campos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.medio {
+  width: calc(50% - 6px);
+}
+
+@media (max-width: 1024px) {
+  .aviso button,
+  .enlace-boton {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .datos__error {
+    margin-inline: 16px;
+  }
+
+  .datos__cuerpo,
+  .datos__pie {
+    padding-inline: 16px;
+  }
+
+  .datos__pie .boton--principal {
+    flex: 1;
+  }
+}

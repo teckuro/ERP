@@ -1,5 +1,6 @@
 import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
 import type { PermisosPorModulo } from '../../../core/auth/erp-permisos-modulos.rules';
+import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-declaracion.rules';
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
@@ -7,6 +8,8 @@ import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
   AccesoVencimientos,
   ContratoConTermino,
+  ContratoPorCrear,
+  ContratoPorFirmar,
   DeclaracionMes,
   EntradaVencimientos,
   EstadoVencimiento,
@@ -23,6 +26,7 @@ export const DIAS_PROXIMOS = 9;
 export const DIAS_CONTRATO_ATRAS = 60;
 export const DIAS_ADELANTE = 90;
 const DIAS_HABILES_LICENCIA = 3;
+const DIAS_REGISTRO_DT = 15;
 
 /** Qué fuentes se leen según lo que el perfil puede ver. */
 export function accesoVencimientos(ver: PermisosPorModulo): AccesoVencimientos {
@@ -201,6 +205,58 @@ function vacaciones(persona: VacacionesPendientes, hoy: string): SinEstado[] {
   ];
 }
 
+/**
+ * Art. 9 del Código del Trabajo: el contrato consta por escrito en 15 días desde el ingreso, o en 5
+ * si es por obra o de menos de 30 días.
+ */
+function crearContrato({
+  idContrato,
+  idPersona,
+  nombre,
+  tipo,
+  fechaInicio,
+  fechaTermino,
+}: ContratoPorCrear): SinEstado {
+  const corto =
+    tipo === 'OBRA_SERVICIO' ||
+    (tipo === 'PLAZO_FIJO' &&
+      fechaTermino !== null &&
+      diasEntre(fechaInicio, fechaTermino) + 1 < 30);
+  return {
+    id: `crear-contrato-${idContrato}`,
+    fecha: sumarDias(fechaInicio, corto ? 5 : 15),
+    titulo: `Hacer el contrato de ${nombre}`,
+    detalle: `Ingresa el ${formatearFecha(fechaInicio)} y no tiene contrato guardado`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}`,
+    queryParams: {},
+  };
+}
+
+/** Art. 9 y 9 bis del Código del Trabajo: firmarlo y, ya firmado, registrarlo en la DT (CON-01). */
+function firma({
+  id,
+  numero,
+  idContrato,
+  idPersona,
+  nombre,
+  firmarHasta,
+  firmado,
+  fecha,
+}: ContratoPorFirmar): SinEstado {
+  return {
+    id: `firma-${id}`,
+    fecha: firmado ? sumarDias(fecha, DIAS_REGISTRO_DT) : firmarHasta,
+    titulo: `${firmado ? 'Registrar en la DT' : 'Firmar'} el contrato de ${nombre}`,
+    detalle: `Contrato N° ${numero}: ${firmado ? 'ya está firmado' : 'falta guardar la copia firmada'}`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}`,
+    queryParams: {},
+  };
+}
+
 function finiquito({ idContrato, nombre, plazoPago }: FiniquitoDeContrato): SinEstado {
   return {
     id: `finiquito-${idContrato}`,
@@ -270,6 +326,8 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
     ...contratos(entrada.contratos, hoy).filter(
       ({ queryParams }) => !conFiniquito.has(queryParams['contrato']),
     ),
+    ...(entrada.porCrear ?? []).map(crearContrato),
+    ...(entrada.porFirmar ?? []).map(firma),
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
     ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),

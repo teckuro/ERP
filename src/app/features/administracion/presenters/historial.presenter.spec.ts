@@ -103,6 +103,15 @@ describe('presentarRegistro', () => {
     );
   });
 
+  it('nombra las plantillas de contrato y su ajuste', () => {
+    expect(
+      presentar({ tabla: 'contrato_plantilla', accion: 'editar', sobre: 'OBRA_SERVICIO' }),
+    ).toMatchObject({ titulo: 'Plantilla de contrato modificada', sobre: 'Obra o faena' });
+    expect(presentar({ tabla: 'contrato_ajuste', accion: 'crear', sobre: null }).sobre).toBe(
+      'Contratos de trabajo',
+    );
+  });
+
   it('resiste usuarios y personas que ya no están y cambios nuevos', () => {
     expect(presentar({ idActor: 'x', sobre: null, tabla: 'otra' })).toMatchObject({
       titulo: 'Otro cambio',

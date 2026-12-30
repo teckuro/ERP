@@ -1,0 +1,128 @@
+<div class="datos">
+  <div class="datos__cuerpo">
+    <app-estado-fila [tono]="estado().tono">{{ estado().texto }}</app-estado-fila>
+    <h2>Contrato N° {{ contrato().numero }}</h2>
+    <p class="texto">
+      @if (nombre()) {
+        De {{ nombre() }}.
+      }
+      {{ detalle() }}.
+    </p>
+
+    <ol>
+      <li [class.hecho]="firmado()">
+        <h3>Imprimir dos ejemplares</h3>
+        <p class="texto">Uno para la empresa y otro para la persona trabajadora.</p>
+        <button
+          type="button"
+          class="boton"
+          data-testid="contrato-imprimir"
+          [class.boton--principal]="!firmado()"
+          [disabled]="ocupado()"
+          (click)="imprimir.emit()"
+        >
+          <lucide-icon [img]="imprimirIcon" [size]="16" aria-hidden="true" /> Imprimir
+        </button>
+      </li>
+      <li [class.hecho]="firmado()">
+        <h3>Firmar las dos partes</h3>
+        @if (!firmado()) {
+          <p class="texto">
+            A más tardar el <span class="sin-cortar">{{ firmarHasta() }}</span>. Si la persona se
+            niega a firmar, envíe el contrato a la Inspección del Trabajo dentro de ese plazo.
+          </p>
+        }
+      </li>
+      <li [class.hecho]="firmado()">
+        <h3>Guardar la copia firmada</h3>
+        @if (firmado()) {
+          <p class="texto">
+            Está entre los documentos de la ficha. Si no es la correcta, elimínela ahí y guarde
+            otra.
+          </p>
+          <button
+            type="button"
+            class="boton"
+            data-testid="contrato-ver-firmado"
+            [disabled]="ocupado()"
+            (click)="verFirmado.emit()"
+          >
+            Ver copia firmada
+          </button>
+        } @else if (puedeEditar()) {
+          <p id="contrato-copia-nota" class="texto">PDF, JPG o PNG de hasta 10 MB.</p>
+          <span class="boton subir">
+            <lucide-icon [img]="subirIcon" [size]="16" aria-hidden="true" />
+            {{ ocupado() ? 'Guardando…' : 'Elegir archivo' }}
+            <input
+              id="contrato-copia"
+              type="file"
+              accept="application/pdf,image/jpeg,image/png"
+              aria-label="Elegir la copia firmada"
+              aria-describedby="contrato-copia-nota"
+              data-testid="contrato-copia"
+              [disabled]="ocupado()"
+              (change)="elegirArchivo($event)"
+            />
+          </span>
+        } @else {
+          <p class="texto">Todavía no se guarda.</p>
+        }
+      </li>
+      <li [class.hecho]="registrado()">
+        <h3>Registrar en la Dirección del Trabajo</h3>
+        @if (registrado()) {
+          <p class="texto">
+            Marcado como registrado el <span class="sin-cortar">{{ registrado() }}</span>.
+          </p>
+          @if (puedeEditar()) {
+            <button
+              type="button"
+              class="boton"
+              data-testid="contrato-desmarcar"
+              [disabled]="ocupado()"
+              (click)="registrar.emit(false)"
+            >
+              Quitar la marca
+            </button>
+          }
+        } @else {
+          <p class="texto">
+            A más tardar el <span class="sin-cortar">{{ registrarHasta() }}</span>, en
+            <a href="https://midt.dirtrab.cl/" target="_blank" rel="noopener">Mi DT</a>, con el
+            contrato ya firmado. Se hace ahí; aquí solo queda anotado.
+          </p>
+          @if (puedeEditar() && firmado()) {
+            <button
+              type="button"
+              class="boton boton--principal"
+              data-testid="contrato-registrar"
+              [disabled]="ocupado()"
+              (click)="registrar.emit(true)"
+            >
+              Marcar como registrado
+            </button>
+          }
+        }
+      </li>
+    </ol>
+  </div>
+  <!-- Junto al botón: arriba quedaría fuera de la vista. -->
+  @if (mensajeError()) {
+    <p class="nota nota--error datos__error" role="alert">{{ mensajeError() }}</p>
+  }
+  <div class="datos__pie">
+    <button type="button" class="boton" (click)="volver.emit()">Volver a la ficha</button>
+    @if (puedeEditar() && !firmado() && !registrado()) {
+      <button
+        type="button"
+        class="boton boton--peligro"
+        data-testid="contrato-anular"
+        [disabled]="ocupado()"
+        (click)="anular.emit()"
+      >
+        Anular contrato
+      </button>
+    }
+  </div>
+</div>

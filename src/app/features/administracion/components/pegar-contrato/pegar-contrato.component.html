@@ -1,0 +1,28 @@
+<form class="pegar" novalidate data-testid="pegar-contrato" (ngSubmit)="separar()">
+  <div class="form-field">
+    <div class="field-label-row"><label for="pegar-texto">Texto del contrato</label></div>
+    <p id="pegar-nota" class="field-message field-message--nota">
+      Copie el contrato completo desde Word o PDF. Se separa donde dice PRIMERO, SEGUNDO… o 1., 2.…
+      Las partes y las firmas las pone el sistema.
+    </p>
+    <textarea
+      #campo
+      id="pegar-texto"
+      name="texto"
+      rows="16"
+      aria-describedby="pegar-nota pegar-problema"
+      class="employee-control employee-control--textarea"
+      [class.is-invalid]="!!problema()"
+      [attr.aria-invalid]="problema() ? 'true' : null"
+      [ngModel]="texto()"
+      (ngModelChange)="escribir($event)"
+    ></textarea>
+    <p id="pegar-problema" class="field-message" role="status" [textContent]="problema()"></p>
+  </div>
+  <div class="pie">
+    <button type="submit" class="boton boton--principal" [disabled]="!texto().trim()">
+      Separar en cláusulas
+    </button>
+    <button type="button" class="boton" (click)="cancelar.emit()">Cancelar</button>
+  </div>
+</form>

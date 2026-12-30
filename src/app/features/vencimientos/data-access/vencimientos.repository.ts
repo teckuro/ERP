@@ -5,6 +5,8 @@ import { injectSupabase } from '../../../core/services/supabase.service';
 import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
   ContratoConTermino,
+  ContratoPorCrear,
+  ContratoPorFirmar,
   FiniquitoDeContrato,
   TipoContrato,
 } from '../models/vencimiento.model';
@@ -27,6 +29,27 @@ interface ContratoFila {
     apellido_paterno: string | null;
     apellido_materno: string | null;
   };
+}
+
+interface PorFirmarFila {
+  id_contrato_documento: number;
+  numero: number;
+  id_contrato: number;
+  id_persona: number;
+  firmar_hasta: string;
+  fecha: string;
+  id_documento_firmado: number | null;
+  persona: ContratoFila['persona'];
+}
+
+interface PorCrearFila {
+  id_contrato: number;
+  id_persona: number;
+  fecha_inicio: string;
+  fecha_termino: string | null;
+  codigo_tipo_contrato: TipoContrato | null;
+  emitidos: { anulado_en: string | null }[];
+  persona: ContratoFila['persona'] & { documentos: { tipo: string }[] };
 }
 
 interface FiniquitoFila {
@@ -69,6 +92,69 @@ export class VencimientosRepository {
       nombre: nombreDe(fila.persona),
       fechaTermino: fila.fecha_termino,
       tipo: fila.codigo_tipo_contrato,
+    }));
+  }
+
+  /** Personas activas que ingresaron desde `desde` y no tienen contrato emitido ni guardado. */
+  async listarPorCrear(desde: string): Promise<ContratoPorCrear[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('contrato')
+        .select(
+          'id_contrato, id_persona, fecha_inicio, fecha_termino, codigo_tipo_contrato, emitidos:contrato_documento(anulado_en), persona:persona!inner(nombres, apellido_paterno, apellido_materno, documentos:documento_trabajador(tipo))',
+        )
+        .eq('relacion_laboral', 'CONTRATO')
+        .eq('persona.estado', 'ACTIVO')
+        .or('estado.is.null,estado.neq.TERMINADO')
+        // El de casa particular todavía no se crea aquí.
+        .or('codigo_tipo_contrato.is.null,codigo_tipo_contrato.neq.CASA_PARTICULAR')
+        .gte('fecha_inicio', desde)
+        .order('id_contrato')
+        .range(primera, ultima)
+        .returns<PorCrearFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los contratos por crear');
+    return data
+      .filter(
+        ({ emitidos, persona }) =>
+          emitidos.every(({ anulado_en }) => anulado_en !== null) &&
+          persona.documentos.every(({ tipo }) => tipo !== 'contrato'),
+      )
+      .map((fila) => ({
+        idContrato: fila.id_contrato,
+        idPersona: fila.id_persona,
+        nombre: nombreDe(fila.persona),
+        tipo: fila.codigo_tipo_contrato,
+        fechaInicio: fila.fecha_inicio,
+        fechaTermino: fila.fecha_termino,
+      }));
+  }
+
+  /** Emitidos a los que les falta la copia firmada o el registro en la DT. */
+  async listarPorFirmar(): Promise<ContratoPorFirmar[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('contrato_documento')
+        .select(
+          'id_contrato_documento, numero, id_contrato, id_persona, firmar_hasta, fecha, id_documento_firmado, persona:persona!inner(nombres, apellido_paterno, apellido_materno)',
+        )
+        .is('anulado_en', null)
+        .or('id_documento_firmado.is.null,registrado_el.is.null')
+        .eq('persona.estado', 'ACTIVO')
+        .order('id_contrato_documento')
+        .range(primera, ultima)
+        .returns<PorFirmarFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los contratos por firmar');
+    return data.map((fila) => ({
+      id: fila.id_contrato_documento,
+      numero: fila.numero,
+      idContrato: fila.id_contrato,
+      idPersona: fila.id_persona,
+      nombre: nombreDe(fila.persona),
+      firmarHasta: fila.firmar_hasta,
+      firmado: fila.id_documento_firmado !== null,
+      fecha: fila.fecha,
     }));
   }
 

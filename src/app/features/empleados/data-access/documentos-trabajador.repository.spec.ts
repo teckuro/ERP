@@ -94,8 +94,9 @@ describe('DocumentosTrabajadorRepository', () => {
   });
 
   it('registra el detalle vacío como nulo', async () => {
-    rpc.mockResolvedValue({ error: null });
-    await repository.registrar('1/7/x.pdf', { tipo: 'otro', detalle: '  ', venceEl: null });
+    rpc.mockResolvedValue({ data: 5, error: null });
+    const nuevo = { tipo: 'otro', detalle: '  ', venceEl: null } as const;
+    expect(await repository.registrar('1/7/x.pdf', nuevo)).toBe(5);
     expect(rpc).toHaveBeenCalledWith('documento_trabajador_registrar', {
       p_ruta: '1/7/x.pdf',
       p_tipo: 'otro',

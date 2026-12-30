@@ -77,6 +77,29 @@ export interface FiniquitoDeContrato {
   pagado: boolean;
 }
 
+/** Persona que ingresó hace poco y no tiene contrato en el ERP: ni emitido ni como documento. */
+export interface ContratoPorCrear {
+  idContrato: number;
+  idPersona: number;
+  nombre: string;
+  tipo: TipoContrato | null;
+  fechaInicio: string;
+  fechaTermino: string | null;
+}
+
+/** Contrato emitido al que le falta la copia firmada o el registro en la DT. */
+export interface ContratoPorFirmar {
+  id: number;
+  numero: number;
+  idContrato: number;
+  idPersona: number;
+  nombre: string;
+  firmarHasta: string;
+  firmado: boolean;
+  /** Fecha del contrato. */
+  fecha: string;
+}
+
 export interface LicenciaPorTramitar {
   idLicencia: number;
   nombre: string | null;
@@ -106,6 +129,8 @@ export interface EntradaVencimientos {
   contratos: readonly ContratoConTermino[];
   vacaciones: readonly VacacionesPendientes[];
   licencias: readonly LicenciaPorTramitar[];
+  porFirmar?: readonly ContratoPorFirmar[];
+  porCrear?: readonly ContratoPorCrear[];
   finiquitos?: readonly FiniquitoDeContrato[];
   recordatorios?: readonly Recordatorio[];
 }

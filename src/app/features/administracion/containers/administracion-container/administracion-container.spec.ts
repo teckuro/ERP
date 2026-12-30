@@ -15,6 +15,7 @@ import {
   perfilFicticio,
   usuarioFicticio,
 } from '../../testing/administracion.fixtures';
+import { PlantillasContratoService } from '../../services/plantillas-contrato.service';
 import { AdministracionContainer } from './administracion-container';
 
 describe('AdministracionContainer', () => {
@@ -67,6 +68,10 @@ describe('AdministracionContainer', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: AdministracionService, useValue: servicio },
+        {
+          provide: PlantillasContratoService,
+          useValue: { listar: () => Promise.resolve({ exigirRevision: false, plantillas: [] }) },
+        },
         { provide: AuthService, useValue: { currentUser: signal({ id: 'u1' }) } },
         { provide: EmpresaActivaService, useValue: { empresa: signal(null) } },
       ],
@@ -145,6 +150,18 @@ describe('AdministracionContainer', () => {
     pantalla.cambiarVista('usuarios');
     pantalla.cambiarVista('historial');
     expect(servicio.listarCambios).toHaveBeenCalledTimes(2);
+  });
+
+  it('no deja las plantillas de contrato con cambios sin preguntar', async () => {
+    await crear();
+    pantalla.cambiarVista('plantillas');
+    await esperar();
+    pantalla.plantillaSinGuardar.set(true);
+    pantalla.cambiarVista('usuarios');
+    expect(pantalla.vista()).toBe('plantillas');
+    TestBed.inject(CambiosSinGuardarService).descartar();
+    expect(pantalla.vista()).toBe('usuarios');
+    expect(pantalla.plantillaSinGuardar()).toBe(false);
   });
 
   it('no deja la pestaña del formato con cambios sin preguntar', async () => {

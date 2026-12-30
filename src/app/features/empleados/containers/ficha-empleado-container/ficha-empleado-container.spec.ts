@@ -16,6 +16,7 @@ import { VacacionesService } from '../../../vacaciones/services/vacaciones.servi
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
+import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
 import { EmpleadosService } from '../../services/empleados.service';
 import { fichaDePrueba } from '../../testing/ficha-empleado.fixture';
@@ -66,6 +67,7 @@ describe('FichaEmpleadoContainer', () => {
         { provide: EmpleadosService, useValue: servicio },
         { provide: VacacionesService, useValue: vacaciones },
         { provide: DocumentosTrabajadorService, useValue: { listar: async () => [] } },
+        { provide: ContratosDocumentoService, useValue: { listar: async () => [] } },
         {
           provide: ActivatedRoute,
           useValue: {

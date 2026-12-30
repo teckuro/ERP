@@ -15,6 +15,9 @@ import {
   problemaArchivo,
 } from '../rules/documento-trabajador.rules';
 
+/** Lo justo para volver a encontrarlo. */
+export type DocumentoGuardado = Pick<DocumentoTrabajador, 'id' | 'ruta'>;
+
 @Injectable({ providedIn: 'root' })
 export class DocumentosTrabajadorService {
   private readonly repository = inject(DocumentosTrabajadorRepository);
@@ -37,7 +40,7 @@ export class DocumentosTrabajadorService {
     return problemaArchivo(archivo.size, await this.formato(archivo));
   }
 
-  async agregar(idPersona: number, nuevo: NuevoDocumento): Promise<void> {
+  async agregar(idPersona: number, nuevo: NuevoDocumento): Promise<DocumentoGuardado> {
     const formato = await this.formato(nuevo.archivo);
     const problema = problemaArchivo(nuevo.archivo.size, formato);
     if (problema || !formato) throw new Error(problema);
@@ -49,7 +52,7 @@ export class DocumentosTrabajadorService {
     const ruta = `${idEmpresa}/${idPersona}/${nombre}`;
     await this.repository.subir(ruta, nuevo.archivo, formato);
     try {
-      await this.repository.registrar(ruta, nuevo);
+      return { id: await this.repository.registrar(ruta, nuevo), ruta };
     } catch (error: unknown) {
       // Un archivo sin registro no se ve en ninguna parte: no se deja guardado.
       await this.repository.borrarArchivo(ruta).catch(() => undefined);
@@ -58,7 +61,7 @@ export class DocumentosTrabajadorService {
   }
 
   /** Primero el archivo: si lo segundo falla, el documento sigue en la lista para repetirlo. */
-  async eliminar({ id, ruta }: DocumentoTrabajador): Promise<void> {
+  async eliminar({ id, ruta }: DocumentoGuardado): Promise<void> {
     await this.repository.borrarArchivo(ruta);
     await this.repository.eliminarRegistro(id);
   }

@@ -1,0 +1,16 @@
+.pegar {
+  display: grid;
+  gap: 12px;
+}
+
+.pegar textarea {
+  min-height: 320px;
+}
+
+.pie .boton {
+  flex: none;
+}
+
+.form-field > .field-message--nota {
+  margin: 0 0 6px;
+}
