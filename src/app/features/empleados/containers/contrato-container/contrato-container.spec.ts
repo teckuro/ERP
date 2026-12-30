@@ -273,6 +273,16 @@ describe('ContratoContainer', () => {
       expect(uno('contrato-copia')).not.toBeNull();
     });
 
+    it('con los plazos vencidos no pide cumplirlos en una fecha que ya pasó', async () => {
+      const pasos = () => host().querySelector('app-pasos-contrato')?.textContent ?? '';
+      servicio.delContrato.mockResolvedValue(
+        contratoEmitidoDePrueba({ fecha: '2020-01-02', firmarHasta: '2020-01-17' }),
+      );
+      await abrir();
+      expect(pasos().match(/El plazo venció el/g)).toHaveLength(2);
+      expect(pasos()).not.toContain('A más tardar');
+    });
+
     it('solo consulta lo ve e imprime, sin subir ni anular', async () => {
       await abrir(true);
       expect(uno('contrato-imprimir')).not.toBeNull();

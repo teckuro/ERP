@@ -84,4 +84,16 @@ RUT 1-9`;
       'propia-3',
     ]);
   });
+
+  // Arts. 22 y 30 del Código del Trabajo.
+  it('las horas extraordinarias pegadas van solo con límite de jornada', () => {
+    const nuevas = plantillaDesdePegado(
+      [
+        { titulo: 'Horas extraordinarias', texto: 'a' },
+        { titulo: 'Jornada', texto: 'b' },
+      ],
+      [],
+    );
+    expect(nuevas.map(({ cuando }) => cuando)).toEqual(['jornada', 'siempre']);
+  });
 });

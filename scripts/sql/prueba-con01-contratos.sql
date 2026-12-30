@@ -86,6 +86,14 @@ CREATE FUNCTION pg_temp.sueldo(p_monto NUMERIC, p_horas NUMERIC) RETURNS VOID LA
     UPDATE public.remuneracion SET sueldo_base = p_monto, horas_semanales = p_horas
      WHERE id_contrato = (SELECT contrato FROM con01_ctx);
 $$;
+CREATE FUNCTION pg_temp.sin_limite(p_excluido BOOLEAN) RETURNS VOID LANGUAGE sql SECURITY DEFINER AS $$
+    UPDATE public.contrato SET excluido_limite_jornada = p_excluido
+     WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+$$;
+CREATE FUNCTION pg_temp.ubicar_empresa(p_comuna TEXT, p_ciudad TEXT) RETURNS VOID LANGUAGE sql SECURITY DEFINER AS $$
+    UPDATE public.empresa SET comuna = p_comuna, ciudad = p_ciudad
+     WHERE id_empresa = (SELECT empresa FROM con01_ctx);
+$$;
 
 INSERT INTO auth.users (id, email, raw_app_meta_data)
 SELECT u.id, u.correo, u.meta
@@ -295,6 +303,17 @@ BEGIN
     PERFORM public.contrato_documento_registrar(v_otro, FALSE);
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_anular(%s, %L)', v_otro, '  ')) LIKE 'P0001 Este contrato tuvo una copia firmada%', 'anuló sin motivo uno que se firmó';
     PERFORM public.contrato_documento_anular(v_otro, 'Se imprimió con otro sueldo');
+
+    -- CON-02: sin límite de jornada (art. 22) no se pactan horas extraordinarias (arts. 30 y 32).
+    PERFORM pg_temp.entrar(x.admin, x.empresa);
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos)::TEXT LIKE '%"Horas extraordinarias"%', 'con jornada faltan las horas extraordinarias';
+    PERFORM pg_temp.sin_limite(TRUE);
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos)::TEXT NOT LIKE '%"Horas extraordinarias"%', 'horas extraordinarias sin límite de jornada';
+    PERFORM pg_temp.sin_limite(FALSE);
+    PERFORM pg_temp.ubicar_empresa('Valparaíso', ' valparaiso ');
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos)::TEXT NOT ILIKE '%Valparaíso, valpara%', 'repite la ciudad';
+    PERFORM pg_temp.ubicar_empresa('Providencia', 'Santiago');
+    ASSERT public.contrato_documento_vista(x.contrato, c_datos)::TEXT LIKE '%Providencia, Santiago%', 'perdió la ciudad';
 
     -- Plantillas: cambiar el texto quita la revisión; lo que pide la ley no se quita.
     PERFORM pg_temp.entrar(x.admin, x.empresa);

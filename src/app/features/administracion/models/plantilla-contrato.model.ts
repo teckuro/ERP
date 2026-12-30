@@ -3,9 +3,9 @@ export type TipoPlantilla = 'INDEFINIDO' | 'PLAZO_FIJO' | 'OBRA_SERVICIO';
 
 /**
  * `opcional` se elige en cada contrato; `variable` va solo con sueldo variable; `dato`, solo si
- * existe el dato que pide (haberes, beneficios, zona…).
+ * existe el dato que pide (haberes, beneficios, zona…); `jornada`, solo si tiene límite de jornada.
  */
-export type CuandoClausula = 'siempre' | 'opcional' | 'variable' | 'dato';
+export type CuandoClausula = 'siempre' | 'opcional' | 'variable' | 'dato' | 'jornada';
 
 // `type` y no `interface`: así se puede enviar como `Json`.
 export type Clausula = {

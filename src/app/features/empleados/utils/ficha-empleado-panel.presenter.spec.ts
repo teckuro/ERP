@@ -82,6 +82,14 @@ describe('ficha-empleado-panel.presenter', () => {
     expect(cabeceraFicha(fichaDePrueba(cambio), catalogos, aptitud).estado?.texto).toBe(texto);
   });
 
+  it('con el contrato atrasado no dice «Al día»', () => {
+    const activo = fichaDePrueba({ estado: 'activo' });
+    expect(cabeceraFicha(activo, catalogos, 'apta', 'Contrato sin firmar').estado).toEqual({
+      texto: 'Contrato sin firmar',
+      tono: 'curso',
+    });
+  });
+
   it('la cabecera sin datos lo dice', () => {
     const ficha = fichaDePrueba();
     ficha.valoresGuardados.contrato['cargo'] = 'Sin cargo';

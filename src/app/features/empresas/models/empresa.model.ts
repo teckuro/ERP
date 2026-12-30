@@ -1,5 +1,12 @@
 /** Datos que conviene tener completos. Los tres primeros se necesitan para declarar. */
-export type FaltanteEmpresa = 'comuna' | 'mutual' | 'tasa' | 'representante' | 'rutRepresentante';
+export type FaltanteEmpresa =
+  | 'comuna'
+  | 'mutual'
+  | 'tasa'
+  | 'direccion'
+  | 'giro'
+  | 'representante'
+  | 'rutRepresentante';
 
 export interface EmpresaListadoFila {
   idEmpresa: number;

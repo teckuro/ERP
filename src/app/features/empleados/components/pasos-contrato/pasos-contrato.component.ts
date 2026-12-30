@@ -46,8 +46,10 @@ export class PasosContratoComponent {
     return registradoEl ? formatearFecha(registradoEl) : '';
   });
   readonly registrarHasta = computed(() => formatearFecha(registrarHasta(this.contrato())));
+  readonly registroVencido = computed(() => registrarHasta(this.contrato()) < this.hoy());
   readonly detalle = computed(() => detalleEmision(this.contrato()));
   readonly firmarHasta = computed(() => formatearFecha(this.contrato().firmarHasta));
+  readonly firmaVencida = computed(() => this.contrato().firmarHasta < this.hoy());
 
   elegirArchivo(evento: Event): void {
     const campo = evento.target as HTMLInputElement;

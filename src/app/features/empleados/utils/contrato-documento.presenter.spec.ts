@@ -5,6 +5,7 @@ import type { FaltaContrato } from '../models/contrato-documento.model';
 import { contratoEmitidoDePrueba } from '../testing/contrato-documento.fixture';
 import {
   admiteContrato,
+  atrasoContrato,
   detalleHistorialContrato,
   estadoContrato,
   filasContrato,
@@ -39,6 +40,18 @@ describe('estado de un contrato (art. 9 del Código del Trabajo)', () => {
     });
     const sinCopia = contratoEmitidoDePrueba({ ...registrado, rutaFirmado: null });
     expect(estadoContrato(sinCopia, '2028-01-01')).toMatchObject({ tono: 'critico' });
+  });
+});
+
+describe('atraso para la cabecera de la ficha', () => {
+  it('avisa la firma o el registro vencidos, solo del contrato vigente', () => {
+    const porFirmar = contratoEmitidoDePrueba();
+    const porRegistrar = contratoEmitidoDePrueba({ rutaFirmado: '1/7/x.pdf' });
+    expect(atrasoContrato([porFirmar], 9, '2027-01-12')).toBe('');
+    expect(atrasoContrato([porFirmar], 9, '2027-01-13')).toBe('Contrato sin firmar');
+    expect(atrasoContrato([porRegistrar], 9, '2027-01-14')).toBe('Contrato sin registrar');
+    expect(atrasoContrato([porFirmar], 10, '2027-01-13')).toBe('');
+    expect(atrasoContrato([], null, '2027-01-13')).toBe('');
   });
 });
 
