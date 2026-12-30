@@ -10,7 +10,7 @@ export interface PestanaConPendientes {
 
 /**
  * Pestañas de la ficha. `app-grid-pestanas` se desliza cuando no caben; aquí se reparten para que
- * las cinco se vean siempre, y el número de pendientes va resaltado.
+ * se vean siempre todas, y el número de pendientes va resaltado.
  */
 @Component({
   selector: 'app-ficha-empleado-pestanas',
@@ -21,7 +21,6 @@ export interface PestanaConPendientes {
       <button
         type="button"
         class="pestana"
-        [class.pestana--larga]="item.id === 'pago-contacto'"
         [attr.aria-pressed]="activa() === item.id"
         [attr.data-testid]="'vista-' + item.id"
         [disabled]="deshabilitado()"
@@ -112,32 +111,20 @@ export interface PestanaConPendientes {
       }
     }
 
-    /* «Pago y contacto» baja a dos líneas y el número sube a la esquina. */
+    /* En celular van en dos filas de tres: en una sola, la última quedaba fuera de la pantalla. */
     @media (max-width: 479px) {
       :host,
       :host(.juntas) {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
         justify-content: space-between;
-        gap: 6px;
+        gap: 0 12px;
         padding: 0 16px;
       }
 
       .pestana {
-        font-size: var(--erp-letra-13);
-      }
-
-      .pestana--larga {
-        width: 56px;
-        white-space: normal;
-      }
-
-      .pestana__n {
-        position: absolute;
-        top: 1px;
-        right: -9px;
-        min-width: 15px;
-        margin: 0;
-        font-size: var(--erp-letra-12);
-        line-height: 15px;
+        min-height: 44px;
+        text-align: left;
       }
     }
   `,

@@ -1193,6 +1193,52 @@ export type Database = {
           },
         ]
       }
+      documento_trabajador: {
+        Row: {
+          id_documento: number
+          id_empresa: number
+          id_persona: number
+          tipo: string
+          detalle: string | null
+          vence_el: string | null
+          ruta: string
+          formato: string
+          bytes: number
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_documento?: number
+          id_empresa: number
+          id_persona: number
+          tipo: string
+          detalle?: string | null
+          vence_el?: string | null
+          ruta: string
+          formato: string
+          bytes: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_documento?: number
+          id_empresa?: number
+          id_persona?: number
+          tipo?: string
+          detalle?: string | null
+          vence_el?: string | null
+          ruta?: string
+          formato?: string
+          bytes?: number
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       empleado_historial: {
         Row: {
           campos_modificados: string[]
@@ -7951,6 +7997,16 @@ export type Database = {
           p_dias_vacaciones: number | null
           p_id_contrato: number
           p_tipo: string
+        }
+        Returns: number
+      }
+      documento_trabajador_eliminar: { Args: { p_id: number }; Returns: undefined }
+      documento_trabajador_registrar: {
+        Args: {
+          p_detalle: string | null
+          p_ruta: string
+          p_tipo: string
+          p_vence_el: string | null
         }
         Returns: number
       }

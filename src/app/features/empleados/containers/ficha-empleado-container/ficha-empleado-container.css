@@ -23,10 +23,11 @@
 
 /*
  * El panel común trae una cabecera de una línea y 460 px. Esta ficha pone la suya: el título queda
- * como nombre accesible y la X, en la esquina. Solo afecta al panel de esta pantalla.
+ * como nombre accesible y la X, en la esquina. Es más ancha para que quepan sus seis pestañas.
+ * Solo afecta al panel de esta pantalla.
  */
 :host ::ng-deep .ficha .panel-lateral:not(.panel-lateral--amplio) {
-  width: min(500px, 100%);
+  width: min(560px, 100%);
 }
 
 :host ::ng-deep .ficha--con-cabecera .panel-lateral__cabecera {

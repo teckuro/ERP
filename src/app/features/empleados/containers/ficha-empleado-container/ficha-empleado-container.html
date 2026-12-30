@@ -124,6 +124,23 @@
             </div>
           }
         }
+        @case ('documentos') {
+          <div class="ficha__aparte">
+            @defer (on immediate) {
+              <app-ficha-documentos
+                [idPersona]="persona.id"
+                (sinGuardar)="documentoSinGuardar.set($event)"
+                (cambio)="historialAtrasado.set(true)"
+              />
+            } @loading {
+              <p class="ficha__estado" role="status">Cargando los documentos…</p>
+            } @error {
+              <p class="ficha__estado" role="alert">
+                No se pudieron cargar los documentos. Recargue la página e intente de nuevo.
+              </p>
+            }
+          </div>
+        }
         @case ('historial') {
           @if (persona.historialConError) {
             <div class="ficha__estado" role="alert" data-testid="ficha-historial-error">

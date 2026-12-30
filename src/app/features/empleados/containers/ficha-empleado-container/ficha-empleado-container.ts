@@ -82,6 +82,7 @@ import {
   pestanaDePendiente,
   type PestanaFicha,
 } from '../../utils/ficha-empleado-panel.presenter';
+import { FichaDocumentosContainer } from '../ficha-documentos-container/ficha-documentos-container';
 import { FichaVacacionesContainer } from '../ficha-vacaciones-container/ficha-vacaciones-container';
 
 /** Parte de la ficha que se guarda por separado. */
@@ -106,6 +107,7 @@ interface ConfirmacionFicha {
   selector: 'app-ficha-empleado-container',
   imports: [
     EstadoVacioComponent,
+    FichaDocumentosContainer,
     FichaEmpleadoCabeceraComponent,
     FichaEmpleadoDatosComponent,
     FichaEmpleadoEdicionComponent,
@@ -188,7 +190,13 @@ export class FichaEmpleadoContainer implements OnInit {
     this.editando() || this.puedeEditar() ? this.empleado() : null,
   );
   /** Pestañas que no se editan desde la ficha. */
-  readonly soloLectura = computed(() => ['vacaciones', 'historial'].includes(this.pestana()));
+  readonly soloLectura = computed(() =>
+    ['vacaciones', 'documentos', 'historial'].includes(this.pestana()),
+  );
+  /** Hay un documento a medio agregar en su pestaña. */
+  readonly documentoSinGuardar = signal(false);
+  /** Los documentos también escriben en el historial: se vuelve a leer al abrirlo. */
+  readonly historialAtrasado = signal(false);
   /** Acceso a Finiquitos para quien tiene contrato de trabajo. */
   readonly finiquito = computed(() => {
     const empleado = this.empleado();
@@ -281,12 +289,17 @@ export class FichaEmpleadoContainer implements OnInit {
     const sinVacaciones =
       empleado?.idContrato == null ||
       empleado.valoresGuardados.contrato['relacionLaboral'] === 'HONORARIOS';
-    return PESTANAS_FICHA.filter(({ id }) => id !== 'vacaciones' || !sinVacaciones).map(
-      (opcion) => {
-        const count = this.pendientes().filter((p) => pestanaDePendiente(p) === opcion.id).length;
-        return count > 0 ? { ...opcion, count } : opcion;
-      },
-    );
+    // La base tampoco los recibe en un alta sin terminar, que se puede descartar entera.
+    const sinDocumentos =
+      !empleado || empleado.pasoAltaAvanzada !== null || empleado.estado === 'borrador';
+    const ocultas: PestanaFicha[] = [
+      ...(sinVacaciones ? (['vacaciones'] as const) : []),
+      ...(sinDocumentos ? (['documentos'] as const) : []),
+    ];
+    return PESTANAS_FICHA.filter(({ id }) => !ocultas.includes(id)).map((opcion) => {
+      const count = this.pendientes().filter((p) => pestanaDePendiente(p) === opcion.id).length;
+      return count > 0 ? { ...opcion, count } : opcion;
+    });
   });
   readonly puedeValidar = computed(() => {
     const empleado = this.empleado();
@@ -346,6 +359,8 @@ export class FichaEmpleadoContainer implements OnInit {
     this.arreglo.set(null);
     this.aviso.set(null);
     this.confirmacion.set(null);
+    this.documentoSinGuardar.set(false);
+    this.historialAtrasado.set(false);
     this.pestana.set('trabajo');
     await this.abrirPersona();
   }
@@ -400,12 +415,19 @@ export class FichaEmpleadoContainer implements OnInit {
 
   elegirPestana(pestana: PestanaFicha, despues?: () => void): void {
     if (pestana === this.pestana()) return;
-    this.siNoHayCambios(() => {
-      this.dejarDeEditar();
-      this.aviso.set(null);
-      this.pestana.set(pestana);
-      despues?.();
-    });
+    this.cambiosSinGuardar.antesDePerder(this.documentoSinGuardar(), () =>
+      this.siNoHayCambios(() => {
+        this.dejarDeEditar();
+        this.aviso.set(null);
+        this.documentoSinGuardar.set(false);
+        this.pestana.set(pestana);
+        if (pestana === 'historial' && this.historialAtrasado()) {
+          this.historialAtrasado.set(false);
+          void this.cargar();
+        }
+        despues?.();
+      }),
+    );
   }
 
   editar(): void {
@@ -637,6 +659,7 @@ export class FichaEmpleadoContainer implements OnInit {
           Object.values<AbstractControl>(controls),
         );
       case 'vacaciones':
+      case 'documentos':
       case 'historial':
         return [];
     }

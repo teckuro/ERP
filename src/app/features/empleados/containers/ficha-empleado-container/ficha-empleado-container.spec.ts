@@ -16,6 +16,7 @@ import { VacacionesService } from '../../../vacaciones/services/vacaciones.servi
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
+import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
 import { EmpleadosService } from '../../services/empleados.service';
 import { fichaDePrueba } from '../../testing/ficha-empleado.fixture';
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
@@ -64,6 +65,7 @@ describe('FichaEmpleadoContainer', () => {
         provideErpPermisosStub({ soloConsulta }),
         { provide: EmpleadosService, useValue: servicio },
         { provide: VacacionesService, useValue: vacaciones },
+        { provide: DocumentosTrabajadorService, useValue: { listar: async () => [] } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -113,6 +115,7 @@ describe('FichaEmpleadoContainer', () => {
         'Previsión',
         'Pago y contacto',
         'Vacaciones',
+        'Documentos',
         'Historial',
       ]);
       expect(texto()).toContain('42 horas en 5 días');
@@ -290,6 +293,35 @@ describe('FichaEmpleadoContainer', () => {
     });
   });
 
+  describe('documentos', () => {
+    it('no aparece en un alta sin terminar', async () => {
+      await abrir(fichaDePrueba({ pasoAltaAvanzada: 3 }));
+      expect(ficha.pestanas().map(({ id }) => id)).not.toContain('documentos');
+    });
+
+    it('con uno a medio agregar pregunta antes de cambiar de pestaña', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('documentos');
+      ficha.documentoSinGuardar.set(true);
+      ficha.elegirPestana('trabajo');
+      expect(ficha.pestana()).toBe('documentos');
+      TestBed.inject(CambiosSinGuardarService).descartar();
+      expect(ficha.pestana()).toBe('trabajo');
+    });
+
+    it('después de un cambio, el historial se vuelve a leer una vez', async () => {
+      await abrir(fichaDePrueba());
+      ficha.elegirPestana('documentos');
+      ficha.historialAtrasado.set(true);
+      ficha.elegirPestana('historial');
+      await ver();
+      expect(servicio.obtenerPorId).toHaveBeenCalledTimes(2);
+      ficha.elegirPestana('trabajo');
+      ficha.elegirPestana('historial');
+      expect(servicio.obtenerPorId).toHaveBeenCalledTimes(2);
+    });
+  });
+
   describe('lo que falta para la nómina', () => {
     it('cada pestaña cuenta lo suyo y muestra solo sus datos (REQ-020)', async () => {
       const persona = fichaDePrueba({ estado: 'en_proceso' });
@@ -303,6 +335,7 @@ describe('FichaEmpleadoContainer', () => {
         ['prevision', 1],
         ['pago-contacto', 1],
         ['vacaciones', undefined],
+        ['documentos', undefined],
         ['historial', undefined],
       ]);
       // Abre en el primero, y cada uno se lee una sola vez.
