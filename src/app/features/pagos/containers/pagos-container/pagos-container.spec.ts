@@ -191,6 +191,17 @@ describe('PagosContainer', () => {
     expect(servicio.crearArchivo).not.toHaveBeenCalled();
   });
 
+  it('si a todos les falta la autorización, dice dónde darla', async () => {
+    servicio.cargar.mockResolvedValue(
+      datosFicticios({ pendientes: [pagoFicticio({ estado: 'por_autorizar' })] }),
+    );
+    const container = await crear();
+    container.crear(['liquidacion-1']);
+    await esperar();
+    expect(container.panel()).toBeNull();
+    expect(el().textContent).toContain('Falta autorizar los pagos. Hágalo en Liquidaciones.');
+  });
+
   it('el detalle del sueldo avisa del anticipo del mes', async () => {
     servicio.cargar.mockResolvedValue(
       datosFicticios({ pendientes: [pagoFicticio({ anticipo: 100_000 })] }),

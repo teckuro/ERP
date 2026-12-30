@@ -173,11 +173,11 @@ export function requisitosCierre(datos: DatosCierre): RequisitoCierre[] {
     },
     {
       id: 'movimientos',
-      titulo: 'Movimientos aplicados',
+      titulo: 'Movimientos revisados',
       cumplido: !['borrador', 'dotacion_generada'].includes(nomina.estado),
       detalle: ['borrador', 'dotacion_generada'].includes(nomina.estado)
         ? 'Falta confirmarlos en Movimientos'
-        : 'Recurrentes y manuales registrados',
+        : 'Confirmados para el cálculo',
     },
     {
       id: 'calculo',

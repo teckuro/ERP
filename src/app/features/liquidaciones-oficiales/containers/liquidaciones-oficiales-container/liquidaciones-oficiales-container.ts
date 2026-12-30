@@ -37,10 +37,12 @@ import { EmpleadosService } from '../../../empleados/services/empleados.service'
 import { naturalezaNominaToLabel } from '../../../nomina-mensual/containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import type { NominaLiquidacionResumen } from '../../../nomina-mensual/models/nomina-consolidacion.models';
 import type { NominaPeriodoResumen } from '../../../nomina-mensual/models/nomina-periodo.models';
-import { prepararFilasLiquidacionesInternas } from '../../../nomina-mensual/presenters/nomina-liquidaciones-internas.presenter';
+import {
+  liquidacionEnTramite,
+  prepararFilasLiquidacionesInternas,
+} from '../../../nomina-mensual/presenters/nomina-liquidaciones-internas.presenter';
 import {
   calcularTrabajadoresSinLiquidacion,
-  esLiquidacionesSoloLectura,
   puedeRegenerarDesdePantallaLiquidaciones,
 } from '../../../nomina-mensual/rules/nomina-liquidaciones-internas-ui.rules';
 import { NominaPeriodoService } from '../../../nomina-mensual/services/nomina-periodo.service';
@@ -204,13 +206,15 @@ export class LiquidacionesOficialesContainer {
   private readonly tienePermiso = computed(
     () => this.permisos.permisosModulos().liquidaciones.editar,
   );
-  /** Solo se trabaja sobre la versión vigente de una nómina que no está cerrada. */
-  readonly puedeEscribir = computed(
-    () =>
+  /** Solo se autoriza y se paga la última versión; las superadas y anuladas quedan de consulta. */
+  readonly puedeEscribir = computed(() => {
+    const enTramite = liquidacionEnTramite(this.versiones(), this.nomina()?.estado ?? 'borrador');
+    return (
       this.tienePermiso() &&
-      !esLiquidacionesSoloLectura(this.nomina()?.estado ?? 'borrador') &&
-      this.version()?.clasificacion === 'vigente',
-  );
+      !!enTramite &&
+      enTramite.idLiquidacionPeriodo === this.version()?.idLiquidacionPeriodo
+    );
+  });
   readonly puedeGenerar = computed(() => {
     const nomina = this.nomina();
     return (
