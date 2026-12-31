@@ -12,7 +12,8 @@ BEGIN;
 SET LOCAL lock_timeout = '10s';
 
 -- Cambia un texto dentro de una función que ya existe, solo si está las veces que se espera.
-CREATE FUNCTION pg_temp.cambiar(p_funcion REGPROCEDURE, p_antes TEXT, p_ahora TEXT, p_veces INTEGER)
+-- OR REPLACE: CON-04 deja una igual, y el pooler puede reutilizar su sesión.
+CREATE OR REPLACE FUNCTION pg_temp.cambiar(p_funcion REGPROCEDURE, p_antes TEXT, p_ahora TEXT, p_veces INTEGER)
 RETURNS VOID
 LANGUAGE plpgsql
 AS $$
@@ -36,5 +37,7 @@ SELECT pg_temp.cambiar('public.finiquito_sueldo_pagado_proteger()',
     'Quítelo del finiquito; si falta', 'Quítelo del finiquito. Si falta', 1);
 SELECT pg_temp.cambiar('public.tg_movimiento_nomina_concepto_guard()',
     'del catálogo; selecciona un', 'del catálogo. Seleccione un', 1);
+
+DROP FUNCTION pg_temp.cambiar(REGPROCEDURE, TEXT, TEXT, INTEGER);
 
 COMMIT;
