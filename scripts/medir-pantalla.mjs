@@ -5,8 +5,8 @@
  *   ERP_CAPTURAS_URL=<dirección> node scripts/medir-pantalla.mjs / /vencimientos
  *
  * Revisa cada elemento visible: medidas con fracción de píxel, letras fuera de la escala, texto
- * cortado y desborde horizontal. Usa la misma cuenta demo de solo consulta y las mismas variables
- * que scripts/capturas.mjs. Termina con error si encuentra algo.
+ * cortado, etiquetas de campo en dos líneas y desborde horizontal. Usa la misma cuenta demo de
+ * solo consulta y las mismas variables que scripts/capturas.mjs. Termina con error si encuentra algo.
  */
 import process from 'node:process';
 import { chromium } from 'playwright';
@@ -68,6 +68,12 @@ function medir() {
       e.scrollWidth > e.clientWidth + 1
     ) {
       anotar(`texto cortado en ${nombre(e)}`);
+    }
+  }
+  // Una etiqueta partida, sola o por su ícono, baja su campo y lo desalinea del vecino.
+  for (const fila of document.querySelectorAll('.field-label-row')) {
+    if (fila.getBoundingClientRect().height > 24) {
+      anotar(`etiqueta en dos líneas: ${fila.innerText.replace(/\s+/g, ' ').trim()}`);
     }
   }
   const desborde = document.documentElement.scrollWidth - innerWidth;

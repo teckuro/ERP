@@ -100,6 +100,8 @@
 .campo-opciones legend {
   display: flex;
   min-height: 20px;
+  /* theme.css deja partir la fila: el ícono caía a otra línea y bajaba solo ese campo. */
+  flex-wrap: nowrap;
   align-items: center;
   gap: 4px;
   margin: 0 0 6px;
@@ -116,6 +118,7 @@
 }
 
 .campo-opcional {
+  flex: none;
   color: var(--form-muted);
   font-size: var(--erp-letra-14);
   line-height: calc(20 / 14);
