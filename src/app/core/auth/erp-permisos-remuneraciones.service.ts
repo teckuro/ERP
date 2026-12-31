@@ -3,6 +3,8 @@ import { computed, inject, Injectable, signal } from '@angular/core';
 import { limpiarAlCambiarUsuario } from './limpiar-al-cambiar-usuario';
 import type { User } from '@supabase/supabase-js';
 
+import { normalizarPlan, type PlanEmpresa } from '../plan-empresa/plan-empresa.rules';
+import { PlanEmpresaStore } from '../plan-empresa/plan-empresa.store';
 import { injectSupabase } from '../services/supabase.service';
 import { AuthService } from './auth.service';
 import {
@@ -10,6 +12,7 @@ import {
   normalizarPermisosFinos,
   permisosDueno,
   permisosPorDefectoDesdeRol,
+  permisosSegunPlan,
   type PermisosFinosPerfil,
   type PermisosPorModulo,
 } from './erp-permisos-modulos.rules';
@@ -53,6 +56,7 @@ interface PerfilVigente {
 export class ErpPermisosRemuneracionesService {
   private readonly auth = inject(AuthService);
   private readonly supabase = injectSupabase();
+  private readonly planEmpresa = inject(PlanEmpresaStore);
 
   /** `undefined` = sin cargar; `null` = sin perfil vigente en la base. */
   private readonly perfilState = signal<PerfilVigente | null | undefined>(undefined);
@@ -64,6 +68,7 @@ export class ErpPermisosRemuneracionesService {
     this.perfilState.set(undefined);
     this.errorCargaState.set(false);
     this.cargaPerfilPromise = null;
+    this.planEmpresa.plan.set(null);
   });
 
   /** No se pudo consultar el perfil: se trabaja sin permisos hasta lograrlo. */
@@ -90,7 +95,10 @@ export class ErpPermisosRemuneracionesService {
     return rol === 'sin_acceso' || rol === 'sin_sesion'
       ? base
       : permisosDueno(
-          combinarPermisosPerfil(base, this.perfilState()?.permisos),
+          permisosSegunPlan(
+            combinarPermisosPerfil(base, this.perfilState()?.permisos),
+            this.planEmpresa.plan(),
+          ),
           esDuenoErp(this.auth.currentUser()),
         );
   });
@@ -103,6 +111,7 @@ export class ErpPermisosRemuneracionesService {
     const generacion = this.generacionSesion();
     const carga = (async () => {
       let perfil: PerfilVigente | null | undefined;
+      const plan = this.leerPlan();
       try {
         const { data, error } = await this.supabase.rpc('obtener_perfil_acceso_actual');
         if (!error) {
@@ -117,13 +126,25 @@ export class ErpPermisosRemuneracionesService {
       } catch {
         /* Red caída: queda sin cargar y se avisa con errorCarga. */
       }
+      const planVigente = await plan;
       if (generacion !== this.generacionSesion()) return;
+      this.planEmpresa.plan.set(planVigente);
       this.perfilState.set(perfil);
       this.errorCargaState.set(perfil === undefined);
       this.cargaPerfilPromise = null;
     })();
     this.cargaPerfilPromise = carga;
     return carga;
+  }
+
+  /** Si no se puede leer, la app muestra todo y la base rechaza lo que el plan no incluye. */
+  private async leerPlan(): Promise<PlanEmpresa | null> {
+    try {
+      const { data, error } = await this.supabase.rpc('plan_actual');
+      return error ? null : normalizarPlan(data);
+    } catch {
+      return null;
+    }
   }
 
   readonly permisosNomina = computed<PermisosNominaMensual>(() =>

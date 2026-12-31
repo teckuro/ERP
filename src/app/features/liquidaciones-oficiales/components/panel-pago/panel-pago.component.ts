@@ -49,6 +49,8 @@ export class PanelPagoComponent {
   readonly filas = input.required<readonly LiquidacionFila[]>();
   /** Fecha de hoy `aaaa-mm-dd`: un pago no puede registrarse a futuro. */
   readonly hoy = input.required<string>();
+  /** El plan incluye la pantalla Pagos. */
+  readonly conPagos = input(true);
   readonly conVolver = input(false);
   readonly guardando = input(false);
   readonly mensajeError = input('');

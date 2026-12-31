@@ -130,7 +130,7 @@ const [
   vigenciaQuery(supabase.from('afp').select('*'), periodo),
   supabase.from('tabla_impuesto_unico').select('*').eq('periodo', periodo),
   supabase.from('tramo_impuesto').select('*').eq('periodo', periodo),
-  supabase.from('parametros_generales_cliente').select('*').eq('periodo', periodo).maybeSingle(),
+  supabase.from('parametros_empresa_mes').select('*').eq('periodo', periodo).maybeSingle(),
 ]);
 
 const tramosImpuesto =

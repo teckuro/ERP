@@ -337,9 +337,18 @@ BEGIN
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,texto}', '"Hola [Beneficios]"'))) LIKE 'P0001 La plantilla debe incluir [Beneficios]%', 'un dato que puede faltar en una cláusula que va siempre';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_guardar(%L, 0, %L)', 'INDEFINIDO', JSONB_SET(v_clausulas, '{4,cuando}', '"dato"'))) LIKE 'P0001 La cláusula «Horas extraordinarias»%', 'una cláusula sin dato que falte';
     PERFORM public.contrato_plantilla_revisar('INDEFINIDO', 0, 'Laura Pinto');
+    -- CON-05: el historial dice qué cambió en cada cláusula.
+    SELECT TO_JSONB(h) INTO v FROM public.historial_cambios(1) h;
+    ASSERT v ->> 'accion' = 'crear' AND v #>> '{despues,revisada_por}' = 'Laura Pinto'
+       AND NOT v -> 'despues' ? 'clausulas', 'la revisión dice que cambió el texto';
     PERFORM public.contrato_plantilla_exigir(TRUE);
     ASSERT public.contrato_documento_vista(x.contrato, c_datos) -> 'faltan' = '[]', 'revisada y no deja emitir';
     PERFORM public.contrato_plantilla_guardar('INDEFINIDO', 1, JSONB_SET(v_clausulas, '{4,texto}', '"Texto nuevo."'));
+    SELECT TO_JSONB(h) INTO v FROM public.historial_cambios(1) h;
+    ASSERT v #>> '{antes,clausulas,4,texto}' = v_clausulas #>> '{4,texto}'
+       AND v #>> '{despues,clausulas,4,texto}' = 'Texto nuevo.', 'no quedó el texto de antes y de ahora';
+    ASSERT v #> '{despues,clausulas,0}' = v_clausulas -> 0 #- '{texto}'
+       AND JSONB_ARRAY_LENGTH(v #> '{antes,clausulas}') = JSONB_ARRAY_LENGTH(v_clausulas), 'guardó de más o perdió el orden';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_plantilla_revisar(%L, 1, %L)', 'INDEFINIDO', 'Laura Pinto')) LIKE 'P0001 Otra persona cambió%', 'aprobó un texto que no leyó';
     ASSERT public.contrato_plantilla_listar() #> '{plantillas,0,revisadaEl}' = 'null', 'cambió el texto y sigue revisada';
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_documento_emitir(%s, %L)', x.contrato, c_datos)) LIKE 'P0001 Falta que un abogado%', 'emitió sin revisión';

@@ -136,7 +136,13 @@ export function plantillaDesdePegado(
   const conservadas = actuales.filter(({ cuando }) => cuando === 'dato' || cuando === 'variable');
   const nuevas: Clausula[] = [];
   for (const { titulo, texto } of pegadas) {
-    const clave = claveNueva([...conservadas, ...nuevas]);
+    // Con el mismo título es la misma cláusula: los cambios dicen qué le cambió al texto.
+    const misma = actuales.find(
+      (actual) =>
+        actual.titulo.toLowerCase() === titulo.toLowerCase() &&
+        ![...conservadas, ...nuevas].some((una) => una.clave === actual.clave),
+    );
+    const clave = misma?.clave ?? claveNueva([...actuales, ...nuevas]);
     nuevas.push({ clave, titulo, texto, cuando: HORAS_EXTRA.test(titulo) ? 'jornada' : 'siempre' });
   }
   return [...nuevas.slice(0, -1), ...conservadas, ...nuevas.slice(-1)];

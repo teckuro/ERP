@@ -20,6 +20,7 @@ import { Eye, Printer, Trash2, Upload } from 'lucide-angular/src/icons';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import {
   AccionesFilaComponent,
   EstadoFilaComponent,
@@ -31,10 +32,11 @@ import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import { ImpresionContratoComponent } from '../../components/impresion-contrato/impresion-contrato.component';
 import type { AnexoEmitido } from '../../models/contrato-anexo.model';
 import type { ContratoEmitido, HojaContrato } from '../../models/contrato-documento.model';
-import type {
-  CambioDocumento,
-  DocumentoTrabajador,
-  TipoDocumento,
+import {
+  DOCUMENTOS_FIRMADOS,
+  type CambioDocumento,
+  type DocumentoTrabajador,
+  type TipoDocumento,
 } from '../../models/documento-trabajador.model';
 import { ContratosAnexoService } from '../../services/contratos-anexo.service';
 import { ContratosDocumentoService } from '../../services/contratos-documento.service';
@@ -88,6 +90,7 @@ export class FichaDocumentosContainer implements OnInit {
   private readonly servicioContratos = inject(ContratosDocumentoService);
   private readonly servicioAnexos = inject(ContratosAnexoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  private readonly plan = inject(PlanEmpresaStore);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
@@ -160,8 +163,12 @@ export class FichaDocumentosContainer implements OnInit {
   readonly totalHistorico = computed(() => this.cambios().length);
 
   readonly puedeEditar = computed(() => this.permisos.permisosModulos().empleados.editar);
+  /** Sin documentos en el plan, igual se guardan los que exige la ley (PLAN-01). */
+  readonly soloFirmados = computed(() => !this.plan.incluye('documentos'));
   readonly tipos = computed(() =>
-    opcionesTipoDocumento(this.permisos.permisosModulos().licencias.ver),
+    opcionesTipoDocumento(this.permisos.permisosModulos().licencias.ver).filter(
+      ({ id }) => !this.soloFirmados() || DOCUMENTOS_FIRMADOS.includes(id),
+    ),
   );
 
   readonly agregando = signal(false);

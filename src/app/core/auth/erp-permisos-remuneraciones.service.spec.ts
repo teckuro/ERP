@@ -91,11 +91,14 @@ describe('ErpPermisosRemuneracionesService', () => {
     });
 
     it('si falla la consulta, avisa, no concede nada y reintenta', async () => {
-      const rpc = vi
+      const perfil = vi
         .fn()
         .mockResolvedValueOnce({ data: null, error: { message: 'x' } })
         .mockRejectedValueOnce(new Error('Failed to fetch'))
         .mockResolvedValue({ data: [{ rol_base: 'admin_sistema', permisos: {} }], error: null });
+      const rpc = vi.fn((nombre: string) =>
+        nombre === 'plan_actual' ? Promise.resolve({ data: null, error: null }) : perfil(),
+      );
       const service = configurar(usuario, rpc);
       await service.asegurarPermisosPerfil();
       expect(service.errorCarga()).toBe(true);
@@ -106,6 +109,48 @@ describe('ErpPermisosRemuneracionesService', () => {
       expect(service.errorCarga()).toBe(false);
       expect(service.rol()).toBe('admin_sistema');
     });
+  });
+});
+
+describe('plan de la empresa (PLAN-01)', () => {
+  async function modulos(plan: unknown) {
+    TestBed.resetTestingModule();
+    const rpc = vi.fn((nombre: string) =>
+      nombre === 'plan_actual' ? plan : Promise.resolve({ data: [], error: null }),
+    );
+    TestBed.configureTestingModule({
+      providers: [
+        {
+          provide: AuthService,
+          useValue: { currentUser: () => ({ id: 'u', app_metadata: { role: 'admin_sistema' } }) },
+        },
+        { provide: SUPABASE_CLIENT, useValue: { rpc } },
+      ],
+    });
+    const service = TestBed.inject(ErpPermisosRemuneracionesService);
+    await service.asegurarPermisosPerfil();
+    expect(service.errorCarga()).toBe(false);
+    const { reportes, asistente, nominas } = service.permisosModulos();
+    return [reportes.ver, asistente.ver, nominas.editar];
+  }
+
+  it.each([
+    ['esencial', [false, false, true]],
+    ['completo', [true, false, true]],
+    ['avanzado', [true, true, true]],
+    [null, [true, true, true]],
+    ['desconocido', [true, true, true]],
+  ])('%s', async (data, esperado) => {
+    expect(await modulos(Promise.resolve({ data, error: null }))).toEqual(esperado);
+  });
+
+  it('si no se puede leer no bloquea el sistema: la base lo exige igual', async () => {
+    expect(await modulos(Promise.resolve({ data: null, error: { message: 'x' } }))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(await modulos(Promise.reject(new Error('Failed to fetch')))).toEqual([true, true, true]);
   });
 });
 

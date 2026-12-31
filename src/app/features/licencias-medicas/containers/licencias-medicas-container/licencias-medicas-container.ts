@@ -13,6 +13,7 @@ import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-perm
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { AuthService } from '../../../../core/auth/auth.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
@@ -64,6 +65,7 @@ export class LicenciasMedicasContainer implements OnInit {
   private readonly empleadosService = inject(EmpleadosService);
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
+  readonly plan = inject(PlanEmpresaStore);
   private readonly auth = inject(AuthService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly ruta = inject(ActivatedRoute);

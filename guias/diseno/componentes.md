@@ -170,6 +170,7 @@ ngOnDestroy(): void {
 - Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
 - `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
 - `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
+- Dentro de la ventana grande de Empleados sale centrado, porque esa ventana provee `PANEL_CENTRADO`. En las demás pantallas sigue a la derecha.
 - El contenido usa las piezas de `panel-piezas.css` (pares, bloques, notas, listas y botones del pie), agregado a `styleUrls`.
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - `[conCambios]` y `[ocupado]` (guardando) son obligatorios si el panel tiene un formulario (F-13): con cambios, la X, el fondo, Escape, volver y salir de la pantalla preguntan antes; guardando, no se cierra. El «Cancelar» del pie llama a `panel.pedirCerrar()`, con `#panel` en el componente. Ejemplo: `panel-envio`.

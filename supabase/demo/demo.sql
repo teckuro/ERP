@@ -243,6 +243,82 @@ AS $$
     FROM GENERATE_SERIES(1, LENGTH(p_rut)) n;
 $$;
 
+-- Parámetros por empresa (PARAM-EMP01). La demo no edita Parámetros, así que sus meses se confirman
+-- solos: con gratificación, sin caja y con los valores oficiales del mes. Sin período, todos.
+CREATE OR REPLACE FUNCTION public.demo_confirmar_meses(p_empresa INTEGER, p_periodo TEXT DEFAULT NULL)
+RETURNS VOID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  INSERT INTO public.parametros_empresa_mes AS m (
+    id_empresa, periodo, uf, utm, uta, sueldo_minimo, sueldo_minimo18_65, sueldo_minimo_menor18_mayor65,
+    sueldo_minimo_casa_particular, ingreso_minimo_no_remuneracional, tope_afp_uf, tope_afp, tope_ips_uf, tope_ips,
+    tope_cesantia_uf, tope_cesantia, tope_apv_mensual_uf, tope_apv_mensual, tope_apv_anual_uf, tope_apv_anual,
+    tope_deposito_convenido_anual_uf, tope_deposito_convenido_anual, tope_afpvoluntario, sis, sanna,
+    salud_obligatoria, salud_ccaf, salud_fonasa_con_ccaf, afc_trabajador_indefinido, afc_empleador_indefinido,
+    afc_empleador_plazo, trabajo_pesado_empleador, trabajo_pesado_trabajador, trabajo_menos_pesado_empleador,
+    trabajo_menos_pesado_trabajador, descuentos_base_por_dia, gratificacion, imm_gratificacion,
+    id_organismo_administrador_ley_16744, estado_reconciliacion_oficial, fecha_reconciliacion_oficial,
+    origen_reconciliacion, observacion_reconciliacion
+  )
+  SELECT e.id_empresa, o.periodo, o.uf, o.utm, o.uta, o.sueldo_minimo, o.sueldo_minimo18_65,
+    o.sueldo_minimo_menor18_mayor65, o.sueldo_minimo_casa_particular, o.ingreso_minimo_no_remuneracional,
+    o.tope_afp_uf, o.tope_afp, o.tope_ips_uf, o.tope_ips, o.tope_cesantia_uf, o.tope_cesantia,
+    o.tope_apv_mensual_uf, o.tope_apv_mensual, o.tope_apv_anual_uf, o.tope_apv_anual,
+    o.tope_deposito_convenido_anual_uf, o.tope_deposito_convenido_anual, o.tope_afpvoluntario, o.sis, o.sanna,
+    o.salud_obligatoria, o.salud_ccaf, o.salud_fonasa_con_ccaf, o.afc_trabajador_indefinido,
+    o.afc_empleador_indefinido, o.afc_empleador_plazo,
+    -- Tasas legales: 4 % y 2 %, mitad de cada parte.
+    2, 2, 1, 1, FALSE, TRUE, COALESCE(o.imm_gratificacion, 4.75),
+    e.id_organismo_administrador_ley_16744, 'actualizado_con_oficiales', NOW(),
+    'actualizar_con_oficiales', 'Sin caja de compensación'
+  FROM public.parametros_generales o
+  JOIN public.empresa e ON e.id_empresa = p_empresa
+  WHERE p_periodo IS NULL OR o.periodo = p_periodo
+  ON CONFLICT (id_empresa, periodo) DO UPDATE SET
+    uf = EXCLUDED.uf, utm = EXCLUDED.utm, uta = EXCLUDED.uta, sueldo_minimo = EXCLUDED.sueldo_minimo,
+    sueldo_minimo18_65 = EXCLUDED.sueldo_minimo18_65,
+    sueldo_minimo_menor18_mayor65 = EXCLUDED.sueldo_minimo_menor18_mayor65,
+    sueldo_minimo_casa_particular = EXCLUDED.sueldo_minimo_casa_particular,
+    ingreso_minimo_no_remuneracional = EXCLUDED.ingreso_minimo_no_remuneracional,
+    tope_afp_uf = EXCLUDED.tope_afp_uf, tope_afp = EXCLUDED.tope_afp, tope_ips_uf = EXCLUDED.tope_ips_uf,
+    tope_ips = EXCLUDED.tope_ips, tope_cesantia_uf = EXCLUDED.tope_cesantia_uf,
+    tope_cesantia = EXCLUDED.tope_cesantia, tope_apv_mensual_uf = EXCLUDED.tope_apv_mensual_uf,
+    tope_apv_mensual = EXCLUDED.tope_apv_mensual, tope_apv_anual_uf = EXCLUDED.tope_apv_anual_uf,
+    tope_apv_anual = EXCLUDED.tope_apv_anual,
+    tope_deposito_convenido_anual_uf = EXCLUDED.tope_deposito_convenido_anual_uf,
+    tope_deposito_convenido_anual = EXCLUDED.tope_deposito_convenido_anual,
+    tope_afpvoluntario = EXCLUDED.tope_afpvoluntario, sis = EXCLUDED.sis, sanna = EXCLUDED.sanna,
+    salud_obligatoria = EXCLUDED.salud_obligatoria, salud_ccaf = EXCLUDED.salud_ccaf,
+    salud_fonasa_con_ccaf = EXCLUDED.salud_fonasa_con_ccaf,
+    afc_trabajador_indefinido = EXCLUDED.afc_trabajador_indefinido,
+    afc_empleador_indefinido = EXCLUDED.afc_empleador_indefinido,
+    afc_empleador_plazo = EXCLUDED.afc_empleador_plazo, imm_gratificacion = EXCLUDED.imm_gratificacion;
+$$;
+
+-- La carga mensual llega con la demo ya abierta: el mes nuevo, o corregido, se confirma igual.
+CREATE OR REPLACE FUNCTION public.trg_demo_confirmar_mes()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM public.demo_confirmar_meses(s.id_demo_empresa, NEW.periodo)
+     FROM public.demo_solicitud s WHERE s.estado = 'activa' AND s.id_demo_empresa IS NOT NULL;
+  RETURN NULL;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_zz_demo_confirmar_mes ON public.parametros_generales;
+CREATE TRIGGER trg_zz_demo_confirmar_mes AFTER INSERT OR UPDATE ON public.parametros_generales
+  FOR EACH ROW EXECUTE FUNCTION public.trg_demo_confirmar_mes();
+
+-- Las demos abiertas antes de PARAM-EMP01.
+SELECT public.demo_confirmar_meses(s.id_demo_empresa)
+  FROM public.demo_solicitud s WHERE s.estado = 'activa' AND s.id_demo_empresa IS NOT NULL;
+
 CREATE OR REPLACE FUNCTION public.demo_crear_empresa()
 RETURNS INTEGER
 LANGUAGE plpgsql
@@ -282,6 +358,7 @@ BEGIN
   RETURNING id_empresa INTO v_empresa;
 
   INSERT INTO public.empresa_config_documento (id_empresa) VALUES (v_empresa);
+  PERFORM public.demo_confirmar_meses(v_empresa);
 
   INSERT INTO public.sucursal (id_empresa, codigo, nombre, direccion)
   VALUES (v_empresa, 'MAT', 'Casa Matriz', 'Av. Ficticia 100')
@@ -310,7 +387,7 @@ BEGIN
     '{"tipo": "ultimo_dia_habil"}', 'adelantar',
     'Mes calendario, pago en último día hábil con adelanto a viernes si cae en fin de semana.', TRUE, 1);
 
-  -- Parámetros y conceptos son comunes a toda la base: solo se miran. El asistente envía las
+  -- Los parámetros oficiales y los conceptos son comunes a toda la base: solo se miran. El asistente envía las
   -- preguntas a un proveedor externo, y los datos de la empresa son de la demo.
   INSERT INTO public.perfil_acceso (id_empresa, nombre, descripcion, rol_base, permisos)
   VALUES (v_empresa, 'Demo', 'Prueba del sistema con datos ficticios.', 'admin_remuneraciones',

@@ -115,7 +115,7 @@
           @if (persona.idContrato !== null) {
             <div class="ficha__aparte">
               @defer (on immediate) {
-                <app-ficha-vacaciones [idContrato]="persona.idContrato" />
+                <app-ficha-vacaciones [idPersona]="persona.id" [idContrato]="persona.idContrato" />
               } @loading {
                 <p class="ficha__estado" role="status">Cargando las vacaciones…</p>
               } @error {
@@ -196,7 +196,7 @@
             <a
               data-testid="ficha-finiquito"
               title="Cálculo, firma y pago del finiquito"
-              routerLink="/finiquitos"
+              [routerLink]="['/empleados', persona.id, 'finiquito']"
               [queryParams]="{ contrato: acceso.contrato }"
             >
               <lucide-icon [img]="finiquitoIcon" [size]="16" aria-hidden="true" />
@@ -207,8 +207,8 @@
             <a
               data-testid="ficha-certificado"
               title="Antigüedad, renta o saldo de vacaciones"
-              routerLink="/reportes"
-              [queryParams]="{ pestana: 'certificados', emitir: acceso.persona }"
+              [routerLink]="['/empleados', persona.id, 'certificado']"
+              [queryParams]="{ emitir: acceso.persona }"
             >
               <lucide-icon [img]="certificadoIcon" [size]="16" aria-hidden="true" />
               Emitir certificado
@@ -217,7 +217,7 @@
           @if (persona.aptoParaRemuneraciones) {
             <a
               title="Haberes y descuentos que se repiten cada mes"
-              routerLink="/remuneraciones/haberes-descuentos"
+              [routerLink]="['/empleados', persona.id, 'movimientos-fijos']"
               [queryParams]="{ persona: persona.id }"
             >
               <lucide-icon [img]="movimientosIcon" [size]="16" aria-hidden="true" />

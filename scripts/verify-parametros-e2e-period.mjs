@@ -13,7 +13,7 @@ const periodo = process.argv.includes('--periodo')
   : E2E_PARAMETROS_PERIODO_DEFAULT;
 
 const dbUrl = resolveParametrosDbUrl();
-const sql = `SELECT 'cliente' AS src, periodo, uf::text FROM parametros_generales_cliente WHERE periodo = '${periodo.replace(/'/g, "''")}'
+const sql = `SELECT 'cliente' AS src, periodo, uf::text FROM parametros_empresa_mes WHERE periodo = '${periodo.replace(/'/g, "''")}'
 UNION ALL
 SELECT 'oficial', periodo, uf::text FROM parametros_generales WHERE periodo = '${periodo.replace(/'/g, "''")}';`;
 
@@ -23,7 +23,7 @@ console.log(runPsql(dbUrl, sql));
 const admin = createParametrosE2eSupabaseAdmin();
 if (admin) {
   const [{ data: cliente }, { data: oficial }] = await Promise.all([
-    admin.from('parametros_generales_cliente').select('periodo,uf').eq('periodo', periodo).maybeSingle(),
+    admin.from('parametros_empresa_mes').select('id_empresa,periodo,uf').eq('periodo', periodo),
     admin.from('parametros_generales').select('periodo,uf').eq('periodo', periodo).maybeSingle(),
   ]);
   console.log('[verify] supabase admin:', { cliente, oficial });

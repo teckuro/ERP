@@ -346,7 +346,7 @@ export class PreviredExportRepository {
 
   async obtenerParametrosEmpresaPrevired(periodo: string): Promise<PreviredDatosEmpresa> {
     const { data: params, error: paramsError } = await this.supabase
-      .from('parametros_generales_cliente')
+      .from('parametros_empresa_mes')
       .select('id_ccaf_entidad, observacion_reconciliacion')
       .eq('periodo', periodo.trim())
       .maybeSingle();

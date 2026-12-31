@@ -3,6 +3,7 @@ import {
   Component,
   ElementRef,
   afterNextRender,
+  computed,
   output,
   signal,
   viewChild,
@@ -32,6 +33,8 @@ export class PegarContratoComponent {
 
   readonly texto = signal('');
   readonly problema = signal('');
+  /** Lo que se va separando mientras se pega. */
+  readonly encontradas = computed(() => clausulasDesdeTexto(this.texto()));
   private readonly campo = viewChild.required<ElementRef<HTMLTextAreaElement>>('campo');
 
   constructor() {
@@ -44,7 +47,7 @@ export class PegarContratoComponent {
   }
 
   separar(): void {
-    const clausulas = clausulasDesdeTexto(this.texto());
+    const clausulas = this.encontradas();
     if (clausulas.length && clausulas.length <= MAXIMO_CLAUSULAS) {
       this.usar.emit(clausulas);
       return;

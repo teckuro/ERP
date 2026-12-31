@@ -1,9 +1,16 @@
 import { formatearFecha } from '../../../shared/dominio/fecha';
+import { lineasTexto, ordinal } from '../../../shared/dominio/texto-contrato';
 import type {
+  Clausula,
   CuandoClausula,
   PlantillaContrato,
   TipoPlantilla,
 } from '../models/plantilla-contrato.model';
+import {
+  campoConProblema,
+  problemaClausula,
+  trozosClausula,
+} from '../rules/plantilla-contrato.rules';
 
 export const NOMBRES_PLANTILLA: Readonly<Record<TipoPlantilla, string>> = {
   INDEFINIDO: 'Indefinido',
@@ -36,6 +43,27 @@ export function notaRevision({ revisadaPor }: PlantillaContrato): string {
     ? `La revisó ${revisadaPor}. Si cambia un texto, vuelve a quedar sin revisar.`
     : 'Pida a un abogado laboral que la revise antes de usarla con trabajadores.';
 }
+
+/** Cada cláusula como se lee en la hoja. */
+export function filasClausula(
+  clausulas: readonly Clausula[],
+  marcas: readonly string[],
+  ejemplos: Readonly<Record<string, string>> | null,
+) {
+  return clausulas.map((clausula, i) => ({
+    clausula,
+    numero: i + 1,
+    ordinal: ordinal(i + 1).toUpperCase(),
+    primera: i === 0,
+    ultima: i === clausulas.length - 1,
+    titulo: clausula.titulo || 'Cláusula nueva',
+    nota: NOTA_CUANDO[clausula.cuando],
+    lineas: lineasTexto(trozosClausula(clausula.texto, marcas, ejemplos)),
+    problema: problemaClausula(clausula, marcas),
+    campoProblema: campoConProblema(clausula),
+  }));
+}
+export type FilaClausula = ReturnType<typeof filasClausula>[number];
 
 /** Para leer la plantilla como quedará. Son datos inventados. */
 export const DATOS_DE_EJEMPLO: Readonly<Record<string, string>> = {

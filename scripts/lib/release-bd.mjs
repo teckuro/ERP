@@ -165,6 +165,31 @@ export const MIGRACIONES = [
     nombre: 'txt01_mensajes_sin_punto_y_coma',
     presente: cuerpo('finiquito_pagar', 'Revísela. Si no corresponde'),
   },
+  {
+    version: '20270109140000',
+    nombre: 'con05_historial_de_clausulas',
+    presente: funcion('contrato_plantilla_historial'),
+  },
+  {
+    version: '20270110120000',
+    nombre: 'uso01_preguntas_empresa',
+    presente: tabla('empresa_uso'),
+  },
+  {
+    version: '20270110130000',
+    nombre: 'param_emp01_parametros_por_empresa',
+    presente: tabla('parametros_empresa_mes'),
+  },
+  {
+    version: '20270111120000',
+    nombre: 'plan01_plan_de_la_empresa',
+    presente: funcion('plan_empresa_incluye'),
+  },
+  {
+    version: '20270112120000',
+    nombre: 'uso02_preguntas_en_la_demo',
+    presente: cuerpo('empresa_uso_guardar', 'demo_vence'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

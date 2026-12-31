@@ -126,8 +126,8 @@
       >
     }
     <button type="button" class="boton" data-testid="documento-agregar" (click)="abrirFormulario()">
-      <app-icono-accion de="Agregar documento" />
-      Agregar documento
+      <app-icono-accion [de]="soloFirmados() ? 'Agregar copia firmada' : 'Agregar documento'" />
+      {{ soloFirmados() ? 'Agregar copia firmada' : 'Agregar documento' }}
     </button>
   </div>
 }
@@ -240,7 +240,11 @@
   @if (grupos().length === 0 && papeles().length === 0 && !agregando()) {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Sin documentos guardados">
       @if (puedeEditar()) {
-        Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.
+        {{
+          soloFirmados()
+            ? 'Guarde aquí el contrato firmado, sus anexos y el finiquito.'
+            : 'Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.'
+        }}
       } @else {
         Aquí aparecen el contrato firmado, sus anexos y los demás papeles de esta persona.
       }

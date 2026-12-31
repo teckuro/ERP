@@ -1,7 +1,7 @@
 <form class="alta" [formGroup]="form" (submit)="manejarEnvioFormulario($event)">
   @if (guardando()) {
   <app-workspace-loading
-    scope="shell"
+    [fill]="true"
     title="Guardando ficha"
     message="Un momento, por favor."
   />

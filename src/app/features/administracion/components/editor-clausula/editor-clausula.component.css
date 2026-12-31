@@ -1,7 +1,8 @@
 .editor {
   display: grid;
   gap: 12px;
-  padding-bottom: 8px;
+  padding-top: 8px;
+  color: var(--erp-tinta);
 }
 
 .editor__par {
@@ -13,13 +14,13 @@
 .editor textarea {
   /* Crece con el texto: una cláusula larga se lee entera. */
   field-sizing: content;
-  min-height: 176px;
+  min-height: 152px;
   max-height: 60vh;
   line-height: 24px;
 }
 
 .insertar__titulo {
-  margin: 0 0 -4px;
+  margin: 0 0 6px;
   font-size: var(--erp-letra-13);
   font-weight: 500;
   line-height: 20px;
@@ -57,11 +58,6 @@
   flex: none;
 }
 
-.boton--peligro {
-  border-color: transparent;
-  color: var(--erp-error-texto);
-}
-
 @media (max-width: 1024px) {
   .insertar button {
     height: 36px;
@@ -72,8 +68,4 @@
   .editor__par {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.form-field > .field-message--nota {
-  margin: 0 0 6px;
 }

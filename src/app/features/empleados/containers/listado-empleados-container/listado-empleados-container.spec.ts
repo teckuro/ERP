@@ -12,6 +12,7 @@ import { PAGINA_VACIA, type PaginaEmpleados } from '../../models/empleado-listad
 import { EmpleadosService } from '../../services/empleados.service';
 import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
+import type { VentanaFlujoContainer } from '../ventana-flujo-container/ventana-flujo-container';
 import { ListadoEmpleadosContainer } from './listado-empleados-container';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 
@@ -247,14 +248,54 @@ describe('ListadoEmpleadosContainer', () => {
       );
       component.alCambiarConsulta(consulta(1));
       await terminar();
-      listarPagina.mockResolvedValue(pagina([luis]));
+      let responderUltima!: (valor: PaginaEmpleados) => void;
+      listarPagina.mockImplementationOnce(() => new Promise((listo) => (responderUltima = listo)));
       component.alCambiarConsulta(consulta(2));
       await terminar();
       responderPrimera(pagina([ana]));
       await terminar();
+      expect(component.pagina().ids).toEqual([]);
+      expect(component.actualizando()).toBe(true);
 
+      responderUltima(pagina([luis]));
+      await terminar();
       expect(component.pagina().ids).toEqual([2]);
       expect(component.actualizando()).toBe(false);
+    });
+
+    it('cambiar rápido entre pestañas no acumula consultas: lee la primera y la última', async () => {
+      let responder!: (valor: PaginaEmpleados) => void;
+      listarPagina.mockImplementationOnce(() => new Promise((listo) => (responder = listo)));
+      component.alCambiarConsulta(consulta(1));
+      await terminar();
+      for (const vista of ['alta', 'todos', 'activos', 'alta', 'todos'] as const) {
+        component.cambiarVista(vista);
+        await terminar();
+      }
+      expect(pedidas()).toHaveLength(1);
+
+      listarPagina.mockResolvedValue(pagina([ana, luis]));
+      responder(pagina([ana]));
+      await terminar();
+
+      expect(pedidas().map(({ vista }) => vista)).toEqual(['activos', 'todos']);
+      expect(component.pagina().ids).toEqual([1, 2]);
+      expect(component.actualizando()).toBe(false);
+    });
+
+    it('si falla una consulta ya reemplazada no muestra su error', async () => {
+      let fallar!: (error: Error) => void;
+      listarPagina.mockImplementationOnce(() => new Promise((_listo, mal) => (fallar = mal)));
+      component.alCambiarConsulta(consulta(1));
+      await terminar();
+      listarPagina.mockResolvedValue(pagina([luis]));
+      component.cambiarVista('todos');
+      await terminar();
+      fallar(new Error('canceling statement due to statement timeout'));
+      await terminar();
+
+      expect(component.mensajeError()).toBeNull();
+      expect(component.pagina().ids).toEqual([2]);
     });
 
     it('si la página dejó de existir muestra la última que queda', async () => {
@@ -436,6 +477,15 @@ describe('ListadoEmpleadosContainer', () => {
 
       abrirFicha(true);
       component.alCerrarFicha();
+      await terminar();
+      expect(listarPagina).toHaveBeenCalledOnce();
+    });
+
+    it('al cerrar la ventana de un trámite vuelve a leer el listado', async () => {
+      listarPagina.mockClear();
+      component.alAbrir({ cerrar: vi.fn() } as unknown as VentanaFlujoContainer);
+      expect(component.idAbierto()).toBeNull();
+      component.alCerrar();
       await terminar();
       expect(listarPagina).toHaveBeenCalledOnce();
     });

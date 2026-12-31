@@ -12,6 +12,7 @@ import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/c
 import { AuthService } from '../../../../core/auth/auth.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso } from '../../../../layout/shell-page-context.service';
 import {
@@ -83,6 +84,7 @@ export class AdministracionContainer implements OnInit {
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly auth = inject(AuthService);
   private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
+  private readonly plan = inject(PlanEmpresaStore);
   private readonly hoy = new Date();
 
   readonly vista = signal<VistaAdministracion>('usuarios');
@@ -145,7 +147,15 @@ export class AdministracionContainer implements OnInit {
   );
   readonly pestanas = computed((): GridPestana<VistaAdministracion>[] => [
     { id: 'usuarios', label: 'Usuarios', count: this.usuariosErp()?.length },
-    { id: 'perfiles', label: 'Perfiles', count: this.perfilesAcceso().length || undefined },
+    ...(this.plan.incluye('perfiles')
+      ? [
+          {
+            id: 'perfiles' as const,
+            label: 'Perfiles',
+            count: this.perfilesAcceso().length || undefined,
+          },
+        ]
+      : []),
     {
       id: 'formato',
       label: 'Formato de liquidación',
@@ -156,7 +166,15 @@ export class AdministracionContainer implements OnInit {
       label: 'Plantillas de contrato',
       nota: this.plantillaSinGuardar() ? 'sin guardar' : undefined,
     },
-    { id: 'historial', label: 'Historial de cambios', nota: this.cantidadCambios() },
+    ...(this.plan.incluye('historial')
+      ? [
+          {
+            id: 'historial' as const,
+            label: 'Historial de cambios',
+            nota: this.cantidadCambios(),
+          },
+        ]
+      : []),
   ]);
 
   readonly panelUsuario = computed(() => {

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
 import type { ParametrosVista } from '../models/parametros-vista.model';
-import { evaluarCompletitudParametrosMensual } from '../rules/parametros-completitud.rules';
+import {
+  evaluarCompletitudParametrosMensual,
+  OBSERVACION_SIN_CAJA,
+} from '../rules/parametros-completitud.rules';
 import {
   catalogosCompletos,
   clienteConfig,
@@ -10,6 +13,7 @@ import {
 } from '../testing/parametros.fixtures';
 import {
   avisoParametros,
+  FILA_USO,
   filasParametros,
   nombreCaja,
   nombreMutual,
@@ -253,5 +257,52 @@ describe('avisoParametros', () => {
     const cerrado = avisoParametros(situacion({ confirmado: false, cerrado: true }));
     expect(cerrado.accion).toBeUndefined();
     expect(cerrado.cantidad).toBeUndefined();
+  });
+});
+
+describe('filasParametros: lo que la empresa no usa (USO-01)', () => {
+  const nombres = (uso?: Parameters<typeof filasParametros>[1], vista = crearVista()) =>
+    filasParametros(vista, uso).map((fila) => fila.nombre);
+
+  it('sin caja de compensación no muestra el reparto con Fonasa', () => {
+    const conCaja = crearVista();
+    conCaja.actual.oficial = parametroOficial({ saludFonasaConCcaf: 2.4, saludCcaf: 4.6 });
+    const sinCaja = structuredClone(conCaja);
+    sinCaja.actual.config = clienteConfig({
+      idCcafEntidad: null,
+      observacionReconciliacion: OBSERVACION_SIN_CAJA,
+    });
+    expect(nombres(null, conCaja)).toContain('Parte que recibe Fonasa');
+    expect(nombres(null, sinCaja)).not.toContain('Parte que recibe Fonasa');
+    expect(nombres(null, sinCaja)).toContain('Salud obligatoria');
+  });
+
+  it('sin poder leer las respuestas no ofrece la fila ni oculta nada', () => {
+    expect(nombres()).not.toContain(FILA_USO);
+    expect(nombres()).toEqual(expect.arrayContaining(['Trabajo pesado, empresa']));
+  });
+
+  it('cuenta las respuestas dadas', () => {
+    const fila = (uso: Parameters<typeof filasParametros>[1]) =>
+      filasParametros(crearVista(), uso).find((f) => f.nombre === FILA_USO);
+    expect(fila(null)?.actual).toBe('Sin responder');
+    expect(fila({ honorarios: true, variables: false })?.actual).toBe('2 de 6 respuestas');
+  });
+
+  it('quita solo lo que respondió que no', () => {
+    const todas = nombres({});
+    const quitadas = (uso: Parameters<typeof filasParametros>[1]) =>
+      todas.filter((nombre) => !nombres(uso).includes(nombre));
+    expect(quitadas({ trabajo_pesado: false })).toEqual([
+      'Trabajo pesado, trabajador',
+      'Trabajo pesado, empresa',
+      'Trabajo menos pesado, trabajador',
+      'Trabajo menos pesado, empresa',
+    ]);
+    expect(quitadas({ casa_particular: false }).sort()).toEqual([
+      'Casa particular, empresa',
+      'Sueldo mínimo, casa particular',
+    ]);
+    expect(quitadas({ honorarios: false, variables: false, trabajo_pesado: true })).toEqual([]);
   });
 });

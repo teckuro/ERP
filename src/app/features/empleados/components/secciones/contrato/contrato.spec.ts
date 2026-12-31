@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
+import { TEMAS_USO, type RespuestasUso } from '../../../../../core/empresa-uso/uso-empresa.rules';
+import { UsoEmpresaStore } from '../../../../../core/empresa-uso/uso-empresa.store';
 import { EmpleadosFormOrchestratorService } from '../../../services/empleados-form-orchestrator.service';
 import { ContratoComponent } from './contrato';
 
@@ -98,5 +100,65 @@ describe('ContratoComponent: textos de ayuda', () => {
       expect.arrayContaining(['A ($0 a $649.038)', 'D ($1.478.540 a sin tope)']),
     );
     expect(componentInstance.periodoTramoVigente).toBe('diciembre 2026');
+  });
+});
+
+describe('ContratoComponent: lo que la empresa no usa (USO-01)', () => {
+  const NADA = Object.fromEntries(TEMAS_USO.map((tema) => [tema, false])) as RespuestasUso;
+  type Controles = ReturnType<
+    EmpleadosFormOrchestratorService['createForm']
+  >['controls']['contrato']['controls'];
+
+  function crearCon(respuestas: RespuestasUso | null, preparar?: (c: Controles) => void) {
+    TestBed.inject(UsoEmpresaStore).respuestas.set(respuestas);
+    const form = TestBed.runInInjectionContext(() =>
+      inject(EmpleadosFormOrchestratorService).createForm(),
+    );
+    preparar?.(form.controls.contrato.controls);
+    const fixture = TestBed.createComponent(ContratoComponent);
+    fixture.componentInstance.formGroup = form.controls.contrato;
+    fixture.detectChanges();
+    const html = fixture.nativeElement as HTMLElement;
+    return {
+      pesado: !!html.querySelector('#empleado-trabajo-pesado'),
+      variable: !!html.querySelector('#empleado-sueldo-variable'),
+      honorarios: html.textContent!.includes('Boleta de honorarios'),
+      casa: fixture.componentInstance.tiposContratoDisponibles.some(
+        (t) => t.value === 'CASA_PARTICULAR',
+      ),
+      semana: !!html.querySelector('[formControlName="semanaCorridaActiva"]'),
+      zona: !!html.querySelector('[formControlName="zonaExtremaActiva"]'),
+    };
+  }
+  const todo = (valor: boolean) => ({
+    pesado: valor,
+    variable: valor,
+    honorarios: valor,
+    casa: valor,
+    semana: valor,
+    zona: valor,
+  });
+
+  it('sin respuestas, o con «No sé», muestra todo', () => {
+    expect(crearCon(null)).toEqual(todo(true));
+    expect(crearCon({})).toEqual(todo(true));
+  });
+
+  it('con todo en «No», en una ficha nueva oculta los seis', () => {
+    expect(crearCon(NADA)).toEqual(todo(false));
+  });
+
+  it('lo que la persona ya tiene se sigue viendo', () => {
+    const vista = crearCon(NADA, (c) => {
+      c.tipoTrabajoPesado.setValue('PESADO');
+      c.sueldoVariable.setValue(true);
+      c.semanaCorridaActiva.setValue(true);
+      c.zonaExtremaActiva.setValue(true);
+      c.tipoContrato.setValue('CASA_PARTICULAR');
+    });
+    expect(vista).toEqual({ ...todo(true), honorarios: false });
+    // Con honorarios el contrato no aplica: se prueba aparte.
+    const aHonorarios = crearCon(NADA, (c) => c.relacionLaboral.setValue('HONORARIOS'));
+    expect(aHonorarios.honorarios).toBe(true);
   });
 });
