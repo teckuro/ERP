@@ -39,11 +39,13 @@ import {
   etiquetaPeriodicidad,
   etiquetaTipoConceptoHd,
 } from '../../utils/haber-descuento-asignacion-listado.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Registrar, editar o consultar un movimiento fijo de una persona. */
 @Component({
   selector: 'app-panel-movimiento-fijo',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     CalendarInputComponent,
     FormsModule,

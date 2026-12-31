@@ -114,11 +114,13 @@ const RESUMEN_MOVIMIENTOS_VACIO: ResumenMovimientosNomina = {
 };
 
 import { rutConPuntos } from '../../../../../../../shared/dominio/rut';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-nomina-mensual-v2-paso-movimientos',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     AccionesFilaComponent,
     AvisoBreveComponent,
     DataGridCellDirective,

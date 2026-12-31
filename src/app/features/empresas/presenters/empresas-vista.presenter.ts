@@ -1,3 +1,4 @@
+import { NOMBRES_PLAN, type PlanEmpresa } from '../../../core/plan-empresa/plan-empresa.rules';
 import type { ShellAviso } from '../../../layout/shell-page-context.service';
 import { textoBusqueda } from '../../../shared/dominio/busqueda';
 import { formatearFecha } from '../../../shared/dominio/fecha';
@@ -28,6 +29,10 @@ export const TEXTOS_AUSENCIAS: Readonly<Record<MetodoDescuentoAusenciasEmpresa, 
   DIAS_MES: 'Sobre los días del mes',
 };
 
+/** Sin plan se dice, porque la empresa usa todo. */
+export const nombrePlan = (plan: PlanEmpresa | null): string =>
+  plan ? NOMBRES_PLAN[plan] : 'Sin plan';
+
 /** «Falta la comuna y la mutual». Vacío si no falta nada. */
 export function textoFaltantes(faltan: readonly FaltanteEmpresa[]): string {
   const nombres = faltan.map((faltante) => NOMBRES_FALTANTE[faltante]);
@@ -44,6 +49,7 @@ export function presentarEmpresas(
     ...empresa,
     mutualNombre: empresa.mutual ? nombreMutual(empresa.mutual) : '',
     ausencias: TEXTOS_AUSENCIAS[empresa.metodoDescuentoAusencias],
+    planNombre: nombrePlan(empresa.plan),
     trabajadores: trabajadores.get(empresa.idEmpresa) ?? null,
     completa: empresa.faltan.length ? 'no' : 'si',
     datosTexto: textoFaltantes(empresa.faltan.slice(0, 2)) || 'Completos',
@@ -67,6 +73,7 @@ export function paresEmpresa(
   const fecha = (valor: string | null) => (valor ? formatearFecha(valor) : null);
   const pares: Readonly<Record<PestanaEmpresa, readonly [string, string | null][]>> = {
     datos: [
+      ['Plan', nombrePlan(empresa.plan)],
       ['Razón social', empresa.razonSocial],
       ['Nombre de fantasía', empresa.nombreFantasia],
       ['RUT', formatRut(empresa.rut, empresa.dv)],

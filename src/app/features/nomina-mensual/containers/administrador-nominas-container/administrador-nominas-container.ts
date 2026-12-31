@@ -95,6 +95,7 @@ import {
   etiquetaSublineaRectificacion,
 } from '../../presenters/nomina-rectificacion-ui.presenter';
 import { PeriodoPipe } from '../../../../shared/pipes/periodo.pipe';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type AccionAdministrativa = 'eliminar' | 'reabrir';
 
@@ -107,6 +108,7 @@ interface AccionAdministrativaPendiente {
   selector: 'app-administrador-nominas-container',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     CommonModule,
     LucideAngularModule,
     PeriodoPipe,

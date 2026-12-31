@@ -7,11 +7,12 @@ import type { EmpleadoFormGroup } from '../../models/empleado-form.model';
 import type { PendienteVisible } from '../../rules/pendiente-ficha-lugar.rules';
 import type { BloqueFicha } from '../../utils/ficha-empleado-panel.presenter';
 import { FichaEmpleadoArregloComponent } from '../ficha-empleado-arreglo/ficha-empleado-arreglo.component';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Datos de una pestaña por grupos. Lo que falta ocupa el lugar del dato y se corrige ahí. */
 @Component({
   selector: 'app-ficha-empleado-datos',
-  imports: [FichaEmpleadoArregloComponent, LucideAngularModule],
+  imports: [IconoAccionComponent, FichaEmpleadoArregloComponent, LucideAngularModule],
   templateUrl: './ficha-empleado-datos.component.html',
   styleUrl: './ficha-empleado-datos.component.css',
 })

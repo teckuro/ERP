@@ -15,6 +15,16 @@
       {{ tipo() }}, desde el {{ inicio() }}. Debe firmarse a más tardar el
       <span class="sin-cortar">{{ firmarHasta() }}</span>.
     </p>
+    <p class="texto plantilla" data-testid="contrato-plantilla">
+      Usa la plantilla «{{ tipo() }}»
+      <app-aviso-info
+        tono="info"
+        etiqueta="Cómo se elige la plantilla"
+        [avisos]="[
+          'La plantilla se elige sola, según el tipo de contrato de la ficha. Para usar otra, cambie el tipo en la ficha. El texto de cada plantilla se cambia en Administrador, Plantillas de contrato.',
+        ]"
+      />
+    </p>
 
     <app-avisos-contrato
       [vista]="vista()"
@@ -279,9 +289,11 @@
       data-testid="contrato-emitir"
       [disabled]="emitiendo()"
     >
+      <app-icono-accion [de]="emitiendo() ? 'Emitiendo…' : 'Emitir contrato'" />
       {{ emitiendo() ? 'Emitiendo…' : 'Emitir contrato' }}
     </button>
     <button type="button" class="boton" [disabled]="emitiendo()" (click)="cancelar.emit()">
+      <app-icono-accion de="Cancelar" />
       Cancelar
     </button>
     <!-- Junto al botón: a la vista al decidir, también con el formulario desplazado. -->

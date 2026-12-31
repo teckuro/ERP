@@ -1,0 +1,121 @@
+section + section {
+  margin-top: 24px;
+}
+
+h3 {
+  margin: 0;
+  padding-bottom: 8px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.pregunta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--erp-linea);
+  padding: 10px 0;
+}
+
+.pregunta p {
+  display: flex;
+  align-items: flex-start;
+  min-width: 0;
+  margin: 0;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+/* Un solo control de tres partes, en la misma columna para todas las preguntas. */
+.respuestas {
+  display: grid;
+  flex: none;
+  grid-template-columns: 56px 56px 72px;
+  border: 1px solid var(--erp-borde);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.respuestas label {
+  position: relative;
+  display: grid;
+  min-height: 34px;
+  place-items: center;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  cursor: pointer;
+}
+
+.respuestas label + label {
+  border-left: 1px solid var(--erp-borde);
+}
+
+.respuestas input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.respuestas label:hover {
+  background: var(--erp-fondo-2);
+}
+
+.respuestas label:has(:checked) {
+  background: var(--erp-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* «No sé» es no haber respondido: se nota menos que una respuesta. */
+.respuestas .no-se:has(:checked) {
+  background: var(--erp-fondo-2);
+  color: var(--erp-tinta);
+}
+
+.respuestas label:has(:focus-visible) {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -4px;
+}
+
+.respuestas label:has(:checked:focus-visible):not(.no-se) {
+  outline-color: #ffffff;
+}
+
+.respuestas label:has(:disabled) {
+  cursor: default;
+}
+
+@media (max-width: 1024px) {
+  .respuestas label {
+    min-height: 44px;
+  }
+}
+
+@media (max-width: 599px) {
+  .pregunta {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 12px 0;
+  }
+
+  .respuestas {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+/* Los botones a la derecha, bajo las respuestas; en celular ocupan el ancho. */
+@media (min-width: 600px) {
+  .pie {
+    justify-content: flex-end;
+  }
+
+  .pie .boton {
+    flex: none;
+  }
+}

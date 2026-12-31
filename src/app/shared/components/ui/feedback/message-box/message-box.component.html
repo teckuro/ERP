@@ -89,6 +89,7 @@
               [disabled]="!!action.disabled"
               (click)="onConfigAction(action, $index)"
             >
+              <app-icono-accion [de]="action.label" />
               {{ action.label }}
             </button>
           }
@@ -104,6 +105,7 @@
               [disabled]="!!action.disabled"
               (click)="onConfigAction(action, $index)"
             >
+              <app-icono-accion [de]="action.label" />
               {{ action.label }}
             </button>
           }
@@ -183,7 +185,8 @@
           [attr.data-action-value]="action.value ?? actionTrack(action, $index)"
           (click)="onConfigAction(action, $index)"
         >
-          {{ action.label }}
+          <app-icono-accion [de]="action.label" />
+              {{ action.label }}
         </button>
       }
     </div>

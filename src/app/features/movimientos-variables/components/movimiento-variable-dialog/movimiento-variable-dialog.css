@@ -139,7 +139,7 @@
   justify-content: center;
   min-height: 2.35rem;
   padding: 0 1rem;
-  border-radius: 999px;
+  border-radius: 6px;
   font-size: var(--erp-letra-12);
   font-weight: 600;
   cursor: pointer;
@@ -156,14 +156,15 @@
 }
 
 .mv-dialog-btn--ghost {
-  border-color: var(--erp-linea-fuerte);
-  background: #ffffff;
-  color: var(--erp-tinta);
+  border-color: transparent;
+  background: transparent;
+  color: var(--erp-primary);
+  padding: 0 8px;
 }
 
 .mv-dialog-btn--ghost:hover:not(:disabled) {
-  border-color: var(--erp-primary-linea);
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .mv-dialog-btn--primary {

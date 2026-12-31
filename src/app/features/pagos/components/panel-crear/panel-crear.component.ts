@@ -32,6 +32,7 @@ import {
   validarArchivo,
   type ErroresArchivo,
 } from '../../presenters/pagos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface ErroresCuenta {
   banco?: string;
@@ -42,7 +43,7 @@ interface ErroresCuenta {
 /** Crear el archivo del banco; si la empresa no tiene cuenta, se agrega aquí mismo. */
 @Component({
   selector: 'app-panel-crear-archivo',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

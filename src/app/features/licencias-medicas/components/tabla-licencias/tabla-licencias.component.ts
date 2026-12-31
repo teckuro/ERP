@@ -26,6 +26,11 @@ const TONOS: Readonly<Record<EstadoLicenciaVista, EstadoTono>> = {
   rechazada: 'neutro',
 };
 
+const SIN_CORREO: Partial<typeof VACIOS> = {
+  todas: ['Aún no hay licencias', 'Se registran a mano.'],
+  revisar: ['No hay licencias por revisar', 'Las que falte revisar aparecen aquí.'],
+};
+
 const VACIOS: Readonly<Record<VistaLicencias, readonly [string, string]>> = {
   todas: ['Aún no hay licencias', 'Llegan por correo o se registran a mano.'],
   revisar: ['No hay licencias por revisar', 'Las que lleguen por correo aparecen aquí.'],
@@ -53,6 +58,8 @@ export class TablaLicenciasComponent {
   readonly cargando = input(false);
   readonly mensajeError = input('');
   readonly puedeEditar = input(false);
+  /** El plan incluye recibirlas por correo. */
+  readonly porCorreo = input(true);
   readonly vistaCambia = output<VistaLicencias>();
   readonly recargar = output<void>();
   readonly registrar = output<void>();
@@ -80,7 +87,9 @@ export class TablaLicenciasComponent {
       { id: 'rechazada', label: 'Rechazadas', count: cuantas('rechazada') },
     ];
   });
-  readonly vacio = computed(() => VACIOS[this.vista()]);
+  readonly vacio = computed(
+    () => (this.porCorreo() ? null : SIN_CORREO[this.vista()]) ?? VACIOS[this.vista()],
+  );
 
   readonly porId = (_: number, fila: LicenciaFila) => fila.id;
 

@@ -100,7 +100,7 @@
 
           <div class="form-field">
             <div class="field-label-row">
-              <label for="empleado-moneda-cuenta2">Moneda de cuenta 2</label>
+              <label for="empleado-moneda-cuenta2">Moneda cuenta 2</label>
               @if (isRequired('idMonedaCuenta2')) {
                 <app-empleado-field-required />
               } @else {
@@ -124,7 +124,7 @@
 
           <div class="form-field">
             <div class="field-label-row">
-              <label for="empleado-valor-cuenta2">Valor de cuenta 2</label>
+              <label for="empleado-valor-cuenta2">Valor cuenta 2</label>
               @if (isRequired('valorCuenta2')) {
                 <app-empleado-field-required />
               } @else {
@@ -348,7 +348,7 @@
           @if (pideDatosPlan) {
             <div class="form-field">
               <div class="field-label-row">
-                <label for="empleado-valor-plan">Valor del plan, sin GES</label>
+                <label for="empleado-valor-plan">Plan sin GES</label>
                 @if (isRequired('valorPlan')) {
                   <app-empleado-field-required />
                 } @else {
@@ -376,7 +376,7 @@
           @if (pideDatosPlan) {
             <div class="form-field">
               <div class="field-label-row">
-                <label for="empleado-auge-ges">GES del grupo familiar, en UF</label>
+                <label for="empleado-auge-ges">GES familiar, en UF</label>
                 @if (isRequired('adicionalAugeGes')) {
                   <app-empleado-field-required />
                 } @else {
@@ -511,7 +511,7 @@
 
             <div class="form-field">
               <div class="field-label-row">
-                <label for="empleado-regimen-apv">Régimen tributario</label>
+                <label for="empleado-regimen-apv">Régimen</label>
                 <span class="campo-opcional">(opcional)</span>
               </div>
               <select id="empleado-regimen-apv" formControlName="regimenApv" [class]="controlClass('regimenApv')">

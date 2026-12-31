@@ -81,11 +81,13 @@ import { formatearPeriodo } from '../../../../../shared/dominio/periodo';
 import { estadoNominaToLabel } from '../../../presenters/admin-nominas.presenter';
 import { etiquetaMetaNomina } from '../../../containers/administrador-nominas-container/utils/admin-nominas-presentacion.util';
 import { ErpPermisosRemuneracionesService } from '../../../../../core/auth/erp-permisos-remuneraciones.service';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-nomina-mensual-v2-container',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     MessageBoxComponent,
     WorkspaceLoadingComponent,
     NominaMensualV2StepperComponent,

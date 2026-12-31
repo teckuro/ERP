@@ -84,6 +84,7 @@ import {
   type EtapaCierreNomina,
 } from '../../../../../rules/nomina-cierre-etapas.rules';
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 type FiltroSeveridadIncidencia = 'todas' | 'critica' | 'advertencia';
 
 const ETIQUETAS_TIPO_INCIDENCIA: Record<string, string> = {
@@ -105,6 +106,7 @@ function etiquetaTipoIncidencia(tipo: string): string {
   selector: 'app-nomina-mensual-v2-paso-cierre',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     EstadoFilaComponent,
     LucideAngularModule,

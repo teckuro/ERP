@@ -142,7 +142,9 @@
 
   <div pie class="pie">
     @if (soloLectura()) {
-      <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+      <button type="button" class="boton" (click)="cerrar.emit()">
+        <app-icono-accion de="Cerrar" />Cerrar
+      </button>
     } @else {
       <button
         type="submit"
@@ -151,9 +153,11 @@
         data-testid="confirmar-datos-empresa"
         [disabled]="guardando()"
       >
+        <app-icono-accion de="Guardar y confirmar" />
         Guardar y confirmar
       </button>
       <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
+        <app-icono-accion de="Cancelar" />
         Cancelar
       </button>
     }

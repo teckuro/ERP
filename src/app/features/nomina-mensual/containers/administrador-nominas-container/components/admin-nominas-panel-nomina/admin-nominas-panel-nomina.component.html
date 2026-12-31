@@ -72,7 +72,9 @@
       } @else if (errorResumen(); as error) {
         <div class="nota nota--error" role="alert">
           <span>{{ error }}</span>
-          <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+          <button type="button" class="reintentar" (click)="reintentar.emit()">
+            <app-icono-accion de="Reintentar" />Reintentar
+          </button>
         </div>
       } @else if (observaciones().length === 0) {
         <p class="texto">La nómina no tiene incidencias ni advertencias pendientes.</p>
@@ -92,7 +94,9 @@
   } @else if (errorHistorial(); as error) {
     <div class="nota nota--error" role="alert">
       <span>{{ error }}</span>
-      <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+      <button type="button" class="reintentar" (click)="reintentar.emit()">
+        <app-icono-accion de="Reintentar" />Reintentar
+      </button>
     </div>
   } @else if (historial().length === 0) {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Sin eventos registrados"
@@ -117,6 +121,7 @@
 
   <div pie class="pie">
     <button type="button" class="boton boton--principal boton--ancho" (click)="abrir.emit()">
+      <app-icono-accion [de]="etiquetaAbrir()" />
       {{ etiquetaAbrir() }}
     </button>
     @if (puedeVerLiquidaciones()) {
@@ -127,22 +132,30 @@
         [title]="liquidacionesDeshabilitadas() ? 'Sin cálculo vigente para ver liquidaciones' : ''"
         (click)="verLiquidaciones.emit()"
       >
+        <app-icono-accion de="Ver liquidaciones" />
         Ver liquidaciones
       </button>
     }
     @if (puedeRectificar()) {
-      <button type="button" class="boton" (click)="rectificar.emit()">Crear rectificación</button>
+      <button type="button" class="boton" (click)="rectificar.emit()">
+        <app-icono-accion de="Crear rectificación" />Crear rectificación
+      </button>
     }
     @if (puedeConsultarOriginal()) {
       <button type="button" class="boton" (click)="consultarOriginal.emit()">
+        <app-icono-accion de="Ver cierre original" />
         Ver cierre original
       </button>
     }
     @if (puedeReabrir()) {
-      <button type="button" class="boton" (click)="reabrir.emit()">Reabrir</button>
+      <button type="button" class="boton" (click)="reabrir.emit()">
+        <app-icono-accion de="Reabrir" />Reabrir
+      </button>
     }
     @if (puedeEliminar()) {
-      <button type="button" class="boton boton--peligro" (click)="eliminar.emit()">Eliminar</button>
+      <button type="button" class="boton boton--peligro" (click)="eliminar.emit()">
+        <app-icono-accion de="Eliminar" />Eliminar
+      </button>
     }
   </div>
 </app-panel-lateral>

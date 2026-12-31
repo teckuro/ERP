@@ -165,7 +165,7 @@ textarea {
   padding: 0;
   color: var(--erp-primary);
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -183,13 +183,13 @@ textarea {
   flex: none;
   min-height: 36px;
   margin-right: 8px;
-  border: 1px solid var(--erp-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 14px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -198,7 +198,8 @@ textarea {
 }
 
 .boton:hover:not(:disabled) {
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .boton--principal,
@@ -206,6 +207,8 @@ textarea {
   border-color: var(--erp-primary);
   background: var(--erp-primary);
   color: #ffffff;
+  padding: 0 14px;
+  text-decoration: none;
 }
 
 :is(.boton, .enlace):disabled {

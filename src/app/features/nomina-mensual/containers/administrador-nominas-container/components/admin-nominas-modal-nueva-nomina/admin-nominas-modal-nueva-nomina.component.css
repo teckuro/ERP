@@ -284,14 +284,14 @@
   justify-content: center;
   min-height: 36px;
   box-sizing: border-box;
-  border: 1px solid var(--erp-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 16px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
   font-size: var(--erp-letra-14);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 20px;
   cursor: pointer;
 }
@@ -302,18 +302,21 @@
 }
 
 .adm-nom-modal__btn:hover {
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .adm-nom-modal__btn--primary {
   background: var(--erp-primary);
   border-color: var(--erp-primary);
   color: #fff;
+  padding: 0 16px;
 }
 
 .adm-nom-modal__btn--primary:hover {
   background: var(--erp-primary-hover);
   border-color: var(--erp-primary-hover);
+  text-decoration: none;
 }
 
 .adm-nom-modal__btn--primary:disabled {

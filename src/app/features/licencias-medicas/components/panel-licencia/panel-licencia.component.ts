@@ -49,11 +49,13 @@ import {
   calcularDiasLicenciaInclusive,
   etiquetaTipoLicenciaMedica,
 } from '../../rules/licencia-medica-novedades.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Registrar, revisar o consultar una licencia. */
 @Component({
   selector: 'app-panel-licencia',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     CalendarInputComponent,
     FormsModule,

@@ -71,6 +71,7 @@
       [disabled]="guardando() || !detalle()?.length"
       (click)="enviar()"
     >
+      <app-icono-accion [de]="boton()" />
       {{ boton() }}
     </button>
   </div>

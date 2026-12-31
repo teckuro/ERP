@@ -1,4 +1,5 @@
 import type { ModuloPermiso } from '../../../core/auth/erp-permisos-modulos.rules';
+import type { FilaCambio } from '../presenters/cambios-plantilla.presenter';
 import type { PerfilAcceso, RolBasePerfil, UsuarioErp } from './administracion.model';
 
 export type VistaAdministracion = 'usuarios' | 'perfiles' | 'formato' | 'plantillas' | 'historial';
@@ -67,5 +68,7 @@ export interface CambioVista {
   estado: EstadoCambio;
   estadoTexto: string;
   datos: DatoVista[];
+  /** Qué cambió en cada cláusula de una plantilla de contrato. */
+  clausulas?: readonly FilaCambio[];
   busqueda: string;
 }

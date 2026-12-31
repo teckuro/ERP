@@ -1,8 +1,10 @@
 @if (errorCarga()) {
   <div class="estado" role="alert">
     <p>{{ errorCarga() }}</p>
-    <button type="button" (click)="cargar()">Reintentar</button>
-    <button type="button" (click)="volver()">Volver a la ficha</button>
+    <button type="button" (click)="cargar()"><app-icono-accion de="Reintentar" />Reintentar</button>
+    <button type="button" (click)="volver()">
+      <app-icono-accion de="Volver a la ficha" />Volver a la ficha
+    </button>
   </div>
 } @else if (hoja(); as documento) {
   <div class="partes" role="group" aria-label="Partes del anexo">
@@ -60,7 +62,9 @@
       @if (errorVista() && !emitido()) {
         <p class="mesa__error" role="alert">
           {{ errorVista() }}
-          <button type="button" (click)="actualizarVista()">Reintentar</button>
+          <button type="button" (click)="actualizarVista()">
+            <app-icono-accion de="Reintentar" />Reintentar
+          </button>
         </p>
       }
       <app-hoja-contrato
@@ -78,7 +82,9 @@
 } @else {
   <div class="estado">
     <p>Su perfil no puede crear anexos.</p>
-    <button type="button" (click)="volver()">Volver a la ficha</button>
+    <button type="button" (click)="volver()">
+      <app-icono-accion de="Volver a la ficha" />Volver a la ficha
+    </button>
   </div>
 }
 

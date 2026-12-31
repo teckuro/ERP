@@ -1,0 +1,50 @@
+<div class="tipos" role="group" aria-label="Plantillas">
+  @for (opcion of tipos(); track opcion.id) {
+    <button
+      type="button"
+      [attr.aria-pressed]="opcion.id === tipo()"
+      [attr.data-testid]="'plantilla-' + opcion.id"
+      (click)="elegir.emit(opcion.id)"
+    >
+      <strong>{{ opcion.nombre }}</strong>
+      <app-estado-fila [tono]="opcion.revisada ? 'listo' : 'pendiente'">
+        {{ opcion.estado }}
+      </app-estado-fila>
+    </button>
+  }
+</div>
+<div class="exigir">
+  <label class="employee-checkbox-row">
+    <input
+      type="checkbox"
+      data-testid="plantilla-exigir"
+      [checked]="exigirRevision()"
+      [disabled]="guardando()"
+      (change)="exigir.emit($event)"
+    />
+    Exigir la revisión
+  </label>
+  <app-aviso-info
+    tono="info"
+    etiqueta="Qué hace exigir la revisión"
+    [avisos]="['Un contrato no se emite si su plantilla está sin revisar.']"
+  />
+</div>
+@if (filas().length) {
+  <nav class="indice" aria-label="Cláusulas">
+    <h2>Cláusulas</h2>
+    <ol>
+      @for (fila of filas(); track fila.clausula.clave) {
+        <li>
+          <button
+            type="button"
+            [attr.aria-current]="editando() === fila.clausula.clave ? 'true' : null"
+            (click)="ir.emit(fila.clausula.clave)"
+          >
+            <span>{{ fila.numero }}</span> {{ fila.titulo }}
+          </button>
+        </li>
+      }
+    </ol>
+  </nav>
+}

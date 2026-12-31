@@ -44,11 +44,13 @@ import {
   type FormFiniquito,
 } from '../../presenters/finiquito-formulario.presenter';
 import { avisoUfProvisional, usaUf } from '../../rules/uf-finiquito.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Nuevo finiquito o edición de uno en revisión, con el cálculo a la vista. */
 @Component({
   selector: 'app-panel-formulario',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     CalendarInputComponent,
     FormsModule,

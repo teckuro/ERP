@@ -11,6 +11,7 @@ describe('FichaVacacionesContainer', () => {
 
   async function abrir(idContrato = 10): Promise<HTMLElement> {
     const fixture = TestBed.createComponent(FichaVacacionesContainer);
+    fixture.componentRef.setInput('idPersona', 7);
     fixture.componentRef.setInput('idContrato', idContrato);
     await fixture.whenStable();
     fixture.changeDetectorRef.markForCheck();
@@ -36,7 +37,7 @@ describe('FichaVacacionesContainer', () => {
     expect(host.textContent).toContain('Ganados desde su ingreso');
     expect(host.textContent).toContain('Tomados o aprobados');
     expect(host.textContent).toContain('Por responder');
-    expect(host.querySelector('a')?.getAttribute('href')).toBe('/vacaciones?contrato=10');
+    expect(host.querySelector('a')?.getAttribute('href')).toBe('/empleados/7/vacaciones?contrato=10');
     // Solo el ícono que explica un aviso; ningún botón que cambie datos.
     expect(host.querySelector('button:not([popovertarget])')).toBeNull();
     expect(servicio.cargarPersona).toHaveBeenCalledWith(10);

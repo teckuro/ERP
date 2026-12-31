@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -195,5 +196,14 @@ describe('AdministracionContainer', () => {
     await pantalla.guardarFormato();
     expect(pantalla.formatoModificado()).toBe(false);
     expect(pantalla.errorFormato()).toBe('');
+  });
+
+  it('perfiles a medida e historial son del plan Avanzado (PLAN-01)', async () => {
+    await crear();
+    const ids = () => pantalla.pestanas().map(({ id }) => id);
+    expect(ids()).toEqual(['usuarios', 'perfiles', 'formato', 'plantillas', 'historial']);
+    TestBed.inject(PlanEmpresaStore).plan.set('completo');
+    expect(ids()).toEqual(['usuarios', 'formato', 'plantillas']);
+    TestBed.inject(PlanEmpresaStore).plan.set(null);
   });
 });

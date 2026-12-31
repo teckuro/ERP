@@ -1,3 +1,4 @@
+import { TEMAS_USO, type RespuestasUso } from '../../../core/empresa-uso/uso-empresa.rules';
 import type { ShellAviso } from '../../../layout/shell-page-context.service';
 import { formatearClp, formatearClpDecimal } from '../../../shared/dominio/moneda';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
@@ -509,11 +510,50 @@ function filasEmpresa(vista: ParametrosVista): ParametroFila[] {
   );
 }
 
-/** Todos los parámetros del mes. Vacío si todavía no se cargan los datos oficiales. */
-export function filasParametros(vista: ParametrosVista): ParametroFila[] {
+export const FILA_USO = 'Qué usa su empresa';
+
+function filaUso(respuestas: RespuestasUso | null): ParametroFila {
+  const respondidas = Object.keys(respuestas ?? {}).length;
+  return {
+    ...fila(
+      'empresa',
+      FILA_USO,
+      'Seis preguntas para mostrar solo lo que necesita',
+      SIN_DATO,
+      respuestas ? `${respondidas} de ${TEMAS_USO.length} respuestas` : 'Sin responder',
+    ),
+    estado: 'vigente',
+  };
+}
+
+const CON_CAJA: readonly string[] = ['Parte que recibe Fonasa', 'Parte que recibe la caja'];
+const CASA_PARTICULAR: readonly string[] = [
+  'Sueldo mínimo, casa particular',
+  'Casa particular, empresa',
+];
+
+/** Lo que esta empresa no usa: sin caja no hay reparto con Fonasa, y lo que respondió que no. */
+function sinUso(vista: ParametrosVista, uso: RespuestasUso | null): (f: ParametroFila) => boolean {
+  const sinCaja = datosEmpresaIniciales(vista).caja === SIN_CAJA;
+  return ({ nombre }) =>
+    (sinCaja && CON_CAJA.includes(nombre)) ||
+    (uso?.casa_particular === false && CASA_PARTICULAR.includes(nombre)) ||
+    (uso?.trabajo_pesado === false && /^Trabajo (menos )?pesado, /.test(nombre));
+}
+
+/**
+ * Todos los parámetros del mes. Vacío si todavía no se cargan los datos oficiales.
+ * `uso` en `undefined`: no se pudo leer, así que no se ofrece ni oculta nada por él.
+ */
+export function filasParametros(
+  vista: ParametrosVista,
+  uso?: RespuestasUso | null,
+): ParametroFila[] {
   if (!vista.actual.oficial) return [];
+  const deMas = sinUso(vista, uso ?? null);
   return [
     ...filasEmpresa(vista),
+    ...(uso === undefined ? [] : [filaUso(uso)]),
     ...deOficial('indicadores', INDICADORES, vista),
     ...filasAfp(vista),
     ...deOficial('afp', PREVISION, vista),
@@ -522,7 +562,7 @@ export function filasParametros(vista: ParametrosVista): ParametroFila[] {
     ...deOficial('cesantia', CESANTIA, vista),
     ...filasImpuesto(vista),
     ...filasFamiliar(vista),
-  ];
+  ].filter((f) => !deMas(f));
 }
 
 // --- Aviso de la cabecera ---------------------------------------------------

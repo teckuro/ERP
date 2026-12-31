@@ -49,6 +49,7 @@ import type { NuevoRecordatorio, Recordatorio } from '../../models/vencimiento.m
 import { accesoVencimientos, construirVencimientos } from '../../rules/vencimientos.rules';
 import { PlazosService, type ReusoPlazos } from '../../services/plazos.service';
 import { VencimientosService } from '../../services/vencimientos.service';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
 
@@ -56,6 +57,7 @@ type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'recordatorio'; id: number };
 @Component({
   selector: 'app-vencimientos-container',
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     CalendarioVencimientosComponent,
     EstadoVacioComponent,

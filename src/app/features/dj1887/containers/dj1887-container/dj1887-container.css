@@ -15,4 +15,9 @@
   font-size: var(--erp-letra-14);
   font-weight: 600;
   text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+.enlace:hover {
+  text-decoration: underline;
 }

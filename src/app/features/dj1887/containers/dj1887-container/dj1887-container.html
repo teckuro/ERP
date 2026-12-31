@@ -18,7 +18,9 @@
     (cerrar)="panel.set(null)"
   >
     @if (persona.avisos.length && persona.idPersona !== null && puedeVerFicha()) {
-      <a class="enlace" [routerLink]="['/empleados', persona.idPersona]">Abrir ficha</a>
+      <a class="enlace" [routerLink]="['/empleados', persona.idPersona]"
+        ><app-icono-accion de="Abrir ficha" />Abrir ficha</a
+      >
     }
   </app-panel-dj1887>
 } @else if (panel() === TOTALES && declaracion()) {
@@ -36,6 +38,7 @@
       [disabled]="!puedeDescargar()"
       (click)="descargar()"
     >
+      <app-icono-accion de="Descargar archivo" />
       Descargar archivo
     </button>
   </app-panel-dj1887>

@@ -147,6 +147,35 @@
   }
 }
 
+/* En celular ocupa toda la pantalla, igual que el lateral. */
+@media (min-width: 768px) {
+  .panel-lateral--centrado {
+    inset: 0;
+    width: min(560px, calc(100% - 96px));
+    height: fit-content;
+    max-height: calc(100% - 96px);
+    margin: auto;
+    border-radius: 8px;
+    box-shadow: 0 12px 32px rgba(13, 40, 46, 0.18);
+    animation-name: panel-centrado-entra;
+  }
+
+  .panel-lateral--centrado.panel-lateral--amplio {
+    width: min(760px, calc(100% - 96px));
+  }
+
+  .panel-lateral--centrado .panel-lateral__cuerpo {
+    flex: 0 1 auto;
+  }
+}
+
+@keyframes panel-centrado-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-lateral {
     animation: none;

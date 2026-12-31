@@ -7,11 +7,11 @@ import {
   LucideAngularModule,
   MenuIcon,
   PlayIcon,
-  SaveIcon,
   XIcon,
 } from 'lucide-angular';
 
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { iconoDeAccion } from '../shared/components/ui/primitives/icono-accion/icono-accion.rules';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { entornoCabecera } from './entorno-cabecera.rules';
 import { SHELL_HEADER_HEIGHT_PX } from './shell-navigation.config';
@@ -157,7 +157,6 @@ import { ShellPageContextService } from './shell-page-context.service';
               <button
                 type="button"
                 class="erp-shell-header__cta"
-                [class.erp-shell-header__cta--secundario]="action.tono === 'secundario'"
                 [attr.data-testid]="action.actionId"
                 [attr.title]="action.tooltip ? null : action.label"
                 [attr.aria-busy]="action.loading ?? false"
@@ -166,10 +165,8 @@ import { ShellPageContextService } from './shell-page-context.service';
               >
                 @if (action.loading) {
                   <span class="erp-shell-header__spinner" aria-hidden="true"></span>
-                } @else if (action.tono === 'secundario') {
-                  <lucide-icon class="erp-shell-header__cta-guardar" [img]="guardarIcon" aria-hidden="true"></lucide-icon>
                 } @else {
-                  <lucide-icon class="erp-shell-header__cta-guardar" [img]="playIcon" aria-hidden="true"></lucide-icon>
+                  <lucide-icon [img]="iconoDeAccion(action.label) ?? playIcon" aria-hidden="true"></lucide-icon>
                 }
                 <span class="erp-shell-header__cta-label">{{ action.label }}</span>
               </button>
@@ -573,26 +570,6 @@ import { ShellPageContextService } from './shell-page-context.service';
         background: var(--erp-primary-hover);
       }
 
-      .erp-shell-header__cta--secundario {
-        border: 1px solid var(--erp-borde);
-        background: #ffffff;
-        color: var(--erp-tinta);
-      }
-
-      .erp-shell-header__cta--secundario:hover:not(:disabled) {
-        background: var(--erp-fondo-suave);
-      }
-
-      .erp-shell-header__cta--secundario .erp-shell-header__spinner {
-        border-color: var(--erp-linea-fuerte);
-        border-top-color: var(--erp-primary);
-      }
-
-      /* Con espacio basta el texto; el ícono lo reemplaza en móvil. */
-      .erp-shell-header__cta .erp-shell-header__cta-guardar {
-        display: none;
-      }
-
       /* Sin eventos propios: así el tooltip con el motivo aparece también deshabilitado. */
       .erp-shell-header__cta:disabled {
         opacity: 0.55;
@@ -602,8 +579,8 @@ import { ShellPageContextService } from './shell-page-context.service';
       .erp-shell-header__cta lucide-icon {
         display: inline-flex;
         flex: 0 0 auto;
-        width: 13px;
-        height: 13px;
+        width: 16px;
+        height: 16px;
       }
 
       .erp-shell-header__cta-label {
@@ -697,12 +674,6 @@ import { ShellPageContextService } from './shell-page-context.service';
           padding: 0;
         }
 
-        .erp-shell-header__cta .erp-shell-header__cta-guardar {
-          display: inline-flex;
-          width: 16px;
-          height: 16px;
-        }
-
         .erp-shell-header__entorno-corto {
           display: inline;
         }
@@ -743,7 +714,7 @@ export class HeaderComponent {
   readonly siguienteIcon = ChevronRightIcon;
   readonly infoIcon = InfoIcon;
   readonly playIcon = PlayIcon;
-  readonly guardarIcon = SaveIcon;
+  readonly iconoDeAccion = iconoDeAccion;
   readonly cerrarIcon = XIcon;
   readonly headerHeight = SHELL_HEADER_HEIGHT_PX;
 

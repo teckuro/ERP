@@ -27,6 +27,7 @@ import {
   validarNombreUsuario,
   validarPasswordTemporal,
 } from '../../rules/administracion.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type Campo = 'nombre' | 'email' | 'idPerfil' | 'password';
 type Formulario = {
@@ -39,7 +40,7 @@ type Formulario = {
 /** Crear un usuario, corregir sus datos o quitarle el acceso. */
 @Component({
   selector: 'app-panel-usuario',
-  imports: [FormsModule, MessageBoxComponent, PanelLateralComponent],
+  imports: [IconoAccionComponent, FormsModule, MessageBoxComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

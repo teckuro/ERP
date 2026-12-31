@@ -121,6 +121,7 @@
 
   @if (!agregando()) {
     <button type="button" class="enlace-boton" data-testid="otra-cuenta" (click)="abrirCuenta()">
+      <app-icono-accion de="Agregar cuenta" />
       Agregar cuenta
     </button>
     <section class="bloque">
@@ -154,10 +155,12 @@
       data-testid="guardar-archivo"
       [disabled]="guardando()"
     >
+      <app-icono-accion [de]="agregando() ? 'Agregar cuenta' : 'Crear archivo'" />
       {{ agregando() ? 'Agregar cuenta' : 'Crear archivo' }}
     </button>
     @if (agregando() && cuentas().length) {
       <button type="button" class="boton" [disabled]="guardando()" (click)="agregando.set(false)">
+        <app-icono-accion de="Cancelar" />
         Cancelar
       </button>
     }

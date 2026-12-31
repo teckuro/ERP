@@ -23,13 +23,20 @@ import {
   type DatosPagoLiquidacion,
   type LiquidacionFormaPago,
 } from '../../rules/liquidaciones-pago.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const FORMA_INICIAL: LiquidacionFormaPago = 'transferencia';
 
 /** Deja constancia de un pago ya hecho, para una o varias personas. */
 @Component({
   selector: 'app-panel-pago',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, RouterLink],
+  imports: [
+    IconoAccionComponent,
+    CalendarInputComponent,
+    FormsModule,
+    PanelLateralComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',
@@ -42,6 +49,8 @@ export class PanelPagoComponent {
   readonly filas = input.required<readonly LiquidacionFila[]>();
   /** Fecha de hoy `aaaa-mm-dd`: un pago no puede registrarse a futuro. */
   readonly hoy = input.required<string>();
+  /** El plan incluye la pantalla Pagos. */
+  readonly conPagos = input(true);
   readonly conVolver = input(false);
   readonly guardando = input(false);
   readonly mensajeError = input('');

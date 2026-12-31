@@ -72,9 +72,11 @@
 
     <div class="mv-dialog-actions">
       <button type="button" class="mv-dialog-btn mv-dialog-btn--ghost" [disabled]="guardando()" (click)="cerrar.emit()">
+        <app-icono-accion de="Cancelar" />
         Cancelar
       </button>
       <button type="button" class="mv-dialog-btn mv-dialog-btn--primary" [disabled]="guardando()" (click)="guardar.emit()">
+        <app-icono-accion de="Guardar" />
         @if (guardando()) {
           Guardando...
         } @else {

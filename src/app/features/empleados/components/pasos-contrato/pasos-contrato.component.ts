@@ -7,11 +7,13 @@ import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/av
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import type { PapelEnPasos } from '../../utils/contrato-documento.presenter';
 import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-pestana.component';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Qué sigue después de emitir: imprimir, firmar, guardar la copia y registrar en la DT. */
 @Component({
   selector: 'app-pasos-contrato',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     EnlaceOtraPestanaComponent,
     EstadoFilaComponent,

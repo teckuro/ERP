@@ -130,7 +130,9 @@
                 [ngModel]="datos.password"
                 (ngModelChange)="cambiar({ password: $event })"
               />
-              <button type="button" class="boton" (click)="generarOtra()">Generar otra</button>
+              <button type="button" class="boton" (click)="generarOtra()">
+                <app-icono-accion de="Generar otra" />Generar otra
+              </button>
             </div>
             <p
               id="usuario-clave-nota"
@@ -152,9 +154,12 @@
         data-testid="copiar-clave"
         (click)="copiar()"
       >
+        <app-icono-accion [de]="copia()" />
         {{ copia() }}
       </button>
-      <button type="button" class="boton" (click)="cerrar.emit()">Listo</button>
+      <button type="button" class="boton" (click)="cerrar.emit()">
+        <app-icono-accion de="Listo" />Listo
+      </button>
     } @else if (usuario()?.estado === 'sinAcceso') {
       <button
         type="button"
@@ -163,6 +168,7 @@
         [disabled]="guardando()"
         (click)="cambiarAcceso.emit(true)"
       >
+        <app-icono-accion de="Devolver acceso" />
         Devolver acceso
       </button>
     } @else {
@@ -173,6 +179,7 @@
         data-testid="guardar-usuario"
         [disabled]="guardando()"
       >
+        <app-icono-accion [de]="usuario() ? 'Guardar' : 'Crear usuario'" />
         {{ usuario() ? 'Guardar' : 'Crear usuario' }}
       </button>
       @if (usuario()) {
@@ -184,6 +191,7 @@
           [disabled]="guardando()"
           (click)="enviarEnlace.emit()"
         >
+          <app-icono-accion de="Restablecer contraseña" />
           Restablecer contraseña
         </button>
         @if (!usuario()?.propio) {
@@ -194,6 +202,7 @@
             [disabled]="guardando()"
             (click)="confirmando.set(true)"
           >
+            <app-icono-accion de="Quitar acceso" />
             Quitar acceso
           </button>
         }

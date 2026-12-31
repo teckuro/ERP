@@ -18,13 +18,15 @@
         @if (error()) {
           <p class="detalle" role="alert">
             No se pudo leer el calendario de plazos.
-            <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+            <button type="button" class="reintentar" (click)="reintentar.emit()">
+              <app-icono-accion de="Reintentar" />Reintentar
+            </button>
           </p>
         }
         @if (principal()?.accion; as accion) {
-          <a class="accion" [routerLink]="accion.ruta" [queryParams]="accion.queryParams ?? null">{{
-            accion.label
-          }}</a>
+          <a class="accion" [routerLink]="accion.ruta" [queryParams]="accion.queryParams ?? null"
+            ><app-icono-accion [de]="accion.label" />{{ accion.label }}</a
+          >
         }
       }
     </div>

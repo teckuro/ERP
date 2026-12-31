@@ -5,13 +5,14 @@ import type { ParametrosLiquidacionEjemplo } from '../../../../shared/components
 import type { ConfigDocumentoLiquidacion } from '../../models/administracion.model';
 import type { VistaPreviaDocumentoLiquidacion } from '../../rules/administracion.rules';
 import { AdminDocumentoPreviewSheetComponent } from '../admin-documento-preview-sheet/admin-documento-preview-sheet.component';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type Marca = 'mostrarRut' | 'mostrarDireccion' | 'mostrarRepresentante';
 
 /** Qué muestra la liquidación, con el resultado al lado. */
 @Component({
   selector: 'app-formato-liquidacion',
-  imports: [AdminDocumentoPreviewSheetComponent, FormsModule],
+  imports: [IconoAccionComponent, AdminDocumentoPreviewSheetComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

@@ -52,6 +52,7 @@
         [disabled]="cargando() || !documento()"
         (click)="verParaImprimir.emit()"
       >
+        <app-icono-accion de="Imprimir o guardar en PDF" />
         Imprimir o guardar en PDF
       </button>
     } @else {
@@ -59,16 +60,18 @@
         <ng-container *erpPuedeEscribir="'empleados'">
           @let enlace = enlaceFicha();
           <a class="boton" [routerLink]="enlace.ruta" [queryParams]="enlace.queryParams"
-            >Completar ficha</a
+            ><app-icono-accion de="Completar ficha" />Completar ficha</a
           >
         </ng-container>
       }
       @if (mesAnterior() && pestana() === 'desglose') {
         <button type="button" class="boton" (click)="pestana.set('cambio')">
+          <app-icono-accion de="¿Por qué cambió este monto?" />
           ¿Por qué cambió este monto?
         </button>
       } @else {
         <button type="button" class="boton" (click)="pestana.set('liquidacion')">
+          <app-icono-accion de="Ver liquidación" />
           Ver liquidación
         </button>
       }

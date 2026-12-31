@@ -11,6 +11,7 @@ import { NonNullableFormBuilder, ReactiveFormsModule, type FormControl } from '@
 
 import { DIAS_SEMANA } from '../../utils/contrato-documento.presenter';
 import { tramoFormulario, type HorariosFormulario } from './tramo-formulario';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const COLACIONES = [30, 45, 60, 90, 120];
 const MAXIMO_TRAMOS = 7;
@@ -18,7 +19,7 @@ const MAXIMO_TRAMOS = 7;
 /** Horario y colación. Lo usan el contrato y el anexo, sobre los controles de cada formulario. */
 @Component({
   selector: 'app-campo-jornada',
-  imports: [ReactiveFormsModule],
+  imports: [IconoAccionComponent, ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './campo-jornada.component.html',
   styleUrls: [

@@ -202,6 +202,7 @@
           data-testid="vincular-licencia"
           [disabled]="guardando()"
         >
+          <app-icono-accion de="Vincular a la nómina" />
           Vincular a la nómina
         </button>
       }
@@ -213,6 +214,7 @@
         [disabled]="guardando()"
         (click)="guardarParaDespues()"
       >
+        <app-icono-accion de="Guardar" />
         Guardar
       </button>
       @if (licencia()) {
@@ -223,6 +225,7 @@
           [disabled]="guardando()"
           (click)="preguntar('rechazar')"
         >
+          <app-icono-accion de="Rechazar" />
           Rechazar
         </button>
       }
@@ -236,6 +239,7 @@
         [disabled]="guardando()"
         (click)="reabrir.emit()"
       >
+        <app-icono-accion de="Volver a revisar" />
         Volver a revisar
       </button>
     </div>
@@ -249,6 +253,7 @@
           data-testid="guardar-subsidio"
           [disabled]="guardando()"
         >
+          <app-icono-accion de="Guardar subsidio" />
           Guardar subsidio
         </button>
       }
@@ -260,6 +265,7 @@
           [disabled]="guardando()"
           (click)="preguntar('desvincular')"
         >
+          <app-icono-accion de="Desvincular de la nómina" />
           Desvincular de la nómina
         </button>
       }

@@ -109,10 +109,14 @@ h2 {
   padding: 0;
   color: var(--erp-primary);
   font: inherit;
-  font-weight: 500;
-  text-decoration: underline;
+  font-weight: 600;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.reintentar:hover {
+  text-decoration: underline;
 }
 
 a:focus-visible,

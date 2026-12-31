@@ -4,6 +4,7 @@ import { BehaviorSubject } from 'rxjs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { LecturaEnTurno } from '../../../../core/services/lectura-en-turno';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { Dj1887Service } from '../../services/dj1887.service';
 import { crearDeclaracion, crearLiquidacion } from '../../testing/dj1887.fixtures';
@@ -17,6 +18,7 @@ describe('Dj1887Container', () => {
   async function abrir(soloConsulta = false): Promise<HTMLElement> {
     TestBed.configureTestingModule({
       providers: [
+        LecturaEnTurno,
         provideRouter([]),
         provideErpPermisosStub({ soloConsulta }),
         { provide: ActivatedRoute, useValue: { queryParams: parametros } },
@@ -99,6 +101,24 @@ describe('Dj1887Container', () => {
 
     await fixture.componentInstance.cargar();
     expect(fixture.componentInstance.errorCarga()).toBe('');
+    expect(fixture.componentInstance.filas()).toHaveLength(1);
+  });
+
+  it('entrar y salir rápido de la pestaña no acumula lecturas', async () => {
+    let responder!: (valor: unknown) => void;
+    preparar.mockReturnValueOnce(new Promise((ok) => (responder = ok)));
+    await abrir();
+    for (let vez = 0; vez < 4; vez++) {
+      fixture.destroy();
+      fixture = TestBed.createComponent(Dj1887Container);
+      await fixture.whenStable();
+    }
+    expect(preparar).toHaveBeenCalledOnce();
+    expect(fixture.componentInstance.cargando()).toBe(true);
+
+    responder(crearDeclaracion());
+    await vi.waitFor(() => expect(fixture.componentInstance.cargando()).toBe(false));
+    expect(preparar).toHaveBeenCalledTimes(2);
     expect(fixture.componentInstance.filas()).toHaveLength(1);
   });
 

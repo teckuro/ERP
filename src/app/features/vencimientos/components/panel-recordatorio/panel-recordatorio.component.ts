@@ -4,10 +4,11 @@ import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/m
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import type { Recordatorio } from '../../models/vencimiento.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-panel-recordatorio',
-  imports: [MessageBoxComponent, PanelLateralComponent],
+  imports: [IconoAccionComponent, MessageBoxComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   template: `
@@ -38,6 +39,7 @@ import type { Recordatorio } from '../../models/vencimiento.model';
             [disabled]="guardando()"
             (click)="marcar.emit(!datos.listo)"
           >
+            <app-icono-accion [de]="datos.listo ? 'Volver a pendiente' : 'Marcar como listo'" />
             {{ datos.listo ? 'Volver a pendiente' : 'Marcar como listo' }}
           </button>
           <button
@@ -47,6 +49,7 @@ import type { Recordatorio } from '../../models/vencimiento.model';
             [disabled]="guardando()"
             (click)="confirmando.set(true)"
           >
+            <app-icono-accion de="Eliminar" />
             Eliminar
           </button>
         }

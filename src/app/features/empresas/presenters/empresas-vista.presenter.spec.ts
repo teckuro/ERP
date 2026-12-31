@@ -40,7 +40,7 @@ describe('empresas-vista.presenter', () => {
   it('la ficha no lista lo que está vacío', () => {
     const empresa = empresaFicticia({ comuna: null, region: null });
     const nombres = paresEmpresa(empresa, MUTUALES_FICTICIAS, 'datos').map((par) => par.nombre);
-    expect(nombres).toEqual(['Razón social', 'RUT', 'Giro', 'Dirección']);
+    expect(nombres).toEqual(['Plan', 'Razón social', 'RUT', 'Giro', 'Dirección']);
     expect(paresEmpresa(empresa, MUTUALES_FICTICIAS, 'mutual')).toEqual([
       { nombre: 'Mutual', valor: 'ACHS' },
       { nombre: 'Tasa adicional', valor: '1,02 %' },

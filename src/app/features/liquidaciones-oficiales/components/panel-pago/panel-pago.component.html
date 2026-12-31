@@ -13,8 +13,10 @@
   }
   @if (conPagoPrevio().length) {
     <p class="nota nota--alerta" role="alert" data-testid="pago-previo">
-      Ya se pagó una versión anterior de este sueldo a {{ conPagoPrevio().join(', ') }}. Si falta
-      una diferencia, está en <a routerLink="/pagos">Pagos</a>.
+      Ya se pagó una versión anterior de este sueldo a {{ conPagoPrevio().join(', ') }}.
+      @if (conPagos()) {
+        Si falta una diferencia, está en <a routerLink="/pagos">Pagos</a>.
+      }
     </p>
   }
   <form id="form-pago" class="campos" novalidate (ngSubmit)="guardar()">
@@ -62,8 +64,10 @@
     </div>
   </dl>
   <p class="texto">Registra un pago ya hecho. No mueve dinero.</p>
-  @if (filas().length > 1) {
-    <a class="enlace" routerLink="/pagos">Pagar por el banco</a>
+  @if (filas().length > 1 && conPagos()) {
+    <a class="enlace" routerLink="/pagos"
+      ><app-icono-accion de="Pagar por el banco" />Pagar por el banco</a
+    >
   }
 
   <div pie class="pie">
@@ -74,9 +78,13 @@
       data-testid="pago-registrar"
       [disabled]="guardando()"
     >
+      <app-icono-accion
+        [de]="filas().length > 1 ? 'Registrar ' + filas().length + ' pagos' : 'Registrar pago'"
+      />
       {{ filas().length > 1 ? 'Registrar ' + filas().length + ' pagos' : 'Registrar pago' }}
     </button>
     <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
+      <app-icono-accion de="Cancelar" />
       Cancelar
     </button>
   </div>

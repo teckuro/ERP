@@ -70,4 +70,6 @@ export interface EntradaAvanceMes {
   sinAcceso: readonly IdEtapaMes[];
   /** El perfil no ve licencias: no frena la etapa, pero se dice. */
   sinVerLicencias?: boolean;
+  /** El plan de la empresa no incluye la pantalla Pagos. */
+  sinPagos?: boolean;
 }

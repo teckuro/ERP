@@ -140,6 +140,7 @@
     @if (enlaceFicha(); as enlace) {
       <div pie class="pie">
         <a class="boton" [routerLink]="enlace.ruta" [queryParams]="enlace.queryParams">
+          <app-icono-accion de="Abrir la ficha" />
           Abrir la ficha
         </a>
       </div>

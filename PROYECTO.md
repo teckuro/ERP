@@ -69,8 +69,10 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 - Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
 - En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.
+- Lo de mucha relevancia, como configurar la empresa, va en una ventana centrada y ordenada por grupos.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los íconos van solos, sin cuadro ni color de fondo.
+- Las acciones van con ícono y texto en verde petróleo, sin fondo ni borde. Las de cabecera y la principal son sólidas, también con ícono.
 - Los avisos y explicaciones van en un ícono de información que se lee al apretarlo, no en bloques de color.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
 - El sello del ERP es el calendario de plazos: una línea con los próximos 35 días en Resumen, Vencimientos y Liquidaciones.

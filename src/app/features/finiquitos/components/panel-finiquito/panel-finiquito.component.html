@@ -240,6 +240,7 @@
         data-testid="imprimir"
         (click)="imprimir.emit()"
       >
+        <app-icono-accion de="Imprimir o PDF" />
         Imprimir o PDF
       </button>
     </div>
@@ -254,6 +255,7 @@
             [disabled]="guardando()"
             (click)="pedirAprobacion()"
           >
+            <app-icono-accion de="Aprobar finiquito" />
             Aprobar finiquito
           </button>
           <button
@@ -263,6 +265,7 @@
             [disabled]="guardando()"
             (click)="editar.emit()"
           >
+            <app-icono-accion de="Editar" />
             Editar
           </button>
           <button
@@ -272,6 +275,7 @@
             [disabled]="guardando()"
             (click)="preguntar('eliminar')"
           >
+            <app-icono-accion de="Eliminar" />
             Eliminar
           </button>
         }
@@ -284,6 +288,7 @@
               [disabled]="guardando()"
               (click)="firmar.emit()"
             >
+              <app-icono-accion [de]="fallecimiento() ? 'Registrar recibo' : 'Registrar firma'" />
               {{ fallecimiento() ? 'Registrar recibo' : 'Registrar firma' }}
             </button>
           }
@@ -294,6 +299,7 @@
             [disabled]="guardando()"
             (click)="preguntar('devolver')"
           >
+            <app-icono-accion de="Volver a revisión" />
             Volver a revisión
           </button>
         }
@@ -306,6 +312,7 @@
               [disabled]="guardando()"
               (click)="pagar.emit()"
             >
+              <app-icono-accion de="Registrar pago" />
               Registrar pago
             </button>
           }
@@ -316,6 +323,7 @@
             [disabled]="guardando()"
             (click)="firmar.emit()"
           >
+            <app-icono-accion [de]="fallecimiento() ? 'Corregir recibo' : 'Corregir firma'" />
             {{ fallecimiento() ? 'Corregir recibo' : 'Corregir firma' }}
           </button>
         }
@@ -328,6 +336,7 @@
           [disabled]="guardando()"
           (click)="preguntar('anular')"
         >
+          <app-icono-accion de="Anular" />
           Anular
         </button>
       }

@@ -4,11 +4,12 @@ import { PanelLateralComponent } from '../../../../shared/components/ui/feedback
 import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { DetallePago, Rechazo } from '../../models/pago.model';
 import { MOTIVOS_RECHAZO, plural } from '../../presenters/pagos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Marcar lo que el banco rechazó; lo demás queda pagado. */
 @Component({
   selector: 'app-panel-resultado-pago',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

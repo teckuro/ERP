@@ -1,0 +1,118 @@
+:host {
+  display: block;
+  overflow-y: auto;
+  border-right: 1px solid var(--erp-linea);
+  padding: 16px;
+}
+
+.tipos {
+  display: grid;
+  gap: 4px;
+}
+
+button {
+  display: grid;
+  justify-items: start;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 8px 12px;
+  color: var(--erp-tinta);
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+button:hover {
+  background: var(--erp-fondo-suave);
+}
+
+button[aria-pressed='true'],
+button[aria-current] {
+  background: var(--erp-elegido);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+strong {
+  font-weight: 600;
+}
+
+.exigir {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  border-block: 1px solid var(--erp-linea);
+  padding: 4px 12px;
+}
+
+.indice {
+  margin-top: 16px;
+}
+
+h2 {
+  margin: 0;
+  padding: 0 12px 4px;
+  font-size: var(--erp-letra-13);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.indice button {
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px;
+  font-size: var(--erp-letra-13);
+}
+
+.indice span {
+  color: var(--erp-tinta-2);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+@media (max-width: 1024px) {
+  :host {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 16px;
+    overflow-y: visible;
+    border-right: 0;
+    border-bottom: 1px solid var(--erp-linea);
+    padding: 8px 16px;
+  }
+
+  .tipos {
+    display: flex;
+    overflow-x: auto;
+  }
+
+  .tipos button {
+    flex: none;
+  }
+
+  .exigir {
+    margin: 0;
+    border: 0;
+    padding: 0 12px;
+  }
+
+  /* Aquí se llega a una cláusula con la lista «Ir a». */
+  .indice {
+    display: none;
+  }
+}
