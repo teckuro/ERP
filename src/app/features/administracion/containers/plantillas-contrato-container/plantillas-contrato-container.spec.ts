@@ -37,6 +37,13 @@ describe('PlantillasContratoContainer', () => {
     await fixture.whenStable();
   };
 
+  /** jsdom no desplaza la página. */
+  const espiarDesplazamiento = () => {
+    const llegar = vi.fn();
+    Element.prototype.scrollIntoView = llegar;
+    return llegar;
+  };
+
   async function abrir(): Promise<void> {
     TestBed.configureTestingModule({
       providers: [{ provide: PlantillasContratoService, useValue: servicio }],
@@ -87,7 +94,7 @@ describe('PlantillasContratoContainer', () => {
     expect(leida.version).toBe(2);
     expect(clausulas.map(({ clave }: { clave: string }) => clave)).toEqual(['b', 'a']);
     expect(servicio.listar).toHaveBeenCalledTimes(2);
-    expect(host().textContent).toContain('Plantilla guardada.');
+    expect(host().textContent).toContain('Plantilla guardada');
   });
 
   it('volver al orden de antes no cuenta como cambio', async () => {
@@ -154,6 +161,10 @@ describe('PlantillasContratoContainer', () => {
     await escribir('Sin numerar.');
     expect(host().textContent).toContain('No se encontraron cláusulas');
     expect(pantalla.modificada()).toBe(false);
+    texto.value = 'PRIMERO: Jornada. De 42 horas.\nSEGUNDO: Pago. El día 5.';
+    texto.dispatchEvent(new Event('input'));
+    await ver();
+    expect(host().textContent).toContain('2 cláusulas encontradas');
     await escribir('PRIMERO: Jornada. De 42 horas.\nSEGUNDO: Pago. El día 5.');
     expect(titulos()).toEqual(['Jornada', 'Pago']);
     expect(uno('plantilla-faltan')?.textContent).toContain('Cargo');
@@ -164,13 +175,66 @@ describe('PlantillasContratoContainer', () => {
 
   it('agrega una cláusula propia y la quita', async () => {
     await abrir();
-    pantalla.agregar();
+    const llegar = espiarDesplazamiento();
+    uno('clausula-agregar')?.click();
     await ver();
     expect(uno('editor-clausula')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('clausula-titulo');
+    expect(llegar).toHaveBeenCalledWith({ block: 'start' });
     expect(titulos()).toEqual(['Funciones', 'Reserva', 'Cláusula nueva']);
     uno('clausula-quitar')?.click();
     await ver();
     expect(pantalla.modificada()).toBe(false);
+    expect(uno('clausula-deshacer')).toBeNull();
+  });
+
+  it('agrega una cláusula debajo de otra, y si queda en blanco no se agrega', async () => {
+    await abrir();
+    host()
+      .querySelector<HTMLButtonElement>('[aria-label="Agregar una cláusula debajo de Funciones"]')
+      ?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Cláusula nueva', 'Reserva']);
+    uno('clausula-listo')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('lo que se quita se puede deshacer', async () => {
+    await abrir();
+    pantalla.alternarEditor('b');
+    await ver();
+    expect(document.activeElement?.id).toBe('clausula-texto');
+    uno('clausula-quitar')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones']);
+    expect(host().textContent).toContain('Quitó «Reserva»');
+    uno('clausula-deshacer')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('al mover, el foco sigue en la cláusula aunque llegue al borde', async () => {
+    await abrir();
+    host().querySelector<HTMLButtonElement>('[aria-label="Subir Reserva"]')?.click();
+    await ver();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Bajar Reserva');
+  });
+
+  it('al guardar sin título, el foco y el motivo van a ese campo', async () => {
+    await abrir();
+    pantalla.agregar('a');
+    pantalla.escribir('propia-1', { texto: 'Algo.' });
+    await pantalla.guardar();
+    await ver();
+    expect(document.activeElement?.id).toBe('clausula-titulo');
+    expect(host().querySelector('#clausula-problema-titulo')?.textContent).toBe(
+      'Escriba el título.',
+    );
+    expect(host().querySelector('#clausula-problema-texto')?.textContent).toBe('');
+    expect(servicio.guardar).not.toHaveBeenCalled();
   });
 
   it('inserta un dato en el lugar del cursor', async () => {
@@ -197,7 +261,9 @@ describe('PlantillasContratoContainer', () => {
     await abrir();
     pantalla.abrirRevision();
     await pantalla.guardarRevision();
+    await ver();
     expect(servicio.marcarRevisada).not.toHaveBeenCalled();
+    expect(host().textContent).toContain('Escriba el nombre de quien la revisó.');
     pantalla.revisor.set('Laura Pinto');
     await pantalla.guardarRevision();
     expect(servicio.marcarRevisada).toHaveBeenCalledWith(plantilla(), 'Laura Pinto');

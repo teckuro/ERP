@@ -2,21 +2,26 @@ import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
-  afterNextRender,
+  computed,
   input,
   output,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import type { Clausula, CuandoClausula } from '../../models/plantilla-contrato.model';
 import { OPCIONES_CUANDO } from '../../presenters/plantillas-contrato.presenter';
-import { LARGO_TEXTO, LARGO_TITULO } from '../../rules/plantilla-contrato.rules';
+import {
+  LARGO_TEXTO,
+  LARGO_TITULO,
+  type CampoClausula,
+} from '../../rules/plantilla-contrato.rules';
 
 /** Título, texto y uso de una cláusula. Cada cambio avisa; se guarda con toda la plantilla. */
 @Component({
   selector: 'app-editor-clausula',
-  imports: [FormsModule],
+  imports: [AvisoInfoComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './editor-clausula.component.html',
   styleUrls: [
@@ -28,7 +33,10 @@ import { LARGO_TEXTO, LARGO_TITULO } from '../../rules/plantilla-contrato.rules'
 export class EditorClausulaComponent {
   readonly clausula = input.required<Clausula>();
   readonly marcas = input.required<readonly string[]>();
+  /** Datos que pide la ley y que ninguna cláusula tiene todavía. */
+  readonly faltan = input<readonly string[]>([]);
   readonly problema = input('');
+  readonly campoProblema = input<CampoClausula>('texto');
   readonly cambiar = output<Partial<Clausula>>();
   readonly quitar = output<void>();
   readonly listo = output<void>();
@@ -36,14 +44,26 @@ export class EditorClausulaComponent {
   readonly opcionesCuando = OPCIONES_CUANDO;
   readonly largoTitulo = LARGO_TITULO;
   readonly largoTexto = LARGO_TEXTO;
-  private readonly titulo = viewChild.required<ElementRef<HTMLInputElement>>('titulo');
+  readonly problemaTitulo = computed(() =>
+    this.campoProblema() === 'titulo' ? this.problema() : '',
+  );
+  readonly problemaTexto = computed(() =>
+    this.campoProblema() === 'texto' ? this.problema() : '',
+  );
+  /** Primero lo que falta en la plantilla. */
+  readonly grupos = computed(() => {
+    const faltan = this.faltan();
+    const otras = this.marcas().filter((marca) => !faltan.includes(marca));
+    return [
+      { id: 'clausula-faltan', titulo: 'Datos que faltan en la plantilla', marcas: faltan },
+      {
+        id: 'clausula-insertar',
+        titulo: faltan.length ? 'Otros datos' : 'Insertar un dato',
+        marcas: otras,
+      },
+    ].filter(({ marcas }) => marcas.length);
+  });
   private readonly texto = viewChild.required<ElementRef<HTMLTextAreaElement>>('texto');
-
-  constructor() {
-    afterNextRender(() =>
-      (this.clausula().titulo ? this.texto() : this.titulo()).nativeElement.focus(),
-    );
-  }
 
   elegirCuando(cuando: CuandoClausula): void {
     this.cambiar.emit({ cuando });

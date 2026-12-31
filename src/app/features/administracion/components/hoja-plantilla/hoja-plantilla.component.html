@@ -1,0 +1,102 @@
+<ol>
+  <li class="fijo">
+    <strong>Contrato individual de trabajo</strong>
+    <p>
+      Aquí van la ciudad, la fecha y los datos de la empresa y de la persona. Los pone el sistema.
+    </p>
+  </li>
+  @for (fila of filas(); track fila.clausula.clave) {
+    @let abierta = editando() === fila.clausula.clave;
+    <li
+      class="clausula"
+      data-testid="clausula"
+      [attr.data-clausula]="fila.clausula.clave"
+      [class.clausula--abierta]="abierta"
+    >
+      <div class="cabeza">
+        <h3>
+          {{ fila.ordinal }}: {{ fila.titulo }}
+          @if (fila.nota) {
+            <span>{{ fila.nota }}</span>
+          }
+        </h3>
+        <app-acciones-fila>
+          <button
+            type="button"
+            class="orden"
+            title="Subir"
+            [attr.aria-label]="'Subir ' + fila.titulo"
+            [attr.data-mover]="fila.clausula.clave + ':-1'"
+            [disabled]="fila.primera || guardando()"
+            (click)="mover.emit({ clave: fila.clausula.clave, paso: -1 })"
+          >
+            <lucide-icon [img]="subirIcon" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="orden"
+            title="Bajar"
+            [attr.aria-label]="'Bajar ' + fila.titulo"
+            [attr.data-mover]="fila.clausula.clave + ':1'"
+            [disabled]="fila.ultima || guardando()"
+            (click)="mover.emit({ clave: fila.clausula.clave, paso: 1 })"
+          >
+            <lucide-icon [img]="bajarIcon" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            class="orden"
+            title="Agregar una cláusula debajo"
+            [attr.aria-label]="'Agregar una cláusula debajo de ' + fila.titulo"
+            [disabled]="llena() || guardando()"
+            (click)="agregar.emit(fila.clausula.clave)"
+          >
+            <lucide-icon [img]="agregarIcon" aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            title="Editar"
+            [attr.aria-label]="'Editar ' + fila.titulo"
+            [attr.aria-expanded]="abierta"
+            [attr.data-editar]="fila.clausula.clave"
+            [disabled]="guardando()"
+            (click)="editar.emit(fila.clausula.clave)"
+          >
+            <lucide-icon [img]="editarIcon" aria-hidden="true" />
+          </button>
+        </app-acciones-fila>
+      </div>
+      @if (abierta) {
+        <app-editor-clausula
+          [clausula]="fila.clausula"
+          [marcas]="marcas()"
+          [faltan]="faltan()"
+          [problema]="intentado() ? fila.problema : ''"
+          [campoProblema]="fila.campoProblema"
+          (cambiar)="escribir.emit({ clave: fila.clausula.clave, cambio: $event })"
+          (quitar)="quitar.emit(fila.clausula.clave)"
+          (listo)="listo.emit(fila.clausula.clave)"
+        />
+      } @else {
+        @for (linea of fila.lineas; track $index) {
+          <p [class.punto]="linea.vineta">
+            @if (linea.vineta) {
+              <span>{{ linea.vineta }}</span>
+            }
+            <span>
+              @for (trozo of linea.partes; track $index) {
+                <span [class.dato]="trozo.dato">{{ sinCortar(trozo.t) }}</span>
+              }
+            </span>
+          </p>
+        }
+        @if (fila.problema) {
+          <p class="problema">{{ fila.problema }}</p>
+        }
+      }
+    </li>
+  }
+  <li class="fijo">
+    <p>Al final van las firmas de la empresa y de la persona, con su nombre y RUT.</p>
+  </li>
+</ol>
