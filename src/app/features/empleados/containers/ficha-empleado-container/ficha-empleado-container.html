@@ -70,7 +70,9 @@
     <div class="ficha__estado" role="alert">
       <p>{{ mensajeError() }}</p>
       @if (empleadoId() > 0) {
-        <button type="button" class="ficha__boton" (click)="cargar()">Reintentar</button>
+        <button type="button" class="ficha__boton" (click)="cargar()">
+          <app-icono-accion de="Reintentar" />Reintentar
+        </button>
       }
     </div>
   } @else if (empleado(); as persona) {
@@ -147,6 +149,7 @@
             <div class="ficha__estado" role="alert" data-testid="ficha-historial-error">
               <p>No se pudo cargar el historial. Intente de nuevo.</p>
               <button type="button" class="ficha__boton" [disabled]="cargando()" (click)="cargar()">
+                <app-icono-accion [de]="cargando() ? 'Cargando…' : 'Reintentar'" />
                 {{ cargando() ? 'Cargando…' : 'Reintentar' }}
               </button>
             </div>
@@ -240,9 +243,11 @@
           class="ficha__boton ficha__boton--principal"
           [disabled]="guardando()"
         >
+          <app-icono-accion [de]="guardando() ? 'Guardando…' : 'Guardar'" />
           {{ guardando() ? 'Guardando…' : 'Guardar' }}
         </button>
         <button type="button" class="ficha__boton" [disabled]="guardando()" (click)="cancelar()">
+          <app-icono-accion de="Cancelar" />
           Cancelar
         </button>
         <span
@@ -260,6 +265,7 @@
             routerLink="/empleados/nuevo"
             [queryParams]="{ idPersona: persona.id }"
           >
+            <app-icono-accion de="Continuar alta" />
             Continuar alta
           </a>
         } @else if (puedeValidar()) {
@@ -270,6 +276,7 @@
             [disabled]="validando() || guardando()"
             (click)="pedirValidacion()"
           >
+            <app-icono-accion [de]="validando() ? 'Validando…' : 'Validar ficha'" />
             {{ validando() ? 'Validando…' : 'Validar ficha' }}
           </button>
         } @else if (persona.estado === 'inactivo') {
@@ -279,6 +286,7 @@
             [disabled]="guardando()"
             (click)="pedirCambioEstado(persona)"
           >
+            <app-icono-accion de="Reactivar" />
             Reactivar
           </button>
         }
@@ -290,6 +298,7 @@
             [disabled]="guardando()"
             (click)="pedirEdicion()"
           >
+            <app-icono-accion de="Editar" />
             Editar
           </button>
         }

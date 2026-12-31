@@ -55,6 +55,7 @@
             [disabled]="ocupado()"
             (click)="verFirmado.emit()"
           >
+            <app-icono-accion de="Ver copia firmada" />
             Ver copia firmada
           </button>
         } @else if (puedeEditar()) {
@@ -91,6 +92,7 @@
               [disabled]="ocupado()"
               (click)="registrar.emit(false)"
             >
+              <app-icono-accion de="Quitar la marca" />
               Quitar la marca
             </button>
           }
@@ -115,6 +117,7 @@
               [disabled]="ocupado()"
               (click)="registrar.emit(true)"
             >
+              <app-icono-accion de="Marcar como registrado" />
               Marcar como registrado
             </button>
           }
@@ -127,7 +130,9 @@
     <p class="nota nota--error datos__error" role="alert">{{ mensajeError() }}</p>
   }
   <div class="datos__pie">
-    <button type="button" class="boton" (click)="volver.emit()">Volver a la ficha</button>
+    <button type="button" class="boton" (click)="volver.emit()">
+      <app-icono-accion de="Volver a la ficha" />Volver a la ficha
+    </button>
     @if (puedeEditar() && firmado()) {
       <button
         type="button"
@@ -136,6 +141,7 @@
         [disabled]="ocupado()"
         (click)="cambiar.emit()"
       >
+        <app-icono-accion [de]="esAnexo() ? 'Crear otro anexo' : 'Crear anexo'" />
         {{ esAnexo() ? 'Crear otro anexo' : 'Crear anexo' }}
       </button>
       <app-aviso-info
@@ -154,6 +160,7 @@
         [disabled]="ocupado()"
         (click)="corregir.emit()"
       >
+        <app-icono-accion de="Corregir" />
         Corregir
       </button>
       <button
@@ -163,6 +170,7 @@
         [disabled]="ocupado()"
         (click)="anular.emit()"
       >
+        <app-icono-accion [de]="esAnexo() ? 'Anular anexo' : 'Anular contrato'" />
         {{ esAnexo() ? 'Anular anexo' : 'Anular contrato' }}
       </button>
     }

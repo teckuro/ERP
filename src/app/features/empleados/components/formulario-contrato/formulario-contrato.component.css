@@ -54,6 +54,7 @@ h2 {
 .enlace-boton {
   justify-self: start;
   color: var(--erp-primary);
+  font-weight: 600;
 }
 
 .grupo {

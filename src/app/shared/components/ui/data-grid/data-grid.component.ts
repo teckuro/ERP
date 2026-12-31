@@ -36,7 +36,6 @@ import {
   Columns3,
   Download,
   Filter,
-  Plus,
   RefreshCw,
   Search,
   X,
@@ -118,6 +117,7 @@ import {
   DataGridPrimaryActionMenuDirective,
   DataGridRowDetailDirective,
 } from './data-grid.directives';
+import { IconoAccionComponent } from '../primitives/icono-accion/icono-accion.component';
 
 interface DataGridNotice {
   variant: Exclude<MessageBoxVariant, 'loading'>;
@@ -139,6 +139,7 @@ const ORDEN_TEXTO = new Intl.Collator('es', { numeric: true, sensitivity: 'base'
     CommonModule,
     FormsModule,
     LucideAngularModule,
+    IconoAccionComponent,
     CardComponent,
     CalendarInputComponent,
     MessageBoxComponent,
@@ -207,8 +208,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   @Input() primaryActionDisabled = false;
   /** Tooltip del CTA primario cuando está deshabilitado o como ayuda contextual. */
   @Input() primaryActionTooltip = '';
-  /** `false` quita el «+» del botón del estado vacío cuando la acción no crea nada. */
-  @Input() primaryActionCrea = true;
   /** Para accesibilidad: refleja si el popover del primary action está abierto. */
   @Input() primaryActionMenuOpen = false;
   @Input() showExportAction = false;
@@ -345,7 +344,6 @@ export class DataGridComponent<T = unknown> implements OnChanges, DoCheck, OnDes
   readonly expandedIcon = ChevronDown;
   readonly downloadIcon = Download;
   readonly filterIcon = Filter;
-  readonly plusIcon = Plus;
   readonly refreshIcon = RefreshCw;
   readonly selectionIcon = CheckCircle;
   readonly columnsIcon = Columns3;

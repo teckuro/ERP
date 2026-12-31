@@ -18,6 +18,7 @@ import { hayAlgoQueRevisar } from '../../../../presenters/nomina-observaciones-c
 import type { FilaCalculoTrabajador } from '../../../../presenters/paso-calculo-fila.presenter';
 import { NominaComparacionMesComponent } from '../nomina-comparacion-mes/nomina-comparacion-mes.component';
 import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-detalle-calculo/nomina-mensual-v2-detalle-calculo.component';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export type PestanaPanelCalculo = 'desglose' | 'cambio' | 'liquidacion';
 
@@ -25,6 +26,7 @@ export type PestanaPanelCalculo = 'desglose' | 'cambio' | 'liquidacion';
 @Component({
   selector: 'app-nomina-panel-calculo',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     RouterLink,
     PuedeEscribirDirective,

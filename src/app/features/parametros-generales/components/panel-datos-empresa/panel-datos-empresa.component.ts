@@ -16,11 +16,12 @@ import type { CcafEntidad, OrganismoLey16744 } from '../../models/parametro-gene
 import { SIN_CAJA, type DatosEmpresaMes } from '../../models/parametros-vista.model';
 import { nombreCaja, nombreMutual, tasa } from '../../presenters/parametros-vista.presenter';
 import { leerTasa, validarDatosEmpresa } from '../../rules/datos-empresa.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo que define la empresa para el mes: caja, mutual, ausencias y gratificación. */
 @Component({
   selector: 'app-panel-datos-empresa',
-  imports: [AvisoInfoComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, AvisoInfoComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

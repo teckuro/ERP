@@ -53,6 +53,7 @@ import {
   type FilaDocumento,
 } from '../../utils/documentos-ficha.presenter';
 import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Cuántos cambios del histórico se ven sin pedir el resto. */
 const HISTORICO_A_LA_VISTA = 5;
@@ -63,6 +64,7 @@ type PapelFila = FilaContrato & { papel: 'contrato' | 'anexo' };
 @Component({
   selector: 'app-ficha-documentos',
   imports: [
+    IconoAccionComponent,
     AccionesFilaComponent,
     CalendarInputComponent,
     EstadoFilaComponent,

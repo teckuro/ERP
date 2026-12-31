@@ -36,6 +36,7 @@ import {
   revisarPara,
   saldoDe,
 } from '../../presenters/vacaciones-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export interface PedidoRevision {
   idsContrato: number[];
@@ -59,7 +60,13 @@ interface Errores {
 /** Registrar vacaciones a una persona o a varias, con la revisión en vivo. */
 @Component({
   selector: 'app-panel-registrar',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, SearchSelectComponent],
+  imports: [
+    IconoAccionComponent,
+    CalendarInputComponent,
+    FormsModule,
+    PanelLateralComponent,
+    SearchSelectComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

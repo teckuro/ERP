@@ -12,13 +12,20 @@ import type { FilaLiquidacionInterna } from '../../../nomina-mensual/presenters/
 import type { MovimientoLiquidacion } from '../../presenters/liquidaciones-revision-historial.presenter';
 import { presentarDiffVersionLiquidacion } from '../../presenters/liquidaciones-version-diff.presenter';
 import { diffVersionLiquidacionConAnterior } from '../../rules/liquidaciones-version-diff.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const POR_TANDA = 50;
 
 /** Versiones de las liquidaciones de una nómina y todo lo que se hizo con ellas. */
 @Component({
   selector: 'app-panel-versiones',
-  imports: [AvisoInfoComponent, EstadoFilaComponent, GridPestanasComponent, PanelLateralComponent],
+  imports: [
+    IconoAccionComponent,
+    AvisoInfoComponent,
+    EstadoFilaComponent,
+    GridPestanasComponent,
+    PanelLateralComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

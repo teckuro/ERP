@@ -23,13 +23,20 @@ import {
   type DatosPagoLiquidacion,
   type LiquidacionFormaPago,
 } from '../../rules/liquidaciones-pago.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const FORMA_INICIAL: LiquidacionFormaPago = 'transferencia';
 
 /** Deja constancia de un pago ya hecho, para una o varias personas. */
 @Component({
   selector: 'app-panel-pago',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, RouterLink],
+  imports: [
+    IconoAccionComponent,
+    CalendarInputComponent,
+    FormsModule,
+    PanelLateralComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

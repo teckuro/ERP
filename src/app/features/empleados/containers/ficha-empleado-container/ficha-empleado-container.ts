@@ -88,6 +88,7 @@ import {
 } from '../../utils/ficha-empleado-panel.presenter';
 import { FichaDocumentosContainer } from '../ficha-documentos-container/ficha-documentos-container';
 import { FichaVacacionesContainer } from '../ficha-vacaciones-container/ficha-vacaciones-container';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Parte de la ficha que se guarda por separado. */
 type SeccionGuardable = 'general' | 'laboral' | 'prevision' | 'pago';
@@ -110,6 +111,7 @@ interface ConfirmacionFicha {
 @Component({
   selector: 'app-ficha-empleado-container',
   imports: [
+    IconoAccionComponent,
     EstadoVacioComponent,
     FichaDocumentosContainer,
     FichaEmpleadoCabeceraComponent,

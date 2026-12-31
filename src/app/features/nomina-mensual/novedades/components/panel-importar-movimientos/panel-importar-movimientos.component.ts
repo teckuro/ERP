@@ -11,13 +11,14 @@ import {
 } from '../../rules/movimientos-importacion.rules';
 import { descargarCsv } from '../../../../../shared/dominio/csv';
 import { ErrorPlanilla, leerPlanilla } from '../../utils/leer-planilla.util';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const MAXIMO_A_LA_VISTA = 50;
 
 /** Trae movimientos desde una planilla y muestra qué está mal antes de guardar. */
 @Component({
   selector: 'app-panel-importar-movimientos',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   templateUrl: './panel-importar-movimientos.component.html',

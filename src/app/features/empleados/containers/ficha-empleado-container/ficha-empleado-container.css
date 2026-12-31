@@ -297,10 +297,10 @@ p {
   justify-content: center;
   min-height: 36px;
   box-sizing: border-box;
-  border: 1px solid var(--ficha-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 14px;
+  background: transparent;
+  padding: 0 8px;
   color: var(--ficha-accion);
   font: inherit;
   font-size: var(--erp-letra-14);
@@ -311,34 +311,34 @@ p {
 }
 
 .ficha__boton:hover:not(:disabled) {
-  background: var(--ficha-accion-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .ficha__boton--principal {
   border-color: var(--ficha-accion);
   background: var(--ficha-accion);
   color: #ffffff;
+  padding: 0 14px;
 }
 
 .ficha__boton--principal:hover:not(:disabled) {
   background: var(--ficha-accion-encima);
+  text-decoration: none;
 }
 
 .ficha__boton--quieto {
-  margin-right: -10px;
+  margin-right: -8px;
   margin-left: auto;
-  border-color: transparent;
-  padding: 0 10px;
-  color: var(--ficha-gris);
+  padding: 0 8px;
 }
 
 .ficha__boton--quieto lucide-icon {
-  display: none;
+  margin-right: 7px;
 }
 
-.ficha__boton--quieto:hover:not(:disabled) {
-  background: var(--erp-fondo-suave);
-  color: var(--ficha-tinta);
+.ficha__pie > .ficha__boton:first-child:not(.ficha__boton--principal) {
+  margin-left: -8px;
 }
 
 .ficha__boton:disabled {
@@ -446,7 +446,7 @@ p {
   }
 
   .ficha__boton--quieto lucide-icon {
-    display: inline-flex;
+    margin-right: 0;
   }
 
   .ficha__boton--quieto span {

@@ -15,7 +15,9 @@
           Revise su conexión y vuelva a abrirla desde la lista de nóminas.
         }
       </p>
-      <button type="button" (click)="volverAdministrador()">Volver a todas las nóminas</button>
+      <button type="button" (click)="volverAdministrador()">
+        <app-icono-accion de="Volver a todas las nóminas" />Volver a todas las nóminas
+      </button>
     </div>
   } @else if (generadorEnCargaCabecera()) {
     <app-workspace-loading

@@ -15,13 +15,19 @@ import {
   notaDetalle,
   type FilaArchivo,
 } from '../../presenters/pagos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type Pestana = 'resumen' | 'contenido';
 
 /** Un archivo del banco: en qué está, qué lleva y qué sigue. */
 @Component({
   selector: 'app-panel-archivo-pago',
-  imports: [GridPestanasComponent, MessageBoxComponent, PanelLateralComponent],
+  imports: [
+    IconoAccionComponent,
+    GridPestanasComponent,
+    MessageBoxComponent,
+    PanelLateralComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css'],
   styles: `

@@ -98,6 +98,7 @@
 
     <footer class="adm-nom-modal__foot">
       <button type="button" class="adm-nom-modal__btn" (click)="cerrarModal()" [disabled]="confirmando()">
+        <app-icono-accion de="Cancelar" />
         Cancelar
       </button>
       <button
@@ -106,6 +107,7 @@
         (click)="solicitarConfirmacion()"
         [disabled]="!puedeConfirmar()"
       >
+        <app-icono-accion de="Continuar" />
         Continuar
       </button>
     </footer>

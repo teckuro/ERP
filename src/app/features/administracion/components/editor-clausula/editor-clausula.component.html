@@ -58,6 +58,7 @@
   </div>
   <div class="pie">
     <button type="button" class="boton" data-testid="clausula-listo" (click)="listo.emit()">
+      <app-icono-accion de="Listo" />
       Listo
     </button>
     <button
@@ -66,6 +67,7 @@
       data-testid="clausula-quitar"
       (click)="quitar.emit()"
     >
+      <app-icono-accion de="Quitar cláusula" />
       Quitar cláusula
     </button>
   </div>

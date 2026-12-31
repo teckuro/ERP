@@ -230,6 +230,7 @@
         data-testid="guardar-movimiento-fijo"
         [disabled]="guardando()"
       >
+        <app-icono-accion [de]="movimiento() ? 'Guardar cambios' : 'Registrar'" />
         {{ movimiento() ? 'Guardar cambios' : 'Registrar' }}
       </button>
     }

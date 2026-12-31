@@ -15,6 +15,7 @@
             [disabled]="fila.ocupado"
             (click)="solicitud.emit({ accion: accion.id, item: fila.item })"
           >
+            <app-icono-accion [de]="accion.etiqueta" />
             {{ accion.etiqueta }}
           </button>
         }

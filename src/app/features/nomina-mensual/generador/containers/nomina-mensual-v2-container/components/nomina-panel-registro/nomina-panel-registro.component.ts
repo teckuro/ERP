@@ -31,6 +31,7 @@ import {
 } from '../../../../presenters/nomina-parametros-guardados.presenter';
 import { registroPorPaso } from '../../../../presenters/nomina-registro-pasos.presenter';
 import { NominaParametrosBaseService } from '../../../../services/nomina-parametros-base.service';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** `detalle`: datos e historial de la nómina. `pasos`: quién hizo cada paso. */
 export type VistaPanelRegistro = 'detalle' | 'pasos';
@@ -38,7 +39,7 @@ export type VistaPanelRegistro = 'detalle' | 'pasos';
 /** Panel con los datos de la nómina, su historial y el registro de cada paso. */
 @Component({
   selector: 'app-nomina-panel-registro',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   templateUrl: './nomina-panel-registro.component.html',
   styleUrl: '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -6,12 +6,13 @@ import type {
   RevisionNormativaBitacoraAlta,
   VmPendientesAlta,
 } from '../../../models/empleado-alta-avanzada.vm';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Qué falta para terminar el alta: revisiones legales y datos por paso, cada uno con su enlace. */
 @Component({
   selector: 'app-alta-pendientes',
   standalone: true,
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-panel-lateral
@@ -30,6 +31,9 @@ import type {
                 class="pendientes__boton pendientes__aplicar"
                 (click)="aplicarRevision.emit(caso)"
               >
+                <app-icono-accion
+                  [de]="caso.origen === 'aplicabilidad' ? 'Ir al campo' : 'Aplicar sugerencia'"
+                />
                 {{ caso.origen === 'aplicabilidad' ? 'Ir al campo' : 'Aplicar sugerencia' }}
               </button>
             } @else {
@@ -38,6 +42,7 @@ import type {
                 class="pendientes__boton"
                 (click)="irAPaso.emit(caso.stepIndex)"
               >
+                <app-icono-accion de="Ir al paso" />
                 Ir al paso
               </button>
             }
@@ -49,6 +54,7 @@ import type {
                 class="pendientes__enlace pendientes__dejar"
                 (click)="dejarEnRevision.emit(caso)"
               >
+                <app-icono-accion de="Dejar en revisión" />
                 Dejar en revisión
               </button>
             }
@@ -78,6 +84,7 @@ import type {
           class="pendientes__boton pendientes__boton--principal"
           (click)="irAPaso.emit(primero.stepIndex)"
         >
+          <app-icono-accion de="Ir a" />
           Ir a {{ nombrePaso(primero.label) }}
         </button>
       }

@@ -12,6 +12,7 @@ import { FormsModule } from '@angular/forms';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import type { CambioDatos, PersonaVacaciones } from '../../models/vacaciones.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface Formulario {
   cuentaDesde: string;
@@ -36,7 +37,7 @@ function mesesValidos(texto: string): number | null {
 /** Lo que el saldo necesita saber y no está en el contrato. */
 @Component({
   selector: 'app-panel-datos',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

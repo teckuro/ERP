@@ -59,22 +59,22 @@ h4 {
 
 .accion {
   min-height: 32px;
-  border: 1px solid var(--erp-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 12px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 
 .accion:hover {
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .accion.is-peligro:hover {
-  border-color: var(--erp-error);
   color: var(--erp-error);
 }
 

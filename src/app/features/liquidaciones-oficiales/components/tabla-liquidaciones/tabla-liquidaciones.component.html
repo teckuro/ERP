@@ -1,7 +1,6 @@
 <app-data-grid
   title="Liquidaciones"
   [primaryActionLabel]="vacio()?.boton ?? ''"
-  [primaryActionCrea]="false"
   (primaryAction)="seguir.emit()"
   [columns]="columnas"
   [rows]="visibles()"

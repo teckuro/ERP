@@ -58,8 +58,6 @@ export type ShellPageContext = {
     disabled?: boolean;
     loading?: boolean;
     actionId: string;
-    /** `secundario`: botón blanco, para cuando la acción principal está en la pantalla. */
-    tono?: 'principal' | 'secundario';
     /**
      * Tooltip opcional para el CTA del header. Lo usan los containers que
      * deshabilitan la acción con razón visible (p. ej. Generador de nómina

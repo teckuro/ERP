@@ -71,6 +71,7 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 - El detalle va en un panel lateral, no en bloques apilados.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los íconos van solos, sin cuadro ni color de fondo.
+- Las acciones van con ícono y texto en verde petróleo, sin fondo ni borde. Las de cabecera y la principal son sólidas, también con ícono.
 - Los avisos y explicaciones van en un ícono de información que se lee al apretarlo, no en bloques de color.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
 - El sello del ERP es el calendario de plazos: una línea con los próximos 35 días en Resumen, Vencimientos y Liquidaciones.

@@ -12,11 +12,12 @@ import { FormsModule } from '@angular/forms';
 import type { Clausula, CuandoClausula } from '../../models/plantilla-contrato.model';
 import { OPCIONES_CUANDO } from '../../presenters/plantillas-contrato.presenter';
 import { LARGO_TEXTO, LARGO_TITULO } from '../../rules/plantilla-contrato.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Título, texto y uso de una cláusula. Cada cambio avisa; se guarda con toda la plantilla. */
 @Component({
   selector: 'app-editor-clausula',
-  imports: [FormsModule],
+  imports: [IconoAccionComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './editor-clausula.component.html',
   styleUrls: [

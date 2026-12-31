@@ -130,6 +130,7 @@ import {
 } from "../../../../shared/components/ui/feedback/message-box/message-box.builders";
 import { WorkspaceLoadingComponent } from "../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component";
 import { bindShellPageContext } from "../../../../layout/shell-page-context.binding";
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const ordenPestanas: readonly IdPestana[] = [...ordenPestanasFormularioEmpleado];
 
@@ -157,6 +158,7 @@ const CONTROLES_JORNADA_Y_REMUNERACION: ReadonlySet<string> = new Set([
 @Component({
   selector: "app-form-empleado",
   imports: [
+    IconoAccionComponent,
     CommonModule,
     ReactiveFormsModule,
     LucideAngularModule,
@@ -297,7 +299,6 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
           this.borradorPersonaId() !== null || this.hayAlgoEscrito()
             ? {
                 label: "Guardar borrador",
-                tono: "secundario",
                 disabled: this.accionPrimariaShellDeshabilitada(),
                 loading: this.guardandoBorrador(),
                 actionId: "empleado-alta-avanzada-guardar",

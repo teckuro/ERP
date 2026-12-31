@@ -17,7 +17,7 @@
     @if (elegida.estadoFicha !== 'VALIDO') {
       <span class="barra__marca">Ficha incompleta</span>
     }
-    <a [routerLink]="['/empleados', elegida.id]">Ver ficha</a>
+    <a [routerLink]="['/empleados', elegida.id]"><app-icono-accion de="Ver ficha" />Ver ficha</a>
   }
   <span class="barra__enlaces">
     <a routerLink="/remuneraciones/novedades-mensuales">Movimientos del mes</a>
@@ -42,6 +42,7 @@
   <app-estado-vacio titulo="No se cargaron los trabajadores">
     {{ errorEmpleados() }}
     <button estadoVacioAccion type="button" class="reintentar" (click)="cargarEmpleados()">
+      <app-icono-accion de="Reintentar" />
       Reintentar
     </button>
   </app-estado-vacio>

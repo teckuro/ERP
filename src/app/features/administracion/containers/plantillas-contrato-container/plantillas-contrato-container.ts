@@ -49,11 +49,13 @@ import {
   trozosClausula,
 } from '../../rules/plantilla-contrato.rules';
 import { PlantillasContratoService } from '../../services/plantillas-contrato.service';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Textos de los contratos de trabajo: cambiarlos, ordenarlos y anotar quién los revisó. */
 @Component({
   selector: 'app-plantillas-contrato-container',
   imports: [
+    IconoAccionComponent,
     AccionesFilaComponent,
     EditorClausulaComponent,
     EstadoFilaComponent,

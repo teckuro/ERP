@@ -20,12 +20,16 @@
   color: var(--erp-primary);
   font: inherit;
   font-size: var(--erp-letra-14);
-  font-weight: 500;
+  font-weight: 600;
   text-align: left;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
   justify-self: start;
+}
+
+.enlace-boton:hover {
+  text-decoration: underline;
 }
 
 .enlace-boton:focus-visible {

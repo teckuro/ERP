@@ -21,7 +21,9 @@
   @if (errorCarga()) {
     <div class="estado" role="alert">
       <p>{{ errorCarga() }}</p>
-      <button type="button" class="boton" (click)="reintentar.emit()">Reintentar</button>
+      <button type="button" class="boton" (click)="reintentar.emit()">
+        <app-icono-accion de="Reintentar" />Reintentar
+      </button>
     </div>
   } @else if (!empresa()) {
     <p class="estado" role="status">Cargando la empresa…</p>
@@ -127,6 +129,7 @@
           data-testid="guardar-empresa"
           [disabled]="guardando()"
         >
+          <app-icono-accion de="Guardar" />
           Guardar
         </button>
         <button
@@ -136,6 +139,7 @@
           [disabled]="guardando()"
           (click)="cancelar.emit()"
         >
+          <app-icono-accion de="Cancelar" />
           Cancelar
         </button>
       } @else {
@@ -145,6 +149,7 @@
           data-testid="editar-ficha-empresa"
           (click)="editar.emit()"
         >
+          <app-icono-accion [de]="faltan() ? 'Completar' : 'Editar'" />
           {{ faltan() ? 'Completar' : 'Editar' }}
         </button>
       }

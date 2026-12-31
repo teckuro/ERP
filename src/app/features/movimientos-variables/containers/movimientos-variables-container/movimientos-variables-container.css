@@ -181,13 +181,13 @@
   align-items: center;
   justify-content: center;
   min-height: 2rem;
-  padding: 0 0.6rem;
+  padding: 0 8px;
   border-radius: 6px;
-  border: 1px solid var(--erp-linea-fuerte);
-  background: #fff;
+  border: 1px solid transparent;
+  background: transparent;
   font-size: var(--erp-letra-12);
   font-weight: 600;
-  color: var(--erp-tinta);
+  color: var(--erp-primary);
   cursor: pointer;
   transition:
     background-color 120ms ease,
@@ -196,18 +196,11 @@
 }
 
 .mv-action-btn:hover:not(:disabled) {
-  border-color: var(--erp-linea);
-  background: var(--erp-fondo-suave);
-  color: var(--erp-primary-hover);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .mv-action-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
-}
-
-.mv-action-btn--danger:hover:not(:disabled) {
-  border-color: var(--erp-error-linea);
-  background: var(--erp-error-fondo);
-  color: var(--erp-error);
 }

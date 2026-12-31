@@ -95,6 +95,7 @@
         [disabled]="guardando()"
         (click)="importar.emit(listas())"
       >
+        <app-icono-accion [de]="etiquetaImportar()" />
         {{ etiquetaImportar() }}
       </button>
     }
@@ -105,10 +106,12 @@
       [disabled]="guardando() || leyendo()"
       (click)="selector.click()"
     >
+      <app-icono-accion [de]="archivo() ? 'Elegir otro archivo' : 'Elegir archivo'" />
       {{ archivo() ? 'Elegir otro archivo' : 'Elegir archivo' }}
     </button>
     @if (!analisis() || error()) {
       <button type="button" class="boton" (click)="descargarPlanilla()">
+        <app-icono-accion de="Descargar planilla vacía" />
         Descargar planilla vacía
       </button>
     }

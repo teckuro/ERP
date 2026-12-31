@@ -31,6 +31,7 @@ import { faltantesDe } from '../../rules/empresa-ficha.rules';
 import { faltantesEmpresa } from '../../rules/empresa-form.rules';
 import { COMUNAS_EMPRESA_OPCIONES, regionDeComuna } from '../../rules/empresa-ubicacion.rules';
 import { CAMPOS_EMPRESA, type CampoEmpresa } from './campos-empresa';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** El resto queda en `null` si se borra. */
 const SIEMPRE_TEXTO: readonly CampoEmpresa['id'][] = ['razonSocial', 'tasa', 'rutRepresentante'];
@@ -39,6 +40,7 @@ const SIEMPRE_TEXTO: readonly CampoEmpresa['id'][] = ['razonSocial', 'tasa', 'ru
 @Component({
   selector: 'app-panel-empresa',
   imports: [
+    IconoAccionComponent,
     CalendarInputComponent,
     FieldHelpTipComponent,
     FormsModule,

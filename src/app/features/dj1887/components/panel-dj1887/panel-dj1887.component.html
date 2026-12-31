@@ -35,6 +35,8 @@
 
   <div pie class="pie">
     <ng-content />
-    <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+    <button type="button" class="boton" (click)="cerrar.emit()">
+      <app-icono-accion de="Cerrar" />Cerrar
+    </button>
   </div>
 </app-panel-lateral>

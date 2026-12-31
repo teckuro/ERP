@@ -146,6 +146,7 @@
             <p class="alta-aviso" role="status">
               {{ franja.mensaje }}
               <button type="button" class="alta-enlace" (click)="pendientesAbiertos.set(true)">
+                <app-icono-accion de="Revisar" />
                 Revisar
               </button>
             </p>
@@ -304,6 +305,7 @@
                     [attr.aria-label]="'Cambiar ' + etiquetaCompletaPasoAsistente(fila.paso)"
                     (click)="seleccionarPasoAsistente(fila.paso)"
                   >
+                    <app-icono-accion de="Cambiar" />
                     Cambiar
                   </button>
                 </li>
@@ -318,10 +320,11 @@
     <footer class="alta-pie">
       <div class="alta-pie__fila">
         @if (!esPrimeraPestana()) {
-          <button type="button" class="alta-boton" (click)="irAPestanaAnterior()">Anterior</button>
+          <button type="button" class="alta-boton" (click)="irAPestanaAnterior()"><app-icono-accion de="Anterior" />Anterior</button>
         }
         @if (etiquetaVerPendientes(); as etiqueta) {
           <button type="button" class="alta-enlace" (click)="pendientesAbiertos.set(true)">
+            <app-icono-accion [de]="etiqueta" />
             {{ etiqueta }}
           </button>
         }
@@ -333,6 +336,7 @@
             [disabled]="accionPrimariaShellDeshabilitada()"
             (click)="finalizarOCompletar()"
           >
+            <app-icono-accion [de]="etiquetaAccionFinalAsistente()" />
             {{ etiquetaAccionFinalAsistente() }}
           </button>
         } @else {
@@ -342,6 +346,7 @@
             [disabled]="siguienteDeshabilitado()"
             (click)="irAPestanaSiguiente()"
           >
+            <app-icono-accion de="Siguiente" />
             Siguiente
           </button>
         }

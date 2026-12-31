@@ -69,7 +69,9 @@
     }
   } @else if (errorHistorial()) {
     <p class="nota nota--error" role="alert">{{ errorHistorial() }}</p>
-    <button type="button" class="boton" (click)="verHistorial.emit()">Reintentar</button>
+    <button type="button" class="boton" (click)="verHistorial.emit()">
+      <app-icono-accion de="Reintentar" />Reintentar
+    </button>
   } @else if (historial(); as movimientos) {
     @if (movimientos.length) {
       <ul>
@@ -90,6 +92,7 @@
       </ul>
       @if (quedan() > 0) {
         <button type="button" class="boton ver-mas" (click)="verMas()">
+          <app-icono-accion de="Ver más (" />
           Ver más ({{ quedan() }})
         </button>
       }
@@ -109,6 +112,9 @@
         [disabled]="ocupado()"
         (click)="generar.emit()"
       >
+        <app-icono-accion
+          [de]="versiones().length ? 'Generar versión nueva' : 'Generar liquidaciones'"
+        />
         {{ versiones().length ? 'Generar versión nueva' : 'Generar liquidaciones' }}
       </button>
     </div>

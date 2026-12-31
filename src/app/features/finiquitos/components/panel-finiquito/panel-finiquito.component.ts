@@ -34,6 +34,7 @@ import {
   type EmpresaDocumento,
   type LineaHistorial,
 } from '../../presenters/finiquitos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export type PestanaFiniquito = 'calculo' | 'documento' | 'historial';
 type Confirmacion = 'faltan' | 'aprobar' | 'eliminar' | 'devolver' | 'anular';
@@ -42,6 +43,7 @@ type Confirmacion = 'faltan' | 'aprobar' | 'eliminar' | 'devolver' | 'anular';
 @Component({
   selector: 'app-panel-finiquito',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     FormsModule,
     GridPestanasComponent,

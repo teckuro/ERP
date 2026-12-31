@@ -97,9 +97,11 @@
 }
 
 .nom-acta__secondary-action {
-  background: #ffffff;
-  color: var(--erp-tinta);
+  background: transparent;
+  color: var(--erp-primary);
   cursor: pointer;
+  border-color: transparent;
+  font-weight: 600;
 }
 
 .nom-acta__context-strip {

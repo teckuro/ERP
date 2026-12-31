@@ -36,6 +36,7 @@ import { DocumentosTrabajadorService } from '../../services/documentos-trabajado
 import { enlaceAnexo, pasosDelAnexo } from '../../utils/contrato-anexo.presenter';
 import { repartirFaltas } from '../../utils/contrato-documento.presenter';
 import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Cuánto se espera sin teclear para pedir la vista previa. */
 const ESPERA_MS = 400;
@@ -44,6 +45,7 @@ const ESPERA_MS = 400;
 @Component({
   selector: 'app-anexo-container',
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     FormsModule,
     FormularioAnexoComponent,
