@@ -29,14 +29,17 @@ import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/m
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import { ImpresionContratoComponent } from '../../components/impresion-contrato/impresion-contrato.component';
+import type { AnexoEmitido } from '../../models/contrato-anexo.model';
 import type { ContratoEmitido, HojaContrato } from '../../models/contrato-documento.model';
 import type {
   CambioDocumento,
   DocumentoTrabajador,
   TipoDocumento,
 } from '../../models/documento-trabajador.model';
+import { ContratosAnexoService } from '../../services/contratos-anexo.service';
 import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
+import { enlaceAnexo, filasAnexo } from '../../utils/contrato-anexo.presenter';
 import {
   enlaceContrato,
   filasContrato,
@@ -53,6 +56,8 @@ import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
 
 /** Cuántos cambios del histórico se ven sin pedir el resto. */
 const HISTORICO_A_LA_VISTA = 5;
+
+type PapelFila = FilaContrato & { papel: 'contrato' | 'anexo' };
 
 /** Documentos guardados de una persona, dentro de su ficha. */
 @Component({
@@ -79,6 +84,7 @@ const HISTORICO_A_LA_VISTA = 5;
 export class FichaDocumentosContainer implements OnInit {
   private readonly servicio = inject(DocumentosTrabajadorService);
   private readonly servicioContratos = inject(ContratosDocumentoService);
+  private readonly servicioAnexos = inject(ContratosAnexoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -104,10 +110,31 @@ export class FichaDocumentosContainer implements OnInit {
 
   /** `null`: no se han podido leer. */
   private readonly emitidos = signal<ContratoEmitido[] | null>(null);
+  private readonly anexosEmitidos = signal<AnexoEmitido[]>([]);
   readonly errorContratos = signal('');
   readonly contratos = computed(() =>
     filasContrato(this.emitidos() ?? [], fechaLocalIso(new Date())),
   );
+  readonly anexos = computed(() => filasAnexo(this.anexosEmitidos(), fechaLocalIso(new Date())));
+  /** Los papeles que arma el sistema: primero los anexos, que son lo más nuevo. */
+  readonly papeles = computed(() => [
+    ...this.anexos().map((fila) => ({ ...fila, papel: 'anexo' as const })),
+    ...this.contratos().map((fila) => ({ ...fila, papel: 'contrato' as const })),
+  ]);
+  /** Con el contrato ya firmado, aquí o fuera del sistema, y sin otro anexo por firmar. */
+  readonly enlaceAnexo = computed(() => {
+    const idContrato = this.idContrato();
+    const emitidos = this.emitidos();
+    if (idContrato === null || !emitidos || !this.puedeEditar()) return null;
+    const contrato = emitidos.find((emitido) => emitido.idContrato === idContrato);
+    const firmado = contrato
+      ? contrato.rutaFirmado !== null
+      : this.documentos().some(({ tipo }) => tipo === 'contrato');
+    const pendiente = this.anexosEmitidos().some(
+      (anexo) => anexo.idContrato === idContrato && !anexo.rutaFirmado,
+    );
+    return firmado && !pendiente ? enlaceAnexo(this.idPersona(), idContrato) : null;
+  });
   /** Solo si se sabe que no hay uno vigente. */
   readonly enlaceCrear = computed(() => {
     const idContrato = this.idContrato();
@@ -117,7 +144,7 @@ export class FichaDocumentosContainer implements OnInit {
       ? enlaceContrato(this.idPersona(), idContrato)
       : null;
   });
-  readonly imprimiendo = signal<HojaContrato | null>(null);
+  readonly imprimiendo = signal<{ hoja: HojaContrato; papel: PapelFila['papel'] } | null>(null);
 
   private readonly cambios = signal<CambioDocumento[]>([]);
   readonly errorHistorico = signal('');
@@ -191,20 +218,27 @@ export class FichaDocumentosContainer implements OnInit {
   async cargarContratos(): Promise<void> {
     this.errorContratos.set('');
     try {
-      this.emitidos.set(await this.servicioContratos.listar(this.idPersona()));
+      const [emitidos, anexos] = await Promise.all([
+        this.servicioContratos.listar(this.idPersona()),
+        this.servicioAnexos.listar(this.idPersona()),
+      ]);
+      this.anexosEmitidos.set(anexos);
+      this.emitidos.set(emitidos);
     } catch (error: unknown) {
       this.emitidos.set(null);
+      this.anexosEmitidos.set([]);
       this.errorContratos.set(mensajeErrorParaUsuario(error, 'cargar los contratos'));
     }
   }
 
-  async imprimirContrato({ id }: FilaContrato): Promise<void> {
+  async imprimirPapel({ id, papel }: PapelFila): Promise<void> {
     this.aviso.set(null);
     try {
-      this.imprimiendo.set(await this.servicioContratos.hoja(id));
+      const servicio = papel === 'anexo' ? this.servicioAnexos : this.servicioContratos;
+      this.imprimiendo.set({ hoja: await servicio.hoja(id), papel });
     } catch (error: unknown) {
       this.aviso.set({
-        texto: mensajeErrorParaUsuario(error, 'imprimir el contrato'),
+        texto: mensajeErrorParaUsuario(error, `imprimir el ${papel}`),
         error: true,
       });
     }

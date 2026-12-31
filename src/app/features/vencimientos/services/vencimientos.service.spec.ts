@@ -42,6 +42,7 @@ describe('VencimientosService', () => {
     listarContratos: vi.fn(),
     listarFiniquitos: vi.fn(),
     listarPorFirmar: vi.fn(),
+    listarAnexos: vi.fn(),
     listarPorCrear: vi.fn(),
   };
   const recordatorios = { listar: vi.fn() };
@@ -59,6 +60,7 @@ describe('VencimientosService', () => {
     contratos.listarContratos.mockResolvedValue([]);
     contratos.listarFiniquitos.mockResolvedValue([]);
     contratos.listarPorFirmar.mockResolvedValue([]);
+    contratos.listarAnexos.mockResolvedValue([]);
     contratos.listarPorCrear.mockResolvedValue([]);
     recordatorios.listar.mockResolvedValue([]);
     nominas.listarResumenes.mockResolvedValue([
@@ -262,6 +264,7 @@ describe('VencimientosService', () => {
       contratos.listarContratos,
       contratos.listarFiniquitos,
       contratos.listarPorFirmar,
+      contratos.listarAnexos,
       contratos.listarPorCrear,
       vacaciones.cargar,
       licencias.listar,

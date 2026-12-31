@@ -212,12 +212,15 @@ describe('ContratoContainer', () => {
   });
 
   it('dice de qué contrato vienen los datos propuestos, también después de escribir', async () => {
-    servicio.vista.mockResolvedValueOnce(vistaContratoDePrueba({ copiadoDe: 12 }));
+    servicio.vista.mockResolvedValueOnce(
+      vistaContratoDePrueba({ copiadoDe: 12, avisos: ['El sueldo es menor que el mínimo.'] }),
+    );
     await abrir();
-    expect(uno('contrato-copiado')?.textContent).toContain('N° 12');
+    expect(uno('contrato-avisos')?.textContent).toContain('N° 12');
+    expect(uno('contrato-avisos')?.textContent).toContain('El sueldo es menor que el mínimo.');
     await pantalla.actualizarVista();
     await ver();
-    expect(uno('contrato-copiado')).not.toBeNull();
+    expect(uno('contrato-avisos')?.textContent).toContain('N° 12');
   });
 
   it('un campo guardado en los poco usados se abre al ir a él', async () => {

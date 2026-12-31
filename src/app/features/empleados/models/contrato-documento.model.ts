@@ -15,7 +15,12 @@ export type CampoContrato =
   | 'procedencia'
   | 'beneficios'
   | 'documentos'
-  | 'fecha';
+  | 'fecha'
+  // Solo en un anexo.
+  | 'temas'
+  | 'otro'
+  | 'rige'
+  | 'contratoFecha';
 
 /** Los tipos que viajan a la base son `type`: una `interface` no se puede enviar como `Json`. */
 export type TramoHorario = {

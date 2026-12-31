@@ -7,55 +7,21 @@
   (focusout)="mirar.emit(null)"
 >
   <div class="datos__cuerpo">
-    <h2>Contrato de {{ vista().nombre }}</h2>
+    <div class="titulo">
+      <h2>Contrato de {{ vista().nombre }}</h2>
+      <app-enlace-ficha [idPersona]="vista().idPersona" />
+    </div>
     <p class="texto">
       {{ tipo() }}, desde el {{ inicio() }}. Debe firmarse a más tardar el
       <span class="sin-cortar">{{ firmarHasta() }}</span>.
     </p>
-    @if (copiadoDe(); as numero) {
-      <p class="nota aviso" data-testid="contrato-copiado">
-        Las funciones y el horario vienen del contrato N° {{ numero }}, del mismo cargo. Revíselos.
-      </p>
-    }
 
-    @if (intentado() && faltanAqui().length > 1) {
-      <div
-        id="contrato-errores"
-        class="nota nota--error aviso"
-        role="alert"
-        tabindex="-1"
-        data-testid="contrato-errores"
-      >
-        <strong>{{ tituloFaltas() }}</strong>
-        <ul>
-          @for (falta of faltanAqui(); track falta.texto) {
-            <li>
-              <button type="button" (click)="enfocar(falta.campo)">{{ falta.texto }}</button>
-            </li>
-          }
-        </ul>
-      </div>
-    }
-    @if (faltanFuera().length) {
-      <div class="nota nota--alerta aviso" data-testid="contrato-falta-fuera">
-        <strong>Antes de emitir falta:</strong>
-        <ul>
-          @for (falta of faltanFuera(); track falta.texto) {
-            <li>
-              {{ falta.texto }}.
-              @if (falta.enlace.ruta; as ruta) {
-                <a target="_blank" [routerLink]="ruta">{{ falta.enlace.texto }}</a>
-              } @else {
-                {{ falta.enlace.texto }}
-              }
-            </li>
-          }
-        </ul>
-      </div>
-    }
-    @for (aviso of vista().avisos; track aviso) {
-      <p class="nota nota--alerta aviso" data-testid="contrato-aviso">{{ aviso }}</p>
-    }
+    <app-avisos-contrato
+      [vista]="vista()"
+      [puedeAbrir]="puedeAbrir()"
+      [intentado]="intentado()"
+      (enfocar)="enfocar($event)"
+    />
 
     <fieldset class="grupo">
       <legend>Trabajo</legend>
@@ -119,124 +85,14 @@
       @if (vista().sinHorario) {
         <p class="texto">Sin límite de jornada, según la ficha.</p>
       } @else {
-        <div class="form-field--checkbox" data-campo="horario">
-          <label class="employee-checkbox-row">
-            <input id="contrato-turnos" type="checkbox" formControlName="turnos" />
-            Trabaja por turnos
-          </label>
-        </div>
-        @if (form.controls.turnos.value) {
-          <p class="field-message field-message--nota" data-campo="horario">
-            Los turnos se rigen por el reglamento interno.
-          </p>
-        } @else {
-          <ng-container formArrayName="horarios">
-            @for (tramo of form.controls.horarios.controls; track tramo; let i = $index) {
-              <div
-                class="horario"
-                role="group"
-                data-campo="horario"
-                data-testid="contrato-horario"
-                [id]="'horario-' + i"
-                [attr.aria-label]="'Horario ' + (i + 1)"
-                [formGroupName]="i"
-              >
-                <div class="dias" role="group" aria-label="Días">
-                  @for (dia of dias; track dia.id) {
-                    <label class="opcion" [title]="dia.nombre">
-                      <input
-                        type="checkbox"
-                        [attr.aria-label]="dia.nombre"
-                        [checked]="tramo.controls.dias.value.includes(dia.id)"
-                        (change)="marcarDia(i, dia.id)"
-                      />
-                      <span aria-hidden="true">{{ dia.letra }}</span>
-                    </label>
-                  }
-                </div>
-                <div class="horas">
-                  <div class="form-field">
-                    <div class="field-label-row">
-                      <label [for]="'entra-' + i">Entrada</label>
-                    </div>
-                    <input
-                      type="time"
-                      formControlName="entra"
-                      class="employee-control"
-                      [id]="'entra-' + i"
-                      [class.is-invalid]="errores().horario"
-                      [attr.aria-invalid]="errores().horario ? 'true' : null"
-                      aria-describedby="contrato-horario-error"
-                    />
-                  </div>
-                  <div class="form-field">
-                    <div class="field-label-row"><label [for]="'sale-' + i">Salida</label></div>
-                    <input
-                      type="time"
-                      formControlName="sale"
-                      class="employee-control"
-                      [id]="'sale-' + i"
-                      [class.is-invalid]="errores().horario"
-                      [attr.aria-invalid]="errores().horario ? 'true' : null"
-                      aria-describedby="contrato-horario-error"
-                    />
-                  </div>
-                  @if (i > 0) {
-                    <button
-                      type="button"
-                      class="enlace-boton"
-                      [attr.aria-label]="'Quitar el horario ' + (i + 1)"
-                      (click)="quitarHorario(i)"
-                    >
-                      Quitar
-                    </button>
-                  }
-                </div>
-              </div>
-            }
-          </ng-container>
-        }
-        <p
-          id="contrato-horario-error"
-          class="field-message"
-          [class.field-message--nota]="!errores().horario"
-          role="status"
-          data-testid="contrato-horas"
-          [textContent]="
-            errores().horario ||
-            (vista().horas ? 'Suma ' + vista().horas + ' horas semanales.' : '')
-          "
-        ></p>
-        @if (!form.controls.turnos.value && puedeSumarHorario) {
-          <button
-            type="button"
-            class="enlace-boton"
-            data-testid="contrato-otro-horario"
-            (click)="sumarHorario()"
-          >
-            Agregar otro horario
-          </button>
-        }
-        <div class="form-field medio" data-campo="colacion">
-          <div class="field-label-row"><label for="contrato-colacion">Colación</label></div>
-          <select
-            id="contrato-colacion"
-            formControlName="colacion"
-            aria-describedby="contrato-colacion-error"
-            class="employee-control"
-            [class.is-invalid]="errores().colacion"
-            [attr.aria-invalid]="errores().colacion ? 'true' : null"
-          >
-            @for (minutos of colaciones(); track minutos) {
-              <option [ngValue]="minutos">{{ minutos }} minutos</option>
-            }
-          </select>
-          <p
-            id="contrato-colacion-error"
-            class="field-message"
-            [textContent]="errores().colacion"
-          ></p>
-        </div>
+        <app-campo-jornada
+          [turnos]="form.controls.turnos"
+          [horarios]="form.controls.horarios"
+          [colacion]="form.controls.colacion"
+          [horas]="vista().horas"
+          [errorHorario]="errores().horario ?? ''"
+          [errorColacion]="errores().colacion ?? ''"
+        />
       }
     </fieldset>
 
@@ -410,9 +266,6 @@
     <p class="texto grupo">
       El cargo, el sueldo, los haberes fijos, la gratificación, el domicilio y las fechas vienen de
       la ficha.
-      <a target="_blank" [routerLink]="['/empleados', vista().idPersona]"
-        >Abrir la ficha en otra pestaña</a
-      >
     </p>
   </div>
   <!-- Junto al botón: arriba quedaría fuera de la vista. -->
@@ -431,5 +284,7 @@
     <button type="button" class="boton" [disabled]="emitiendo()" (click)="cancelar.emit()">
       Cancelar
     </button>
+    <!-- Junto al botón: a la vista al decidir, también con el formulario desplazado. -->
+    <app-aviso-info data-testid="contrato-avisos" [avisos]="avisos()" />
   </div>
 </form>

@@ -37,7 +37,7 @@ import type {
 } from '../../models/contrato-documento.model';
 import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
-import { repartirFaltas } from '../../utils/contrato-documento.presenter';
+import { pasosDelContrato, repartirFaltas } from '../../utils/contrato-documento.presenter';
 import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
 
 /** Cuánto se espera sin teclear para pedir la vista previa. */
@@ -84,6 +84,10 @@ export class ContratoContainer implements OnInit {
   readonly errorCarga = signal('');
   /** Ya emitido. Si no hay, se está creando. */
   readonly emitido = signal<ContratoEmitido | null>(null);
+  readonly pasos = computed(() => {
+    const emitido = this.emitido();
+    return emitido && pasosDelContrato(emitido, this.hoy);
+  });
   private readonly hojaEmitida = signal<HojaContrato | null>(null);
   readonly vista = signal<VistaContrato | null>(null);
   /** Lo escrito; `null`: todavía nada. */

@@ -31,6 +31,8 @@ const CLASE_IMPRIMIENDO = 'imprimiendo-contrato';
 })
 export class ImpresionContratoComponent {
   readonly hoja = input.required<HojaContrato>();
+  /** Nombre que propone el navegador al guardar el PDF: sin datos de personas. */
+  readonly archivo = input('contrato');
   readonly terminado = output<void>();
 
   constructor() {
@@ -45,8 +47,7 @@ export class ImpresionContratoComponent {
       documento.body.appendChild(anfitrion);
       if (!ventana) return;
       documento.body.classList.add(CLASE_IMPRIMIENDO);
-      // Nombre que propone el navegador al guardar el PDF: sin datos de personas.
-      documento.title = 'contrato';
+      documento.title = this.archivo();
       ventana.addEventListener('afterprint', alTerminar, { once: true });
       ventana.print();
     });

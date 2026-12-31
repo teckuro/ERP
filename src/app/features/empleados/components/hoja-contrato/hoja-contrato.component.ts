@@ -1,7 +1,12 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
-import { lineasTexto, ordinal, sinCortar } from '../../../../shared/dominio/texto-contrato';
+import {
+  apartarPuntuacion,
+  lineasTexto,
+  ordinal,
+  sinCortar,
+} from '../../../../shared/dominio/texto-contrato';
 import type { CampoContrato, HojaContrato } from '../../models/contrato-documento.model';
 
 /** El contrato como se lee en papel. En borrador marca los datos y lleva a cada campo. */
@@ -23,7 +28,10 @@ export class HojaContratoComponent {
     this.hoja().clausulas.map(({ titulo, partes }, i) => ({
       numero: ordinal(i + 1).toUpperCase(),
       titulo,
-      lineas: lineasTexto(partes),
+      lineas: lineasTexto(partes).map((linea) => ({
+        ...linea,
+        partes: apartarPuntuacion(linea.partes),
+      })),
     })),
   );
 
