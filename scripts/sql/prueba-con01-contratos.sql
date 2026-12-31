@@ -22,7 +22,9 @@ SELECT c.id_empresa AS empresa, c.id_contrato AS contrato, c.id_persona AS perso
  LIMIT 1;
 GRANT SELECT ON con01_ctx TO authenticated;
 
-DELETE FROM public.contrato_documento WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+-- Los de toda la empresa: de otro contrato se copian el pago y las funciones.
+DELETE FROM public.contrato_anexo WHERE id_empresa = (SELECT empresa FROM con01_ctx);
+DELETE FROM public.contrato_documento WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 DELETE FROM public.contrato_plantilla WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 DELETE FROM public.contrato_ajuste WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 UPDATE public.persona SET direccion = 'Los Tilos', numero_direccion = '482',
