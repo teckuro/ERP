@@ -72,6 +72,12 @@ const TITULOS: Readonly<Record<string, Titulos>> = {
     editar: 'Concepto modificado',
     eliminar: 'Concepto eliminado',
   },
+  parametros_empresa_mes: {
+    crear: 'Parámetros del mes confirmados',
+    editar: 'Parámetros modificados',
+    eliminar: 'Parámetros eliminados',
+  },
+  // Hasta PARAM-EMP01, común a todas las empresas
   parametros_generales_cliente: {
     crear: 'Parámetros del mes cargados',
     editar: 'Parámetros modificados',

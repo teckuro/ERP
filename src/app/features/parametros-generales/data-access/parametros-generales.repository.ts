@@ -483,9 +483,10 @@ export class ParametrosGeneralesRepository {
     return hydrated ?? null;
   }
 
+  /** Una fila por empresa y mes: la base entrega solo la de la empresa del token (PARAM-EMP01). */
   async obtenerClienteConfig(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
     const { data, error } = await this.supabaseUntyped
-      .from('parametros_generales_cliente')
+      .from('parametros_empresa_mes')
       .select(this.clienteConfigSelect)
       .eq('periodo', periodo)
       .maybeSingle();
@@ -499,7 +500,7 @@ export class ParametrosGeneralesRepository {
 
   async obtenerUltimaClienteConfigHastaPeriodo(periodo: string): Promise<ParametrosGeneralesClienteConfig | null> {
     const { data, error } = await this.supabaseUntyped
-      .from('parametros_generales_cliente')
+      .from('parametros_empresa_mes')
       .select(this.clienteConfigSelect)
       .lt('periodo', periodo)
       .order('periodo', { ascending: false })
@@ -568,8 +569,8 @@ export class ParametrosGeneralesRepository {
     };
 
     const { data, error } = await this.supabaseUntyped
-      .from('parametros_generales_cliente')
-      .upsert(row, { onConflict: 'periodo' })
+      .from('parametros_empresa_mes')
+      .upsert(row, { onConflict: 'id_empresa,periodo' })
       .select(this.clienteConfigSelect)
       .single();
 

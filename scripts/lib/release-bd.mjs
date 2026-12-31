@@ -165,6 +165,11 @@ export const MIGRACIONES = [
     nombre: 'txt01_mensajes_sin_punto_y_coma',
     presente: cuerpo('finiquito_pagar', 'Revísela. Si no corresponde'),
   },
+  {
+    version: '20270110120000',
+    nombre: 'param_emp01_parametros_por_empresa',
+    presente: tabla('parametros_empresa_mes'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

@@ -1151,7 +1151,7 @@ export class ProcesoMensualService {
   ): Promise<MotorCalculoInput> {
     const [prevalidacion, parametrosPeriodo, catalogos, empleadosListado, recurrentes, conceptos, monedas] = await Promise.all([
       this.ejecutarPrevalidaciones(periodo, trabajadorIds),
-      this.parametrosGenerales.obtenerParaCalculo(periodo),
+      this.parametrosGenerales.obtenerParaCalculo(periodo, { exigirEmpresa: true }),
       this.parametrosGenerales.listarCatalogos(periodo),
       this.empleados.listarParaNomina(periodo),
       this.haberesDescuentos.listarAsignacionesParaPrevalidacionMensual(periodo),

@@ -23,7 +23,7 @@ Las demos abiertas antes de que existiera el código no tienen uno: siguen entra
 
 Están en `demo_limite()` (`supabase/demo/demo.sql`): 5 intentos por IP (solicitudes y códigos errados), 3 por correo y 80 en total cada 24 horas; 50 demos abiertas; 30 trabajadores por empresa y 50 cálculos al día. La IP se guarda cifrada sin vuelta atrás.
 
-La demo no edita parámetros, conceptos ni empresas (son comunes a toda la base) y no usa el asistente.
+La demo no edita parámetros, conceptos ni empresas (son comunes a toda la base) y no usa el asistente. Los datos del mes de su empresa (caja y gratificación) se confirman solos con `demo_confirmar_meses()`.
 
 ## Instalar o actualizar (solo dev)
 
