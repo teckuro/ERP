@@ -121,6 +121,7 @@ async cargarEmpleados(): Promise<void> {
 - `cargando.set(false)` va en **`finally`**, para que el spinner se apague también si hay error.
 - `mensajeErrorSupabaseParaUsuario` (`core/errors/erp-supabase-user-message.ts`) traduce errores técnicos (RLS, sesión expirada, red, tablas faltantes) a un texto para RRHH. El segundo argumento completa la frase "No se pudo …".
 - No muestres `err.message` crudo en pantalla.
+- Si una pestaña o un filtro vuelve a consultar la base al cambiar, usa `LecturaEnTurno` (`core/services/lectura-en-turno.ts`) en los `providers` de la pantalla: lee de a una y deja en espera solo la última. Descartar la respuesta atrasada no basta, porque la base igual hace todo el trabajo y corta las consultas por tiempo.
 
 ## 5. Seguridad
 

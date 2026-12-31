@@ -18,6 +18,7 @@ import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-perm
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
+import { LecturaEnTurno } from '../../../../core/services/lectura-en-turno';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
@@ -135,6 +136,7 @@ const SIN_DATOS = { datos: null, exportaciones: null, error: '' } as const;
 export class DeclaracionesContainer {
   private readonly previredService = inject(PreviredExportService);
   private readonly libroService = inject(LreExportService);
+  private readonly lecturas = inject(LecturaEnTurno);
   private readonly nominaService = inject(NominaPeriodoService);
   private readonly empleadosService = inject(EmpleadosService);
   private readonly empresasService = inject(EmpresasService);
@@ -293,6 +295,11 @@ export class DeclaracionesContainer {
     this.errorGeneral.set('');
     this.panel.set(null);
     this.limpiar();
+    await this.lecturas.pedir(() => this.leer(carga, nominaPeriodoId ?? null, desdeCero));
+  }
+
+  private async leer(carga: number, idNomina: string | null, desdeCero: boolean): Promise<void> {
+    if (carga !== this.carga) return;
     try {
       const resumenes =
         desdeCero || !this.resumenes()
@@ -301,14 +308,14 @@ export class DeclaracionesContainer {
       if (carga !== this.carga) return;
       this.resumenes.set(resumenes);
       const nomina = elegirNomina(this.nominas(), {
-        idNomina: nominaPeriodoId ?? null,
+        idNomina,
         periodo: this.mesPedido(),
       });
       this.nomina.set(nomina);
       // Un enlace a otra nómina también cambia el mes de todo el ERP.
       if (nomina) this.periodoActivo.setPeriodoYm(nomina.periodo);
       if (!nomina) {
-        if (nominaPeriodoId) {
+        if (idNomina) {
           this.errorGeneral.set('Esta nómina no tiene liquidaciones o ya no existe.');
         }
         return;
