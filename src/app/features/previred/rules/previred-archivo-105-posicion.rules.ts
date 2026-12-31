@@ -225,8 +225,8 @@ export function generarLineaPrevired105(valores: Previred105ValoresCampo): Previ
     );
     throw new Error(
       desajuste
-        ? `Campo ${desajuste.numero} generó ${segmentos[PREVIRED_105_DEFINICION_CAMPOS.indexOf(desajuste)].length} caracteres; se esperaban ${desajuste.largo}.`
-        : `Línea Previred inválida: ${contenido.length} caracteres; se esperaban ${PREVIRED_105_LONGITUD_LINEA}.`,
+        ? `Campo ${desajuste.numero} generó ${segmentos[PREVIRED_105_DEFINICION_CAMPOS.indexOf(desajuste)].length} caracteres y se esperaban ${desajuste.largo}.`
+        : `Línea Previred inválida: ${contenido.length} caracteres y se esperaban ${PREVIRED_105_LONGITUD_LINEA}.`,
     );
   }
 

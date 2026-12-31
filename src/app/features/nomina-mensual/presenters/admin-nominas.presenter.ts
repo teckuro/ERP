@@ -301,7 +301,7 @@ export function crearFiltrosAdminNominas(
   filtros.push({
     id: 'conIncidencias',
     label: 'Incidencias',
-    ayuda: 'Las críticas impiden cerrar la nómina; las advertencias solo piden revisar.',
+    ayuda: 'Las críticas impiden cerrar la nómina. Las advertencias solo piden revisar.',
     field: 'totalIncidenciasCriticas',
     type: 'select',
     operator: 'equals',

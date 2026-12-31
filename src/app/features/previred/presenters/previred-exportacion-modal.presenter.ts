@@ -132,8 +132,9 @@ function accionCorreccion(falta: {
     ...(falta.ficha ? ['complete las fichas en Empleados'] : []),
     ...(falta.recalcular ? ['vuelva a calcular la nómina y genere las liquidaciones'] : []),
   ];
-  const texto = pasos.join('; después, ');
-  return `${texto.charAt(0).toUpperCase()}${texto.slice(1)}.`;
+  return pasos
+    .map((paso, i) => (i ? `Después, ${paso}.` : `${paso.charAt(0).toUpperCase()}${paso.slice(1)}.`))
+    .join(' ');
 }
 
 export function resumenAptitudArchivo105(

@@ -69,7 +69,7 @@ import { PrevisionSaludComponent } from '../secciones/prevision-salud/prevision-
               <p id="arreglo-horas-ayuda" class="field-message">Ingrese al menos 1 hora.</p>
             } @else {
               <p id="arreglo-horas-ayuda" class="field-message field-message--nota">
-                Máximo 42; en jornada parcial, 30.
+                Máximo 42. En jornada parcial, 30.
               </p>
             }
           </div>

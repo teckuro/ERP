@@ -89,7 +89,7 @@ export class EmpleadoAltaModalOrquestador {
           'La creación básica quedó registrada con los datos personales y de contacto ingresados.',
         detailItems: [`Ficha N° ${idEmpleado}`],
         porQueImporta:
-          'El alta parcial queda trazable; hasta completar contrato y previsión la ficha no está lista para liquidar.',
+          'El alta parcial queda trazable. Hasta completar contrato y previsión, la ficha no está lista para liquidar.',
         accionRecomendada:
           'Ir al listado para continuar con otras fichas o abrir la ficha del empleado para completar datos laborales.',
         pendienteTone: 'success',

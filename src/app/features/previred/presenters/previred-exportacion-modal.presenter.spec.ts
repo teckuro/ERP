@@ -162,7 +162,7 @@ describe('previred-exportacion-modal.presenter', () => {
     });
 
     expect(secciones[1].text).toBe(
-      'Indique la mutual de la empresa; después, complete las fichas en Empleados; después, vuelva a calcular la nómina y genere las liquidaciones.',
+      'Indique la mutual de la empresa. Después, complete las fichas en Empleados. Después, vuelva a calcular la nómina y genere las liquidaciones.',
     );
   });
 

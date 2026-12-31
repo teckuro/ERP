@@ -391,7 +391,7 @@ export class NovedadesMensualesContainer {
       }
       this.errorPanel.set(
         guardados > 0
-          ? `Se registró a ${guardados}. Falta corregir a ${fallos.length}; el motivo está junto a cada nombre.`
+          ? `Se registró a ${guardados}. Falta corregir a ${fallos.length}. El motivo está junto a cada nombre.`
           : formulario.personas.length > 1
             ? 'No se pudo registrar a nadie. El motivo está junto a cada nombre.'
             : fallos[0].motivo,

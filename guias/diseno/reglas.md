@@ -172,6 +172,7 @@ Referencia: WCAG 2.2, nivel AA.
 | T-9 | C | La misma cosa se llama igual en el menú, el título, el botón y el mensaje. | «Nómina» siempre | «Nómina», «Proceso», «Período» |
 | T-10 | S | Texto corrido de hasta 75 caracteres por línea. | `max-width: 72ch` | de lado a lado |
 | T-11 | B | Lo que genera el asistente se identifica como generado por IA. | «Respuesta del asistente» | presentado como dato oficial |
+| T-12 | C | Sin punto y coma en textos visibles, documentos ni mensajes de la base: dos frases cortas. | «Se hace ahí. Aquí solo queda anotado.» | «Se hace ahí; aquí solo queda anotado.» |
 
 ### Formatos
 

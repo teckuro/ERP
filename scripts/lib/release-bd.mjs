@@ -160,6 +160,11 @@ export const MIGRACIONES = [
     nombre: 'con04_listas_sin_punto_y_coma',
     presente: funcion('contrato_lista_con_puntos'),
   },
+  {
+    version: '20270109130000',
+    nombre: 'txt01_mensajes_sin_punto_y_coma',
+    presente: cuerpo('finiquito_pagar', 'Revísela. Si no corresponde'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

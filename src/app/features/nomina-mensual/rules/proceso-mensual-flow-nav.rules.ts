@@ -110,7 +110,7 @@ export function resolveNominaEstadoRrhh(frame: NominaVisualFrame): NominaEstadoR
     case 'confirmada':
       return {
         etiqueta: 'Proceso cerrado',
-        descripcion: 'Período cerrado; consulta y liquidaciones en solo lectura.',
+        descripcion: 'Período cerrado: consulta y liquidaciones en solo lectura.',
       };
     case 'liquidaciones_generadas':
       return {
