@@ -38,7 +38,6 @@ export class EditorClausulaComponent {
   readonly problema = input('');
   readonly campoProblema = input<CampoClausula>('texto');
   readonly cambiar = output<Partial<Clausula>>();
-  readonly quitar = output<void>();
   readonly listo = output<void>();
 
   readonly opcionesCuando = OPCIONES_CUANDO;

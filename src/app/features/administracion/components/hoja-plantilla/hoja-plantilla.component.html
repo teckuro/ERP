@@ -64,6 +64,17 @@
           >
             <lucide-icon [img]="editarIcon" aria-hidden="true" />
           </button>
+          <button
+            type="button"
+            data-peligro
+            data-testid="clausula-quitar"
+            title="Quitar"
+            [attr.aria-label]="'Quitar ' + fila.titulo"
+            [disabled]="guardando()"
+            (click)="quitar.emit(fila.clausula.clave)"
+          >
+            <lucide-icon [img]="quitarIcon" aria-hidden="true" />
+          </button>
         </app-acciones-fila>
       </div>
       @if (abierta) {
@@ -74,7 +85,6 @@
           [problema]="intentado() ? fila.problema : ''"
           [campoProblema]="fila.campoProblema"
           (cambiar)="escribir.emit({ clave: fila.clausula.clave, cambio: $event })"
-          (quitar)="quitar.emit(fila.clausula.clave)"
           (listo)="listo.emit(fila.clausula.clave)"
         />
       } @else {

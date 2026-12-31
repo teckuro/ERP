@@ -58,11 +58,6 @@
   flex: none;
 }
 
-.boton--peligro {
-  border-color: transparent;
-  color: var(--erp-error-texto);
-}
-
 @media (max-width: 1024px) {
   .insertar button {
     height: 36px;

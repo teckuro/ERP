@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideAngularModule } from 'lucide-angular';
-import { ArrowDown, ArrowUp, Pencil, Plus } from 'lucide-angular/src/icons';
+import { ArrowDown, ArrowUp, Pencil, Plus, Trash2 } from 'lucide-angular/src/icons';
 
 import { AccionesFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { sinCortar } from '../../../../shared/dominio/texto-contrato';
@@ -40,5 +40,6 @@ export class HojaPlantillaComponent {
   readonly bajarIcon = ArrowDown;
   readonly agregarIcon = Plus;
   readonly editarIcon = Pencil;
+  readonly quitarIcon = Trash2;
   protected readonly sinCortar = sinCortar;
 }

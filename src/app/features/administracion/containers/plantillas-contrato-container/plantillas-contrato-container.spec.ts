@@ -37,6 +37,9 @@ describe('PlantillasContratoContainer', () => {
     await fixture.whenStable();
   };
 
+  const boton = (nombre: string) =>
+    host().querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`);
+
   /** jsdom no desplaza la página. */
   const espiarDesplazamiento = () => {
     const llegar = vi.fn();
@@ -182,7 +185,7 @@ describe('PlantillasContratoContainer', () => {
     expect(document.activeElement?.id).toBe('clausula-titulo');
     expect(llegar).toHaveBeenCalledWith({ block: 'start' });
     expect(titulos()).toEqual(['Funciones', 'Reserva', 'Cláusula nueva']);
-    uno('clausula-quitar')?.click();
+    boton('Quitar Cláusula nueva')?.click();
     await ver();
     expect(pantalla.modificada()).toBe(false);
     expect(uno('clausula-deshacer')).toBeNull();
@@ -190,9 +193,7 @@ describe('PlantillasContratoContainer', () => {
 
   it('agrega una cláusula debajo de otra, y si queda en blanco no se agrega', async () => {
     await abrir();
-    host()
-      .querySelector<HTMLButtonElement>('[aria-label="Agregar una cláusula debajo de Funciones"]')
-      ?.click();
+    boton('Agregar una cláusula debajo de Funciones')?.click();
     await ver();
     expect(titulos()).toEqual(['Funciones', 'Cláusula nueva', 'Reserva']);
     uno('clausula-listo')?.click();
@@ -201,13 +202,15 @@ describe('PlantillasContratoContainer', () => {
     expect(pantalla.modificada()).toBe(false);
   });
 
-  it('lo que se quita se puede deshacer', async () => {
+  it('se quita desde la fila, sin abrir la cláusula ni cerrar la que se edita, y se puede deshacer', async () => {
     await abrir();
-    pantalla.alternarEditor('b');
+    pantalla.alternarEditor('a');
     await ver();
     expect(document.activeElement?.id).toBe('clausula-texto');
-    uno('clausula-quitar')?.click();
+    boton('Quitar Reserva')?.click();
     await ver();
+    expect(pantalla.editando()).toBe('a');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Editar Funciones');
     expect(titulos()).toEqual(['Funciones']);
     expect(host().textContent).toContain('Quitó «Reserva»');
     uno('clausula-deshacer')?.click();
@@ -218,7 +221,7 @@ describe('PlantillasContratoContainer', () => {
 
   it('al mover, el foco sigue en la cláusula aunque llegue al borde', async () => {
     await abrir();
-    host().querySelector<HTMLButtonElement>('[aria-label="Subir Reserva"]')?.click();
+    boton('Subir Reserva')?.click();
     await ver();
     expect(document.activeElement?.getAttribute('aria-label')).toBe('Bajar Reserva');
   });

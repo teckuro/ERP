@@ -225,7 +225,7 @@ export class PlantillasContratoContainer implements OnInit {
     if (lugar < 0) return;
     const { titulo, texto } = antes[lugar];
     const quedan = antes.filter((clausula) => clausula.clave !== clave);
-    this.editando.set('');
+    if (this.editando() === clave) this.editando.set('');
     this.cambiar(quedan);
     if (titulo || texto) this.quitada.set({ titulo: titulo || 'Cláusula nueva', antes });
     const vecina = quedan[Math.min(lugar, quedan.length - 1)]?.clave;

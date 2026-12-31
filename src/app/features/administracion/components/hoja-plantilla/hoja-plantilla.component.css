@@ -116,7 +116,7 @@ h3 span {
     margin-right: -14px;
   }
 
-  /* Con el dedo: el lápiz a la vista, y el orden al abrir la cláusula. */
+  /* Con el dedo: editar y quitar a la vista, y el orden al abrir la cláusula. */
   .clausula:not(.clausula--abierta) .orden {
     display: none;
   }
