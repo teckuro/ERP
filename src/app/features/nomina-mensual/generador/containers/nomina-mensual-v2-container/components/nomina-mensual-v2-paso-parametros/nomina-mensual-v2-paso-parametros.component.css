@@ -59,7 +59,8 @@ ul {
 }
 
 .fila:focus-visible,
-.nota button:focus-visible {
+.nota button:focus-visible,
+.con-info > button:focus-visible {
   outline: 2px solid var(--erp-primary);
   outline-offset: -2px;
 }
@@ -132,12 +133,23 @@ ul {
   line-height: 20px;
 }
 
+.con-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 16px;
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  line-height: 20px;
+}
+
 .nota--error {
   background: var(--erp-error-fondo);
   color: var(--erp-error-texto);
 }
 
-.nota button {
+.nota button,
+.con-info > button {
   flex: none;
   min-height: 32px;
   border: 0;

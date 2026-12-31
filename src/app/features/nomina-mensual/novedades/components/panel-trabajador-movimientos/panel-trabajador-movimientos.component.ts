@@ -16,20 +16,6 @@ import {
   imports: [AvisoInfoComponent, LucideAngularModule, PanelLateralComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
-  styles: `
-    .con-info {
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      margin-bottom: 16px;
-    }
-
-    .con-info a {
-      color: var(--erp-primary);
-      font-weight: 500;
-      text-underline-offset: 3px;
-    }
-  `,
   templateUrl: './panel-trabajador-movimientos.component.html',
 })
 export class PanelTrabajadorMovimientosComponent {

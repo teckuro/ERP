@@ -257,25 +257,14 @@
   line-height: 18px;
 }
 
-.adm-nom-modal__aviso {
+.adm-nom-modal__con-info {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 2px 0 0;
-  border: 1px solid var(--erp-aviso-linea);
-  border-radius: 6px;
-  background: var(--erp-aviso-fondo);
-  padding: 8px 10px;
-  color: var(--erp-aviso-texto);
+  align-items: center;
+  gap: 4px;
+  margin: 0;
   font-size: var(--erp-letra-13);
-  line-height: 18px;
-}
-
-.adm-nom-modal__aviso lucide-icon {
-  flex: 0 0 auto;
-  width: 14px;
-  height: 14px;
-  margin-top: 1px;
+  font-weight: 500;
+  line-height: 20px;
 }
 
 .adm-nom-modal__hint--error {

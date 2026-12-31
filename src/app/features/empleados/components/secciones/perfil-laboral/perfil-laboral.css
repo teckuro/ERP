@@ -1,15 +1,11 @@
 @import '../../form-empleado-shared.css';
 
 .aviso-edad {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   margin: 0 0 20px;
-  border-radius: 6px;
-  background: var(--erp-aviso-fondo);
-  padding: 8px 12px;
-  color: var(--erp-aviso-texto);
   font-size: var(--erp-letra-14);
-  line-height: calc(20 / 14);
-}
-
-.aviso-edad strong {
-  font-weight: 600;
+  font-weight: 500;
+  line-height: 20px;
 }

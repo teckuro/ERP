@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { SearchSelectComponent } from '../../../../shared/components/ui/forms/search-select.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
@@ -28,7 +29,13 @@ import { opcionesTrabajador } from '../../presenters/certificados-vista.presente
 /** Qué se necesita para emitir: la persona, el certificado y para qué. */
 @Component({
   selector: 'app-panel-emitir',
-  imports: [FormsModule, PanelLateralComponent, RouterLink, SearchSelectComponent],
+  imports: [
+    AvisoInfoComponent,
+    FormsModule,
+    PanelLateralComponent,
+    RouterLink,
+    SearchSelectComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

@@ -29,7 +29,14 @@
         }
       }
       @case ('liquidacion') {
-        <p class="nota">Así quedará su liquidación. Aún no es oficial.</p>
+        <p class="con-info">
+          Aún no es oficial
+          <app-aviso-info
+            [avisos]="['Así quedará su liquidación cuando cierre la nómina.']"
+            tono="info"
+            etiqueta="Qué muestra esta vista"
+          />
+        </p>
         @if (documento(); as vista) {
           <app-liquidacion-documento-sheet [vista]="vista" [compact]="true" />
         }

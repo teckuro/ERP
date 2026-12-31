@@ -116,11 +116,21 @@
       </fieldset>
 
       @if (aviso()) {
-        <p class="nota nota--alerta" role="status">{{ aviso() }}</p>
+        <p class="con-info" role="status">
+          Revise las marcas
+          <app-aviso-info [avisos]="[aviso()]" etiqueta="Qué revisar en las marcas" />
+        </p>
       }
       @if (cambiaCalculo()) {
-        <p class="nota" role="status">
-          Se aplica a las nóminas que calcule desde ahora. Los meses cerrados no cambian.
+        <p class="con-info" role="status">
+          Cambia el cálculo
+          <app-aviso-info
+            [avisos]="[
+              'Se aplica a las nóminas que calcule desde ahora. Los meses cerrados no cambian.',
+            ]"
+            tono="info"
+            etiqueta="Desde cuándo se aplica"
+          />
         </p>
       }
 

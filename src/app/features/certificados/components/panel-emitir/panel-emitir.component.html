@@ -79,8 +79,13 @@
   </form>
 
   @if (conTermino()) {
-    <p class="nota nota--alerta" role="alert">
-      Las vacaciones pendientes se pagan en el finiquito.
+    <p class="con-info">
+      Sin saldo de vacaciones
+      <app-aviso-info
+        [avisos]="['Las vacaciones pendientes se pagan en el finiquito.']"
+        tono="info"
+        etiqueta="Por qué no lleva el saldo"
+      />
     </p>
   } @else if (conSaldo()) {
     @if (errorSaldo()) {
@@ -88,11 +93,14 @@
     } @else if (!saldo()) {
       <p class="texto" role="status">Calculando el saldo…</p>
     } @else if (saldo()!.faltaSaldo) {
-      <p class="nota nota--alerta" role="alert">
-        Falta su saldo de partida de vacaciones.
+      <p class="con-info">
         <a routerLink="/vacaciones" [queryParams]="{ contrato: idContrato() }"
-          >Indicarlo en Vacaciones</a
+          >Indicar su saldo de vacaciones</a
         >
+        <app-aviso-info
+          [avisos]="['Falta su saldo de partida de vacaciones.']"
+          etiqueta="Por qué indicar el saldo"
+        />
       </p>
     } @else {
       <dl>

@@ -21,7 +21,7 @@ Archivos de `features/`, `pages/` y `layout/` que lo usan, medidos el 25-12-2026
 | Fecha | `app-calendar-input` | 16 |
 | Mes de remuneración | `app-periodo-mensual-input` | 1 |
 | Ayuda de un campo | `app-field-help-tip` | 3 |
-| Explicar un dato o avisar un problema junto a él | `app-aviso-info` | 3 |
+| Explicar un dato o avisar un problema junto a él | `app-aviso-info` | 19 |
 | Explicar un control | `app-tooltip` | 1 |
 | Mostrar los plazos de los próximos 35 días | `app-regla-dias` | 3 |
 | Botón fuera de una grilla | `app-button` | 2 |

@@ -22,13 +22,3 @@
   font-size: var(--erp-letra-13);
   line-height: 18px;
 }
-
-.por-confirmar {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  margin: 0 0 16px;
-  font-size: var(--erp-letra-14);
-  font-weight: 500;
-  line-height: 20px;
-}
