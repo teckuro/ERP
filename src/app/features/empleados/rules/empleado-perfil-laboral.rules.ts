@@ -270,7 +270,7 @@ function buildDetalleEstadoCondicion(
   }
 
   if (estado === 'detectada') {
-    return `${label} sugerida para revisión; no está declarada aún.`;
+    return `${label} sugerida para revisión. No está declarada aún.`;
   }
 
   return declarada ? `${label} registrada.` : `${label} no aplica.`;

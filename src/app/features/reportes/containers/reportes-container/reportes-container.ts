@@ -20,9 +20,9 @@ import {
 } from '../../../../core/services/periodo-activo.service';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellPageContext } from '../../../../layout/shell-page-context.service';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import type { GridPestana } from '../../../../shared/components/ui/data-grid';
 import { desplazarPeriodo, esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
-import { FranjaAvisoComponent } from '../../../../shared/components/ui/feedback/franja-aviso/franja-aviso.component';
 import type { PestanaReportes } from '../../../certificados/components/tabla-certificados/tabla-certificados.component';
 import { CertificadosContainer } from '../../../certificados/containers/certificados-container/certificados-container';
 import { CertificadosService } from '../../../certificados/services/certificados.service';
@@ -66,8 +66,8 @@ const personas = (n: number): string => `${n} ${n === 1 ? 'persona' : 'personas'
 @Component({
   selector: 'app-reportes-container',
   imports: [
+    AvisoInfoComponent,
     CertificadosContainer,
-    FranjaAvisoComponent,
     TablaCatalogoComponent,
     TablaReporteComponent,
   ],
@@ -125,8 +125,8 @@ export class ReportesContainer implements OnInit {
   readonly filas = computed(() => this.resultado().filas);
   readonly vacio = computed(() => this.resultado().vacio);
   /** Lo que el reporte no incluye o no pudo leer. */
-  readonly nota = computed(() =>
-    this.cargando() || this.errorCarga() ? '' : this.resultado().avisos.join(' '),
+  readonly incompleto = computed(
+    () => !this.cargando() && !this.errorCarga() && this.resultado().avisos.length > 0,
   );
   readonly conFicha = computed(() => this.permisos.permisosModulos().empleados.ver);
   readonly archivo = computed(() => {

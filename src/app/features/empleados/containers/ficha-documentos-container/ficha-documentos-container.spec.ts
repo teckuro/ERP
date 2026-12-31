@@ -1,9 +1,14 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
+import { ContratosAnexoService } from '../../services/contratos-anexo.service';
+import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
+import { anexoEmitidoDePrueba } from '../../testing/contrato-anexo.fixture';
+import { contratoEmitidoDePrueba } from '../../testing/contrato-documento.fixture';
 import { documentoDePrueba } from '../../testing/documento-trabajador.fixture';
 import { FichaDocumentosContainer } from './ficha-documentos-container';
 
@@ -16,6 +21,8 @@ describe('FichaDocumentosContainer', () => {
     agregar: vi.fn(),
     eliminar: vi.fn(),
   };
+  const contratos = { listar: vi.fn(), hoja: vi.fn() };
+  const anexos = { listar: vi.fn(), hoja: vi.fn() };
   let fixture: ComponentFixture<FichaDocumentosContainer>;
   let componente: FichaDocumentosContainer;
   const host = () => fixture.nativeElement as HTMLElement;
@@ -25,16 +32,20 @@ describe('FichaDocumentosContainer', () => {
     await fixture.whenStable();
   };
 
-  async function abrir(soloConsulta = false): Promise<void> {
+  async function abrir(soloConsulta = false, idContrato: number | null = null): Promise<void> {
     TestBed.configureTestingModule({
       imports: [FichaDocumentosContainer],
       providers: [
+        provideRouter([]),
         provideErpPermisosStub({ soloConsulta }),
+        { provide: ContratosAnexoService, useValue: anexos },
+        { provide: ContratosDocumentoService, useValue: contratos },
         { provide: DocumentosTrabajadorService, useValue: servicio },
       ],
     });
     fixture = TestBed.createComponent(FichaDocumentosContainer);
     fixture.componentRef.setInput('idPersona', 7);
+    fixture.componentRef.setInput('idContrato', idContrato);
     componente = fixture.componentInstance;
     await fixture.whenStable();
     await ver();
@@ -53,8 +64,73 @@ describe('FichaDocumentosContainer', () => {
     servicio.listar.mockResolvedValue([documentoDePrueba()]);
     servicio.historico.mockResolvedValue([]);
     servicio.revisarArchivo.mockResolvedValue('');
+    contratos.listar.mockReset().mockResolvedValue([]);
+    anexos.listar.mockReset().mockResolvedValue([]);
+    anexos.hoja.mockReset();
   });
   afterEach(() => vi.restoreAllMocks());
+
+  it('sin contrato emitido ofrece crearlo; a honorarios o en solo consulta, no', async () => {
+    await abrir(false, 9);
+    expect(uno('contrato-crear')?.getAttribute('href')).toBe('/empleados/7/contrato/9');
+    TestBed.resetTestingModule();
+    await abrir(false, null);
+    expect(uno('contrato-crear')).toBeNull();
+    TestBed.resetTestingModule();
+    await abrir(true, 9);
+    expect(uno('contrato-crear')).toBeNull();
+  });
+
+  it('el contrato emitido dice cómo va y no se ofrece crear otro', async () => {
+    contratos.listar.mockResolvedValue([contratoEmitidoDePrueba()]);
+    await abrir(false, 9);
+    expect(uno('contrato-crear')).toBeNull();
+    expect(uno('contrato-emitido')?.textContent).toContain('Contrato de trabajo N° 14');
+    expect(uno('contrato-emitido')?.textContent).toContain('Por firmar');
+    expect(host().querySelector('[title="Guardar la copia firmada"]')).not.toBeNull();
+  });
+
+  it('el anexo se crea con el contrato ya firmado, y de a uno', async () => {
+    servicio.listar.mockResolvedValue([]);
+    contratos.listar.mockResolvedValue([contratoEmitidoDePrueba()]);
+    await abrir(false, 9);
+    expect(uno('anexo-crear')).toBeNull();
+
+    TestBed.resetTestingModule();
+    contratos.listar.mockResolvedValue([contratoEmitidoDePrueba({ rutaFirmado: 'x' })]);
+    await abrir(false, 9);
+    expect(uno('anexo-crear')?.getAttribute('href')).toBe('/empleados/7/contrato/9/anexo');
+
+    TestBed.resetTestingModule();
+    await abrir(true, 9);
+    expect(uno('anexo-crear')).toBeNull();
+
+    TestBed.resetTestingModule();
+    anexos.listar.mockResolvedValue([anexoEmitidoDePrueba()]);
+    await abrir(false, 9);
+    expect(uno('anexo-crear')).toBeNull();
+    expect(uno('anexo-emitido')?.textContent).toContain('Anexo N° 2');
+    expect(uno('anexo-emitido')?.querySelector('a')?.getAttribute('href')).toBe(
+      '/empleados/7/contrato/9/anexo/5',
+    );
+  });
+
+  it('también con un contrato firmado fuera del sistema, si su copia está guardada', async () => {
+    await abrir(false, 9);
+    expect(uno('anexo-crear')).not.toBeNull();
+    TestBed.resetTestingModule();
+    servicio.listar.mockResolvedValue([]);
+    await abrir(false, 9);
+    expect(uno('anexo-crear')).toBeNull();
+  });
+
+  it('si los contratos no cargan, los documentos se ven y no se ofrece crear', async () => {
+    contratos.listar.mockRejectedValue(new Error('Failed to fetch'));
+    await abrir(false, 9);
+    expect(uno('documento')).not.toBeNull();
+    expect(uno('contrato-crear')).toBeNull();
+    expect(host().textContent).not.toContain('Failed');
+  });
 
   it('lista los documentos de la persona', async () => {
     await abrir();

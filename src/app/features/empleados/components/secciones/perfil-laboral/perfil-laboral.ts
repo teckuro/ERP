@@ -6,6 +6,7 @@ import {
   CondicionTrabajadorControlName,
 } from '../../../models/empleado-perfil-laboral.model';
 import { PerfilLaboralFormGroup } from '../../../models/empleado-form.model';
+import { AvisoInfoComponent } from '../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { CalendarInputComponent } from '../../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { CardComponent } from '../../../../../shared/components/ui/primitives/card.component';
 import { EmpleadoFieldRequiredComponent } from '../../empleado-field-required/empleado-field-required.component';
@@ -27,6 +28,7 @@ interface DeteccionAutomaticaPerfilLaboral {
 @Component({
   selector: 'app-empleado-perfil-laboral',
   imports: [
+    AvisoInfoComponent,
     ReactiveFormsModule,
     CalendarInputComponent,
     CardComponent,

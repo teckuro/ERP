@@ -5,8 +5,11 @@
     (pestanaCambia)="verPestana($event)"
   />
 } @else if (abierto) {
-  @if (nota()) {
-    <app-franja-aviso class="rep-nota">{{ nota() }}</app-franja-aviso>
+  @if (incompleto()) {
+    <p class="rep-nota">
+      Este reporte está incompleto
+      <app-aviso-info [avisos]="resultado().avisos" etiqueta="Qué falta en el reporte" />
+    </p>
   }
   @for (id of [abierto.id]; track id) {
     <app-tabla-reporte

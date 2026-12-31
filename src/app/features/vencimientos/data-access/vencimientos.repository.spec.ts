@@ -9,7 +9,7 @@ describe('VencimientosRepository', () => {
   let respuesta: { data: unknown[] | null; error: unknown };
 
   const consulta: Record<string, unknown> = {};
-  for (const paso of ['select', 'eq', 'or', 'order', 'range']) {
+  for (const paso of ['select', 'eq', 'is', 'or', 'gte', 'order', 'range']) {
     consulta[paso] = (...args: unknown[]) => {
       pasos.push([paso, args]);
       return consulta;
@@ -43,6 +43,76 @@ describe('VencimientosRepository', () => {
     expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
     expect(pasos).toContainEqual(['or', ['fecha_termino.is.null,fecha_termino.gte.2026-10-11']]);
     expect(pasos).toContainEqual(['or', ['estado.is.null,estado.neq.TERMINADO']]);
+  });
+
+  it('por firmar o registrar: ni anulados ni completos, solo de personas activas', async () => {
+    respuesta = {
+      data: [
+        {
+          id_contrato_documento: 3,
+          numero: 14,
+          id_contrato: 9,
+          id_persona: 7,
+          firmar_hasta: '2027-01-12',
+          fecha: '2026-12-29',
+          id_documento_firmado: null,
+          persona: { nombres: 'Ana', apellido_paterno: 'Prueba', apellido_materno: null },
+        },
+      ],
+      error: null,
+    };
+    const [fila] = await TestBed.inject(VencimientosRepository).listarPorFirmar();
+    expect(fila).toMatchObject({ id: 3, nombre: 'Ana Prueba', firmarHasta: '2027-01-12' });
+    expect(fila.firmado).toBe(false);
+    expect(pasos).toContainEqual(['is', ['anulado_en', null]]);
+    expect(pasos).toContainEqual(['or', ['id_documento_firmado.is.null,registrado_el.is.null']]);
+    expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
+  });
+
+  it('anexos por firmar o registrar, solo de personas activas', async () => {
+    respuesta = {
+      data: [
+        {
+          id_contrato_anexo: 5,
+          numero: 2,
+          id_contrato: 9,
+          id_persona: 7,
+          rige: '2027-01-01',
+          fecha: '2026-12-29',
+          id_documento_firmado: 8,
+          persona: { nombres: 'Ana', apellido_paterno: 'Prueba', apellido_materno: null },
+        },
+      ],
+      error: null,
+    };
+    const [fila] = await TestBed.inject(VencimientosRepository).listarAnexos();
+    expect(fila).toMatchObject({ id: 5, nombre: 'Ana Prueba', rige: '2027-01-01', firmado: true });
+    expect(pasos).toContainEqual(['is', ['anulado_en', null]]);
+    expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
+  });
+
+  it('por crear: sin contrato emitido ni guardado como documento', async () => {
+    const fila = (id: number, emitidos: object[], documentos: object[]) => ({
+      id_contrato: id,
+      id_persona: 7,
+      fecha_inicio: '2026-12-01',
+      fecha_termino: null,
+      codigo_tipo_contrato: 'INDEFINIDO',
+      emitidos,
+      persona: { nombres: 'Ana', apellido_paterno: 'Prueba', apellido_materno: null, documentos },
+    });
+    respuesta = {
+      data: [
+        fila(1, [], [{ tipo: 'anexo' }]),
+        fila(2, [{ anulado_en: null }], []),
+        fila(3, [{ anulado_en: '2026-12-02T10:00:00Z' }], []),
+        fila(4, [], [{ tipo: 'contrato' }]),
+      ],
+      error: null,
+    };
+    const filas = await TestBed.inject(VencimientosRepository).listarPorCrear('2026-10-31');
+    expect(filas.map(({ idContrato }) => idContrato)).toEqual([1, 3]);
+    expect(pasos).toContainEqual(['gte', ['fecha_inicio', '2026-10-31']]);
   });
 
   it('traduce el error', async () => {

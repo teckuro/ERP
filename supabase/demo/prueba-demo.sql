@@ -71,6 +71,26 @@ BEGIN
   PERFORM pg_temp.igual('dígito verificador conocido', public.demo_dv('12345678') || public.demo_dv('11111111') || public.demo_dv('10000013'), '51K');
 END $$;
 
+-- 2b. Código personal
+DO $$
+DECLARE v_estado TEXT;
+BEGIN
+  v_estado := public.demo_solicitar('eva@prueba.invalid', 'Persona Ficticia', 'Empresa Ficticia', '', 'ip9', pg_temp.huella('e1'), 'ABCD2345');
+  PERFORM pg_temp.igual('demo con código', v_estado, 'enviar');
+  PERFORM pg_temp.igual('antes de abrirla no se vuelve', public.demo_volver('eva@prueba.invalid', 'ABCD2345', 'ip10'), 'no_coincide');
+  PERFORM public.demo_abrir(pg_temp.huella('e1'));
+  v_estado := public.demo_solicitar('eva@prueba.invalid', 'Persona Ficticia', 'Empresa Ficticia', '', 'ip9', pg_temp.huella('e2'), 'ZZZZ9999');
+  PERFORM pg_temp.igual('con solo el correo no entrega otro enlace', v_estado, 'con_codigo');
+  PERFORM pg_temp.igual('el enlace nuevo no sirve', (SELECT estado FROM public.demo_abrir(pg_temp.huella('e2'))), 'no_valido');
+  PERFORM pg_temp.igual('el original sí', (SELECT estado FROM public.demo_abrir(pg_temp.huella('e1'))), 'ok');
+  PERFORM pg_temp.igual('no cambia el código', public.demo_volver('eva@prueba.invalid', 'ZZZZ9999', 'ip11'), 'no_coincide');
+  PERFORM pg_temp.igual('vuelve con el suyo', public.demo_volver(' Eva@prueba.invalid', 'ABCD2345', 'ip11'), 'ok');
+  PERFORM pg_temp.igual('demo sin código: no se vuelve con nada', public.demo_volver('ana@prueba.invalid', 'ABCD2345', 'ip11'), 'no_coincide');
+  FOR i IN 1..3 LOOP PERFORM public.demo_volver('eva@prueba.invalid', 'MAL22222', 'ip11'); END LOOP;
+  PERFORM pg_temp.igual('cinco errores bloquean la conexión', public.demo_volver('eva@prueba.invalid', 'ABCD2345', 'ip11'), 'limite_ip');
+  PERFORM public.demo_borrar((SELECT id_solicitud FROM public.demo_solicitud WHERE correo = 'eva@prueba.invalid'));
+END $$;
+
 -- 3. Como usuario de Ana: qué ve y qué puede cambiar
 SELECT pg_temp.entrar('ana@prueba.invalid');
 CREATE TEMP TABLE ajena AS SELECT id_demo_empresa AS id FROM public.demo_solicitud WHERE correo = 'beto@prueba.invalid';

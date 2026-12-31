@@ -352,7 +352,7 @@ describe('evaluarCompletitudYAptitudEmpleado', () => {
 
     expect(evaluacion.aptoParaRemuneraciones).toBe(false);
     expect(evaluacion.bloqueos).toContain(
-      'La excepción máxima para gerentes o personas con título profesional o técnico es de dos años; sobre ese límite no debe finalizarse el alta.',
+      'La excepción máxima para gerentes o personas con título profesional o técnico es de dos años. Sobre ese límite no debe finalizarse el alta.',
     );
   });
 

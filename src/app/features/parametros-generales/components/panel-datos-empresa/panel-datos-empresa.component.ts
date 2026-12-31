@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { formatearPeriodo } from '../../../../shared/dominio/periodo';
 import type { CcafEntidad, OrganismoLey16744 } from '../../models/parametro-general.model';
@@ -19,7 +20,7 @@ import { leerTasa, validarDatosEmpresa } from '../../rules/datos-empresa.rules';
 /** Lo que define la empresa para el mes: caja, mutual, ausencias y gratificación. */
 @Component({
   selector: 'app-panel-datos-empresa',
-  imports: [FormsModule, PanelLateralComponent],
+  imports: [AvisoInfoComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

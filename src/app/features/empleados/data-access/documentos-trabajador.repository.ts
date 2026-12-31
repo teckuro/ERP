@@ -79,14 +79,15 @@ export class DocumentosTrabajadorRepository {
   async registrar(
     ruta: string,
     { tipo, detalle, venceEl }: Omit<NuevoDocumento, 'archivo'>,
-  ): Promise<void> {
-    const { error } = await this.supabase.rpc('documento_trabajador_registrar', {
+  ): Promise<number> {
+    const { data, error } = await this.supabase.rpc('documento_trabajador_registrar', {
       p_ruta: ruta,
       p_tipo: tipo,
       p_detalle: detalle.trim() || null,
       p_vence_el: venceEl,
     });
     if (error) lanzarErrorDeAccion(error, 'guardar el documento');
+    return data;
   }
 
   /** No falla si el archivo ya no estaba: así se puede repetir una eliminación a medias. */

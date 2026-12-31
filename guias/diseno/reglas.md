@@ -84,6 +84,7 @@ Referencia: WCAG 2.2, nivel AA.
 | I-12 | C | Una acción que termina bien lo dice: mensaje breve o cambio visible en el dato. |
 | I-13 | C | Una acción masiva informa cuántos se procesaron, cuántos no y por qué. |
 | I-14 | C | Lo destructivo se separa de la acción principal y usa `danger`. |
+| I-15 | C | Un aviso o una explicación va en un ícono de información junto a lo que explica (`app-aviso-info`) y se lee al apretarlo, no en un bloque de color sobre el contenido. Quedan a la vista los errores al guardar y lo que impide seguir (I-7). |
 
 ## N · Navegación
 
@@ -171,6 +172,7 @@ Referencia: WCAG 2.2, nivel AA.
 | T-9 | C | La misma cosa se llama igual en el menú, el título, el botón y el mensaje. | «Nómina» siempre | «Nómina», «Proceso», «Período» |
 | T-10 | S | Texto corrido de hasta 75 caracteres por línea. | `max-width: 72ch` | de lado a lado |
 | T-11 | B | Lo que genera el asistente se identifica como generado por IA. | «Respuesta del asistente» | presentado como dato oficial |
+| T-12 | C | Sin punto y coma en textos visibles, documentos ni mensajes de la base: dos frases cortas. | «Se hace ahí. Aquí solo queda anotado.» | «Se hace ahí; aquí solo queda anotado.» |
 
 ### Formatos
 

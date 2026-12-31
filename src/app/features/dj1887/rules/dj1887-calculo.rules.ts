@@ -79,10 +79,12 @@ function esTributable({ tributable, codigoLre }: ConceptoDj): boolean | null {
 }
 
 const esHaber = (c: ConceptoDj): boolean => c.tipo === 'haber';
+/** El cierre guarda el impuesto único con tipo `impuesto`; una rectificación, como descuento. */
+const DESCUENTOS: ReadonlySet<string> = new Set(['descuento', 'impuesto']);
 const conCodigo =
   (codigos: ReadonlySet<string>) =>
   (c: ConceptoDj): boolean =>
-    c.tipo === 'descuento' && codigos.has(c.codigoLre ?? '');
+    DESCUENTOS.has(c.tipo) && codigos.has(c.codigoLre ?? '');
 
 const esLeySocial = (c: ConceptoDj): boolean =>
   c.tipo === 'cotizacion' ||

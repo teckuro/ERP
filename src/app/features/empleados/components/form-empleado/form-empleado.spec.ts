@@ -346,6 +346,31 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     expect(component.pasoWizardActivo()).toBe(1);
   });
 
+  it('el paso Contrato no pide activar la ficha ni deja en rojo el paso de jornada', async () => {
+    const component = await setup();
+    component.seleccionarPasoAsistente(2);
+
+    component.irAPestanaSiguiente();
+
+    const { contrato } = component.form.controls;
+    const pedidos = component.modalAccionAvanzada()?.fieldItems?.map((item) => item.id) ?? [];
+    expect(pedidos).toContain('contract.contract-type');
+    expect(pedidos).not.toContain('employee.status');
+    expect(contrato.controls.cargo.touched).toBe(true);
+    expect(contrato.controls.idTipoJornada.touched).toBe(false);
+    expect(contrato.controls.sueldoBase.touched).toBe(false);
+  });
+
+  it.each([
+    ['una sola', [{ value: 7, label: 'Casa Matriz' }], 7],
+    ['varias', [{ value: 7, label: 'Casa Matriz' }, { value: 8, label: 'Norte' }], null],
+  ])('sucursal con %s en la empresa', async (_caso, sucursales, esperada) => {
+    const component = await setup({ ...EMPTY_EMPLEADO_FORM_CATALOGOS, sucursales });
+    await component.loadCatalogos();
+
+    expect(component.form.controls.contrato.controls.idSucursal.value).toBe(esperada);
+  });
+
   it('Siguiente mantiene fieldItems para foco sin listado embebido', async () => {
     const { component, fixture } = await setupFixture();
 
@@ -622,7 +647,7 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
       99,
       expect.objectContaining({ relacionLaboral: 'HONORARIOS', tipoPrevision: 'NINGUNA' }),
     );
-    expect(component.mensajeExito()).toMatch(/guardada correctamente/i);
+    expect(component.mensajeExito()).toBe('La ficha quedó activa.');
 
     // El botón de la ventana cierra el aviso y lleva al listado.
     component.manejarAccionExito();

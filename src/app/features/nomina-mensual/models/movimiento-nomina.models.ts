@@ -208,8 +208,10 @@ export interface FilaMovimientoConfigurado {
  *   dotación. Puede estar pendiente, aplicado u omitido este mes.
  * - `manual`: lo agregó el usuario manualmente este período. No tiene
  *   `recurrenteId`. No proviene del catálogo permanente.
+ * - `registrado`: viene de la pantalla Movimientos o de una licencia. Entra solo al
+ *   cálculo y aquí es de lectura: se corrige donde se registró.
  */
-export type OrigenMovimientoTrabajador = 'configurado' | 'manual';
+export type OrigenMovimientoTrabajador = 'configurado' | 'manual' | 'registrado';
 
 /**
  * Estado del item respecto a la nómina actual. Resume los 5 estados de
@@ -219,8 +221,9 @@ export type OrigenMovimientoTrabajador = 'configurado' | 'manual';
  *   `'observado'`. Entra al cálculo.
  * - `omitido`: existe el `movimiento_nomina` con `estado='omitido'`. NO entra
  *   al cálculo, no se reaplica automáticamente.
+ * - `por-autorizar`: solo lo `registrado`. No entra al cálculo hasta autorizarlo.
  */
-export type EstadoItemMovimiento = 'pendiente' | 'aplicado' | 'omitido';
+export type EstadoItemMovimiento = 'pendiente' | 'aplicado' | 'omitido' | 'por-autorizar';
 
 /**
  * Item individual del expandible de un trabajador en la grilla de Movimientos.

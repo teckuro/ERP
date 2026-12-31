@@ -149,15 +149,17 @@
       </div>
     } @else if (efecto(); as enNomina) {
       <section class="bloque efecto">
-        <h3>En la nómina</h3>
+        <h3 class="titulo-info">
+          En la nómina
+          @if (enNomina.alerta) {
+            <app-aviso-info [avisos]="[enNomina.alerta]" etiqueta="Qué hacer en la nómina" />
+          }
+        </h3>
         <p class="texto">{{ enNomina.texto }}</p>
-        @if (enNomina.alerta) {
-          <p class="nota nota--alerta">{{ enNomina.alerta }}</p>
-        }
       </section>
     }
     @if (!puedeVincular()) {
-      <p class="nota efecto">Para vincularla a la nómina necesita permiso de Movimientos.</p>
+      <p class="texto efecto">Para vincularla a la nómina necesita permiso de Movimientos.</p>
     }
   } @else {
     @if (motivoRechazo()) {
@@ -184,7 +186,7 @@
       </form>
     }
     @if (liquidados(); as meses) {
-      <p class="nota efecto">
+      <p class="texto efecto">
         Ya está en las liquidaciones de {{ meses }}. Para cambiarla, rectifique esa nómina.
       </p>
     }

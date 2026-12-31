@@ -1,4 +1,5 @@
 import { formatearClp } from '../../../../../shared/dominio/moneda';
+import { formatearPeriodo } from '../../../../../shared/dominio/periodo';
 import { Component, Input } from '@angular/core';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
@@ -317,7 +318,7 @@ export class ContratoComponent {
     const rows = this.tramosCarga.map((tramo) => {
       const range =
         tramo.desde !== null || tramo.hasta !== null
-          ? ` (${tramo.desde ?? 0} – ${tramo.hasta ?? 'Sin tope'})`
+          ? ` (${formatearClp(tramo.desde ?? 0)} a ${tramo.hasta === null ? 'sin tope' : formatearClp(tramo.hasta)})`
           : '';
 
       return {
@@ -343,7 +344,8 @@ export class ContratoComponent {
   }
 
   get periodoTramoVigente(): string | null {
-    return this.tramoSeleccionado?.periodo ?? this.tramosCarga[0]?.periodo ?? null;
+    const mes = this.tramoSeleccionado?.periodo ?? this.tramosCarga[0]?.periodo;
+    return mes ? formatearPeriodo(mes).toLowerCase() : null;
   }
 
   get tramoSeleccionado(): TramoCargaCatalogOption | null {
@@ -368,6 +370,8 @@ export class ContratoComponent {
 
     this.formGroup.controls.semanaCorridaDiasLaborables.setValue(nextDays);
     this.formGroup.controls.semanaCorridaDiasLaborables.markAsTouched();
+    // Son botones: sin esto, cambiar solo los días no cuenta como cambio y la ficha no los guarda.
+    this.formGroup.controls.semanaCorridaDiasLaborables.markAsDirty();
   }
 
   tieneDiaSemana(dayValue: number): boolean {

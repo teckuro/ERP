@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { GridPestanasComponent } from '../../../../shared/components/ui/data-grid';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
@@ -22,7 +23,7 @@ export interface DetalleLiquidacion {
 /** La liquidación de una persona: el documento, los aportes de la empresa y lo que se hizo con ella. */
 @Component({
   selector: 'app-panel-liquidacion',
-  imports: [GridPestanasComponent, PanelLateralComponent],
+  imports: [AvisoInfoComponent, GridPestanasComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

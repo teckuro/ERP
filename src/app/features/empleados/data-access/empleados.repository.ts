@@ -67,6 +67,8 @@ import {
   buildSemanaCorridaInsert,
   buildZonaExtremaInsert,
 } from '../mappers/empleado-write.mapper';
+import { detalleHistorialAnexo } from '../utils/contrato-anexo.presenter';
+import { detalleHistorialContrato } from '../utils/contrato-documento.presenter';
 import { detalleHistorialDocumento } from '../utils/documentos-ficha.presenter';
 import { formatRutParts, parseRut, RutParts } from '../utils/empleado-rut';
 import {
@@ -2200,13 +2202,18 @@ export class EmpleadosRepository {
   private mapHistorialCambio(row: EmpleadoHistorialRow): EmpleadoHistorialCambio {
     const campos = row.campos_modificados ?? [];
     const deDocumento = row.tabla_origen === 'documento_trabajador';
+    const deContrato = row.tabla_origen === 'contrato_documento';
+    const deAnexo = row.tabla_origen === 'contrato_anexo';
 
     return {
       id: row.id_historial,
       idPersona: row.id_persona,
       idContrato: row.id_contrato,
       seccion: row.seccion,
-      evento: deDocumento ? row.evento : this.historialEventoLabel(row.operacion, row.evento),
+      evento:
+        deDocumento || deContrato || deAnexo
+          ? row.evento
+          : this.historialEventoLabel(row.operacion, row.evento),
       tablaOrigen: row.tabla_origen,
       idRegistro: row.id_registro,
       operacion: row.operacion,
@@ -2215,7 +2222,11 @@ export class EmpleadosRepository {
       fecha: this.dateTimeText(row.fecha),
       detalle: deDocumento
         ? detalleHistorialDocumento(row.datos_despues ?? row.datos_antes)
-        : this.historialDetalle(row.tabla_origen, campos),
+        : deContrato
+          ? detalleHistorialContrato(row.datos_despues)
+          : deAnexo
+            ? detalleHistorialAnexo(row.datos_despues)
+            : this.historialDetalle(row.tabla_origen, campos),
     };
   }
 

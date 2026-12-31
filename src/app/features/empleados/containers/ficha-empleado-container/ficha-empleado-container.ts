@@ -29,6 +29,7 @@ import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/c
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import { EstadoVacioComponent } from '../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
@@ -65,14 +66,17 @@ import {
   type PendienteVisible,
 } from '../../rules/pendiente-ficha-lugar.rules';
 import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
+import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
 import { EmpleadosFormOrchestratorService } from '../../services/empleados-form-orchestrator.service';
 import { EmpleadosService } from '../../services/empleados.service';
+import { atrasoContrato } from '../../utils/contrato-documento.presenter';
 import {
   buscarControlPorRuta,
   buscarPrimerControlNgInvalido,
   enfocarElemento,
 } from '../../utils/empleado-alta-foco.util';
+import { admiteContrato } from '../../utils/contrato-documento.presenter';
 import { evaluarCompletitudYAptitudEmpleado } from '../../utils/empleado-completitud.rules';
 import {
   PESTANAS_FICHA,
@@ -129,6 +133,7 @@ export class FichaEmpleadoContainer implements OnInit {
   private readonly empleadosService = inject(EmpleadosService);
   private readonly catalogosService = inject(EmpleadosCatalogosService);
   private readonly formService = inject(EmpleadosFormOrchestratorService);
+  private readonly contratosService = inject(ContratosDocumentoService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
@@ -197,6 +202,8 @@ export class FichaEmpleadoContainer implements OnInit {
   readonly documentoSinGuardar = signal(false);
   /** Los documentos también escriben en el historial: se vuelve a leer al abrirlo. */
   readonly historialAtrasado = signal(false);
+  /** Un contrato emitido con la firma o el registro atrasados: la persona no está «Al día». */
+  private readonly atrasoContrato = signal('');
   /** Acceso a Finiquitos para quien tiene contrato de trabajo. */
   readonly finiquito = computed(() => {
     const empleado = this.empleado();
@@ -239,6 +246,7 @@ export class FichaEmpleadoContainer implements OnInit {
             aptoRegistrado: empleado.aptoParaRemuneraciones,
             completitud: evaluacion.completitud,
           }),
+          this.atrasoContrato(),
         )
       : null;
   });
@@ -301,6 +309,16 @@ export class FichaEmpleadoContainer implements OnInit {
       return count > 0 ? { ...opcion, count } : opcion;
     });
   });
+  /** Contrato del que se puede crear el documento, o `null`. */
+  readonly contratoCreable = computed(() => {
+    const empleado = this.empleado();
+    return empleado &&
+      empleado.estado !== 'inactivo' &&
+      empleado.estado !== 'desvinculado' &&
+      admiteContrato(empleado.valoresGuardados.contrato)
+      ? empleado.idContrato
+      : null;
+  });
   readonly puedeValidar = computed(() => {
     const empleado = this.empleado();
     const evaluacion = this.evaluacion();
@@ -355,6 +373,7 @@ export class FichaEmpleadoContainer implements OnInit {
     this.empleadoId.set(id);
     this.empleado.set(null);
     this.perfil.set(null);
+    this.atrasoContrato.set('');
     this.editando.set(false);
     this.arreglo.set(null);
     this.aviso.set(null);
@@ -393,6 +412,7 @@ export class FichaEmpleadoContainer implements OnInit {
       this.formService.applyCatalogDefaults(this.form, catalogos);
       if (empleado) {
         this.mostrar(empleado);
+        void this.revisarContrato(empleado);
       } else {
         this.mensajeError.set('No se encontró la ficha de este trabajador.');
       }
@@ -404,6 +424,24 @@ export class FichaEmpleadoContainer implements OnInit {
     } finally {
       if (vigente()) this.cargando.set(false);
     }
+  }
+
+  alCambiarDocumentos(): void {
+    this.historialAtrasado.set(true);
+    const empleado = this.empleado();
+    if (empleado) void this.revisarContrato(empleado);
+  }
+
+  /** Aparte de la ficha: si falla, la cabecera sigue con lo que dice la nómina. */
+  private async revisarContrato({ id, idContrato }: EmpleadoFichaDetalle): Promise<void> {
+    let atraso = '';
+    try {
+      const emitidos = await this.contratosService.listar(id);
+      atraso = atrasoContrato(emitidos, idContrato, fechaLocalIso(new Date()));
+    } catch {
+      // La pestaña Documentos dice que no se pudieron cargar.
+    }
+    if (id === this.empleadoId()) this.atrasoContrato.set(atraso);
   }
 
   /** Resultado de activar o desactivar, que hace el listado. */
@@ -706,6 +744,14 @@ export class FichaEmpleadoContainer implements OnInit {
   private abrirDatoPendiente(): void {
     const seccion = this.contextoNomina?.seccion;
     if (!this.empleado()) return;
+    // Al volver del contrato se abre donde estaba.
+    if (
+      this.route.snapshot.queryParamMap.get('pestana') === 'documentos' &&
+      this.pestanas().some(({ id }) => id === 'documentos')
+    ) {
+      this.pestana.set('documentos');
+      return;
+    }
     if (seccion) {
       this.pestana.set(pestanaDeBloque(seccion));
       return;

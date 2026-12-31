@@ -38,12 +38,13 @@ describe('DocumentosTrabajadorService', () => {
   });
 
   it('sube y después registra, en una ruta sin el nombre del archivo', async () => {
-    await servicio.agregar(7, nuevo());
+    const guardado = await servicio.agregar(7, nuevo());
     expect(pasos).toEqual(['subir', 'registrar']);
     const [ruta, , formato] = repository.subir.mock.calls[0];
     expect(ruta).toMatch(/^1\/7\/[0-9a-f-]{36}\.pdf$/);
     expect(formato).toBe('application/pdf');
     expect(repository.registrar.mock.calls[0][0]).toBe(ruta);
+    expect(guardado.ruta).toBe(ruta);
   });
 
   it('si no se registra, borra el archivo y conserva el motivo', async () => {

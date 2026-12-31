@@ -69,6 +69,18 @@
       }
     </div>
   }
+  @case ('plantillas') {
+    <app-grid-pestanas
+      class="barra"
+      aria-label="Secciones del administrador"
+      [opciones]="pestanas()"
+      activa="plantillas"
+      (elegir)="cambiarVista($any($event))"
+    />
+    <div class="contenido">
+      <app-plantillas-contrato-container (sinGuardar)="plantillaSinGuardar.set($event)" />
+    </div>
+  }
 }
 
 @if (panelUsuario(); as abierto) {

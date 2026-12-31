@@ -16,8 +16,10 @@ import { VacacionesService } from '../../../vacaciones/services/vacaciones.servi
 import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../models/empleado-catalogos.model';
 import type { EmpleadoFichaDetalle } from '../../models/empleado-listado.model';
 import { EmpleadosCatalogosService } from '../../services/empleados-catalogos.service';
+import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
 import { EmpleadosService } from '../../services/empleados.service';
+import { contratoEmitidoDePrueba } from '../../testing/contrato-documento.fixture';
 import { fichaDePrueba } from '../../testing/ficha-empleado.fixture';
 import { FichaEmpleadoContainer } from './ficha-empleado-container';
 
@@ -31,6 +33,7 @@ describe('FichaEmpleadoContainer', () => {
     obtenerPerfilLaboralPersona: vi.fn(),
   };
   const vacaciones = { cargarPersona: vi.fn() };
+  const contratos = vi.fn();
   const catalogos = vi.fn();
   /** Lo que cambia al ir de una persona a otra: la ruta reutiliza el panel. */
   let ruta: BehaviorSubject<ParamMap>;
@@ -66,6 +69,7 @@ describe('FichaEmpleadoContainer', () => {
         { provide: EmpleadosService, useValue: servicio },
         { provide: VacacionesService, useValue: vacaciones },
         { provide: DocumentosTrabajadorService, useValue: { listar: async () => [] } },
+        { provide: ContratosDocumentoService, useValue: { listar: contratos } },
         {
           provide: ActivatedRoute,
           useValue: {
@@ -94,6 +98,7 @@ describe('FichaEmpleadoContainer', () => {
     HTMLElement.prototype.scrollIntoView = vi.fn();
     Object.values(servicio).forEach((fn) => fn.mockReset());
     vacaciones.cargarPersona.mockReset();
+    contratos.mockReset().mockResolvedValue([]);
     catalogos.mockReset().mockResolvedValue({
       ...EMPTY_EMPLEADO_FORM_CATALOGOS,
       tiposRegimenPrevisional: [
@@ -131,6 +136,26 @@ describe('FichaEmpleadoContainer', () => {
       ficha.editar();
       await ver();
       expect(host().querySelector('[data-testid="ficha-resumen"]')).toBeNull();
+    });
+
+    it('un contrato emitido con la firma vencida se avisa en la cabecera', async () => {
+      const persona = fichaDePrueba({
+        estado: 'activo',
+        estadoFicha: 'VALIDO',
+        aptoParaRemuneraciones: true,
+      });
+      const estado = () => limpio(host().querySelector('[data-testid="ficha-estado"]'));
+      contratos.mockResolvedValue([
+        contratoEmitidoDePrueba({ idContrato: persona.idContrato ?? 0, firmarHasta: '2020-01-01' }),
+      ]);
+      await abrir(persona);
+      expect(contratos).toHaveBeenCalledWith(persona.id);
+      expect(estado()).toBe('Contrato sin firmar');
+
+      contratos.mockRejectedValue(new Error('sin red'));
+      ficha.alCambiarDocumentos();
+      await ver();
+      expect(estado()).toBe('Al día');
     });
 
     it('deja las acciones en el pie fijo del panel, al leer y al editar', async () => {

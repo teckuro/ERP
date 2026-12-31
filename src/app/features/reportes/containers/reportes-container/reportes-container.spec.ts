@@ -36,7 +36,9 @@ describe('ReportesContainer', () => {
   const shell = () => TestBed.inject(ShellPageContextService).context();
   const texto = () => (fixture.nativeElement as HTMLElement).textContent ?? '';
   const nota = () =>
-    (fixture.nativeElement as HTMLElement).querySelector('.rep-nota')?.textContent?.trim();
+    (fixture.nativeElement as HTMLElement)
+      .querySelector('.rep-nota [popover]')
+      ?.textContent?.trim();
   const esperar = async () => {
     for (let i = 0; i < 3; i++) {
       await new Promise((listo) => setTimeout(listo));

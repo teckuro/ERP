@@ -129,8 +129,9 @@
             @defer (on immediate) {
               <app-ficha-documentos
                 [idPersona]="persona.id"
+                [idContrato]="contratoCreable()"
                 (sinGuardar)="documentoSinGuardar.set($event)"
-                (cambio)="historialAtrasado.set(true)"
+                (cambio)="alCambiarDocumentos()"
               />
             } @loading {
               <p class="ficha__estado" role="status">Cargando los documentos…</p>

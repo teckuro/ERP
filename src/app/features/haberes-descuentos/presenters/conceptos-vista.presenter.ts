@@ -112,7 +112,14 @@ const COTIZACIONES_APROXIMADAS = 0.19;
 /** Qué cambia en la liquidación, con un monto fijo para que se entienda. */
 export function ejemploConcepto(
   datos: Pick<FormularioConcepto, 'grupo' | 'imponible' | 'tributable'>,
+  codigoLre: string | null = null,
 ): EjemploConcepto {
+  if (datos.grupo === 'descuento' && codigoLre === '3146') {
+    return {
+      pares: [],
+      texto: `El líquido baja ${formatearClp(MONTO_EJEMPLO)}. Si la persona es técnico extranjero exento, también baja la base de su impuesto.`,
+    };
+  }
   if (datos.grupo !== 'haber') {
     return {
       pares: [],

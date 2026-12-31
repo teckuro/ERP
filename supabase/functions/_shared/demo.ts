@@ -63,6 +63,27 @@ export function nuevoToken(): string {
     .replaceAll('=', '');
 }
 
+/** Sin I, L, O, 0 ni 1: se confunden al copiarlas a mano. */
+const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+
+/** Código personal para volver a la demo: 8 letras o números al azar. */
+export function nuevoCodigo(): string {
+  let codigo = '';
+  while (codigo.length < 8) {
+    // 248 es múltiplo de 31: sobre eso, unas letras saldrían más que otras.
+    for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
+      if (byte < 248 && codigo.length < 8) codigo += LETRAS_CODIGO[byte % 31];
+    }
+  }
+  return codigo;
+}
+
+/** Acepta minúsculas, guion y espacios. `null` si no puede ser un código. */
+export function leerCodigo(valor: unknown): string | null {
+  const codigo = texto(valor).toUpperCase().replace(/[\s-]/g, '');
+  return /^[A-Z0-9]{8}$/.test(codigo) ? codigo : null;
+}
+
 const enHex = (datos: ArrayBuffer): string =>
   Array.from(new Uint8Array(datos), (b) => b.toString(16).padStart(2, '0')).join('');
 

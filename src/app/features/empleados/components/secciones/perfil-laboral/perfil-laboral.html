@@ -1,7 +1,8 @@
 <section class="employee-section-shell" [formGroup]="formGroup">
   @if (avisoEdad; as aviso) {
     <p class="aviso-edad" role="status">
-      <strong>{{ aviso.label }}.</strong> {{ aviso.description }}
+      {{ aviso.label }}
+      <app-aviso-info [avisos]="[aviso.description]" etiqueta="Qué revisar por la edad" />
     </p>
   }
 

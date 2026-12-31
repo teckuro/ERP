@@ -1,0 +1,44 @@
+.aviso {
+  margin: 12px 0 0;
+}
+
+.aviso strong {
+  font-weight: 600;
+}
+
+.aviso button {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--erp-error);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.aviso button:hover {
+  text-decoration-color: currentcolor;
+  text-decoration-thickness: 2px;
+}
+
+.aviso app-enlace-otra-pestana {
+  --enlace-color: currentcolor;
+}
+
+.aviso button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+@media (max-width: 1024px) {
+  .aviso button {
+    min-height: 44px;
+  }
+}

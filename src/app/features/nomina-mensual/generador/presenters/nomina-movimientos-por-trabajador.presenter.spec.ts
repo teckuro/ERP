@@ -70,6 +70,28 @@ describe('nomina-movimientos-por-trabajador.presenter', () => {
     expect(cargaDeFila(fila(cuentas))).toEqual({ texto, tono });
   });
 
+  it('avisa cuando algo registrado en el mes falta autorizar', () => {
+    const cuentas = { cuentaPendientes: 0, cuentaAplicados: 1, cuentaOmitidos: 0 };
+    expect(cargaDeFila({ ...cuentas, cuentaItems: 3 }).texto).toBe('2 por autorizar');
+    expect(cargaDeFila({ ...cuentas, cuentaItems: 1 }).texto).toBe('Cargado');
+  });
+
+  it('lo registrado en Movimientos es de lectura y dice de dónde viene', () => {
+    const licencia = item({
+      origen: 'registrado',
+      estado: 'aplicado',
+      categoria: 'ausencia',
+      cantidad: 5,
+      unidad: 'dias',
+      vigenciaDesde: '2026-12-21',
+      vigenciaHasta: '2026-12-25',
+    });
+    expect(accionesDeItem(licencia)).toEqual([]);
+    expect(describirItem(licencia)).toBe(
+      'Ausencia, registrado en movimientos, 5 días, desde 21-12-2026, hasta 25-12-2026',
+    );
+  });
+
   it('la pestaña «Por cargar» se suma a los demás filtros', () => {
     expect(filtroDePestanaMovimientos('pendientes', { busqueda: 'ana' })).toEqual({
       busqueda: 'ana',

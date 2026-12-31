@@ -33,21 +33,33 @@
         </p>
       }
       @case ('revision') {
-        <p class="nota">{{ alertaRevisionTitulo() }}. {{ alertaRevisionDescripcion() }}</p>
+        <p class="con-info">
+          {{ alertaRevisionTitulo() }}
+          <app-aviso-info
+            [avisos]="[alertaRevisionDescripcion()]"
+            etiqueta="Qué revisar en los parámetros"
+          />
+        </p>
       }
       @case ('oficiales') {
-        <p class="nota">
-          <span>{{ alertaOficialesTitulo() }}. {{ alertaOficialesDescripcion() }}</span>
+        <p class="con-info">
+          {{ alertaOficialesTitulo() }}
+          <app-aviso-info
+            [avisos]="[alertaOficialesDescripcion()]"
+            etiqueta="Qué revisar en los valores oficiales"
+          />
           <button type="button" (click)="abrirModalPendientesParametros('oficiales')">
             Ver todos
           </button>
         </p>
       }
       @case ('diferencias') {
-        <p class="nota">
-          <span>
-            Los parámetros cambiaron después de confirmarlos para esta nómina.
-          </span>
+        <p class="con-info">
+          Parámetros con cambios
+          <app-aviso-info
+            [avisos]="['Los parámetros cambiaron después de confirmarlos para esta nómina.']"
+            etiqueta="Qué cambió en los parámetros"
+          />
           <button type="button" (click)="abrirTablaDiferencias()">Ver diferencias</button>
         </p>
       }

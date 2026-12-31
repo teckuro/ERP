@@ -71,7 +71,8 @@ export class EmpresasRepository {
       .from('empresa')
       .select(
         `
-        id_empresa, rut, dv, razon_social, nombre_fantasia, comuna, aplica_ley_16744,
+        id_empresa, rut, dv, razon_social, nombre_fantasia, giro, direccion_linea_1, comuna,
+        aplica_ley_16744,
         id_organismo_administrador_ley_16744, tasa_adicional_diferenciada,
         representante_legal_nombre, representante_legal_rut, metodo_descuento_ausencias,
         organismo_administrador_ley_16744 ( codigo, nombre )

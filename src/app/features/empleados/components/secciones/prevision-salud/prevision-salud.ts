@@ -48,6 +48,7 @@ export class PrevisionSaludComponent {
   @Input() institucionesApv: EmpleadoCatalogOption[] = [];
   @Input() formasPagoApv: EmpleadoCatalogOption[] = [];
   @Input() bloquesVisibles: string[] | null = null;
+  @Input() enFicha = false;
 
   controlClass(controlName: PrevisionSaludControlName): string {
     return ['employee-control', this.hasError(controlName) ? 'is-invalid' : '']

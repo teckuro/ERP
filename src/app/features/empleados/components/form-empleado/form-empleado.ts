@@ -133,11 +133,25 @@ import { bindShellPageContext } from "../../../../layout/shell-page-context.bind
 
 const ordenPestanas: readonly IdPestana[] = [...ordenPestanasFormularioEmpleado];
 
-/** Reglas de ficha ya cumplidas al cerrar el alta avanzada (estado activo y paso borrador). */
+/** Se cumplen al finalizar el alta: ningún paso las puede pedir, porque nadie las completa a mano. */
 const REGLAS_VALIDACION_EXCLUIDAS_AL_FINALIZAR_ALTA_AVANZADA = new Set([
   "alta.basica",
   "alta.avanzada",
   "employee.status",
+]);
+
+const CONTROLES_JORNADA_Y_REMUNERACION: ReadonlySet<string> = new Set([
+  "idTipoJornada",
+  "horasSemanales",
+  "diasSemanales",
+  "causalExclusionJornada",
+  "justificacionExclusionJornada",
+  "tipoTrabajoPesado",
+  "distribucionJornada",
+  "tiempoColacionMinutos",
+  "sueldoBase",
+  "idMoneda",
+  "tipoGratificacion",
 ]);
 
 @Component({
@@ -507,6 +521,10 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       const catalogos =
         await this.empleadosCatalogosService.obtenerFormulario();
       this.catalogos.set(catalogos);
+      const { idSucursal } = this.form.controls.contrato.controls;
+      if (catalogos.sucursales.length === 1 && idSucursal.value === null) {
+        idSucursal.setValue(catalogos.sucursales[0].value);
+      }
       this.empleadosFormService.applyCatalogDefaults(this.form, catalogos);
       this.syncTipoTrabajadorConRelacionLaboral();
       this.aplicarAutodeteccionPerfilLaboral();
@@ -644,7 +662,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
           mapEmpleadoFormToPayload(this.form, this.catalogos()),
         );
         this.mensajeExito.set(
-          "La ficha avanzada fue guardada correctamente y el empleado quedó listo para operar.",
+          this.textoAltaTerminada(),
         );
         this.flujoExito.set("avanzado");
         this.idEmpleadoCreado.set(borradorId);
@@ -657,7 +675,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         );
 
         this.mensajeExito.set(
-          "La ficha avanzada fue guardada correctamente y el empleado quedó listo para operar.",
+          this.textoAltaTerminada(),
         );
         this.flujoExito.set("avanzado");
         this.idEmpleadoCreado.set(created.id);
@@ -672,6 +690,12 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  private textoAltaTerminada(): string {
+    return this.esModoHonorarios()
+      ? "La ficha quedó activa."
+      : "La ficha quedó activa y el trabajador entra en las próximas nóminas.";
   }
 
   cerrarMensajeError(): void {
@@ -795,14 +819,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       ];
     }
 
-    return [
-      {
-        title: "Acción recomendada",
-        text: "Puede revisar o completar información adicional desde la ficha del empleado.",
-        items,
-        tone: "info",
-      },
-    ];
+    return [];
   }
 
   irAListadoEmpleados(): void {
@@ -1493,6 +1510,11 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
         this.marcarControlComoTocado(this.form.controls.contacto);
         break;
       case 2:
+        // Los tres pasos del contrato comparten grupo: el siguiente no debe abrir ya en rojo.
+        for (const [nombre, control] of Object.entries(this.form.controls.contrato.controls)) {
+          if (!CONTROLES_JORNADA_Y_REMUNERACION.has(nombre)) this.marcarControlComoTocado(control);
+        }
+        break;
       case 3:
       case 4:
         this.marcarControlComoTocado(this.form.controls.contrato);
@@ -1766,7 +1788,10 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     return sortReglasValidacion(
       this.evaluateValidationRules().filter(
         (item) =>
-          item.visible && item.wizardStep === wizardStep && !item.complete,
+          item.visible &&
+          item.wizardStep === wizardStep &&
+          !item.complete &&
+          this.reglaValidacionCuentaEnFlujoAltaAvanzada(item),
       ),
     );
   }

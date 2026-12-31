@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import {
   EstadoFilaComponent,
   GridPestanasComponent,
@@ -17,7 +18,7 @@ const POR_TANDA = 50;
 /** Versiones de las liquidaciones de una nómina y todo lo que se hizo con ellas. */
 @Component({
   selector: 'app-panel-versiones',
-  imports: [EstadoFilaComponent, GridPestanasComponent, PanelLateralComponent],
+  imports: [AvisoInfoComponent, EstadoFilaComponent, GridPestanasComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

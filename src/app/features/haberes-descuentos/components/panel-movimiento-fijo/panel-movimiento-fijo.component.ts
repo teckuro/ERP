@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -42,7 +43,13 @@ import {
 /** Registrar, editar o consultar un movimiento fijo de una persona. */
 @Component({
   selector: 'app-panel-movimiento-fijo',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent, SearchSelectComponent],
+  imports: [
+    AvisoInfoComponent,
+    CalendarInputComponent,
+    FormsModule,
+    PanelLateralComponent,
+    SearchSelectComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

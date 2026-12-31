@@ -1,0 +1,125 @@
+@if (errorCarga()) {
+  <div class="estado" role="alert">
+    <p>{{ errorCarga() }}</p>
+    <button type="button" (click)="cargar()">Reintentar</button>
+    <button type="button" (click)="volver()">Volver a la ficha</button>
+  </div>
+} @else if (hoja(); as documento) {
+  <div class="partes" role="group" aria-label="Partes del contrato">
+    <button
+      type="button"
+      data-testid="contrato-parte-datos"
+      [attr.aria-pressed]="parte() === 'datos'"
+      (click)="parte.set('datos')"
+    >
+      {{ emitido() ? 'Qué sigue' : 'Datos' }}
+    </button>
+    <button
+      type="button"
+      data-testid="contrato-parte-hoja"
+      [attr.aria-pressed]="parte() === 'hoja'"
+      (click)="parte.set('hoja')"
+    >
+      Documento
+    </button>
+  </div>
+  <div class="contrato" [attr.data-parte]="parte()">
+    @if (emitido()) {
+      <app-pasos-contrato
+        class="columna"
+        [papel]="pasos()!"
+        [nombre]="nombre()"
+        [hoy]="hoy"
+        [puedeEditar]="puedeEditar()"
+        [ocupado]="ocupado()"
+        [mensajeError]="errorAccion()"
+        (imprimir)="imprimiendo.set(true)"
+        (subir)="guardarFirmada($event)"
+        (verFirmado)="verFirmado()"
+        (registrar)="registrar($event)"
+        (corregir)="preguntarAnular('corregir')"
+        (cambiar)="crearAnexo()"
+        (anular)="preguntarAnular('anular')"
+        (volver)="volver()"
+      />
+    } @else if (vista(); as actual) {
+      <app-formulario-contrato
+        class="columna"
+        [vista]="actual"
+        [puedeAbrir]="puedeAbrir()"
+        [intentado]="intentado()"
+        [emitiendo]="ocupado()"
+        [mensajeError]="errorAccion()"
+        (cambiar)="escribir($event)"
+        (mirar)="mirando.set($event)"
+        (emitir)="emitir()"
+        (cancelar)="volver()"
+      />
+    }
+    <div class="mesa" tabindex="0" role="region" aria-label="Documento">
+      @if (errorVista() && !emitido()) {
+        <p class="mesa__error" role="alert">
+          {{ errorVista() }}
+          <button type="button" (click)="actualizarVista()">Reintentar</button>
+        </p>
+      }
+      <app-hoja-contrato
+        class="papel"
+        data-testid="contrato-hoja"
+        [hoja]="documento"
+        [borrador]="!emitido()"
+        [mirando]="mirando()"
+        (elegir)="irAlCampo($event)"
+      />
+    </div>
+  </div>
+} @else if (cargando()) {
+  <p class="estado" role="status">Cargando el contrato…</p>
+} @else {
+  <div class="estado">
+    <p>Esta persona todavía no tiene un contrato emitido.</p>
+    <button type="button" (click)="volver()">Volver a la ficha</button>
+  </div>
+}
+
+@if (imprimiendo() && hoja()) {
+  <app-impresion-contrato [hoja]="hoja()!" (terminado)="imprimiendo.set(false)" />
+}
+
+@if (porAnular(); as accion) {
+  <app-message-box
+    mode="modal"
+    [variant]="accion === 'corregir' ? 'info' : 'danger'"
+    [title]="accion === 'corregir' ? '¿Corregir este contrato?' : '¿Anular este contrato?'"
+    [message]="
+      accion === 'corregir'
+        ? 'Se anula el N° ' +
+          emitido()?.numero +
+          ' y se abre uno nuevo con los mismos datos para corregirlos. Si ya imprimió el anterior, no lo use.'
+        : 'Deja de valer en el sistema y su número no se vuelve a usar.'
+    "
+    [primaryLabel]="accion === 'corregir' ? 'Corregir' : 'Anular contrato'"
+    secondaryLabel="Volver"
+    (action)="anular()"
+    (secondary)="porAnular.set(null)"
+    (dismiss)="porAnular.set(null)"
+  >
+    @if (emitido()?.seFirmo) {
+      <div class="motivo">
+        <label for="contrato-motivo">Motivo, porque ya tuvo una copia firmada</label>
+        <textarea
+          id="contrato-motivo"
+          rows="3"
+          maxlength="300"
+          aria-describedby="contrato-motivo-error"
+          [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+          [ngModel]="motivo()"
+          (ngModelChange)="motivo.set($event)"
+        ></textarea>
+        <p id="contrato-motivo-error" role="alert" [textContent]="errorMotivo()"></p>
+      </div>
+    }
+  </app-message-box>
+}
+
+<app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

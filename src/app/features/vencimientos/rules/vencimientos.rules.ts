@@ -1,12 +1,16 @@
-import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
+import { esDiaHabil, sumarDias, sumarDiasHabiles } from '../../../shared/dominio/feriados';
 import type { PermisosPorModulo } from '../../../core/auth/erp-permisos-modulos.rules';
+import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
 import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-declaracion.rules';
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
+  AnexoPorFirmar,
   AccesoVencimientos,
   ContratoConTermino,
+  ContratoPorCrear,
+  ContratoPorFirmar,
   DeclaracionMes,
   EntradaVencimientos,
   EstadoVencimiento,
@@ -23,6 +27,7 @@ export const DIAS_PROXIMOS = 9;
 export const DIAS_CONTRATO_ATRAS = 60;
 export const DIAS_ADELANTE = 90;
 const DIAS_HABILES_LICENCIA = 3;
+const DIAS_REGISTRO_DT = 15;
 
 /** Qué fuentes se leen según lo que el perfil puede ver. */
 export function accesoVencimientos(ver: PermisosPorModulo): AccesoVencimientos {
@@ -63,14 +68,8 @@ export function ultimoDiaHabil(periodo: string): string {
  * El empleador tramita la licencia dentro de los tres días hábiles siguientes a que la recibe
  * (D.S. 3 de 1984, Salud, artículo 13).
  */
-export function plazoLicencia(recibidaEl: string): string {
-  let fecha = recibidaEl;
-  for (let quedan = DIAS_HABILES_LICENCIA; quedan > 0;) {
-    fecha = sumarDias(fecha, 1);
-    if (esDiaHabil(fecha)) quedan--;
-  }
-  return fecha;
-}
+export const plazoLicencia = (recibidaEl: string): string =>
+  sumarDiasHabiles(recibidaEl, DIAS_HABILES_LICENCIA);
 
 /** Con el año solo si no es el actual: «mayo», «mayo de 2025». */
 export function nombreMes(periodo: string, hoy: string): string {
@@ -201,6 +200,81 @@ function vacaciones(persona: VacacionesPendientes, hoy: string): SinEstado[] {
   ];
 }
 
+/**
+ * Art. 9 del Código del Trabajo: el contrato consta por escrito en 15 días desde el ingreso, o en 5
+ * si es por obra o de menos de 30 días.
+ */
+function crearContrato({
+  idContrato,
+  idPersona,
+  nombre,
+  tipo,
+  fechaInicio,
+  fechaTermino,
+}: ContratoPorCrear): SinEstado {
+  const corto =
+    tipo === 'OBRA_SERVICIO' ||
+    (tipo === 'PLAZO_FIJO' &&
+      fechaTermino !== null &&
+      diasEntre(fechaInicio, fechaTermino) + 1 < 30);
+  return {
+    id: `crear-contrato-${idContrato}`,
+    fecha: sumarDias(fechaInicio, corto ? 5 : 15),
+    titulo: `Hacer el contrato de ${nombre}`,
+    detalle: `Ingresa el ${formatearFecha(fechaInicio)} y no tiene contrato guardado`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}`,
+    queryParams: {},
+  };
+}
+
+/** Art. 9 y 9 bis del Código del Trabajo: firmarlo y, ya firmado, registrarlo en la DT (CON-01). */
+function firma({
+  id,
+  numero,
+  idContrato,
+  idPersona,
+  nombre,
+  firmarHasta,
+  firmado,
+  fecha,
+}: ContratoPorFirmar): SinEstado {
+  return {
+    id: `firma-${id}`,
+    fecha: firmado ? sumarDias(fecha, DIAS_REGISTRO_DT) : firmarHasta,
+    titulo: `${firmado ? 'Registrar en la DT' : 'Firmar'} el contrato de ${nombre}`,
+    detalle: `Contrato N° ${numero}: ${firmado ? 'ya está firmado' : 'falta guardar la copia firmada'}`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}`,
+    queryParams: {},
+  };
+}
+
+/** La ley no fija plazo para firmar un anexo: se avisa por la fecha desde la que rige. */
+function anexo({
+  id,
+  numero,
+  idContrato,
+  idPersona,
+  nombre,
+  rige,
+  firmado,
+  fecha,
+}: AnexoPorFirmar): SinEstado {
+  return {
+    id: `anexo-${id}`,
+    fecha: firmado ? sumarDiasHabiles(fecha, DIAS_REGISTRO_DT) : rige,
+    titulo: `${firmado ? 'Registrar en la DT' : 'Firmar'} el anexo de ${nombre}`,
+    detalle: `Anexo N° ${numero}: ${firmado ? 'ya está firmado' : 'falta guardar la copia firmada'}`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}/anexo/${id}`,
+    queryParams: {},
+  };
+}
+
 function finiquito({ idContrato, nombre, plazoPago }: FiniquitoDeContrato): SinEstado {
   return {
     id: `finiquito-${idContrato}`,
@@ -270,6 +344,9 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
     ...contratos(entrada.contratos, hoy).filter(
       ({ queryParams }) => !conFiniquito.has(queryParams['contrato']),
     ),
+    ...(entrada.porCrear ?? []).map(crearContrato),
+    ...(entrada.porFirmar ?? []).map(firma),
+    ...(entrada.anexos ?? []).map(anexo),
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
     ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),

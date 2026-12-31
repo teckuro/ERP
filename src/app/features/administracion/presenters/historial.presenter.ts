@@ -8,7 +8,9 @@ import type {
   PerfilAcceso,
   UsuarioErp,
 } from '../models/administracion.model';
+import type { TipoPlantilla } from '../models/plantilla-contrato.model';
 import { nombreUsuario, presentarCambios } from './administracion-vista.presenter';
+import { NOMBRES_PLANTILLA } from './plantillas-contrato.presenter';
 
 type Titulos = Readonly<Record<string, string>>;
 
@@ -150,6 +152,16 @@ const TITULOS: Readonly<Record<string, Titulos>> = {
     crear: 'Formato de liquidación guardado',
     editar: 'Formato de liquidación modificado',
     eliminar: 'Formato de liquidación eliminado',
+  },
+  contrato_plantilla: {
+    crear: 'Plantilla de contrato guardada',
+    editar: 'Plantilla de contrato modificada',
+    eliminar: 'Plantilla de contrato eliminada',
+  },
+  contrato_ajuste: {
+    crear: 'Revisión de plantillas configurada',
+    editar: 'Revisión de plantillas configurada',
+    eliminar: 'Revisión de plantillas sin configurar',
   },
   nomina_periodo: {
     creada: 'Nómina creada',
@@ -366,6 +378,12 @@ const CAMPOS: Readonly<Record<string, string>> = {
   mostrar_representante: 'Mostrar el representante',
   texto_pie: 'Texto al pie',
   nombre_firma_empleador: 'Nombre en la firma',
+  // Plantillas de contrato
+  clausulas: 'Cláusulas',
+  version: 'Versión',
+  revisada_el: 'Fecha de la revisión',
+  revisada_por: 'Quién la revisó',
+  exigir_revision: 'Exigir la revisión para emitir',
 };
 
 /** Todo lo registrado, del más nuevo al más antiguo. */
@@ -422,9 +440,13 @@ function tituloRegistro({ tabla, accion, antes, despues }: CambioRegistro): stri
 }
 
 function textoSobre({ sobre, tabla }: CambioRegistro): string {
+  if (tabla === 'contrato_plantilla' && sobre) {
+    return NOMBRES_PLANTILLA[sobre as TipoPlantilla] ?? sobre;
+  }
   // Los parámetros oficiales traen el nombre y el mes: «Cuprum · 2026-12».
   if (sobre) return sobre.split(' · ').map(textoParte).join(' · ');
   if (tabla === 'empresa_config_documento') return 'Liquidación';
+  if (tabla === 'contrato_ajuste') return 'Contratos de trabajo';
   return tabla === 'vacacion_solicitud' ? 'Toda la empresa' : 'Persona que ya no está';
 }
 

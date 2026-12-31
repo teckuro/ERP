@@ -88,6 +88,16 @@ export function esDiaHabil(fecha: string): boolean {
   return semana !== 0 && semana !== 6 && !feriadosDe(anio).has(fecha);
 }
 
+/** `dias` días hábiles después de `fecha`, sin contarla. */
+export function sumarDiasHabiles(fecha: string, dias: number): string {
+  let dia = fecha;
+  for (let quedan = dias; quedan > 0;) {
+    dia = sumarDias(dia, 1);
+    if (esDiaHabil(dia)) quedan--;
+  }
+  return dia;
+}
+
 /** Fecha del n-ésimo día hábil de un mes `aaaa-mm`. */
 export function diaHabilDelMes(mes: string, numero: number): string {
   let fecha = `${mes}-01`;

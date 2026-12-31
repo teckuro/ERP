@@ -76,6 +76,7 @@ export function cabeceraFicha(
   ficha: EmpleadoFichaDetalle,
   catalogos: EmpleadoFormCatalogos,
   aptitud: AptitudFicha,
+  atrasoContrato = '',
 ): CabeceraFicha {
   const { contrato, datosPersonales } = ficha.valoresGuardados as unknown as FichaEmpleadoRaw;
   const honorarios = contrato.relacionLaboral === 'HONORARIOS';
@@ -93,7 +94,7 @@ export function cabeceraFicha(
       : 'Desde el';
 
   return {
-    estado: estadoCabecera(ficha, aptitud),
+    estado: estadoCabecera(ficha, aptitud, atrasoContrato),
     apellidos: apellidos && nombres ? apellidos : '',
     nombres: apellidos && nombres ? nombres : ficha.nombre,
     cargo: /^sin cargo$/i.test(cargo) || !cargo ? 'Sin cargo' : cargo,
@@ -120,6 +121,7 @@ function estaEnAlta(ficha: EmpleadoFichaDetalle): boolean {
 function estadoCabecera(
   ficha: EmpleadoFichaDetalle,
   aptitud: AptitudFicha,
+  atrasoContrato: string,
 ): CabeceraFicha['estado'] {
   if (estaEnAlta(ficha)) return { texto: 'En alta', tono: 'curso' };
   if (ficha.estado !== 'activo' && ficha.estado !== 'en_proceso') {
@@ -127,7 +129,9 @@ function estadoCabecera(
   }
   switch (aptitud) {
     case 'apta':
-      return { texto: 'Al día', tono: 'listo' };
+      return atrasoContrato
+        ? { texto: atrasoContrato, tono: 'curso' }
+        : { texto: 'Al día', tono: 'listo' };
     case 'por_validar':
       return { texto: 'Por validar', tono: 'neutro' };
     case 'no_aplica':

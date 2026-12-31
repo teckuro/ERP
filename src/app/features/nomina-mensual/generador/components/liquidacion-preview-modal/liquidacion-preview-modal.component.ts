@@ -72,7 +72,7 @@ export class LiquidacionPreviewModalComponent implements OnDestroy {
   readonly chromeSubtitle = computed(() =>
     this.modoEmision() === 'oficial'
       ? 'Documento materializado desde la liquidación oficial. Imprima o guarde como PDF desde el navegador.'
-      : 'Vista previa del documento que se entregará al trabajador. Aún no es oficial; el PDF final se genera al cerrar la nómina.',
+      : 'Vista previa del documento que se entregará al trabajador. Aún no es oficial. El PDF final se genera al cerrar la nómina.',
   );
 
   readonly vistaSheet = computed(() =>

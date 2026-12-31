@@ -88,6 +88,8 @@ export class FiniquitosContainer implements OnInit {
   private readonly parametros = toSignal<Record<string, string | undefined>>(this.ruta.queryParams);
 
   readonly hoy = hoyEnSantiago(new Date());
+  private comprobacionesEnCurso: Promise<void> = Promise.resolve();
+
   readonly datos = signal<DatosFiniquitos>(SIN_DATOS);
   readonly pestana = signal<PestanaFiniquitos>('todos');
   readonly panel = signal<PanelAbierto | null>(null);
@@ -199,10 +201,26 @@ export class FiniquitosContainer implements OnInit {
     if (!bien && contexto) void this.consultar(contexto);
   }
 
-  async comprobar(comprobaciones: Comprobaciones): Promise<void> {
-    await this.sobre('guardar la comprobación', '', (f) =>
-      this.servicio.comprobar(f.id, comprobaciones),
-    );
+  /** Se marca al instante y se guarda en orden: esperar cada una hacía perder los clics seguidos. */
+  comprobar(comprobaciones: Comprobaciones): Promise<void> {
+    const finiquito = this.finiquito();
+    if (!finiquito || this.guardando() || !this.puedeEditar()) return Promise.resolve();
+    const { id } = finiquito;
+    this.errorPanel.set('');
+    this.datos.update((datos) => ({
+      ...datos,
+      finiquitos: datos.finiquitos.map((f) => (f.id === id ? { ...f, ...comprobaciones } : f)),
+    }));
+    this.comprobacionesEnCurso = this.comprobacionesEnCurso.then(async () => {
+      try {
+        await this.servicio.comprobar(id, comprobaciones);
+        if (this.finiquito()?.id === id) void this.leerHistorial(id);
+      } catch (error: unknown) {
+        this.errorPanel.set(mensajeErrorAccion(error, 'guardar la comprobación'));
+        await this.leer();
+      }
+    });
+    return this.comprobacionesEnCurso;
   }
 
   async aprobar(): Promise<void> {
@@ -359,6 +377,7 @@ export class FiniquitosContainer implements OnInit {
     this.errorPanel.set('');
     this.avisoBreve.set('');
     try {
+      await this.comprobacionesEnCurso;
       await tarea();
       return true;
     } catch (error: unknown) {
