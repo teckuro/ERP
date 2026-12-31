@@ -1,0 +1,55 @@
+:host {
+  flex: none;
+}
+
+a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 32px;
+  height: 32px;
+  margin: -4px 0;
+  border-radius: 6px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+a:hover {
+  color: var(--erp-primary);
+}
+
+a:active {
+  color: var(--erp-primary-hover);
+}
+
+a:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+lucide-icon {
+  display: inline-flex;
+}
+
+span {
+  display: none;
+}
+
+/* Sin cursor no hay tooltip: el ícono lleva su palabra. */
+@media (max-width: 1024px) {
+  a {
+    width: auto;
+    height: 44px;
+    margin: -10px 0;
+    color: var(--erp-primary);
+  }
+
+  span {
+    display: inline;
+  }
+}

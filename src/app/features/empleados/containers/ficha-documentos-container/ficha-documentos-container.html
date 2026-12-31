@@ -117,6 +117,9 @@
         Crear contrato
       </a>
     }
+    @if (enlaceAnexo(); as enlace) {
+      <a class="boton" data-testid="anexo-crear" [routerLink]="enlace">Crear anexo</a>
+    }
     <button type="button" class="boton" data-testid="documento-agregar" (click)="abrirFormulario()">
       Agregar documento
     </button>
@@ -130,41 +133,39 @@
       Reintentar
     </button>
   </div>
-} @else if (contratos().length) {
+} @else if (papeles().length) {
   <section class="bloque doc-grupo" data-testid="contratos-emitidos">
-    <h3>Contrato de trabajo</h3>
+    <h3>{{ anexos().length ? 'Contrato y anexos' : 'Contrato de trabajo' }}</h3>
     <ul>
-      @for (contrato of contratos(); track contrato.id) {
-        <li class="doc" data-testid="contrato-emitido">
+      @for (papel of papeles(); track papel.papel + papel.id) {
+        <li class="doc" [attr.data-testid]="papel.papel + '-emitido'">
           <div class="doc__texto">
-            <strong>{{ contrato.titulo }}</strong>
-            <app-estado-fila [tono]="contrato.estado.tono">{{
-              contrato.estado.texto
-            }}</app-estado-fila>
-            <small>{{ contrato.detalle }}</small>
+            <strong>{{ papel.titulo }}</strong>
+            <app-estado-fila [tono]="papel.estado.tono">{{ papel.estado.texto }}</app-estado-fila>
+            <small>{{ papel.detalle }}</small>
           </div>
           <app-acciones-fila>
             <a
-              title="Ver contrato"
-              [attr.aria-label]="'Ver ' + contrato.titulo"
-              [routerLink]="contrato.enlace"
+              [title]="'Ver ' + papel.papel"
+              [attr.aria-label]="'Ver ' + papel.titulo"
+              [routerLink]="papel.enlace"
             >
               <lucide-icon [img]="verIcon" aria-hidden="true" />
             </a>
             <button
               type="button"
-              title="Imprimir contrato"
-              [attr.aria-label]="'Imprimir ' + contrato.titulo"
-              (click)="imprimirContrato(contrato)"
+              [title]="'Imprimir ' + papel.papel"
+              [attr.aria-label]="'Imprimir ' + papel.titulo"
+              (click)="imprimirPapel(papel)"
             >
               <lucide-icon [img]="imprimirIcon" aria-hidden="true" />
             </button>
-            @if (!contrato.firmado && puedeEditar()) {
+            @if (!papel.firmado && puedeEditar()) {
               <a
                 title="Guardar la copia firmada"
                 fragment="copia"
-                [attr.aria-label]="'Guardar la copia firmada de ' + contrato.titulo"
-                [routerLink]="contrato.enlace"
+                [attr.aria-label]="'Guardar la copia firmada de ' + papel.titulo"
+                [routerLink]="papel.enlace"
               >
                 <lucide-icon [img]="subirIcon" aria-hidden="true" />
               </a>
@@ -227,7 +228,7 @@
       </ul>
     </section>
   }
-  @if (grupos().length === 0 && contratos().length === 0 && !agregando()) {
+  @if (grupos().length === 0 && papeles().length === 0 && !agregando()) {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Sin documentos guardados">
       @if (puedeEditar()) {
         Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.
@@ -272,8 +273,12 @@
   }
 }
 
-@if (imprimiendo(); as hoja) {
-  <app-impresion-contrato [hoja]="hoja" (terminado)="imprimiendo.set(null)" />
+@if (imprimiendo(); as papel) {
+  <app-impresion-contrato
+    [archivo]="papel.papel"
+    [hoja]="papel.hoja"
+    (terminado)="imprimiendo.set(null)"
+  />
 }
 
 @if (porEliminar(); as fila) {

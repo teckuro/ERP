@@ -1,9 +1,6 @@
 import { Injectable } from '@angular/core';
 
-import {
-  lanzarErrorSupabaseRepositorio,
-  lanzarSiErrorSupabase,
-} from '../../../core/errors/erp-supabase-user-message';
+import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-message';
 import type { Json } from '../../../core/models/database.types';
 import { injectSupabase } from '../../../core/services/supabase.service';
 import type {
@@ -13,6 +10,7 @@ import type {
   TipoContratoDocumento,
   VistaContrato,
 } from '../models/contrato-documento.model';
+import { lanzarErrorDeAccion } from './error-accion-contrato';
 
 const SELECT_CONTRATO =
   'id_contrato_documento, numero, id_contrato, id_persona, tipo, emitido_el, fecha, firmado_el, registrado_el, firmar_hasta, creado_por_nombre, firmado:documento_trabajador(ruta)';
@@ -30,12 +28,6 @@ interface ContratoRow {
   firmar_hasta: string;
   creado_por_nombre: string | null;
   firmado: { ruta: string } | null;
-}
-
-/** `P0001`: la base ya escribió el motivo para la persona; el resto se traduce. */
-function lanzarErrorDeAccion(error: { code?: string; message: string }, contexto: string): never {
-  if (error.code === 'P0001') throw new Error(error.message);
-  lanzarErrorSupabaseRepositorio(error, contexto);
 }
 
 /** Contratos de trabajo en papel (CON-01). El texto lo arma siempre la base. */

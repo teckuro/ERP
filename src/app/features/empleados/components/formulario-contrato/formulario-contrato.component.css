@@ -25,6 +25,11 @@
   padding: 12px 24px 12px 28px;
 }
 
+.datos__pie app-aviso-info {
+  align-self: center;
+  margin-left: auto;
+}
+
 .datos__pie .boton {
   flex: none;
 }
@@ -37,38 +42,18 @@ h2 {
   overflow-wrap: anywhere;
 }
 
-.aviso {
-  margin: 12px 0 0;
+.titulo {
+  display: flex;
+  align-items: flex-start;
 }
 
-.aviso strong {
-  font-weight: 600;
-}
-
-.aviso button,
-.enlace-boton {
-  min-height: 28px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: inherit;
-  font: inherit;
-  font-size: var(--erp-letra-14);
-  font-weight: 500;
-  text-align: left;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+.titulo + .texto {
+  margin-top: 4px;
 }
 
 .enlace-boton {
   justify-self: start;
   color: var(--erp-primary);
-}
-
-:is(.aviso button, .enlace-boton, .texto a):focus-visible {
-  outline: 2px solid var(--erp-primary);
-  outline-offset: 1px;
 }
 
 .grupo {
@@ -117,52 +102,8 @@ p.grupo {
   display: block;
 }
 
-.texto a {
-  color: var(--erp-primary);
-  font-weight: 500;
-  text-underline-offset: 3px;
-}
-
 .field-message {
   margin-top: 4px;
-}
-
-.grupo > .field-message {
-  margin: 0;
-}
-
-.horario {
-  display: grid;
-  gap: 8px;
-}
-
-.horario + .horario {
-  border-top: 1px solid var(--erp-linea);
-  padding-top: 12px;
-}
-
-.dias {
-  display: flex;
-  gap: 4px;
-}
-
-.dias .opcion {
-  padding: 0;
-}
-
-.horas {
-  display: flex;
-  gap: 12px;
-  align-items: flex-end;
-}
-
-.horas .form-field {
-  flex: 1;
-  min-width: 0;
-}
-
-.horas .enlace-boton {
-  height: var(--erp-control-height);
 }
 
 .par-campos {
@@ -176,9 +117,8 @@ p.grupo {
 }
 
 @media (max-width: 1024px) {
-  .aviso button,
-  .enlace-boton {
-    min-height: 44px;
+  .titulo {
+    gap: 12px;
   }
 }
 

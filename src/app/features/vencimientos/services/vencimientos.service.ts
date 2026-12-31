@@ -96,6 +96,7 @@ export class VencimientosService {
       sueldos,
       contratos,
       porFirmar,
+      anexos,
       porCrear,
       vacaciones,
       licencias,
@@ -108,6 +109,7 @@ export class VencimientosService {
         this.repository.listarContratos(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
       ),
       leer(acceso.empleados, 'contratos por firmar', () => this.repository.listarPorFirmar()),
+      leer(acceso.empleados, 'anexos por firmar', () => this.repository.listarAnexos()),
       leer(acceso.empleados, 'contratos por crear', () =>
         this.repository.listarPorCrear(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
       ),
@@ -125,6 +127,7 @@ export class VencimientosService {
         sueldos,
         contratos,
         porFirmar,
+        anexos,
         porCrear,
         vacaciones,
         licencias,
