@@ -37,6 +37,15 @@ h2 {
   overflow-wrap: anywhere;
 }
 
+.titulo {
+  display: flex;
+  align-items: flex-start;
+}
+
+.titulo + .texto {
+  margin-top: 4px;
+}
+
 .aviso {
   margin: 12px 0 0;
 }
@@ -44,11 +53,6 @@ h2 {
 .enlace-boton {
   justify-self: start;
   color: var(--erp-primary);
-}
-
-.texto a:focus-visible {
-  outline: 2px solid var(--erp-primary);
-  outline-offset: 1px;
 }
 
 .grupo {
@@ -97,12 +101,6 @@ p.grupo {
   display: block;
 }
 
-.texto a {
-  color: var(--erp-primary);
-  font-weight: 500;
-  text-underline-offset: 3px;
-}
-
 .field-message {
   margin-top: 4px;
 }
@@ -115,6 +113,12 @@ p.grupo {
 
 .medio {
   width: calc(50% - 6px);
+}
+
+@media (max-width: 1024px) {
+  .titulo {
+    gap: 12px;
+  }
 }
 
 @media (max-width: 767px) {

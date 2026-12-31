@@ -24,7 +24,7 @@
         <li>
           {{ falta.texto }}.
           @if (falta.enlace.ruta; as ruta) {
-            <a target="_blank" [routerLink]="ruta">{{ falta.enlace.texto }}</a>
+            <app-enlace-otra-pestana [ruta]="ruta" [texto]="falta.enlace.texto" />
           } @else {
             {{ falta.enlace.texto }}
           }

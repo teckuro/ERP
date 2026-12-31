@@ -5,11 +5,12 @@ import { Printer, Upload } from 'lucide-angular/src/icons';
 import { EstadoFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import type { PapelEnPasos } from '../../utils/contrato-documento.presenter';
+import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-pestana.component';
 
 /** Qué sigue después de emitir: imprimir, firmar, guardar la copia y registrar en la DT. */
 @Component({
   selector: 'app-pasos-contrato',
-  imports: [EstadoFilaComponent, LucideAngularModule],
+  imports: [EnlaceOtraPestanaComponent, EstadoFilaComponent, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pasos-contrato.component.html',
   styleUrls: [

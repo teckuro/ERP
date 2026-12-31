@@ -7,17 +7,17 @@
   (focusout)="mirar.emit(null)"
 >
   <div class="datos__cuerpo">
-    <h2>Anexo de {{ vista().nombre }}</h2>
+    <div class="titulo">
+      <h2>Anexo de {{ vista().nombre }}</h2>
+      <app-enlace-ficha [idPersona]="vista().idPersona" />
+    </div>
     <p class="texto">
       @if (vista().contrato; as numero) {
         Modifica el contrato N° {{ numero }}.
       } @else {
         Modifica un contrato que se firmó fuera del sistema.
       }
-      El sueldo, los haberes, el cargo y la duración salen de la ficha: cámbielos ahí primero.
-      <a target="_blank" [routerLink]="['/empleados', vista().idPersona]"
-        >Abrir la ficha en otra pestaña</a
-      >
+      El sueldo, los haberes, el cargo y la duración se cambian en la ficha.
     </p>
 
     <app-avisos-contrato
@@ -43,12 +43,14 @@
             </label>
             @if (tema.cambio; as cambio) {
               @if (cambio.antes !== cambio.ahora) {
-                <p class="cambio" [attr.data-testid]="'anexo-cambio-' + tema.id">
+                <dl class="cambio" [attr.data-testid]="'anexo-cambio-' + tema.id">
                   @if (cambio.antes) {
-                    <span>Antes: {{ cambio.antes }}</span>
+                    <dt>Antes</dt>
+                    <dd>{{ cambio.antes }}</dd>
                   }
-                  <strong>En la ficha: {{ cambio.ahora }}</strong>
-                </p>
+                  <dt>En la ficha</dt>
+                  <dd class="cambio__ahora">{{ cambio.ahora }}</dd>
+                </dl>
               }
             }
             @if (form.controls.temas.value.includes(tema.id)) {

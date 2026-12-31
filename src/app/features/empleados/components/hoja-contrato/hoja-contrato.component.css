@@ -46,38 +46,56 @@ p {
   font-weight: 600;
 }
 
+/* Lo que se escribe aquí: subrayado, y lleva a su campo. En negrita, lo que viene de la ficha. */
 .dato {
-  --fondo: var(--erp-primary-soft);
-  border-radius: 4px;
-  background: var(--fondo);
-  padding: 2px 0;
-  box-shadow: 0 0 0 2px var(--fondo);
+  border-radius: 2px;
+  text-decoration: underline solid var(--erp-primary-medio) 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 4px;
   box-decoration-break: clone;
   cursor: pointer;
-  transition: background-color 120ms ease;
+  transition:
+    background-color 120ms ease,
+    text-decoration-color 120ms ease;
 }
 
 .dato:hover {
-  --fondo: var(--erp-monto-cabeza);
+  background: var(--erp-primary-soft);
+  text-decoration-color: var(--erp-primary);
 }
 
-.dato--falta {
-  --fondo: var(--erp-aviso-fondo);
-  border-radius: 4px;
-  background: var(--fondo);
-  color: var(--erp-aviso-texto);
-  font-weight: 500;
+.dato:active {
+  background: var(--erp-monto-cabeza);
 }
 
 .dato--mirando,
 .dato--mirando:hover {
-  --fondo: var(--erp-primary);
-  color: #ffffff;
+  background: var(--erp-elegido);
+  text-decoration-color: var(--erp-primary);
+  text-decoration-thickness: 2px;
+}
+
+.dato--falta,
+.dato--falta:hover {
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
+  text-decoration-color: var(--erp-aviso);
+}
+
+.dato--falta:not(.dato--mirando, :hover) {
+  text-decoration-style: dashed;
 }
 
 .dato:focus-visible {
+  border-radius: 4px;
   outline: 2px solid var(--erp-primary);
   outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dato {
+    transition: none;
+  }
 }
 
 .firmas {

@@ -169,7 +169,7 @@ BEGIN
     -- Sube el sueldo en la ficha: se propone solo, con lo de antes y lo de ahora.
     PERFORM pg_temp.sueldo(950000, 42);
     v := public.contrato_anexo_vista(x.contrato, NULL);
-    ASSERT v -> 'propuestos' = '["sueldo"]' AND v -> 'faltan' = '[]' AND v ->> 'avisos' = '["Un abogado todavía no revisa los textos de los anexos."]', 'no propuso el sueldo: ' || v::TEXT;
+    ASSERT v -> 'propuestos' = '["sueldo"]' AND v -> 'faltan' = '[]' AND v ->> 'avisos' = '["Un abogado todavía no revisa estos textos."]', 'no propuso el sueldo: ' || v::TEXT;
     ASSERT v -> 'cambios' @> '[{"tema": "sueldo", "antes": "$900.000", "ahora": "$950.000"}]', 'antes y ahora';
     ASSERT JSONB_ARRAY_LENGTH(v #> '{documento,clausulas}') = 3 AND v::TEXT LIKE '%novecientos cincuenta mil pesos%', 'cláusulas del anexo';
     ASSERT v #>> '{documento,titulo}' = 'Anexo de contrato de trabajo', 'título';

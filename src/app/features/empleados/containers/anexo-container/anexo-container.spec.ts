@@ -68,12 +68,20 @@ describe('AnexoContainer', () => {
     await abrir();
     expect(servicio.vista).toHaveBeenCalledWith(9, null);
     expect(uno<HTMLInputElement>('anexo-tema-sueldo')?.checked).toBe(true);
-    expect(uno('anexo-cambio-sueldo')?.textContent).toContain('Antes: $900.000');
-    expect(uno('anexo-cambio-sueldo')?.textContent).toContain('En la ficha: $950.000');
+    expect(uno('anexo-cambio-sueldo')?.textContent).toMatch(/Antes\s*\$900\.000/);
+    expect(uno('anexo-cambio-sueldo')?.textContent).toMatch(/En la ficha\s*\$950\.000/);
     expect(uno('anexo-cambio-cargo')).toBeNull();
     expect(uno('anexo-tema-variable')).toBeNull();
     expect(host().querySelector('#anexo-contratoFecha')).toBeNull();
     expect(TestBed.inject(CambiosSinGuardarService).hayCambios()).toBe(false);
+  });
+
+  it('la ficha se abre en otra pestaña desde un ícono con nombre', async () => {
+    await abrir();
+    const enlace = uno<HTMLAnchorElement>('contrato-abrir-ficha');
+    expect(enlace?.getAttribute('aria-label')).toBe('Abrir la ficha en otra pestaña');
+    expect(enlace?.target).toBe('_blank');
+    expect(enlace?.getAttribute('href')).toBe('/empleados/7');
   });
 
   it('un contrato firmado fuera del sistema pide su fecha', async () => {

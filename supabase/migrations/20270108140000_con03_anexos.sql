@@ -826,7 +826,7 @@ BEGIN
                                            WHERE a #>> '{}' LIKE 'El sueldo base es menor%'), '[]');
     END IF;
     -- Las plantillas de contrato se pueden revisar y dejar constancia; los textos de los anexos, todavía no.
-    v_avisos := v_avisos || '["Un abogado todavía no revisa los textos de los anexos."]';
+    v_avisos := v_avisos || '["Un abogado todavía no revisa estos textos."]';
     IF v_contrato > v_hoy THEN
         v_faltan := v_faltan || '[{"campo": "contratoFecha", "en": "datos", "texto": "La fecha del contrato no puede ser futura"}]';
     END IF;

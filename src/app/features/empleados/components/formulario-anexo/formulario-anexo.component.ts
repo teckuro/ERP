@@ -13,7 +13,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
@@ -24,6 +23,7 @@ import { DIAS_PAGO, FORMAS_PAGO, erroresPorCampo } from '../../utils/contrato-do
 import { AvisosContratoComponent } from '../avisos-contrato/avisos-contrato.component';
 import { CampoJornadaComponent } from '../campo-jornada/campo-jornada.component';
 import { tramoFormulario } from '../campo-jornada/tramo-formulario';
+import { EnlaceFichaComponent } from '../enlace-ficha/enlace-ficha.component';
 
 /** Qué cambia del contrato y desde cuándo. La vista previa la pide el contenedor. */
 @Component({
@@ -32,8 +32,8 @@ import { tramoFormulario } from '../campo-jornada/tramo-formulario';
     AvisosContratoComponent,
     CalendarInputComponent,
     CampoJornadaComponent,
+    EnlaceFichaComponent,
     ReactiveFormsModule,
-    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './formulario-anexo.component.html',

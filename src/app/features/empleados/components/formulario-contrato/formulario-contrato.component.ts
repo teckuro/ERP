@@ -14,7 +14,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
 
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { fechaLocalIso, formatearFecha } from '../../../../shared/dominio/fecha';
@@ -33,6 +32,7 @@ import {
 import { AvisosContratoComponent } from '../avisos-contrato/avisos-contrato.component';
 import { CampoJornadaComponent } from '../campo-jornada/campo-jornada.component';
 import { tramoFormulario } from '../campo-jornada/tramo-formulario';
+import { EnlaceFichaComponent } from '../enlace-ficha/enlace-ficha.component';
 
 /** Lo que falta para el contrato y no está en la ficha. La vista previa la pide el contenedor. */
 @Component({
@@ -41,8 +41,8 @@ import { tramoFormulario } from '../campo-jornada/tramo-formulario';
     AvisosContratoComponent,
     CalendarInputComponent,
     CampoJornadaComponent,
+    EnlaceFichaComponent,
     ReactiveFormsModule,
-    RouterLink,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './formulario-contrato.component.html',

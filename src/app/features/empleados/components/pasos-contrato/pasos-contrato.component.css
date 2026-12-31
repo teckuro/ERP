@@ -92,12 +92,6 @@ h3 {
   margin: 0;
 }
 
-.texto a {
-  color: var(--erp-primary);
-  font-weight: 500;
-  text-underline-offset: 3px;
-}
-
 li .boton {
   margin-top: 12px;
 }

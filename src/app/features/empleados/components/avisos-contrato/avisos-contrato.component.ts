@@ -1,13 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import type { CampoContrato, FaltaContrato } from '../../models/contrato-documento.model';
 import { repartirFaltas, tituloFaltas } from '../../utils/contrato-documento.presenter';
+import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-pestana.component';
 
 /** Lo que impide emitir un contrato o un anexo, y lo que conviene revisar. */
 @Component({
   selector: 'app-avisos-contrato',
-  imports: [RouterLink],
+  imports: [EnlaceOtraPestanaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './avisos-contrato.component.html',
   styleUrls: [

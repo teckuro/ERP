@@ -20,6 +20,8 @@
 
 .cambio {
   display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0 12px;
   margin-block: 0;
   color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
@@ -28,7 +30,12 @@
   white-space: pre-line;
 }
 
-.cambio strong {
+.cambio dd {
+  margin: 0;
+  text-align: left;
+}
+
+.cambio .cambio__ahora {
   color: var(--erp-tinta);
   font-weight: 600;
 }

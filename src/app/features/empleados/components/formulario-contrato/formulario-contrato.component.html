@@ -7,7 +7,10 @@
   (focusout)="mirar.emit(null)"
 >
   <div class="datos__cuerpo">
-    <h2>Contrato de {{ vista().nombre }}</h2>
+    <div class="titulo">
+      <h2>Contrato de {{ vista().nombre }}</h2>
+      <app-enlace-ficha [idPersona]="vista().idPersona" />
+    </div>
     <p class="texto">
       {{ tipo() }}, desde el {{ inicio() }}. Debe firmarse a más tardar el
       <span class="sin-cortar">{{ firmarHasta() }}</span>.
@@ -268,9 +271,6 @@
     <p class="texto grupo">
       El cargo, el sueldo, los haberes fijos, la gratificación, el domicilio y las fechas vienen de
       la ficha.
-      <a target="_blank" [routerLink]="['/empleados', vista().idPersona]"
-        >Abrir la ficha en otra pestaña</a
-      >
     </p>
   </div>
   <!-- Junto al botón: arriba quedaría fuera de la vista. -->

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { lineasTexto, ordinal, sinCortar } from './texto-contrato';
+import { apartarPuntuacion, lineasTexto, ordinal, sinCortar } from './texto-contrato';
 
 describe('texto de un contrato', () => {
   it('una fecha o un RUT no se parte en el guion; el resto del texto queda igual', () => {
@@ -47,5 +47,19 @@ describe('texto de un contrato', () => {
   it('un dato que falta se conserva y una inicial no se toma por lista', () => {
     expect(lineasTexto([{ t: null }])).toEqual([{ vineta: '', partes: [{ t: null }] }]);
     expect(lineasTexto([{ t: 'J. Soto firma.' }])[0].vineta).toBe('');
+  });
+
+  it('el signo que cierra un dato queda fuera de su marca y el texto no cambia', () => {
+    const campo = 'funciones';
+    const partes = [{ t: 'Haberes; ' }, { t: 'Dirigir 1.500;', campo }, { t: null, campo }];
+    const apartadas = apartarPuntuacion(partes);
+    expect(apartadas).toEqual([
+      { t: 'Haberes; ' },
+      { t: 'Dirigir 1.500', campo },
+      { t: ';' },
+      { t: null, campo },
+    ]);
+    expect(apartadas.map(({ t }) => t ?? '').join('')).toBe('Haberes; Dirigir 1.500;');
+    expect(apartarPuntuacion([{ t: ';', campo }])).toEqual([{ t: ';', campo }]);
   });
 });

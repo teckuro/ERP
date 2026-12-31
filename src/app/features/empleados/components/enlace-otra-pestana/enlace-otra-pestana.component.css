@@ -1,0 +1,44 @@
+a {
+  position: relative;
+  border-radius: 4px;
+  color: var(--enlace-color, var(--erp-primary));
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a:hover .nombre {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+a:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+lucide-icon {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+
+.oculto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* Con el dedo, la zona de toque llega a 44 sin abrir la línea. */
+@media (max-width: 1024px) {
+  a::after {
+    position: absolute;
+    inset: -12px -8px;
+    content: '';
+  }
+}

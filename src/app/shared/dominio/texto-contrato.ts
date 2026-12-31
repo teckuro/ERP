@@ -51,3 +51,13 @@ export function lineasTexto<T extends { t: string | null }>(partes: readonly T[]
       return { vineta: inicio[1], partes: t ? [{ ...primera, t }, ...resto] : resto };
     });
 }
+
+/** El punto o la coma que cierra un dato que se puede pulsar queda fuera de la marca. */
+export function apartarPuntuacion<T extends { t: string | null; campo?: unknown }>(
+  partes: readonly T[],
+): (T | { t: string })[] {
+  return partes.flatMap<T | { t: string }>((parte) => {
+    const corte = parte.campo ? /^(.*[^.,;\s])([.,;]+)$/su.exec(parte.t ?? '') : null;
+    return corte ? [{ ...parte, t: corte[1] }, { t: corte[2] }] : [parte];
+  });
+}
