@@ -3,20 +3,27 @@
     <div class="form-field">
       <div class="field-label-row"><label for="clausula-titulo">Título</label></div>
       <input
-        #titulo
         id="clausula-titulo"
         name="titulo"
         type="text"
         autocomplete="off"
-        aria-describedby="clausula-problema"
+        aria-describedby="clausula-problema-titulo"
         class="employee-control"
+        [class.is-invalid]="!!problemaTitulo()"
+        [attr.aria-invalid]="problemaTitulo() ? 'true' : null"
         [attr.maxlength]="largoTitulo"
         [ngModel]="clausula().titulo"
         (ngModelChange)="cambiar.emit({ titulo: $event })"
       />
+      <p
+        id="clausula-problema-titulo"
+        class="field-message"
+        role="status"
+        [textContent]="problemaTitulo()"
+      ></p>
     </div>
     <div class="form-field">
-      <div class="field-label-row"><label for="clausula-cuando">Va en</label></div>
+      <div class="field-label-row"><label for="clausula-cuando">Cuándo se usa</label></div>
       <select
         id="clausula-cuando"
         name="cuando"
@@ -31,42 +38,47 @@
     </div>
   </div>
   <div class="form-field">
-    <div class="field-label-row"><label for="clausula-texto">Texto</label></div>
-    <p id="clausula-nota" class="field-message field-message--nota">
-      Cada línea es un párrafo. Si parte con a), b) o 1., 2., sale como lista.
-    </p>
+    <div class="field-label-row">
+      <label for="clausula-texto">Texto</label>
+      <app-aviso-info
+        tono="info"
+        etiqueta="Cómo escribir párrafos y listas"
+        [avisos]="['Cada línea es un párrafo. Si parte con a), b) o 1., 2., sale como lista.']"
+      />
+    </div>
     <textarea
       #texto
       id="clausula-texto"
       name="texto"
-      rows="8"
-      aria-describedby="clausula-nota clausula-problema"
+      rows="6"
+      aria-describedby="clausula-problema-texto"
       class="employee-control employee-control--textarea"
-      [class.is-invalid]="!!problema()"
-      [attr.aria-invalid]="problema() ? 'true' : null"
+      [class.is-invalid]="!!problemaTexto()"
+      [attr.aria-invalid]="problemaTexto() ? 'true' : null"
       [attr.maxlength]="largoTexto"
       [ngModel]="clausula().texto"
       (ngModelChange)="cambiar.emit({ texto: $event })"
     ></textarea>
-    <p id="clausula-problema" class="field-message" role="status" [textContent]="problema()"></p>
+    <p
+      id="clausula-problema-texto"
+      class="field-message"
+      role="status"
+      [textContent]="problemaTexto()"
+    ></p>
   </div>
-  <p id="clausula-insertar" class="insertar__titulo">Insertar un dato</p>
-  <div class="insertar" role="group" aria-labelledby="clausula-insertar">
-    @for (marca of marcas(); track marca) {
-      <button type="button" (click)="insertar(marca)">{{ marca }}</button>
-    }
-  </div>
+  @for (grupo of grupos(); track grupo.id) {
+    <div>
+      <p class="insertar__titulo" [id]="grupo.id">{{ grupo.titulo }}</p>
+      <div class="insertar" role="group" [attr.aria-labelledby]="grupo.id">
+        @for (marca of grupo.marcas; track marca) {
+          <button type="button" (click)="insertar(marca)">{{ marca }}</button>
+        }
+      </div>
+    </div>
+  }
   <div class="pie">
     <button type="button" class="boton" data-testid="clausula-listo" (click)="listo.emit()">
       Listo
-    </button>
-    <button
-      type="button"
-      class="boton boton--peligro"
-      data-testid="clausula-quitar"
-      (click)="quitar.emit()"
-    >
-      Quitar cláusula
     </button>
   </div>
 </div>

@@ -1,0 +1,155 @@
+:host {
+  display: block;
+  background: #ffffff;
+  padding: 40px 56px;
+  box-shadow: 0 1px 3px rgb(13 40 46 / 14%);
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: 24px;
+}
+
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+  text-align: justify;
+}
+
+.fijo {
+  color: var(--erp-tinta-2);
+}
+
+.fijo strong {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-16);
+  font-weight: 600;
+  text-align: center;
+}
+
+.fijo p {
+  margin: 0;
+  text-align: left;
+}
+
+.fijo:last-child {
+  margin-top: 16px;
+}
+
+/* Al llegar a una cláusula, nada fijo la tapa. */
+.clausula {
+  scroll-margin-block: 8px;
+  margin-top: 8px;
+}
+
+/* La abierta se distingue del resto de la hoja. */
+.clausula--abierta {
+  margin: 12px -24px;
+  border-radius: 6px;
+  background: var(--erp-fondo-suave);
+  padding: 12px 24px 16px;
+}
+
+.cabeza {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+/* Sobre blanco, los íconos terminan donde termina el texto. */
+.cabeza app-acciones-fila {
+  flex: none;
+  margin-right: -8px;
+}
+
+h3 {
+  min-width: 0;
+  margin: 0;
+  padding-block: 4px;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: anywhere;
+}
+
+h3 span {
+  margin-left: 8px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+}
+
+.punto {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  margin-bottom: 4px;
+  padding-left: 16px;
+}
+
+.dato {
+  color: var(--erp-primary);
+  font-weight: 500;
+}
+
+.problema {
+  color: var(--erp-error-texto);
+  font-weight: 500;
+}
+
+@media (max-width: 1024px) {
+  :host {
+    padding: 32px 40px;
+  }
+
+  h3 {
+    padding-block: 10px;
+  }
+
+  .cabeza app-acciones-fila {
+    margin-right: -14px;
+  }
+
+  /* Con el dedo: editar y quitar a la vista, y el orden al abrir la cláusula. */
+  .clausula:not(.clausula--abierta) .orden {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  :host {
+    padding: 0;
+    box-shadow: none;
+  }
+
+  /* Bajo «Ir a» y sobre los botones de guardar. */
+  .clausula {
+    scroll-margin-block: 68px 76px;
+  }
+
+  .clausula--abierta {
+    margin-inline: -16px;
+    border-radius: 0;
+    padding-inline: 16px;
+  }
+
+  .clausula--abierta .cabeza {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .clausula--abierta .cabeza app-acciones-fila {
+    margin-left: -14px;
+  }
+
+  /* En una columna angosta, justificar deja huecos entre las palabras. */
+  p {
+    text-align: left;
+  }
+}

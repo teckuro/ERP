@@ -15,6 +15,16 @@
       {{ tipo() }}, desde el {{ inicio() }}. Debe firmarse a más tardar el
       <span class="sin-cortar">{{ firmarHasta() }}</span>.
     </p>
+    <p class="texto plantilla" data-testid="contrato-plantilla">
+      Usa la plantilla «{{ tipo() }}»
+      <app-aviso-info
+        tono="info"
+        etiqueta="Cómo se elige la plantilla"
+        [avisos]="[
+          'La plantilla se elige sola, según el tipo de contrato de la ficha. Para usar otra, cambie el tipo en la ficha. El texto de cada plantilla se cambia en Administrador, Plantillas de contrato.',
+        ]"
+      />
+    </p>
 
     <app-avisos-contrato
       [vista]="vista()"

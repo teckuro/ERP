@@ -4,58 +4,28 @@
     <button type="button" class="boton" (click)="cargar()">Reintentar</button>
   </div>
 }
-@if (plantilla(); as actual) {
-  <div class="tipos">
-    <div class="tipos__lista" role="group" aria-label="Plantillas">
-      @for (opcion of tipos(); track opcion.id) {
-        <button
-          type="button"
-          [attr.aria-pressed]="opcion.id === tipo()"
-          [attr.data-testid]="'plantilla-' + opcion.id"
-          (click)="elegirTipo(opcion.id)"
-        >
-          <strong>{{ opcion.nombre }}</strong>
-          <app-estado-fila [tono]="opcion.revisada ? 'listo' : 'pendiente'">
-            {{ opcion.estado }}
-          </app-estado-fila>
-        </button>
-      }
-    </div>
-    <div class="exigir">
-      <label class="employee-checkbox-row">
-        <input
-          type="checkbox"
-          aria-describedby="exigir-nota"
-          data-testid="plantilla-exigir"
-          [checked]="exigirRevision()"
-          [disabled]="guardando()"
-          (change)="cambiarExigencia($event)"
-        />
-        Exigir la revisión
-      </label>
-      <p id="exigir-nota" class="field-message field-message--nota">
-        Un contrato no se emite si su plantilla está sin revisar.
-      </p>
-    </div>
-    <nav class="indice" aria-label="Cláusulas">
-      <h2>Cláusulas</h2>
-      <ol>
-        @for (fila of filas(); track fila.clausula.clave) {
-          <li>
-            <button type="button" (click)="irAClausula(fila.clausula.clave)">
-              <span>{{ fila.numero }}</span> {{ fila.titulo }}
-            </button>
-          </li>
-        }
-      </ol>
-    </nav>
-  </div>
+@if (plantilla()) {
+  <app-indice-plantillas
+    [tipos]="tipos()"
+    [tipo]="tipo()"
+    [exigirRevision]="exigirRevision()"
+    [guardando]="guardando()"
+    [filas]="pegando() ? [] : filas()"
+    [editando]="editando()"
+    (elegir)="elegirTipo($event)"
+    (exigir)="cambiarExigencia($event)"
+    (ir)="irAClausula($event)"
+  />
 
-  <div class="clausulas" tabindex="0" role="region" aria-label="Plantilla">
-    <div class="clausulas__cabeza">
-      <div>
-        <h2>{{ nombre() }}</h2>
-        <p class="texto">{{ nota() }}</p>
+  <div class="plantilla">
+    <header class="cabeza">
+      <div class="cabeza__titulo">
+        <h2>{{ pegando() ? 'Pegar un contrato en ' + nombre() : nombre() }}</h2>
+        <app-aviso-info
+          [tono]="revisada() ? 'info' : 'aviso'"
+          etiqueta="Sobre la revisión"
+          [avisos]="[nota()]"
+        />
       </div>
       @if (!pegando() && !revisando()) {
         <div class="herramientas">
@@ -91,180 +61,179 @@
           }
         </div>
       }
+      @if (revisando()) {
+        <form class="revision" novalidate (ngSubmit)="guardarRevision()">
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="plantilla-revisor">Quién la revisó</label>
+            </div>
+            <input
+              id="plantilla-revisor"
+              name="revisor"
+              type="text"
+              maxlength="120"
+              autocomplete="off"
+              placeholder="Nombre y profesión"
+              aria-describedby="plantilla-revisor-error"
+              class="employee-control"
+              [class.is-invalid]="!!errorRevisor()"
+              [attr.aria-invalid]="errorRevisor() ? 'true' : null"
+              [ngModel]="revisor()"
+              (ngModelChange)="revisor.set($event); errorRevisor.set('')"
+            />
+            <p
+              id="plantilla-revisor-error"
+              class="field-message"
+              role="status"
+              [textContent]="errorRevisor()"
+            ></p>
+          </div>
+          <div class="pie">
+            <button type="submit" class="boton boton--principal" [disabled]="guardando()">
+              Guardar revisión
+            </button>
+            <button type="button" class="boton" (click)="cerrarRevision()">Cancelar</button>
+          </div>
+        </form>
+      }
+    </header>
+
+    @if (!pegando()) {
+      <div class="ir">
+        <label for="plantilla-ir">Ir a</label>
+        <select
+          #ir
+          id="plantilla-ir"
+          class="employee-control"
+          data-testid="plantilla-ir"
+          (change)="irAClausula(ir.value); ir.value = ''"
+        >
+          <option value="">Elija una cláusula</option>
+          @for (fila of filas(); track fila.clausula.clave) {
+            <option [value]="fila.clausula.clave">{{ fila.numero }}. {{ fila.titulo }}</option>
+          }
+        </select>
+      </div>
+    }
+
+    <div class="lienzo" tabindex="0" role="region" aria-label="Plantilla">
+      @if (pegando()) {
+        <app-pegar-contrato (usar)="usarPegado($event)" (cancelar)="cancelarPegado()" />
+      } @else {
+        <app-hoja-plantilla
+          [filas]="filas()"
+          [marcas]="marcas()"
+          [faltan]="faltan()"
+          [editando]="editando()"
+          [intentado]="intentado()"
+          [guardando]="guardando()"
+          [llena]="llena()"
+          [editable]="puedeCambiarTexto()"
+          (mover)="mover($event.clave, $event.paso)"
+          (agregar)="agregar($event)"
+          (editar)="alternarEditor($event)"
+          (escribir)="escribir($event.clave, $event.cambio)"
+          (quitar)="quitar($event)"
+          (listo)="cerrarEditor($event)"
+        />
+        @if (!llena() && puedeCambiarTexto()) {
+          <button
+            type="button"
+            class="boton agregar"
+            data-testid="clausula-agregar"
+            [disabled]="guardando()"
+            (click)="agregar()"
+          >
+            Agregar cláusula al final
+          </button>
+        }
+      }
     </div>
 
-    @if (aviso(); as mensaje) {
-      <p
-        class="nota aviso"
-        [class.nota--error]="mensaje.error"
-        [attr.role]="mensaje.error ? 'alert' : 'status'"
-      >
-        {{ mensaje.texto }}
-      </p>
-    }
-
-    @if (revisando()) {
-      <form class="revision" novalidate (ngSubmit)="guardarRevision()">
-        <div class="form-field">
-          <div class="field-label-row">
-            <label for="plantilla-revisor">Quién la revisó</label>
-          </div>
-          <input
-            id="plantilla-revisor"
-            name="revisor"
-            type="text"
-            maxlength="120"
-            autocomplete="off"
-            placeholder="Nombre y profesión"
-            class="employee-control"
-            [ngModel]="revisor()"
-            (ngModelChange)="revisor.set($event)"
-          />
-        </div>
-        <div class="pie">
-          <button type="submit" class="boton boton--principal" [disabled]="guardando()">
-            Guardar revisión
+    <!-- Siempre a la vista: qué falta, qué falló y cómo guardar. -->
+    @if (error() || ((modificada() || quitada()) && !pegando())) {
+      <footer class="guardar">
+        @if (error()) {
+          <p class="nota nota--error" role="alert">{{ error() }}</p>
+        }
+        @if (modificada() && !pegando()) {
+          <button
+            type="button"
+            class="boton boton--principal"
+            data-testid="plantilla-guardar"
+            [disabled]="guardando()"
+            (click)="guardar()"
+          >
+            {{ guardando() ? 'Guardando…' : 'Guardar plantilla' }}
           </button>
-          <button type="button" class="boton" (click)="revisando.set(false)">Cancelar</button>
-        </div>
-      </form>
-    }
-
-    @if (faltan().length) {
-      <p class="nota nota--alerta aviso" data-testid="plantilla-faltan">
-        Falta poner en el texto: <strong>{{ faltan().join(', ') }}</strong>. La ley pide esos datos.
-      </p>
-    }
-
-    @if (pegando()) {
-      <app-pegar-contrato
-        class="hoja"
-        (usar)="usarPegado($event)"
-        (cancelar)="pegando.set(false)"
-      />
-    }
-    <ol class="hoja" [hidden]="pegando()">
-      <li class="hoja__fijo">
-        <strong>Contrato individual de trabajo</strong>
-        <p>
-          Aquí van la ciudad, la fecha y los datos de la empresa y de la persona. Los pone el
-          sistema.
-        </p>
-      </li>
-      @for (fila of filas(); track fila.clausula.clave) {
-        <li
-          class="clausula"
-          data-testid="clausula"
-          [attr.data-clausula]="fila.clausula.clave"
-          [class.clausula--abierta]="editando() === fila.clausula.clave"
-        >
-          <div class="clausula__cuerpo">
-            <h3>
-              {{ fila.ordinal }}: {{ fila.titulo }}
-              @if (fila.nota) {
-                <span>{{ fila.nota }}</span>
-              }
-            </h3>
-            @if (editando() === fila.clausula.clave) {
-              <app-editor-clausula
-                [clausula]="fila.clausula"
-                [marcas]="marcasOrdenadas()"
-                [problema]="intentado() ? fila.problema : ''"
-                (cambiar)="escribir(fila.clausula.clave, $event)"
-                (quitar)="quitar(fila.clausula.clave)"
-                (listo)="cerrarEditor(fila.clausula.clave)"
-              />
-            } @else {
-              @for (linea of fila.lineas; track $index) {
-                <p [class.punto]="linea.vineta">
-                  @if (linea.vineta) {
-                    <span>{{ linea.vineta }}</span>
-                  }
-                  <span>
-                    @for (trozo of linea.partes; track $index) {
-                      <span [class.dato]="trozo.dato">{{ sinCortar(trozo.t) }}</span>
-                    }
-                  </span>
-                </p>
-              }
-            }
-          </div>
-          @if (puedeCambiarTexto()) {
-            <app-acciones-fila>
-              <button
-                type="button"
-                title="Subir"
-                [attr.aria-label]="'Subir ' + fila.titulo"
-                [disabled]="fila.primera || guardando()"
-                (click)="mover(fila.clausula.clave, -1)"
-              >
-                <lucide-icon [img]="subirIcon" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                title="Bajar"
-                [attr.aria-label]="'Bajar ' + fila.titulo"
-                [disabled]="fila.ultima || guardando()"
-                (click)="mover(fila.clausula.clave, 1)"
-              >
-                <lucide-icon [img]="bajarIcon" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                title="Editar"
-                [attr.aria-label]="'Editar ' + fila.titulo"
-                [attr.aria-expanded]="editando() === fila.clausula.clave"
-                [attr.data-editar]="fila.clausula.clave"
-                [disabled]="guardando()"
-                (click)="
-                  editando.set(editando() === fila.clausula.clave ? '' : fila.clausula.clave)
-                "
-              >
-                <lucide-icon [img]="editarIcon" aria-hidden="true" />
-              </button>
-            </app-acciones-fila>
-          }
-        </li>
-      }
-      <li class="hoja__fijo">
-        <p>Al final van las firmas de la empresa y de la persona, con su nombre y RUT.</p>
-      </li>
-    </ol>
-    @if (!llena() && !pegando() && puedeCambiarTexto()) {
-      <button
-        type="button"
-        class="boton agregar"
-        data-testid="clausula-agregar"
-        [disabled]="guardando()"
-        (click)="agregar()"
-      >
-        Agregar cláusula
-      </button>
-    }
-
-    @if (modificada() && !pegando()) {
-      <div class="pie guardar">
-        <button
-          type="button"
-          class="boton boton--principal"
-          data-testid="plantilla-guardar"
-          [disabled]="guardando()"
-          (click)="guardar()"
-        >
-          {{ guardando() ? 'Guardando…' : 'Guardar plantilla' }}
-        </button>
-        <button
-          type="button"
-          class="boton"
-          data-testid="plantilla-descartar"
-          [disabled]="guardando()"
-          (click)="descartarCambios()"
-        >
-          Descartar cambios
-        </button>
-      </div>
+          <button
+            type="button"
+            class="boton"
+            data-testid="plantilla-descartar"
+            [disabled]="guardando()"
+            (click)="descartarCambios()"
+          >
+            Descartar cambios
+          </button>
+          <button
+            type="button"
+            class="enlace"
+            data-testid="plantilla-cambios"
+            (click)="viendoCambios.set(true)"
+          >
+            {{ cambios().length === 1 ? 'Ver 1 cambio' : 'Ver ' + cambios().length + ' cambios' }}
+          </button>
+        }
+        @if (quitada(); as anterior) {
+          <p class="estado" role="status">
+            Quitó «{{ anterior.titulo }}».
+            <button type="button" data-testid="clausula-deshacer" (click)="deshacerQuitar()">
+              Deshacer
+            </button>
+          </p>
+        } @else if (modificada() && !pegando() && faltan().length) {
+          <p class="estado estado--falta" data-testid="plantilla-faltan">
+            {{
+              faltan().length === 1
+                ? 'Falta 1 dato que pide la ley'
+                : 'Faltan ' + faltan().length + ' datos que pide la ley'
+            }}
+            <app-aviso-info
+              etiqueta="Ver qué datos faltan"
+              [avisos]="[faltan().join(', ') + '. Se agregan al editar una cláusula.']"
+            />
+          </p>
+        }
+      </footer>
     }
   </div>
 } @else if (!errorCarga()) {
   <p class="carga texto" role="status">Cargando las plantillas de contrato…</p>
 }
+
+@if (viendoCambios()) {
+  <app-panel-lateral
+    titulo="Cambios sin guardar"
+    [subtitulo]="'Plantilla ' + nombre()"
+    [amplio]="true"
+    [ocupado]="guardando()"
+    (cerrar)="viendoCambios.set(false)"
+  >
+    <app-matriz-cambios
+      [filas]="cambios()"
+      [conDeshacer]="true"
+      (deshacer)="dejarComoEstaba($event)"
+    />
+    <button
+      pie
+      type="button"
+      class="boton boton--principal"
+      data-testid="cambios-guardar"
+      (click)="guardar()"
+    >
+      Guardar plantilla
+    </button>
+  </app-panel-lateral>
+}
+
+<app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

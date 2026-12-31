@@ -9,7 +9,14 @@ import type {
   UsuarioErp,
 } from '../models/administracion.model';
 import type { TipoPlantilla } from '../models/plantilla-contrato.model';
+import { cambiosPlantilla } from '../rules/cambios-plantilla.rules';
 import { nombreUsuario, presentarCambios } from './administracion-vista.presenter';
+import {
+  type FilaCambio,
+  clausulasRegistro,
+  filasCambios,
+  resumenCambios,
+} from './cambios-plantilla.presenter';
 import { NOMBRES_PLANTILLA } from './plantillas-contrato.presenter';
 
 type Titulos = Readonly<Record<string, string>>;
@@ -416,6 +423,8 @@ export function presentarRegistro(
   const titulo = tituloRegistro(cambio);
   const sobre = textoSobre(cambio);
   const usuario = usuarios.find(({ id }) => id === cambio.idActor);
+  const clausulas = clausulasCambiadas(cambio);
+  const resumen = clausulas ? resumenCambios(clausulas) : '';
   return {
     id: cambio.id,
     dia: fechaLocalIso(new Date(cambio.fecha)),
@@ -431,9 +440,21 @@ export function presentarRegistro(
       : 'Sistema',
     estado: 'listo',
     estadoTexto: 'Hecho',
-    datos: datosRegistro(cambio),
-    busqueda: textoBusqueda([titulo, sobre]),
+    datos: [
+      ...datosRegistro(cambio),
+      ...(resumen ? [{ nombre: CAMPOS['clausulas'], valor: resumen }] : []),
+    ],
+    ...(clausulas ? { clausulas } : {}),
+    busqueda: textoBusqueda([titulo, sobre, resumen]),
   };
+}
+
+/** Cláusula por cláusula. `null` si no cambió el texto o el registro es anterior a CON-05. */
+function clausulasCambiadas({ tabla, antes, despues }: CambioRegistro): FilaCambio[] | null {
+  if (tabla !== 'contrato_plantilla') return null;
+  const previas = clausulasRegistro(antes['clausulas']);
+  const nuevas = clausulasRegistro(despues['clausulas']);
+  return previas && nuevas ? filasCambios(cambiosPlantilla(previas, nuevas)) : null;
 }
 
 function tituloRegistro({ tabla, accion, antes, despues }: CambioRegistro): string {
@@ -442,6 +463,9 @@ function tituloRegistro({ tabla, accion, antes, despues }: CambioRegistro): stri
     if (campos.every((campo) => campo.startsWith('estado') && campo !== 'estado_civil')) {
       return 'Estado modificado';
     }
+  }
+  if (tabla === 'contrato_plantilla' && despues['revisada_por'] && !despues['clausulas']) {
+    return 'Plantilla de contrato revisada';
   }
   return TITULOS[tabla]?.[accion] ?? 'Otro cambio';
 }
@@ -463,16 +487,20 @@ function textoParte(parte: string): string {
 }
 
 function datosRegistro({ accion, antes, despues }: CambioRegistro): DatoVista[] {
-  return Object.keys({ ...antes, ...despues })
-    .map((campo): DatoVista => {
-      const nombre = etiquetaCampo(campo);
-      const [previo, nuevo] = [antes[campo], despues[campo]];
-      if (accion !== 'editar') return { nombre, valor: textoValor(campo, nuevo ?? previo) };
-      const [a, b] = [textoValor(campo, previo), textoValor(campo, nuevo)];
-      // Se ven iguales (la cuenta va enmascarada; los textos largos, cortados), pero cambió.
-      return { nombre, valor: a === b ? `${b} (cambió)` : `De ${a} a ${b}` };
-    })
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  return (
+    Object.keys({ ...antes, ...despues })
+      // Las cláusulas van aparte, una por una.
+      .filter((campo) => !Array.isArray(antes[campo]) && !Array.isArray(despues[campo]))
+      .map((campo): DatoVista => {
+        const nombre = etiquetaCampo(campo);
+        const [previo, nuevo] = [antes[campo], despues[campo]];
+        if (accion !== 'editar') return { nombre, valor: textoValor(campo, nuevo ?? previo) };
+        const [a, b] = [textoValor(campo, previo), textoValor(campo, nuevo)];
+        // Se ven iguales (la cuenta va enmascarada; los textos largos, cortados), pero cambió.
+        return { nombre, valor: a === b ? `${b} (cambió)` : `De ${a} a ${b}` };
+      })
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+  );
 }
 
 function etiquetaCampo(campo: string): string {

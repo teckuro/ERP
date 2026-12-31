@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 
 import type { Clausula } from '../models/plantilla-contrato.model';
 import {
+  agregarDebajo,
+  campoConProblema,
   claveNueva,
   marcasDesconocidas,
   marcasQueFaltan,
@@ -31,6 +33,20 @@ describe('orden de las cláusulas', () => {
     expect(moverClausula(LISTA, 'a', -1)).toBe(LISTA);
     expect(moverClausula(LISTA, 'c', 1)).toBe(LISTA);
     expect(moverClausula(LISTA, 'z', 1)).toBe(LISTA);
+  });
+
+  it('agrega debajo de la elegida, o al final si no se elige o ya no está', () => {
+    expect(claves(agregarDebajo(LISTA, clausula('n'), 'a'))).toBe('anbc');
+    expect(claves(agregarDebajo(LISTA, clausula('n'), 'c'))).toBe('abcn');
+    expect(claves(agregarDebajo(LISTA, clausula('n')))).toBe('abcn');
+    expect(claves(agregarDebajo(LISTA, clausula('n'), 'z'))).toBe('abcn');
+    expect(claves(agregarDebajo([], clausula('n')))).toBe('n');
+  });
+
+  it('el problema se muestra en el campo que lo tiene', () => {
+    expect(campoConProblema(clausula('a', { titulo: ' ' }))).toBe('titulo');
+    expect(campoConProblema(clausula('a', { titulo: 'x'.repeat(500) }))).toBe('titulo');
+    expect(campoConProblema(clausula('a', { texto: '' }))).toBe('texto');
   });
 
   it('la clave de una cláusula propia no se repite', () => {
