@@ -77,6 +77,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Se abre en `app-panel-lateral` sobre el listado, con sus secciones en pestañas. Cada pestaña dice cuántos datos le faltan.
 - Lectura por defecto. Se edita una pestaña a la vez.
 - Guardar y cancelar en el pie del panel. Cancelar con cambios pide confirmación.
+- Lo que se abre desde Empleados (alta, contrato, anexo, finiquito, certificado, movimientos fijos, vacaciones) va en una ventana grande y centrada sobre el listado, con dirección propia: `enVentana(...)` en `empleados.routes.ts`. Al cerrarla se vuelve a la ficha.
 - Lo pendiente se lista con un enlace que lleva al campo.
 - Salir con cambios pide confirmación, también al cambiar de ruta (F-13).
 

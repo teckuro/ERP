@@ -12,6 +12,7 @@ import { PAGINA_VACIA, type PaginaEmpleados } from '../../models/empleado-listad
 import { EmpleadosService } from '../../services/empleados.service';
 import type { VecinosFicha } from '../../rules/vecinos-ficha.rules';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
+import type { VentanaFlujoContainer } from '../ventana-flujo-container/ventana-flujo-container';
 import { ListadoEmpleadosContainer } from './listado-empleados-container';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 
@@ -436,6 +437,15 @@ describe('ListadoEmpleadosContainer', () => {
 
       abrirFicha(true);
       component.alCerrarFicha();
+      await terminar();
+      expect(listarPagina).toHaveBeenCalledOnce();
+    });
+
+    it('al cerrar la ventana de un trámite vuelve a leer el listado', async () => {
+      listarPagina.mockClear();
+      component.alAbrir({ cerrar: vi.fn() } as unknown as VentanaFlujoContainer);
+      expect(component.idAbierto()).toBeNull();
+      component.alCerrar();
       await terminar();
       expect(listarPagina).toHaveBeenCalledOnce();
     });

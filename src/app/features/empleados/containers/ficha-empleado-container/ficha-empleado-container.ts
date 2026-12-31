@@ -744,12 +744,13 @@ export class FichaEmpleadoContainer implements OnInit {
   private abrirDatoPendiente(): void {
     const seccion = this.contextoNomina?.seccion;
     if (!this.empleado()) return;
-    // Al volver del contrato se abre donde estaba.
+    // Al cerrar la ventana del contrato o de Vacaciones se abre donde estaba.
+    const pedida = this.route.snapshot.queryParamMap.get('pestana');
     if (
-      this.route.snapshot.queryParamMap.get('pestana') === 'documentos' &&
-      this.pestanas().some(({ id }) => id === 'documentos')
+      (pedida === 'documentos' || pedida === 'vacaciones') &&
+      this.pestanas().some(({ id }) => id === pedida)
     ) {
-      this.pestana.set('documentos');
+      this.pestana.set(pedida);
       return;
     }
     if (seccion) {
