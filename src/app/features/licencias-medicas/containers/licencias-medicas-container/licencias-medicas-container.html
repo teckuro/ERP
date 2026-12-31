@@ -8,6 +8,7 @@
   [cargando]="cargando()"
   [mensajeError]="errorCarga()"
   [puedeEditar]="puedeEditar()"
+  [porCorreo]="plan.incluye('licencias_correo')"
   (vistaCambia)="vista.set($event)"
   (recargar)="cargar()"
   (registrar)="registrar()"

@@ -20,6 +20,7 @@ import {
   mensajeErrorAccion,
   mensajeErrorParaUsuario,
 } from '../../../../core/errors/erp-supabase-user-message';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import {
   AccionesFilaComponent,
   EstadoFilaComponent,
@@ -72,6 +73,9 @@ import { PlantillasContratoService } from '../../services/plantillas-contrato.se
 export class PlantillasContratoContainer implements OnInit {
   private readonly servicio = inject(PlantillasContratoService);
   private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
+  private readonly plan = inject(PlanEmpresaStore);
+  /** Sin plantillas propias en el plan, el texto base se lee y se marca como revisado (PLAN-01). */
+  readonly puedeCambiarTexto = computed(() => this.plan.incluye('plantillas'));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 

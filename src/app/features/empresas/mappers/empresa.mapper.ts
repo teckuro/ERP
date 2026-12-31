@@ -1,4 +1,5 @@
 import type { Database } from '../../../core/models/database.types';
+import { normalizarPlan } from '../../../core/plan-empresa/plan-empresa.rules';
 import { formatRut } from '../../empleados/mappers/empleado-listado.mapper';
 import type {
   EmpresaDetalle,
@@ -31,6 +32,7 @@ export type EmpresaListRow = Pick<
   | 'representante_legal_nombre'
   | 'representante_legal_rut'
   | 'metodo_descuento_ausencias'
+  | 'plan'
 > & {
   organismo_administrador_ley_16744?: OrganismoFila | OrganismoFila[] | null;
 };
@@ -48,6 +50,7 @@ export function mapEmpresaRowToListadoFila(row: EmpresaListRow): EmpresaListadoF
       : null,
     metodoDescuentoAusencias:
       row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
+    plan: normalizarPlan(row.plan),
     faltan: faltantesEmpresa({
       comuna: row.comuna,
       aplicaMutual: row.aplica_ley_16744,
@@ -90,6 +93,7 @@ export function mapEmpresaRowToDetalle(row: EmpresaRow): EmpresaDetalle {
     vigenciaInicio: row.vigencia_inicio,
     vigenciaFin: row.vigencia_fin,
     metodoDescuentoAusencias: row.metodo_descuento_ausencias === 'DIAS_MES' ? 'DIAS_MES' : 'BASE_30',
+    plan: normalizarPlan(row.plan),
   };
 }
 
@@ -130,6 +134,7 @@ function mapEmpresaFormToDb(payload: EmpresaFormPayload): EmpresaInsert {
     vigencia_inicio: aplicaMutual ? payload.vigenciaInicio : null,
     vigencia_fin: aplicaMutual ? payload.vigenciaFin : null,
     metodo_descuento_ausencias: payload.metodoDescuentoAusencias,
+    plan: payload.plan,
     updated_at: new Date().toISOString(),
   };
 }

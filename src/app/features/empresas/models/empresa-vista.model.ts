@@ -5,6 +5,7 @@ export type PestanaEmpresa = 'datos' | 'contacto' | 'mutual';
 export interface EmpresaVista extends EmpresaListadoFila {
   mutualNombre: string;
   ausencias: string;
+  planNombre: string;
   /** `null`: no se pudo contar. */
   trabajadores: number | null;
   completa: 'si' | 'no';

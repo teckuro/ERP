@@ -11,6 +11,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
@@ -66,6 +67,7 @@ import { EmpresasService } from '../../services/empresas.service';
 })
 export class ListadoEmpresasContainer implements OnInit {
   private readonly servicio = inject(EmpresasService);
+  private readonly planEmpresa = inject(PlanEmpresaStore);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly ruta = inject(ActivatedRoute);
@@ -244,6 +246,10 @@ export class ListadoEmpresasContainer implements OnInit {
 
   /** Si todavía falta algo, lleva a la pestaña donde se completa. */
   private alGuardar(guardada: EmpresaDetalle): void {
+    // El menú de la propia empresa cambia con su plan.
+    if (this.empresaActiva.empresaActivaId() === guardada.idEmpresa) {
+      this.planEmpresa.plan.set(guardada.plan);
+    }
     const faltan = faltantesEmpresa(guardada);
     const siguiente = pestanaPendiente(faltan);
     if (siguiente) {

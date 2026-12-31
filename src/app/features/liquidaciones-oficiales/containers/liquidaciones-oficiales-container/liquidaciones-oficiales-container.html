@@ -41,6 +41,7 @@
   <app-panel-pago
     [filas]="pago.filas"
     [hoy]="hoy"
+    [conPagos]="plan.incluye('pagos')"
     [conVolver]="pago.desde !== null"
     [guardando]="ocupado()"
     [mensajeError]="errorPanel()"

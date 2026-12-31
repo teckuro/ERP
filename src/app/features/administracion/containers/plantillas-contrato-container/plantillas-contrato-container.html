@@ -68,15 +68,17 @@
             />
             Ver con datos de ejemplo
           </label>
-          <button
-            type="button"
-            class="boton"
-            data-testid="plantilla-pegar"
-            [disabled]="guardando()"
-            (click)="pegando.set(true)"
-          >
-            Pegar un contrato
-          </button>
+          @if (puedeCambiarTexto()) {
+            <button
+              type="button"
+              class="boton"
+              data-testid="plantilla-pegar"
+              [disabled]="guardando()"
+              (click)="pegando.set(true)"
+            >
+              Pegar un contrato
+            </button>
+          }
           @if (!revisada() && !modificada()) {
             <button
               type="button"
@@ -187,44 +189,48 @@
               }
             }
           </div>
-          <app-acciones-fila>
-            <button
-              type="button"
-              title="Subir"
-              [attr.aria-label]="'Subir ' + fila.titulo"
-              [disabled]="fila.primera || guardando()"
-              (click)="mover(fila.clausula.clave, -1)"
-            >
-              <lucide-icon [img]="subirIcon" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              title="Bajar"
-              [attr.aria-label]="'Bajar ' + fila.titulo"
-              [disabled]="fila.ultima || guardando()"
-              (click)="mover(fila.clausula.clave, 1)"
-            >
-              <lucide-icon [img]="bajarIcon" aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              title="Editar"
-              [attr.aria-label]="'Editar ' + fila.titulo"
-              [attr.aria-expanded]="editando() === fila.clausula.clave"
-              [attr.data-editar]="fila.clausula.clave"
-              [disabled]="guardando()"
-              (click)="editando.set(editando() === fila.clausula.clave ? '' : fila.clausula.clave)"
-            >
-              <lucide-icon [img]="editarIcon" aria-hidden="true" />
-            </button>
-          </app-acciones-fila>
+          @if (puedeCambiarTexto()) {
+            <app-acciones-fila>
+              <button
+                type="button"
+                title="Subir"
+                [attr.aria-label]="'Subir ' + fila.titulo"
+                [disabled]="fila.primera || guardando()"
+                (click)="mover(fila.clausula.clave, -1)"
+              >
+                <lucide-icon [img]="subirIcon" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                title="Bajar"
+                [attr.aria-label]="'Bajar ' + fila.titulo"
+                [disabled]="fila.ultima || guardando()"
+                (click)="mover(fila.clausula.clave, 1)"
+              >
+                <lucide-icon [img]="bajarIcon" aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                title="Editar"
+                [attr.aria-label]="'Editar ' + fila.titulo"
+                [attr.aria-expanded]="editando() === fila.clausula.clave"
+                [attr.data-editar]="fila.clausula.clave"
+                [disabled]="guardando()"
+                (click)="
+                  editando.set(editando() === fila.clausula.clave ? '' : fila.clausula.clave)
+                "
+              >
+                <lucide-icon [img]="editarIcon" aria-hidden="true" />
+              </button>
+            </app-acciones-fila>
+          }
         </li>
       }
       <li class="hoja__fijo">
         <p>Al final van las firmas de la empresa y de la persona, con su nombre y RUT.</p>
       </li>
     </ol>
-    @if (!llena() && !pegando()) {
+    @if (!llena() && !pegando() && puedeCambiarTexto()) {
       <button
         type="button"
         class="boton agregar"

@@ -28,6 +28,25 @@
   } @else if (formulario(); as datos) {
     <form id="form-empresa" novalidate (ngSubmit)="guardar.emit()">
       <fieldset class="campos" [disabled]="guardando()">
+        @if (pestana() === 'datos') {
+          <div class="form-field form-field--wide">
+            <div class="field-label-row">
+              <label for="empresa-plan">Plan</label>
+              <app-aviso-info [avisos]="detallePlan()" etiqueta="Qué trae este plan" tono="info" />
+            </div>
+            <select
+              id="empresa-plan"
+              name="plan"
+              class="employee-control"
+              [ngModel]="datos.plan"
+              (ngModelChange)="cambiar.emit({ plan: $event })"
+            >
+              @for (plan of planes; track plan.id) {
+                <option [ngValue]="plan.id">{{ plan.nombre }}</option>
+              }
+            </select>
+          </div>
+        }
         @if (pestana() === 'mutual') {
           <div class="form-field">
             <div class="field-label-row">

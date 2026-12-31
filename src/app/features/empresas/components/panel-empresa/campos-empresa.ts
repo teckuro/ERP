@@ -2,7 +2,11 @@ import type { FormularioEmpresa, PestanaEmpresa } from '../../models/empresa-vis
 
 type CampoTexto = Exclude<
   keyof FormularioEmpresa,
-  'aplicaMutual' | 'idOrganismoMutual' | 'metodoDescuentoAusencias' | 'tasaAdicionalDiferenciada'
+  | 'aplicaMutual'
+  | 'idOrganismoMutual'
+  | 'metodoDescuentoAusencias'
+  | 'plan'
+  | 'tasaAdicionalDiferenciada'
 >;
 
 export interface CampoEmpresa {

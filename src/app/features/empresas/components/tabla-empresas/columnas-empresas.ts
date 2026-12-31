@@ -28,6 +28,14 @@ export const COLUMNAS_EMPRESAS: DataGridColumn<EmpresaVista>[] = [
     priorityResponsive: 'tertiary',
   },
   {
+    id: 'plan',
+    header: 'Plan',
+    field: 'planNombre',
+    width: '100px',
+    ayuda: 'Lo que contrató. Sin plan, la empresa usa todo.',
+    priorityResponsive: 'tertiary',
+  },
+  {
     id: 'mutual',
     header: 'Mutual',
     field: 'mutualNombre',
@@ -42,6 +50,8 @@ export const COLUMNAS_EMPRESAS: DataGridColumn<EmpresaVista>[] = [
     field: 'ausencias',
     width: '190px',
     ayuda: 'Cómo se valora un día no trabajado.',
+    // Se ve en la ficha: con el plan, la grilla ya no la alcanza a mostrar entera.
+    visible: false,
     priorityResponsive: 'tertiary',
   },
   {

@@ -283,6 +283,15 @@ function etapaLiquidaciones(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | 
   });
 }
 
+/** Sin Pagos en el plan, los pagos hechos se registran en Liquidaciones (PLAN-01). */
+function etapaPagosSegunPlan(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): EtapaMes {
+  const pagos = etapaPagos(e, nomina);
+  if (!e.sinPagos) return pagos;
+  const { liquidaciones: ruta } = RUTAS;
+  const accion = pagos.estado === 'pendiente' ? 'Ir a Liquidaciones' : 'Ver liquidaciones';
+  return { ...pagos, pantalla: ruta, ruta, accion };
+}
+
 function etapaPagos(e: EntradaAvanceMes, nomina: NominaPeriodoResumen | null): EtapaMes {
   if (!e.nominas) return sinDatos('pagos', motivoSinNominas(e));
   if (!nomina || !ESTADOS_LIQUIDADA.has(nomina.estado)) {
@@ -349,7 +358,7 @@ export function construirAvanceMes(e: EntradaAvanceMes): AvanceMes {
     etapaMovimientos(e, nomina),
     etapaNomina(e, nomina),
     etapaLiquidaciones(e, legal),
-    etapaPagos(e, legal),
+    etapaPagosSegunPlan(e, legal),
     etapaDeclaraciones(e, legal),
   ].map((actual) =>
     e.sinAcceso.includes(actual.id)

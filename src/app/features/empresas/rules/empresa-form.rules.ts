@@ -150,5 +150,6 @@ export function mapDetalleToFormPayload(
     vigenciaInicio: detalle.vigenciaInicio,
     vigenciaFin: detalle.vigenciaFin,
     metodoDescuentoAusencias: detalle.metodoDescuentoAusencias,
+    plan: detalle.plan,
   };
 }

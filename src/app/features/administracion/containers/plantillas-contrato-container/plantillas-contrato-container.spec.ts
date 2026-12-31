@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -219,5 +220,17 @@ describe('PlantillasContratoContainer', () => {
     casilla.click();
     await ver();
     expect(casilla.checked).toBe(false);
+  });
+
+  it('en el plan Esencial el texto se lee y se revisa, pero no se cambia (PLAN-01)', async () => {
+    await abrir();
+    expect(uno('plantilla-pegar')).not.toBeNull();
+    TestBed.inject(PlanEmpresaStore).plan.set('esencial');
+    await ver();
+    expect(uno('plantilla-pegar')).toBeNull();
+    expect(uno('clausula-agregar')).toBeNull();
+    expect(host().querySelector('[data-editar]')).toBeNull();
+    expect(uno('plantilla-revisar')).not.toBeNull();
+    expect(uno('plantilla-exigir')).not.toBeNull();
   });
 });
