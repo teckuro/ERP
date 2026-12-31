@@ -40,7 +40,7 @@ describe('PlantillasContratoContainer', () => {
   /** jsdom no desplaza la página. */
   const espiarDesplazamiento = () => {
     const llegar = vi.fn();
-    Element.prototype.scrollIntoView = llegar;
+    HTMLElement.prototype.scrollIntoView = llegar;
     return llegar;
   };
 
