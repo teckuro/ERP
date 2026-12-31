@@ -12,13 +12,13 @@ SELECT (jsonb_populate_record(NULL::empresa, to_jsonb(e) || jsonb_build_object('
 INSERT INTO perfil_acceso
 SELECT (jsonb_populate_record(NULL::perfil_acceso, to_jsonb(p) || jsonb_build_object('id_perfil', 999990 + n, 'id_empresa', 999990 + LEAST(n, 2),
         'nombre', 'Ficticio ' || n, 'activo', TRUE,
-        'rol_base', CASE n WHEN 3 THEN 'consulta' ELSE 'admin_remuneraciones' END, 'permisos', '{}'::JSONB))).*
+        'rol_base', CASE n WHEN 3 THEN 'consulta_remuneraciones' ELSE 'admin_remuneraciones' END, 'permisos', '{}'::JSONB))).*
   FROM (SELECT * FROM perfil_acceso ORDER BY id_perfil LIMIT 1) p, generate_series(1, 3) n;
 INSERT INTO auth.users (id, aud, role, email, raw_app_meta_data, raw_user_meta_data)
 SELECT ('00000000-0000-0000-0000-00000099999' || n)::UUID, 'authenticated', 'authenticated',
        'param' || n || '@erp-staging.test',
        jsonb_build_object('id_empresa', 999990 + LEAST(n, 2), 'id_perfil', 999990 + n,
-                          'role', CASE n WHEN 3 THEN 'consulta' ELSE 'admin_remuneraciones' END), '{}'
+                          'role', CASE n WHEN 3 THEN 'consulta_remuneraciones' ELSE 'admin_remuneraciones' END), '{}'
   FROM generate_series(1, 3) n;
 
 -- 1 y 2: administran cada empresa. 3: solo consulta, en la segunda.
