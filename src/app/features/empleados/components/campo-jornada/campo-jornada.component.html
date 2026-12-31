@@ -1,0 +1,109 @@
+<div class="form-field--checkbox" data-campo="horario">
+  <label class="employee-checkbox-row">
+    <input id="contrato-turnos" type="checkbox" [formControl]="turnos()" />
+    Trabaja por turnos
+  </label>
+</div>
+@if (turnos().value) {
+  <p class="field-message field-message--nota" data-campo="horario">
+    Los turnos se rigen por el reglamento interno.
+  </p>
+} @else {
+  @for (tramo of horarios().controls; track tramo; let i = $index) {
+    <div
+      class="horario"
+      role="group"
+      data-campo="horario"
+      data-testid="contrato-horario"
+      [id]="'horario-' + i"
+      [attr.aria-label]="'Horario ' + (i + 1)"
+      [formGroup]="tramo"
+    >
+      <div class="dias" role="group" aria-label="Días">
+        @for (dia of dias; track dia.id) {
+          <label class="opcion" [title]="dia.nombre">
+            <input
+              type="checkbox"
+              [attr.aria-label]="dia.nombre"
+              [checked]="tramo.controls.dias.value.includes(dia.id)"
+              (change)="marcarDia(i, dia.id)"
+            />
+            <span aria-hidden="true">{{ dia.letra }}</span>
+          </label>
+        }
+      </div>
+      <div class="horas">
+        <div class="form-field">
+          <div class="field-label-row">
+            <label [for]="'entra-' + i">Entrada</label>
+          </div>
+          <input
+            type="time"
+            formControlName="entra"
+            class="employee-control"
+            [id]="'entra-' + i"
+            [class.is-invalid]="errorHorario()"
+            [attr.aria-invalid]="errorHorario() ? 'true' : null"
+            aria-describedby="contrato-horario-error"
+          />
+        </div>
+        <div class="form-field">
+          <div class="field-label-row"><label [for]="'sale-' + i">Salida</label></div>
+          <input
+            type="time"
+            formControlName="sale"
+            class="employee-control"
+            [id]="'sale-' + i"
+            [class.is-invalid]="errorHorario()"
+            [attr.aria-invalid]="errorHorario() ? 'true' : null"
+            aria-describedby="contrato-horario-error"
+          />
+        </div>
+        @if (i > 0) {
+          <button
+            type="button"
+            class="enlace-boton"
+            [attr.aria-label]="'Quitar el horario ' + (i + 1)"
+            (click)="quitarHorario(i)"
+          >
+            Quitar
+          </button>
+        }
+      </div>
+    </div>
+  }
+}
+<p
+  id="contrato-horario-error"
+  class="field-message"
+  [class.field-message--nota]="!errorHorario()"
+  role="status"
+  data-testid="contrato-horas"
+  [textContent]="errorHorario() || (horas() ? 'Suma ' + horas() + ' horas semanales.' : '')"
+></p>
+@if (!turnos().value && puedeSumar()) {
+  <button
+    type="button"
+    class="enlace-boton"
+    data-testid="contrato-otro-horario"
+    (click)="sumarHorario()"
+  >
+    Agregar otro horario
+  </button>
+}
+<div class="form-field medio" data-campo="colacion">
+  <div class="field-label-row"><label for="contrato-colacion">Colación</label></div>
+  <select
+    id="contrato-colacion"
+    [formControl]="colacion()"
+    aria-describedby="contrato-colacion-error"
+    class="employee-control"
+    [class.is-invalid]="errorColacion()"
+    [attr.aria-invalid]="errorColacion() ? 'true' : null"
+  >
+    @for (minutos of colaciones(); track minutos) {
+      <option [ngValue]="minutos">{{ minutos }} minutos</option>
+    }
+  </select>
+  <p id="contrato-colacion-error" class="field-message" [textContent]="errorColacion()"></p>
+</div>

@@ -87,6 +87,30 @@ export function atrasoContrato(
   return atrasado.rutaFirmado ? 'Contrato sin registrar' : 'Contrato sin firmar';
 }
 
+/** Lo que muestran los pasos después de emitir, sea un contrato o un anexo. */
+export interface PapelEnPasos {
+  papel: 'contrato' | 'anexo';
+  titulo: string;
+  estado: EstadoContrato;
+  detalle: string;
+  firmado: boolean;
+  /** `aaaa-mm-dd`. La ley fija un plazo para firmar el contrato, no para un anexo. */
+  firmarHasta: string | null;
+  registrarHasta: string;
+  registradoEl: string | null;
+}
+
+export const pasosDelContrato = (contrato: ContratoEmitido, hoy: string): PapelEnPasos => ({
+  papel: 'contrato',
+  titulo: `Contrato N° ${contrato.numero}`,
+  estado: estadoContrato(contrato, hoy),
+  detalle: detalleEmision(contrato),
+  firmado: contrato.rutaFirmado !== null,
+  firmarHasta: contrato.firmarHasta,
+  registrarHasta: registrarHasta(contrato),
+  registradoEl: contrato.registradoEl,
+});
+
 export interface FilaContrato {
   id: number;
   titulo: string;
@@ -140,6 +164,10 @@ const CAMPOS: readonly string[] = [
   'beneficios',
   'documentos',
   'fecha',
+  'temas',
+  'otro',
+  'rige',
+  'contratoFecha',
 ] satisfies CampoContrato[];
 
 /** Separa lo que se corrige en esta pantalla de lo que se corrige en otra. */
@@ -154,6 +182,17 @@ export function repartirFaltas(faltan: readonly FaltaContrato[]): {
       .map(({ campo, texto }) => ({ campo: campo as CampoContrato, texto })),
     fuera: faltan.filter((falta) => !esDeAqui(falta)),
   };
+}
+
+/** Lo que falta en esta pantalla, por campo: el primero de cada uno. */
+export function erroresPorCampo(
+  faltan: readonly FaltaContrato[],
+): Partial<Record<CampoContrato, string>> {
+  return Object.fromEntries(
+    repartirFaltas(faltan)
+      .aqui.reverse()
+      .map(({ campo, texto }) => [campo, `${texto}.`]),
+  );
 }
 
 export const tituloFaltas = (cantidad: number): string =>

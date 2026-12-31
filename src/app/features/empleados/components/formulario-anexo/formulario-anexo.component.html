@@ -1,0 +1,289 @@
+<form
+  class="datos"
+  novalidate
+  [formGroup]="form"
+  (ngSubmit)="emitir.emit()"
+  (focusin)="alEnfocar($event)"
+  (focusout)="mirar.emit(null)"
+>
+  <div class="datos__cuerpo">
+    <h2>Anexo de {{ vista().nombre }}</h2>
+    <p class="texto">
+      @if (vista().contrato; as numero) {
+        Modifica el contrato N° {{ numero }}.
+      } @else {
+        Modifica un contrato que se firmó fuera del sistema.
+      }
+      El sueldo, los haberes, el cargo y la duración salen de la ficha: cámbielos ahí primero.
+      <a target="_blank" [routerLink]="['/empleados', vista().idPersona]"
+        >Abrir la ficha en otra pestaña</a
+      >
+    </p>
+
+    <app-avisos-contrato
+      [vista]="vista()"
+      [puedeAbrir]="puedeAbrir()"
+      [intentado]="intentado()"
+      (enfocar)="enfocar($event)"
+    />
+
+    <fieldset id="anexo-temas" class="grupo" aria-describedby="anexo-temas-error">
+      <legend>Qué cambia</legend>
+      <div class="temas">
+        @for (tema of temas(); track tema.id) {
+          <div class="tema">
+            <label class="employee-checkbox-row">
+              <input
+                type="checkbox"
+                [attr.data-testid]="'anexo-tema-' + tema.id"
+                [checked]="form.controls.temas.value.includes(tema.id)"
+                (change)="marcarTema(tema.id)"
+              />
+              {{ tema.texto }}
+            </label>
+            @if (tema.cambio; as cambio) {
+              @if (cambio.antes !== cambio.ahora) {
+                <p class="cambio" [attr.data-testid]="'anexo-cambio-' + tema.id">
+                  @if (cambio.antes) {
+                    <span>Antes: {{ cambio.antes }}</span>
+                  }
+                  <strong>En la ficha: {{ cambio.ahora }}</strong>
+                </p>
+              }
+            }
+            @if (form.controls.temas.value.includes(tema.id)) {
+              @switch (tema.id) {
+                @case ('cargo') {
+                  <div class="form-field" data-campo="funciones">
+                    <div class="field-label-row">
+                      <label for="anexo-funciones">Funciones</label>
+                    </div>
+                    <textarea
+                      id="anexo-funciones"
+                      formControlName="funciones"
+                      rows="4"
+                      maxlength="1500"
+                      aria-describedby="anexo-funciones-nota anexo-funciones-error"
+                      class="employee-control employee-control--textarea"
+                      [class.is-invalid]="errores().funciones"
+                      [attr.aria-invalid]="errores().funciones ? 'true' : null"
+                    ></textarea>
+                    <p id="anexo-funciones-nota" class="field-message field-message--nota">
+                      Con una función por línea, salen como lista a), b), c).
+                    </p>
+                    <p
+                      id="anexo-funciones-error"
+                      class="field-message"
+                      [textContent]="errores().funciones"
+                    ></p>
+                  </div>
+                }
+                @case ('lugar') {
+                  <div class="form-field" data-campo="lugar">
+                    <div class="field-label-row"><label for="anexo-lugar">Nuevo lugar</label></div>
+                    <textarea
+                      id="anexo-lugar"
+                      formControlName="lugar"
+                      rows="2"
+                      maxlength="200"
+                      aria-describedby="anexo-lugar-error"
+                      class="employee-control employee-control--textarea"
+                      [class.is-invalid]="errores().lugar"
+                      [attr.aria-invalid]="errores().lugar ? 'true' : null"
+                    ></textarea>
+                    <p
+                      id="anexo-lugar-error"
+                      class="field-message"
+                      [textContent]="errores().lugar"
+                    ></p>
+                  </div>
+                }
+                @case ('jornada') {
+                  @if (vista().sinHorario) {
+                    <p class="texto">Sin límite de jornada, según la ficha.</p>
+                  } @else {
+                    <app-campo-jornada
+                      [turnos]="form.controls.turnos"
+                      [horarios]="form.controls.horarios"
+                      [colacion]="form.controls.colacion"
+                      [horas]="vista().horas"
+                      [errorHorario]="errores().horario ?? ''"
+                      [errorColacion]="errores().colacion ?? ''"
+                    />
+                  }
+                }
+                @case ('variable') {
+                  <div class="form-field" data-campo="variable">
+                    <div class="field-label-row">
+                      <label for="anexo-variable">Qué se paga</label>
+                    </div>
+                    <textarea
+                      id="anexo-variable"
+                      formControlName="variable"
+                      rows="3"
+                      maxlength="500"
+                      placeholder="una comisión del 2 % de las ventas netas cobradas en el mes"
+                      aria-describedby="anexo-variable-error"
+                      class="employee-control employee-control--textarea"
+                      [class.is-invalid]="errores().variable"
+                      [attr.aria-invalid]="errores().variable ? 'true' : null"
+                    ></textarea>
+                    <p
+                      id="anexo-variable-error"
+                      class="field-message"
+                      [textContent]="errores().variable"
+                    ></p>
+                  </div>
+                }
+                @case ('pago') {
+                  <div class="par-campos">
+                    <div class="form-field" data-campo="diaPago">
+                      <div class="field-label-row">
+                        <label for="anexo-diaPago">Día de pago</label>
+                      </div>
+                      <select
+                        id="anexo-diaPago"
+                        formControlName="diaPago"
+                        aria-describedby="anexo-diaPago-error"
+                        class="employee-control"
+                        [class.is-invalid]="errores().diaPago"
+                        [attr.aria-invalid]="errores().diaPago ? 'true' : null"
+                      >
+                        <option value="" disabled>Seleccione</option>
+                        @for (opcion of diasPago; track opcion.id) {
+                          <option [value]="opcion.id">{{ opcion.texto }}</option>
+                        }
+                      </select>
+                      <p
+                        id="anexo-diaPago-error"
+                        class="field-message"
+                        [textContent]="errores().diaPago"
+                      ></p>
+                    </div>
+                    <div class="form-field" data-campo="formaPago">
+                      <div class="field-label-row">
+                        <label for="anexo-formaPago">Forma de pago</label>
+                      </div>
+                      <select
+                        id="anexo-formaPago"
+                        formControlName="formaPago"
+                        class="employee-control"
+                      >
+                        @for (opcion of formasPago; track opcion.id) {
+                          <option [value]="opcion.id">{{ opcion.texto }}</option>
+                        }
+                      </select>
+                    </div>
+                  </div>
+                }
+                @case ('otro') {
+                  <div class="form-field" data-campo="otro">
+                    <div class="field-label-row">
+                      <label for="anexo-otro">Qué se acuerda</label>
+                    </div>
+                    <textarea
+                      id="anexo-otro"
+                      formControlName="otro"
+                      rows="5"
+                      maxlength="3000"
+                      aria-describedby="anexo-otro-nota anexo-otro-error"
+                      class="employee-control employee-control--textarea"
+                      [class.is-invalid]="errores().otro"
+                      [attr.aria-invalid]="errores().otro ? 'true' : null"
+                    ></textarea>
+                    <p id="anexo-otro-nota" class="field-message field-message--nota">
+                      Con un acuerdo por línea, salen como lista a), b), c).
+                    </p>
+                    <p
+                      id="anexo-otro-error"
+                      class="field-message"
+                      [textContent]="errores().otro"
+                    ></p>
+                  </div>
+                }
+              }
+            }
+          </div>
+        }
+      </div>
+      <p id="anexo-temas-error" class="field-message" [textContent]="errores().temas"></p>
+    </fieldset>
+
+    <fieldset class="grupo">
+      <legend>Fechas</legend>
+      <div class="par-campos">
+        <div class="form-field" data-campo="rige">
+          <div class="field-label-row"><label for="anexo-rige">Rige desde</label></div>
+          <app-calendar-input
+            id="anexo-rige"
+            formControlName="rige"
+            ariaDescribedby="anexo-rige-error"
+            [clearable]="false"
+            [invalid]="!!errores().rige"
+          />
+          <p
+            id="anexo-rige-error"
+            class="field-message"
+            [class.field-message--nota]="!errores().rige"
+            [textContent]="errores().rige || 'Desde cuándo vale el cambio.'"
+          ></p>
+        </div>
+        <div class="form-field" data-campo="fecha">
+          <div class="field-label-row"><label for="anexo-fecha">Fecha del anexo</label></div>
+          <app-calendar-input
+            id="anexo-fecha"
+            formControlName="fecha"
+            ariaDescribedby="anexo-fecha-error"
+            [clearable]="false"
+            [min]="hoy"
+            [invalid]="!!errores().fecha"
+          />
+          <p
+            id="anexo-fecha-error"
+            class="field-message"
+            [class.field-message--nota]="!errores().fecha"
+            [textContent]="errores().fecha || 'El día en que se firma.'"
+          ></p>
+        </div>
+      </div>
+      @if (vista().contrato === null) {
+        <div class="form-field medio" data-campo="contratoFecha">
+          <div class="field-label-row">
+            <label for="anexo-contratoFecha">Fecha del contrato</label>
+          </div>
+          <app-calendar-input
+            id="anexo-contratoFecha"
+            formControlName="contratoFecha"
+            ariaDescribedby="anexo-contratoFecha-error"
+            [clearable]="false"
+            [max]="hoy"
+            [invalid]="!!errores().contratoFecha"
+          />
+          <p
+            id="anexo-contratoFecha-error"
+            class="field-message"
+            [class.field-message--nota]="!errores().contratoFecha"
+            [textContent]="errores().contratoFecha || 'La que dice el contrato firmado.'"
+          ></p>
+        </div>
+      }
+    </fieldset>
+  </div>
+  <!-- Junto al botón: arriba quedaría fuera de la vista. -->
+  @if (mensajeError()) {
+    <p class="nota nota--error datos__error" role="alert">{{ mensajeError() }}</p>
+  }
+  <div class="datos__pie">
+    <button
+      type="submit"
+      class="boton boton--principal"
+      data-testid="anexo-emitir"
+      [disabled]="emitiendo()"
+    >
+      {{ emitiendo() ? 'Emitiendo…' : 'Emitir anexo' }}
+    </button>
+    <button type="button" class="boton" [disabled]="emitiendo()" (click)="cancelar.emit()">
+      Cancelar
+    </button>
+  </div>
+</form>

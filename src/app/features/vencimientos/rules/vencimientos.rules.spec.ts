@@ -104,6 +104,40 @@ describe('contratos por registrar en la DT (art. 9 bis)', () => {
   });
 });
 
+describe('anexos', () => {
+  const plazo = (firmado: boolean) =>
+    construir({
+      anexos: [
+        {
+          id: 5,
+          numero: 2,
+          idContrato: 9,
+          idPersona: 7,
+          nombre: 'Ana Prueba',
+          rige: '2027-01-01',
+          firmado,
+          fecha: '2026-12-01',
+        },
+      ],
+    })[0];
+
+  it('por firmar, se avisa por la fecha desde la que rige', () => {
+    expect(plazo(false)).toMatchObject({
+      titulo: 'Firmar el anexo de Ana Prueba',
+      fecha: '2027-01-01',
+      ruta: '/empleados/7/contrato/9/anexo/5',
+    });
+  });
+
+  it('ya firmado, se registra en 15 días hábiles, como informa la DT', () => {
+    // Sin el feriado del 8 de diciembre.
+    expect(plazo(true)).toMatchObject({
+      titulo: 'Registrar en la DT el anexo de Ana Prueba',
+      fecha: '2026-12-23',
+    });
+  });
+});
+
 describe('contratos por hacer (art. 9)', () => {
   const plazo = (datos: object) =>
     construir({

@@ -4,12 +4,7 @@ import { Printer, Upload } from 'lucide-angular/src/icons';
 
 import { EstadoFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
-import type { ContratoEmitido } from '../../models/contrato-documento.model';
-import {
-  detalleEmision,
-  estadoContrato,
-  registrarHasta,
-} from '../../utils/contrato-documento.presenter';
+import type { PapelEnPasos } from '../../utils/contrato-documento.presenter';
 
 /** Qué sigue después de emitir: imprimir, firmar, guardar la copia y registrar en la DT. */
 @Component({
@@ -23,7 +18,7 @@ import {
   ],
 })
 export class PasosContratoComponent {
-  readonly contrato = input.required<ContratoEmitido>();
+  readonly papel = input.required<PapelEnPasos>();
   readonly nombre = input('');
   readonly hoy = input.required<string>();
   readonly puedeEditar = input(false);
@@ -39,17 +34,16 @@ export class PasosContratoComponent {
   readonly imprimirIcon = Printer;
   readonly subirIcon = Upload;
 
-  readonly estado = computed(() => estadoContrato(this.contrato(), this.hoy()));
-  readonly firmado = computed(() => this.contrato().rutaFirmado !== null);
+  readonly esAnexo = computed(() => this.papel().papel === 'anexo');
+  readonly firmado = computed(() => this.papel().firmado);
   readonly registrado = computed(() => {
-    const { registradoEl } = this.contrato();
+    const { registradoEl } = this.papel();
     return registradoEl ? formatearFecha(registradoEl) : '';
   });
-  readonly registrarHasta = computed(() => formatearFecha(registrarHasta(this.contrato())));
-  readonly registroVencido = computed(() => registrarHasta(this.contrato()) < this.hoy());
-  readonly detalle = computed(() => detalleEmision(this.contrato()));
-  readonly firmarHasta = computed(() => formatearFecha(this.contrato().firmarHasta));
-  readonly firmaVencida = computed(() => this.contrato().firmarHasta < this.hoy());
+  readonly registrarHasta = computed(() => formatearFecha(this.papel().registrarHasta));
+  readonly registroVencido = computed(() => this.papel().registrarHasta < this.hoy());
+  readonly firmarHasta = computed(() => formatearFecha(this.papel().firmarHasta));
+  readonly firmaVencida = computed(() => (this.papel().firmarHasta ?? '9') < this.hoy());
 
   elegirArchivo(evento: Event): void {
     const campo = evento.target as HTMLInputElement;

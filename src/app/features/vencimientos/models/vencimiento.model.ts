@@ -100,6 +100,20 @@ export interface ContratoPorFirmar {
   fecha: string;
 }
 
+/** Anexo emitido al que le falta la copia firmada o el registro en la DT. */
+export interface AnexoPorFirmar {
+  id: number;
+  numero: number;
+  idContrato: number;
+  idPersona: number;
+  nombre: string;
+  /** Desde cuándo vale el cambio: conviene que ya esté firmado. */
+  rige: string;
+  firmado: boolean;
+  /** Fecha del anexo. */
+  fecha: string;
+}
+
 export interface LicenciaPorTramitar {
   idLicencia: number;
   nombre: string | null;
@@ -130,6 +144,7 @@ export interface EntradaVencimientos {
   vacaciones: readonly VacacionesPendientes[];
   licencias: readonly LicenciaPorTramitar[];
   porFirmar?: readonly ContratoPorFirmar[];
+  anexos?: readonly AnexoPorFirmar[];
   porCrear?: readonly ContratoPorCrear[];
   finiquitos?: readonly FiniquitoDeContrato[];
   recordatorios?: readonly Recordatorio[];

@@ -1,0 +1,38 @@
+@if (intentado() && faltanAqui().length > 1) {
+  <div
+    id="contrato-errores"
+    class="nota nota--error aviso"
+    role="alert"
+    tabindex="-1"
+    data-testid="contrato-errores"
+  >
+    <strong>{{ tituloFaltas() }}</strong>
+    <ul>
+      @for (falta of faltanAqui(); track falta.texto) {
+        <li>
+          <button type="button" (click)="enfocar.emit(falta.campo)">{{ falta.texto }}</button>
+        </li>
+      }
+    </ul>
+  </div>
+}
+@if (faltanFuera().length) {
+  <div class="nota nota--alerta aviso" data-testid="contrato-falta-fuera">
+    <strong>Antes de emitir falta:</strong>
+    <ul>
+      @for (falta of faltanFuera(); track falta.texto) {
+        <li>
+          {{ falta.texto }}.
+          @if (falta.enlace.ruta; as ruta) {
+            <a target="_blank" [routerLink]="ruta">{{ falta.enlace.texto }}</a>
+          } @else {
+            {{ falta.enlace.texto }}
+          }
+        </li>
+      }
+    </ul>
+  </div>
+}
+@for (aviso of vista().avisos; track aviso) {
+  <p class="nota nota--alerta aviso" data-testid="contrato-aviso">{{ aviso }}</p>
+}

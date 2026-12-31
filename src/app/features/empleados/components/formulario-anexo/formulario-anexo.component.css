@@ -1,0 +1,40 @@
+.temas {
+  display: grid;
+}
+
+.tema {
+  display: grid;
+  gap: 8px;
+  border-top: 1px solid var(--erp-linea);
+  padding: 8px 0;
+}
+
+.tema:last-child {
+  border-bottom: 1px solid var(--erp-linea);
+}
+
+/* Bajo su casilla: 16 de la casilla y 8 de separación. */
+.tema > :not(label) {
+  margin-left: 24px;
+}
+
+.cambio {
+  display: grid;
+  margin-block: 0;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.cambio strong {
+  color: var(--erp-tinta);
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  .tema > :not(label) {
+    margin-left: 0;
+  }
+}

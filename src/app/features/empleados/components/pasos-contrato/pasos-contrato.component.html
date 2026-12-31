@@ -1,12 +1,12 @@
 <div class="datos">
   <div class="datos__cuerpo">
-    <app-estado-fila [tono]="estado().tono">{{ estado().texto }}</app-estado-fila>
-    <h2>Contrato N° {{ contrato().numero }}</h2>
+    <app-estado-fila [tono]="papel().estado.tono">{{ papel().estado.texto }}</app-estado-fila>
+    <h2>{{ papel().titulo }}</h2>
     <p class="texto">
       @if (nombre()) {
         De {{ nombre() }}.
       }
-      {{ detalle() }}.
+      {{ papel().detalle }}.
     </p>
 
     <ol>
@@ -28,7 +28,10 @@
         <h3>Firmar las dos partes</h3>
         @if (!firmado()) {
           <p class="texto">
-            @if (firmaVencida()) {
+            @if (esAnexo()) {
+              Las dos partes firman ambos ejemplares. Sin esas firmas, el cambio no queda por
+              escrito.
+            } @else if (firmaVencida()) {
               El plazo venció el <span class="sin-cortar">{{ firmarHasta() }}</span>. Fírmenlo
               cuanto antes.
             } @else {
@@ -100,7 +103,9 @@
               A más tardar el <span class="sin-cortar">{{ registrarHasta() }}</span>, en
             }
             <a href="https://midt.dirtrab.cl/" target="_blank" rel="noopener">Mi DT</a>, con el
-            contrato ya firmado. Se hace ahí; aquí solo queda anotado.
+            {{
+              esAnexo() ? 'anexo ya firmado y el contrato ya registrado' : 'contrato ya firmado'
+            }}. Se hace ahí; aquí solo queda anotado.
           </p>
           @if (puedeEditar() && firmado()) {
             <button
@@ -131,7 +136,7 @@
         [disabled]="ocupado()"
         (click)="anular.emit()"
       >
-        Anular contrato
+        {{ esAnexo() ? 'Anular anexo' : 'Anular contrato' }}
       </button>
     }
   </div>
