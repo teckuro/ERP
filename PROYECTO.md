@@ -69,6 +69,7 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 - Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
 - En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.
+- Lo de mucha relevancia, como configurar la empresa, va en una ventana centrada y ordenada por grupos.
 - Acciones de fila: solo íconos, siempre en el mismo lugar.
 - Los íconos van solos, sin cuadro ni color de fondo.
 - Los avisos y explicaciones van en un ícono de información que se lee al apretarlo, no en bloques de color.

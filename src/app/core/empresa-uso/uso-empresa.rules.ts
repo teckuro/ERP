@@ -16,9 +16,13 @@ export type TemaUso = (typeof TEMAS_USO)[number];
 /** Un tema que falta es un «No sé»: no oculta nada. */
 export type RespuestasUso = Readonly<Partial<Record<TemaUso, boolean>>>;
 
+export const GRUPOS_USO = ['Sueldos', 'Tipos de contratación'] as const;
+export type GrupoUso = (typeof GRUPOS_USO)[number];
+
 export interface PreguntaUso {
   readonly tema: TemaUso;
   readonly pregunta: string;
+  readonly grupo: GrupoUso;
   /** Qué deja de verse si responde que no. */
   readonly oculta: string;
 }
@@ -26,33 +30,40 @@ export interface PreguntaUso {
 export const PREGUNTAS_USO: readonly PreguntaUso[] = [
   {
     tema: 'variables',
-    pregunta: '¿Paga comisiones, sueldo por día u otros montos que cambian cada mes?',
+    grupo: 'Sueldos',
+    pregunta: '¿Paga por día, comisiones u otros montos variables?',
     oculta: 'Con «No» se ocultan el sueldo variable y la semana corrida en la ficha.',
   },
   {
     tema: 'trabajo_pesado',
+    grupo: 'Sueldos',
     pregunta: '¿Tiene puestos calificados como trabajo pesado?',
     oculta: 'Con «No» se ocultan el trabajo pesado en la ficha y sus tasas en Parámetros.',
   },
   {
     tema: 'zona_extrema',
-    pregunta: '¿Alguien vive y trabaja en una zona extrema, como Arica, Aysén o Magallanes?',
-    oculta: 'Con «No» se oculta en la ficha la rebaja de impuesto por zona extrema.',
+    grupo: 'Sueldos',
+    pregunta: '¿Alguien vive y trabaja en una zona extrema?',
+    oculta:
+      'Por ejemplo, Arica, Aysén o Magallanes. Con «No» se oculta en la ficha la rebaja de impuesto por zona extrema.',
   },
   {
     tema: 'casa_particular',
+    grupo: 'Tipos de contratación',
     pregunta: '¿Contrata a trabajadores de casa particular?',
     oculta: 'Con «No» se ocultan ese tipo de contrato y sus valores en Parámetros.',
   },
   {
     tema: 'tecnico_extranjero',
+    grupo: 'Tipos de contratación',
     pregunta: '¿Contrata a técnicos extranjeros con previsión en su país?',
     oculta: 'Con «No» se oculta esa condición especial en la ficha.',
   },
   {
     tema: 'honorarios',
-    pregunta: '¿Trabaja con personas que emiten boleta de honorarios?',
-    oculta: 'Con «No» se oculta esa opción al crear una persona.',
+    grupo: 'Tipos de contratación',
+    pregunta: '¿Trabaja con personas a honorarios?',
+    oculta: 'Son las que emiten boleta. Con «No» se oculta esa opción al crear una persona.',
   },
 ];
 

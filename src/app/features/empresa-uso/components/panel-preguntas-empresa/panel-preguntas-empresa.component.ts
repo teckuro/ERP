@@ -9,21 +9,21 @@ import {
 import { FormsModule } from '@angular/forms';
 
 import {
+  GRUPOS_USO,
   mismasRespuestas,
   PREGUNTAS_USO,
   type RespuestasUso,
   type TemaUso,
 } from '../../../../core/empresa-uso/uso-empresa.rules';
 import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
-import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { VentanaCentradaComponent } from '../ventana-centrada/ventana-centrada.component';
 
 /** Las preguntas sobre la empresa. Con «No», la pantalla deja de mostrar lo que no usa. */
 @Component({
   selector: 'app-panel-preguntas-empresa',
-  imports: [AvisoInfoComponent, FormsModule, PanelLateralComponent],
+  imports: [AvisoInfoComponent, FormsModule, VentanaCentradaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
-    '../../../empleados/components/form-empleado-shared.css',
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
     './panel-preguntas-empresa.component.css',
   ],
@@ -39,7 +39,10 @@ export class PanelPreguntasEmpresaComponent {
   readonly guardar = output<RespuestasUso>();
   readonly cerrar = output<void>();
 
-  readonly preguntas = PREGUNTAS_USO;
+  readonly grupos = GRUPOS_USO.map((nombre) => ({
+    nombre,
+    preguntas: PREGUNTAS_USO.filter(({ grupo }) => grupo === nombre),
+  }));
   readonly opciones: readonly { valor: boolean | undefined; texto: string }[] = [
     { valor: true, texto: 'Sí' },
     { valor: false, texto: 'No' },

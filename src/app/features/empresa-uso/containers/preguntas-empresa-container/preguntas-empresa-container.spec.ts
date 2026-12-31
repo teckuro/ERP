@@ -17,7 +17,7 @@ describe('PreguntasEmpresaContainer', () => {
   const repository = { leer: vi.fn(), guardar: vi.fn() };
   const usuario = signal<{ id: string } | null>(null);
   const elemento = () => fixture.nativeElement as HTMLElement;
-  const panel = () => elemento().querySelector('app-panel-lateral');
+  const panel = () => elemento().querySelector('app-ventana-centrada');
   const store = () => TestBed.inject(UsoEmpresaStore);
   const esperar = async () => {
     await new Promise((listo) => setTimeout(listo));
@@ -56,7 +56,7 @@ describe('PreguntasEmpresaContainer', () => {
   it('pregunta la primera vez, al entrar al Resumen', async () => {
     await crear();
     expect(panel()?.textContent).toContain('Qué usa su empresa');
-    expect(elemento().querySelectorAll('fieldset')).toHaveLength(6);
+    expect(elemento().querySelectorAll('[role="radiogroup"]')).toHaveLength(6);
   });
 
   it('en otra pantalla no interrumpe', async () => {
