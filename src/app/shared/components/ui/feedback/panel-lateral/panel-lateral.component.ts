@@ -4,6 +4,7 @@ import {
   Component,
   DOCUMENT,
   ElementRef,
+  InjectionToken,
   OnDestroy,
   inject,
   input,
@@ -16,6 +17,9 @@ import { CambiosSinGuardarService } from '../../../../../core/cambios-sin-guarda
 import { retenerFoco } from '../trampa-foco.util';
 
 let siguienteId = 0;
+
+/** Lo provee una ventana: los paneles que se abren dentro van al centro y no a la derecha. */
+export const PANEL_CENTRADO = new InjectionToken<boolean>('PANEL_CENTRADO');
 
 /**
  * Panel que entra por la derecha sobre la pantalla: detalle o tarea corta sin perder el lugar.
@@ -34,6 +38,7 @@ let siguienteId = 0;
       #panel
       class="panel-lateral"
       [class.panel-lateral--amplio]="amplio()"
+      [class.panel-lateral--centrado]="centrado"
       role="dialog"
       aria-modal="true"
       tabindex="-1"
@@ -88,6 +93,7 @@ export class PanelLateralComponent implements AfterViewInit, OnDestroy {
   readonly cerrar = output<void>();
   readonly volver = output<void>();
 
+  readonly centrado = inject(PANEL_CENTRADO, { optional: true }) ?? false;
   readonly equis = XIcon;
   readonly flecha = ArrowLeftIcon;
   readonly idTitulo = `erp-panel-lateral-${siguienteId++}`;

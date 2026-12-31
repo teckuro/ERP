@@ -5,6 +5,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
+import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { VentanaFlujoContainer } from './ventana-flujo-container';
 
 const cerrarPropio = vi.fn();
@@ -28,7 +29,10 @@ class AltaPrueba {
   }
 }
 
-@Component({ template: `<div role="dialog" aria-modal="true" tabindex="-1">Panel</div>` })
+@Component({
+  imports: [PanelLateralComponent],
+  template: `<app-panel-lateral titulo="Nuevo finiquito" />`,
+})
 class ConPanelPrueba {}
 
 @Component({ template: 'Saldos' })
@@ -108,6 +112,15 @@ describe('VentanaFlujoContainer', () => {
     por('ventana-cerrar')?.click();
     await harness.fixture.whenStable();
     expect(TestBed.inject(Router).url).toBe('/empleados/7?pestana=vacaciones');
+  });
+
+  it('los paneles de adentro van al centro; fuera de la ventana siguen a la derecha', async () => {
+    await abrir('/empleados/7/finiquito');
+    expect(host().querySelector('.panel-lateral--centrado')).not.toBeNull();
+
+    const suelto = TestBed.createComponent(ConPanelPrueba);
+    suelto.detectChanges();
+    expect(suelto.nativeElement.querySelector('.panel-lateral--centrado')).toBeNull();
   });
 
   it('Escape cierra la ventana, salvo que haya un panel abierto adentro', async () => {

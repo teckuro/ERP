@@ -13,6 +13,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 import { LucideAngularModule, XIcon } from 'lucide-angular';
 
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
+import { PANEL_CENTRADO } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { retenerFoco } from '../../../../shared/components/ui/feedback/trampa-foco.util';
 import { saleDeEmpleados } from '../../rules/ventana-flujo.rules';
 
@@ -35,7 +36,7 @@ export interface DatosVentanaFlujo {
   templateUrl: './ventana-flujo-container.html',
   styleUrl: './ventana-flujo-container.css',
   // Lo que la pantalla publica (título, acción, cerrar) va en esta ventana y no en la cabecera.
-  providers: [ShellPageContextService],
+  providers: [ShellPageContextService, { provide: PANEL_CENTRADO, useValue: true }],
   host: { '(document:keydown.escape)': 'alPulsarEscape($event)' },
 })
 export class VentanaFlujoContainer implements AfterViewInit, OnDestroy {
