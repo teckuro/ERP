@@ -172,6 +172,14 @@
           >
             Descartar cambios
           </button>
+          <button
+            type="button"
+            class="enlace"
+            data-testid="plantilla-cambios"
+            (click)="viendoCambios.set(true)"
+          >
+            {{ cambios().length === 1 ? 'Ver 1 cambio' : 'Ver ' + cambios().length + ' cambios' }}
+          </button>
         }
         @if (quitada(); as anterior) {
           <p class="estado" role="status">
@@ -198,6 +206,31 @@
   </div>
 } @else if (!errorCarga()) {
   <p class="carga texto" role="status">Cargando las plantillas de contrato…</p>
+}
+
+@if (viendoCambios()) {
+  <app-panel-lateral
+    titulo="Cambios sin guardar"
+    [subtitulo]="'Plantilla ' + nombre()"
+    [amplio]="true"
+    [ocupado]="guardando()"
+    (cerrar)="viendoCambios.set(false)"
+  >
+    <app-matriz-cambios
+      [filas]="cambios()"
+      [conDeshacer]="true"
+      (deshacer)="dejarComoEstaba($event)"
+    />
+    <button
+      pie
+      type="button"
+      class="boton boton--principal"
+      data-testid="cambios-guardar"
+      (click)="guardar()"
+    >
+      Guardar plantilla
+    </button>
+  </app-panel-lateral>
 }
 
 <app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

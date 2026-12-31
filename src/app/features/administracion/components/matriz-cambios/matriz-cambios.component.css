@@ -1,0 +1,116 @@
+:host {
+  display: block;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+thead th {
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 8px 16px 8px 0;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 500;
+  text-align: left;
+}
+
+thead th:first-child {
+  width: 120px;
+}
+
+tbody th,
+td {
+  padding: 4px 16px 12px 0;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+tbody th[scope='row'] {
+  color: var(--erp-tinta-2);
+}
+
+tbody {
+  border-bottom: 1px solid var(--erp-linea);
+}
+
+.clausula th {
+  padding: 8px 0 4px;
+  font-weight: 600;
+}
+
+.clausula div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 32px;
+}
+
+small {
+  margin-left: 8px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+}
+
+.valor {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.vacio {
+  color: var(--erp-tinta-2);
+}
+
+/* Tachado y subrayado: lo que cambió no depende solo del color. */
+del {
+  color: var(--erp-error-texto);
+}
+
+ins {
+  color: var(--erp-primary);
+  font-weight: 500;
+  text-underline-offset: 3px;
+}
+
+/* En una columna angosta, «Antes» y «Ahora» van uno bajo el otro. */
+@media (max-width: 767px) {
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  table,
+  tbody,
+  tr,
+  tbody th,
+  td {
+    display: block;
+  }
+
+  tbody th[scope='row'] {
+    padding: 4px 0 0;
+    font-weight: 500;
+  }
+
+  td {
+    padding: 4px 0 8px;
+  }
+
+  td::before {
+    display: block;
+    color: var(--erp-tinta-2);
+    content: attr(data-columna);
+    font-size: var(--erp-letra-13);
+  }
+}

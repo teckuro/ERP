@@ -219,6 +219,25 @@ describe('PlantillasContratoContainer', () => {
     expect(pantalla.modificada()).toBe(false);
   });
 
+  it('la matriz muestra lo que cambió y deja cada cláusula como estaba', async () => {
+    await abrir();
+    pantalla.escribir('a', { texto: 'Otro texto.' });
+    boton('Quitar Reserva')?.click();
+    await ver();
+    expect(uno('plantilla-cambios')?.textContent).toContain('Ver 2 cambios');
+    uno('plantilla-cambios')?.click();
+    await ver();
+    expect(uno('matriz-cambios')?.textContent).toContain('Se quitó');
+    boton('Dejar como estaba: Reserva')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Dejar como estaba: Funciones');
+    boton('Dejar como estaba: Funciones')?.click();
+    await ver();
+    expect(uno('matriz-cambios')).toBeNull();
+    expect(pantalla.modificada()).toBe(false);
+  });
+
   it('al mover, el foco sigue en la cláusula aunque llegue al borde', async () => {
     await abrir();
     boton('Subir Reserva')?.click();

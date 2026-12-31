@@ -20,14 +20,17 @@ import {
 } from '../../../../core/errors/erp-supabase-user-message';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
 import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
+import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { HojaPlantillaComponent } from '../../components/hoja-plantilla/hoja-plantilla.component';
 import { IndicePlantillasComponent } from '../../components/indice-plantillas/indice-plantillas.component';
+import { MatrizCambiosComponent } from '../../components/matriz-cambios/matriz-cambios.component';
 import { PegarContratoComponent } from '../../components/pegar-contrato/pegar-contrato.component';
 import type {
   Clausula,
   PlantillasEmpresa,
   TipoPlantilla,
 } from '../../models/plantilla-contrato.model';
+import { filasCambios } from '../../presenters/cambios-plantilla.presenter';
 import {
   DATOS_DE_EJEMPLO,
   NOMBRES_PLANTILLA,
@@ -43,6 +46,7 @@ import {
   marcasQueFaltan,
   moverClausula,
 } from '../../rules/plantilla-contrato.rules';
+import { cambiosPlantilla, deshacerCambio } from '../../rules/cambios-plantilla.rules';
 import { PlantillasContratoService } from '../../services/plantillas-contrato.service';
 
 /** Textos de los contratos de trabajo: cambiarlos, ordenarlos y anotar quién los revisó. */
@@ -54,6 +58,8 @@ import { PlantillasContratoService } from '../../services/plantillas-contrato.se
     FormsModule,
     HojaPlantillaComponent,
     IndicePlantillasComponent,
+    MatrizCambiosComponent,
+    PanelLateralComponent,
     PegarContratoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -95,6 +101,8 @@ export class PlantillasContratoContainer implements OnInit {
   readonly avisoBreve = signal('');
   /** La última cláusula que se quitó, para poder deshacerlo. */
   readonly quitada = signal<{ titulo: string; antes: readonly Clausula[] } | null>(null);
+  /** Abierta la matriz de lo que cambió. */
+  readonly viendoCambios = signal(false);
 
   readonly tipos = computed(() =>
     (this.datos()?.plantillas ?? []).map((plantilla) => ({
@@ -123,6 +131,9 @@ export class PlantillasContratoContainer implements OnInit {
     () =>
       this.borrador() !== null &&
       JSON.stringify(this.borrador()) !== JSON.stringify(this.plantilla()?.clausulas),
+  );
+  readonly cambios = computed(() =>
+    filasCambios(cambiosPlantilla(this.plantilla()?.clausulas ?? [], this.clausulas())),
   );
   readonly faltan = computed(() =>
     marcasQueFaltan(this.clausulas(), this.plantilla()?.exigidas ?? []).map(({ marca }) => marca),
@@ -232,6 +243,7 @@ export class PlantillasContratoContainer implements OnInit {
     if (vecina) this.mostrar(vecina, 'nearest', `[data-editar="${vecina}"]`);
   }
 
+  /** Vuelve justo antes de quitarla, con lo que tenía escrito. */
   deshacerQuitar(): void {
     const antes = this.quitada()?.antes;
     if (!antes) return;
@@ -239,6 +251,21 @@ export class PlantillasContratoContainer implements OnInit {
     this.cambiar(antes);
     const vuelve = antes.find(({ clave }) => !quedan.has(clave))?.clave;
     if (vuelve) this.mostrar(vuelve, 'nearest', `[data-editar="${vuelve}"]`);
+  }
+
+  /** Desde la matriz: deja una cláusula como está guardada, sin tocar las demás. */
+  dejarComoEstaba(clave: string): void {
+    const guardadas = this.plantilla()?.clausulas ?? [];
+    if (!guardadas.some((una) => una.clave === clave)) {
+      // Era nueva: se puede recuperar con «Deshacer».
+      this.quitar(clave);
+    } else {
+      if (this.editando() === clave) this.editando.set('');
+      this.cambiar(deshacerCambio(guardadas, this.clausulas(), clave));
+      this.mostrar(clave, 'nearest');
+    }
+    if (this.cambios().length) this.enfocar('[data-deshacer]');
+    else this.viendoCambios.set(false);
   }
 
   /** Una cláusula nueva que quedó en blanco no se agrega. */
@@ -258,6 +285,7 @@ export class PlantillasContratoContainer implements OnInit {
     this.editando.set('');
     this.intentado.set(false);
     this.quitada.set(null);
+    this.viendoCambios.set(false);
     this.pegando.set(false);
     this.cerrarRevision();
   }
@@ -270,6 +298,7 @@ export class PlantillasContratoContainer implements OnInit {
   async guardar(): Promise<void> {
     const plantilla = this.plantilla();
     if (!plantilla || !this.modificada()) return;
+    this.viendoCambios.set(false);
     this.intentado.set(true);
     const mala = this.filas().find(({ problema }) => problema);
     if (mala) {

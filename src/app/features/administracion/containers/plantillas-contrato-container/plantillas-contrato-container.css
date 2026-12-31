@@ -145,22 +145,27 @@ h2 {
   font-weight: 500;
 }
 
-.estado button {
+.estado button,
+.guardar .enlace {
   border: 0;
   border-radius: 4px;
   background: transparent;
   padding: 4px;
   color: var(--erp-primary);
   font: inherit;
+  font-size: var(--erp-letra-14);
   font-weight: 600;
+  line-height: 20px;
   cursor: pointer;
 }
 
-.estado button:hover {
+.estado button:hover,
+.guardar .enlace:hover {
   text-decoration: underline;
 }
 
-.estado button:focus-visible {
+.estado button:focus-visible,
+.guardar .enlace:focus-visible {
   outline: 2px solid var(--erp-primary);
 }
 
@@ -254,9 +259,19 @@ h2 {
     flex: 1 1 auto;
   }
 
-  .estado {
+  /* Sobre los botones, en una sola línea si cabe. */
+  .estado,
+  .guardar .enlace {
     order: -1;
-    flex: 1 0 100%;
     margin: 0;
+  }
+
+  .estado {
+    flex: 1 1 0;
+    min-width: 200px;
+  }
+
+  .guardar .nota {
+    order: -2;
   }
 }
