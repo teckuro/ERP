@@ -526,6 +526,13 @@
       "token": "periodo",
       "suggestion": "período",
       "excerpt": "const host = this.pickerRef?.nativeElement?.closest('.periodo-mensual');"
+    },
+    {
+      "key": "accent|src/app/features/parametros-generales/data-access/parametros-generales.repository.ts|periodo|.upsert(row, { onConflict: 'id_empresa,periodo' })",
+      "file": "src/app/features/parametros-generales/data-access/parametros-generales.repository.ts",
+      "token": "periodo",
+      "suggestion": "período",
+      "excerpt": ".upsert(row, { onConflict: 'id_empresa,periodo' })"
     }
   ]
 }

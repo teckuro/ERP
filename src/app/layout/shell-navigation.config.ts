@@ -1,4 +1,5 @@
 import type { ModuloPermiso } from '../core/auth/erp-permisos-modulos.rules';
+import type { FuncionPlan } from '../core/plan-empresa/plan-empresa.rules';
 
 export type ShellNavItem = {
   path: string;
@@ -8,6 +9,8 @@ export type ShellNavItem = {
   badgeKey?: 'periodoMes' | 'movimientosPendientes';
   /** Si se define, el ítem solo se muestra cuando el perfil permite `ver` (ADMIN-01 / SEC-04). */
   modulo?: ModuloPermiso;
+  /** Si se define, además el plan de la empresa debe incluirla (PLAN-01). */
+  funcion?: FuncionPlan;
 };
 
 export type ShellNavSection = {
@@ -65,7 +68,7 @@ export const SHELL_NAV_SECTIONS: ShellNavSection[] = [
         icon: 'file-check-2',
         modulo: 'liquidaciones',
       },
-      { path: '/pagos', label: 'Pagos', icon: 'landmark', modulo: 'liquidaciones' },
+      { path: '/pagos', label: 'Pagos', icon: 'landmark', modulo: 'liquidaciones', funcion: 'pagos' },
       {
         // H4: Libro de remuneraciones y Previred, en pestañas.
         path: '/remuneraciones/declaraciones',

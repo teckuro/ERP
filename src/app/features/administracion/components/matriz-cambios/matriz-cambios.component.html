@@ -1,0 +1,60 @@
+<table data-testid="matriz-cambios">
+  <thead>
+    <tr>
+      <th scope="col">Qué cambió</th>
+      <th scope="col">Antes</th>
+      <th scope="col">Ahora</th>
+    </tr>
+  </thead>
+  @for (fila of filas(); track fila.clave) {
+    <tbody>
+      <tr class="clausula">
+        <th scope="rowgroup" colspan="3">
+          <div>
+            <span
+              >{{ fila.titulo }} <small>{{ fila.tipoTexto }}</small></span
+            >
+            @if (conDeshacer()) {
+              <app-acciones-fila>
+                <button
+                  type="button"
+                  data-deshacer
+                  title="Dejar como estaba"
+                  [attr.aria-label]="'Dejar como estaba: ' + fila.titulo"
+                  (click)="deshacer.emit(fila.clave)"
+                >
+                  <lucide-icon [img]="deshacerIcon" aria-hidden="true" />
+                </button>
+              </app-acciones-fila>
+            }
+          </div>
+        </th>
+      </tr>
+      @for (detalle of fila.detalles; track detalle.campo) {
+        <tr>
+          <th scope="row">{{ detalle.campo }}</th>
+          <td data-columna="Antes">
+            @if (detalle.sinAntes) {
+              <span class="vacio">{{ detalle.sinAntes }}</span>
+            } @else {
+              <span class="valor"
+                >{{ detalle.antes[0] }}<del>{{ detalle.antes[1] }}</del
+                >{{ detalle.antes[2] }}</span
+              >
+            }
+          </td>
+          <td data-columna="Ahora">
+            @if (detalle.sinAhora) {
+              <span class="vacio">{{ detalle.sinAhora }}</span>
+            } @else {
+              <span class="valor"
+                >{{ detalle.ahora[0] }}<ins>{{ detalle.ahora[1] }}</ins
+                >{{ detalle.ahora[2] }}</span
+              >
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  }
+</table>

@@ -85,6 +85,22 @@ RUT 1-9`;
     ]);
   });
 
+  it('con el mismo título conserva la clave, y una nueva no usa la de otra', () => {
+    const jornada: Clausula = {
+      clave: 'jornada',
+      titulo: 'Jornada',
+      texto: 'x',
+      cuando: 'siempre',
+    };
+    const propia: Clausula = { ...jornada, clave: 'propia-1', titulo: 'Uso de vehículo' };
+    const pegadas = ['JORNADA', 'Jornada', 'Ejemplares'].map((titulo) => ({ titulo, texto: 'y' }));
+    expect(plantillaDesdePegado(pegadas, [jornada, propia]).map(({ clave }) => clave)).toEqual([
+      'jornada',
+      'propia-2',
+      'propia-3',
+    ]);
+  });
+
   // Arts. 22 y 30 del Código del Trabajo.
   it('las horas extraordinarias pegadas van solo con límite de jornada', () => {
     const nuevas = plantillaDesdePegado(

@@ -150,6 +150,9 @@ SET LOCAL ROLE authenticated;
 DO $$
 DECLARE v_error TEXT;
 BEGIN
+  PERFORM pg_temp.igual('tiene confirmados todos los meses oficiales, y ve solo los suyos',
+    (SELECT COUNT(*)::TEXT FROM public.parametros_empresa_mes),
+    (SELECT COUNT(*)::TEXT FROM public.parametros_generales));
   PERFORM pg_temp.igual('ve sus 12 trabajadores', (SELECT COUNT(*)::TEXT FROM public.persona), '12');
   INSERT INTO public.persona (rut, dv, nombres, apellido_paterno, fecha_nacimiento, id_empresa_registro)
   SELECT p.n::TEXT, '0', 'Nueva', 'Persona', '1990-01-01', public.current_user_empresa_id() FROM GENERATE_SERIES(20000001, 20000018) p (n);
@@ -180,6 +183,8 @@ DO $$
 BEGIN
   INSERT INTO public.persona (rut, dv, nombres, apellido_paterno, fecha_nacimiento, id_empresa_registro)
   VALUES ('20000199', '0', 'Otra', 'Persona', '1990-01-01', public.current_user_empresa_id());
+  PERFORM public.empresa_uso_guardar('{"honorarios": false}');
+  PERFORM pg_temp.igual('Beto dice qué usa su empresa', (SELECT respuestas::TEXT FROM public.empresa_uso), '{"honorarios": false}');
   PERFORM pg_temp.igual('Beto ve solo sus trabajadores', (SELECT COUNT(*)::TEXT FROM public.persona), '13');
 END $$;
 RESET ROLE;

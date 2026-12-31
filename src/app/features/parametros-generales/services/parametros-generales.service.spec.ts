@@ -5,6 +5,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { EmpresaActivaService } from '../../../core/services/empresa-activa.service';
 import { ParametrosGeneralesRepository } from '../data-access/parametros-generales.repository';
 import {
+  MENSAJE_EMPRESA_SIN_CONFIRMAR,
   PARAMETROS_CACHE_TTL_MS,
   ParametrosGeneralesService,
 } from './parametros-generales.service';
@@ -70,6 +71,16 @@ describe('ParametrosGeneralesService (caché de lectura, G3)', () => {
         ...oficial,
         gratificacion: esperado,
       });
+    });
+
+    it('para calcular exige que la empresa haya confirmado este mes o uno anterior', async () => {
+      conDatos(oficial, null, null);
+      await expect(service.obtenerParaCalculo('2026-07', { exigirEmpresa: true })).rejects.toThrow(
+        MENSAJE_EMPRESA_SIN_CONFIRMAR,
+      );
+      conDatos(oficial, null, { gratificacion: false });
+      const parametros = await service.obtenerParaCalculo('2026-07', { exigirEmpresa: true });
+      expect(parametros?.gratificacion).toBe(false);
     });
 
     it('sin valores oficiales no inventa una fila', async () => {

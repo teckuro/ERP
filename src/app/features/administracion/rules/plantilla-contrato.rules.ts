@@ -19,6 +19,16 @@ export function moverClausula(
   return nuevas;
 }
 
+/** La cláusula nueva, debajo de otra. Sin esa otra, al final. */
+export function agregarDebajo(
+  clausulas: readonly Clausula[],
+  nueva: Clausula,
+  debajoDe = '',
+): readonly Clausula[] {
+  const lugar = clausulas.findIndex(({ clave }) => clave === debajoDe) + 1 || clausulas.length;
+  return [...clausulas.slice(0, lugar), nueva, ...clausulas.slice(lugar)];
+}
+
 /** `propia-1`, `propia-2`…: la primera que no se use. */
 export function claveNueva(clausulas: readonly Clausula[]): string {
   const usadas = new Set(clausulas.map(({ clave }) => clave));
@@ -43,6 +53,14 @@ export function problemaClausula(clausula: Clausula, marcas: readonly string[]):
   return desconocida === undefined
     ? ''
     : `El dato [${desconocida}] no existe. Use los botones para insertar un dato.`;
+}
+
+export type CampoClausula = 'titulo' | 'texto';
+
+/** El campo que tiene lo que dice `problemaClausula`. */
+export function campoConProblema({ titulo }: Clausula): CampoClausula {
+  const largo = titulo.trim().length;
+  return !largo || largo > LARGO_TITULO ? 'titulo' : 'texto';
 }
 
 /** Los datos que exige la ley y que ninguna cláusula pide todavía. */

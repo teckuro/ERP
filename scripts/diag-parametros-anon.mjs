@@ -11,7 +11,7 @@ const periodo = process.argv[2] ?? '2026-05';
 
 const tables = [
   ['parametros_generales', (q) => q.eq('periodo', periodo)],
-  ['parametros_generales_cliente', (q) => q.eq('periodo', periodo)],
+  ['parametros_empresa_mes', (q) => q.eq('periodo', periodo)],
   ['afp', (q) => q],
   ['tabla_impuesto_unico', (q) => q.eq('periodo', periodo)],
   ['salud', (q) => q.eq('tipo', 'ISAPRE')],

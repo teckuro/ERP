@@ -189,12 +189,12 @@ foreach ($table in $tables) {
 }
 
 try {
-  $clienteCount = Get-CountByColumn $resolvedDbUrl "parametros_generales_cliente" "periodo" $Periodo
+  $clienteCount = Get-CountByColumn $resolvedDbUrl "parametros_empresa_mes" "periodo" $Periodo
   if ($null -ne $clienteCount -and $clienteCount -gt 0) {
-    $clientExisting.Add("parametros_generales_cliente: $clienteCount registros")
+    $clientExisting.Add("parametros_empresa_mes: $clienteCount registros")
   }
 } catch {
-  Write-Host "Aviso: no se pudo revisar parametros_generales_cliente. Se continua con el resto."
+  Write-Host "Aviso: no se pudo revisar parametros_empresa_mes. Se continua con el resto."
 }
 
 if ($estadoPeriodo) {

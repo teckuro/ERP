@@ -12,53 +12,55 @@ import {
   type OnInit,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideAngularModule } from 'lucide-angular';
-import { ArrowDown, ArrowUp, Pencil } from 'lucide-angular/src/icons';
 
 import { CambiosSinGuardarService } from '../../../../core/cambios-sin-guardar/cambios-sin-guardar.service';
 import {
   mensajeErrorAccion,
   mensajeErrorParaUsuario,
 } from '../../../../core/errors/erp-supabase-user-message';
-import {
-  AccionesFilaComponent,
-  EstadoFilaComponent,
-} from '../../../../shared/components/ui/data-grid/data-grid-piezas';
-import { lineasTexto, ordinal, sinCortar } from '../../../../shared/dominio/texto-contrato';
-import { EditorClausulaComponent } from '../../components/editor-clausula/editor-clausula.component';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
+import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
+import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { HojaPlantillaComponent } from '../../components/hoja-plantilla/hoja-plantilla.component';
+import { IndicePlantillasComponent } from '../../components/indice-plantillas/indice-plantillas.component';
+import { MatrizCambiosComponent } from '../../components/matriz-cambios/matriz-cambios.component';
 import { PegarContratoComponent } from '../../components/pegar-contrato/pegar-contrato.component';
 import type {
   Clausula,
   PlantillasEmpresa,
   TipoPlantilla,
 } from '../../models/plantilla-contrato.model';
+import { filasCambios } from '../../presenters/cambios-plantilla.presenter';
 import {
   DATOS_DE_EJEMPLO,
   NOMBRES_PLANTILLA,
-  NOTA_CUANDO,
   estadoRevision,
+  filasClausula,
   notaRevision,
 } from '../../presenters/plantillas-contrato.presenter';
 import { plantillaDesdePegado } from '../../rules/pegar-contrato.rules';
 import {
   MAXIMO_CLAUSULAS,
+  agregarDebajo,
   claveNueva,
   marcasQueFaltan,
   moverClausula,
-  problemaClausula,
-  trozosClausula,
 } from '../../rules/plantilla-contrato.rules';
+import { cambiosPlantilla, deshacerCambio } from '../../rules/cambios-plantilla.rules';
 import { PlantillasContratoService } from '../../services/plantillas-contrato.service';
 
 /** Textos de los contratos de trabajo: cambiarlos, ordenarlos y anotar quién los revisó. */
 @Component({
   selector: 'app-plantillas-contrato-container',
   imports: [
-    AccionesFilaComponent,
-    EditorClausulaComponent,
-    EstadoFilaComponent,
+    AvisoBreveComponent,
+    AvisoInfoComponent,
     FormsModule,
-    LucideAngularModule,
+    HojaPlantillaComponent,
+    IndicePlantillasComponent,
+    MatrizCambiosComponent,
+    PanelLateralComponent,
     PegarContratoComponent,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -72,15 +74,14 @@ import { PlantillasContratoService } from '../../services/plantillas-contrato.se
 export class PlantillasContratoContainer implements OnInit {
   private readonly servicio = inject(PlantillasContratoService);
   private readonly cambiosSinGuardar = inject(CambiosSinGuardarService);
+  private readonly plan = inject(PlanEmpresaStore);
+  /** Sin plantillas propias en el plan, el texto base se lee y se marca como revisado (PLAN-01). */
+  readonly puedeCambiarTexto = computed(() => this.plan.incluye('plantillas'));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
   /** Hay textos sin guardar: la pantalla pregunta antes de cambiar de pestaña. */
   readonly sinGuardar = output<boolean>();
-
-  readonly subirIcon = ArrowUp;
-  readonly bajarIcon = ArrowDown;
-  readonly editarIcon = Pencil;
 
   private readonly datos = signal<PlantillasEmpresa | null>(null);
   readonly errorCarga = signal('');
@@ -93,12 +94,19 @@ export class PlantillasContratoContainer implements OnInit {
   /** Abierto para escribir quién la revisó. */
   readonly revisando = signal(false);
   readonly revisor = signal('');
+  readonly errorRevisor = signal('');
   /** Abierto para pegar un contrato que la empresa ya usa. */
   readonly pegando = signal(false);
   /** Muestra valores inventados en vez del nombre de cada dato. */
   readonly conEjemplo = signal(false);
   readonly guardando = signal(false);
-  readonly aviso = signal<{ texto: string; error: boolean } | null>(null);
+  /** Queda a la vista, sobre los botones de guardar. */
+  readonly error = signal('');
+  readonly avisoBreve = signal('');
+  /** La última cláusula que se quitó, para poder deshacerlo. */
+  readonly quitada = signal<{ titulo: string; antes: readonly Clausula[] } | null>(null);
+  /** Abierta la matriz de lo que cambió. */
+  readonly viendoCambios = signal(false);
 
   readonly tipos = computed(() =>
     (this.datos()?.plantillas ?? []).map((plantilla) => ({
@@ -119,36 +127,21 @@ export class PlantillasContratoContainer implements OnInit {
   });
   readonly revisada = computed(() => !!this.plantilla()?.revisadaEl);
   private readonly clausulas = computed(() => this.borrador() ?? this.plantilla()?.clausulas ?? []);
-  readonly filas = computed(() => {
-    const marcas = this.plantilla()?.marcas ?? [];
-    const ejemplos = this.conEjemplo() ? DATOS_DE_EJEMPLO : null;
-    const clausulas = this.clausulas();
-    return clausulas.map((clausula, i) => ({
-      clausula,
-      numero: i + 1,
-      ordinal: ordinal(i + 1).toUpperCase(),
-      primera: i === 0,
-      ultima: i === clausulas.length - 1,
-      titulo: clausula.titulo || 'Cláusula nueva',
-      nota: NOTA_CUANDO[clausula.cuando],
-      lineas: lineasTexto(trozosClausula(clausula.texto, marcas, ejemplos)),
-      problema: problemaClausula(clausula, marcas),
-    }));
-  });
+  readonly marcas = computed(() => this.plantilla()?.marcas ?? []);
+  readonly filas = computed(() =>
+    filasClausula(this.clausulas(), this.marcas(), this.conEjemplo() ? DATOS_DE_EJEMPLO : null),
+  );
   readonly modificada = computed(
     () =>
       this.borrador() !== null &&
       JSON.stringify(this.borrador()) !== JSON.stringify(this.plantilla()?.clausulas),
   );
+  readonly cambios = computed(() =>
+    filasCambios(cambiosPlantilla(this.plantilla()?.clausulas ?? [], this.clausulas())),
+  );
   readonly faltan = computed(() =>
     marcasQueFaltan(this.clausulas(), this.plantilla()?.exigidas ?? []).map(({ marca }) => marca),
   );
-  /** Los botones del editor parten por lo que todavía falta. */
-  readonly marcasOrdenadas = computed(() => {
-    const faltan = this.faltan();
-    const resto = (this.plantilla()?.marcas ?? []).filter((marca) => !faltan.includes(marca));
-    return [...faltan, ...resto];
-  });
   readonly llena = computed(() => this.clausulas().length >= MAXIMO_CLAUSULAS);
 
   constructor() {
@@ -173,13 +166,16 @@ export class PlantillasContratoContainer implements OnInit {
     if (tipo === this.tipo() || this.guardando()) return;
     this.cambiosSinGuardar.antesDePerder(this.modificada(), () => {
       this.descartar();
-      this.aviso.set(null);
+      this.error.set('');
       this.tipo.set(tipo);
     });
   }
 
   mover(clave: string, paso: -1 | 1): void {
     this.cambiar(moverClausula(this.clausulas(), clave, paso));
+    // En el borde ese botón se deshabilita: el foco pasa al otro.
+    const botones = [paso, -paso].map((lado) => `[data-mover="${clave}:${lado}"]:enabled`);
+    this.mostrar(clave, 'nearest', ...botones);
   }
 
   escribir(clave: string, cambio: Partial<Clausula>): void {
@@ -190,100 +186,163 @@ export class PlantillasContratoContainer implements OnInit {
     );
   }
 
-  /** Antes de las cláusulas de cierre no hay un lugar mejor: queda al final y se puede subir. */
-  agregar(): void {
-    const clave = claveNueva(this.clausulas());
-    this.cambiar([...this.clausulas(), { clave, titulo: '', texto: '', cuando: 'opcional' }]);
+  /** Debajo de otra, o al final. La pantalla llega a su título. */
+  agregar(debajoDe = ''): void {
+    const clausulas = this.clausulas();
+    const clave = claveNueva(clausulas);
+    const nueva: Clausula = { clave, titulo: '', texto: '', cuando: 'opcional' };
+    this.intentado.set(false);
+    this.cambiar(agregarDebajo(clausulas, nueva, debajoDe));
     this.editando.set(clave);
+    this.mostrar(clave, 'start', `[data-clausula="${clave}"] input`);
+  }
+
+  alternarEditor(clave: string): void {
+    if (this.editando() === clave) {
+      this.cerrarEditor(clave);
+      return;
+    }
+    this.editando.set(clave);
+    this.mostrar(clave, 'nearest', '#clausula-texto');
   }
 
   /** Reemplaza el borrador; lo guardado no cambia hasta «Guardar plantilla». */
   usarPegado(pegadas: readonly Pick<Clausula, 'titulo' | 'texto'>[]): void {
     const nuevas = plantillaDesdePegado(pegadas, this.plantilla()?.clausulas ?? []);
     if (nuevas.length > MAXIMO_CLAUSULAS) {
-      this.aviso.set({
-        texto: `Quedaría con ${nuevas.length} cláusulas y el máximo es ${MAXIMO_CLAUSULAS}. Una algunas y vuelva a pegarlo.`,
-        error: true,
-      });
+      this.error.set(
+        `Quedaría con ${nuevas.length} cláusulas y el máximo es ${MAXIMO_CLAUSULAS}. Una algunas y vuelva a pegarlo.`,
+      );
       return;
     }
     this.editando.set('');
     this.pegando.set(false);
     this.cambiar(nuevas);
-    this.aviso.set({
-      texto: `Se separaron ${pegadas.length} cláusulas. Revise los títulos y cambie los datos de la persona por los botones de datos.`,
-      error: false,
-    });
+    this.avisoBreve.set(
+      pegadas.length === 1 ? 'Se agregó 1 cláusula' : `Se separaron ${pegadas.length} cláusulas`,
+    );
+    this.enfocar('.lienzo');
+  }
+
+  cancelarPegado(): void {
+    this.error.set('');
+    this.pegando.set(false);
+    this.enfocar('[data-testid="plantilla-pegar"]');
   }
 
   irAClausula(clave: string): void {
-    this.host.nativeElement
-      .querySelector(`[data-clausula="${clave}"]`)
-      ?.scrollIntoView({ block: 'start' });
+    if (clave) this.mostrar(clave, 'start', `[data-editar="${clave}"]`);
   }
 
   quitar(clave: string): void {
-    this.cambiar(this.clausulas().filter((clausula) => clausula.clave !== clave));
-    this.editando.set('');
+    const antes = this.clausulas();
+    const lugar = antes.findIndex((clausula) => clausula.clave === clave);
+    if (lugar < 0) return;
+    const { titulo, texto } = antes[lugar];
+    const quedan = antes.filter((clausula) => clausula.clave !== clave);
+    if (this.editando() === clave) this.editando.set('');
+    this.cambiar(quedan);
+    if (titulo || texto) this.quitada.set({ titulo: titulo || 'Cláusula nueva', antes });
+    const vecina = quedan[Math.min(lugar, quedan.length - 1)]?.clave;
+    if (vecina) this.mostrar(vecina, 'nearest', `[data-editar="${vecina}"]`);
   }
 
+  /** Vuelve justo antes de quitarla, con lo que tenía escrito. */
+  deshacerQuitar(): void {
+    const antes = this.quitada()?.antes;
+    if (!antes) return;
+    const quedan = new Set(this.clausulas().map(({ clave }) => clave));
+    this.cambiar(antes);
+    const vuelve = antes.find(({ clave }) => !quedan.has(clave))?.clave;
+    if (vuelve) this.mostrar(vuelve, 'nearest', `[data-editar="${vuelve}"]`);
+  }
+
+  /** Desde la matriz: deja una cláusula como está guardada, sin tocar las demás. */
+  dejarComoEstaba(clave: string): void {
+    const guardadas = this.plantilla()?.clausulas ?? [];
+    if (!guardadas.some((una) => una.clave === clave)) {
+      // Era nueva: se puede recuperar con «Deshacer».
+      this.quitar(clave);
+    } else {
+      if (this.editando() === clave) this.editando.set('');
+      this.cambiar(deshacerCambio(guardadas, this.clausulas(), clave));
+      this.mostrar(clave, 'nearest');
+    }
+    if (this.cambios().length) this.enfocar('[data-deshacer]');
+    else this.viendoCambios.set(false);
+  }
+
+  /** Una cláusula nueva que quedó en blanco no se agrega. */
   cerrarEditor(clave: string): void {
+    const clausula = this.clausulas().find((una) => una.clave === clave);
+    const guardada = this.plantilla()?.clausulas.some((una) => una.clave === clave);
+    if (!guardada && !clausula?.titulo.trim() && !clausula?.texto.trim()) {
+      this.quitar(clave);
+      return;
+    }
     this.editando.set('');
-    this.enfocar(`[data-editar="${clave}"]`);
+    this.mostrar(clave, 'nearest', `[data-editar="${clave}"]`);
   }
 
   descartar(): void {
     this.borrador.set(null);
     this.editando.set('');
     this.intentado.set(false);
-    this.revisando.set(false);
+    this.quitada.set(null);
+    this.viendoCambios.set(false);
     this.pegando.set(false);
-    this.revisor.set('');
+    this.cerrarRevision();
   }
 
   descartarCambios(): void {
-    this.aviso.set(null);
+    this.error.set('');
     this.descartar();
   }
 
   async guardar(): Promise<void> {
     const plantilla = this.plantilla();
     if (!plantilla || !this.modificada()) return;
+    this.viendoCambios.set(false);
     this.intentado.set(true);
     const mala = this.filas().find(({ problema }) => problema);
     if (mala) {
-      this.editando.set(mala.clausula.clave);
-      this.aviso.set({ texto: 'Revise la cláusula marcada para guardar.', error: true });
+      const { clave } = mala.clausula;
+      this.editando.set(clave);
+      this.error.set(`Revise «${mala.titulo}» para guardar.`);
+      this.mostrar(clave, 'nearest', `#clausula-${mala.campoProblema}`);
       return;
     }
     const faltan = this.faltan();
     if (faltan.length) {
-      this.aviso.set({
-        texto: `Para guardar falta poner: ${faltan.join(', ')}.`,
-        error: true,
-      });
+      this.error.set(`Para guardar falta poner: ${faltan.join(', ')}.`);
       return;
     }
-    await this.ejecutar('Plantilla guardada.', 'guardar la plantilla', () =>
+    await this.ejecutar('Plantilla guardada', 'guardar la plantilla', () =>
       this.servicio.guardar(plantilla, this.clausulas()),
     );
   }
 
   abrirRevision(): void {
-    this.aviso.set(null);
+    this.error.set('');
     this.revisando.set(true);
     this.enfocar('#plantilla-revisor');
+  }
+
+  cerrarRevision(): void {
+    this.revisando.set(false);
+    this.revisor.set('');
+    this.errorRevisor.set('');
   }
 
   async guardarRevision(): Promise<void> {
     const plantilla = this.plantilla();
     if (!plantilla) return;
     if (!this.revisor().trim()) {
-      this.aviso.set({ texto: 'Escriba el nombre de quien la revisó.', error: true });
+      this.errorRevisor.set('Escriba el nombre de quien la revisó.');
       this.enfocar('#plantilla-revisor');
       return;
     }
-    await this.ejecutar('Revisión anotada.', 'guardar la revisión', () =>
+    await this.ejecutar('Revisión anotada', 'guardar la revisión', () =>
       this.servicio.marcarRevisada(plantilla, this.revisor()),
     );
   }
@@ -294,8 +353,8 @@ export class PlantillasContratoContainer implements OnInit {
     const exigir = casilla.checked;
     const listo = await this.ejecutar(
       exigir
-        ? 'Desde ahora un contrato no se emite con una plantilla sin revisar.'
-        : 'Desde ahora una plantilla sin revisar solo se avisa.',
+        ? 'Desde ahora un contrato no se emite con una plantilla sin revisar'
+        : 'Desde ahora una plantilla sin revisar solo se avisa',
       'cambiar la exigencia de revisión',
       () => this.servicio.exigirRevision(exigir),
       true,
@@ -303,12 +362,11 @@ export class PlantillasContratoContainer implements OnInit {
     if (!listo) casilla.checked = this.exigirRevision();
   }
 
-  protected readonly sinCortar = sinCortar;
-
   private cambiar(clausulas: readonly Clausula[]): void {
     if (this.guardando()) return;
-    this.aviso.set(null);
-    this.revisando.set(false);
+    this.error.set('');
+    this.quitada.set(null);
+    this.cerrarRevision();
     this.borrador.set(clausulas);
   }
 
@@ -321,19 +379,35 @@ export class PlantillasContratoContainer implements OnInit {
   ): Promise<boolean> {
     if (this.guardando()) return false;
     this.guardando.set(true);
-    this.aviso.set(null);
+    this.error.set('');
     try {
       await tarea();
       if (!conservar) this.descartar();
-      this.aviso.set({ texto: exito, error: false });
+      this.avisoBreve.set(exito);
       await this.cargar();
       return true;
     } catch (error: unknown) {
-      this.aviso.set({ texto: mensajeErrorAccion(error, accion), error: true });
+      this.error.set(mensajeErrorAccion(error, accion));
       return false;
     } finally {
       this.guardando.set(false);
     }
+  }
+
+  /** Lleva la pantalla a una cláusula y el foco al primer elemento que exista. */
+  private mostrar(clave: string, block: ScrollLogicalPosition, ...foco: string[]): void {
+    afterNextRender(
+      () => {
+        const host = this.host.nativeElement;
+        const elemento = foco
+          .map((selector) => host.querySelector<HTMLElement>(selector))
+          .find((encontrado) => encontrado !== null);
+        // Se desplaza la cláusula entera: el foco solo alcanza a mostrar el borde del campo.
+        elemento?.focus({ preventScroll: true });
+        host.querySelector(`[data-clausula="${clave}"]`)?.scrollIntoView?.({ block });
+      },
+      { injector: this.injector },
+    );
   }
 
   private enfocar(selector: string): void {

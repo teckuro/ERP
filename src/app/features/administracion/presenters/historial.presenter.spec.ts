@@ -112,6 +112,40 @@ describe('presentarRegistro', () => {
     );
   });
 
+  it('dice qué cambió en cada cláusula de una plantilla', () => {
+    const una = { clave: 'a', titulo: 'Jornada', cuando: 'siempre' };
+    const otra = { clave: 'b', titulo: 'Zona', texto: 'En [Zona].', cuando: 'dato' };
+    const vista = presentar({
+      tabla: 'contrato_plantilla',
+      sobre: 'INDEFINIDO',
+      antes: { version: 1, clausulas: [{ ...una, texto: 'Son 42 horas.' }, otra] },
+      despues: { version: 2, clausulas: [{ ...una, texto: 'Son 40 horas.' }] },
+    });
+    expect(vista.titulo).toBe('Plantilla de contrato modificada');
+    expect(vista.datos).toEqual([
+      { nombre: 'Versión', valor: 'De 1 a 2' },
+      { nombre: 'Cláusulas', valor: 'Quitada: Zona. Cambiada: Jornada' },
+    ]);
+    expect(vista.clausulas?.[0].detalles[0]).toMatchObject({
+      campo: 'Texto',
+      antes: ['Son ', '42', ' horas.'],
+      ahora: ['Son ', '40', ' horas.'],
+    });
+    expect(vista.clausulas?.[1].detalles[0]).toMatchObject({ sinAhora: 'Se quitó' });
+    expect(vista.busqueda).toContain('zona');
+  });
+
+  it('una revisión no dice que cambió el texto, y lo anterior a CON-05 se sigue leyendo', () => {
+    const plantilla = { tabla: 'contrato_plantilla', sobre: 'INDEFINIDO', antes: {} };
+    expect(presentar({ ...plantilla, despues: { revisada_por: 'Persona Dos' } }).titulo).toBe(
+      'Plantilla de contrato revisada',
+    );
+    const viejo = { clausulas: 'Con detalle' };
+    const vista = presentar({ ...plantilla, antes: viejo, despues: viejo });
+    expect(vista.clausulas).toBeUndefined();
+    expect(vista.datos).toEqual([{ nombre: 'Cláusulas', valor: 'Con detalle (cambió)' }]);
+  });
+
   it('resiste usuarios y personas que ya no están y cambios nuevos', () => {
     expect(presentar({ idActor: 'x', sobre: null, tabla: 'otra' })).toMatchObject({
       titulo: 'Otro cambio',

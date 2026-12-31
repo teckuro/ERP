@@ -15,6 +15,7 @@ import { Sigma } from 'lucide-angular';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
+import { LecturaEnTurno } from '../../../../core/services/lectura-en-turno';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type { ShellAviso, ShellPageContext } from '../../../../layout/shell-page-context.service';
 import { AvisoBreveComponent } from '../../../../shared/components/ui/feedback/aviso-breve/aviso-breve.component';
@@ -32,7 +33,7 @@ import {
   filasDj,
   tituloAviso,
 } from '../../presenters/dj1887-vista.presenter';
-import { anioDeLaRuta, datosAnioDj } from '../../rules/dj1887-anio.rules';
+import { anioDeLaRuta, datosAnioDj, type AnioDj } from '../../rules/dj1887-anio.rules';
 import {
   descargarArchivoDj1887,
   porCorregirDj,
@@ -55,6 +56,7 @@ const TOTALES = 'totales';
 })
 export class Dj1887Container {
   private readonly servicio = inject(Dj1887Service);
+  private readonly lecturas = inject(LecturaEnTurno);
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly router = inject(Router);
   private readonly ruta = inject(ActivatedRoute);
@@ -126,6 +128,11 @@ export class Dj1887Container {
     this.errorCarga.set('');
     this.cargando.set(!!datos);
     if (!datos) return;
+    await this.lecturas.pedir(() => this.leer(turno, datos));
+  }
+
+  private async leer(turno: number, datos: AnioDj): Promise<void> {
+    if (turno !== this.turno) return;
     try {
       const declaracion = await this.servicio.preparar(datos, this.hoy);
       if (turno === this.turno) this.declaracion.set(declaracion);

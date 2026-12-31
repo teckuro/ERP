@@ -1,5 +1,5 @@
 <section class="employee-section-shell" [formGroup]="formGroup">
-  @if (esBloqueVisible('relacion')) {
+  @if (esBloqueVisible('relacion') && opcionesRelacionLaboral.length > 1) {
   <app-card className="employee-block">
     <div class="employee-block-head">
       <h4>Relación laboral</h4>
@@ -501,6 +501,7 @@
           <p class="field-message"></p>
         </div>
       }
+      @if (!oculta('trabajo_pesado', 'tipoTrabajoPesado')) {
       <div class="form-field">
         <div class="field-label-row">
           <label for="empleado-trabajo-pesado">Trabajo pesado</label>
@@ -515,6 +516,7 @@
         </select>
         <p class="field-message"></p>
       </div>
+      }
 
       <div class="form-field form-field--dos-de-tres">
         <div class="field-label-row">
@@ -626,6 +628,7 @@
         <app-empleado-field-tip text="Aplica según el tipo de contrato: en los de plazo fijo lo paga solo la empresa." ariaLabel="Ayuda: seguro de cesantía"></app-empleado-field-tip>
       </div>
 
+      @if (!oculta('variables', 'sueldoVariable')) {
       <div class="form-field form-field--checkbox">
         <label class="employee-checkbox-row">
           <input id="empleado-sueldo-variable" type="checkbox" formControlName="sueldoVariable" />
@@ -633,6 +636,7 @@
         </label>
         <app-empleado-field-tip text="Marque si recibe comisiones, bonos u otros pagos que cambian cada mes." ariaLabel="Ayuda: sueldo variable"></app-empleado-field-tip>
       </div>
+      }
 
       @if (ofreceTopeGratificacionProporcional) {
         <div class="form-field form-field--checkbox">
@@ -703,7 +707,7 @@
   </app-card>
   }
 
-  @if (esBloqueVisible('zonaExtrema')) {
+  @if (esBloqueVisible('zonaExtrema') && !oculta('zona_extrema', 'zonaExtremaActiva')) {
   <app-card className="employee-block">
     <div class="employee-block-head">
       <h4>Zona extrema</h4>
@@ -779,7 +783,7 @@
   </app-card>
   }
 
-  @if (esBloqueVisible('semanaCorrida')) {
+  @if (esBloqueVisible('semanaCorrida') && !oculta('variables', 'semanaCorridaActiva')) {
   <app-card className="employee-block">
     <div class="employee-block-head">
       <h4>Semana corrida</h4>

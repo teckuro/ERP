@@ -1526,6 +1526,7 @@ export type Database = {
           id_organismo_administrador_ley_16744: number | null
           metodo_descuento_ausencias: string
           nombre_fantasia: string | null
+          plan: string | null
           razon_social: string
           region: string | null
           representante_legal_dv: string | null
@@ -1559,6 +1560,7 @@ export type Database = {
           id_organismo_administrador_ley_16744?: number | null
           metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
+          plan?: string | null
           razon_social: string
           region?: string | null
           representante_legal_dv?: string | null
@@ -1591,6 +1593,7 @@ export type Database = {
           id_organismo_administrador_ley_16744?: number | null
           metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
+          plan?: string | null
           razon_social?: string
           region?: string | null
           representante_legal_dv?: string | null
@@ -1614,6 +1617,28 @@ export type Database = {
             referencedColumns: ["id_organismo_administrador_ley_16744"]
           },
         ]
+      }
+      empresa_uso: {
+        Row: {
+          id_empresa: number
+          respondido_en: string
+          respondido_por: string | null
+          respuestas: Json
+        }
+        ComputedFields: never
+        Insert: {
+          id_empresa: number
+          respondido_en?: string
+          respondido_por?: string | null
+          respuestas: Json
+        }
+        Update: {
+          id_empresa?: number
+          respondido_en?: string
+          respondido_por?: string | null
+          respuestas?: Json
+        }
+        Relationships: []
       }
       empresa_config_documento: {
         Row: {
@@ -5446,6 +5471,185 @@ export type Database = {
           nombre_iso?: string
         }
         Relationships: []
+      }
+      parametros_empresa_mes: {
+        Row: {
+          afc_empleador_casa_particular: number | null
+          afc_empleador_indefinido: number | null
+          afc_empleador_indefinido_11_anos_mas: number | null
+          afc_empleador_plazo: number | null
+          afc_trabajador_indefinido: number | null
+          aporte_empleador_afp: number | null
+          descuentos_base_por_dia: boolean | null
+          estado_reconciliacion_oficial: string
+          fecha_actualizacion: string | null
+          fecha_reconciliacion_oficial: string | null
+          gratificacion: boolean | null
+          id_ccaf_entidad: number | null
+          id_empresa: number
+          id_organismo_administrador_ley_16744: number | null
+          imm_gratificacion: number | null
+          ingreso_minimo_no_remuneracional: number | null
+          observacion_reconciliacion: string | null
+          origen_reconciliacion: string | null
+          periodo: string
+          salud_ccaf: number | null
+          salud_fonasa_con_ccaf: number | null
+          salud_obligatoria: number | null
+          sanna: number | null
+          seguro_social_expectativa_vida: number | null
+          sis: number | null
+          sueldo_minimo: number | null
+          sueldo_minimo_casa_particular: number | null
+          sueldo_minimo_menor18_mayor65: number | null
+          sueldo_minimo18_65: number | null
+          tope_afp: number | null
+          tope_afp_uf: number | null
+          tope_afpvoluntario: number | null
+          tope_apv_anual: number | null
+          tope_apv_anual_uf: number | null
+          tope_apv_mensual: number | null
+          tope_apv_mensual_uf: number | null
+          tope_cesantia: number | null
+          tope_cesantia_uf: number | null
+          tope_deposito_convenido_anual: number | null
+          tope_deposito_convenido_anual_uf: number | null
+          tope_ips: number | null
+          tope_ips_uf: number | null
+          trabajo_menos_pesado_empleador: number | null
+          trabajo_menos_pesado_trabajador: number | null
+          trabajo_pesado_empleador: number | null
+          trabajo_pesado_trabajador: number | null
+          uf: number | null
+          uta: number | null
+          utm: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          afc_empleador_casa_particular?: number | null
+          afc_empleador_indefinido?: number | null
+          afc_empleador_indefinido_11_anos_mas?: number | null
+          afc_empleador_plazo?: number | null
+          afc_trabajador_indefinido?: number | null
+          aporte_empleador_afp?: number | null
+          descuentos_base_por_dia?: boolean | null
+          estado_reconciliacion_oficial?: string
+          fecha_actualizacion?: string | null
+          fecha_reconciliacion_oficial?: string | null
+          gratificacion?: boolean | null
+          id_ccaf_entidad?: number | null
+          id_empresa?: number
+          id_organismo_administrador_ley_16744?: number | null
+          imm_gratificacion?: number | null
+          ingreso_minimo_no_remuneracional?: number | null
+          observacion_reconciliacion?: string | null
+          origen_reconciliacion?: string | null
+          periodo: string
+          salud_ccaf?: number | null
+          salud_fonasa_con_ccaf?: number | null
+          salud_obligatoria?: number | null
+          sanna?: number | null
+          seguro_social_expectativa_vida?: number | null
+          sis?: number | null
+          sueldo_minimo?: number | null
+          sueldo_minimo_casa_particular?: number | null
+          sueldo_minimo_menor18_mayor65?: number | null
+          sueldo_minimo18_65?: number | null
+          tope_afp?: number | null
+          tope_afp_uf?: number | null
+          tope_afpvoluntario?: number | null
+          tope_apv_anual?: number | null
+          tope_apv_anual_uf?: number | null
+          tope_apv_mensual?: number | null
+          tope_apv_mensual_uf?: number | null
+          tope_cesantia?: number | null
+          tope_cesantia_uf?: number | null
+          tope_deposito_convenido_anual?: number | null
+          tope_deposito_convenido_anual_uf?: number | null
+          tope_ips?: number | null
+          tope_ips_uf?: number | null
+          trabajo_menos_pesado_empleador?: number | null
+          trabajo_menos_pesado_trabajador?: number | null
+          trabajo_pesado_empleador?: number | null
+          trabajo_pesado_trabajador?: number | null
+          uf?: number | null
+          uta?: number | null
+          utm?: number | null
+        }
+        Update: {
+          afc_empleador_casa_particular?: number | null
+          afc_empleador_indefinido?: number | null
+          afc_empleador_indefinido_11_anos_mas?: number | null
+          afc_empleador_plazo?: number | null
+          afc_trabajador_indefinido?: number | null
+          aporte_empleador_afp?: number | null
+          descuentos_base_por_dia?: boolean | null
+          estado_reconciliacion_oficial?: string
+          fecha_actualizacion?: string | null
+          fecha_reconciliacion_oficial?: string | null
+          gratificacion?: boolean | null
+          id_ccaf_entidad?: number | null
+          id_empresa?: number
+          id_organismo_administrador_ley_16744?: number | null
+          imm_gratificacion?: number | null
+          ingreso_minimo_no_remuneracional?: number | null
+          observacion_reconciliacion?: string | null
+          origen_reconciliacion?: string | null
+          periodo?: string
+          salud_ccaf?: number | null
+          salud_fonasa_con_ccaf?: number | null
+          salud_obligatoria?: number | null
+          sanna?: number | null
+          seguro_social_expectativa_vida?: number | null
+          sis?: number | null
+          sueldo_minimo?: number | null
+          sueldo_minimo_casa_particular?: number | null
+          sueldo_minimo_menor18_mayor65?: number | null
+          sueldo_minimo18_65?: number | null
+          tope_afp?: number | null
+          tope_afp_uf?: number | null
+          tope_afpvoluntario?: number | null
+          tope_apv_anual?: number | null
+          tope_apv_anual_uf?: number | null
+          tope_apv_mensual?: number | null
+          tope_apv_mensual_uf?: number | null
+          tope_cesantia?: number | null
+          tope_cesantia_uf?: number | null
+          tope_deposito_convenido_anual?: number | null
+          tope_deposito_convenido_anual_uf?: number | null
+          tope_ips?: number | null
+          tope_ips_uf?: number | null
+          trabajo_menos_pesado_empleador?: number | null
+          trabajo_menos_pesado_trabajador?: number | null
+          trabajo_pesado_empleador?: number | null
+          trabajo_pesado_trabajador?: number | null
+          uf?: number | null
+          uta?: number | null
+          utm?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parametros_empresa_mes_id_ccaf_entidad_fkey"
+            columns: ["id_ccaf_entidad"]
+            isOneToOne: false
+            referencedRelation: "ccaf_entidad"
+            referencedColumns: ["id_ccaf_entidad"]
+          },
+          {
+            foreignKeyName: "parametros_empresa_mes_id_empresa_fkey"
+            columns: ["id_empresa"]
+            isOneToOne: false
+            referencedRelation: "empresa"
+            referencedColumns: ["id_empresa"]
+          },
+          {
+            foreignKeyName: "parametros_empresa_mes_id_organismo_administrador_le_fkey"
+            columns: ["id_organismo_administrador_ley_16744"]
+            isOneToOne: false
+            referencedRelation: "organismo_administrador_ley_16744"
+            referencedColumns: ["id_organismo_administrador_ley_16744"]
+          },
+        ]
       }
       parametros_generales: {
         Row: {
@@ -9408,6 +9612,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      plan_actual: { Args: never; Returns: string | null }
       obtener_feature_gates_nomina: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -9685,6 +9890,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      empresa_uso_guardar: {
+        Args: { p_respuestas: Json }
+        Returns: undefined
       }
       recordatorio_crear: {
         Args: {
