@@ -72,6 +72,7 @@ describe('ContratoContainer', () => {
     expect(host().querySelector<HTMLTextAreaElement>('#contrato-funciones')?.value).toBe(
       'Atender clientes',
     );
+    expect(uno('contrato-plantilla')?.textContent).toContain('Usa la plantilla «Indefinido»');
     expect(uno('contrato-hoja')?.textContent).toContain('[Funciones]');
     expect(uno('contrato-hoja')?.textContent).toContain('PRIMERO: Funciones');
     expect(uno('contrato-horas')?.textContent).toContain('42 horas');
