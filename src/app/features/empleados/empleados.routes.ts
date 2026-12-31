@@ -16,6 +16,20 @@ export const empleadosRoutes: Routes = [
     canDeactivate: [cambiosSinGuardarGuard],
   },
   {
+    // Antes que la ficha, que es un panel sobre el listado: el contrato usa toda la pantalla.
+    path: ':id/contrato/:idContrato',
+    loadComponent: () =>
+      import('./containers/contrato-container/contrato-container').then((m) => m.ContratoContainer),
+    canDeactivate: [cambiosSinGuardarGuard],
+  },
+  // Con el anexo, el ya emitido; sin él, para crear uno.
+  ...[':id/contrato/:idContrato/anexo', ':id/contrato/:idContrato/anexo/:idAnexo'].map((path) => ({
+    path,
+    loadComponent: () =>
+      import('./containers/anexo-container/anexo-container').then((m) => m.AnexoContainer),
+    canDeactivate: [cambiosSinGuardarGuard],
+  })),
+  {
     path: '',
     loadComponent: () =>
       import('./containers/listado-empleados-container/listado-empleados-container').then(

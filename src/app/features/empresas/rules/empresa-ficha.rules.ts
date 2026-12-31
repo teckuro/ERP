@@ -31,6 +31,8 @@ const PESTANA_DE_CAMPO: Partial<Record<keyof FormularioEmpresa, PestanaEmpresa>>
 
 const PESTANA_DE_FALTANTE: Readonly<Record<FaltanteEmpresa, PestanaEmpresa>> = {
   comuna: 'datos',
+  direccion: 'datos',
+  giro: 'datos',
   representante: 'contacto',
   rutRepresentante: 'contacto',
   mutual: 'mutual',

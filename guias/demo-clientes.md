@@ -12,14 +12,16 @@ La base sí es compartida con `develop`: una migración aplicada en dev debe seg
 
 1. `/usar-demo`: nombre, empresa, correo, teléfono opcional y aceptación del uso de sus datos.
 2. La función `demo` registra la solicitud y entrega un enlace (`/abrir-demo#<token>`), válido por 3 días para abrirlo la primera vez.
-3. «Empezar» crea la empresa con 12 trabajadores e inicia la sesión. El mismo enlace sirve para volver hasta el vencimiento.
-4. Cada hora se borran las demos vencidas con todo lo suyo. Queda la solicitud, para que el mismo correo no pida otra (12 meses).
+3. «Empezar» crea la empresa con 12 trabajadores, sus saldos de vacaciones y una cuenta para pagar, e inicia la sesión. Para volver, hasta el vencimiento, sirven el mismo enlace o el código personal.
+4. Cada hora se borran las demos vencidas con todo lo suyo. Los documentos subidos quedan sin registro, así que nadie los ve, y la función `demo` los elimina de Storage en su siguiente llamada. Queda la solicitud, para que el mismo correo no pida otra (12 meses).
 
-**Entrega del enlace.** Sin `RESEND_API_KEY` y `ERP_DEMO_REMITENTE`, el enlace se muestra en pantalla: el correo no queda comprobado, y quien escriba el de otra persona puede abrir su demo. Con esos dos secretos en la función, se envía por correo y no hay que cambiar código.
+**Entrega del enlace.** Sin `RESEND_API_KEY` y `ERP_DEMO_REMITENTE`, el enlace se muestra en pantalla junto a un código personal de 8 letras o números, que no se vuelve a mostrar. Como el correo no queda comprobado, pedir de nuevo con el de una demo ya abierta no entrega otro enlace: pide el código en «Volver a mi demo» (también en «Ya tengo una demo»). Con esos dos secretos en la función, el enlace se envía por correo, sin código y sin cambiar nada más.
+
+Las demos abiertas antes de que existiera el código no tienen uno: siguen entrando como antes hasta vencer. En la base solo se guarda el código cifrado sin vuelta atrás.
 
 ## Límites
 
-Están en `demo_limite()` (`supabase/demo/demo.sql`): 5 solicitudes por IP, 3 por correo y 80 en total cada 24 horas; 50 demos abiertas; 30 trabajadores por empresa y 50 cálculos al día. La IP se guarda cifrada sin vuelta atrás.
+Están en `demo_limite()` (`supabase/demo/demo.sql`): 5 intentos por IP (solicitudes y códigos errados), 3 por correo y 80 en total cada 24 horas; 50 demos abiertas; 30 trabajadores por empresa y 50 cálculos al día. La IP se guarda cifrada sin vuelta atrás.
 
 La demo no edita parámetros, conceptos ni empresas (son comunes a toda la base) y no usa el asistente.
 
@@ -37,6 +39,9 @@ npx supabase functions deploy demo --project-ref <ref de staging>
 select correo, nombre, empresa, telefono, estado, vence_en from demo_solicitud order by creada_en desc;
 select demo_borrar(id_solicitud, 'cortada') from demo_solicitud where correo = '…';  -- cortar una
 delete from demo_solicitud where correo = '…' and estado <> 'activa';                -- permitirle otra
+-- darle un código nuevo a quien lo perdió (8 letras o números, en mayúsculas y sin guion)
+update demo_solicitud set codigo_hash = extensions.crypt('…', extensions.gen_salt('bf'))
+ where correo = '…' and estado = 'activa';
 ```
 
 ## Límites conocidos

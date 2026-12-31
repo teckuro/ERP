@@ -28,7 +28,7 @@ describe('liquidaciones-oficiales.rules', () => {
 
   it('bloquea la emision si la nomina ya esta cerrada', () => {
     const motivo = obtenerMotivoNoPuedeGenerar({ ...snapshot, cerradoOperativamente: true }, null);
-    expect(motivo).toBe('La nómina del período ya está cerrada; no se pueden emitir nuevas liquidaciones.');
+    expect(motivo).toBe('La nómina del período ya está cerrada. No se pueden emitir nuevas liquidaciones.');
   });
 
   it('habilita generacion con snapshot aprobado, sin cerrar y sin liquidaciones', () => {

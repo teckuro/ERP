@@ -23,6 +23,8 @@ export type EmpresaListRow = Pick<
   | 'razon_social'
   | 'nombre_fantasia'
   | 'comuna'
+  | 'giro'
+  | 'direccion_linea_1'
   | 'aplica_ley_16744'
   | 'id_organismo_administrador_ley_16744'
   | 'tasa_adicional_diferenciada'
@@ -51,6 +53,8 @@ export function mapEmpresaRowToListadoFila(row: EmpresaListRow): EmpresaListadoF
       aplicaMutual: row.aplica_ley_16744,
       idOrganismoMutual: row.id_organismo_administrador_ley_16744,
       tasaAdicionalDiferenciada: row.tasa_adicional_diferenciada,
+      direccionLinea1: row.direccion_linea_1,
+      giro: row.giro,
       representanteLegalNombre: row.representante_legal_nombre,
       representanteLegalRut: row.representante_legal_rut,
     }),

@@ -51,11 +51,13 @@ describe('empresa-form.rules', () => {
         empresaFicticia({
           comuna: 'Gotham',
           tasaAdicionalDiferenciada: null,
+          direccionLinea1: ' ',
+          giro: null,
           representanteLegalNombre: ' ',
           representanteLegalRut: null,
         }),
       ),
-    ).toEqual(['comuna', 'tasa', 'representante', 'rutRepresentante']);
+    ).toEqual(['comuna', 'tasa', 'direccion', 'giro', 'representante', 'rutRepresentante']);
   });
 
   // Ley 16.744: el seguro es obligatorio; sin mutual, lo administra el ISL.

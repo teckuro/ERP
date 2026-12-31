@@ -116,6 +116,15 @@
         <div class="form-field">
           <div class="field-label-row">
             <label for="fijo-hasta">Hasta</label><span class="campo-opcional">(opcional)</span>
+            @if (enCuotas()) {
+              <app-aviso-info
+                [avisos]="[
+                  'Si es en cuotas, escriba el monto de cada una y elija aquí el último mes que se descuenta.',
+                ]"
+                tono="info"
+                etiqueta="Cómo registrar cuotas"
+              />
+            }
           </div>
           <app-calendar-input
             id="fijo-hasta"
@@ -128,12 +137,6 @@
           />
           <p id="fijo-hasta-error" class="field-message">{{ error.hasta }}</p>
         </div>
-        @if (enCuotas()) {
-          <p class="nota form-field--wide">
-            Si es en cuotas, escriba el monto de cada una y en «Hasta» el último mes que se
-            descuenta.
-          </p>
-        }
         <div class="form-field form-field--wide">
           <div class="field-label-row"><label for="fijo-periodicidad">Cada cuánto</label></div>
           <select

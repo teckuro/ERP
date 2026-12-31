@@ -25,6 +25,14 @@ export const descuento = (codigoLre: string, monto: number): ConceptoDj => ({
   monto,
 });
 
+/** El cierre de la nómina guarda el impuesto único con su propio tipo, no como descuento. */
+export const impuesto = (monto: number): ConceptoDj => ({
+  tipo: 'impuesto',
+  codigoLre: '3161',
+  tributable: false,
+  monto,
+});
+
 /** Sueldo de 1.500.000 más 50.000 de colación, con 250.000 de cotizaciones y 20.000 de impuesto. */
 export function crearLiquidacion(cambios: Partial<LiquidacionDj> = {}): LiquidacionDj {
   return {
@@ -44,7 +52,7 @@ export function crearLiquidacion(cambios: Partial<LiquidacionDj> = {}): Liquidac
       descuento('3141', 150_000),
       descuento('3143', 90_000),
       descuento('3151', 10_000),
-      descuento('3161', 20_000),
+      impuesto(20_000),
       { tipo: 'cotizacion', codigoLre: '4151', tributable: false, monto: 36_000 },
     ],
     ...cambios,

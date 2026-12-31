@@ -120,6 +120,43 @@ describe('FiniquitosContainer', () => {
     });
   });
 
+  it('marcar las tres seguidas no pierde ninguna y aprobar espera a que se guarden', async () => {
+    const orden: string[] = [];
+    servicio.comprobar.mockImplementation(async () => {
+      await new Promise((listo) => setTimeout(listo, 5));
+      orden.push('comprobar');
+    });
+    servicio.aprobar.mockImplementation(async () => void orden.push('aprobar'));
+    const container = await crear();
+    container.ver(1);
+    await esperar();
+    for (const clave of ['avisoEnviado', 'cotizacionesPagadas', 'alimentosRevisado']) {
+      el().querySelector<HTMLInputElement>(`[data-testid="${clave}"]`)!.click();
+      fixture.detectChanges();
+    }
+    await container.aprobar();
+    expect(servicio.comprobar).toHaveBeenLastCalledWith(1, {
+      avisoEnviado: true,
+      cotizacionesPagadas: true,
+      alimentosRevisado: true,
+    });
+    expect(orden).toEqual(['comprobar', 'comprobar', 'comprobar', 'aprobar']);
+  });
+
+  it('si la casilla no se guarda lo dice y vuelve a lo que hay en la base', async () => {
+    servicio.comprobar.mockRejectedValue(new TypeError('Failed to fetch'));
+    const container = await crear();
+    container.ver(1);
+    await esperar();
+    await container.comprobar({
+      avisoEnviado: true,
+      cotizacionesPagadas: false,
+      alimentosRevisado: false,
+    });
+    expect(container.errorPanel()).toContain('conexión');
+    expect(container.finiquito()?.avisoEnviado).toBe(false);
+  });
+
   it('el rechazo de la base se muestra y el panel sigue abierto', async () => {
     const container = await crear();
     container.ver(1);

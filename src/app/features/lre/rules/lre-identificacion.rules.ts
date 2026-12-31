@@ -95,7 +95,9 @@ const AVISO_INCORPORACION = `Se informa ${fechaLre(INICIO_SEGURO_SOCIAL)} como i
 const AVISO_SIN_RENTA_ANTERIOR =
   'No se conoce la renta imponible anterior a la licencia. La columna 1122 va vacía: complétela en Mi DT.';
 const AVISO_TECNICO_EXTRANJERO =
-  'Es técnico extranjero exento: la salud (1143) va vacía, porque la tabla de la Dirección del Trabajo no tiene un código para este caso. Si cotiza en su país, agregue el monto en el 3146 en Mi DT.';
+  'Es técnico extranjero exento: la salud (1143) va vacía, porque la tabla de la Dirección del Trabajo no tiene un código para este caso.';
+const AVISO_COTIZACION_EXTERIOR =
+  'No lleva cotización fuera de Chile (3146). Si la empresa se la descuenta, falta en la nómina.';
 const AVISO_SIN_VACACIONES =
   'No se pudieron leer las vacaciones: el código 1117 va en 0. Revíselo antes de declarar.';
 
@@ -339,6 +341,7 @@ export function construirIdentificacionLre(input: {
   const tecnico = t.tecnicoExtranjeroExento === true;
   valores.set('1146', tecnico ? '1' : '0');
   if (tecnico) avisos.push(AVISO_TECNICO_EXTRANJERO);
+  if (tecnico && !input.codigosConMonto?.has('3146')) avisos.push(AVISO_COTIZACION_EXTERIOR);
 
   const jornada = t.excluidoLimiteJornada ? '701' : codigoJornadaLre(t.tipoJornadaNombre);
   valores.set('1107', jornada ?? '');

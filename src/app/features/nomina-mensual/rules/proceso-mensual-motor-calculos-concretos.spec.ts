@@ -536,6 +536,66 @@ describe('motor — datos de la ficha que no se calculan solos', () => {
     expect(avisos(calcular({}, conImpuesto))).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
   });
 
+  // Ley 18.156, art. 2, y SII, oficio 2.758 de 2002: lo cotizado afuera no es renta hasta el tope imponible.
+  describe('técnico extranjero: lo que cotiza fuera de Chile', () => {
+    const tecnico = {
+      tecnicoExtranjeroExento: true,
+      exencionPensionConRespaldo: true,
+      exencionPensionDesde: '2026-05-01',
+      tipoContrato: 'INDEFINIDO',
+    };
+    const conCotizacion = (monto: number, topeAfp: number | null = 3_420_000) => ({
+      catalogos: catalogos({ tablaImpuestoUnico: [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }] }),
+      parametrosPeriodo: parametros({ gratificacion: true, immGratificacion: 4.75, topeAfp }),
+      entradasMensuales: monto === 0 ? [] : [
+        {
+          idEntrada: 'n1', origen: 'novedad_mensual' as const, origenId: 1, periodo: '2026-05',
+          idPersona: 1, idContrato: 1, idConcepto: 9, tipoEntrada: 'descuento' as const,
+          categoria: 'descuento_variable', tipoMovimiento: 'descuento', cantidad: null, unidad: null,
+          monto, moneda: 'CLP', estado: 'aprobada' as const, afectaBase: null,
+          imponible: false, tributable: false,
+          metadata: { codigoConcepto: 'COTIZACION_EXTERIOR', nombreConcepto: 'Cotización fuera de Chile', codigoLre: '3146' },
+        },
+      ],
+    });
+
+    it('baja el líquido, rebaja el impuesto y queda con el código 3146', () => {
+      const sin = calcular(tecnico, conCotizacion(0));
+      const con = calcular(tecnico, conCotizacion(150_000));
+
+      expect(con.baseTributable).toBe(sin.baseTributable - 150_000);
+      expect(con.impuestoUnico).toBe(sin.impuestoUnico - 6_000);
+      expect(con.liquidoAPago).toBe(sin.liquidoAPago - 150_000 + 6_000);
+      expect(con.baseImponiblePrevisional).toBe(sin.baseImponiblePrevisional);
+      expect(con.cotizacionAfc).toBe(sin.cotizacionAfc);
+      expect(con.descuentosVoluntarios).toMatchObject([{ monto: 150_000, codigoLre: '3146' }]);
+      expect(avisos(sin)).toContain('TECNICO_EXTRANJERO_IMPUESTO');
+      expect(avisos(con)).not.toContain('TECNICO_EXTRANJERO_IMPUESTO');
+    });
+
+    it('sobre el tope imponible rebaja solo hasta el tope y avisa', () => {
+      const ficha = { ...tecnico, sueldoBase: 5_000_000 };
+      const sin = calcular(ficha, conCotizacion(0));
+      const con = calcular(ficha, conCotizacion(3_500_000));
+
+      expect(con.baseTributable).toBe(sin.baseTributable - 3_420_000);
+      expect(avisos(con)).toContain('COTIZACION_EXTERIOR_SOBRE_TOPE');
+    });
+
+    it.each([
+      ['no es técnico extranjero exento', {}, 3_420_000, 'COTIZACION_EXTERIOR_SIN_EXENCION'],
+      ['la exención empieza el mes siguiente', { ...tecnico, exencionPensionDesde: '2026-06-01' }, 3_420_000, 'COTIZACION_EXTERIOR_SIN_EXENCION'],
+      ['falta el tope del período', tecnico, null, 'COTIZACION_EXTERIOR_SIN_TOPE'],
+    ])('no rebaja el impuesto si %s, y avisa', (_caso, ficha, tope, codigo) => {
+      const sin = calcular(ficha, conCotizacion(0, tope));
+      const con = calcular(ficha, conCotizacion(150_000, tope));
+
+      expect(con.baseTributable).toBe(sin.baseTributable);
+      expect(con.liquidoAPago).toBe(sin.liquidoAPago - 150_000);
+      expect(avisos(con)).toContain(codigo);
+    });
+  });
+
   it('zona extrema: baja la base del impuesto y no lo imponible (DL 889)', () => {
     const tabla = [{ ...catalogos().tablaImpuestoUnico[0], factor: 0.04 }];
     const conImpuesto = { catalogos: catalogos({ tablaImpuestoUnico: tabla }) };

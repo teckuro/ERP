@@ -160,7 +160,12 @@ export class PagosContainer implements OnInit {
   crear(ids: readonly string[]): void {
     if (!this.puedeEditar()) return;
     if (!ids.some((id) => this.enviable(id))) {
-      this.avisoBreve.set('No hay pagos listos para enviar.');
+      const elegidos = this.pagos().filter((p) => ids.includes(p.id));
+      this.avisoBreve.set(
+        elegidos.length > 0 && elegidos.every((p) => p.estado === 'por_autorizar')
+          ? 'Falta autorizar los pagos. Hágalo en Liquidaciones.'
+          : 'No hay pagos listos para enviar.',
+      );
       return;
     }
     this.cuentaNueva.set(null);

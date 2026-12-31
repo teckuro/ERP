@@ -522,7 +522,7 @@ export class NominaMensualV2PasoCierreComponent implements PasoNominaPort {
       await this.cargar(id);
       this.nominaCabeceraCambiada.emit(
         valida
-          ? { trazabilidad: { tipo: 'validacion', motivo: 'Incidencias resueltas; nómina validada.' } }
+          ? { trazabilidad: { tipo: 'validacion', motivo: 'Incidencias resueltas y nómina validada.' } }
           : {},
       );
     } catch (error) {

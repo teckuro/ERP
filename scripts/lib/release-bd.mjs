@@ -125,6 +125,46 @@ export const MIGRACIONES = [
     nombre: 'doc01_documentos_trabajador',
     presente: tabla('documento_trabajador'),
   },
+  {
+    version: '20270106120000',
+    nombre: 'emp02_empresas_solo_del_dueno',
+    presente: cuerpo('sec_permiso_modulo', 'dueno_erp'),
+  },
+  {
+    version: '20270107120000',
+    nombre: 'nom_mov01_paso_movimientos_con_registrados',
+    presente: cuerpo('listar_movimientos_trabajadores_nomina', 'novedad_remuneracion_periodo'),
+  },
+  {
+    version: '20270107130000',
+    nombre: 'mov_per01_mes_sin_abrir',
+    presente: trigger('trg_novedad_abrir_periodo'),
+  },
+  {
+    version: '20270108120000',
+    nombre: 'con01_contratos',
+    presente: tabla('contrato_documento'),
+  },
+  {
+    version: '20270108130000',
+    nombre: 'con02_contratos_correcciones',
+    presente: cuerpo('contrato_documento_armar', 'excluido_limite_jornada, FALSE'),
+  },
+  {
+    version: '20270108140000',
+    nombre: 'con03_anexos',
+    presente: tabla('contrato_anexo'),
+  },
+  {
+    version: '20270109120000',
+    nombre: 'con04_listas_sin_punto_y_coma',
+    presente: funcion('contrato_lista_con_puntos'),
+  },
+  {
+    version: '20270109130000',
+    nombre: 'txt01_mensajes_sin_punto_y_coma',
+    presente: cuerpo('finiquito_pagar', 'Revísela. Si no corresponde'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;
@@ -161,8 +201,8 @@ export const sqlRegistrar = (version) =>
  */
 export function sqlAplicar({ version, nombre, presente }, contenido) {
   const sql = contenido.replace(/\r\n/g, '\n');
-  const cierres = [...sql.matchAll(/^COMMIT;$/gm)];
-  const inicios = [...sql.matchAll(/^BEGIN;$/gm)];
+  const cierres = [...sql.matchAll(/^COMMIT;$/gim)];
+  const inicios = [...sql.matchAll(/^BEGIN;$/gim)];
   if (cierres.length !== 1 || inicios.length !== 1) {
     throw new Error(`${nombre}: se esperaba un solo BEGIN; y un solo COMMIT;`);
   }

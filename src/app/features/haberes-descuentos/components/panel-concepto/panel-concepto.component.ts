@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { FieldHelpTipComponent } from '../../../../shared/components/ui/forms/field-help-tip.component';
 import { MessageBoxComponent } from '../../../../shared/components/ui/feedback/message-box/message-box.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
@@ -45,6 +46,7 @@ import { MARCAS_CONCEPTO, type MarcaConcepto } from '../tabla-conceptos/columnas
 @Component({
   selector: 'app-panel-concepto',
   imports: [
+    AvisoInfoComponent,
     CalendarInputComponent,
     FieldHelpTipComponent,
     FormsModule,
@@ -137,7 +139,7 @@ export class PanelConceptoComponent {
   readonly aviso = computed(() =>
     this.editaMarcas() ? avisoClasificacion(this.formulario(), this.codigo()) : '',
   );
-  readonly ejemplo = computed(() => ejemploConcepto(this.formulario()));
+  readonly ejemplo = computed(() => ejemploConcepto(this.formulario(), this.codigo()?.codigoLre));
   readonly cambiaCalculo = computed(() => {
     const concepto = this.concepto();
     const formulario = this.formulario();

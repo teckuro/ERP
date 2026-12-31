@@ -8,6 +8,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import {
   detallePersona,
@@ -27,7 +28,7 @@ interface VistaVacaciones {
 /** Vacaciones de un contrato dentro de la ficha, solo de lectura. */
 @Component({
   selector: 'app-ficha-vacaciones',
-  imports: [RouterLink],
+  imports: [AvisoInfoComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   template: `
@@ -46,22 +47,31 @@ interface VistaVacaciones {
       }
       @if (ficha.detalle.faltaSaldo) {
         <section class="bloque">
-          <span class="marca">Falta su saldo de partida</span>
-          <p class="texto">
-            Se cuentan todos los días desde su ingreso. Indique en Vacaciones cuántos días le
-            quedaban al empezar a usar el ERP.
+          <p class="con-info">
+            <span class="marca">Falta su saldo de partida</span>
+            <app-aviso-info
+              [avisos]="[
+                'Se cuentan todos los días desde su ingreso. Indique en Vacaciones cuántos días le quedaban al empezar a usar el ERP.',
+              ]"
+              etiqueta="Qué hacer con el saldo de partida"
+            />
           </p>
         </section>
-      }
-      @if (ficha.detalle.avisoIngreso) {
-        <p class="nota nota--alerta">{{ ficha.detalle.avisoIngreso }}</p>
       }
       <section class="bloque">
         <h3>Saldo de hoy</h3>
         <p class="texto" data-testid="ficha-vacaciones-saldo">{{ ficha.saldo }} días hábiles</p>
       </section>
       <section class="bloque">
-        <h3>Cómo se forma</h3>
+        <h3 class="titulo-info">
+          Cómo se forma
+          @if (ficha.detalle.avisoIngreso) {
+            <app-aviso-info
+              [avisos]="[ficha.detalle.avisoIngreso]"
+              etiqueta="Revise la fecha de ingreso"
+            />
+          }
+        </h3>
         <dl>
           @for (linea of ficha.detalle.lineas; track linea.nombre) {
             <div class="par" [class.par--total]="linea.total">

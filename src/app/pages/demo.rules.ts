@@ -21,6 +21,23 @@ export function erroresFormularioDemo(datos: FormularioDemo): ErroresDemo {
   return errores;
 }
 
+/** «ABCD2345» → «ABCD-2345»: en dos grupos se copia a mano con menos errores. */
+export function codigoLegible(codigo: string): string {
+  return `${codigo.slice(0, 4)}-${codigo.slice(4)}`;
+}
+
+export type ErroresVolver = Partial<Record<'correo' | 'clave', string>>;
+
+export function erroresVolverDemo(datos: { correo: string; clave: string }): ErroresVolver {
+  const errores: ErroresVolver = {};
+  const correo = motivoCorreo(datos.correo.trim());
+  if (correo) errores.correo = correo;
+  if (!/^[A-Za-z0-9]{8}$/.test(datos.clave.replace(/[\s-]/g, ''))) {
+    errores.clave = 'Son 8 letras o números, por ejemplo ABCD-2345.';
+  }
+  return errores;
+}
+
 /** Token del enlace, que viaja tras «#». `null` si el enlace está incompleto. */
 export function tokenDeEnlace(fragmento: string | null): string | null {
   return fragmento && /^[A-Za-z0-9_-]{43}$/.test(fragmento) ? fragmento : null;

@@ -1,0 +1,138 @@
+:host {
+  display: block;
+  font-size: var(--hoja-letra, var(--erp-letra-14));
+  line-height: var(--hoja-interlinea, 24px);
+}
+
+h2 {
+  margin: 0 0 24px;
+  font-size: var(--hoja-titulo, var(--erp-letra-16));
+  font-weight: 600;
+  line-height: 24px;
+  text-align: center;
+}
+
+h3 {
+  margin: 20px 0 4px;
+  font-size: inherit;
+  font-weight: 600;
+  line-height: inherit;
+  /* Un título no queda solo al final de la hoja. */
+  break-after: avoid;
+}
+
+p {
+  margin: 0 0 8px;
+  orphans: 3;
+  overflow-wrap: anywhere;
+  text-align: justify;
+  widows: 3;
+}
+
+/* a), b), c): el texto que sigue calza con la primera línea, no con la letra. */
+.punto {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  margin-bottom: 4px;
+  padding-left: 16px;
+  break-inside: avoid;
+}
+
+.vineta {
+  text-align: left;
+}
+
+.fijo {
+  font-weight: 600;
+}
+
+/* Lo que se escribe aquí: subrayado, y lleva a su campo. En negrita, lo que viene de la ficha. */
+.dato {
+  border-radius: 2px;
+  text-decoration: underline solid var(--erp-primary-medio) 1px;
+  text-decoration-skip-ink: none;
+  text-underline-offset: 4px;
+  box-decoration-break: clone;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    text-decoration-color 120ms ease;
+}
+
+.dato:hover {
+  background: var(--erp-primary-soft);
+  text-decoration-color: var(--erp-primary);
+}
+
+.dato:active {
+  background: var(--erp-monto-cabeza);
+}
+
+.dato--mirando,
+.dato--mirando:hover {
+  background: var(--erp-elegido);
+  text-decoration-color: var(--erp-primary);
+  text-decoration-thickness: 2px;
+}
+
+.dato--falta,
+.dato--falta:hover {
+  background: var(--erp-aviso-fondo);
+  color: var(--erp-aviso-texto);
+  text-decoration-color: var(--erp-aviso);
+}
+
+.dato--falta:not(.dato--mirando, :hover) {
+  text-decoration-style: dashed;
+}
+
+.dato:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dato {
+    transition: none;
+  }
+}
+
+.firmas {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 48px;
+  margin-top: 72px;
+  break-inside: avoid;
+  /* Las firmas nunca quedan solas en una hoja. */
+  break-before: avoid;
+}
+
+section:last-of-type {
+  break-inside: avoid;
+}
+
+.firmas div {
+  display: grid;
+  align-content: start;
+  border-top: 1px solid currentcolor;
+  padding-top: 8px;
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.firmas span:first-child {
+  font-weight: 600;
+}
+
+@media (max-width: 767px) {
+  /* En una columna angosta, justificar deja huecos entre las palabras. */
+  p {
+    text-align: left;
+  }
+
+  .firmas {
+    gap: 24px;
+  }
+}

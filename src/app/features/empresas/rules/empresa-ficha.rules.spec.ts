@@ -31,6 +31,7 @@ describe('empresa-ficha.rules', () => {
 
   it('dice en qué pestaña se completa lo que falta', () => {
     expect(pestanaPendiente(['tasa', 'representante'])).toBe('contacto');
+    expect(pestanaPendiente(['direccion', 'representante'])).toBe('datos');
     expect(pestanaPendiente([])).toBeNull();
     expect(faltantesDe(['comuna', 'mutual', 'tasa'], 'mutual')).toEqual(['mutual', 'tasa']);
   });

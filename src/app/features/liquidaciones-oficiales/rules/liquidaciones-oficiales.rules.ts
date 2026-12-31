@@ -43,7 +43,7 @@ export function obtenerMotivoNoPuedeGenerar(
   if (!snapshot?.idCalculoPeriodo) return 'No se pudo consultar una nómina mensual aprobada para este período.';
   // Orden del flujo: aprobar -> emitir -> cerrar. Se emite con la nómina aprobada (antes del cierre).
   if (snapshot.cerradoOperativamente) {
-    return 'La nómina del período ya está cerrada; no se pueden emitir nuevas liquidaciones.';
+    return 'La nómina del período ya está cerrada. No se pueden emitir nuevas liquidaciones.';
   }
   if (!snapshot.aprobadoOperativamente) {
     return 'Primero aprueba la nómina mensual del período.';

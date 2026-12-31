@@ -1,0 +1,78 @@
+:host {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+
+.field-message {
+  margin-top: 4px;
+}
+
+:host > .field-message {
+  margin: 0;
+}
+
+.enlace-boton {
+  min-height: 28px;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  color: var(--erp-primary);
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  justify-self: start;
+}
+
+.enlace-boton:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+.horario {
+  display: grid;
+  gap: 8px;
+}
+
+.horario + .horario {
+  border-top: 1px solid var(--erp-linea);
+  padding-top: 12px;
+}
+
+.dias {
+  display: flex;
+  gap: 4px;
+}
+
+.dias .opcion {
+  padding: 0;
+}
+
+.horas {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+}
+
+.horas .form-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.horas .enlace-boton {
+  height: var(--erp-control-height);
+}
+
+.medio {
+  width: calc(50% - 6px);
+}
+
+@media (max-width: 1024px) {
+  .enlace-boton {
+    min-height: 44px;
+  }
+}

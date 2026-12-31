@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { CambioVista, DatoVista } from '../../models/administracion-vista.model';
 
 /** Detalle de un registro del historial. Solo se consulta. */
 @Component({
   selector: 'app-panel-cambio',
-  imports: [PanelLateralComponent],
+  imports: [AvisoInfoComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   template: `
@@ -16,10 +17,23 @@ import type { CambioVista, DatoVista } from '../../models/administracion-vista.m
       (cerrar)="cerrar.emit()"
     >
       @if (cambio().estado === 'fallido') {
-        <p class="nota">No se completó: el usuario o el perfil quedó como estaba.</p>
+        <p class="con-info">
+          No se completó
+          <app-aviso-info
+            [avisos]="['El usuario o el perfil quedó como estaba.']"
+            tono="info"
+            etiqueta="Qué pasó con el cambio"
+          />
+        </p>
       } @else if (cambio().estado === 'incierto') {
-        <p class="nota nota--alerta">
-          Se interrumpió antes de confirmar el resultado. Revise cómo quedó el usuario.
+        <p class="con-info">
+          Se interrumpió sin confirmar
+          <app-aviso-info
+            [avisos]="[
+              'Se interrumpió antes de confirmar el resultado. Revise cómo quedó el usuario.',
+            ]"
+            etiqueta="Qué revisar del cambio"
+          />
         </p>
       }
       <section class="bloque">

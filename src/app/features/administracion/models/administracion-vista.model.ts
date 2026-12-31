@@ -1,7 +1,7 @@
 import type { ModuloPermiso } from '../../../core/auth/erp-permisos-modulos.rules';
 import type { PerfilAcceso, RolBasePerfil, UsuarioErp } from './administracion.model';
 
-export type VistaAdministracion = 'usuarios' | 'perfiles' | 'formato' | 'historial';
+export type VistaAdministracion = 'usuarios' | 'perfiles' | 'formato' | 'plantillas' | 'historial';
 
 export interface DatoVista {
   nombre: string;

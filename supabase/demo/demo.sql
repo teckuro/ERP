@@ -10,6 +10,7 @@
 -- Qué hace:
 --   demo_solicitar()       registra el formulario y decide si se envía el enlace.
 --   demo_envio_fallido()   devuelve el cupo si el correo no salió.
+--   demo_volver()          con el correo y el código personal, vuelve a una demo ya abierta.
 --   demo_abrir()           con el enlace, crea la empresa ficticia (o vuelve a la ya creada).
 --   demo_borrar_vencidas() elimina las empresas vencidas con todo lo suyo.
 -- Solo service_role las ejecuta (Edge Function `demo`). Nadie las llama desde el navegador.
@@ -73,6 +74,9 @@ CREATE TABLE IF NOT EXISTS public.demo_solicitud (
   id_usuario       UUID,
   CHECK (estado <> 'activa' OR (vence_en IS NOT NULL AND id_demo_empresa IS NOT NULL AND id_usuario IS NOT NULL))
 );
+-- Para volver sin comprobar el correo. Nula en las demos pedidas antes de existir el código.
+ALTER TABLE public.demo_solicitud ADD COLUMN IF NOT EXISTS codigo_hash TEXT;
+
 -- Sin clave foránea ni columna `id_empresa` a propósito: el borrado sigue ambas, y la solicitud
 -- debe quedar para que el mismo correo no pida otra demo.
 COMMENT ON TABLE public.demo_solicitud IS
@@ -100,10 +104,17 @@ REVOKE ALL ON public.demo_solicitud, public.demo_intento FROM PUBLIC, anon, auth
 -- -----------------------------------------------------------------------------
 -- 3. Solicitar
 -- -----------------------------------------------------------------------------
+-- La versión sin código: con las dos, una llamada de seis datos sería ambigua.
+DROP FUNCTION IF EXISTS public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT);
+
 CREATE OR REPLACE FUNCTION public.demo_solicitar(
-  p_correo TEXT, p_nombre TEXT, p_empresa TEXT, p_telefono TEXT, p_ip_hash TEXT, p_token_hash TEXT
+  p_correo TEXT, p_nombre TEXT, p_empresa TEXT, p_telefono TEXT, p_ip_hash TEXT, p_token_hash TEXT,
+  p_codigo TEXT DEFAULT NULL,           -- código personal de una demo nueva
+  p_por_correo BOOLEAN DEFAULT FALSE    -- el enlace llega al correo: eso ya prueba de quién es
 )
 -- enviar: mandar el enlace · sin_envio: no corresponde (ya usó su demo o pidió muchos reenvíos)
+-- reenvio: lo mismo para una demo ya abierta, que no recibe código nuevo
+-- con_codigo: ya tiene una demo abierta y se vuelve a ella con demo_volver()
 -- limite_ip y cupo: rechazo que sí se le explica a la persona
 RETURNS TEXT
 LANGUAGE plpgsql
@@ -114,6 +125,7 @@ DECLARE
   v_correo TEXT := LOWER(TRIM(p_correo));
   v_desde  TIMESTAMPTZ := NOW() - INTERVAL '24 hours';
   v_enlace TIMESTAMPTZ := NOW() + MAKE_INTERVAL(hours => public.demo_limite('horas_enlace'));
+  v_codigo TEXT := extensions.crypt(p_codigo, extensions.gen_salt('bf'));
   v_fila   public.demo_solicitud%ROWTYPE;
 BEGIN
   -- De a una: sin esto, varias a la vez pasarían el mismo límite.
@@ -138,9 +150,13 @@ BEGIN
   END IF;
 
   IF v_fila.id_solicitud IS NULL THEN
-    INSERT INTO public.demo_solicitud (correo, nombre, empresa, telefono, token_hash, enlace_vence_en)
-    VALUES (v_correo, TRIM(p_nombre), TRIM(p_empresa), NULLIF(TRIM(p_telefono), ''), p_token_hash, v_enlace)
+    INSERT INTO public.demo_solicitud (correo, nombre, empresa, telefono, token_hash, enlace_vence_en, codigo_hash)
+    VALUES (v_correo, TRIM(p_nombre), TRIM(p_empresa), NULLIF(TRIM(p_telefono), ''), p_token_hash, v_enlace, v_codigo)
     RETURNING * INTO v_fila;
+  ELSIF v_fila.estado = 'activa' AND v_fila.codigo_hash IS NOT NULL AND v_fila.vence_en > NOW()
+        AND NOT p_por_correo THEN
+    INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
+    RETURN 'con_codigo';
   ELSIF v_fila.estado IN ('terminada', 'cortada')
         OR (v_fila.estado = 'activa' AND v_fila.vence_en <= NOW())
         OR (SELECT COUNT(*) FROM public.demo_intento WHERE id_solicitud = v_fila.id_solicitud)
@@ -148,14 +164,47 @@ BEGIN
     INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
     RETURN 'sin_envio';
   ELSE
-    -- Reenvío: vale solo el último enlace. No cambia los datos ni alarga una demo ya abierta.
+    -- Reenvío: vale solo el último enlace. No cambia los datos ni alarga una demo ya abierta, y a
+    -- esa no le pone código: lo elegiría quien solo escribió el correo.
     UPDATE public.demo_solicitud
-       SET token_hash = p_token_hash, enlace_vence_en = v_enlace
+       SET token_hash = p_token_hash, enlace_vence_en = v_enlace,
+           codigo_hash = CASE WHEN estado = 'pendiente' THEN v_codigo ELSE codigo_hash END
      WHERE id_solicitud = v_fila.id_solicitud;
   END IF;
 
   INSERT INTO public.demo_intento (ip_hash, id_solicitud) VALUES (p_ip_hash, v_fila.id_solicitud);
-  RETURN 'enviar';
+  RETURN CASE WHEN v_fila.estado = 'activa' THEN 'reenvio' ELSE 'enviar' END;
+END;
+$$;
+
+-- Vuelve a una demo abierta. No cambia el enlace: el original sigue sirviendo.
+CREATE OR REPLACE FUNCTION public.demo_volver(p_correo TEXT, p_codigo TEXT, p_ip_hash TEXT)
+-- ok · no_coincide (sin decir si falló el correo o el código) · limite_ip
+RETURNS TEXT
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+BEGIN
+  PERFORM pg_advisory_xact_lock(hashtext('DEMO-01-solicitar'));
+
+  -- Los códigos errados cuentan junto con las solicitudes de la misma conexión.
+  IF (SELECT COUNT(*) FROM public.demo_intento
+       WHERE ip_hash = p_ip_hash AND creado_en >= NOW() - INTERVAL '24 hours')
+     >= public.demo_limite('solicitudes_ip') THEN
+    RETURN 'limite_ip';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM public.demo_solicitud s
+     WHERE s.correo = LOWER(TRIM(p_correo)) AND s.estado = 'activa' AND s.vence_en > NOW()
+       AND s.codigo_hash = extensions.crypt(p_codigo, s.codigo_hash)
+  ) THEN
+    RETURN 'ok';
+  END IF;
+
+  INSERT INTO public.demo_intento (ip_hash) VALUES (p_ip_hash);
+  RETURN 'no_coincide';
 END;
 $$;
 
@@ -246,6 +295,12 @@ BEGIN
     v_deptos := v_deptos || v_id;
   END LOOP;
 
+  -- Desde dónde se paga: sin ella, Pagos parte pidiendo una cuenta.
+  INSERT INTO public.pago_cuenta_empresa (id_empresa, id_banco, id_tipo_cuenta_bancaria, numero)
+  VALUES (v_empresa, v_bancos[1],
+          (SELECT id_tipo_cuenta_bancaria FROM public.tipo_cuenta_bancaria WHERE nombre ILIKE '%corriente%' LIMIT 1),
+          '000' || v_rut);
+
   -- La plantilla mensual de scripts/sql/crear-empresa.sql. Los anticipos parten desactivados.
   INSERT INTO public.nomina_plantilla_ciclo (
     id_empresa, codigo, nombre, tipo, naturaleza, configuracion,
@@ -303,6 +358,12 @@ BEGIN
       (SELECT id_tipo_jornada FROM public.tipo_jornada WHERE UPPER(nombre) = 'COMPLETA'),
       'CONTRATO', 'INDEFINIDO', v_inicio, v_inicio, t.cargo, 'ACTIVO', TRUE
     ) RETURNING id_contrato INTO v_contrato;
+
+    -- Saldo de partida de este año; quien entró después parte de cero en su ingreso.
+    INSERT INTO public.vacacion_contrato (id_contrato, id_empresa, saldo_inicial_fecha, saldo_inicial_dias)
+    VALUES (v_contrato, v_empresa, GREATEST(v_inicio, DATE_TRUNC('year', CURRENT_DATE)::DATE),
+            CASE WHEN v_inicio >= DATE_TRUNC('year', CURRENT_DATE)::DATE THEN 0
+                 ELSE LEAST(FLOOR(1.25 * t.antiguedad), 2 + 2 * (t.n % 6)) END);
 
     INSERT INTO public.contrato_centro_costo (id_contrato, id_centro_costo, porcentaje)
     SELECT v_contrato, MIN(c.id_centro_costo), 100 FROM public.centro_costo c
@@ -525,6 +586,38 @@ BEGIN
 END;
 $$;
 
+-- Los archivos no se pueden borrar desde SQL (Storage lo impide): quedan anotados y los borra la
+-- Edge Function `demo` en su siguiente llamada. Mientras tanto nadie los ve: ya no tienen registro.
+CREATE TABLE IF NOT EXISTS public.demo_archivo_pendiente (
+  ruta        TEXT PRIMARY KEY,
+  anotado_en  TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+ALTER TABLE public.demo_archivo_pendiente ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.demo_archivo_pendiente FROM PUBLIC, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.demo_archivos_por_borrar()
+RETURNS TABLE (ruta TEXT)
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT a.ruta FROM public.demo_archivo_pendiente a ORDER BY a.anotado_en LIMIT 100;
+$$;
+
+-- Se quita de la lista solo lo que Storage ya no tiene.
+CREATE OR REPLACE FUNCTION public.demo_archivos_revisar(p_rutas TEXT[])
+RETURNS VOID
+LANGUAGE sql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  DELETE FROM public.demo_archivo_pendiente a
+   WHERE a.ruta = ANY (p_rutas)
+     AND NOT EXISTS (SELECT 1 FROM storage.objects o
+                      WHERE o.bucket_id = 'documentos-trabajador' AND o.name = a.ruta);
+$$;
+
 CREATE OR REPLACE FUNCTION public.demo_borrar(p_solicitud UUID, p_estado TEXT DEFAULT 'terminada')
 RETURNS VOID
 LANGUAGE plpgsql
@@ -548,6 +641,13 @@ BEGIN
 
   -- Sin usuario no hay acceso: desde aquí nadie escribe en la empresa.
   DELETE FROM auth.users WHERE id = v_fila.id_usuario;
+
+  -- La ruta parte con la empresa: <id_empresa>/<id_persona>/<archivo>.
+  INSERT INTO public.demo_archivo_pendiente (ruta)
+  SELECT o.name FROM storage.objects o
+   WHERE o.bucket_id = 'documentos-trabajador'
+     AND SPLIT_PART(o.name, '/', 1) = v_fila.id_demo_empresa::TEXT
+  ON CONFLICT DO NOTHING;
 
   PERFORM public.demo_reunir_filas(v_fila.id_demo_empresa);
 
@@ -603,10 +703,13 @@ END
 $permisos$;
 
 GRANT EXECUTE ON FUNCTION
-  public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT),
+  public.demo_solicitar(TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, TEXT, BOOLEAN),
+  public.demo_volver(TEXT, TEXT, TEXT),
   public.demo_envio_fallido(TEXT),
   public.demo_abrir(TEXT),
-  public.demo_borrar_vencidas()
+  public.demo_borrar_vencidas(),
+  public.demo_archivos_por_borrar(),
+  public.demo_archivos_revisar(TEXT[])
 TO service_role;
 
 -- -----------------------------------------------------------------------------

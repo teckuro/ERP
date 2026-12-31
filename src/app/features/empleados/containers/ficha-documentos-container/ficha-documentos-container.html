@@ -111,14 +111,70 @@
     </div>
   </form>
 } @else if (puedeEditar() && !mensajeError()) {
-  <button
-    type="button"
-    class="boton doc-agregar"
-    data-testid="documento-agregar"
-    (click)="abrirFormulario()"
-  >
-    Agregar documento
-  </button>
+  <div class="doc-acciones">
+    @if (enlaceCrear(); as enlace) {
+      <a class="boton boton--principal" data-testid="contrato-crear" [routerLink]="enlace">
+        Crear contrato
+      </a>
+    }
+    @if (enlaceAnexo(); as enlace) {
+      <a class="boton" data-testid="anexo-crear" [routerLink]="enlace">Crear anexo</a>
+    }
+    <button type="button" class="boton" data-testid="documento-agregar" (click)="abrirFormulario()">
+      Agregar documento
+    </button>
+  </div>
+}
+
+@if (errorContratos()) {
+  <div role="alert">
+    <p class="nota nota--error">{{ errorContratos() }}</p>
+    <button type="button" class="boton doc-reintentar" (click)="cargarContratos()">
+      Reintentar
+    </button>
+  </div>
+} @else if (papeles().length) {
+  <section class="bloque doc-grupo" data-testid="contratos-emitidos">
+    <h3>{{ anexos().length ? 'Contrato y anexos' : 'Contrato de trabajo' }}</h3>
+    <ul>
+      @for (papel of papeles(); track papel.papel + papel.id) {
+        <li class="doc" [attr.data-testid]="papel.papel + '-emitido'">
+          <div class="doc__texto">
+            <strong>{{ papel.titulo }}</strong>
+            <app-estado-fila [tono]="papel.estado.tono">{{ papel.estado.texto }}</app-estado-fila>
+            <small>{{ papel.detalle }}</small>
+          </div>
+          <app-acciones-fila>
+            <a
+              [title]="'Ver ' + papel.papel"
+              [attr.aria-label]="'Ver ' + papel.titulo"
+              [routerLink]="papel.enlace"
+            >
+              <lucide-icon [img]="verIcon" aria-hidden="true" />
+            </a>
+            <button
+              type="button"
+              [title]="'Imprimir ' + papel.papel"
+              [attr.aria-label]="'Imprimir ' + papel.titulo"
+              (click)="imprimirPapel(papel)"
+            >
+              <lucide-icon [img]="imprimirIcon" aria-hidden="true" />
+            </button>
+            @if (!papel.firmado && puedeEditar()) {
+              <a
+                title="Guardar la copia firmada"
+                fragment="copia"
+                [attr.aria-label]="'Guardar la copia firmada de ' + papel.titulo"
+                [routerLink]="papel.enlace"
+              >
+                <lucide-icon [img]="subirIcon" aria-hidden="true" />
+              </a>
+            }
+          </app-acciones-fila>
+        </li>
+      }
+    </ul>
+  </section>
 }
 
 @if (mensajeError()) {
@@ -172,7 +228,7 @@
       </ul>
     </section>
   }
-  @if (grupos().length === 0 && !agregando()) {
+  @if (grupos().length === 0 && papeles().length === 0 && !agregando()) {
     <app-estado-vacio class="estado-vacio--compacto" titulo="Sin documentos guardados">
       @if (puedeEditar()) {
         Guarde aquí el contrato firmado, sus anexos y los demás papeles de esta persona.
@@ -215,6 +271,14 @@
       }
     </section>
   }
+}
+
+@if (imprimiendo(); as papel) {
+  <app-impresion-contrato
+    [archivo]="papel.papel"
+    [hoja]="papel.hoja"
+    (terminado)="imprimiendo.set(null)"
+  />
 }
 
 @if (porEliminar(); as fila) {

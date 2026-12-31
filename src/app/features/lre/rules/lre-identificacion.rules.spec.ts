@@ -80,7 +80,16 @@ describe('lre-identificacion.rules', () => {
       '1', '100', '', '0', '1',
     ]);
     expect(r.pendientes).toEqual([]);
-    expect(r.avisos.some((a) => a.includes('1143') && a.includes('3146'))).toBe(true);
+    expect(r.avisos.some((a) => a.includes('1143'))).toBe(true);
+    expect(r.avisos.some((a) => a.includes('3146'))).toBe(true);
+    const conCotizacion = construirIdentificacionLre({
+      periodo: '2026-09',
+      trabajador: { ...trabajadorCompleto, tecnicoExtranjeroExento: true },
+      empresa,
+      codigosConMonto: new Set(['3146']),
+    });
+    expect(conCotizacion.avisos.some((a) => a.includes('3146'))).toBe(false);
+    expect(comun.avisos.some((a) => a.includes('3146'))).toBe(false);
     expect(comun.valores.get('1146')).toBe('0');
   });
 

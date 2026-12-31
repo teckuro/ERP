@@ -91,19 +91,34 @@ export class VencimientosService {
     let pedidos: Promise<MesLiquidado[]> | undefined;
     const meses = () => (pedidos ??= this.leerMeses(hoy));
 
-    const [declaraciones, sueldos, contratos, vacaciones, licencias, finiquitos, recordatorios] =
-      await Promise.all([
-        leer(acceso.nomina, 'declaraciones', async () => this.declaraciones(hoy, await meses())),
-        leer(acceso.nomina, 'pagos de sueldos', async () => this.sueldos(hoy, await meses())),
-        leer(acceso.empleados, 'contratos', () =>
-          this.repository.listarContratos(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
-        ),
-        leer(acceso.empleados, 'vacaciones', () => this.vacacionesPendientes(hoy)),
-        leer(acceso.licencias, 'licencias', () => this.licenciasPorTramitar()),
-        leer(acceso.empleados, 'finiquitos', () => this.repository.listarFiniquitos()),
-        // Los ve toda la empresa: no dependen de un módulo.
-        leer(true, 'recordatorios', () => this.recordatorios.listar()),
-      ]);
+    const [
+      declaraciones,
+      sueldos,
+      contratos,
+      porFirmar,
+      anexos,
+      porCrear,
+      vacaciones,
+      licencias,
+      finiquitos,
+      recordatorios,
+    ] = await Promise.all([
+      leer(acceso.nomina, 'declaraciones', async () => this.declaraciones(hoy, await meses())),
+      leer(acceso.nomina, 'pagos de sueldos', async () => this.sueldos(hoy, await meses())),
+      leer(acceso.empleados, 'contratos', () =>
+        this.repository.listarContratos(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
+      ),
+      leer(acceso.empleados, 'contratos por firmar', () => this.repository.listarPorFirmar()),
+      leer(acceso.empleados, 'anexos por firmar', () => this.repository.listarAnexos()),
+      leer(acceso.empleados, 'contratos por crear', () =>
+        this.repository.listarPorCrear(sumarDias(hoy, -DIAS_CONTRATO_ATRAS)),
+      ),
+      leer(acceso.empleados, 'vacaciones', () => this.vacacionesPendientes(hoy)),
+      leer(acceso.licencias, 'licencias', () => this.licenciasPorTramitar()),
+      leer(acceso.empleados, 'finiquitos', () => this.repository.listarFiniquitos()),
+      // Los ve toda la empresa: no dependen de un módulo.
+      leer(true, 'recordatorios', () => this.recordatorios.listar()),
+    ]);
 
     return {
       entrada: {
@@ -111,6 +126,9 @@ export class VencimientosService {
         declaraciones,
         sueldos,
         contratos,
+        porFirmar,
+        anexos,
+        porCrear,
         vacaciones,
         licencias,
         finiquitos,
