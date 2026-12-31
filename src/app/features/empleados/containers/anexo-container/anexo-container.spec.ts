@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { ActivatedRoute, convertToParamMap, provideRouter, Router } from '@angular/router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
@@ -179,11 +179,38 @@ describe('AnexoContainer', () => {
     expect(servicio.registrar).toHaveBeenCalledWith(5, true);
   });
 
-  it('anular pregunta antes y vuelve a crear', async () => {
+  it('anular pregunta antes y vuelve a la ficha', async () => {
     await abrir('5');
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     uno('contrato-anular')?.click();
     await ver();
     expect(document.body.textContent).toContain('¿Anular este anexo?');
+    await pantalla.anular();
+    expect(servicio.anular).toHaveBeenCalledWith(5, '');
+    expect(navegar).toHaveBeenCalledWith(['/empleados', 7], {
+      queryParams: { pestana: 'documentos' },
+    });
+  });
+
+  it('firmado no se corrige ni se anula: se crea otro anexo', async () => {
+    servicio.buscar.mockResolvedValue(anexoEmitidoDePrueba({ rutaFirmado: '1/7/copia.pdf' }));
+    await abrir('5');
+    expect(uno('contrato-corregir')).toBeNull();
+    expect(uno('contrato-anular')).toBeNull();
+    uno('contrato-cambiar')?.click();
+    await ver();
+    expect(servicio.anular).not.toHaveBeenCalled();
+    expect(servicio.vista).toHaveBeenCalledWith(9, null);
+    expect(uno('anexo-emitir')).not.toBeNull();
+    expect(TestBed.inject(Location).path()).toBe('/empleados/7/contrato/9/anexo');
+  });
+
+  it('corregir pregunta antes, anula y abre otro con los mismos datos', async () => {
+    await abrir('5');
+    uno('contrato-corregir')?.click();
+    await ver();
+    expect(servicio.anular).not.toHaveBeenCalled();
+    expect(document.body.textContent).toContain('¿Corregir este anexo?');
     await pantalla.anular();
     await ver();
     expect(servicio.anular).toHaveBeenCalledWith(5, '');

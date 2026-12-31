@@ -41,14 +41,14 @@ export function notaRevision({ revisadaPor }: PlantillaContrato): string {
 export const DATOS_DE_EJEMPLO: Readonly<Record<string, string>> = {
   Cargo: 'Ejecutiva de Ventas',
   Funciones:
-    '\na) atender a los clientes en la sucursal y por teléfono;\nb) preparar cotizaciones;\nc) cerrar las ventas y registrar los pagos',
+    '\na) Atender a los clientes en la sucursal y por teléfono.\nb) Preparar cotizaciones.\nc) Cerrar las ventas y registrar los pagos',
   'Lugar de trabajo': 'Av. Los Aromos 1250, Providencia, Santiago',
   'Zona de trabajo': 'Región Metropolitana',
   Jornada:
     'una jornada ordinaria de 42 horas semanales, distribuidas de lunes a viernes, de 09:00 a 18:24 horas, con 60 minutos de colación que no se imputan a la jornada',
   'Sueldo base': '$900.000',
   'Sueldo en palabras': 'novecientos mil pesos',
-  'Haberes fijos': '\na) Asignación de colación: $60.000;\nb) Asignación de movilización: $50.000',
+  'Haberes fijos': '\na) Asignación de colación: $60.000.\nb) Asignación de movilización: $50.000',
   'Día de pago': 'el último día hábil de cada mes',
   'Forma de pago':
     'a solicitud de la persona trabajadora, mediante transferencia a la cuenta bancaria registrada a su nombre',

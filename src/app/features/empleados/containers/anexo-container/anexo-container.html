@@ -37,7 +37,9 @@
         (subir)="guardarFirmada($event)"
         (verFirmado)="verFirmado()"
         (registrar)="registrar($event)"
-        (anular)="preguntarAnular()"
+        (corregir)="preguntarAnular('corregir')"
+        (cambiar)="crearAnexo()"
+        (anular)="preguntarAnular('anular')"
         (volver)="volver()"
       />
     } @else if (vista(); as actual) {
@@ -84,17 +86,23 @@
   <app-impresion-contrato archivo="anexo" [hoja]="hoja()!" (terminado)="imprimiendo.set(false)" />
 }
 
-@if (porAnular()) {
+@if (porAnular(); as accion) {
   <app-message-box
     mode="modal"
-    variant="danger"
-    title="¿Anular este anexo?"
-    message="Deja de valer en el sistema y su número no se vuelve a usar. Después puede crear otro con los mismos datos."
-    primaryLabel="Anular anexo"
+    [variant]="accion === 'corregir' ? 'info' : 'danger'"
+    [title]="accion === 'corregir' ? '¿Corregir este anexo?' : '¿Anular este anexo?'"
+    [message]="
+      accion === 'corregir'
+        ? 'Se anula el N° ' +
+          emitido()?.numero +
+          ' y se abre uno nuevo con los mismos datos para corregirlos. Si ya imprimió el anterior, no lo use.'
+        : 'Deja de valer en el sistema y su número no se vuelve a usar.'
+    "
+    [primaryLabel]="accion === 'corregir' ? 'Corregir' : 'Anular anexo'"
     secondaryLabel="Volver"
     (action)="anular()"
-    (secondary)="porAnular.set(false)"
-    (dismiss)="porAnular.set(false)"
+    (secondary)="porAnular.set(null)"
+    (dismiss)="porAnular.set(null)"
   >
     @if (emitido()?.seFirmo) {
       <div class="motivo">

@@ -99,7 +99,8 @@ export class AnexoContainer implements OnInit {
   readonly ocupado = signal(false);
   readonly errorAccion = signal('');
   readonly avisoBreve = signal('');
-  readonly porAnular = signal(false);
+  /** Lo que se está confirmando. Corregir también anula, pero sigue en el formulario. */
+  readonly porAnular = signal<'anular' | 'corregir' | null>(null);
   readonly motivo = signal('');
   readonly errorMotivo = signal('');
   readonly imprimiendo = signal(false);
@@ -267,10 +268,10 @@ export class AnexoContainer implements OnInit {
     );
   }
 
-  preguntarAnular(): void {
+  preguntarAnular(accion: 'anular' | 'corregir'): void {
     this.motivo.set('');
     this.errorMotivo.set('');
-    this.porAnular.set(true);
+    this.porAnular.set(accion);
   }
 
   async anular(): Promise<void> {
@@ -282,11 +283,20 @@ export class AnexoContainer implements OnInit {
       this.host.nativeElement.querySelector<HTMLElement>('#contrato-motivo')?.focus();
       return;
     }
-    this.porAnular.set(false);
+    const corregir = this.porAnular() === 'corregir';
+    this.porAnular.set(null);
     await this.ejecutar(`Anexo N° ${emitido.numero} anulado`, 'anular el anexo', async () => {
       await this.servicio.anular(emitido.id, motivo);
-      this.mostrar(null);
+      if (corregir) this.mostrar(null);
+      else this.volver();
     });
+  }
+
+  /** Lo firmado no se corrige: se cambia con otro anexo. */
+  async crearAnexo(): Promise<void> {
+    this.mostrar(null);
+    this.avisoBreve.set('');
+    await this.cargar();
   }
 
   async verFirmado(): Promise<void> {

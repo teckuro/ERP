@@ -22,7 +22,9 @@ SELECT c.id_empresa AS empresa, c.id_contrato AS contrato, c.id_persona AS perso
  LIMIT 1;
 GRANT SELECT ON con01_ctx TO authenticated;
 
-DELETE FROM public.contrato_documento WHERE id_contrato = (SELECT contrato FROM con01_ctx);
+-- Los de toda la empresa: de otro contrato se copian el pago y las funciones.
+DELETE FROM public.contrato_anexo WHERE id_empresa = (SELECT empresa FROM con01_ctx);
+DELETE FROM public.contrato_documento WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 DELETE FROM public.contrato_plantilla WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 DELETE FROM public.contrato_ajuste WHERE id_empresa = (SELECT empresa FROM con01_ctx);
 UPDATE public.persona SET direccion = 'Los Tilos', numero_direccion = '482',
@@ -177,14 +179,18 @@ BEGIN
     -- Jornada: tramos distintos, 42 horas, 10 al día, y lo mismo que la ficha.
     v := public.contrato_documento_vista(x.contrato, c_datos);
     ASSERT v ->> 'horas' = '42' AND v -> 'faltan' = '[]', 'jornada de dos tramos: ' || (v ->> 'faltan');
-    ASSERT v::TEXT LIKE '%de la siguiente forma: \\na) de lunes a jueves, de 09:00 a 18:30 horas;\\nb) el día viernes, de 09:00 a 18:00 horas%', 'texto de la jornada: ' || (v #>> '{documento,clausulas,2}');
+    ASSERT v::TEXT LIKE '%de la siguiente forma: \\na) De lunes a jueves, de 09:00 a 18:30 horas.\\nb) El día viernes, de 09:00 a 18:00 horas%', 'texto de la jornada: ' || (v #>> '{documento,clausulas,2}');
     -- Cada cláusula lleva su título, y lo escrito en varias líneas sale como lista.
     ASSERT v #>> '{documento,clausulas,0,titulo}' = 'Funciones' AND v #>> '{documento,firmas,0,0}' = 'Empleador', 'título y firmas';
     v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('funciones', E'Atender clientes.\n\nOrdenar la bodega'));
-    ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\na) Atender clientes;\nb) Ordenar la bodega')), 'lista de funciones';
+    ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\na) Atender clientes.\nb) Ordenar la bodega')), 'lista de funciones';
     ASSERT v #>> '{datos,funciones}' = E'Atender clientes.\n\nOrdenar la bodega', 'cambió lo escrito';
     v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('funciones', E'1. Vender\n2. Cobrar'));
     ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\n1. Vender\n2. Cobrar')), 'no respetó los números';
+    -- Un «;» al final de lo escrito no llega al documento.
+    v := public.contrato_documento_vista(x.contrato, c_datos || JSONB_BUILD_OBJECT('funciones', E'a) vender;\nb) cobrar;', 'lugar', 'Casa matriz;'));
+    ASSERT v #> '{documento,clausulas,0,partes}' @> JSONB_BUILD_ARRAY(JSONB_BUILD_OBJECT('t', E'\na) Vender.\nb) Cobrar')), 'puntuación de la lista: ' || (v #>> '{documento,clausulas,0,partes}');
+    ASSERT v #>> '{documento,clausulas}' NOT LIKE '%;%', 'queda un punto y coma';
     v := public.contrato_documento_vista(x.contrato, c_datos);
     ASSERT v::TEXT LIKE '%"$900.000"%' AND v::TEXT LIKE '%novecientos mil pesos%', 'sueldo';
     v := public.contrato_documento_vista(x.contrato, c_datos || '{"horarios": [{"dias": [1,2,3,4,5], "entra": "09:00", "sale": "20:00"}]}');
@@ -223,7 +229,7 @@ BEGIN
         c_datos || JSONB_BUILD_OBJECT('zona', REPEAT('a', 201)))) LIKE 'P0001 Uno de los textos%', 'aceptó una zona larga';
     PERFORM pg_temp.haberes(TRUE);
     v := public.contrato_documento_vista(x.contrato, c_datos);
-    ASSERT v::TEXT LIKE '%a) Bono de prueba: $40.000;\\nb) Bono de prueba: 7,5 % del sueldo base;\\nc) Bono de prueba: 2,5 UF por quincena"%',
+    ASSERT v::TEXT LIKE '%a) Bono de prueba: $40.000.\\nb) Bono de prueba: 7,5 % del sueldo base.\\nc) Bono de prueba: 2,5 UF por quincena"%',
         'haberes fijos';
     PERFORM pg_temp.haberes(FALSE);
 

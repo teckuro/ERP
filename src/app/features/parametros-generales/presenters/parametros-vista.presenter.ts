@@ -255,7 +255,7 @@ const CESANTIA: readonly Definicion[] = [
   ],
   [
     'Plazo fijo, empresa',
-    'Lo paga la empresa; al trabajador no se le descuenta',
+    'Lo paga la empresa. Al trabajador no se le descuenta',
     (o) => o.afcEmpleadorPlazo,
     porcentaje,
   ],
@@ -267,7 +267,7 @@ const CESANTIA: readonly Definicion[] = [
   ],
   [
     'Casa particular, empresa',
-    'Lo paga el empleador; al trabajador no se le descuenta',
+    'Lo paga el empleador. Al trabajador no se le descuenta',
     (o) => o.afcEmpleadorCasaParticular,
     porcentaje,
   ],
@@ -398,7 +398,7 @@ const filasSalud = (vista: ParametrosVista): ParametroFila[] => [
       nombre: /^fonasa$/i.test(nombre) ? 'Fonasa' : nombre,
       detalle: /^fonasa$/i.test(nombre)
         ? 'Cotización del trabajador'
-        : 'Cotización mínima; el plan de cada persona está en su ficha',
+        : 'Cotización mínima. El plan de cada persona está en su ficha',
       valor: texto(porcentajeCotizacion, porcentaje),
     }),
   ),

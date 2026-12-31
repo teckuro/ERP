@@ -3,6 +3,7 @@ import { LucideAngularModule } from 'lucide-angular';
 import { Printer, Upload } from 'lucide-angular/src/icons';
 
 import { EstadoFilaComponent } from '../../../../shared/components/ui/data-grid/data-grid-piezas';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { formatearFecha } from '../../../../shared/dominio/fecha';
 import type { PapelEnPasos } from '../../utils/contrato-documento.presenter';
 import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-pestana.component';
@@ -10,7 +11,12 @@ import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-p
 /** Qué sigue después de emitir: imprimir, firmar, guardar la copia y registrar en la DT. */
 @Component({
   selector: 'app-pasos-contrato',
-  imports: [EnlaceOtraPestanaComponent, EstadoFilaComponent, LucideAngularModule],
+  imports: [
+    AvisoInfoComponent,
+    EnlaceOtraPestanaComponent,
+    EstadoFilaComponent,
+    LucideAngularModule,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './pasos-contrato.component.html',
   styleUrls: [
@@ -29,6 +35,10 @@ export class PasosContratoComponent {
   readonly subir = output<File>();
   readonly verFirmado = output<void>();
   readonly registrar = output<boolean>();
+  /** Sin firmar: se anula y se abre otro con los mismos datos. */
+  readonly corregir = output<void>();
+  /** Firmado: se cambia con un anexo nuevo. */
+  readonly cambiar = output<void>();
   readonly anular = output<void>();
   readonly volver = output<void>();
 
