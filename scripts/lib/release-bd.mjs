@@ -166,7 +166,7 @@ export const MIGRACIONES = [
     presente: cuerpo('finiquito_pagar', 'Revísela. Si no corresponde'),
   },
   {
-    version: '20270110120000',
+    version: '20270110130000',
     nombre: 'param_emp01_parametros_por_empresa',
     presente: tabla('parametros_empresa_mes'),
   },
