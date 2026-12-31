@@ -14,6 +14,9 @@ export const TIPOS_DOCUMENTO = {
 
 export type TipoDocumento = keyof typeof TIPOS_DOCUMENTO;
 
+/** Los guarda cualquier plan: son papeles que la ley pide conservar (PLAN-01). */
+export const DOCUMENTOS_FIRMADOS: readonly TipoDocumento[] = ['contrato', 'anexo', 'finiquito'];
+
 /** Cómo se ordena la lista de la ficha. Cada tipo va en un solo grupo. */
 export const GRUPOS_DOCUMENTO: readonly { titulo: string; tipos: readonly TipoDocumento[] }[] = [
   { titulo: 'Contrato', tipos: ['contrato', 'anexo', 'finiquito'] },

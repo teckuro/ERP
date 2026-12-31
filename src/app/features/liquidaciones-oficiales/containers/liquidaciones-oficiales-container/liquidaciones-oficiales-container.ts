@@ -20,6 +20,7 @@ import {
 } from '../../../../core/services/documento-liquidacion.service';
 import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { mesDeTrabajo } from '../../../../layout/shell-mes.util';
 import { bindShellPageContext } from '../../../../layout/shell-page-context.binding';
 import type {
@@ -134,6 +135,7 @@ export class LiquidacionesOficialesContainer {
   private readonly permisos = inject(ErpPermisosRemuneracionesService);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly plazos = inject(PlazosService);
+  readonly plan = inject(PlanEmpresaStore);
   private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
   private readonly parametrosRuta = toSignal<Record<string, string | undefined>>(

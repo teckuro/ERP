@@ -1526,6 +1526,7 @@ export type Database = {
           id_organismo_administrador_ley_16744: number | null
           metodo_descuento_ausencias: string
           nombre_fantasia: string | null
+          plan: string | null
           razon_social: string
           region: string | null
           representante_legal_dv: string | null
@@ -1559,6 +1560,7 @@ export type Database = {
           id_organismo_administrador_ley_16744?: number | null
           metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
+          plan?: string | null
           razon_social: string
           region?: string | null
           representante_legal_dv?: string | null
@@ -1591,6 +1593,7 @@ export type Database = {
           id_organismo_administrador_ley_16744?: number | null
           metodo_descuento_ausencias?: string
           nombre_fantasia?: string | null
+          plan?: string | null
           razon_social?: string
           region?: string | null
           representante_legal_dv?: string | null
@@ -9408,6 +9411,7 @@ export type Database = {
           isSetofReturn: true
         }
       }
+      plan_actual: { Args: never; Returns: string | null }
       obtener_feature_gates_nomina: {
         Args: Record<PropertyKey, never>
         Returns: Json

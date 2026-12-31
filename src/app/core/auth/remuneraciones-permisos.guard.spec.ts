@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../plan-empresa/plan-empresa.store';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRouteSnapshot, provideRouter, Router, RouterStateSnapshot } from '@angular/router';
 import { describe, expect, it, vi } from 'vitest';
@@ -118,5 +119,31 @@ describe('remuneraciones-permisos.guard', () => {
     expect(router.serializeUrl(denied as ReturnType<Router['createUrlTree']>)).toBe(
       '/?acceso=denegado',
     );
+  });
+
+  it.each([
+    [null, true],
+    ['completo', true],
+    ['esencial', false],
+  ] as const)('Pagos con el plan %s', async (plan, pasa) => {
+    TestBed.resetTestingModule();
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([]),
+        {
+          provide: ErpPermisosRemuneracionesService,
+          useValue: {
+            permisosModulos: () => permisosPorDefectoDesdeRol('admin_sistema'),
+            asegurarPermisosPerfil: vi.fn().mockResolvedValue(undefined),
+          },
+        },
+      ],
+    });
+    TestBed.inject(PlanEmpresaStore).plan.set(plan);
+    const guard = crearModuloPermisoGuard('liquidaciones', 'ver', '/', 'pagos');
+    const respuesta = await TestBed.runInInjectionContext(() =>
+      guard({} as ActivatedRouteSnapshot, { url: '/pagos' } as RouterStateSnapshot),
+    );
+    expect(respuesta === true).toBe(pasa);
   });
 });

@@ -357,6 +357,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   metodo_descuento_ausencias: 'Descuento de ausencias',
   // Empresa y formato
   razon_social: 'Razón social',
+  plan: 'Plan',
   nombre_fantasia: 'Nombre de fantasía',
   actividad_economica: 'Actividad económica',
   representante_legal_nombre: 'Representante legal',

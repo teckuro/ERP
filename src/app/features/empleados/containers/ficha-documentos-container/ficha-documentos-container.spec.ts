@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -285,5 +286,15 @@ describe('FichaDocumentosContainer', () => {
     await componente.ver(componente.grupos()[0].filas[0]);
     expect(ventana.close).toHaveBeenCalledOnce();
     expect(componente.aviso()?.error).toBe(true);
+  });
+
+  it('sin documentos en el plan se guardan solo los firmados que pide la ley (PLAN-01)', async () => {
+    await abrir();
+    expect(componente.tipos().length).toBeGreaterThan(3);
+    TestBed.inject(PlanEmpresaStore).plan.set('esencial');
+    await ver();
+    expect(componente.tipos().map(({ id }) => id)).toEqual(['contrato', 'anexo', 'finiquito']);
+    expect(uno('documento-agregar')?.textContent).toContain('Agregar copia firmada');
+    expect(uno('documento')).not.toBeNull();
   });
 });

@@ -1,3 +1,5 @@
+import type { PlanEmpresa } from '../../../core/plan-empresa/plan-empresa.rules';
+
 /** Datos que conviene tener completos. Los tres primeros se necesitan para declarar. */
 export type FaltanteEmpresa =
   | 'comuna'
@@ -16,6 +18,7 @@ export interface EmpresaListadoFila {
   comuna: string | null;
   mutual: Pick<OrganismoMutualCatalogo, 'codigo' | 'nombre'> | null;
   metodoDescuentoAusencias: MetodoDescuentoAusenciasEmpresa;
+  plan: PlanEmpresa | null;
   /** Vacío: datos completos. */
   faltan: FaltanteEmpresa[];
 }
@@ -49,6 +52,8 @@ export interface EmpresaDetalle {
   vigenciaFin: string | null;
   /** CONC-02: prorrateo del sueldo por ausencias sobre 30 días o sobre los días del mes. */
   metodoDescuentoAusencias: MetodoDescuentoAusenciasEmpresa;
+  /** `null`: sin plan, usa todo (PLAN-01). */
+  plan: PlanEmpresa | null;
 }
 
 export type MetodoDescuentoAusenciasEmpresa = 'BASE_30' | 'DIAS_MES';

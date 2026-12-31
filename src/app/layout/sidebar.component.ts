@@ -25,6 +25,7 @@ import { filter, map } from 'rxjs';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 import { mesCortoDesdeYm, PeriodoActivoService } from '../core/services/periodo-activo.service';
+import { PlanEmpresaStore } from '../core/plan-empresa/plan-empresa.store';
 import {
   SHELL_NAV_COLLAPSED_WIDTH_PX,
   SHELL_NAV_SECTIONS,
@@ -505,6 +506,7 @@ export class SidebarComponent implements OnInit {
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly router = inject(Router);
+  private readonly plan = inject(PlanEmpresaStore);
   readonly navUi = inject(ShellNavUiService);
   readonly nombreEmpresa = computed(() => this.empresaActiva.empresaActivaNombre() ?? 'Empresa ERP');
 
@@ -560,7 +562,9 @@ export class SidebarComponent implements OnInit {
     return SHELL_NAV_SECTIONS.map((section) => ({
       ...section,
       items: section.items.filter(
-        (item) => !item.modulo || permisos[item.modulo]?.ver === true,
+        (item) =>
+          (!item.modulo || permisos[item.modulo]?.ver === true) &&
+          (!item.funcion || this.plan.incluye(item.funcion)),
       ),
     })).filter((section) => section.items.length > 0);
   });

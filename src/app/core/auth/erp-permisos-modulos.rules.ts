@@ -7,6 +7,7 @@
  * por encima. Sin perfil asignado, el comportamiento es idéntico al actual.
  */
 
+import { planIncluye, type PlanEmpresa } from '../plan-empresa/plan-empresa.rules';
 import type { RolRemuneracionesLogico } from './erp-rol-remuneraciones.models';
 
 /**
@@ -135,6 +136,19 @@ export function combinarPermisosPerfil(
  */
 export function permisosDueno(permisos: PermisosPorModulo, esDueno: boolean): PermisosPorModulo {
   return { ...permisos, empresas: permiso(esDueno, esDueno) };
+}
+
+/** PLAN-01: el plan limita lo que da el perfil. `sec_permiso_modulo()` aplica lo mismo. */
+export function permisosSegunPlan(
+  permisos: PermisosPorModulo,
+  plan: PlanEmpresa | null,
+): PermisosPorModulo {
+  const sinAcceso = permiso(false, false);
+  return {
+    ...permisos,
+    reportes: planIncluye(plan, 'reportes') ? permisos.reportes : sinAcceso,
+    asistente: planIncluye(plan, 'asistente') ? permisos.asistente : sinAcceso,
+  };
 }
 
 /** Normaliza el jsonb crudo de BD a `PermisosFinosPerfil` (ignora claves extrañas). */
