@@ -250,6 +250,7 @@ Campo nativo:
 ```
 
 - En `app-search-select` y `app-calendar-input`, `id` y `ariaDescribedby` llegan al control interno ([A-13](reglas.md#a--accesibilidad)). `ariaLabel` solo si no hay label visible.
+- La etiqueta, su «(opcional)» y su ícono de ayuda caben en una línea: si se parten, el campo baja y queda desalineado del vecino. En la ficha, con tres columnas, hay 179 px. Si no caben, se acorta el texto. `medir-pantalla.mjs` lo avisa.
 - El error se muestra si el control es inválido **y** fue tocado o se intentó guardar. Se oculta apenas es válido (F-1, F-2).
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.

@@ -503,8 +503,8 @@
       }
       <div class="form-field">
         <div class="field-label-row">
+          <!-- Sin «(opcional)»: siempre tiene respuesta, «No» de partida, y con el ícono no cabe en una línea. -->
           <label for="empleado-trabajo-pesado">Trabajo pesado</label>
-          <span class="campo-opcional">(opcional)</span>
           <app-empleado-field-tip text="Solo si la Comisión Ergonómica Nacional calificó el puesto. Suma una cotización del trabajador y otra de la empresa." ariaLabel="Ayuda: trabajo pesado"></app-empleado-field-tip>
         </div>
         <select id="empleado-trabajo-pesado" formControlName="tipoTrabajoPesado" [class]="claseControl('tipoTrabajoPesado')">
@@ -535,7 +535,7 @@
 
       <div class="form-field">
         <div class="field-label-row">
-          <label for="empleado-tiempo-colacion">Colación en minutos</label>
+          <label for="empleado-tiempo-colacion">Colación (min)</label>
           <span class="campo-opcional">(opcional)</span>
         </div>
         <input
