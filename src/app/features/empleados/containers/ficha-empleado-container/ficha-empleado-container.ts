@@ -688,12 +688,19 @@ export class FichaEmpleadoContainer implements OnInit {
     }
     const { datosPersonales, contacto, contrato, perfilLaboral, previsionSalud, bancario } =
       this.form.controls;
-    const { cargas, idTramoCarga, ...laborales } = contrato.controls;
+    const { cargas, cargasMaternales, cargasInvalidas, idTramoCarga, ...laborales } =
+      contrato.controls;
     switch (this.pestana()) {
       case 'trabajo':
         return [...Object.values(laborales), ...Object.values(perfilLaboral.controls)];
       case 'prevision':
-        return [...Object.values(previsionSalud.controls), cargas, idTramoCarga];
+        return [
+          ...Object.values(previsionSalud.controls),
+          cargas,
+          cargasMaternales,
+          cargasInvalidas,
+          idTramoCarga,
+        ];
       case 'pago-contacto':
         return [bancario, datosPersonales, contacto].flatMap(({ controls }) =>
           Object.values<AbstractControl>(controls),
@@ -733,6 +740,10 @@ export class FichaEmpleadoContainer implements OnInit {
     const empleado = this.empleado();
     if (!empleado) return;
     this.form.patchValue(empleado.formValue);
+    this.formService.recordarTipoGuardado(
+      this.form,
+      empleado.valoresGuardados.contrato['tipoContrato'] as string | null,
+    );
     // El campo solo admite dígitos: «DRAFT-98765», el número temporal del alta, quedaría como una
     // cuenta verdadera.
     if (esCuentaBorrador(empleado.valoresGuardados.bancario['numeroCuenta'] as string | null)) {

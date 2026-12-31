@@ -235,6 +235,8 @@ const CAMPOS: Readonly<Record<string, string>> = {
   observaciones_direccion: 'Referencia de la dirección',
   tramo_carga_manual: 'Tramo de cargas manual',
   cargas: 'Cargas familiares',
+  cargas_maternales: 'Cargas maternales',
+  cargas_invalidas: 'Cargas inválidas',
   estado: 'Estado',
   estado_ficha: 'Estado de la ficha',
   // Contrato y sueldo
@@ -253,6 +255,7 @@ const CAMPOS: Readonly<Record<string, string>> = {
   fecha_inicio: 'Fecha de inicio',
   fecha_termino: 'Fecha de término',
   causal_termino_lre: 'Causal de término',
+  indefinido_desde: 'Indefinido desde',
   id_centro_costo: 'Centro de costo',
   sueldo_base: 'Sueldo base',
   sueldo_variable: 'Sueldo variable',

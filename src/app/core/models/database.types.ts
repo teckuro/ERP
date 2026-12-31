@@ -852,6 +852,7 @@ export type Database = {
           id_sucursal: number | null
           id_tipo_jornada: number | null
           id_tipo_trabajador: number | null
+          indefinido_desde: string | null
           justificacion_exclusion_jornada: string | null
           relacion_laboral: string
           seguro_cesantia: boolean
@@ -884,6 +885,7 @@ export type Database = {
           id_sucursal?: number | null
           id_tipo_jornada?: number | null
           id_tipo_trabajador?: number | null
+          indefinido_desde?: string | null
           justificacion_exclusion_jornada?: string | null
           relacion_laboral?: string
           seguro_cesantia?: boolean
@@ -915,6 +917,7 @@ export type Database = {
           id_sucursal?: number | null
           id_tipo_jornada?: number | null
           id_tipo_trabajador?: number | null
+          indefinido_desde?: string | null
           justificacion_exclusion_jornada?: string | null
           relacion_laboral?: string
           seguro_cesantia?: boolean
@@ -6048,6 +6051,8 @@ export type Database = {
           apellido_paterno: string
           apto_para_remuneraciones: boolean
           cargas: number | null
+          cargas_invalidas: number
+          cargas_maternales: number
           casa: string | null
           departamento_direccion: string | null
           direccion: string | null
@@ -6087,6 +6092,8 @@ export type Database = {
           apellido_paterno: string
           apto_para_remuneraciones?: boolean
           cargas?: number | null
+          cargas_invalidas?: number
+          cargas_maternales?: number
           casa?: string | null
           departamento_direccion?: string | null
           direccion?: string | null
@@ -6125,6 +6132,8 @@ export type Database = {
           apellido_paterno?: string
           apto_para_remuneraciones?: boolean
           cargas?: number | null
+          cargas_invalidas?: number
+          cargas_maternales?: number
           casa?: string | null
           departamento_direccion?: string | null
           direccion?: string | null

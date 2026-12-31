@@ -20,9 +20,11 @@ export interface PreviredMovimientoPersonalResult {
 
 /**
  * 1 contratación a plazo indefinido, 2 retiro, 3 subsidio, 4 permiso sin goce, 6 accidente del
- * trabajo, 7 contratación a plazo fijo, 11 otras ausencias.
+ * trabajo, 7 contratación a plazo fijo, 8 cambio de plazo fijo a indefinido, 11 otras ausencias,
+ * 12 reliquidación, premio o bono posterior al finiquito (formato v101, Tabla N° 7). El 5,
+ * «incorporación en el lugar de trabajo», no se informa: Previred no publica cuándo se usa.
  */
-export type CodigoMovimientoPrevired = 1 | 2 | 3 | 4 | 6 | 7 | 11;
+export type CodigoMovimientoPrevired = 1 | 2 | 3 | 4 | 6 | 7 | 8 | 11 | 12;
 
 export interface MovimientoPersonalPrevired {
   codigo: CodigoMovimientoPrevired;
@@ -40,16 +42,19 @@ export const ETIQUETAS_MOVIMIENTO_PREVIRED: Readonly<Record<number, string>> = {
   4: 'Permiso sin goce de sueldo',
   6: 'Accidente del trabajo',
   7: 'Contratación a plazo fijo',
+  8: 'Paso de plazo fijo a indefinido',
   11: 'Otra ausencia',
+  12: 'Pago posterior al finiquito',
 };
 
-/** Contrataciones y retiros llevan una sola fecha: la de ingreso o la de término. */
-const FECHA_EXIGIDA: Readonly<Record<number, 'desde' | 'hasta'>> = { 2: 'hasta' };
+/** Campos 16 y 17: el retiro lleva la fecha hasta, y el pago posterior al finiquito, ninguna. */
+const FECHA_EXIGIDA: Readonly<Record<number, 'desde' | 'hasta' | null>> = { 2: 'hasta', 12: null };
 
 export function faltaFechaMovimiento(
   movimiento: Readonly<{ codigo: number; desde: string; hasta: string }>,
 ): boolean {
-  return !movimiento[FECHA_EXIGIDA[movimiento.codigo] ?? 'desde'];
+  const exigida = FECHA_EXIGIDA[movimiento.codigo];
+  return exigida !== null && !movimiento[exigida ?? 'desde'];
 }
 
 /** Contrato con que se calculó la nómina: de ahí salen el ingreso y el retiro del mes. */
@@ -59,6 +64,9 @@ export interface ContratoMovimientoPrevired {
   tipoContrato: string | null | undefined;
   fechaIngreso: string | null | undefined;
   fechaRetiro: string | null | undefined;
+  /** Desde cuándo es indefinido, si partió con plazo fijo u obra. */
+  indefinidoDesde?: string | null;
+  esRectificacion?: boolean;
 }
 
 export interface PreviredRimaInput {
@@ -100,20 +108,36 @@ function codigoMovimiento(novedad: NovedadMensual): CodigoMovimientoPrevired | n
 }
 
 /** Orden en el archivo. Los que pagan subsidio van en la línea principal, junto a la RIMA. */
-const PRIORIDAD: readonly CodigoMovimientoPrevired[] = [6, 3, 1, 7, 2, 4, 11];
+const PRIORIDAD: readonly CodigoMovimientoPrevired[] = [6, 3, 1, 7, 8, 2, 4, 11, 12];
 
-/** Ingreso y retiro que caen dentro del mes. La obra o faena se informa como plazo fijo. */
+/**
+ * Ingreso, paso a indefinido y retiro que caen dentro del mes. La obra o faena se informa como plazo
+ * fijo. Lo que se paga a quien ya se había retirado es un pago posterior al finiquito.
+ */
 function movimientosContrato(contrato: ContratoMovimientoPrevired): MovimientoPersonalPrevired[] {
+  const mes = contrato.periodo.slice(0, 7);
+  const mesRetiro = contrato.fechaRetiro?.trim().slice(0, 7) ?? '';
+  if (mesRetiro && (mesRetiro < mes || (contrato.esRectificacion && mesRetiro === mes))) {
+    return [{ codigo: 12, desde: '', hasta: '', dias: 0 }];
+  }
   const delMes = (fecha: string | null | undefined) => {
     const dia = fecha?.trim().slice(0, 10) ?? '';
-    return dia.startsWith(`${contrato.periodo.slice(0, 7)}-`) ? dia : '';
+    return dia.startsWith(`${mes}-`) ? dia : '';
   };
   const ingreso = delMes(contrato.fechaIngreso);
   const retiro = delMes(contrato.fechaRetiro);
+  // Con la fecha de ingreso, siempre fue indefinido.
+  const cambio =
+    contrato.tipoContrato === 'INDEFINIDO' &&
+    (contrato.indefinidoDesde ?? '') > (contrato.fechaIngreso ?? '')
+      ? contrato.indefinidoDesde
+      : null;
+  const paso = delMes(cambio);
   const conPlazo =
-    contrato.tipoContrato === 'PLAZO_FIJO' || contrato.tipoContrato === 'OBRA_SERVICIO';
+    contrato.tipoContrato === 'PLAZO_FIJO' || contrato.tipoContrato === 'OBRA_SERVICIO' || !!cambio;
   return [
     ...(ingreso ? [{ codigo: conPlazo ? 7 : 1, desde: ingreso, hasta: '', dias: 0 } as const] : []),
+    ...(paso ? [{ codigo: 8, desde: paso, hasta: '', dias: 0 } as const] : []),
     ...(retiro ? [{ codigo: 2, desde: '', hasta: retiro, dias: 0 } as const] : []),
   ];
 }

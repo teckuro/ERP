@@ -3,6 +3,7 @@ import type { EmpleadoFormGroup } from '../models/empleado-form.model';
 import type { EmpleadoFichaDetalle } from '../models/empleado-listado.model';
 import type { CrearEmpleadoPayload } from '../models/empleado-payload.model';
 import type { TipoRegimenPrevisional } from '../models/empleado.model';
+import { cargasPorTipo, indefinidoDesde } from '../rules/contrato-previred.rules';
 import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 import { mapCondicionesTrabajadorFromFormValue } from './empleado-form.mapper';
 
@@ -117,12 +118,14 @@ export function mapFichaRawToPayload(
         : null,
     fechaIngreso: raw.contrato.fechaIngreso || new Date().toISOString().slice(0, 10),
     fechaTermino: raw.contrato.fechaTermino || null,
+    indefinidoDesde: indefinidoDesde(raw.contrato),
     causalTerminoLre: raw.contrato.fechaTermino ? (raw.contrato.causalTerminoLre ?? null) : null,
     sueldoBase: raw.contrato.sueldoBase ?? 0,
     idMoneda: raw.contrato.idMoneda,
     sueldoVariable: raw.contrato.sueldoVariable,
     horasSemanales: raw.contrato.horasSemanales ?? 0,
     cargas: raw.contrato.cargas ?? 0,
+    ...cargasPorTipo(raw.contrato),
     diasSemanales: raw.contrato.diasSemanales ?? 0,
     distribucionJornada: raw.contrato.distribucionJornada.trim() || null,
     tiempoColacionMinutos: raw.contrato.tiempoColacionMinutos,

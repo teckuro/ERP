@@ -2396,6 +2396,7 @@ export class EmpleadosRepository {
         casaParticularRegistroDtFolio: contrato?.casa_particular_registro_dt_folio ?? '',
         fechaIngreso: contrato?.fecha_inicio ?? '',
         fechaTermino: contrato?.fecha_termino ?? '',
+        indefinidoDesde: contrato?.indefinido_desde ?? '',
         causalTerminoLre: contrato?.causal_termino_lre ?? null,
         sueldoBase: remuneracion?.sueldo_base ?? null,
         idMoneda: remuneracion?.id_moneda ?? null,
@@ -2415,6 +2416,8 @@ export class EmpleadosRepository {
         zonaExtremaPorcentaje: zonaExtrema?.porcentaje ?? null,
         estado: resumenEstadoDesdePersona(persona.estado),
         cargas: persona.cargas ?? 0,
+        cargasMaternales: persona.cargas_maternales ?? 0,
+        cargasInvalidas: persona.cargas_invalidas ?? 0,
         idTramoCarga: persona.id_tramo_carga,
       },
       perfilLaboral: this.mapCondicionesTrabajadorFormValue(
@@ -2504,6 +2507,8 @@ export class EmpleadosRepository {
         observaciones_direccion: payload.observacionesDireccion,
         id_tramo_carga: payload.idTramoCarga,
         cargas: payload.cargas,
+        cargas_maternales: payload.cargasMaternales,
+        cargas_invalidas: payload.cargasInvalidas,
       })
       .eq('id_persona', personaId);
 
@@ -2519,7 +2524,12 @@ export class EmpleadosRepository {
   ): Promise<void> {
     const { error } = await this.supabase
       .from('persona')
-      .update({ id_tramo_carga: payload.idTramoCarga, cargas: payload.cargas })
+      .update({
+        id_tramo_carga: payload.idTramoCarga,
+        cargas: payload.cargas,
+        cargas_maternales: payload.cargasMaternales,
+        cargas_invalidas: payload.cargasInvalidas,
+      })
       .eq('id_persona', personaId);
 
     if (error) {
@@ -2572,6 +2582,7 @@ export class EmpleadosRepository {
       fecha_inicio: payload.fechaIngreso,
       fecha_contrato: payload.fechaContrato,
       fecha_termino: payload.fechaTermino,
+      indefinido_desde: payload.indefinidoDesde,
       causal_termino_lre: payload.fechaTermino ? payload.causalTerminoLre : null,
     };
 

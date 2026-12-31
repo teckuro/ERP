@@ -73,9 +73,18 @@ describe('EmpleadosRepository.guardarSeccionFicha', () => {
   it('la sección laboral guarda también las cargas y su tramo', async () => {
     const { repository, escrituras } = crear({ data: [], error: null });
 
-    await repository.guardarSeccionFicha(10, 'laboral', payload({ cargas: 2, idTramoCarga: 3 }));
+    await repository.guardarSeccionFicha(
+      10,
+      'laboral',
+      payload({ cargas: 2, cargasInvalidas: 1, idTramoCarga: 3 }),
+    );
 
-    expect(escrituras).toContainEqual({ cargas: 2, id_tramo_carga: 3 });
+    expect(escrituras).toContainEqual({
+      cargas: 2,
+      cargas_maternales: 0,
+      cargas_invalidas: 1,
+      id_tramo_carga: 3,
+    });
   });
 
   it('consulta el perfil del período solo de quien ingresó siendo menor', async () => {

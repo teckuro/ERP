@@ -109,6 +109,34 @@
           }
         </div>
 
+        @if (pideIndefinidoDesde) {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="empleado-indefinido-desde">Indefinido desde</label>
+              @if (esRequerido('indefinidoDesde')) {
+                <app-empleado-field-required />
+              } @else {
+                <span class="campo-opcional">(opcional)</span>
+              }
+              <app-empleado-field-tip text="Solo si el contrato partió con plazo fijo o por obra: Previred informa el cambio en ese mes. Si siempre fue indefinido, use la fecha de ingreso." ariaLabel="Ayuda: indefinido desde"></app-empleado-field-tip>
+            </div>
+            <app-calendar-input
+              id="empleado-indefinido-desde"
+              formControlName="indefinidoDesde"
+              placeholder="dd-mm-aaaa"
+              [invalid]="tieneError('indefinidoDesde')"
+              [min]="minFechaTermino"
+            ></app-calendar-input>
+            @if (tieneError('indefinidoDesde', 'required')) {
+              <p class="field-message">Indique desde cuándo el contrato es indefinido.</p>
+            } @else if (tieneError('indefinidoDesde', 'antesDelIngreso')) {
+              <p class="field-message">No puede ser anterior a la fecha de ingreso.</p>
+            } @else {
+              <p class="field-message"></p>
+            }
+          </div>
+        }
+
         @if (pideFechaTermino) {
           <div class="form-field">
             <div class="field-label-row">
@@ -676,6 +704,38 @@
           <p class="field-message"></p>
         }
       </div>
+
+      @if (tieneCargas) {
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="empleado-cargas-maternales">Maternales</label>
+            <app-empleado-field-tip text="Cuántas de las cargas son maternales. Previred y el Libro las piden aparte." ariaLabel="Ayuda: cargas maternales"></app-empleado-field-tip>
+          </div>
+          <input
+            id="empleado-cargas-maternales"
+            type="number"
+            min="0"
+            formControlName="cargasMaternales"
+            [class]="claseControl('cargasMaternales')"
+          />
+          <p class="field-message">{{ mensajeTipoCarga('cargasMaternales') }}</p>
+        </div>
+
+        <div class="form-field">
+          <div class="field-label-row">
+            <label for="empleado-cargas-invalidas">Inválidas</label>
+            <app-empleado-field-tip text="Cuántas de las cargas tienen invalidez reconocida. Su asignación se paga doble." ariaLabel="Ayuda: cargas inválidas"></app-empleado-field-tip>
+          </div>
+          <input
+            id="empleado-cargas-invalidas"
+            type="number"
+            min="0"
+            formControlName="cargasInvalidas"
+            [class]="claseControl('cargasInvalidas')"
+          />
+          <p class="field-message">{{ mensajeTipoCarga('cargasInvalidas') }}</p>
+        </div>
+      }
 
       <div class="form-field">
         <div class="field-label-row">

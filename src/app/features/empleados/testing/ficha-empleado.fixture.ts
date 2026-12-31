@@ -78,6 +78,8 @@ export function fichaDePrueba(over: Partial<EmpleadoFichaDetalle> = {}): Emplead
         zonaExtremaPorcentaje: null,
         estado: 'activo',
         cargas: 0,
+        cargasMaternales: 0,
+        cargasInvalidas: 0,
         idTramoCarga: null,
       },
       perfilLaboral: {

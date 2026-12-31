@@ -4,17 +4,20 @@
  * después del cierre, el mes ya pagado se declara con la AFP que se cotizó.
  */
 
+import type { CargasFicha } from './cargas-familiares.rules';
+
 /** Columnas de `vw_persona_factores` que usan Previred y el Libro. */
 export interface FilaFichaDeclaracion {
   id_persona: number | null;
   id_contrato: number | null;
 }
 
-/** Trabajo pesado y APV: no están en `vw_persona_factores`. */
+/** Trabajo pesado, APV y paso a indefinido: no están en `vw_persona_factores`. */
 export interface CotizacionesExtraFicha {
   cargo: string | null;
   /** PESADO o MENOS_PESADO. */
   tipoTrabajoPesado: string | null;
+  indefinidoDesde?: string | null;
   apv: ApvFicha | null;
 }
 
@@ -24,13 +27,12 @@ export interface ApvFicha {
   deposito_convenido_apvi: number | null;
 }
 
-export interface FichaCongelada {
+/** Tramo y tipos de carga: los de la nómina calculada. */
+export interface FichaCongelada extends CargasFicha {
   idPersona: number;
   idContrato: number | null;
   /** Fila de `vw_persona_factores` al calcular la nómina. */
   resumen: Readonly<Record<string, unknown>>;
-  /** Letra del tramo de asignación familiar con que se calculó. */
-  tramoAsignacionFamiliar: string | null;
   /** Códigos de las condiciones activas (pensionado, etc.). */
   condiciones: ReadonlySet<string>;
   /** Contrato y APV con que se calculó: Previred informa el puesto y la institución. */

@@ -977,9 +977,37 @@ describe('previred-export-105.rules: aportes del empleador y reforma', () => {
         seguro_cesantia: null,
         cargas,
       };
-      expect(mapearFilaPersonaFactores(base, null, new Set(), tramo)?.tramoAsignacionFamiliar).toBe(
+      const ficha = { tramoAsignacionFamiliar: tramo };
+      expect(mapearFilaPersonaFactores(base, null, new Set(), ficha)?.tramoAsignacionFamiliar).toBe(
         letra,
       );
+    });
+
+    it('separa simples, maternales e inválidas en los campos 19 a 21', () => {
+      const { linea, archivo } = generar({
+        enriquecido: {
+          cargasSimples: 2,
+          cargasMaternales: 1,
+          cargasInvalidas: 1,
+          tramoAsignacionFamiliar: 'A',
+        },
+      });
+      expect(linea).toContain('A0211');
+      expect(archivo.advertencias).toEqual([]);
+    });
+
+    it('avisa si hay más cargas de un tipo que las que acepta el archivo', () => {
+      const { linea, archivo } = generar({
+        enriquecido: { cargasSimples: 0, cargasInvalidas: 2, tramoAsignacionFamiliar: 'A' },
+      });
+      expect(linea).toContain('A0001');
+      expect(archivo.listoParaEnvio105).toBe(true);
+      expect(archivo.advertencias).toEqual([
+        expect.objectContaining({
+          nivel: 'revision',
+          mensaje: expect.stringContaining('tiene 2 cargas inválidas'),
+        }),
+      ]);
     });
   });
 

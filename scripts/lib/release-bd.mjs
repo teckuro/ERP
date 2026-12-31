@@ -190,6 +190,15 @@ export const MIGRACIONES = [
     nombre: 'uso02_preguntas_en_la_demo',
     presente: cuerpo('empresa_uso_guardar', 'demo_vence'),
   },
+  {
+    version: '20270113120000',
+    nombre: 'prev01_cargas_e_indefinido',
+    presente: `(SELECT COUNT(*) FROM information_schema.columns
+      WHERE table_schema = 'public'
+        AND (table_name, column_name) IN
+          (('persona', 'cargas_maternales'), ('persona', 'cargas_invalidas'),
+           ('contrato', 'indefinido_desde'))) = 3`,
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

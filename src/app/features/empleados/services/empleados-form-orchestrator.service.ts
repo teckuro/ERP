@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, Validators } from '@angular/forms';
+import { merge } from 'rxjs';
 
 import { EmpleadoEstado } from '../models/empleado-listado.model';
 import { EmpleadoFormCatalogos, TramoCargaCatalogOption } from '../models/empleado-catalogos.model';
@@ -26,7 +27,9 @@ import {
 } from '../utils/empleado-form.normalizers';
 import {
   atLeastOneArrayValueValidator,
+  cargasDentroDelTotal,
   digitsOnlyValidator,
+  indefinidoDespuesDelIngreso,
   notFutureDateValidator,
   personNameValidator,
   passportValidator,
@@ -34,6 +37,7 @@ import {
   rutOrPassportValidator,
   rutValidator,
 } from '../utils/empleado-form.validators';
+import { esContratoConPlazo } from '../rules/contrato-previred.rules';
 import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 
 @Injectable({
@@ -41,6 +45,7 @@ import { requiereSaludEnFicha } from '../rules/sin-prevision.rules';
 })
 export class EmpleadosFormOrchestratorService {
   private readonly tramoCargaTouchedByForm = new WeakMap<EmpleadoFormGroup, boolean>();
+  private readonly partioConPlazo = new WeakMap<EmpleadoFormGroup, boolean>();
 
   createForm(): EmpleadoFormGroup {
     return new FormGroup({
@@ -174,6 +179,10 @@ export class EmpleadosFormOrchestratorService {
           nonNullable: true,
         }),
         causalTerminoLre: new FormControl<number | null>(null),
+        indefinidoDesde: new FormControl('', {
+          nonNullable: true,
+          validators: [indefinidoDespuesDelIngreso],
+        }),
         sueldoBase: new FormControl<number | null>(null, {
           validators: [Validators.required, Validators.min(1)],
         }),
@@ -183,6 +192,12 @@ export class EmpleadosFormOrchestratorService {
         }),
         cargas: new FormControl<number | null>(0, {
           validators: [Validators.min(0)],
+        }),
+        cargasMaternales: new FormControl<number | null>(0, {
+          validators: [Validators.min(0), cargasDentroDelTotal],
+        }),
+        cargasInvalidas: new FormControl<number | null>(0, {
+          validators: [Validators.min(0), cargasDentroDelTotal],
         }),
         horasSemanales: new FormControl<number | null>(null, {
           validators: [Validators.required, Validators.min(1)],
@@ -378,6 +393,12 @@ export class EmpleadosFormOrchestratorService {
       .subscribe((value) => setNormalizedTextValue(bancario.numeroCuenta, onlyDigits(value, 50)));
   }
 
+  /** Si el contrato guardado tiene plazo, pasarlo a indefinido exige la fecha: Previred la pide. */
+  recordarTipoGuardado(form: EmpleadoFormGroup, tipo: string | null | undefined): void {
+    this.partioConPlazo.set(form, esContratoConPlazo(tipo));
+    this.updateContratoValidators(form);
+  }
+
   private configureContratoBehavior(
     form: EmpleadoFormGroup,
     destroyRef: DestroyRef,
@@ -394,6 +415,8 @@ export class EmpleadosFormOrchestratorService {
     controls.tipoContrato.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe((tipo) => {
       if (tipo === 'INDEFINIDO') {
         controls.fechaTermino.setValue('', { emitEvent: false });
+      } else {
+        controls.indefinidoDesde.setValue('', { emitEvent: false });
       }
 
       if (tipo !== 'CASA_PARTICULAR') {
@@ -441,9 +464,28 @@ export class EmpleadosFormOrchestratorService {
 
     controls.fechaIngreso.valueChanges
       .pipe(takeUntilDestroyed(destroyRef))
-      .subscribe((fechaIngreso) => this.syncPerfilLaboralVigenciaInicio(form, fechaIngreso));
+      .subscribe((fechaIngreso) => {
+        this.syncPerfilLaboralVigenciaInicio(form, fechaIngreso);
+        controls.indefinidoDesde.updateValueAndValidity({ emitEvent: false });
+      });
 
     this.syncPerfilLaboralVigenciaInicio(form, controls.fechaIngreso.value);
+
+    // Cada uno se valida contra los otros: al cambiar uno se revisan los tres.
+    merge(
+      controls.cargas.valueChanges,
+      controls.cargasMaternales.valueChanges,
+      controls.cargasInvalidas.valueChanges,
+    )
+      .pipe(takeUntilDestroyed(destroyRef))
+      .subscribe(() => {
+        if (!controls.cargas.value) {
+          controls.cargasMaternales.setValue(0, { emitEvent: false });
+          controls.cargasInvalidas.setValue(0, { emitEvent: false });
+        }
+        controls.cargasMaternales.updateValueAndValidity({ emitEvent: false });
+        controls.cargasInvalidas.updateValueAndValidity({ emitEvent: false });
+      });
 
     controls.idTramoCarga.valueChanges.pipe(takeUntilDestroyed(destroyRef)).subscribe(() => {
       if (controls.idTramoCarga.dirty) {
@@ -527,6 +569,14 @@ export class EmpleadosFormOrchestratorService {
       esHonorarios ? [] : [Validators.required],
     );
     this.setControlValidators(controls.fechaTermino, requiereTermino ? [Validators.required] : []);
+    this.setControlValidators(
+      controls.indefinidoDesde,
+      !esHonorarios &&
+        controls.tipoContrato.value === 'INDEFINIDO' &&
+        this.partioConPlazo.get(form)
+        ? [Validators.required, indefinidoDespuesDelIngreso]
+        : [indefinidoDespuesDelIngreso],
+    );
     this.setControlValidators(
       controls.causalExclusionJornada,
       exclusionJornadaActiva ? [Validators.required] : [],

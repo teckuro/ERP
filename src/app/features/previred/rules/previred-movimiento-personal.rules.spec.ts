@@ -62,6 +62,59 @@ describe('resolverMovimientoPersonalPrevired', () => {
     ).toBe(0);
   });
 
+  // Formato v101, Tabla N° 7: códigos 7, 8, 2 y 12, y las fechas de los campos 16 y 17.
+  describe('paso a indefinido y pago posterior al finiquito', () => {
+    const informar = (cambios: Partial<ContratoMovimientoPrevired>) => {
+      const r = resolverMovimientoPersonalPrevired([], {
+        periodo: '2026-11',
+        tipoContrato: 'INDEFINIDO',
+        fechaIngreso: '2026-06-01',
+        fechaRetiro: null,
+        ...cambios,
+      });
+      return [
+        [r.codigoMovimientoPersonal, r.fechaDesde, r.fechaHasta],
+        ...r.otros.map((m) => [m.codigo, m.desde, m.hasta]),
+      ];
+    };
+
+    it('informa 8 solo en el mes del cambio', () => {
+      expect(informar({ indefinidoDesde: '2026-11-15' })).toEqual([[8, '15-11-2026', '']]);
+      expect(informar({ indefinidoDesde: '2026-10-15' })).toEqual([[0, '', '']]);
+      expect(informar({ indefinidoDesde: '2026-12-01' })).toEqual([[0, '', '']]);
+    });
+
+    it('en el mes del ingreso fue a plazo fijo, aunque hoy sea indefinido', () => {
+      const ingreso = { fechaIngreso: '2026-11-03' };
+      expect(informar({ ...ingreso, indefinidoDesde: '2027-02-01' })).toEqual([
+        [7, '03-11-2026', ''],
+      ]);
+      expect(informar({ ...ingreso, indefinidoDesde: '2026-11-20' })).toEqual([
+        [7, '03-11-2026', ''],
+        [8, '2026-11-20', ''],
+      ]);
+    });
+
+    it('con la fecha de ingreso siempre fue indefinido: contratación 1, sin cambio', () => {
+      const fecha = '2026-11-03';
+      expect(informar({ fechaIngreso: fecha, indefinidoDesde: fecha })).toEqual([
+        [1, '03-11-2026', ''],
+      ]);
+    });
+
+    it('lo pagado en un mes posterior al retiro es 12, sin fechas', () => {
+      expect(informar({ fechaRetiro: '2026-10-31' })).toEqual([[12, '', '']]);
+      expect(faltaFechaMovimiento({ codigo: 12, desde: '', hasta: '' })).toBe(false);
+    });
+
+    it('en el mes del retiro la nómina informa 2 y su rectificación 12', () => {
+      const fechaRetiro = '2026-11-20';
+      expect(informar({ fechaRetiro })).toEqual([[2, '', '20-11-2026']]);
+      expect(informar({ fechaRetiro, esRectificacion: true })).toEqual([[12, '', '']]);
+      expect(informar({ esRectificacion: true })).toEqual([[0, '', '']]);
+    });
+  });
+
   describe('Tabla N° 7 de Previred', () => {
     const ausencia = (codigoMotivoAusencia: string, cambios: Partial<NovedadMensual> = {}) =>
       licencia({ categoria: 'ausencia_descuento_tiempo', codigoMotivoAusencia, ...cambios });

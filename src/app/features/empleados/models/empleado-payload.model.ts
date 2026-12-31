@@ -25,6 +25,9 @@ export interface CrearEmpleadoPayload {
   estadoCivil: TipoEstadoCivil;
   pasaporte: string | null;
   cargas: number;
+  /** Incluidas en `cargas`. */
+  cargasMaternales: number;
+  cargasInvalidas: number;
   email: string;
   telefono: string;
   direccion: string;
@@ -57,6 +60,8 @@ export interface CrearEmpleadoPayload {
   casaParticularRegistroDtFolio: string | null;
   fechaIngreso: string;
   fechaTermino: string | null;
+  /** Solo si el contrato indefinido partió con plazo fijo u obra. */
+  indefinidoDesde: string | null;
   /** Código LRE 1104 (Tabla N°1 de la DT). Solo aplica si hay fecha de término. */
   causalTerminoLre: number | null;
   sueldoBase: number;
