@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import {
   GridPestanasComponent,
   type GridPestana,
@@ -40,7 +41,13 @@ type Confirmacion = 'faltan' | 'aprobar' | 'eliminar' | 'devolver' | 'anular';
 /** Un finiquito: cálculo, documento, historial y lo que sigue según su estado. */
 @Component({
   selector: 'app-panel-finiquito',
-  imports: [FormsModule, GridPestanasComponent, MessageBoxComponent, PanelLateralComponent],
+  imports: [
+    AvisoInfoComponent,
+    FormsModule,
+    GridPestanasComponent,
+    MessageBoxComponent,
+    PanelLateralComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

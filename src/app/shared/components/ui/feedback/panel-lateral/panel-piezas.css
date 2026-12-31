@@ -296,3 +296,28 @@ a.enlace {
 .motivo p:empty {
   display: none;
 }
+
+/* Un dato corto con su `app-aviso-info` al lado. */
+.con-info,
+.titulo-info {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.con-info {
+  margin: 0 0 16px;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.con-info > a {
+  color: var(--erp-primary);
+  text-underline-offset: 3px;
+}
+
+.bloque > .con-info {
+  margin-bottom: 0;
+}

@@ -23,6 +23,7 @@ import { RouterLink } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
 import { SquarePen } from 'lucide-angular/src/icons';
 
+import { AvisoInfoComponent } from '../../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import {
   DataGridCellDirective,
   DataGridComponent,
@@ -92,6 +93,7 @@ function mensajeBloqueoPreview(preview: NominaCreatePreview): string {
   selector: 'app-admin-nominas-modal-nueva-nomina',
   standalone: true,
   imports: [
+    AvisoInfoComponent,
     RouterLink,
     PuedeEscribirDirective,
     CommonModule,

@@ -37,7 +37,8 @@ describe('FichaVacacionesContainer', () => {
     expect(host.textContent).toContain('Tomados o aprobados');
     expect(host.textContent).toContain('Por responder');
     expect(host.querySelector('a')?.getAttribute('href')).toBe('/vacaciones?contrato=10');
-    expect(host.querySelector('button')).toBeNull();
+    // Solo el ícono que explica un aviso; ningún botón que cambie datos.
+    expect(host.querySelector('button:not([popovertarget])')).toBeNull();
     expect(servicio.cargarPersona).toHaveBeenCalledWith(10);
   });
 

@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { ChevronRight, LucideAngularModule } from 'lucide-angular';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { DetallePersona } from '../../presenters/vacaciones-vista.presenter';
 
 /** Cómo se forma el saldo de una persona y sus solicitudes. */
 @Component({
   selector: 'app-panel-persona',
-  imports: [LucideAngularModule, PanelLateralComponent],
+  imports: [AvisoInfoComponent, LucideAngularModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
@@ -22,26 +23,37 @@ import type { DetallePersona } from '../../presenters/vacaciones-vista.presenter
     >
       @if (ficha.sobreMaximo) {
         <section class="bloque">
-          <span class="marca">Tiene más de dos períodos acumulados</span>
-          <p class="texto">
-            La ley permite acumular hasta dos. Programe sus vacaciones cuanto antes.
+          <p class="con-info">
+            <span class="marca">Tiene más de dos períodos acumulados</span>
+            <app-aviso-info
+              [avisos]="[
+                'La ley permite acumular hasta dos. Programe sus vacaciones cuanto antes.',
+              ]"
+              etiqueta="Qué hacer con los períodos acumulados"
+            />
           </p>
         </section>
       }
       @if (ficha.faltaSaldo) {
         <section class="bloque">
-          <span class="marca">Falta su saldo de partida</span>
-          <p class="texto">
-            Se cuentan todos los días desde su ingreso. Si ya tomó vacaciones antes de usar el ERP,
-            indique cuántos días le quedaban en «Editar datos de vacaciones».
+          <p class="con-info">
+            <span class="marca">Falta su saldo de partida</span>
+            <app-aviso-info
+              [avisos]="[
+                'Se cuentan todos los días desde su ingreso. Si ya tomó vacaciones antes de usar el ERP, indique cuántos días le quedaban en «Editar datos de vacaciones».',
+              ]"
+              etiqueta="Qué hacer con el saldo de partida"
+            />
           </p>
         </section>
       }
-      @if (ficha.avisoIngreso) {
-        <p class="nota nota--alerta">{{ ficha.avisoIngreso }}</p>
-      }
       <section class="bloque">
-        <h3>Cómo se forma su saldo</h3>
+        <h3 class="titulo-info">
+          Cómo se forma su saldo
+          @if (ficha.avisoIngreso) {
+            <app-aviso-info [avisos]="[ficha.avisoIngreso]" etiqueta="Revise la fecha de ingreso" />
+          }
+        </h3>
         <dl>
           @for (linea of ficha.lineas; track linea.nombre) {
             <div class="par" [class.par--total]="linea.total">

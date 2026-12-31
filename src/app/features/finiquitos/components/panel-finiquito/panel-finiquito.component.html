@@ -37,15 +37,20 @@
       @if (f.estado === 'anulado') {
         <span class="marca marca--bloque">Anulado: {{ f.motivoAnulacion }}</span>
       }
-      @if (f.estado === 'pagado') {
-        <p class="nota">
-          Cuando cierre la nómina de ese mes, márquelo como desvinculado en Empleados.
-        </p>
-      }
       <dl>
         <div class="par">
           <dt>Estado</dt>
-          <dd>{{ estado() }}</dd>
+          <dd>
+            {{ estado() }}
+            @if (f.estado === 'pagado') {
+              <app-aviso-info
+                [avisos]="[
+                  'Cuando cierre la nómina de ese mes, márquelo como desvinculado en Empleados.',
+                ]"
+                etiqueta="Qué falta hacer"
+              />
+            }
+          </dd>
         </div>
         <div class="par">
           <dt>
@@ -70,7 +75,16 @@
         }
       </dl>
       <section class="bloque">
-        <h3>A favor del trabajador</h3>
+        <h3 class="titulo-info">
+          A favor del trabajador
+          @if (avisoUf()) {
+            <app-aviso-info
+              data-testid="aviso-uf"
+              [avisos]="[avisoUf()]"
+              etiqueta="Revise el valor de la UF"
+            />
+          }
+        </h3>
         <dl>
           @for (linea of f.haberes; track linea.clave) {
             <div class="par">
@@ -96,9 +110,6 @@
           </div>
         </dl>
       </section>
-      @if (avisoUf()) {
-        <p class="nota nota--alerta" data-testid="aviso-uf">{{ avisoUf() }}</p>
-      }
       @if (cambiado()) {
         <p class="nota nota--error" role="alert" data-testid="contrato-cambiado">
           La fecha de término del contrato cambió.

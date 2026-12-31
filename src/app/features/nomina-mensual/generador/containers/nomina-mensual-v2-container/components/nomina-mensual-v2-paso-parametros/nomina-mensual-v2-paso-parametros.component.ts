@@ -15,6 +15,7 @@ import {
 import { Router } from '@angular/router';
 import { Check, ChevronRight, LucideAngularModule } from 'lucide-angular';
 
+import { AvisoInfoComponent } from '../../../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { MessageBoxComponent } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.component';
 import type { MessageBoxSection } from '../../../../../../../shared/components/ui/feedback/message-box/message-box.types';
 import { WorkspaceLoadingComponent } from '../../../../../../../shared/components/ui/feedback/workspace-loading/workspace-loading.component';
@@ -70,7 +71,7 @@ interface EstadoPendientesPasoParametros {
 @Component({
   selector: 'app-nomina-mensual-v2-paso-parametros',
   standalone: true,
-  imports: [LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
+  imports: [AvisoInfoComponent, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent],
   templateUrl: './nomina-mensual-v2-paso-parametros.component.html',
   styleUrls: ['./nomina-mensual-v2-paso-parametros.component.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, model, output } fr
 import { RouterLink } from '@angular/router';
 
 import { PuedeEscribirDirective } from '../../../../../../../core/auth/puede-escribir.directive';
+import { AvisoInfoComponent } from '../../../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import {
   LiquidacionDocumentoSheetComponent,
   type LiquidacionDocumentoSheetPresentacionVm,
@@ -24,6 +25,7 @@ export type PestanaPanelCalculo = 'desglose' | 'cambio' | 'liquidacion';
 @Component({
   selector: 'app-nomina-panel-calculo',
   imports: [
+    AvisoInfoComponent,
     RouterLink,
     PuedeEscribirDirective,
     LiquidacionDocumentoSheetComponent,

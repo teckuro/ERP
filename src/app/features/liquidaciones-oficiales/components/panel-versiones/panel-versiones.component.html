@@ -11,9 +11,14 @@
   }
   @if (pestana() === 'versiones') {
     @if (puedeGenerar()) {
-      <p class="nota nota--alerta">
-        La nómina está reabierta. Genere una versión nueva para que las liquidaciones tomen el
-        cálculo corregido.
+      <p class="con-info">
+        Nómina reabierta
+        <app-aviso-info
+          [avisos]="[
+            'Genere una versión nueva para que las liquidaciones tomen el cálculo corregido.',
+          ]"
+          etiqueta="Qué hacer con la nómina reabierta"
+        />
       </p>
     }
     @for (version of versiones(); track version.idLiquidacionPeriodo) {

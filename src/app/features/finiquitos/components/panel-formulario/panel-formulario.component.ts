@@ -12,6 +12,7 @@ import {
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -48,6 +49,7 @@ import { avisoUfProvisional, usaUf } from '../../rules/uf-finiquito.rules';
 @Component({
   selector: 'app-panel-formulario',
   imports: [
+    AvisoInfoComponent,
     CalendarInputComponent,
     FormsModule,
     PanelLateralComponent,
@@ -135,6 +137,13 @@ export class PanelFormularioComponent implements OnInit {
     return calculo && usaUf(calculo.resultado.haberes)
       ? avisoUfProvisional(this.vigente()?.ufPeriodo ?? null, this.form().fechaPago)
       : '';
+  });
+  /** Lo que conviene revisar pero no impide crear el finiquito. */
+  readonly porRevisar = computed(() => {
+    const avisos = this.calculo()?.resultado.avisos ?? [];
+    return [this.avisoUf(), ...avisos.filter((a) => !a.bloquea).map((a) => a.texto)].filter(
+      Boolean,
+    );
   });
   readonly sinCodigo = computed(() =>
     this.form().base === null ? (this.vigente()?.conceptosSinCodigo ?? []).join(', ') : '',

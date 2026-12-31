@@ -105,6 +105,15 @@
       <div class="form-field form-field--wide">
         <div class="field-label-row">
           <label for="finiquito-base">Última remuneración mensual</label>
+          @if (sinCodigo()) {
+            <app-aviso-info
+              data-testid="sin-codigo"
+              [avisos]="[
+                'La base suma conceptos sin código del Libro: ' + sinCodigo() + '. Revíselos.',
+              ]"
+              etiqueta="Revise la remuneración"
+            />
+          }
         </div>
         <input
           id="finiquito-base"
@@ -120,11 +129,6 @@
           (ngModelChange)="monto('base', $event)"
         />
         <p id="finiquito-base-nota" class="field-message field-message--nota">{{ notaBase() }}</p>
-        @if (sinCodigo()) {
-          <p class="nota nota--alerta" data-testid="sin-codigo">
-            La base suma conceptos sin código del Libro: {{ sinCodigo() }}. Revíselos.
-          </p>
-        }
       </div>
       @if (conSaldo()) {
         <div class="form-field form-field--wide">
@@ -241,9 +245,14 @@
         <span>{{ texto }}</span>
       </label>
     } @else if (vigente()?.liquidacionExcedida) {
-      <p class="nota nota--alerta" data-testid="liquidacion-excedida">
-        La liquidación de ese mes paga más días que los trabajados. Recalcule la nómina con la fecha
-        de término e inténtelo de nuevo.
+      <p class="con-info" data-testid="liquidacion-excedida">
+        No se puede incluir el sueldo del último mes
+        <app-aviso-info
+          [avisos]="[
+            'La liquidación de ese mes paga más días que los trabajados. Recalcule la nómina con la fecha de término e inténtelo de nuevo.',
+          ]"
+          etiqueta="Por qué no se puede incluir"
+        />
       </p>
     } @else if (vigente()) {
       <p class="texto">Los días trabajados del último mes se calculan en la nómina.</p>
@@ -261,20 +270,26 @@
   }
   @if (vigente(); as datos) {
     @if (datos.fallos.length) {
-      <p class="nota nota--alerta" role="alert">No se pudo leer: {{ datos.fallos.join(', ') }}.</p>
+      <p class="nota nota--error" role="alert">No se pudo leer: {{ datos.fallos.join(', ') }}.</p>
     }
     @if (datos.faltaSaldo) {
-      <p class="nota nota--alerta">
-        Falta su saldo de partida de vacaciones.
+      <p class="con-info">
         <a routerLink="/vacaciones" [queryParams]="{ contrato: datos.idContrato }"
-          >Indicarlo en Vacaciones</a
+          >Indicar su saldo de vacaciones</a
         >
+        <app-aviso-info
+          [avisos]="['Falta su saldo de partida de vacaciones.']"
+          etiqueta="Por qué indicar el saldo"
+        />
       </p>
     }
   }
   @if (calculo(); as c) {
     <section class="bloque" data-testid="calculo">
-      <h3>A favor del trabajador</h3>
+      <h3 class="titulo-info">
+        A favor del trabajador
+        <app-aviso-info [avisos]="porRevisar()" etiqueta="Revise el cálculo del finiquito" />
+      </h3>
       <dl>
         @for (linea of c.resultado.haberes; track linea.clave) {
           <div class="par">
@@ -300,18 +315,10 @@
         </div>
       </dl>
     </section>
-    @if (avisoUf()) {
-      <p class="nota nota--alerta" data-testid="aviso-uf">{{ avisoUf() }}</p>
-    }
     @for (item of c.resultado.avisos; track item.clave) {
-      <p
-        class="nota"
-        [class.nota--error]="item.bloquea"
-        [class.nota--alerta]="!item.bloquea"
-        [attr.role]="item.bloquea ? 'alert' : null"
-      >
-        {{ item.texto }}
-      </p>
+      @if (item.bloquea) {
+        <p class="nota nota--error" role="alert">{{ item.texto }}</p>
+      }
     }
   }
 
