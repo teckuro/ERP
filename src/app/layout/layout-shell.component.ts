@@ -1,5 +1,5 @@
 import { Component, computed, HostListener, inject, signal } from '@angular/core';
-import { NavigationCancel, NavigationEnd, NavigationStart, Router, RouterOutlet } from '@angular/router';
+import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Router, RouterOutlet } from '@angular/router';
 import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
@@ -257,8 +257,8 @@ export class LayoutShellComponent {
     this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         this.shellContext.beginNavigationTransition();
-      } else if (event instanceof NavigationCancel) {
-        // Prefirió seguir editando: en celular el menú tapaba el formulario.
+      } else if (event instanceof NavigationCancel || event instanceof NavigationError) {
+        // Prefirió seguir editando, o la pantalla no abrió: en celular el menú tapaba el formulario.
         this.navUi.closeNav();
       } else if (event instanceof NavigationEnd) {
         this.navUi.closeNav();
