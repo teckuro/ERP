@@ -16,7 +16,7 @@ import type {
   ParametroFila,
   PestanaParametros,
 } from '../../models/parametros-vista.model';
-import { TEXTOS_ESTADO_PARAMETRO } from '../../presenters/parametros-vista.presenter';
+import { FILA_USO, TEXTOS_ESTADO_PARAMETRO } from '../../presenters/parametros-vista.presenter';
 import { NOMBRES_PESTANA } from '../../rules/parametros-completitud.rules';
 import { columnasParametros } from './columnas-parametros';
 
@@ -55,6 +55,7 @@ export class TablaParametrosComponent {
   readonly pestanaCambia = output<PestanaParametros>();
   readonly recargar = output<void>();
   readonly abrirEmpresa = output<void>();
+  readonly abrirPreguntas = output<void>();
 
   readonly ojo = Eye;
   readonly lapiz = Pencil;
@@ -83,11 +84,17 @@ export class TablaParametrosComponent {
           descripcion: 'Se cargan desde Previred y el Servicio de Impuestos Internos.',
         },
   );
-  readonly tituloEmpresa = computed(() =>
-    this.puedeEditar() ? 'Cambiar los datos de la empresa' : 'Ver los datos de la empresa',
-  );
 
   readonly porId = (_: number, fila: ParametroFila) => fila.id;
+
+  titulo({ nombre }: ParametroFila): string {
+    const que = nombre === FILA_USO ? 'lo que usa la empresa' : 'los datos de la empresa';
+    return `${this.puedeEditar() ? 'Cambiar' : 'Ver'} ${que}`;
+  }
+
+  abrir({ nombre }: ParametroFila): void {
+    (nombre === FILA_USO ? this.abrirPreguntas : this.abrirEmpresa).emit();
+  }
 
   texto(fila: ParametroFila): string {
     return TEXTOS_ESTADO_PARAMETRO[fila.estado];

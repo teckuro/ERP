@@ -1,6 +1,8 @@
 import { formatearClp } from '../../../../../shared/dominio/moneda';
 import { formatearPeriodo } from '../../../../../shared/dominio/periodo';
-import { Component, Input } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
+import { UsoEmpresaStore } from '../../../../../core/empresa-uso/uso-empresa.store';
+import type { TemaUso } from '../../../../../core/empresa-uso/uso-empresa.rules';
 import { ReactiveFormsModule, Validators } from '@angular/forms';
 
 import {
@@ -91,10 +93,28 @@ export class ContratoComponent {
     return ingreso || '';
   }
 
-  readonly opcionesRelacionLaboral: OpcionSeleccion<RelacionLaboral>[] = [
+  private readonly uso = inject(UsoEmpresaStore);
+
+  /**
+   * USO-01: la empresa respondió que no lo usa. Si la persona ya tiene el dato, o se acaba de
+   * tocar, se sigue viendo.
+   */
+  oculta(tema: TemaUso, control: NombreControlContrato): boolean {
+    const { value, dirty } = this.formGroup.controls[control];
+    return this.uso.oculta(tema, !!value || dirty);
+  }
+
+  private readonly todasLasRelaciones: OpcionSeleccion<RelacionLaboral>[] = [
     { value: 'CONTRATO', label: 'Contrato' },
     { value: 'HONORARIOS', label: 'Boleta de honorarios' },
   ];
+
+  get opcionesRelacionLaboral(): OpcionSeleccion<RelacionLaboral>[] {
+    const { value, dirty } = this.formGroup.controls.relacionLaboral;
+    return this.uso.oculta('honorarios', value === 'HONORARIOS' || dirty)
+      ? this.todasLasRelaciones.filter((opcion) => opcion.value !== 'HONORARIOS')
+      : this.todasLasRelaciones;
+  }
 
   readonly opcionesModalidadCasaParticular: OpcionSeleccion<CasaParticularModalidad>[] = [
     { value: 'PUERTAS_AFUERA', label: 'Puertas afuera' },
@@ -262,7 +282,11 @@ export class ContratoComponent {
   }
 
   get tiposContratoDisponibles(): OpcionSeleccion<TipoContrato>[] {
-    return tiposContratoConRespaldo(this.tiposContrato);
+    const tipos = tiposContratoConRespaldo(this.tiposContrato);
+    const elegido = this.formGroup.controls.tipoContrato.value === 'CASA_PARTICULAR';
+    return this.uso.oculta('casa_particular', elegido)
+      ? tipos.filter((tipo) => tipo.value !== 'CASA_PARTICULAR')
+      : tipos;
   }
 
   /** Art. 40 bis B: con jornada parcial. Si ya está marcado se muestra siempre, para poder quitarlo. */

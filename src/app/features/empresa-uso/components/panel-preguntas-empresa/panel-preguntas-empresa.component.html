@@ -1,0 +1,59 @@
+<app-panel-lateral
+  #panel
+  titulo="Qué usa su empresa"
+  subtitulo="Así el sistema muestra solo lo que necesita"
+  [conCambios]="conCambios()"
+  [ocupado]="guardando()"
+  (cerrar)="cerrar.emit()"
+>
+  @if (mensajeError()) {
+    <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
+  }
+  <form id="form-preguntas-empresa" novalidate (ngSubmit)="enviar()">
+    @for (item of preguntas; track item.tema) {
+      <fieldset class="campo-opciones" [disabled]="soloLectura() || guardando()">
+        <legend>
+          {{ item.pregunta }}
+          <app-aviso-info [avisos]="[item.oculta]" tono="info" etiqueta="Qué cambia" />
+        </legend>
+        <div class="opciones">
+          @for (opcion of opciones; track opcion.texto) {
+            <label class="opcion">
+              <input
+                type="radio"
+                [name]="item.tema"
+                [value]="opcion.valor"
+                [checked]="elegidas()[item.tema] === opcion.valor"
+                (change)="elegir(item.tema, opcion.valor)"
+              />
+              <span>{{ opcion.texto }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+  </form>
+  <p class="texto">
+    Ningún cálculo cambia, y los datos que ya guardó se siguen viendo. Puede cambiar las respuestas
+    en Parámetros.
+  </p>
+
+  <div pie class="pie">
+    @if (soloLectura()) {
+      <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+    } @else {
+      <button
+        type="submit"
+        form="form-preguntas-empresa"
+        class="boton boton--principal"
+        data-testid="guardar-preguntas-empresa"
+        [disabled]="guardando()"
+      >
+        Guardar
+      </button>
+      <button type="button" class="boton" [disabled]="guardando()" (click)="panel.pedirCerrar()">
+        {{ respuestas() ? 'Cancelar' : 'Responder después' }}
+      </button>
+    }
+  </div>
+</app-panel-lateral>

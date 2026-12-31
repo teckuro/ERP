@@ -1615,6 +1615,28 @@ export type Database = {
           },
         ]
       }
+      empresa_uso: {
+        Row: {
+          id_empresa: number
+          respondido_en: string
+          respondido_por: string | null
+          respuestas: Json
+        }
+        ComputedFields: never
+        Insert: {
+          id_empresa: number
+          respondido_en?: string
+          respondido_por?: string | null
+          respuestas: Json
+        }
+        Update: {
+          id_empresa?: number
+          respondido_en?: string
+          respondido_por?: string | null
+          respuestas?: Json
+        }
+        Relationships: []
+      }
       empresa_config_documento: {
         Row: {
           id_empresa: number
@@ -9685,6 +9707,10 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      empresa_uso_guardar: {
+        Args: { p_respuestas: Json }
+        Returns: undefined
       }
       recordatorio_crear: {
         Args: {

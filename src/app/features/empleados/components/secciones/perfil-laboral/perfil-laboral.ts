@@ -1,4 +1,5 @@
-import { Component, Input } from '@angular/core';
+import { Component, inject, Input } from '@angular/core';
+import { UsoEmpresaStore } from '../../../../../core/empresa-uso/uso-empresa.store';
 import { ReactiveFormsModule } from '@angular/forms';
 
 import {
@@ -49,7 +50,15 @@ export class PerfilLaboralComponent {
   @Input() edadDetectadaLabel = '';
   @Input() edadDetectadaDescripcion = '';
 
-  readonly condiciones = CONDICIONES_TRABAJADOR_UI;
+  private readonly uso = inject(UsoEmpresaStore);
+
+  /** USO-01: sin las que la empresa no usa, salvo que la persona ya la tenga. */
+  get condiciones(): readonly (typeof CONDICIONES_TRABAJADOR_UI)[number][] {
+    const { value, dirty } = this.formGroup.controls.tecnicoExtranjeroExento;
+    return this.uso.oculta('tecnico_extranjero', value || dirty)
+      ? CONDICIONES_TRABAJADOR_UI.filter((c) => c.controlName !== 'tecnicoExtranjeroExento')
+      : CONDICIONES_TRABAJADOR_UI;
+  }
   readonly todayIso = buildTodayValue();
 
   get minVigenciaFin(): string {
