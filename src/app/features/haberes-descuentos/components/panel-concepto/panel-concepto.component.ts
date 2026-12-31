@@ -41,11 +41,13 @@ import {
   type ErroresConcepto,
 } from '../../rules/concepto-formulario.rules';
 import { MARCAS_CONCEPTO, type MarcaConcepto } from '../tabla-conceptos/columnas-conceptos';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Crear, editar o consultar un concepto. */
 @Component({
   selector: 'app-panel-concepto',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     CalendarInputComponent,
     FieldHelpTipComponent,

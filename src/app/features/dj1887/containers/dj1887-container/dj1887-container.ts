@@ -40,13 +40,20 @@ import {
   puedeDescargarDj,
 } from '../../rules/dj1887-archivo.rules';
 import { Dj1887Service } from '../../services/dj1887.service';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const TOTALES = 'totales';
 
 /** DJ 1887 de un año (`?anio=`): revisar por persona, ver los totales y descargar el archivo. */
 @Component({
   selector: 'app-dj1887-container',
-  imports: [AvisoBreveComponent, PanelDj1887Component, RouterLink, TablaDj1887Component],
+  imports: [
+    IconoAccionComponent,
+    AvisoBreveComponent,
+    PanelDj1887Component,
+    RouterLink,
+    TablaDj1887Component,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dj1887-container.html',
   styleUrls: [

@@ -22,6 +22,7 @@ import type {
   CorreccionDeclaracion,
   DeclaracionFila,
 } from '../../models/declaracion-vista.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo que el perfil puede arreglar sin salir de la declaración. */
 export interface PermisosCorreccion {
@@ -39,7 +40,13 @@ const PRIMER_DIGITO = { haber: '2', descuento: '3' } as const;
 /** Una persona en la declaración: primero lo que falta corregir y después lo que se informa. */
 @Component({
   selector: 'app-panel-declaracion',
-  imports: [FormsModule, NgTemplateOutlet, PanelLateralComponent, SearchSelectComponent],
+  imports: [
+    IconoAccionComponent,
+    FormsModule,
+    NgTemplateOutlet,
+    PanelLateralComponent,
+    SearchSelectComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

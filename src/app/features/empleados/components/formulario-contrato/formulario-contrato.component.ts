@@ -34,11 +34,13 @@ import { AvisosContratoComponent } from '../avisos-contrato/avisos-contrato.comp
 import { CampoJornadaComponent } from '../campo-jornada/campo-jornada.component';
 import { tramoFormulario } from '../campo-jornada/tramo-formulario';
 import { EnlaceFichaComponent } from '../enlace-ficha/enlace-ficha.component';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo que falta para el contrato y no está en la ficha. La vista previa la pide el contenedor. */
 @Component({
   selector: 'app-formulario-contrato',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     AvisosContratoComponent,
     CalendarInputComponent,

@@ -17,11 +17,12 @@ import {
 } from '../../../../core/empresa-uso/uso-empresa.rules';
 import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { VentanaCentradaComponent } from '../ventana-centrada/ventana-centrada.component';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Las preguntas sobre la empresa. Con «No», la pantalla deja de mostrar lo que no usa. */
 @Component({
   selector: 'app-panel-preguntas-empresa',
-  imports: [AvisoInfoComponent, FormsModule, VentanaCentradaComponent],
+  imports: [IconoAccionComponent, AvisoInfoComponent, FormsModule, VentanaCentradaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

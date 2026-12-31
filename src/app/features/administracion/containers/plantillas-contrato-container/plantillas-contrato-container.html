@@ -1,7 +1,9 @@
 @if (errorCarga()) {
   <div class="carga" role="alert">
     <p class="nota nota--error">{{ errorCarga() }}</p>
-    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+    <button type="button" class="boton" (click)="cargar()">
+      <app-icono-accion de="Reintentar" />Reintentar
+    </button>
   </div>
 }
 @if (plantilla()) {
@@ -46,6 +48,7 @@
               [disabled]="guardando()"
               (click)="pegando.set(true)"
             >
+              <app-icono-accion de="Pegar un contrato" />
               Pegar un contrato
             </button>
           }
@@ -56,6 +59,7 @@
               data-testid="plantilla-revisar"
               (click)="abrirRevision()"
             >
+              <app-icono-accion de="Marcar como revisada" />
               Marcar como revisada
             </button>
           }
@@ -90,9 +94,12 @@
           </div>
           <div class="pie">
             <button type="submit" class="boton boton--principal" [disabled]="guardando()">
+              <app-icono-accion de="Guardar revisión" />
               Guardar revisión
             </button>
-            <button type="button" class="boton" (click)="cerrarRevision()">Cancelar</button>
+            <button type="button" class="boton" (click)="cerrarRevision()">
+              <app-icono-accion de="Cancelar" />Cancelar
+            </button>
           </div>
         </form>
       }
@@ -144,6 +151,7 @@
             [disabled]="guardando()"
             (click)="agregar()"
           >
+            <app-icono-accion de="Agregar cláusula al final" />
             Agregar cláusula al final
           </button>
         }
@@ -164,6 +172,7 @@
             [disabled]="guardando()"
             (click)="guardar()"
           >
+            <app-icono-accion [de]="guardando() ? 'Guardando…' : 'Guardar plantilla'" />
             {{ guardando() ? 'Guardando…' : 'Guardar plantilla' }}
           </button>
           <button
@@ -173,6 +182,7 @@
             [disabled]="guardando()"
             (click)="descartarCambios()"
           >
+            <app-icono-accion de="Descartar cambios" />
             Descartar cambios
           </button>
           <button
@@ -181,6 +191,11 @@
             data-testid="plantilla-cambios"
             (click)="viendoCambios.set(true)"
           >
+            <app-icono-accion
+              [de]="
+                cambios().length === 1 ? 'Ver 1 cambio' : 'Ver ' + cambios().length + ' cambios'
+              "
+            />
             {{ cambios().length === 1 ? 'Ver 1 cambio' : 'Ver ' + cambios().length + ' cambios' }}
           </button>
         }
@@ -188,6 +203,7 @@
           <p class="estado" role="status">
             Quitó «{{ anterior.titulo }}».
             <button type="button" data-testid="clausula-deshacer" (click)="deshacerQuitar()">
+              <app-icono-accion de="Deshacer" />
               Deshacer
             </button>
           </p>
@@ -231,6 +247,7 @@
       data-testid="cambios-guardar"
       (click)="guardar()"
     >
+      <app-icono-accion de="Guardar plantilla" />
       Guardar plantilla
     </button>
   </app-panel-lateral>

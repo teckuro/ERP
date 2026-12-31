@@ -37,7 +37,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 
 | Subcarpeta | Contiene |
 |------------|----------|
-| `ui/primitives/` | button, badge, card |
+| `ui/primitives/` | button, badge, card, icono-accion |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
 | `ui/feedback/` | message-box, panel-lateral, aviso-breve, franja-aviso, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
@@ -307,10 +307,14 @@ Si coinciden varios, gana el de más arriba.
 | Variante | Uso |
 |----------|-----|
 | `primary` | La acción de la zona; una sola |
-| `outline`, `secondary` | Volver, modificar, sincronizar |
+| `outline`, `secondary` | Volver, modificar, sincronizar (en código nuevo, el estilo de abajo) |
 | `danger` | Destruye o anula |
 | `ghost` | Acción de bajo énfasis |
 
+- **Botones de cabecera y acción principal:** sólidos, color `--erp-primary`, con ícono y texto. La cabecera de la pantalla y la barra de la grilla ya ponen el ícono.
+- **Las demás acciones, sean botón o enlace:** ícono de 16 px y texto de peso 600 en `--erp-primary`, sin fondo ni borde. Al pasar el mouse se subraya. Lo que destruye usa el mismo estilo con `--erp-error-texto`.
+- **El ícono** sale del texto: `<app-icono-accion de="Guardar" />` o `[de]="etiqueta()"`, justo antes del texto. Así un verbo lleva el mismo ícono en todo el ERP. Un verbo nuevo se agrega en `icono-accion.rules.ts`.
+- Dentro de una frase o un aviso, el enlace va subrayado y sin ícono.
 - Orden: secundaria a la izquierda, primaria a la derecha.
 - `app-button` siempre genera `type="button"`: para enviar un formulario, usar `(click)`.
 - Dentro de celdas, filas y menús se usa `<button type="button">` con la clase del módulo.

@@ -289,9 +289,11 @@
       data-testid="contrato-emitir"
       [disabled]="emitiendo()"
     >
+      <app-icono-accion [de]="emitiendo() ? 'Emitiendo…' : 'Emitir contrato'" />
       {{ emitiendo() ? 'Emitiendo…' : 'Emitir contrato' }}
     </button>
     <button type="button" class="boton" [disabled]="emitiendo()" (click)="cancelar.emit()">
+      <app-icono-accion de="Cancelar" />
       Cancelar
     </button>
     <!-- Junto al botón: a la vista al decidir, también con el formulario desplazado. -->

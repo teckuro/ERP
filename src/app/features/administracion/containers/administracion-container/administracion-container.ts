@@ -51,6 +51,7 @@ import { presentarHistorial } from '../../presenters/historial.presenter';
 import { armarVistaPreviaDocumento } from '../../rules/administracion.rules';
 import { AdministracionService, MAXIMO_CAMBIOS } from '../../services/administracion.service';
 import { PlantillasContratoContainer } from '../plantillas-contrato-container/plantillas-contrato-container';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type PanelAbierto =
   | { tipo: 'usuario'; id: string | null }
@@ -62,6 +63,7 @@ type PanelAbierto =
 @Component({
   selector: 'app-administracion-container',
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     FormatoLiquidacionComponent,
     GridPestanasComponent,

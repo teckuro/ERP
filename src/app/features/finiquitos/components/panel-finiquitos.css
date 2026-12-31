@@ -81,10 +81,14 @@ dl + form,
   color: var(--erp-primary);
   font: inherit;
   font-size: var(--erp-letra-14);
-  font-weight: 500;
-  text-decoration: underline;
+  font-weight: 600;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.enlace-boton:hover {
+  text-decoration: underline;
 }
 
 .quitar {

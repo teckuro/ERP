@@ -19,6 +19,7 @@ import {
   textosConfirmacion,
   type AccionMovimiento,
 } from '../../presenters/movimiento-detalle.presenter';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export interface DecisionMovimiento {
   accion: Exclude<AccionMovimiento, 'editar'>;
@@ -28,7 +29,13 @@ export interface DecisionMovimiento {
 /** Un movimiento con sus datos y lo que se puede hacer con él. */
 @Component({
   selector: 'app-panel-detalle-movimiento',
-  imports: [FormsModule, MessageBoxComponent, PanelLateralComponent, RouterLink],
+  imports: [
+    IconoAccionComponent,
+    FormsModule,
+    MessageBoxComponent,
+    PanelLateralComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   templateUrl: './panel-detalle-movimiento.component.html',

@@ -25,6 +25,7 @@ import {
   FORMAS_PAGO,
   MINISTROS_DE_FE,
 } from '../../presenters/finiquitos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface ErroresRegistro {
   fecha?: string;
@@ -36,7 +37,7 @@ interface ErroresRegistro {
 /** Registrar (o corregir) la firma o el recibo, o registrar el pago. */
 @Component({
   selector: 'app-panel-registro',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

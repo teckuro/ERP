@@ -21,6 +21,7 @@ import {
   parrafosDeRespuesta,
   tituloRespuesta,
 } from '../../rules/asistente.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const ALTO_RENGLON = 32;
 const RENGLONES_VACIA = 5;
@@ -29,6 +30,7 @@ const DURACION_VIAJE_MS = 220;
 
 @Component({
   selector: 'app-preguntor-container',
+  imports: [IconoAccionComponent],
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './preguntor-container.component.html',

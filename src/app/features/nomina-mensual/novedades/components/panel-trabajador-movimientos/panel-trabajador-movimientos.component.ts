@@ -9,11 +9,18 @@ import {
   cantidadEnTexto,
   tituloMovimientosDelMes,
 } from '../../presenters/movimientos-vista.presenter';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Todo lo que una persona tiene en el mes; cada movimiento abre su detalle. */
 @Component({
   selector: 'app-panel-trabajador-movimientos',
-  imports: [AvisoInfoComponent, LucideAngularModule, PanelLateralComponent, RouterLink],
+  imports: [
+    IconoAccionComponent,
+    AvisoInfoComponent,
+    LucideAngularModule,
+    PanelLateralComponent,
+    RouterLink,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   templateUrl: './panel-trabajador-movimientos.component.html',

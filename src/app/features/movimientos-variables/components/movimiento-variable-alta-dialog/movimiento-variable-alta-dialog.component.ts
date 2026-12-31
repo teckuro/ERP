@@ -6,11 +6,12 @@ import {
   SearchSelectOption,
 } from '../../../../shared/components/ui/forms/search-select.component';
 import type { EstadoAltaMovimientoVariable } from '../../models/movimiento-variable-listado.vm';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-movimiento-variable-alta-dialog',
   standalone: true,
-  imports: [FormsModule, SearchSelectComponent],
+  imports: [IconoAccionComponent, FormsModule, SearchSelectComponent],
   templateUrl: './movimiento-variable-alta-dialog.component.html',
   styleUrl: '../movimiento-variable-dialog/movimiento-variable-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

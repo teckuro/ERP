@@ -29,7 +29,7 @@
       class="enlace"
       routerLink="/licencias-medicas"
       [queryParams]="{ licencia: movimiento().novedad?.idLicencia }"
-      >Ver en Licencias médicas</a
+      ><app-icono-accion de="Ver en Licencias médicas" />Ver en Licencias médicas</a
     >
   }
 
@@ -44,6 +44,7 @@
           [attr.data-testid]="'movimiento-' + accion.id"
           (click)="elegir(accion.id)"
         >
+          <app-icono-accion [de]="accion.etiqueta" />
           {{ accion.etiqueta }}
         </button>
       }

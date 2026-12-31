@@ -84,16 +84,6 @@
   background: var(--erp-primary-hover);
 }
 
-.accion--secundaria {
-  border-color: var(--erp-borde);
-  background: #ffffff;
-  color: var(--erp-tinta);
-}
-
-.accion--secundaria:hover:not(:disabled) {
-  background: var(--erp-fondo-2);
-}
-
 .accion:disabled {
   opacity: 0.55;
   cursor: default;

@@ -93,13 +93,13 @@
 .estado button {
   min-height: 40px;
   margin: 0 4px;
-  border: 1px solid var(--erp-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 14px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
 }
 

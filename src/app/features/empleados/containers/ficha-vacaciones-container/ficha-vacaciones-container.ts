@@ -18,6 +18,7 @@ import {
   type DetallePersona,
 } from '../../../vacaciones/presenters/vacaciones-vista.presenter';
 import { VacacionesService } from '../../../vacaciones/services/vacaciones.service';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface VistaVacaciones {
   saldo: string;
@@ -28,7 +29,7 @@ interface VistaVacaciones {
 /** Vacaciones de un contrato dentro de la ficha, solo de lectura. */
 @Component({
   selector: 'app-ficha-vacaciones',
-  imports: [AvisoInfoComponent, RouterLink],
+  imports: [IconoAccionComponent, AvisoInfoComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
   template: `
@@ -37,7 +38,9 @@ interface VistaVacaciones {
     } @else if (mensajeError()) {
       <div role="alert">
         <p class="nota nota--error">{{ mensajeError() }}</p>
-        <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+        <button type="button" class="boton" (click)="cargar()">
+          <app-icono-accion de="Reintentar" />Reintentar
+        </button>
       </div>
     } @else if (vista(); as ficha) {
       @if (ficha.detalle.sobreMaximo) {
@@ -113,6 +116,7 @@ interface VistaVacaciones {
         [routerLink]="['/empleados', idPersona(), 'vacaciones']"
         [queryParams]="{ contrato: idContrato() }"
       >
+        <app-icono-accion de="Ver en Vacaciones" />
         Ver en Vacaciones
       </a>
     } @else {

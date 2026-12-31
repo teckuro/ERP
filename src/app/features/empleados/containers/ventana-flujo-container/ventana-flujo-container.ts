@@ -16,6 +16,7 @@ import { ShellPageContextService } from '../../../../layout/shell-page-context.s
 import { PANEL_CENTRADO } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { retenerFoco } from '../../../../shared/components/ui/feedback/trampa-foco.util';
 import { saleDeEmpleados } from '../../rules/ventana-flujo.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo que cada ruta dice de su ventana, en `data`. */
 export interface DatosVentanaFlujo {
@@ -31,7 +32,7 @@ export interface DatosVentanaFlujo {
  */
 @Component({
   selector: 'app-ventana-flujo-container',
-  imports: [LucideAngularModule, RouterOutlet],
+  imports: [IconoAccionComponent, LucideAngularModule, RouterOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './ventana-flujo-container.html',
   styleUrl: './ventana-flujo-container.css',

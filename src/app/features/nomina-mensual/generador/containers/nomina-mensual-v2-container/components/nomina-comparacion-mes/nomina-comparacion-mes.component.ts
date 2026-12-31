@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, input, signal } from '@angular/core
 import { NgTemplateOutlet } from '@angular/common';
 
 import type { VistaComparacion } from '../../../../presenters/nomina-comparacion.presenter';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** «¿Por qué cambió?»: este mes frente al anterior, de una persona o de toda la nómina. */
 @Component({
   selector: 'app-nomina-comparacion-mes',
-  imports: [NgTemplateOutlet],
+  imports: [IconoAccionComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './nomina-comparacion-mes.component.css',
   template: `
@@ -53,6 +54,7 @@ import type { VistaComparacion } from '../../../../presenters/nomina-comparacion
         [attr.aria-expanded]="verTodo()"
         (click)="verTodo.set(!verTodo())"
       >
+        <app-icono-accion de="Ver" />
         @if (verTodo()) {
           Ver solo lo que cambió
         } @else if (v.sinCambios.length === 1) {

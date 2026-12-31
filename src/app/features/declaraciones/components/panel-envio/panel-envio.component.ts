@@ -16,6 +16,7 @@ import {
   type EnvioDeclaracion,
 } from '../../../remuneraciones-salidas/rules/envio-declaracion.rules';
 import type { TipoDeclaracion } from '../../models/declaracion-vista.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const TEXTOS: Readonly<Record<TipoDeclaracion, { folio: string; ayuda: string }>> = {
   previred: {
@@ -31,7 +32,7 @@ const TEXTOS: Readonly<Record<TipoDeclaracion, { folio: string; ayuda: string }>
 /** Deja constancia de que la declaración ya se envió en su portal. */
 @Component({
   selector: 'app-panel-envio',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

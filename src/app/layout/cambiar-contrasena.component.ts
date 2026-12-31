@@ -17,6 +17,7 @@ import { crearCuentaRegresiva } from '../pages/cuenta-regresiva';
 import { PanelLateralComponent } from '../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CampoContrasenaComponent } from '../shared/components/ui/forms/campo-contrasena.component';
 import { textoClaveNoCoincide } from './cuenta-usuario.rules';
+import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type Campo = 'actual' | 'nueva' | 'repetir';
 
@@ -24,7 +25,12 @@ type Campo = 'actual' | 'nueva' | 'repetir';
 @Component({
   selector: 'app-cambiar-contrasena',
   standalone: true,
-  imports: [ReactiveFormsModule, PanelLateralComponent, CampoContrasenaComponent],
+  imports: [
+    IconoAccionComponent,
+    ReactiveFormsModule,
+    PanelLateralComponent,
+    CampoContrasenaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-panel-lateral
@@ -90,6 +96,7 @@ type Campo = 'actual' | 'nueva' | 'repetir';
           [disabled]="guardando() || bloqueo.activa()"
           [attr.aria-busy]="guardando()"
         >
+          <app-icono-accion de="Guardar" />
           @if (guardando()) {
             Guardando…
           } @else if (bloqueo.activa()) {

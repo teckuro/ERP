@@ -38,11 +38,13 @@ import {
   crearFiltrosGridMovimientoVariable,
   etiquetaEstadoMovimientoVariable,
 } from '../../utils/movimiento-variable-listado.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-movimientos-variables-container',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     CommonModule,
     LucideAngularModule,
     DataGridComponent,

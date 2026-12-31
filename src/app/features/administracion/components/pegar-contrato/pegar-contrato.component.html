@@ -49,8 +49,11 @@
   </p>
   <div class="pie">
     <button type="submit" class="boton boton--principal" [disabled]="!texto().trim()">
+      <app-icono-accion de="Usar este contrato" />
       Usar este contrato
     </button>
-    <button type="button" class="boton" (click)="cancelar.emit()">Cancelar</button>
+    <button type="button" class="boton" (click)="cancelar.emit()">
+      <app-icono-accion de="Cancelar" />Cancelar
+    </button>
   </div>
 </form>

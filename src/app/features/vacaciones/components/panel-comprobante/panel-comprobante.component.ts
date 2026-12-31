@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { ComprobanteVacaciones } from '../../presenters/vacaciones-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Comprobante de feriado, para firmarlo e imprimirlo. */
 @Component({
   selector: 'app-panel-comprobante',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
@@ -55,10 +56,12 @@ import type { ComprobanteVacaciones } from '../../presenters/vacaciones-vista.pr
               [disabled]="guardando()"
               (click)="firmar.emit()"
             >
+              <app-icono-accion de="Registrar firma" />
               Registrar firma
             </button>
           }
           <button type="button" class="boton" data-testid="imprimir" (click)="imprimir.emit()">
+            <app-icono-accion de="Imprimir o PDF" />
             Imprimir o PDF
           </button>
         </div>

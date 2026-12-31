@@ -2,11 +2,12 @@ import { ChangeDetectionStrategy, Component, input, output } from '@angular/core
 
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { DocumentoCertificado } from '../../presenters/certificados-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** El certificado tal como quedó emitido. */
 @Component({
   selector: 'app-panel-certificado',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
@@ -60,6 +61,7 @@ import type { DocumentoCertificado } from '../../presenters/certificados-vista.p
             data-testid="imprimir-certificado"
             (click)="imprimir.emit()"
           >
+            <app-icono-accion de="Imprimir o PDF" />
             Imprimir o PDF
           </button>
         }

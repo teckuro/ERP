@@ -18,13 +18,13 @@
       <button
         type="button"
         class="accion"
-        [class.accion--secundaria]="principal.tono === 'secundario'"
         [attr.data-testid]="principal.actionId"
         [attr.title]="principal.tooltip || null"
         [attr.aria-busy]="principal.loading ?? false"
         [disabled]="principal.disabled || principal.loading"
         (click)="ejecutarAccion()"
       >
+        <app-icono-accion [de]="principal.label" />
         {{ principal.label }}
       </button>
     }

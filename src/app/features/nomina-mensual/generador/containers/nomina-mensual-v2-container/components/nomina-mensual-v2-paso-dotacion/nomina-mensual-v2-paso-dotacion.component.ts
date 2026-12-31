@@ -78,11 +78,13 @@ const RESUMEN_VACIO: DotacionResumenNomina = {
 };
 
 import { rutConPuntos } from '../../../../../../../shared/dominio/rut';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-nomina-mensual-v2-paso-dotacion',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     AccionesFilaComponent,
     AvisoBreveComponent,
     DataGridCellDirective,

@@ -3,11 +3,12 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { AvisoDj } from '../../models/dj1887.model';
 import type { BloqueDj } from '../../presenters/dj1887-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Detalle de una persona o de la declaración entera. Los botones propios van como contenido. */
 @Component({
   selector: 'app-panel-dj1887',
-  imports: [PanelLateralComponent],
+  imports: [IconoAccionComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './panel-dj1887.component.html',
   styleUrls: [

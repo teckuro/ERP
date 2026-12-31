@@ -10,11 +10,12 @@ import { formatearClp } from '../../../../shared/dominio/moneda';
 import type { PlazoMensual } from '../../../vencimientos/rules/plazos-regla.rules';
 import { mesDe, ubicarHitos } from '../../rules/linea-plazos.rules';
 import type { PrincipalResumen } from '../../rules/resumen-principal.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo primero que vence, con su monto y su botón, y los plazos que siguen sobre la regla de días. */
 @Component({
   selector: 'app-linea-plazos',
-  imports: [ReglaDiasComponent, RouterLink],
+  imports: [IconoAccionComponent, ReglaDiasComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './linea-plazos.component.html',
   styleUrl: './linea-plazos.component.css',

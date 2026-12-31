@@ -50,6 +50,7 @@ import type {
   DataGridResumenServidor,
   DataGridSustantivo,
 } from './data-grid.types';
+import { IconoAccionComponent } from '../primitives/icono-accion/icono-accion.component';
 
 let siguienteId = 0;
 const POR_TURNOS = '(max-width: 767px)';
@@ -65,7 +66,7 @@ function medio(consulta: string): boolean {
  */
 @Component({
   selector: 'app-grid-panel-filtros',
-  imports: [FormsModule, LucideAngularModule, CalendarInputComponent],
+  imports: [IconoAccionComponent, FormsModule, LucideAngularModule, CalendarInputComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     role: 'dialog',

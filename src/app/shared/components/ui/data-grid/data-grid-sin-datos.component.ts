@@ -9,6 +9,7 @@ import {
 } from 'lucide-angular';
 
 import type { DataGridCasoVacio } from './data-grid.types';
+import { IconoAccionComponent } from '../primitives/icono-accion/icono-accion.component';
 
 const ICONOS = {
   vacio: UsersIcon,
@@ -21,7 +22,7 @@ const ICONOS = {
 /** Recuadro centrado que dice por qué no hay filas y qué hacer. */
 @Component({
   selector: 'app-grid-sin-datos',
-  imports: [LucideAngularModule],
+  imports: [IconoAccionComponent, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="recuadro" [attr.data-tono]="caso().tono" role="status">
@@ -34,11 +35,13 @@ const ICONOS = {
       </p>
       @if (caso().accion; as boton) {
         <button type="button" class="principal" (click)="elegir.emit(boton.id)">
+          <app-icono-accion [de]="boton.label" />
           {{ boton.label }}
         </button>
       }
       @if (caso().enlace; as enlace) {
         <button type="button" class="enlace" (click)="elegir.emit(enlace.id)">
+          <app-icono-accion [de]="enlace.label" />
           {{ enlace.label }}
         </button>
       }

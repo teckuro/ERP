@@ -17,11 +17,12 @@ import {
   LARGO_TITULO,
   type CampoClausula,
 } from '../../rules/plantilla-contrato.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Título, texto y uso de una cláusula. Cada cambio avisa; se guarda con toda la plantilla. */
 @Component({
   selector: 'app-editor-clausula',
-  imports: [AvisoInfoComponent, FormsModule],
+  imports: [IconoAccionComponent, AvisoInfoComponent, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './editor-clausula.component.html',
   styleUrls: [

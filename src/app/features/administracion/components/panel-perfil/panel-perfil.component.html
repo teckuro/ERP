@@ -103,6 +103,7 @@
       data-testid="guardar-perfil"
       [disabled]="guardando()"
     >
+      <app-icono-accion [de]="perfil() ? 'Guardar' : 'Crear perfil'" />
       {{ perfil() ? 'Guardar' : 'Crear perfil' }}
     </button>
     @if (sePuedeDesactivar()) {
@@ -113,6 +114,7 @@
         [disabled]="guardando()"
         (click)="confirmando.set(true)"
       >
+        <app-icono-accion de="Desactivar" />
         Desactivar
       </button>
     } @else if (perfil() && !perfil()?.perfil?.activo) {
@@ -123,6 +125,7 @@
         [disabled]="guardando()"
         (click)="activar.emit(true)"
       >
+        <app-icono-accion de="Activar" />
         Activar
       </button>
     }

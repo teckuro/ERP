@@ -103,9 +103,11 @@
         data-testid="documento-guardar"
         [disabled]="guardando()"
       >
+        <app-icono-accion [de]="guardando() ? 'Guardando…' : 'Guardar documento'" />
         {{ guardando() ? 'Guardando…' : 'Guardar documento' }}
       </button>
       <button type="button" class="boton" [disabled]="guardando()" (click)="cancelar()">
+        <app-icono-accion de="Cancelar" />
         Cancelar
       </button>
     </div>
@@ -114,13 +116,17 @@
   <div class="doc-acciones">
     @if (enlaceCrear(); as enlace) {
       <a class="boton boton--principal" data-testid="contrato-crear" [routerLink]="enlace">
+        <app-icono-accion de="Crear contrato" />
         Crear contrato
       </a>
     }
     @if (enlaceAnexo(); as enlace) {
-      <a class="boton" data-testid="anexo-crear" [routerLink]="enlace">Crear anexo</a>
+      <a class="boton" data-testid="anexo-crear" [routerLink]="enlace"
+        ><app-icono-accion de="Crear anexo" />Crear anexo</a
+      >
     }
     <button type="button" class="boton" data-testid="documento-agregar" (click)="abrirFormulario()">
+      <app-icono-accion [de]="soloFirmados() ? 'Agregar copia firmada' : 'Agregar documento'" />
       {{ soloFirmados() ? 'Agregar copia firmada' : 'Agregar documento' }}
     </button>
   </div>
@@ -130,6 +136,7 @@
   <div role="alert">
     <p class="nota nota--error">{{ errorContratos() }}</p>
     <button type="button" class="boton doc-reintentar" (click)="cargarContratos()">
+      <app-icono-accion de="Reintentar" />
       Reintentar
     </button>
   </div>
@@ -180,7 +187,9 @@
 @if (mensajeError()) {
   <div role="alert">
     <p class="nota nota--error">{{ mensajeError() }}</p>
-    <button type="button" class="boton" (click)="cargar()">Reintentar</button>
+    <button type="button" class="boton" (click)="cargar()">
+      <app-icono-accion de="Reintentar" />Reintentar
+    </button>
   </div>
 } @else if (cargando() && grupos().length === 0) {
   <p class="texto" role="status">Cargando los documentos…</p>
@@ -248,7 +257,9 @@
       @if (errorHistorico()) {
         <div role="alert">
           <p class="nota nota--error">{{ errorHistorico() }}</p>
-          <button type="button" class="boton" (click)="cargarHistorico()">Reintentar</button>
+          <button type="button" class="boton" (click)="cargarHistorico()">
+            <app-icono-accion de="Reintentar" />Reintentar
+          </button>
         </div>
       } @else {
         <ul>
@@ -269,6 +280,7 @@
             data-testid="historico-todo"
             (click)="todoElHistorico.set(true)"
           >
+            <app-icono-accion de="Ver los" />
             Ver los {{ totalHistorico() }} cambios
           </button>
         }

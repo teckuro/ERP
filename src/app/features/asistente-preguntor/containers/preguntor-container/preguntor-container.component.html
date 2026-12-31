@@ -29,7 +29,9 @@
         [disabled]="!cargando() && !hayTexto()"
         [attr.aria-disabled]="cargando()"
       >
-        <span [class.asistente__oculto-en-sitio]="cargando()">Preguntar</span>
+        <span [class.asistente__oculto-en-sitio]="cargando()"
+          ><app-icono-accion de="Preguntar" />Preguntar</span
+        >
         <span [class.asistente__oculto-en-sitio]="!cargando()">Consultando</span>
       </button>
       <button
@@ -38,6 +40,7 @@
         [class.asistente__boton--tenue]="!hayTexto()"
         (click)="limpiar()"
       >
+        <app-icono-accion de="Limpiar" />
         Limpiar
       </button>
       <span class="asistente__atajo">Ctrl + Enter para preguntar</span>

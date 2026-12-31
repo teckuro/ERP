@@ -45,6 +45,7 @@ import {
   mapearHistorialAdministrativo,
   type FilaHistorialAdministrativo,
 } from '../../utils/admin-nominas-auditoria.presenter';
+import { IconoAccionComponent } from '../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export type TabPanelNomina = 'resumen' | 'historial';
 
@@ -74,6 +75,7 @@ const TONOS: Readonly<Record<AdminBadgeVariant, EstadoTono>> = {
   selector: 'app-admin-nominas-panel-nomina',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     EstadoFilaComponent,
     EstadoVacioComponent,
     GridPestanasComponent,

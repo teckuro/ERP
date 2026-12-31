@@ -51,6 +51,7 @@ import {
   type LineaHistorial,
 } from '../../presenters/finiquitos-vista.presenter';
 import { FiniquitosService } from '../../services/finiquitos.service';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type PanelAbierto =
   | { tipo: 'nuevo'; idContrato: number | null }
@@ -63,6 +64,7 @@ const SIN_DATOS: DatosFiniquitos = { finiquitos: [], candidatos: [] };
 @Component({
   selector: 'app-finiquitos-container',
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     HojaFiniquitoComponent,
     PanelFiniquitoComponent,
