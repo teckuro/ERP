@@ -5,6 +5,23 @@
   line-height: 20px;
 }
 
+.generales {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0 0 16px;
+  font-weight: 500;
+}
+
+.bloqueos {
+  margin: 0 0 16px;
+  border-radius: 6px;
+  background: var(--erp-error-fondo);
+  padding: 10px 12px;
+  color: var(--erp-error-texto);
+  list-style: none;
+}
+
 section + section {
   margin-top: 20px;
 }

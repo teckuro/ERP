@@ -2,6 +2,8 @@
 
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 
+import { AvisoInfoComponent } from '../../../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
+import { ubicarObservacionesCalculo } from '../../../../presenters/nomina-observaciones-calculo.presenter';
 import {
   bloquesDesgloseCalculo,
   type FilaCalculoTrabajador,
@@ -9,7 +11,7 @@ import {
 
 @Component({
   selector: 'app-nomina-detalle-calculo',
-  standalone: true,
+  imports: [AvisoInfoComponent],
   templateUrl: './nomina-mensual-v2-detalle-calculo.component.html',
   styleUrl: './nomina-mensual-v2-detalle-calculo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -17,4 +19,7 @@ import {
 export class NominaMensualV2DetalleCalculoComponent {
   readonly fila = input.required<FilaCalculoTrabajador>();
   readonly bloques = computed(() => bloquesDesgloseCalculo(this.fila()));
+  readonly observaciones = computed(() =>
+    ubicarObservacionesCalculo(this.fila().origen?.issues ?? [], this.bloques()),
+  );
 }

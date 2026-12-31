@@ -10,7 +10,10 @@
     <p class="nota nota--error" role="alert">{{ mensajeError() }}</p>
   }
   @if (nota()) {
-    <p class="nota nota--alerta">{{ nota() }}</p>
+    <p class="por-confirmar">
+      Por confirmar
+      <app-aviso-info [avisos]="[nota()]" etiqueta="Qué falta confirmar" />
+    </p>
   }
   <form id="form-datos-empresa" novalidate (ngSubmit)="guardar()">
     <fieldset class="campos" [disabled]="soloLectura() || guardando()">

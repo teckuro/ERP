@@ -1,3 +1,21 @@
+@let obs = observaciones();
+@if (obs.bloqueos.length) {
+  <ul class="bloqueos" role="alert">
+    @for (texto of obs.bloqueos; track texto) {
+      <li>{{ texto }}</li>
+    }
+  </ul>
+}
+@if (obs.generales; as generales) {
+  <p class="generales">
+    {{ generales.tono === 'aviso' ? 'Por revisar' : 'Sobre este cálculo' }}
+    <app-aviso-info
+      [avisos]="generales.textos"
+      [tono]="generales.tono"
+      etiqueta="Ver las observaciones del cálculo"
+    />
+  </p>
+}
 @for (bloque of bloques(); track $index) {
   <section>
     @if (bloque.titulo) {
@@ -8,6 +26,13 @@
         <div [class.total]="linea.esTotal" [class.liquido]="linea.esTotal && !bloque.titulo">
           <dt>
             {{ linea.concepto }}
+            @if (obs.porLinea.get(linea); as aviso) {
+              <app-aviso-info
+                [avisos]="aviso.textos"
+                [tono]="aviso.tono"
+                [etiqueta]="'Información sobre ' + linea.concepto"
+              />
+            }
             @if (linea.nota) {
               <small>{{ linea.nota }}</small>
             }
