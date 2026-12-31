@@ -17,6 +17,7 @@ import type { SolicitudVacaciones } from '../../models/vacaciones.model';
 import type { Revision } from '../../rules/revision-solicitud.rules';
 import { redondearDias } from '../../rules/saldo-vacaciones.rules';
 import { diasTexto, type FilaSolicitud } from '../../presenters/vacaciones-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export interface Aprobacion {
   diasAnticipo: number;
@@ -26,7 +27,7 @@ export interface Aprobacion {
 /** Ver, responder o anular una solicitud. */
 @Component({
   selector: 'app-panel-solicitud',
-  imports: [FormsModule, MessageBoxComponent, PanelLateralComponent],
+  imports: [IconoAccionComponent, FormsModule, MessageBoxComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

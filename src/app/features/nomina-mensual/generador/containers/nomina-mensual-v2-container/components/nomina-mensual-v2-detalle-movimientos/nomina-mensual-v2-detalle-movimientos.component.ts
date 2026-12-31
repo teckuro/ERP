@@ -13,6 +13,7 @@ import {
 } from '../../../../presenters/nomina-movimientos-por-trabajador.presenter';
 import { EstadoFilaComponent } from '../../../../../../../shared/components/ui/data-grid';
 import { EstadoVacioComponent } from '../../../../../../../shared/components/ui/feedback/estado-vacio/estado-vacio.component';
+import { IconoAccionComponent } from '../../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export interface SolicitudItemMovimiento {
   accion: AccionItemMovimiento;
@@ -29,7 +30,12 @@ const TONO = {
 @Component({
   selector: 'app-nomina-detalle-movimientos',
   standalone: true,
-  imports: [EstadoFilaComponent, EstadoVacioComponent, PuedeEscribirDirective],
+  imports: [
+    IconoAccionComponent,
+    EstadoFilaComponent,
+    EstadoVacioComponent,
+    PuedeEscribirDirective,
+  ],
   templateUrl: './nomina-mensual-v2-detalle-movimientos.component.html',
   styleUrl: './nomina-mensual-v2-detalle-movimientos.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

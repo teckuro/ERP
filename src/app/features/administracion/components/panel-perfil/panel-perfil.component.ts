@@ -40,13 +40,14 @@ import {
   validarPerfil,
   type ErroresPerfil,
 } from '../../rules/perfil-acceso.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const ACCESOS: readonly AccesoModulo[] = ['sin', 'ver', 'editar'];
 
 /** Qué puede ver y editar quien tenga este perfil. */
 @Component({
   selector: 'app-panel-perfil',
-  imports: [FormsModule, MessageBoxComponent, PanelLateralComponent],
+  imports: [IconoAccionComponent, FormsModule, MessageBoxComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

@@ -29,7 +29,9 @@
   @case ('sin-finiquito') {
     <app-panel-lateral titulo="Finiquito" (cerrar)="cerrarPanel()">
       <p class="texto">Esta persona no tiene finiquito.</p>
-      <p class="texto"><a [routerLink]="ficha()">Ver su ficha</a></p>
+      <p class="texto">
+        <a [routerLink]="ficha()"><app-icono-accion de="Ver su ficha" />Ver su ficha</a>
+      </p>
     </app-panel-lateral>
   }
   @case ('editar') {

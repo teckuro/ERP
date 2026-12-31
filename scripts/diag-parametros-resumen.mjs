@@ -17,7 +17,7 @@ console.log('[diag] parametros_generales:', psql(
   `SELECT periodo||' uf='||coalesce(uf::text,'null')||' utm='||coalesce(utm::text,'null')||' sis='||coalesce(sis::text,'null')||' tope_afp='||coalesce(tope_afp::text,'null')||' tope_ips='||coalesce(tope_ips::text,'null')||' tope_ces='||coalesce(tope_cesantia::text,'null') FROM parametros_generales WHERE periodo='${periodo}';`,
 ));
 console.log('[diag] cliente_config:', psql(
-  `SELECT count(*)::text FROM parametros_generales_cliente WHERE periodo='${periodo}';`,
+  `SELECT count(*)::text FROM parametros_empresa_mes WHERE periodo='${periodo}';`,
 ));
 const tables = [
   'tramo_carga',

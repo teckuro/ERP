@@ -1,0 +1,45 @@
+<div class="fondo"></div>
+<section
+  #ventana
+  class="ventana"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="ventana-flujo-titulo"
+  tabindex="-1"
+  data-testid="ventana-flujo"
+>
+  <header class="cabecera">
+    <h2 id="ventana-flujo-titulo">{{ titulo() }}</h2>
+    @if (nota(); as texto) {
+      <span class="nota" role="status" data-testid="ventana-nota">{{ texto }}</span>
+    }
+    <span class="separador"></span>
+    @if (accion(); as principal) {
+      <button
+        type="button"
+        class="accion"
+        [attr.data-testid]="principal.actionId"
+        [attr.title]="principal.tooltip || null"
+        [attr.aria-busy]="principal.loading ?? false"
+        [disabled]="principal.disabled || principal.loading"
+        (click)="ejecutarAccion()"
+      >
+        <app-icono-accion [de]="principal.label" />
+        {{ principal.label }}
+      </button>
+    }
+    <button
+      type="button"
+      class="equis"
+      data-testid="ventana-cerrar"
+      [attr.aria-label]="etiquetaCerrar()"
+      [title]="etiquetaCerrar()"
+      (click)="cerrar()"
+    >
+      <lucide-icon [img]="equis" [size]="18" aria-hidden="true" />
+    </button>
+  </header>
+  <div class="cuerpo">
+    <router-outlet />
+  </div>
+</section>

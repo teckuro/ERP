@@ -51,9 +51,16 @@ h2 {
   margin-top: 4px;
 }
 
+.plantilla {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
 .enlace-boton {
   justify-self: start;
   color: var(--erp-primary);
+  font-weight: 600;
 }
 
 .grupo {

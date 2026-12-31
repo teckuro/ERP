@@ -330,6 +330,7 @@
       data-testid="guardar-finiquito"
       [disabled]="guardando() || calculando() || !!calculo()?.bloqueado"
     >
+      <app-icono-accion [de]="finiquito() ? 'Guardar cambios' : 'Crear finiquito'" />
       {{ finiquito() ? 'Guardar cambios' : 'Crear finiquito' }}
     </button>
   </div>

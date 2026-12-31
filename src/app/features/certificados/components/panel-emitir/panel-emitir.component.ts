@@ -25,11 +25,13 @@ import {
   type TrabajadorCertificable,
 } from '../../models/certificado.model';
 import { opcionesTrabajador } from '../../presenters/certificados-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Qué se necesita para emitir: la persona, el certificado y para qué. */
 @Component({
   selector: 'app-panel-emitir',
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     FormsModule,
     PanelLateralComponent,

@@ -20,6 +20,9 @@ interface EntradaCache {
   promesa: Promise<unknown>;
 }
 
+export const MENSAJE_EMPRESA_SIN_CONFIRMAR =
+  'Falta confirmar los datos de la empresa de este mes. Confírmelos en Parámetros y vuelva a calcular.';
+
 /**
  * G3: abrir una nómina pedía los mismos parámetros del período varias veces
  * (sesión, paso Parámetros, prevalidación, cálculo), unas 160 consultas. Las lecturas
@@ -108,18 +111,25 @@ export class ParametrosGeneralesService {
    * `true`, así que por sí solo pagaría aunque la empresa haya marcado que no.
    * Orden: lo confirmado en el mes, lo último confirmado antes y, si no hay nada, el valor oficial.
    * Si la configuración no se puede leer, falla: calcular a ciegas pagaría de más o de menos.
+   * Con `exigirEmpresa` también falla si la empresa nunca confirmó este mes ni uno anterior.
    */
-  async obtenerParaCalculo(periodo: string): Promise<ParametroGeneral | null> {
+  async obtenerParaCalculo(
+    periodo: string,
+    opciones: { exigirEmpresa?: boolean } = {},
+  ): Promise<ParametroGeneral | null> {
     const [oficial, delMes] = await Promise.all([
       this.obtenerUltimoHastaPeriodo(periodo),
       this.obtenerClienteConfig(periodo),
     ]);
     if (!oficial) return null;
-    const gratificacion =
+    const deLaEmpresa =
       delMes?.gratificacion ??
       (await this.obtenerUltimaClienteConfigHastaPeriodo(periodo))?.gratificacion ??
-      oficial.gratificacion;
-    return { ...oficial, gratificacion };
+      null;
+    if (opciones.exigirEmpresa && deLaEmpresa === null) {
+      throw new Error(MENSAJE_EMPRESA_SIN_CONFIRMAR);
+    }
+    return { ...oficial, gratificacion: deLaEmpresa ?? oficial.gratificacion };
   }
 
   guardarClienteConfig(

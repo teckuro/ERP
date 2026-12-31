@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { signal } from '@angular/core';
 import { type ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
@@ -148,5 +149,30 @@ describe('ListadoEmpresasContainer', () => {
     const container = await crear('/empresas?empresa=99');
     expect(container.errorCarga()).toContain('No se encontró la empresa');
     expect(container.errorListado()).toContain('conexión');
+  });
+
+  it('el dueño elige el plan y el menú de su empresa cambia al guardar (PLAN-01)', async () => {
+    servicio.obtenerPorId.mockResolvedValue(empresaFicticia());
+    const container = await crear('/empresas?empresa=7');
+    expect(el().textContent).toContain('Sin plan');
+    container.editar();
+    await esperar();
+    const lista = el().querySelector<HTMLSelectElement>('#empresa-plan')!;
+    expect([...lista.options].map((o) => o.text.trim())).toEqual([
+      'Sin plan',
+      'Esencial',
+      'Completo',
+      'Avanzado',
+    ]);
+    lista.selectedIndex = 1;
+    lista.dispatchEvent(new Event('change'));
+    await esperar();
+    expect(container.formulario()?.plan).toBe('esencial');
+    expect(el().querySelector('app-aviso-info')?.textContent).toContain('Todo lo que pide la ley');
+
+    servicio.guardar.mockResolvedValue(empresaFicticia({ plan: 'esencial' }));
+    await container.guardar();
+    expect(servicio.guardar.mock.calls[0][1]).toMatchObject({ plan: 'esencial' });
+    expect(TestBed.inject(PlanEmpresaStore).plan()).toBe('esencial');
   });
 });

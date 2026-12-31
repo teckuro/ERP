@@ -82,7 +82,9 @@
         </button>
         <h3 [id]="idFiltro">{{ f.label }}</h3>
         @if (puesto()) {
-          <button type="button" class="enlace" (click)="quitar(f)">Quitar</button>
+          <button type="button" class="enlace" (click)="quitar(f)">
+            <app-icono-accion de="Quitar" />Quitar
+          </button>
         }
       </div>
       @if (f.ayuda) {
@@ -176,6 +178,13 @@
           </div>
           @if (f.type === 'multiple' && buscaOpcion().trim() && encontradas().length > 1) {
             <button type="button" class="enlace encontradas" (click)="elegirEncontradas(f)">
+              <app-icono-accion
+                [de]="
+                  encontradas().length === 2
+                    ? 'Elegir las dos encontradas'
+                    : 'Elegir las ' + encontradas().length + ' encontradas'
+                "
+              />
               {{
                 encontradas().length === 2
                   ? 'Elegir las dos encontradas'
@@ -214,8 +223,12 @@
 
 <footer>
   @if (algunoPuesto()) {
-    <button type="button" class="enlace" (click)="quitarLosPuestos()">Quitar todos</button>
+    <button type="button" class="enlace" (click)="quitarLosPuestos()">
+      <app-icono-accion de="Quitar todos" />Quitar todos
+    </button>
   }
-  <button type="button" class="ver" data-ver (click)="cerrar.emit()">{{ textoVer() }}</button>
+  <button type="button" class="ver" data-ver (click)="cerrar.emit()">
+    <app-icono-accion [de]="textoVer()" />{{ textoVer() }}
+  </button>
   <p class="solo-lector" aria-live="polite">{{ anuncio() }}</p>
 </footer>

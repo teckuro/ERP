@@ -149,7 +149,7 @@ describe('Cambios sin guardar (F-13)', () => {
     const conPantalla = hojas([...empleadosRoutes, ...empresasRoutes]).filter(
       (ruta) => ruta.loadComponent,
     );
-    expect(conPantalla).toHaveLength(6);
+    expect(conPantalla).toHaveLength(10);
     for (const ruta of conPantalla) expect(ruta.canDeactivate).toContain(cambiosSinGuardarGuard);
   });
 

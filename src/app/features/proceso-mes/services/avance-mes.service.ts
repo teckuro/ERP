@@ -7,6 +7,7 @@ import {
   etiquetaPeriodoDesdeYm,
   PeriodoActivoService,
 } from '../../../core/services/periodo-activo.service';
+import { PlanEmpresaStore } from '../../../core/plan-empresa/plan-empresa.store';
 import { LicenciasMedicasService } from '../../licencias-medicas/services/licencias-medicas.service';
 import { rectificacionesDe } from '../../lre/rules/lre-rectificaciones.rules';
 import { LreExportService } from '../../lre/services/lre-export.service';
@@ -50,6 +51,7 @@ export class AvanceMesService {
   private readonly liquidaciones = inject(LiquidacionesMesService);
   private readonly previred = inject(PreviredExportService);
   private readonly libro = inject(LreExportService);
+  private readonly plan = inject(PlanEmpresaStore);
 
   /** Persona y mes: lo de otra sesión o de otro mes nunca se muestra. */
   readonly clave = computed(
@@ -158,6 +160,7 @@ export class AvanceMesService {
       nominas: resumenes,
       ...salidas,
       sinAcceso: perfilFallo ? [] : sinVer,
+      sinPagos: !this.plan.incluye('pagos'),
       sinVerLicencias: !perfilFallo && !ver.licencias.ver,
     });
     return { avance, incompleta };

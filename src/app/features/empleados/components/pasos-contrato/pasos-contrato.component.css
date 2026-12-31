@@ -28,7 +28,10 @@
 
 .boton {
   flex: none;
-  gap: 8px;
+}
+
+.boton lucide-icon:first-child:not(app-icono-accion lucide-icon) {
+  margin-right: 7px;
 }
 
 .boton--peligro {

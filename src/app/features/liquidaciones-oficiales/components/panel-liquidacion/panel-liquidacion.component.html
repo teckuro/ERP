@@ -22,7 +22,9 @@
   @if (errorDetalle()) {
     <div class="nota nota--error" role="alert">
       <p>{{ errorDetalle() }}</p>
-      <button type="button" class="reintentar" (click)="reintentar.emit()">Reintentar</button>
+      <button type="button" class="reintentar" (click)="reintentar.emit()">
+        <app-icono-accion de="Reintentar" />Reintentar
+      </button>
     </div>
   } @else if (detalle(); as d) {
     @switch (pestana()) {
@@ -184,6 +186,7 @@
         [attr.data-testid]="'liquidacion-' + accion.id"
         (click)="pedir.emit(accion.id)"
       >
+        <app-icono-accion [de]="accion.etiqueta" />
         {{ accion.etiqueta }}
       </button>
     }
@@ -194,6 +197,7 @@
       [disabled]="ocupado()"
       (click)="pedir.emit('imprimir')"
     >
+      <app-icono-accion de="Imprimir o PDF" />
       Imprimir o PDF
     </button>
     @if (puedePedirRectificacion()) {
@@ -204,6 +208,7 @@
         [disabled]="ocupado()"
         (click)="pedir.emit('solicitar_rectificacion')"
       >
+        <app-icono-accion de="Solicitar rectificación" />
         Solicitar rectificación
       </button>
     }

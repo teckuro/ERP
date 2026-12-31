@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../../../../core/plan-empresa/plan-empresa.store';
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -35,6 +36,16 @@ describe('PlantillasContratoContainer', () => {
   const ver = async () => {
     fixture.changeDetectorRef.markForCheck();
     await fixture.whenStable();
+  };
+
+  const boton = (nombre: string) =>
+    host().querySelector<HTMLButtonElement>(`[aria-label="${nombre}"]`);
+
+  /** jsdom no desplaza la página. */
+  const espiarDesplazamiento = () => {
+    const llegar = vi.fn();
+    HTMLElement.prototype.scrollIntoView = llegar;
+    return llegar;
   };
 
   async function abrir(): Promise<void> {
@@ -87,7 +98,7 @@ describe('PlantillasContratoContainer', () => {
     expect(leida.version).toBe(2);
     expect(clausulas.map(({ clave }: { clave: string }) => clave)).toEqual(['b', 'a']);
     expect(servicio.listar).toHaveBeenCalledTimes(2);
-    expect(host().textContent).toContain('Plantilla guardada.');
+    expect(host().textContent).toContain('Plantilla guardada');
   });
 
   it('volver al orden de antes no cuenta como cambio', async () => {
@@ -154,6 +165,10 @@ describe('PlantillasContratoContainer', () => {
     await escribir('Sin numerar.');
     expect(host().textContent).toContain('No se encontraron cláusulas');
     expect(pantalla.modificada()).toBe(false);
+    texto.value = 'PRIMERO: Jornada. De 42 horas.\nSEGUNDO: Pago. El día 5.';
+    texto.dispatchEvent(new Event('input'));
+    await ver();
+    expect(host().textContent).toContain('2 cláusulas encontradas');
     await escribir('PRIMERO: Jornada. De 42 horas.\nSEGUNDO: Pago. El día 5.');
     expect(titulos()).toEqual(['Jornada', 'Pago']);
     expect(uno('plantilla-faltan')?.textContent).toContain('Cargo');
@@ -164,13 +179,85 @@ describe('PlantillasContratoContainer', () => {
 
   it('agrega una cláusula propia y la quita', async () => {
     await abrir();
-    pantalla.agregar();
+    const llegar = espiarDesplazamiento();
+    uno('clausula-agregar')?.click();
     await ver();
     expect(uno('editor-clausula')).not.toBeNull();
+    expect(document.activeElement?.id).toBe('clausula-titulo');
+    expect(llegar).toHaveBeenCalledWith({ block: 'start' });
     expect(titulos()).toEqual(['Funciones', 'Reserva', 'Cláusula nueva']);
-    uno('clausula-quitar')?.click();
+    boton('Quitar Cláusula nueva')?.click();
     await ver();
     expect(pantalla.modificada()).toBe(false);
+    expect(uno('clausula-deshacer')).toBeNull();
+  });
+
+  it('agrega una cláusula debajo de otra, y si queda en blanco no se agrega', async () => {
+    await abrir();
+    boton('Agregar una cláusula debajo de Funciones')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Cláusula nueva', 'Reserva']);
+    uno('clausula-listo')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('se quita desde la fila, sin abrir la cláusula ni cerrar la que se edita, y se puede deshacer', async () => {
+    await abrir();
+    pantalla.alternarEditor('a');
+    await ver();
+    expect(document.activeElement?.id).toBe('clausula-texto');
+    boton('Quitar Reserva')?.click();
+    await ver();
+    expect(pantalla.editando()).toBe('a');
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Editar Funciones');
+    expect(titulos()).toEqual(['Funciones']);
+    expect(host().textContent).toContain('Quitó «Reserva»');
+    uno('clausula-deshacer')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('la matriz muestra lo que cambió y deja cada cláusula como estaba', async () => {
+    await abrir();
+    pantalla.escribir('a', { texto: 'Otro texto.' });
+    boton('Quitar Reserva')?.click();
+    await ver();
+    expect(uno('plantilla-cambios')?.textContent).toContain('Ver 2 cambios');
+    uno('plantilla-cambios')?.click();
+    await ver();
+    expect(uno('matriz-cambios')?.textContent).toContain('Se quitó');
+    boton('Dejar como estaba: Reserva')?.click();
+    await ver();
+    expect(titulos()).toEqual(['Funciones', 'Reserva']);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Dejar como estaba: Funciones');
+    boton('Dejar como estaba: Funciones')?.click();
+    await ver();
+    expect(uno('matriz-cambios')).toBeNull();
+    expect(pantalla.modificada()).toBe(false);
+  });
+
+  it('al mover, el foco sigue en la cláusula aunque llegue al borde', async () => {
+    await abrir();
+    boton('Subir Reserva')?.click();
+    await ver();
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Bajar Reserva');
+  });
+
+  it('al guardar sin título, el foco y el motivo van a ese campo', async () => {
+    await abrir();
+    pantalla.agregar('a');
+    pantalla.escribir('propia-1', { texto: 'Algo.' });
+    await pantalla.guardar();
+    await ver();
+    expect(document.activeElement?.id).toBe('clausula-titulo');
+    expect(host().querySelector('#clausula-problema-titulo')?.textContent).toBe(
+      'Escriba el título.',
+    );
+    expect(host().querySelector('#clausula-problema-texto')?.textContent).toBe('');
+    expect(servicio.guardar).not.toHaveBeenCalled();
   });
 
   it('inserta un dato en el lugar del cursor', async () => {
@@ -197,7 +284,9 @@ describe('PlantillasContratoContainer', () => {
     await abrir();
     pantalla.abrirRevision();
     await pantalla.guardarRevision();
+    await ver();
     expect(servicio.marcarRevisada).not.toHaveBeenCalled();
+    expect(host().textContent).toContain('Escriba el nombre de quien la revisó.');
     pantalla.revisor.set('Laura Pinto');
     await pantalla.guardarRevision();
     expect(servicio.marcarRevisada).toHaveBeenCalledWith(plantilla(), 'Laura Pinto');
@@ -219,5 +308,17 @@ describe('PlantillasContratoContainer', () => {
     casilla.click();
     await ver();
     expect(casilla.checked).toBe(false);
+  });
+
+  it('en el plan Esencial el texto se lee y se revisa, pero no se cambia (PLAN-01)', async () => {
+    await abrir();
+    expect(uno('plantilla-pegar')).not.toBeNull();
+    TestBed.inject(PlanEmpresaStore).plan.set('esencial');
+    await ver();
+    expect(uno('plantilla-pegar')).toBeNull();
+    expect(uno('clausula-agregar')).toBeNull();
+    expect(host().querySelector('[data-editar]')).toBeNull();
+    expect(uno('plantilla-revisar')).not.toBeNull();
+    expect(uno('plantilla-exigir')).not.toBeNull();
   });
 });

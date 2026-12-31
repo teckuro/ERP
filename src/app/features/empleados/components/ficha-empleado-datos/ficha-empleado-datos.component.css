@@ -117,10 +117,10 @@ small {
 
 .boton {
   min-height: 36px;
-  border: 1px solid var(--ficha-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 14px;
+  background: transparent;
+  padding: 0 8px;
   color: var(--ficha-accion);
   font: inherit;
   font-size: var(--erp-letra-14);
@@ -130,17 +130,20 @@ small {
 }
 
 .boton:hover:not(:disabled) {
-  background: var(--ficha-accion-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .boton--principal {
   border-color: var(--ficha-accion);
   background: var(--ficha-accion);
   color: #ffffff;
+  padding: 0 14px;
 }
 
 .boton--principal:hover:not(:disabled) {
   background: var(--ficha-accion-encima);
+  text-decoration: none;
 }
 
 .boton--quieto {

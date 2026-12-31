@@ -66,6 +66,7 @@
             [attr.aria-label]="'Quitar el horario ' + (i + 1)"
             (click)="quitarHorario(i)"
           >
+            <app-icono-accion de="Quitar" />
             Quitar
           </button>
         }
@@ -88,6 +89,7 @@
     data-testid="contrato-otro-horario"
     (click)="sumarHorario()"
   >
+    <app-icono-accion de="Agregar otro horario" />
     Agregar otro horario
   </button>
 }

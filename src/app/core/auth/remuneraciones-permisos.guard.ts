@@ -1,6 +1,8 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
+import type { FuncionPlan } from '../plan-empresa/plan-empresa.rules';
+import { PlanEmpresaStore } from '../plan-empresa/plan-empresa.store';
 import type { ModuloPermiso } from './erp-permisos-modulos.rules';
 import type { PermisosNominaMensual } from './erp-rol-remuneraciones.models';
 import { ErpPermisosRemuneracionesService } from './erp-permisos-remuneraciones.service';
@@ -36,15 +38,18 @@ export function crearModuloPermisoGuard(
   modulo: ModuloPermiso,
   modo: 'ver' | 'editar' = 'ver',
   redirectPath = '/',
+  /** PLAN-01: además del permiso, la pantalla exige que el plan la incluya. */
+  funcion?: FuncionPlan,
 ): CanActivateFn {
   return async () => {
     const permisosSvc = inject(ErpPermisosRemuneracionesService);
     const router = inject(Router);
+    const plan = inject(PlanEmpresaStore);
     await permisosSvc.asegurarPermisosPerfil();
 
     const permiso = permisosSvc.permisosModulos()[modulo];
     const permitido = modo === 'editar' ? permiso.editar : permiso.ver;
-    if (permitido) return true;
+    if (permitido && (!funcion || plan.incluye(funcion))) return true;
 
     return router.createUrlTree([redirectPath], {
       queryParams: { acceso: 'denegado' },

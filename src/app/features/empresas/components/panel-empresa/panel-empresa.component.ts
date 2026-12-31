@@ -4,10 +4,16 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import {
+  DETALLE_PLAN,
+  NOMBRES_PLAN,
+  PLANES_EMPRESA,
+} from '../../../../core/plan-empresa/plan-empresa.rules';
+import {
   GridPestanasComponent,
   type GridPestana,
 } from '../../../../shared/components/ui/data-grid';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import { FieldHelpTipComponent } from '../../../../shared/components/ui/forms/field-help-tip.component';
 import {
@@ -31,6 +37,7 @@ import { faltantesDe } from '../../rules/empresa-ficha.rules';
 import { faltantesEmpresa } from '../../rules/empresa-form.rules';
 import { COMUNAS_EMPRESA_OPCIONES, regionDeComuna } from '../../rules/empresa-ubicacion.rules';
 import { CAMPOS_EMPRESA, type CampoEmpresa } from './campos-empresa';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** El resto queda en `null` si se borra. */
 const SIEMPRE_TEXTO: readonly CampoEmpresa['id'][] = ['razonSocial', 'tasa', 'rutRepresentante'];
@@ -39,6 +46,8 @@ const SIEMPRE_TEXTO: readonly CampoEmpresa['id'][] = ['razonSocial', 'tasa', 'ru
 @Component({
   selector: 'app-panel-empresa',
   imports: [
+    IconoAccionComponent,
+    AvisoInfoComponent,
     CalendarInputComponent,
     FieldHelpTipComponent,
     FormsModule,
@@ -86,12 +95,21 @@ export class PanelEmpresaComponent {
     id,
     nombre: TEXTOS_AUSENCIAS[id],
   }));
+  /** Vacío: sin plan, la empresa usa todo. */
+  readonly planes = [
+    { id: null, nombre: 'Sin plan', detalle: 'Usa todo.' },
+    ...PLANES_EMPRESA.map((id) => ({ id, nombre: NOMBRES_PLAN[id], detalle: DETALLE_PLAN[id] })),
+  ];
   readonly comunas: SearchSelectOption<string>[] = [...COMUNAS_EMPRESA_OPCIONES];
 
   readonly rut = computed(() => {
     const empresa = this.empresa();
     return empresa ? formatRut(empresa.rut, empresa.dv) : '';
   });
+  /** Qué trae el plan elegido. */
+  readonly detallePlan = computed(() =>
+    this.planes.filter(({ id }) => id === this.formulario()?.plan).map(({ detalle }) => detalle),
+  );
   readonly campos = computed(() => CAMPOS_EMPRESA[this.pestana()]);
   readonly region = computed(() => regionDeComuna(this.formulario()?.comuna));
   readonly hayErrorEnOtros = computed(() =>

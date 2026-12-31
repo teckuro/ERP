@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
+import type { VentanaFlujoContainer } from '../ventana-flujo-container/ventana-flujo-container';
 import type { EmpleadoListado } from '../../models/empleado-listado.model';
 import {
   PAGINA_VACIA,
@@ -17,6 +18,7 @@ import {
   DataGridBulkActionResult,
   DataGridServerQuery,
 } from '../../../../shared/components/ui/data-grid';
+import { LecturaEnTurno } from '../../../../core/services/lectura-en-turno';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { mensajeErrorSupabaseParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
@@ -69,11 +71,13 @@ interface Recorrido {
     RouterOutlet,
     WorkspaceLoadingComponent,
   ],
+  providers: [LecturaEnTurno],
   templateUrl: './listado-empleados-container.html',
   styleUrl: './listado-empleados-container.css',
 })
 export class ListadoEmpleadosContainer implements OnInit {
   private readonly empleadosService = inject(EmpleadosService);
+  private readonly lecturas = inject(LecturaEnTurno);
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -184,18 +188,27 @@ export class ListadoEmpleadosContainer implements OnInit {
     return this.cargaPendiente;
   }
 
-  private async leerPagina(): Promise<void> {
+  /** Cambiar rápido de pestaña no acumula consultas: espera la que está en curso y lee la última. */
+  private leerPagina(): Promise<void> {
+    if (!this.consultaGrilla()) {
+      return Promise.resolve();
+    }
+    const pedido = ++this.pedido;
+    return this.lecturas.pedir(() => this.leerPedido(pedido));
+  }
+
+  private async leerPedido(pedido: number): Promise<void> {
     const consulta = this.consulta();
     if (!consulta) {
       return;
     }
-    const pedido = ++this.pedido;
     this.mensajeError.set(null);
 
     try {
       let pagina = await this.pedirPagina(consulta);
       const ultima = Math.max(1, Math.ceil(pagina.total / (consulta.porPagina ?? pagina.total)));
-      if (pagina.filas.length === 0 && pagina.total > 0 && consulta.pagina > ultima) {
+      const paginaPerdida = pagina.filas.length === 0 && pagina.total > 0 && consulta.pagina > ultima;
+      if (paginaPerdida && pedido === this.pedido) {
         // La página dejó de existir (se desactivó a su última persona): se muestra la que quedó.
         pagina = await this.pedirPagina({ ...consulta, pagina: ultima });
       }
@@ -255,6 +268,20 @@ export class ListadoEmpleadosContainer implements OnInit {
       this.descargando.set(false);
     }
   };
+
+  /** Sobre el listado se abre la ficha o la ventana de un trámite. */
+  alAbrir(abierto: FichaEmpleadoContainer | VentanaFlujoContainer): void {
+    if ('empleadoId' in abierto) this.alAbrirFicha(abierto);
+  }
+
+  alCerrar(): void {
+    if (this.ficha()) {
+      this.alCerrarFicha();
+    } else {
+      // En la ventana se pudo crear a alguien o cambiar su contrato.
+      void this.programarCarga();
+    }
+  }
 
   /** La ficha se abre como panel; el cambio de estado pasa por las mismas revisiones que la fila. */
   alAbrirFicha(ficha: FichaEmpleadoContainer): void {

@@ -2,12 +2,13 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { ChevronLeftIcon, ChevronRightIcon, LucideAngularModule } from 'lucide-angular';
 
 import { ShellPageContextService } from './shell-page-context.service';
+import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Aviso de la pantalla en móvil: franja bajo la cabecera, con el avance del mes si lo hay. */
 @Component({
   selector: 'app-shell-aviso-franja',
   standalone: true,
-  imports: [LucideAngularModule],
+  imports: [IconoAccionComponent, LucideAngularModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mes(); as m) {
@@ -67,6 +68,7 @@ import { ShellPageContextService } from './shell-page-context.service';
               [disabled]="principal.disabled || principal.loading"
               (click)="ejecutarAccion()"
             >
+              <app-icono-accion [de]="principal.label" />
               {{ principal.label }}
             </button>
           }
@@ -91,6 +93,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         <p class="franja__titulo">{{ a.titulo }}</p>
         @if (a.accion; as boton) {
           <button type="button" class="franja__accion" (click)="boton.ejecutar()">
+            <app-icono-accion [de]="boton.label" />
             {{ boton.label }}
           </button>
         }

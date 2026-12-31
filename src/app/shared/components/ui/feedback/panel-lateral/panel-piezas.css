@@ -185,35 +185,39 @@ summary {
 
 .boton {
   display: inline-flex;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   align-items: center;
   justify-content: center;
   min-height: 40px;
   box-sizing: border-box;
-  border: 1px solid var(--erp-borde);
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  padding: 0 14px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
   font-size: var(--erp-letra-14);
-  font-weight: 500;
+  font-weight: 600;
   text-decoration: none;
   cursor: pointer;
 }
 
 .boton:hover:not(:disabled) {
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .boton--principal {
   border-color: var(--erp-primary);
   background: var(--erp-primary);
   color: #ffffff;
+  flex: 1 1 auto;
+  padding: 0 14px;
 }
 
 .boton--principal:hover:not(:disabled) {
   background: var(--erp-primary-hover);
+  text-decoration: none;
 }
 
 .boton:disabled {
@@ -254,8 +258,13 @@ a.enlace {
   margin-top: 16px;
   color: var(--erp-primary);
   font-size: var(--erp-letra-14);
-  font-weight: 500;
+  font-weight: 600;
   text-underline-offset: 3px;
+  text-decoration: none;
+}
+
+a.enlace:hover {
+  text-decoration: underline;
 }
 
 /* Texto que se pide al rechazar o anular. */

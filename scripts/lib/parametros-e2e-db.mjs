@@ -78,7 +78,7 @@ export function runPsql(databaseUrl, sql) {
 export function purgeParametrosPeriodo(databaseUrl, periodo) {
   const safe = periodo.replace(/'/g, "''");
   const tables = [
-    ['parametros_generales_cliente', 'periodo'],
+    ['parametros_empresa_mes', 'periodo'],
     ['parametros_generales', 'periodo'],
     ['tramo_carga', 'periodo'],
     ['tramo_impuesto', 'periodo'],
@@ -123,7 +123,7 @@ export function resetClienteReconciliacionEstado(databaseUrl, periodo) {
   const safe = periodo.replace(/'/g, "''");
   runPsql(
     databaseUrl,
-    `UPDATE public.parametros_generales_cliente
+    `UPDATE public.parametros_empresa_mes
      SET estado_reconciliacion_oficial = 'pendiente',
          fecha_reconciliacion_oficial = NULL,
          origen_reconciliacion = NULL,

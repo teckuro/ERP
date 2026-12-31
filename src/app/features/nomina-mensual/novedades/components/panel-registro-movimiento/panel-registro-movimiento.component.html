@@ -90,6 +90,7 @@
           }
           @if (departamentoCompleto(); as departamento) {
             <button type="button" class="enlace" (click)="agregarPersonas(departamento.ids)">
+              <app-icono-accion de="Agregar a las" />
               Agregar a las {{ departamento.ids.length }} personas de {{ departamento.nombre }}
             </button>
           }
@@ -459,6 +460,7 @@
       data-testid="guardar-movimiento"
       [disabled]="guardando()"
     >
+      <app-icono-accion [de]="etiquetaGuardar()" />
       {{ etiquetaGuardar() }}
     </button>
   </div>

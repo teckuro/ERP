@@ -234,12 +234,8 @@
                   [attr.aria-expanded]="primaryActionMenuTemplate ? primaryActionMenuOpen : null"
                   (click)="primaryAction.emit()"
                 >
-                  @if (panelFiltros) {
-                    <lucide-icon class="data-grid-primary-action__mas" [img]="plusIcon"></lucide-icon>
-                    <span class="data-grid-primary-action__texto">{{ primaryActionLabel }}</span>
-                  } @else {
-                    {{ primaryActionLabel }}
-                  }
+                  <app-icono-accion class="data-grid-primary-action__icono" [de]="primaryActionLabel" />
+                  <span class="data-grid-primary-action__texto">{{ primaryActionLabel }}</span>
                 </button>
                 @if (primaryActionMenuTemplate) {
                   <ng-container *ngTemplateOutlet="primaryActionMenuTemplate" />
@@ -371,6 +367,7 @@
               }
               @if (hasActiveDraftFilters || hasActiveAppliedFilters) {
                 <button type="button" class="data-grid-filter-link" [disabled]="loading" (click)="clearAllFilters()">
+                  <app-icono-accion de="Limpiar" />
                   Limpiar
                 </button>
               }
@@ -450,6 +447,7 @@
                 @if (bulkActionLoading) {
                   <span class="data-grid-button-spinner"></span>
                 }
+                <app-icono-accion de="Aplicar" />
                 Aplicar
               </button>
             } @else {
@@ -463,6 +461,7 @@
                   @if (bulkActionLoading && activeBulkAction === action.id) {
                     <span class="data-grid-button-spinner"></span>
                   }
+                  <app-icono-accion [de]="action.label" />
                   {{ action.label }}
                 </button>
               }
@@ -473,6 +472,7 @@
               [disabled]="bulkActionLoading"
               (click)="clearSelection()"
             >
+              <app-icono-accion de="Quitar selección" />
               Quitar selección
             </button>
           </div>
@@ -516,9 +516,10 @@
             <h3 class="mb-1 text-lg font-medium text-neutral-900">{{ mensajeError }}</h3>
             <button
               type="button"
-              class="mt-4 inline-flex h-9 items-center rounded-md border border-neutral-200 bg-white px-3 text-sm font-medium text-neutral-700 transition hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
+              class="data-grid-state-action"
               (click)="retry.emit()"
             >
+              <app-icono-accion de="Reintentar" />
               Reintentar
             </button>
           </div>
@@ -935,6 +936,7 @@
                   class="data-grid-state-action"
                   (click)="clearAllFilters()"
                 >
+                  <app-icono-accion de="Limpiar filtros" />
                   Limpiar filtros
                 </button>
               } @else if (primaryActionLabel && toolbarLayout !== 'operativa') {
@@ -944,9 +946,7 @@
                   [disabled]="primaryActionDisabled"
                   (click)="primaryAction.emit()"
                 >
-                  @if (primaryActionCrea) {
-                    <lucide-icon class="h-4 w-4" [img]="plusIcon"></lucide-icon>
-                  }
+                  <app-icono-accion [de]="primaryActionLabel" />
                   {{ primaryActionLabel }}
                 </button>
               }

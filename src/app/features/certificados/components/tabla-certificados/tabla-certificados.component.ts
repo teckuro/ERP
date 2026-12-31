@@ -168,7 +168,8 @@ const FILTROS: DataGridFilter<FilaCertificado>[] = [
 })
 export class TablaCertificadosComponent {
   readonly filas = input.required<FilaCertificado[]>();
-  readonly totalReportes = input(0);
+  /** `null`: se abrió sin la otra pestaña, desde la ficha del trabajador. */
+  readonly totalReportes = input<number | null>(null);
   readonly cargando = input(false);
   readonly mensajeError = input('');
   readonly puedeEmitir = input(false);
@@ -181,14 +182,19 @@ export class TablaCertificadosComponent {
   readonly columnas = COLUMNAS;
   readonly filtros = FILTROS;
   readonly tamanos = [10, 20, 30, 50];
-  readonly pestanas = computed((): GridPestana<PestanaReportes>[] => [
-    { id: 'reportes', label: 'Reportes', count: this.totalReportes() },
-    {
-      id: 'certificados',
-      label: 'Certificados',
-      ...(this.cargando() || this.mensajeError() ? {} : { count: this.filas().length }),
-    },
-  ]);
+  readonly pestanas = computed((): GridPestana<PestanaReportes>[] => {
+    const totalReportes = this.totalReportes();
+    return [
+      ...(totalReportes === null
+        ? []
+        : [{ id: 'reportes' as const, label: 'Reportes', count: totalReportes }]),
+      {
+        id: 'certificados',
+        label: 'Certificados',
+        ...(this.cargando() || this.mensajeError() ? {} : { count: this.filas().length }),
+      },
+    ];
+  });
 
   readonly porId = (_: number, fila: FilaCertificado) => fila.id;
 

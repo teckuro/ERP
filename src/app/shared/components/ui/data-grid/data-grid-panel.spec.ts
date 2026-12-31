@@ -119,7 +119,7 @@ describe('Panel de filtros', () => {
     expect(todos('.filtro').map((f) => f.dataset['id'])).toEqual(['cargo', 'area', 'sueldo']);
 
     pulsar(opcion('Bodeguera').querySelector('input')!);
-    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+    expect(uno('.ver')!.textContent.trim()).toBe('Ver 10 personas');
     expect(opcion('Chofer').textContent).toContain('10');
     pulsar(uno('[data-id="area"]')!);
     expect(opcion('Logística').textContent).toContain('10');
@@ -147,7 +147,7 @@ describe('Panel de filtros', () => {
     pintar();
     expect(todos('.filtro').map((f) => f.dataset['id'])).toEqual(['area']);
     pulsar(todos('.lista .casilla input')[0]);
-    expect(uno('.ver')!.textContent).toBe('Ver 20 personas');
+    expect(uno('.ver')!.textContent.trim()).toBe('Ver 20 personas');
   });
 
   it('un rango al revés avisa y no se aplica', () => {
@@ -162,10 +162,10 @@ describe('Panel de filtros', () => {
     };
     escribir(desde, '700000');
     expect(desde.value).toBe('$700.000');
-    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+    expect(uno('.ver')!.textContent.trim()).toBe('Ver 10 personas');
     escribir(hasta, '600000');
     expect(uno('.error')!.textContent).toContain('mayor que «Hasta»');
-    expect(uno('.ver')!.textContent).toBe('Ver 10 personas');
+    expect(uno('.ver')!.textContent.trim()).toBe('Ver 10 personas');
   });
 
   it('las flechas recorren la lista, Esc cierra y el foco vuelve a su botón', () => {

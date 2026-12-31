@@ -25,6 +25,7 @@ import type {
 } from '../../../../models/nomina-rectificacion-preview.models';
 import { prepararContextoRectificacionModal } from '../../../../presenters/nomina-rectificacion-ui.presenter';
 import { PeriodoPipe } from '../../../../../../shared/pipes/periodo.pipe';
+import { IconoAccionComponent } from '../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 export interface RectificacionCreadaEvento {
   resumen: NominaPeriodoResumen;
@@ -34,7 +35,7 @@ export interface RectificacionCreadaEvento {
 @Component({
   selector: 'app-admin-nominas-modal-rectificacion',
   standalone: true,
-  imports: [CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent, PeriodoPipe],
+  imports: [IconoAccionComponent, CommonModule, FormsModule, LucideAngularModule, MessageBoxComponent, WorkspaceLoadingComponent, PeriodoPipe],
   templateUrl: './admin-nominas-modal-rectificacion.component.html',
   styleUrl: './admin-nominas-modal-rectificacion.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

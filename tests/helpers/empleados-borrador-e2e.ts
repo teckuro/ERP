@@ -230,7 +230,7 @@ export async function elegirOpcion(page: Page, nombre: string | RegExp): Promise
 /** Guarda el borrador y espera que la cabecera lo confirme. Devuelve el id de la ficha. */
 export async function guardarBorrador(page: Page): Promise<number> {
   await accionPrincipal(page).click();
-  await expect(page.locator('.erp-shell-header__nota')).toContainText('borrador guardado', {
+  await expect(page.getByTestId('ventana-nota')).toContainText('borrador guardado', {
     timeout: 45_000,
   });
   await expect(page).toHaveURL(/idPersona=\d+/);

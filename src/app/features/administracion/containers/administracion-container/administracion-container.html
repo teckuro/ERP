@@ -47,7 +47,9 @@
       @if (errorConfig()) {
         <div class="estado" role="alert">
           <p>{{ errorConfig() }}</p>
-          <button type="button" (click)="cargarFormato()">Reintentar</button>
+          <button type="button" (click)="cargarFormato()">
+            <app-icono-accion de="Reintentar" />Reintentar
+          </button>
         </div>
       } @else if (!configLista()) {
         <p class="estado" role="status">Cargando el formato de la liquidación…</p>

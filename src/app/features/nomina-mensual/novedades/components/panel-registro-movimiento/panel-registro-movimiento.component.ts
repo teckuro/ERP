@@ -62,6 +62,7 @@ import {
 } from '../../rules/movimiento-registro.rules';
 import type { FalloRegistro } from '../../services/registro-movimientos.service';
 import { calcularDiasInclusiveSql } from '../../utils/novedades-ausencia-rango.util';
+import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const MAXIMO_SUGERENCIAS = 5;
 
@@ -74,6 +75,7 @@ interface FilaPersona extends PersonaMovimientos {
 @Component({
   selector: 'app-panel-registro-movimiento',
   imports: [
+    IconoAccionComponent,
     CalendarInputComponent,
     FormsModule,
     LucideAngularModule,

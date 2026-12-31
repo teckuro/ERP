@@ -111,6 +111,7 @@
         data-testid="guardar-correccion"
         [disabled]="guardando()"
       >
+        <app-icono-accion [de]="guardando() ? 'Guardando…' : 'Guardar'" />
         {{ guardando() ? 'Guardando…' : 'Guardar' }}
       </button>
     }
@@ -123,11 +124,14 @@
         [disabled]="guardando()"
         (click)="completarFicha.emit(seccion)"
       >
+        <app-icono-accion de="Completar ficha" />
         Completar ficha
       </button>
     }
     @if (!editable()) {
-      <button type="button" class="boton" (click)="cerrar.emit()">Cerrar</button>
+      <button type="button" class="boton" (click)="cerrar.emit()">
+        <app-icono-accion de="Cerrar" />Cerrar
+      </button>
     }
   </div>
 </app-panel-lateral>

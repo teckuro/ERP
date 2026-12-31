@@ -76,7 +76,7 @@ test.describe('empleados - capturas Creacion avanzada', () => {
 
     for (let index = 0; index < steps.length; index += 1) {
       await page.locator('.advanced-wizard-map__item').nth(index).click();
-      await expect(page.locator('.erp-shell-header__nota')).toContainText(`Paso ${index + 1} de`, {
+      await expect(page.getByTestId('ventana-nota')).toContainText(`Paso ${index + 1} de`, {
         timeout: 10_000,
       });
       await page.locator('.advanced-step-header').scrollIntoViewIfNeeded();

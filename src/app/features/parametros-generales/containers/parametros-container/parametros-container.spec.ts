@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
+import { UsoEmpresaStore } from '../../../../core/empresa-uso/uso-empresa.store';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import type { DatosEmpresaMes, ParametrosVista } from '../../models/parametros-vista.model';
@@ -102,6 +103,20 @@ describe('ParametrosContainer', () => {
     expect(container.avisoBreve()).toBe('Datos de la empresa confirmados');
     aviso()?.accion?.ejecutar();
     expect(navigate).toHaveBeenCalledWith(['/remuneraciones/novedades-mensuales']);
+  });
+
+  it('«Qué usa su empresa» abre las preguntas y no los datos de la empresa', async () => {
+    const container = await crear();
+    const uso = TestBed.inject(UsoEmpresaStore);
+    const filas = () => [...elemento().querySelectorAll<HTMLButtonElement>('button')];
+    const abre = (texto: string) => filas().find((b) => b.textContent?.trim().startsWith(texto));
+    expect(abre('Qué usa su empresa')).toBeUndefined();
+
+    uso.respuestas.set(null);
+    fixture.detectChanges();
+    abre('Qué usa su empresa')?.click();
+    expect(uso.pedido()).toBe(true);
+    expect(container.panelAbierto()).toBe(false);
   });
 
   it('si no se pudo guardar, el panel sigue abierto con el motivo', async () => {

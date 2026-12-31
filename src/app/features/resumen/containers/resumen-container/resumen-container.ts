@@ -64,6 +64,7 @@ import { marcasDeRegla, plazosMensuales } from '../../../vencimientos/rules/plaz
 import { PlazosService, type PlazosLeidos } from '../../../vencimientos/services/plazos.service';
 import { LineaPlazosComponent } from '../../components/linea-plazos/linea-plazos.component';
 import { construirPrincipal } from '../../rules/resumen-principal.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** El ícono con que el menú muestra cada módulo. */
 const ICONOS = {
@@ -81,6 +82,7 @@ const ICONOS = {
   selector: 'app-resumen-container',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     LineaPlazosComponent,
     RouterLink,
     LucideAngularModule,

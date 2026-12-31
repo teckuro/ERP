@@ -3,11 +3,12 @@ import { FormsModule } from '@angular/forms';
 
 import type { FilaGridMovimientoVariable } from '../../models/movimiento-variable-listado.vm';
 import { formatMontoMovimientoVariable } from '../../utils/movimiento-variable-listado.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-movimiento-variable-anular-dialog',
   standalone: true,
-  imports: [FormsModule],
+  imports: [IconoAccionComponent, FormsModule],
   templateUrl: './movimiento-variable-anular-dialog.component.html',
   styleUrl: '../movimiento-variable-dialog/movimiento-variable-dialog.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

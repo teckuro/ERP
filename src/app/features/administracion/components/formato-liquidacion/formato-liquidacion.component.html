@@ -24,6 +24,7 @@
         </label>
         @if (config().logoUrl) {
           <button type="button" class="boton" (click)="cambiar.emit({ logoUrl: null })">
+            <app-icono-accion de="Quitar" />
             Quitar
           </button>
         }
@@ -92,6 +93,7 @@
           data-testid="guardar-formato"
           [disabled]="ocupado()"
         >
+          <app-icono-accion de="Guardar" />
           Guardar
         </button>
         <button
@@ -101,6 +103,7 @@
           [disabled]="ocupado()"
           (click)="descartar.emit()"
         >
+          <app-icono-accion de="Descartar" />
           Descartar
         </button>
       </div>
@@ -110,7 +113,9 @@
   <div class="ejemplo">
     <div class="ejemplo__cabecera">
       <p class="texto">Ejemplo con datos ficticios</p>
-      <button type="button" class="boton" (click)="imprimir()">Imprimir ejemplo</button>
+      <button type="button" class="boton" (click)="imprimir()">
+        <app-icono-accion de="Imprimir ejemplo" />Imprimir ejemplo
+      </button>
     </div>
     <app-admin-documento-preview-sheet
       [vista]="vista()"

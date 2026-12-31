@@ -11,6 +11,7 @@ import type {
   LiquidacionFila,
 } from '../../models/liquidacion-vista.model';
 import type { MovimientoLiquidacion } from '../../presenters/liquidaciones-revision-historial.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type PestanaLiquidacion = 'documento' | 'aportes' | 'movimientos';
 
@@ -23,7 +24,7 @@ export interface DetalleLiquidacion {
 /** La liquidación de una persona: el documento, los aportes de la empresa y lo que se hizo con ella. */
 @Component({
   selector: 'app-panel-liquidacion',
-  imports: [AvisoInfoComponent, GridPestanasComponent, PanelLateralComponent],
+  imports: [IconoAccionComponent, AvisoInfoComponent, GridPestanasComponent, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',

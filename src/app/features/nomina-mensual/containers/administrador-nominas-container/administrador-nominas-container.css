@@ -114,7 +114,7 @@
   font-weight: 600;
   line-height: 18px;
   text-align: left;
-  text-decoration: underline;
+  text-decoration: none;
   text-decoration-color: var(--erp-primary-medio);
   text-underline-offset: 3px;
   white-space: nowrap;
@@ -124,6 +124,7 @@
 .adm-nom__enlace:hover {
   color: var(--erp-marca);
   text-decoration-color: currentColor;
+  text-decoration: underline;
 }
 
 .adm-nom__enlace:focus-visible {

@@ -37,7 +37,7 @@ Los archivos sueltos en la raíz de `ui/` (`ui/button.component.ts`, `ui/message
 
 | Subcarpeta | Contiene |
 |------------|----------|
-| `ui/primitives/` | button, badge, card |
+| `ui/primitives/` | button, badge, card, icono-accion |
 | `ui/forms/` | search-select, calendar-input, periodo-mensual-input, field-help-tip |
 | `ui/feedback/` | message-box, panel-lateral, aviso-breve, franja-aviso, estado-vacio, workspace-loading |
 | `ui/layout/` | page-actions |
@@ -170,6 +170,7 @@ ngOnDestroy(): void {
 - Para ver o corregir un registro sin perder el listado. Ocupa la pantalla completa en móvil.
 - `[amplio]="true"` pasa de 460 a 760 px, para formularios con muchos campos. La ficha del trabajador lo usa solo al editar.
 - `[conVolver]="true"` y `(volver)` agregan una flecha junto al título, cuando el panel se abrió desde otro (del trabajador a uno de sus movimientos).
+- Dentro de la ventana grande de Empleados sale centrado, porque esa ventana provee `PANEL_CENTRADO`. En las demás pantallas sigue a la derecha.
 - El contenido usa las piezas de `panel-piezas.css` (pares, bloques, notas, listas y botones del pie), agregado a `styleUrls`.
 - Cierra con la X o Escape, retiene el foco y lo devuelve al cerrar. Si hay un MessageBox encima, Escape es para ese MessageBox.
 - `[conCambios]` y `[ocupado]` (guardando) son obligatorios si el panel tiene un formulario (F-13): con cambios, la X, el fondo, Escape, volver y salir de la pantalla preguntan antes; guardando, no se cierra. El «Cancelar» del pie llama a `panel.pedirCerrar()`, con `#panel` en el componente. Ejemplo: `panel-envio`.
@@ -250,6 +251,7 @@ Campo nativo:
 ```
 
 - En `app-search-select` y `app-calendar-input`, `id` y `ariaDescribedby` llegan al control interno ([A-13](reglas.md#a--accesibilidad)). `ariaLabel` solo si no hay label visible.
+- La etiqueta, su «(opcional)» y su ícono de ayuda caben en una línea: si se parten, el campo baja y queda desalineado del vecino. En la ficha, con tres columnas, hay 179 px. Si no caben, se acorta el texto. `medir-pantalla.mjs` lo avisa.
 - El error se muestra si el control es inválido **y** fue tocado o se intentó guardar. Se oculta apenas es válido (F-1, F-2).
 
 - `form-field`, `field-label-row`, `field-required` y `field-message` son clases globales (`theme.css`). `field-message` reserva su alto: el formulario no salta al mostrar un error.
@@ -306,10 +308,14 @@ Si coinciden varios, gana el de más arriba.
 | Variante | Uso |
 |----------|-----|
 | `primary` | La acción de la zona; una sola |
-| `outline`, `secondary` | Volver, modificar, sincronizar |
+| `outline`, `secondary` | Volver, modificar, sincronizar (en código nuevo, el estilo de abajo) |
 | `danger` | Destruye o anula |
 | `ghost` | Acción de bajo énfasis |
 
+- **Botones de cabecera y acción principal:** sólidos, color `--erp-primary`, con ícono y texto. La cabecera de la pantalla y la barra de la grilla ya ponen el ícono.
+- **Las demás acciones, sean botón o enlace:** ícono de 16 px y texto de peso 600 en `--erp-primary`, sin fondo ni borde. Al pasar el mouse se subraya. Lo que destruye usa el mismo estilo con `--erp-error-texto`.
+- **El ícono** sale del texto: `<app-icono-accion de="Guardar" />` o `[de]="etiqueta()"`, justo antes del texto. Así un verbo lleva el mismo ícono en todo el ERP. Un verbo nuevo se agrega en `icono-accion.rules.ts`.
+- Dentro de una frase o un aviso, el enlace va subrayado y sin ícono.
 - Orden: secundaria a la izquierda, primaria a la derecha.
 - `app-button` siempre genera `type="button"`: para enviar un formulario, usar `(click)`.
 - Dentro de celdas, filas y menús se usa `<button type="button">` con la clase del módulo.

@@ -19,6 +19,7 @@ import type {
   NuevoFeriado,
   SucursalVacaciones,
 } from '../../models/vacaciones.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface Formulario {
   fecha: string;
@@ -29,7 +30,13 @@ interface Formulario {
 /** Días que la empresa o una sucursal no trabaja, además de los feriados legales. */
 @Component({
   selector: 'app-panel-feriados',
-  imports: [CalendarInputComponent, FormsModule, MessageBoxComponent, PanelLateralComponent],
+  imports: [
+    IconoAccionComponent,
+    CalendarInputComponent,
+    FormsModule,
+    MessageBoxComponent,
+    PanelLateralComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

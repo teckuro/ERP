@@ -8,11 +8,12 @@ import type {
   ActaOperativaPeriodoViewModel,
   ActaOperativaTone,
 } from '../../models/acta-operativa-periodo.model';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-acta-operativa-periodo',
   standalone: true,
-  imports: [CommonModule, RouterLink, BadgeComponent],
+  imports: [IconoAccionComponent, CommonModule, RouterLink, BadgeComponent],
   templateUrl: './acta-operativa-periodo.component.html',
   styleUrl: './acta-operativa-periodo.component.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

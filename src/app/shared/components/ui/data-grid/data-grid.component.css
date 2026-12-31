@@ -114,7 +114,7 @@
         background: transparent;
         color: var(--erp-primary);
         font-size: var(--data-grid-text-md);
-        font-weight: 500;
+        font-weight: 600;
         line-height: calc(20 / 14);
         white-space: nowrap;
         cursor: pointer;
@@ -276,7 +276,6 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: calc(6rem / 15);
         box-sizing: border-box;
         height: 36px;
         min-height: 36px;
@@ -623,25 +622,23 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 8px;
         min-height: 36px;
-        padding: 0 16px;
-        border: 1px solid var(--erp-neutro);
+        padding: 0 8px;
+        border: 1px solid transparent;
         border-radius: 6px;
-        background: #ffffff;
-        color: var(--erp-tinta);
-        font-weight: 500;
+        background: transparent;
+        color: var(--erp-primary);
+        font-weight: 600;
         white-space: nowrap;
         cursor: pointer;
       }
 
       .data-grid-bulk-bar__action:hover:not(:disabled) {
-        background: var(--erp-fondo-suave);
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
 
       .data-grid-bulk-bar__action:disabled {
-        border-color: var(--erp-linea);
-        background: var(--erp-fondo-2);
         color: var(--erp-tinta-3);
         cursor: not-allowed;
       }
@@ -653,7 +650,7 @@
         border-radius: 6px;
         background: transparent;
         color: var(--erp-primary);
-        font-weight: 500;
+        font-weight: 600;
         cursor: pointer;
       }
 
@@ -1078,15 +1075,14 @@
         min-height: 36px;
         align-items: center;
         justify-content: center;
-        gap: 8px;
         margin-top: 14px;
-        border: 1px solid var(--erp-neutro);
+        border: 1px solid transparent;
         border-radius: calc(6rem / 15);
-        background: #ffffff;
-        color: var(--erp-tinta);
-        padding: 0 16px;
+        background: transparent;
+        color: var(--erp-primary);
+        padding: 0 8px;
         font-size: var(--data-grid-text-md);
-        font-weight: 500;
+        font-weight: 600;
         line-height: 1;
         transition:
           border-color 150ms ease,
@@ -1096,9 +1092,8 @@
       }
 
       .data-grid-state-action:hover {
-        border-color: var(--erp-borde);
-        background: var(--erp-fondo-suave);
-        color: var(--erp-tinta);
+        text-decoration: underline;
+        text-underline-offset: 3px;
       }
 
       .data-grid-state-action:focus-visible {
@@ -1110,12 +1105,14 @@
         border-color: var(--erp-primary);
         background: var(--erp-primary);
         color: #ffffff;
+        padding: 0 16px;
       }
 
       .data-grid-state-action--primary:hover {
         border-color: var(--erp-primary-hover);
         background: var(--erp-primary-hover);
         color: #ffffff;
+        text-decoration: none;
       }
 
       .data-grid-state--error {
@@ -1657,10 +1654,6 @@
         min-height: 44px;
       }
 
-      .data-grid-bar--panel .data-grid-primary-action__mas {
-        display: none;
-      }
-
       app-grid-sin-datos {
         transition: padding-right 280ms cubic-bezier(0.2, 0.8, 0.2, 1);
       }
@@ -1775,8 +1768,8 @@
           padding: 0;
         }
 
-        .data-grid-bar--panel .data-grid-primary-action__mas {
-          display: inline-flex;
+        .data-grid-bar--panel .data-grid-primary-action__icono {
+          margin-right: 0;
           width: 18px;
           height: 18px;
         }

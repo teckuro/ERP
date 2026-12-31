@@ -59,6 +59,7 @@ import {
   type FilaExcluidoCreacion,
   type FilaPreviewCreacionTrabajador,
 } from '../../../../presenters/admin-nominas-creacion-preview.presenter';
+import { IconoAccionComponent } from '../../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 interface OpcionEmpresa {
   id: string;
@@ -93,6 +94,7 @@ function mensajeBloqueoPreview(preview: NominaCreatePreview): string {
   selector: 'app-admin-nominas-modal-nueva-nomina',
   standalone: true,
   imports: [
+    IconoAccionComponent,
     AvisoInfoComponent,
     RouterLink,
     PuedeEscribirDirective,

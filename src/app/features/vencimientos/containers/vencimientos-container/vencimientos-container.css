@@ -37,10 +37,9 @@ app-tabla-vencimientos {
   height: 36px;
   border: 0;
   border-radius: 6px;
-  background: #ffffff;
-  box-shadow: inset 0 0 0 1px var(--erp-borde);
-  padding: 0 16px;
-  color: var(--erp-tinta);
+  background: transparent;
+  padding: 0 8px;
+  color: var(--erp-primary);
   font: inherit;
   font-size: var(--erp-letra-14);
   font-weight: 600;
@@ -48,7 +47,8 @@ app-tabla-vencimientos {
 }
 
 .ven-barra__nuevo:hover:not(:disabled) {
-  background: var(--erp-fondo-2);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .ven-barra__nuevo:focus-visible {

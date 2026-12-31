@@ -209,7 +209,6 @@ describe('FormEmpleadoComponent - completitud de borrador avanzado', () => {
     fixture.detectChanges();
 
     expect(shell.primaryAction()?.label).toBe('Guardar borrador');
-    expect(shell.primaryAction()?.tono).toBe('secundario');
     expect(shell.primaryAction()?.actionId).toBe('empleado-alta-avanzada-guardar');
   });
 

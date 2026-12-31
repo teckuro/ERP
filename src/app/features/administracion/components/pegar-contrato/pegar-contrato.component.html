@@ -1,28 +1,59 @@
 <form class="pegar" novalidate data-testid="pegar-contrato" (ngSubmit)="separar()">
-  <div class="form-field">
-    <div class="field-label-row"><label for="pegar-texto">Texto del contrato</label></div>
-    <p id="pegar-nota" class="field-message field-message--nota">
-      Copie el contrato completo desde Word o PDF. Se separa donde dice PRIMERO, SEGUNDO… o 1., 2.…
-      Las partes y las firmas las pone el sistema.
-    </p>
-    <textarea
-      #campo
-      id="pegar-texto"
-      name="texto"
-      rows="16"
-      aria-describedby="pegar-nota pegar-problema"
-      class="employee-control employee-control--textarea"
-      [class.is-invalid]="!!problema()"
-      [attr.aria-invalid]="problema() ? 'true' : null"
-      [ngModel]="texto()"
-      (ngModelChange)="escribir($event)"
-    ></textarea>
-    <p id="pegar-problema" class="field-message" role="status" [textContent]="problema()"></p>
+  <div class="pegar__par">
+    <div class="form-field">
+      <div class="field-label-row"><label for="pegar-texto">Texto del contrato</label></div>
+      <p id="pegar-nota" class="field-message field-message--nota">
+        Copie el contrato completo desde Word o PDF. Se separa donde dice PRIMERO, SEGUNDO o 1, 2,
+        3.
+      </p>
+      <textarea
+        #campo
+        id="pegar-texto"
+        name="texto"
+        rows="16"
+        aria-describedby="pegar-nota pegar-problema"
+        class="employee-control employee-control--textarea"
+        [class.is-invalid]="!!problema()"
+        [attr.aria-invalid]="problema() ? 'true' : null"
+        [ngModel]="texto()"
+        (ngModelChange)="escribir($event)"
+      ></textarea>
+      <p id="pegar-problema" class="field-message" role="status" [textContent]="problema()"></p>
+    </div>
+    <section class="encontradas" aria-labelledby="pegar-encontradas">
+      <h3 id="pegar-encontradas" role="status">
+        {{
+          encontradas().length === 1
+            ? '1 cláusula encontrada'
+            : encontradas().length
+              ? encontradas().length + ' cláusulas encontradas'
+              : 'Cláusulas encontradas'
+        }}
+      </h3>
+      @if (encontradas().length) {
+        <ol tabindex="0" aria-labelledby="pegar-encontradas">
+          @for (clausula of encontradas(); track $index) {
+            <li>
+              <span>{{ $index + 1 }}</span> {{ clausula.titulo || 'Sin título' }}
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="texto">Aparecen aquí al pegar el texto.</p>
+      }
+    </section>
   </div>
+  <p class="texto">
+    Reemplaza el texto que está viendo. Lo guardado no cambia hasta que guarde la plantilla. Las
+    partes y las firmas las pone el sistema.
+  </p>
   <div class="pie">
     <button type="submit" class="boton boton--principal" [disabled]="!texto().trim()">
-      Separar en cláusulas
+      <app-icono-accion de="Usar este contrato" />
+      Usar este contrato
     </button>
-    <button type="button" class="boton" (click)="cancelar.emit()">Cancelar</button>
+    <button type="button" class="boton" (click)="cancelar.emit()">
+      <app-icono-accion de="Cancelar" />Cancelar
+    </button>
   </div>
 </form>

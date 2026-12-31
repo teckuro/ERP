@@ -34,6 +34,7 @@ export function empresaFicticia(cambios: Partial<EmpresaDetalle> = {}): EmpresaD
     vigenciaInicio: null,
     vigenciaFin: null,
     metodoDescuentoAusencias: 'BASE_30',
+    plan: null,
     ...cambios,
   };
 }
@@ -47,6 +48,7 @@ export function filaFicticia(cambios: Partial<EmpresaListadoFila> = {}): Empresa
     comuna: 'Curicó',
     mutual: { codigo: 'ACHS', nombre: 'Asociacion Chilena de Seguridad' },
     metodoDescuentoAusencias: 'BASE_30',
+    plan: null,
     faltan: [],
     ...cambios,
   };

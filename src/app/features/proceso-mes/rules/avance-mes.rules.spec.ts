@@ -49,6 +49,18 @@ const resumen = (e: EntradaAvanceMes) =>
   construirAvanceMes(e).etapas.map((x) => `${x.nombre}: ${x.estado}, ${x.nota}`);
 
 describe('construirAvanceMes', () => {
+  it('sin Pagos en el plan, el pago se registra en Liquidaciones (PLAN-01)', () => {
+    const liquidaciones = { generadas: 3, porAutorizar: 0, porRectificar: 0, porPagar: 2 };
+    const pagos = (datos: Partial<EntradaAvanceMes>) =>
+      etapaDe(conNomina('liquidada', { liquidaciones, ...datos }), 'pagos');
+    expect(pagos({})).toMatchObject({ ruta: '/pagos', accion: 'Ir a Pagos' });
+    expect(pagos({ sinPagos: true })).toMatchObject({
+      ruta: '/remuneraciones/liquidaciones',
+      accion: 'Ir a Liquidaciones',
+      titulo: pagos({}).titulo,
+    });
+  });
+
   it('un mes sin partir solo pide crear la nómina; lo demás espera, no está listo', () => {
     const e = entrada({ movimientos: { registrados: 0, porAutorizar: 0 } });
     expect(resumen(e)).toEqual([

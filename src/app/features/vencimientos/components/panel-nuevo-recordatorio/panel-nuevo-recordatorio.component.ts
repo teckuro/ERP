@@ -5,10 +5,11 @@ import { PanelLateralComponent } from '../../../../shared/components/ui/feedback
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import type { NuevoRecordatorio } from '../../models/vencimiento.model';
 import { erroresRecordatorio, topeRecordatorio } from '../../rules/vencimientos.rules';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 @Component({
   selector: 'app-panel-nuevo-recordatorio',
-  imports: [CalendarInputComponent, FormsModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, CalendarInputComponent, FormsModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../empleados/components/form-empleado-shared.css',

@@ -3,6 +3,7 @@ import { NavigationCancel, NavigationEnd, NavigationError, NavigationStart, Rout
 import { AuthService } from '../core/auth/auth.service';
 import { ErpPermisosRemuneracionesService } from '../core/auth/erp-permisos-remuneraciones.service';
 import { getEtiquetaAmbiente } from '../config/runtime-config';
+import { PreguntasEmpresaContainer } from '../features/empresa-uso/containers/preguntas-empresa-container/preguntas-empresa-container';
 import { AvisoCambiosSinGuardarComponent } from './aviso-cambios-sin-guardar.component';
 import { avisoVencimientoDemo } from './cuenta-usuario.rules';
 import { ShellAvisoFranjaComponent } from './shell-aviso-franja.component';
@@ -31,6 +32,7 @@ import {
     SesionVencidaComponent,
     CambiarContrasenaComponent,
     AvisoBreveComponent,
+    PreguntasEmpresaContainer,
   ],
   template: `
     <div
@@ -85,6 +87,10 @@ import {
       }
     } @error {
       <app-aviso-breve texto="No se pudo abrir el panel. Recargue la página." />
+    }
+    <!-- Aparte del arranque: pregunta qué usa la empresa la primera vez (USO-01). -->
+    @defer (on idle) {
+      <app-preguntas-empresa-container />
     }
     <app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />
     <app-aviso-cambios-sin-guardar />

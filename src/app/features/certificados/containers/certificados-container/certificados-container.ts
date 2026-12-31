@@ -66,8 +66,8 @@ export class CertificadosContainer implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly parametros = toSignal<Record<string, string | undefined>>(this.ruta.queryParams);
 
-  /** Cuántos reportes hay en la otra pestaña. */
-  readonly totalReportes = input(0);
+  /** Cuántos reportes hay en la otra pestaña; `null` si no se muestra. */
+  readonly totalReportes = input<number | null>(null);
   readonly pestanaCambia = output<PestanaReportes>();
 
   readonly hoy = hoyEnSantiago(new Date());

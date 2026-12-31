@@ -30,8 +30,8 @@
       <button
         type="button"
         class="nombre nombre--accion"
-        [title]="tituloEmpresa()"
-        (click)="abrirEmpresa.emit()"
+        [title]="titulo(fila)"
+        (click)="abrir(fila)"
       >
         {{ fila.nombre }}
       </button>
@@ -52,10 +52,10 @@
     <app-acciones-fila>
       <button
         type="button"
-        [title]="tituloEmpresa()"
-        [attr.aria-label]="tituloEmpresa() + ', ' + fila.nombre"
+        [title]="titulo(fila)"
+        [attr.aria-label]="titulo(fila) + ', ' + fila.nombre"
         data-testid="abrir-datos-empresa"
-        (click)="abrirEmpresa.emit()"
+        (click)="abrir(fila)"
       >
         <lucide-icon [img]="puedeEditar() ? lapiz : ojo" />
       </button>

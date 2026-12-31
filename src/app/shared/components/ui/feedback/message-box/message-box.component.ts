@@ -27,6 +27,7 @@ import type {
   MessageBoxVariantInput,
   MessageBoxWidth,
 } from './message-box.types';
+import { IconoAccionComponent } from '../../primitives/icono-accion/icono-accion.component';
 import { retenerFoco } from '../trampa-foco.util';
 
 export type {
@@ -50,7 +51,7 @@ interface NormalizedMessageBoxSection {
 @Component({
   selector: 'app-message-box',
   standalone: true,
-  imports: [LucideAngularModule, NgClass],
+  imports: [IconoAccionComponent, LucideAngularModule, NgClass],
   templateUrl: './message-box.component.html',
   styleUrl: './message-box.component.css',
 })

@@ -19,9 +19,13 @@
   color: inherit;
   font: inherit;
   font-weight: 600;
-  text-decoration: underline;
+  text-decoration: none;
   text-underline-offset: 3px;
   cursor: pointer;
+}
+
+.reintentar:hover {
+  text-decoration: underline;
 }
 
 .reintentar:focus-visible {

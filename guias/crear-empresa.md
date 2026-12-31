@@ -11,7 +11,7 @@ Una empresa se crea con el script, no desde la pantalla Empresas: la base no tie
 | Perfiles de acceso | Los cuatro roles base |
 | Administrador | Su cuenta, si no existe, con empresa, rol y perfil en `app_metadata` (SEC-07) |
 
-Anticipos y nóminas extraordinarias parten desactivados (`feature_gates`).
+Anticipos y nóminas extraordinarias parten desactivados (`feature_gates`). Si la empresa tiene plan, manda el plan.
 
 ## Pasos
 
@@ -31,6 +31,18 @@ update auth.users set raw_app_meta_data = raw_app_meta_data || '{"dueno_erp": tr
 ```
 
 Si a un cliente le falta la mutual o la comuna, la pantalla le pide avisar al administrador del ERP.
+
+## Plan contratado (PLAN-01)
+
+El dueño del ERP lo elige en Empresas, en la pestaña Datos. Una empresa nueva parte sin plan y usa todo. Cada plan suma al anterior:
+
+| Plan | Qué trae |
+|---|---|
+| Esencial | Todo lo que pide la ley: nómina, liquidaciones, declaraciones, vacaciones, licencias a mano, contratos y finiquitos |
+| Completo | Pagos con archivo para el banco, reportes, certificados, documentos del trabajador y plantillas de contrato propias |
+| Avanzado | Asistente, licencias por correo, nóminas quincenales, semanales y extraordinarias, perfiles a medida e historial de cambios |
+
+El reparto está en dos lados que se cambian juntos: `core/plan-empresa/plan-empresa.rules.ts` y `plan_empresa_incluye()` en la base. Bajar de plan no borra datos: solo impide crear lo nuevo.
 
 ## Qué rechaza
 

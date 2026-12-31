@@ -45,6 +45,7 @@ import {
   aFilasGridHaberDescuento,
   esOperativa,
 } from '../../utils/haber-descuento-asignacion-listado.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'movimiento'; id: number };
 
@@ -52,6 +53,7 @@ type PanelAbierto = { tipo: 'nuevo' } | { tipo: 'movimiento'; id: number };
 @Component({
   selector: 'app-haberes-descuentos-container',
   imports: [
+    IconoAccionComponent,
     AvisoBreveComponent,
     EstadoVacioComponent,
     FormsModule,

@@ -111,6 +111,7 @@
               data-testid="resolver-primero"
               (click)="resolver.emit(plazo.fila)"
             >
+              <app-icono-accion [de]="plazo.accion" />
               {{ plazo.accion }}
             </button>
           }
@@ -120,6 +121,7 @@
   </ol>
   @if (plazos.ocultos) {
     <button type="button" class="mas" (click)="verPendientes.emit()">
+      <app-icono-accion de="Ver" />
       Ver {{ plazos.ocultos }} más en Pendientes
     </button>
   }

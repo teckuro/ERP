@@ -20,6 +20,7 @@ import { retenerFoco } from '../shared/components/ui/feedback/trampa-foco.util';
 import { CampoContrasenaComponent } from '../shared/components/ui/forms/campo-contrasena.component';
 import { CerrarSesionService } from './cerrar-sesion.service';
 import { textoClaveNoCoincide } from './cuenta-usuario.rules';
+import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 type EstadoEnlace = 'sin-pedir' | 'enviando' | 'enviado';
 
@@ -30,7 +31,12 @@ type EstadoEnlace = 'sin-pedir' | 'enviando' | 'enviado';
 @Component({
   selector: 'app-sesion-vencida',
   standalone: true,
-  imports: [ReactiveFormsModule, LucideAngularModule, CampoContrasenaComponent],
+  imports: [
+    IconoAccionComponent,
+    ReactiveFormsModule,
+    LucideAngularModule,
+    CampoContrasenaComponent,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     '(window:focusin)': 'recordarFoco($event)',
@@ -84,6 +90,7 @@ type EstadoEnlace = 'sin-pedir' | 'enviando' | 'enviado';
               [attr.aria-disabled]="bloqueo.activa() || null"
               [attr.aria-busy]="ingresando()"
             >
+              <app-icono-accion de="Ingresar" />
               @if (ingresando()) {
                 Ingresando…
               } @else if (bloqueo.activa()) {
@@ -100,6 +107,9 @@ type EstadoEnlace = 'sin-pedir' | 'enviando' | 'enviado';
               [attr.aria-disabled]="enlace() === 'enviando' || null"
               (click)="pedirEnlace()"
             >
+              <app-icono-accion
+                [de]="enlace() === 'enviando' ? 'Enviando…' : 'Olvidé mi contraseña'"
+              />
               {{ enlace() === 'enviando' ? 'Enviando…' : 'Olvidé mi contraseña' }}
             </button>
             <button
@@ -108,6 +118,9 @@ type EstadoEnlace = 'sin-pedir' | 'enviando' | 'enviado';
               [attr.aria-disabled]="cierre.cerrando() || ingresando() || null"
               (click)="salirSinGuardar()"
             >
+              <app-icono-accion
+                [de]="cierre.cerrando() ? 'Cerrando sesión…' : 'Cerrar sesión sin guardar'"
+              />
               {{ cierre.cerrando() ? 'Cerrando sesión…' : 'Cerrar sesión sin guardar' }}
             </button>
           </div>

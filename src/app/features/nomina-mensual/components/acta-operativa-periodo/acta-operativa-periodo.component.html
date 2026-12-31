@@ -25,10 +25,11 @@
       <app-badge [variant]="badgeVariant(vm.estadoTone)" size="sm">{{ vm.estadoLabel }}</app-badge>
       @if (!vm.modoCompacto && !vm.preparada) {
         <button type="button" class="nom-acta__primary-action" [disabled]="!vm.accionDisponible" (click)="onPrepararActa()">
+          <app-icono-accion [de]="vm.accionLabel" />
           {{ vm.accionLabel }}
         </button>
       } @else if (vm.preparada) {
-        <button type="button" class="nom-acta__secondary-action" (click)="verEvidencia.emit()">Ver evidencia</button>
+        <button type="button" class="nom-acta__secondary-action" (click)="verEvidencia.emit()"><app-icono-accion de="Ver evidencia" />Ver evidencia</button>
       }
     </div>
   </header>
@@ -84,7 +85,7 @@
       <p class="nom-acta__note">{{ vm.alcance }}</p>
       <div class="nom-acta__actions">
         @if (vm.preparada) {
-          <a routerLink="/remuneraciones/liquidaciones" class="nom-acta__secondary-action">Ir a Liquidaciones oficiales</a>
+          <a routerLink="/remuneraciones/liquidaciones" class="nom-acta__secondary-action"><app-icono-accion de="Ir a Liquidaciones oficiales" />Ir a Liquidaciones oficiales</a>
         }
       </div>
     </footer>

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { provideErpPermisosStub } from '../../../../core/auth/testing/erp-permisos.stub';
 import { EmpresaActivaService } from '../../../../core/services/empresa-activa.service';
 import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
+import { LecturaEnTurno } from '../../../../core/services/lectura-en-turno';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
 import { ShellPageContextService } from '../../../../layout/shell-page-context.service';
 import { EmpleadosService } from '../../../empleados/services/empleados.service';
@@ -82,6 +83,7 @@ describe('DeclaracionesContainer', () => {
     TestBed.configureTestingModule({
       imports: [DeclaracionesContainer],
       providers: [
+        LecturaEnTurno,
         provideErpPermisosStub(opciones),
         { provide: PreviredExportService, useValue: previred },
         { provide: LreExportService, useValue: libro },

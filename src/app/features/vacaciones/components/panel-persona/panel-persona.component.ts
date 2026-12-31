@@ -4,11 +4,12 @@ import { ChevronRight, LucideAngularModule } from 'lucide-angular';
 import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { DetallePersona } from '../../presenters/vacaciones-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Cómo se forma el saldo de una persona y sus solicitudes. */
 @Component({
   selector: 'app-panel-persona',
-  imports: [AvisoInfoComponent, LucideAngularModule, PanelLateralComponent],
+  imports: [IconoAccionComponent, AvisoInfoComponent, LucideAngularModule, PanelLateralComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: [
     '../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
@@ -96,6 +97,7 @@ import type { DetallePersona } from '../../presenters/vacaciones-vista.presenter
           data-testid="editar-datos"
           (click)="editar.emit()"
         >
+          <app-icono-accion de="Editar datos de vacaciones" />
           Editar datos de vacaciones
         </button>
       }
@@ -107,6 +109,7 @@ import type { DetallePersona } from '../../presenters/vacaciones-vista.presenter
             data-testid="registrar-desde-persona"
             (click)="registrar.emit()"
           >
+            <app-icono-accion de="Registrar vacaciones" />
             Registrar vacaciones
           </button>
         </div>

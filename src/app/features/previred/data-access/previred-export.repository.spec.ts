@@ -187,7 +187,7 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
     ['OTRA', null],
   ])('caja %s', async (codigo, esperado) => {
     const repo = crear({
-      parametros_generales_cliente: { id_ccaf_entidad: 1 },
+      parametros_empresa_mes: { id_ccaf_entidad: 1 },
       ccaf_entidad: { codigo },
     });
     expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
@@ -199,7 +199,7 @@ describe('PreviredExportRepository: parámetros de la empresa', () => {
     ['no confirmó el mes', null, null],
   ])('sin caja solo si la empresa %s', async (_caso, fila, esperado) => {
     const repo = crear({
-      parametros_generales_cliente: fila && { id_ccaf_entidad: null, ...fila },
+      parametros_empresa_mes: fila && { id_ccaf_entidad: null, ...fila },
     });
     expect((await repo.obtenerParametrosEmpresaPrevired('2026-09')).codigoCcaf).toBe(esperado);
   });

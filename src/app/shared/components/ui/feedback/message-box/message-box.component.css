@@ -294,19 +294,20 @@
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 0 16px;
-  border: 1px solid var(--erp-neutro);
+  padding: 0 8px;
+  border: 1px solid transparent;
   border-radius: 6px;
-  background: #ffffff;
-  color: var(--erp-tinta);
+  background: transparent;
+  color: var(--erp-primary);
   cursor: pointer;
   font-size: var(--erp-letra-14);
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1;
 }
 
 .noia-msgbox__action:hover {
-  background: var(--erp-fondo-suave);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .noia-msgbox__action:disabled {
@@ -318,34 +319,27 @@
   border-color: var(--erp-primary);
   background: var(--erp-primary);
   color: #ffffff;
+  padding: 0 16px;
 }
 
 .noia-msgbox__action--primary:hover {
   border-color: var(--erp-primary-hover);
   background: var(--erp-primary-hover);
+  text-decoration: none;
 }
 
 .noia-msgbox__action--danger {
   border-color: var(--erp-error);
   background: var(--erp-error);
   color: #ffffff;
+  padding: 0 16px;
 }
 
 .noia-msgbox__action--danger:hover {
   border-color: var(--erp-error-texto);
   background: var(--erp-error-texto);
   color: #ffffff;
-}
-
-.noia-msgbox__action--ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--erp-primary);
-}
-
-.noia-msgbox__action--ghost:hover {
-  background: var(--erp-fondo-suave);
-  color: var(--erp-tinta);
+  text-decoration: none;
 }
 
 /* Inline */

@@ -1,3 +1,4 @@
+import { PlanEmpresaStore } from '../core/plan-empresa/plan-empresa.store';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { LucideAngularModule } from 'lucide-angular';
@@ -277,5 +278,17 @@ describe('SidebarComponent', () => {
     fixture.detectChanges();
     expect(proceso.getAttribute('aria-expanded')).toBe('false');
     expect(fixture.nativeElement.textContent).not.toContain('Movimientos');
+  });
+
+  it('Pagos solo aparece si el plan lo incluye (PLAN-01)', () => {
+    const plan = TestBed.inject(PlanEmpresaStore);
+    const rutas = () =>
+      fixture.componentInstance.menuSections().flatMap(({ items }) => items.map((i) => i.path));
+    expect(rutas()).toContain('/pagos');
+    const todas = rutas();
+    plan.plan.set('esencial');
+    expect(todas.filter((ruta) => !rutas().includes(ruta))).toEqual(['/pagos']);
+    plan.plan.set('completo');
+    expect(rutas()).toContain('/pagos');
   });
 });

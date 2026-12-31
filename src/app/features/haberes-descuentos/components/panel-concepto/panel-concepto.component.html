@@ -244,6 +244,7 @@
         data-testid="guardar-concepto"
         [disabled]="guardando()"
       >
+        <app-icono-accion [de]="concepto() ? 'Guardar' : 'Crear concepto'" />
         {{ concepto() ? 'Guardar' : 'Crear concepto' }}
       </button>
       @if (concepto() && !automatico()) {
@@ -254,6 +255,7 @@
           [disabled]="guardando()"
           (click)="sePuedeActivar() ? activar.emit(true) : confirmando.set(true)"
         >
+          <app-icono-accion [de]="sePuedeActivar() ? 'Activar' : 'Desactivar'" />
           {{ sePuedeActivar() ? 'Activar' : 'Desactivar' }}
         </button>
       }

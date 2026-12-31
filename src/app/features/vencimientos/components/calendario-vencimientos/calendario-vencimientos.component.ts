@@ -6,11 +6,12 @@ import {
   presentarCalendario,
 } from '../../presenters/calendario-vencimientos.presenter';
 import type { FilaVencimiento } from '../../presenters/vencimientos-vista.presenter';
+import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 /** Lo que viene, por fecha, y lo atrasado en un cuadro de meses. */
 @Component({
   selector: 'app-calendario-vencimientos',
-  imports: [NgTemplateOutlet],
+  imports: [IconoAccionComponent, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './calendario-vencimientos.component.html',
   styleUrl: './calendario-vencimientos.component.css',
