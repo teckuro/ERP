@@ -1209,6 +1209,79 @@ export type Database = {
         }
         Relationships: []
       }
+      contrato_anexo: {
+        Row: {
+          id_contrato_anexo: number
+          id_empresa: number
+          id_contrato: number
+          id_persona: number
+          numero: number
+          temas: string[]
+          contenido: Json
+          datos: Json
+          emitido_el: string
+          fecha: string
+          rige: string
+          id_documento_firmado: number | null
+          firmado_el: string | null
+          registrado_el: string | null
+          registrado_por_nombre: string | null
+          anulado_en: string | null
+          anulado_por_nombre: string | null
+          anulado_motivo: string | null
+          creado_en: string
+          creado_por: string | null
+          creado_por_nombre: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          id_contrato_anexo?: number
+          id_empresa: number
+          id_contrato: number
+          id_persona: number
+          numero: number
+          temas: string[]
+          contenido: Json
+          datos: Json
+          emitido_el: string
+          fecha: string
+          rige: string
+          id_documento_firmado?: number | null
+          firmado_el?: string | null
+          registrado_el?: string | null
+          registrado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por_nombre?: string | null
+          anulado_motivo?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Update: {
+          id_contrato_anexo?: number
+          id_empresa?: number
+          id_contrato?: number
+          id_persona?: number
+          numero?: number
+          temas?: string[]
+          contenido?: Json
+          datos?: Json
+          emitido_el?: string
+          fecha?: string
+          rige?: string
+          id_documento_firmado?: number | null
+          firmado_el?: string | null
+          registrado_el?: string | null
+          registrado_por_nombre?: string | null
+          anulado_en?: string | null
+          anulado_por_nombre?: string | null
+          anulado_motivo?: string | null
+          creado_en?: string
+          creado_por?: string | null
+          creado_por_nombre?: string | null
+        }
+        Relationships: []
+      }
       contrato_documento: {
         Row: {
           id_contrato_documento: number
@@ -8116,6 +8189,23 @@ export type Database = {
           p_tipo: string
         }
         Returns: number
+      }
+      contrato_anexo_anular: { Args: { p_id: number; p_motivo?: string }; Returns: undefined }
+      contrato_anexo_emitir: {
+        Args: { p_datos: Json; p_id_contrato: number }
+        Returns: number
+      }
+      contrato_anexo_firmar: {
+        Args: { p_id: number; p_id_documento: number }
+        Returns: undefined
+      }
+      contrato_anexo_registrar: {
+        Args: { p_id: number; p_registrado: boolean }
+        Returns: undefined
+      }
+      contrato_anexo_vista: {
+        Args: { p_datos: Json | null; p_id_contrato: number }
+        Returns: Json
       }
       contrato_documento_anular: { Args: { p_id: number; p_motivo?: string }; Returns: undefined }
       contrato_documento_emitir: {

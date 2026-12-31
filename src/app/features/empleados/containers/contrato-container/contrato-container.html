@@ -24,10 +24,10 @@
     </button>
   </div>
   <div class="contrato" [attr.data-parte]="parte()">
-    @if (emitido(); as contrato) {
+    @if (emitido()) {
       <app-pasos-contrato
         class="columna"
-        [contrato]="contrato"
+        [papel]="pasos()!"
         [nombre]="nombre()"
         [hoy]="hoy"
         [puedeEditar]="puedeEditar()"

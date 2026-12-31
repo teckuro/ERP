@@ -4,6 +4,7 @@ import { lanzarSiErrorSupabase } from '../../../core/errors/erp-supabase-user-me
 import { injectSupabase } from '../../../core/services/supabase.service';
 import { leerTodasLasFilas } from '../../../shared/dominio/paginacion';
 import type {
+  AnexoPorFirmar,
   ContratoConTermino,
   ContratoPorCrear,
   ContratoPorFirmar,
@@ -40,6 +41,11 @@ interface PorFirmarFila {
   fecha: string;
   id_documento_firmado: number | null;
   persona: ContratoFila['persona'];
+}
+
+interface AnexoFila extends Omit<PorFirmarFila, 'id_contrato_documento' | 'firmar_hasta'> {
+  id_contrato_anexo: number;
+  rige: string;
 }
 
 interface PorCrearFila {
@@ -153,6 +159,34 @@ export class VencimientosRepository {
       idPersona: fila.id_persona,
       nombre: nombreDe(fila.persona),
       firmarHasta: fila.firmar_hasta,
+      firmado: fila.id_documento_firmado !== null,
+      fecha: fila.fecha,
+    }));
+  }
+
+  /** Anexos emitidos a los que les falta la copia firmada o el registro en la DT. */
+  async listarAnexos(): Promise<AnexoPorFirmar[]> {
+    const { data, error } = await leerTodasLasFilas((primera, ultima) =>
+      this.supabase
+        .from('contrato_anexo')
+        .select(
+          'id_contrato_anexo, numero, id_contrato, id_persona, rige, fecha, id_documento_firmado, persona:persona!inner(nombres, apellido_paterno, apellido_materno)',
+        )
+        .is('anulado_en', null)
+        .or('id_documento_firmado.is.null,registrado_el.is.null')
+        .eq('persona.estado', 'ACTIVO')
+        .order('id_contrato_anexo')
+        .range(primera, ultima)
+        .returns<AnexoFila[]>(),
+    );
+    lanzarSiErrorSupabase(error, 'cargar los anexos por firmar');
+    return data.map((fila) => ({
+      id: fila.id_contrato_anexo,
+      numero: fila.numero,
+      idContrato: fila.id_contrato,
+      idPersona: fila.id_persona,
+      nombre: nombreDe(fila.persona),
+      rige: fila.rige,
       firmado: fila.id_documento_firmado !== null,
       fecha: fila.fecha,
     }));

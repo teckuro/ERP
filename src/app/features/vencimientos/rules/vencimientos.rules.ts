@@ -1,4 +1,4 @@
-import { esDiaHabil, sumarDias } from '../../../shared/dominio/feriados';
+import { esDiaHabil, sumarDias, sumarDiasHabiles } from '../../../shared/dominio/feriados';
 import type { PermisosPorModulo } from '../../../core/auth/erp-permisos-modulos.rules';
 import { formatearFecha } from '../../../shared/dominio/fecha';
 import { formatearPeriodo } from '../../../shared/dominio/periodo';
@@ -6,6 +6,7 @@ import { vencimientoDeclaracion } from '../../declaraciones/rules/vencimiento-de
 import { enDias, diasTexto } from '../../vacaciones/presenters/vacaciones-vista.presenter';
 import { sumarMeses } from '../../vacaciones/rules/saldo-vacaciones.rules';
 import type {
+  AnexoPorFirmar,
   AccesoVencimientos,
   ContratoConTermino,
   ContratoPorCrear,
@@ -67,14 +68,8 @@ export function ultimoDiaHabil(periodo: string): string {
  * El empleador tramita la licencia dentro de los tres días hábiles siguientes a que la recibe
  * (D.S. 3 de 1984, Salud, artículo 13).
  */
-export function plazoLicencia(recibidaEl: string): string {
-  let fecha = recibidaEl;
-  for (let quedan = DIAS_HABILES_LICENCIA; quedan > 0;) {
-    fecha = sumarDias(fecha, 1);
-    if (esDiaHabil(fecha)) quedan--;
-  }
-  return fecha;
-}
+export const plazoLicencia = (recibidaEl: string): string =>
+  sumarDiasHabiles(recibidaEl, DIAS_HABILES_LICENCIA);
 
 /** Con el año solo si no es el actual: «mayo», «mayo de 2025». */
 export function nombreMes(periodo: string, hoy: string): string {
@@ -257,6 +252,29 @@ function firma({
   };
 }
 
+/** La ley no fija plazo para firmar un anexo: se avisa por la fecha desde la que rige. */
+function anexo({
+  id,
+  numero,
+  idContrato,
+  idPersona,
+  nombre,
+  rige,
+  firmado,
+  fecha,
+}: AnexoPorFirmar): SinEstado {
+  return {
+    id: `anexo-${id}`,
+    fecha: firmado ? sumarDiasHabiles(fecha, DIAS_REGISTRO_DT) : rige,
+    titulo: `${firmado ? 'Registrar en la DT' : 'Firmar'} el anexo de ${nombre}`,
+    detalle: `Anexo N° ${numero}: ${firmado ? 'ya está firmado' : 'falta guardar la copia firmada'}`,
+    tipo: 'Contrato',
+    listo: false,
+    ruta: `/empleados/${idPersona}/contrato/${idContrato}/anexo/${id}`,
+    queryParams: {},
+  };
+}
+
 function finiquito({ idContrato, nombre, plazoPago }: FiniquitoDeContrato): SinEstado {
   return {
     id: `finiquito-${idContrato}`,
@@ -328,6 +346,7 @@ export function construirVencimientos(entrada: EntradaVencimientos): Vencimiento
     ),
     ...(entrada.porCrear ?? []).map(crearContrato),
     ...(entrada.porFirmar ?? []).map(firma),
+    ...(entrada.anexos ?? []).map(anexo),
     ...entrada.vacaciones.flatMap((persona) => vacaciones(persona, hoy)),
     ...entrada.licencias.map(licencia),
     ...finiquitos.filter(({ pagado }) => !pagado).map(finiquito),

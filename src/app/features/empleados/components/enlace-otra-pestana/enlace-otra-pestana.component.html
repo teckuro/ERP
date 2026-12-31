@@ -1,0 +1,13 @@
+@if (ruta(); as destino) {
+  <a target="_blank" [routerLink]="destino"><ng-container [ngTemplateOutlet]="contenido" /></a>
+} @else {
+  <a target="_blank" rel="noopener" [href]="sitio()"
+    ><ng-container [ngTemplateOutlet]="contenido"
+  /></a>
+}
+
+<ng-template #contenido
+  ><span class="nombre">{{ texto() }}</span
+  ><span class="oculto">, se abre en otra pestaña</span
+  ><lucide-icon [img]="icono" [size]="14" aria-hidden="true"
+/></ng-template>

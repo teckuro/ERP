@@ -22,6 +22,13 @@ export const empleadosRoutes: Routes = [
       import('./containers/contrato-container/contrato-container').then((m) => m.ContratoContainer),
     canDeactivate: [cambiosSinGuardarGuard],
   },
+  // Con el anexo, el ya emitido; sin él, para crear uno.
+  ...[':id/contrato/:idContrato/anexo', ':id/contrato/:idContrato/anexo/:idAnexo'].map((path) => ({
+    path,
+    loadComponent: () =>
+      import('./containers/anexo-container/anexo-container').then((m) => m.AnexoContainer),
+    canDeactivate: [cambiosSinGuardarGuard],
+  })),
   {
     path: '',
     loadComponent: () =>

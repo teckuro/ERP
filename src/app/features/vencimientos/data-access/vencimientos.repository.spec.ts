@@ -69,6 +69,28 @@ describe('VencimientosRepository', () => {
     expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
   });
 
+  it('anexos por firmar o registrar, solo de personas activas', async () => {
+    respuesta = {
+      data: [
+        {
+          id_contrato_anexo: 5,
+          numero: 2,
+          id_contrato: 9,
+          id_persona: 7,
+          rige: '2027-01-01',
+          fecha: '2026-12-29',
+          id_documento_firmado: 8,
+          persona: { nombres: 'Ana', apellido_paterno: 'Prueba', apellido_materno: null },
+        },
+      ],
+      error: null,
+    };
+    const [fila] = await TestBed.inject(VencimientosRepository).listarAnexos();
+    expect(fila).toMatchObject({ id: 5, nombre: 'Ana Prueba', rige: '2027-01-01', firmado: true });
+    expect(pasos).toContainEqual(['is', ['anulado_en', null]]);
+    expect(pasos).toContainEqual(['eq', ['persona.estado', 'ACTIVO']]);
+  });
+
   it('por crear: sin contrato emitido ni guardado como documento', async () => {
     const fila = (id: number, emitidos: object[], documentos: object[]) => ({
       id_contrato: id,
