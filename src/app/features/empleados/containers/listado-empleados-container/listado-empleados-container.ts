@@ -4,6 +4,7 @@ import { ActivatedRoute, Router, RouterOutlet } from '@angular/router';
 
 import { TablaEmpleadosComponent } from '../../components/tabla-empleados/tabla-empleados';
 import type { FichaEmpleadoContainer } from '../ficha-empleado-container/ficha-empleado-container';
+import type { VentanaFlujoContainer } from '../ventana-flujo-container/ventana-flujo-container';
 import type { EmpleadoListado } from '../../models/empleado-listado.model';
 import {
   PAGINA_VACIA,
@@ -255,6 +256,20 @@ export class ListadoEmpleadosContainer implements OnInit {
       this.descargando.set(false);
     }
   };
+
+  /** Sobre el listado se abre la ficha o la ventana de un trámite. */
+  alAbrir(abierto: FichaEmpleadoContainer | VentanaFlujoContainer): void {
+    if ('empleadoId' in abierto) this.alAbrirFicha(abierto);
+  }
+
+  alCerrar(): void {
+    if (this.ficha()) {
+      this.alCerrarFicha();
+    } else {
+      // En la ventana se pudo crear a alguien o cambiar su contrato.
+      void this.programarCarga();
+    }
+  }
 
   /** La ficha se abre como panel; el cambio de estado pasa por las mismas revisiones que la fila. */
   alAbrirFicha(ficha: FichaEmpleadoContainer): void {

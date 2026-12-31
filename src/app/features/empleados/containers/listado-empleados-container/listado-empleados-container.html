@@ -24,7 +24,7 @@
     ></app-tabla-empleados>
   </div>
 
-  <router-outlet (activate)="alAbrirFicha($event)" (deactivate)="alCerrarFicha()" />
+  <router-outlet (activate)="alAbrir($event)" (deactivate)="alCerrar()" />
 
   @if (empleadoPorReactivar(); as empleado) {
     <app-message-box

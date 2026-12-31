@@ -108,7 +108,11 @@ interface VistaVacaciones {
           <p class="texto">No tiene solicitudes registradas.</p>
         }
       </section>
-      <a class="enlace" routerLink="/vacaciones" [queryParams]="{ contrato: idContrato() }">
+      <a
+        class="enlace"
+        [routerLink]="['/empleados', idPersona(), 'vacaciones']"
+        [queryParams]="{ contrato: idContrato() }"
+      >
         Ver en Vacaciones
       </a>
     } @else {
@@ -122,6 +126,7 @@ interface VistaVacaciones {
 export class FichaVacacionesContainer implements OnInit {
   private readonly servicio = inject(VacacionesService);
 
+  readonly idPersona = input.required<number>();
   readonly idContrato = input.required<number>();
 
   readonly vista = signal<VistaVacaciones | null>(null);

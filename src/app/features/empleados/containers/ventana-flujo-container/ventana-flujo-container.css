@@ -1,0 +1,173 @@
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: block;
+  color: var(--erp-tinta);
+}
+
+.fondo {
+  position: absolute;
+  inset: 0;
+  background: rgba(13, 40, 46, 0.28);
+}
+
+/* Sin `transform` fijo: los paneles de adentro se ubican respecto de la pantalla. */
+.ventana {
+  position: absolute;
+  inset: 24px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 12px 32px rgba(13, 40, 46, 0.18);
+  outline: 0;
+  animation: ventana-entra 200ms ease-out;
+}
+
+@keyframes ventana-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+.cabecera {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: 56px;
+  border-bottom: 1px solid var(--erp-linea);
+  padding: 0 12px 0 24px;
+}
+
+.cabecera h2 {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--erp-letra-16);
+  font-weight: 600;
+  line-height: 24px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.nota {
+  flex: none;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+.separador {
+  flex: 1;
+}
+
+.accion {
+  flex: none;
+  height: 36px;
+  border: 1px solid var(--erp-primary);
+  border-radius: 6px;
+  background: var(--erp-primary);
+  padding: 0 16px;
+  color: #ffffff;
+  font: inherit;
+  font-size: var(--erp-letra-14);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.accion:hover:not(:disabled) {
+  background: var(--erp-primary-hover);
+}
+
+.accion--secundaria {
+  border-color: var(--erp-borde);
+  background: #ffffff;
+  color: var(--erp-tinta);
+}
+
+.accion--secundaria:hover:not(:disabled) {
+  background: var(--erp-fondo-2);
+}
+
+.accion:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.equis {
+  display: grid;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0;
+  color: var(--erp-tinta-2);
+  cursor: pointer;
+}
+
+.equis:hover {
+  background: var(--erp-fondo-2);
+  color: var(--erp-tinta);
+}
+
+:is(.accion, .equis):focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+/* Una sola celda: la pantalla de adentro ocupa todo el alto, como en el marco. */
+.cuerpo {
+  display: grid;
+  flex: 1;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  min-height: 0;
+  overflow: auto;
+}
+
+.cuerpo router-outlet {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .ventana {
+    inset: 12px;
+  }
+
+  .accion,
+  .equis {
+    height: 44px;
+  }
+
+  .equis {
+    width: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .ventana {
+    inset: 0;
+    border-radius: 0;
+  }
+
+  .cabecera {
+    padding: 0 4px 0 16px;
+  }
+
+  .nota {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ventana {
+    animation: none;
+  }
+}
