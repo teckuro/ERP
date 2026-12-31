@@ -13,6 +13,7 @@ import {
 import { Router } from '@angular/router';
 
 import { ErpPermisosRemuneracionesService } from '../../../../core/auth/erp-permisos-remuneraciones.service';
+import { UsoEmpresaStore } from '../../../../core/empresa-uso/uso-empresa.store';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import { CambiosMesService } from '../../../../core/services/cambios-mes.service';
 import { PeriodoActivoService } from '../../../../core/services/periodo-activo.service';
@@ -60,6 +61,7 @@ export class ParametrosContainer {
   private readonly periodoActivo = inject(PeriodoActivoService);
   private readonly cambiosMes = inject(CambiosMesService);
   private readonly router = inject(Router);
+  private readonly uso = inject(UsoEmpresaStore);
 
   readonly pestana = input<PestanaParametros>('empresa');
   readonly pestanaCambia = output<PestanaParametros>();
@@ -78,7 +80,7 @@ export class ParametrosContainer {
 
   readonly filas = computed(() => {
     const vista = this.vista();
-    return vista ? filasParametros(vista) : [];
+    return vista ? filasParametros(vista, this.uso.respuestas()) : [];
   });
   readonly datosEmpresa = computed(() => {
     const vista = this.vista();
@@ -144,6 +146,11 @@ export class ParametrosContainer {
     this.errorPanel.set('');
     this.avisoBreve.set('');
     this.panelAbierto.set(true);
+  }
+
+  /** El panel de preguntas vive en el marco: es el mismo que aparece al entrar. */
+  abrirPreguntas(): void {
+    this.uso.pedido.set(true);
   }
 
   cerrarPanel(): void {

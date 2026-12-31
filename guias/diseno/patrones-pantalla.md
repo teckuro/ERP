@@ -126,6 +126,7 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 |------|--------|
 | `app-message-box` | Confirmar o avisar |
 | Diálogo propio | Formulario corto (hasta unos 8 campos) |
+| Ventana centrada | Una decisión de mucha relevancia, ordenada por grupos. Ejemplo: `features/empresa-uso/components/ventana-centrada/` |
 | Drawer | Revisar un detalle sin perder el listado |
 | Pantalla | Más campos, secciones o pasos |
 
