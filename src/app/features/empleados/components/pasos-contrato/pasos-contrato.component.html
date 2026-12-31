@@ -105,7 +105,7 @@
             <app-enlace-otra-pestana sitio="https://midt.dirtrab.cl/" texto="Mi DT" />, con el
             {{
               esAnexo() ? 'anexo ya firmado y el contrato ya registrado' : 'contrato ya firmado'
-            }}. Se hace ahí; aquí solo queda anotado.
+            }}. Se hace ahí. Aquí solo queda anotado.
           </p>
           @if (puedeEditar() && firmado()) {
             <button
@@ -128,7 +128,34 @@
   }
   <div class="datos__pie">
     <button type="button" class="boton" (click)="volver.emit()">Volver a la ficha</button>
-    @if (puedeEditar() && !firmado() && !registrado()) {
+    @if (puedeEditar() && firmado()) {
+      <button
+        type="button"
+        class="boton"
+        data-testid="contrato-cambiar"
+        [disabled]="ocupado()"
+        (click)="cambiar.emit()"
+      >
+        {{ esAnexo() ? 'Crear otro anexo' : 'Crear anexo' }}
+      </button>
+      <app-aviso-info
+        tono="info"
+        etiqueta="Cómo se cambia"
+        [avisos]="[
+          (esAnexo() ? 'Un anexo firmado' : 'Un contrato firmado') +
+            ' no se corrige. Lo que se acuerde después va en un anexo nuevo, que también se firma.',
+        ]"
+      />
+    } @else if (puedeEditar() && !registrado()) {
+      <button
+        type="button"
+        class="boton"
+        data-testid="contrato-corregir"
+        [disabled]="ocupado()"
+        (click)="corregir.emit()"
+      >
+        Corregir
+      </button>
       <button
         type="button"
         class="boton boton--peligro"

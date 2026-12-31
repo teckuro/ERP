@@ -155,6 +155,11 @@ export const MIGRACIONES = [
     nombre: 'con03_anexos',
     presente: tabla('contrato_anexo'),
   },
+  {
+    version: '20270109120000',
+    nombre: 'con04_listas_sin_punto_y_coma',
+    presente: funcion('contrato_lista_con_puntos'),
+  },
 ];
 
 export const archivoDe = ({ version, nombre }) => `${version}_${nombre}.sql`;

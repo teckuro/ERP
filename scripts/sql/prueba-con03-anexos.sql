@@ -159,6 +159,15 @@ BEGIN
     v_copia := pg_temp.copia(x.empresa, x.persona, 'contrato');
     PERFORM public.contrato_documento_firmar(v_contrato, v_copia);
 
+    -- Lo firmado antes de CON-04 lleva «;» en las listas. La puntuación nueva no es un cambio.
+    RESET ROLE;
+    UPDATE public.contrato_documento
+       SET contenido = REPLACE(REPLACE(contenido::TEXT, 'a) De lunes', 'a) de lunes'), 'horas.\nb) El', 'horas;\nb) el')::JSONB
+     WHERE id_contrato_documento = v_contrato;
+    ASSERT (SELECT contenido::TEXT LIKE '%a) de lunes%;\\nb) el%' FROM public.contrato_documento
+             WHERE id_contrato_documento = v_contrato), 'no quedó con la forma antigua';
+    SET LOCAL ROLE authenticated;
+    PERFORM pg_temp.entrar(x.editor, x.empresa);
     -- Nada cambió en la ficha: no propone, y no deja emitir un anexo que no cambia nada.
     v := public.contrato_anexo_vista(x.contrato, NULL);
     ASSERT v -> 'propuestos' = '[]', 'propuso sin cambios: ' || (v ->> 'propuestos');
@@ -200,7 +209,7 @@ BEGIN
     ASSERT v ->> 'faltan' LIKE '%no tiene remuneración variable%', 'variable sin ficha';
     v := public.contrato_anexo_vista(x.contrato, JSONB_BUILD_OBJECT('temas', '["otro", "lugar", "raro"]'::JSONB, 'lugar', 'Bodega norte',
         'otro', E'Usar uniforme\nEntregar el teléfono [Sueldo base]'));
-    ASSERT v -> 'faltan' = '[]' AND v::TEXT LIKE '%a) Usar uniforme;\\nb) Entregar el teléfono [Sueldo base]%', 'otros acuerdos: ' || (v ->> 'faltan');
+    ASSERT v -> 'faltan' = '[]' AND v::TEXT LIKE '%a) Usar uniforme.\\nb) Entregar el teléfono [Sueldo base]%', 'otros acuerdos: ' || (v ->> 'faltan');
     ASSERT pg_temp.falla(FORMAT('SELECT public.contrato_anexo_vista(%s, %L)', x.contrato,
         JSONB_BUILD_OBJECT('temas', '["otro"]'::JSONB, 'otro', REPEAT('a', 3001)))) LIKE 'P0001 Uno de los textos%', 'texto largo';
 

@@ -293,6 +293,18 @@ describe('ContratoContainer', () => {
       expect(uno('contrato-anular')).toBeNull();
     });
 
+    it('firmado se cambia con un anexo, no se corrige', async () => {
+      servicio.delContrato.mockResolvedValue(
+        contratoEmitidoDePrueba({ rutaFirmado: 'x', seFirmo: true }),
+      );
+      await abrir();
+      const crear = vi.spyOn(pantalla, 'crearAnexo').mockReturnValue();
+      expect(uno('contrato-corregir')).toBeNull();
+      uno('contrato-cambiar')?.click();
+      expect(crear).toHaveBeenCalled();
+      expect(servicio.anular).not.toHaveBeenCalled();
+    });
+
     it('guarda la copia firmada y queda firmado, sin anular', async () => {
       await abrir();
       const archivo = new File(['%PDF-1.7'], 'x.pdf');
@@ -329,6 +341,7 @@ describe('ContratoContainer', () => {
       await ver();
       expect(servicio.anular).not.toHaveBeenCalled();
       expect(document.body.textContent).toContain('Escriba el motivo.');
+      vi.spyOn(pantalla, 'volver').mockReturnValue();
       pantalla.motivo.set(' Otro sueldo ');
       await pantalla.anular();
       expect(servicio.anular).toHaveBeenCalledWith(3, 'Otro sueldo');
@@ -343,12 +356,23 @@ describe('ContratoContainer', () => {
       expect(host().textContent).toContain('Elija un PDF, JPG o PNG.');
     });
 
-    it('anular pregunta antes y vuelve al formulario', async () => {
+    it('anular pregunta antes y vuelve a la ficha', async () => {
       await abrir();
+      const volver = vi.spyOn(pantalla, 'volver').mockReturnValue();
       uno('contrato-anular')?.click();
       await ver();
-      expect(servicio.anular).not.toHaveBeenCalled();
       expect(document.body.textContent).toContain('¿Anular este contrato?');
+      await pantalla.anular();
+      expect(servicio.anular).toHaveBeenCalledWith(3, '');
+      expect(volver).toHaveBeenCalled();
+    });
+
+    it('corregir pregunta antes, anula y vuelve al formulario', async () => {
+      await abrir();
+      uno('contrato-corregir')?.click();
+      await ver();
+      expect(servicio.anular).not.toHaveBeenCalled();
+      expect(document.body.textContent).toContain('¿Corregir este contrato?');
       servicio.delContrato.mockResolvedValue(null);
       await pantalla.anular();
       await ver();

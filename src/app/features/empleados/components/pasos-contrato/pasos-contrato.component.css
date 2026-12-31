@@ -19,6 +19,7 @@
 
 .datos__pie {
   display: flex;
+  align-items: center;
   flex: none;
   gap: 8px;
   border-top: 1px solid var(--erp-linea);

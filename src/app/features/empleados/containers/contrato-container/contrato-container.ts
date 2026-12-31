@@ -37,6 +37,7 @@ import type {
 } from '../../models/contrato-documento.model';
 import { ContratosDocumentoService } from '../../services/contratos-documento.service';
 import { DocumentosTrabajadorService } from '../../services/documentos-trabajador.service';
+import { enlaceAnexo } from '../../utils/contrato-anexo.presenter';
 import { pasosDelContrato, repartirFaltas } from '../../utils/contrato-documento.presenter';
 import { abrirEnOtraVentana } from '../../utils/ventana-documento.util';
 
@@ -99,7 +100,8 @@ export class ContratoContainer implements OnInit {
   readonly ocupado = signal(false);
   readonly errorAccion = signal('');
   readonly avisoBreve = signal('');
-  readonly porAnular = signal(false);
+  /** Lo que se está confirmando. Corregir también anula, pero sigue en el formulario. */
+  readonly porAnular = signal<'anular' | 'corregir' | null>(null);
   readonly motivo = signal('');
   readonly errorMotivo = signal('');
   readonly imprimiendo = signal(false);
@@ -263,10 +265,10 @@ export class ContratoContainer implements OnInit {
     );
   }
 
-  preguntarAnular(): void {
+  preguntarAnular(accion: 'anular' | 'corregir'): void {
     this.motivo.set('');
     this.errorMotivo.set('');
-    this.porAnular.set(true);
+    this.porAnular.set(accion);
   }
 
   async anular(): Promise<void> {
@@ -278,10 +280,17 @@ export class ContratoContainer implements OnInit {
       this.host.nativeElement.querySelector<HTMLElement>('#contrato-motivo')?.focus();
       return;
     }
-    this.porAnular.set(false);
-    await this.ejecutar(`Contrato N° ${emitido.numero} anulado`, 'anular el contrato', () =>
-      this.servicio.anular(emitido.id, motivo),
-    );
+    const corregir = this.porAnular() === 'corregir';
+    this.porAnular.set(null);
+    await this.ejecutar(`Contrato N° ${emitido.numero} anulado`, 'anular el contrato', async () => {
+      await this.servicio.anular(emitido.id, motivo);
+      if (!corregir) this.volver();
+    });
+  }
+
+  /** Lo firmado no se corrige: se cambia con un anexo. */
+  crearAnexo(): void {
+    void this.router.navigate(enlaceAnexo(this.idPersona, this.idContrato));
   }
 
   async verFirmado(): Promise<void> {
