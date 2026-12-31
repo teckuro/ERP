@@ -1,0 +1,101 @@
+:host {
+  display: inline-flex;
+  flex: none;
+  vertical-align: top;
+}
+
+/* 20 de alto: cabe en una línea de texto sin abrirla. */
+button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-width: 24px;
+  height: 20px;
+  margin: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  padding: 0 4px;
+  color: var(--erp-aviso-texto);
+  font: inherit;
+  font-size: var(--erp-letra-13);
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+
+/* La zona para apretar es mayor que el dibujo y no mueve el texto. */
+button::after {
+  position: absolute;
+  inset: -4px 0;
+  content: '';
+}
+
+button.info {
+  color: var(--erp-tinta-3);
+}
+
+button:hover {
+  color: var(--erp-primary);
+}
+
+button:active {
+  color: var(--erp-primary-hover);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: 1px;
+}
+
+lucide-icon {
+  display: inline-flex;
+}
+
+[popover] {
+  position: fixed;
+  inset: auto;
+  visibility: hidden;
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  max-height: calc(100vh - 24px);
+  margin: 0;
+  overflow-y: auto;
+  border: 1px solid var(--erp-linea);
+  border-radius: 6px;
+  background: #ffffff;
+  padding: 10px 12px;
+  box-shadow: 0 4px 12px rgba(13, 40, 46, 0.1);
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  font-weight: 400;
+  line-height: 20px;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+[popover].ubicado {
+  visibility: visible;
+}
+
+p,
+ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li + li {
+  margin-top: 8px;
+  border-top: 1px solid var(--erp-linea);
+  padding-top: 8px;
+}
+
+@media (max-width: 1024px) {
+  button::after {
+    inset: -12px -10px;
+  }
+}

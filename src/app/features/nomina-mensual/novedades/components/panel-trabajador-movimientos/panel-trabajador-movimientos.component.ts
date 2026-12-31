@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, input, output } from '@an
 import { RouterLink } from '@angular/router';
 import { ChevronRight, LucideAngularModule } from 'lucide-angular';
 
+import { AvisoInfoComponent } from '../../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { PanelLateralComponent } from '../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import type { MovimientoVista, PersonaMovimientos } from '../../models/movimiento-vista.model';
 import {
@@ -12,9 +13,23 @@ import {
 /** Todo lo que una persona tiene en el mes; cada movimiento abre su detalle. */
 @Component({
   selector: 'app-panel-trabajador-movimientos',
-  imports: [LucideAngularModule, PanelLateralComponent, RouterLink],
+  imports: [AvisoInfoComponent, LucideAngularModule, PanelLateralComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../../../../../shared/components/ui/feedback/panel-lateral/panel-piezas.css',
+  styles: `
+    .con-info {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 16px;
+    }
+
+    .con-info a {
+      color: var(--erp-primary);
+      font-weight: 500;
+      text-underline-offset: 3px;
+    }
+  `,
   templateUrl: './panel-trabajador-movimientos.component.html',
 })
 export class PanelTrabajadorMovimientosComponent {

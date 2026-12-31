@@ -84,6 +84,7 @@ Referencia: WCAG 2.2, nivel AA.
 | I-12 | C | Una acción que termina bien lo dice: mensaje breve o cambio visible en el dato. |
 | I-13 | C | Una acción masiva informa cuántos se procesaron, cuántos no y por qué. |
 | I-14 | C | Lo destructivo se separa de la acción principal y usa `danger`. |
+| I-15 | C | Un aviso o una explicación va en un ícono de información junto a lo que explica (`app-aviso-info`) y se lee al apretarlo, no en un bloque de color sobre el contenido. Quedan a la vista los errores al guardar y lo que impide seguir (I-7). |
 
 ## N · Navegación
 

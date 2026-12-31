@@ -13,7 +13,7 @@ import {
 import { PanelLateralComponent } from '../../../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { enlaceCompletarFicha } from '../../../../../../empleados/rules/enlace-completar-ficha.rules';
 import type { VistaComparacion } from '../../../../presenters/nomina-comparacion.presenter';
-import { presentarObservacionesCalculo } from '../../../../presenters/nomina-observaciones-calculo.presenter';
+import { hayAlgoQueRevisar } from '../../../../presenters/nomina-observaciones-calculo.presenter';
 import type { FilaCalculoTrabajador } from '../../../../presenters/paso-calculo-fila.presenter';
 import { NominaComparacionMesComponent } from '../nomina-comparacion-mes/nomina-comparacion-mes.component';
 import { NominaMensualV2DetalleCalculoComponent } from '../nomina-mensual-v2-detalle-calculo/nomina-mensual-v2-detalle-calculo.component';
@@ -61,9 +61,7 @@ export class NominaPanelCalculoComponent {
     { id: 'liquidacion', label: 'Liquidación' },
   ]);
 
-  readonly observaciones = computed(() =>
-    presentarObservacionesCalculo(this.fila().origen?.issues ?? []),
-  );
+  readonly porRevisar = computed(() => hayAlgoQueRevisar(this.fila().origen?.issues ?? []));
 
   readonly enlaceFicha = computed(() =>
     enlaceCompletarFicha(

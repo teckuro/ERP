@@ -12,9 +12,12 @@
     </p>
   }
   @if (persona().fichaIncompleta) {
-    <p class="nota nota--alerta">
-      Mientras la ficha esté incompleta, no entra a la nómina.
+    <p class="texto con-info">
       <a [routerLink]="['/empleados', persona().idPersona]">Completar ficha</a>
+      <app-aviso-info
+        [avisos]="['Mientras la ficha esté incompleta, no entra a la nómina.']"
+        etiqueta="Por qué completar la ficha"
+      />
     </p>
   }
 

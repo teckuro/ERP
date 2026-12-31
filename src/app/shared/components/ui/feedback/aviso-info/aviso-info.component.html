@@ -1,0 +1,27 @@
+@if (avisos().length) {
+  <button
+    #boton
+    type="button"
+    [class.info]="tono() === 'info'"
+    [attr.popovertarget]="id"
+    [attr.aria-label]="nombre()"
+    [title]="etiqueta()"
+  >
+    <lucide-icon [img]="icono" [size]="16" aria-hidden="true" />
+    @if (avisos().length > 1) {
+      <span aria-hidden="true">{{ avisos().length }}</span>
+    }
+  </button>
+  <!-- Popover del navegador: queda sobre los paneles y se cierra al apretar afuera. -->
+  <div #globo popover="auto" [id]="id" [class.ubicado]="ubicado()" (toggle)="alCambiar($event)">
+    @if (avisos().length > 1) {
+      <ul>
+        @for (aviso of avisos(); track $index) {
+          <li>{{ aviso }}</li>
+        }
+      </ul>
+    } @else {
+      <p>{{ avisos()[0] }}</p>
+    }
+  </div>
+}

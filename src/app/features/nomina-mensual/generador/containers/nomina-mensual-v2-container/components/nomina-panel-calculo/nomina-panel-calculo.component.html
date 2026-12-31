@@ -16,13 +16,6 @@
   } @else {
     @switch (pestana()) {
       @case ('desglose') {
-        @if (observaciones().length > 0) {
-          <ul class="nota nota--alerta" aria-label="Observaciones">
-            @for (observacion of observaciones(); track observacion) {
-              <li>{{ observacion }}</li>
-            }
-          </ul>
-        }
         <app-nomina-detalle-calculo [fila]="fila()" />
       }
       @case ('cambio') {
@@ -55,7 +48,7 @@
         Imprimir o guardar en PDF
       </button>
     } @else {
-      @if (observaciones().length > 0) {
+      @if (porRevisar()) {
         <ng-container *erpPuedeEscribir="'empleados'">
           @let enlace = enlaceFicha();
           <a class="boton" [routerLink]="enlace.ruta" [queryParams]="enlace.queryParams"
