@@ -25,6 +25,11 @@
   padding: 12px 24px 12px 28px;
 }
 
+.datos__pie app-aviso-info {
+  align-self: center;
+  margin-left: auto;
+}
+
 .datos__pie .boton {
   flex: none;
 }
@@ -44,10 +49,6 @@ h2 {
 
 .titulo + .texto {
   margin-top: 4px;
-}
-
-.aviso {
-  margin: 12px 0 0;
 }
 
 .enlace-boton {

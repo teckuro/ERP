@@ -287,5 +287,7 @@
     <button type="button" class="boton" [disabled]="emitiendo()" (click)="cancelar.emit()">
       Cancelar
     </button>
+    <!-- Junto al botón: a la vista al decidir, también con el formulario desplazado. -->
+    <app-aviso-info data-testid="contrato-avisos" [avisos]="vista().avisos" />
   </div>
 </form>

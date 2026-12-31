@@ -15,6 +15,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { fechaLocalIso } from '../../../../shared/dominio/fecha';
 import type { DatosAnexo, TemaAnexo, VistaAnexo } from '../../models/contrato-anexo.model';
 import type { CampoContrato } from '../../models/contrato-documento.model';
@@ -29,6 +30,7 @@ import { EnlaceFichaComponent } from '../enlace-ficha/enlace-ficha.component';
 @Component({
   selector: 'app-formulario-anexo',
   imports: [
+    AvisoInfoComponent,
     AvisosContratoComponent,
     CalendarInputComponent,
     CampoJornadaComponent,

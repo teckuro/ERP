@@ -16,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 
 import { CalendarInputComponent } from '../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import { fechaLocalIso, formatearFecha } from '../../../../shared/dominio/fecha';
 import type {
   CampoContrato,
@@ -38,6 +39,7 @@ import { EnlaceFichaComponent } from '../enlace-ficha/enlace-ficha.component';
 @Component({
   selector: 'app-formulario-contrato',
   imports: [
+    AvisoInfoComponent,
     AvisosContratoComponent,
     CalendarInputComponent,
     CampoJornadaComponent,
@@ -101,6 +103,12 @@ export class FormularioContratoComponent implements OnInit {
     opcionales: this.fb.control<string[]>([]),
   });
 
+  /** Conviene revisarlo, pero no impide emitir. */
+  readonly avisos = computed(() => {
+    const numero = this.copiadoDe();
+    const copiado = `Las funciones y el horario vienen del contrato N° ${numero}, del mismo cargo. Revíselos.`;
+    return numero ? [copiado, ...this.vista().avisos] : this.vista().avisos;
+  });
   readonly tipo = computed(() => NOMBRES_TIPO_CONTRATO[this.vista().tipo]);
   readonly inicio = computed(() => formatearFecha(this.vista().inicio));
   readonly firmarHasta = computed(() => formatearFecha(this.vista().firmarHasta));

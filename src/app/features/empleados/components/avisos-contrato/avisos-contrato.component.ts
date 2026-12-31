@@ -4,7 +4,7 @@ import type { CampoContrato, FaltaContrato } from '../../models/contrato-documen
 import { repartirFaltas, tituloFaltas } from '../../utils/contrato-documento.presenter';
 import { EnlaceOtraPestanaComponent } from '../enlace-otra-pestana/enlace-otra-pestana.component';
 
-/** Lo que impide emitir un contrato o un anexo, y lo que conviene revisar. */
+/** Lo que impide emitir un contrato o un anexo. Siempre a la vista. */
 @Component({
   selector: 'app-avisos-contrato',
   imports: [EnlaceOtraPestanaComponent],
@@ -19,7 +19,6 @@ export class AvisosContratoComponent {
   readonly vista = input.required<{
     idPersona: number;
     faltan: FaltaContrato[];
-    avisos: string[];
   }>();
   /** Sin acceso no se ofrece el enlace: se dice a quién pedirlo. */
   readonly puedeAbrir = input.required<{ empresa: boolean; plantilla: boolean }>();
