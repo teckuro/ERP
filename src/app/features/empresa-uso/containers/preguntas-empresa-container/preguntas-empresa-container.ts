@@ -63,7 +63,12 @@ export class PreguntasEmpresaContainer {
     ),
     { initialValue: this.router.url },
   );
-  readonly puedeEditar = computed(() => this.permisos.permisosModulos().parametros.editar);
+  /** La demo de un cliente no edita Parámetros, pero sí dice qué usa su empresa ficticia (USO-02). */
+  readonly puedeEditar = computed(
+    () =>
+      this.permisos.permisosModulos().parametros.editar ||
+      Boolean(this.auth.currentUser()?.app_metadata?.['demo_vence']),
+  );
   readonly abierto = computed(
     () =>
       this.store.pedido() ||

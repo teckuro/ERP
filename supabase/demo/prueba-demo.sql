@@ -183,6 +183,8 @@ DO $$
 BEGIN
   INSERT INTO public.persona (rut, dv, nombres, apellido_paterno, fecha_nacimiento, id_empresa_registro)
   VALUES ('20000199', '0', 'Otra', 'Persona', '1990-01-01', public.current_user_empresa_id());
+  PERFORM public.empresa_uso_guardar('{"honorarios": false}');
+  PERFORM pg_temp.igual('Beto dice qué usa su empresa', (SELECT respuestas::TEXT FROM public.empresa_uso), '{"honorarios": false}');
   PERFORM pg_temp.igual('Beto ve solo sus trabajadores', (SELECT COUNT(*)::TEXT FROM public.persona), '13');
 END $$;
 RESET ROLE;

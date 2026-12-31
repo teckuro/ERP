@@ -15,7 +15,7 @@ class Vacia {}
 describe('PreguntasEmpresaContainer', () => {
   let fixture: ComponentFixture<PreguntasEmpresaContainer>;
   const repository = { leer: vi.fn(), guardar: vi.fn() };
-  const usuario = signal<{ id: string } | null>(null);
+  const usuario = signal<{ id: string; app_metadata?: Record<string, unknown> } | null>(null);
   const elemento = () => fixture.nativeElement as HTMLElement;
   const panel = () => elemento().querySelector('app-ventana-centrada');
   const store = () => TestBed.inject(UsoEmpresaStore);
@@ -71,6 +71,15 @@ describe('PreguntasEmpresaContainer', () => {
     await esperar();
     expect(boton('Guardar')).toBeUndefined();
     expect(boton('Cerrar')).toBeTruthy();
+  });
+
+  it('en la demo de un cliente pregunta aunque no edite Parámetros', async () => {
+    usuario.set({ id: 'a', app_metadata: { demo_vence: '2027-01-14T12:00:00Z' } });
+    await crear({ soloConsulta: true });
+    expect(panel()).toBeTruthy();
+    expect(boton('Guardar')).toBeTruthy();
+    await fixture.componentInstance.guardar({ honorarios: false });
+    expect(repository.guardar).toHaveBeenCalledExactlyOnceWith({ honorarios: false });
   });
 
   it('no pregunta si ya respondió ni si no se pudo leer', async () => {
