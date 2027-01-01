@@ -97,6 +97,7 @@ function mapearCotizacionesExtra(
   return {
     cargo: extra.cargo,
     tipoTrabajoPesado: extra.tipoTrabajoPesado,
+    indefinidoDesde: extra.indefinidoDesde ?? null,
     apv: apv && {
       codigoInstitucion: codigos.instituciones.get(apv.id_institucion_apv ?? 0) ?? null,
       codigoFormaPago: codigos.formasPago.get(apv.id_forma_pago_apv ?? 0) ?? null,
@@ -202,9 +203,9 @@ export class PreviredExportRepository {
     const contratosSinCopia = sinCopia.flatMap((row) =>
       row.id_contrato == null ? [] : [row.id_contrato],
     );
-    const [condiciones, tramos, extrasVivos] = await Promise.all([
+    const [condiciones, cargas, extrasVivos] = await Promise.all([
       this.obtenerCondicionesPorContrato(contratosSinCopia),
-      this.datosCierre.leerTramosPorPersona(sinCopia.map((row) => row.id_persona!)),
+      this.datosCierre.leerCargasPorPersona(sinCopia.map((row) => row.id_persona!)),
       this.obtenerCotizacionesExtra(contratosSinCopia),
     ]);
     const extraDe = (row: PreviredDatosPersonaFactoresRow) => {
@@ -223,7 +224,7 @@ export class PreviredExportRepository {
         row,
         nombresFallback.get(idPersona) ?? null,
         copia ? copia.condiciones : condiciones.get(row.id_contrato ?? 0),
-        copia ? copia.tramoAsignacionFamiliar : tramos.get(idPersona),
+        copia ?? cargas.get(idPersona),
         mapearCotizacionesExtra(extraDe(row), codigosApv),
       );
       if (!mapeado) continue;
@@ -245,7 +246,7 @@ export class PreviredExportRepository {
     const [contratos, apvs] = await Promise.all([
       this.supabase
         .from('contrato')
-        .select('id_contrato, cargo, tipo_trabajo_pesado')
+        .select('id_contrato, cargo, tipo_trabajo_pesado, indefinido_desde')
         .in('id_contrato', ids),
       this.supabase
         .from('apv')
@@ -268,6 +269,7 @@ export class PreviredExportRepository {
         {
           cargo: fila.cargo,
           tipoTrabajoPesado: fila.tipo_trabajo_pesado,
+          indefinidoDesde: fila.indefinido_desde,
           apv: ultimoApv.get(fila.id_contrato) ?? null,
         },
       ]),

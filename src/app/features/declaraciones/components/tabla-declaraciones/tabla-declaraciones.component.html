@@ -34,6 +34,9 @@
     [activa]="tipo()"
     (elegir)="tipoCambia.emit($any($event))"
   />
+  @if (avisos().length > 0) {
+    <app-aviso-info erpGridHerramientas data-testid="declaracion-avisos" [avisos]="avisos()" />
+  }
   @if (nominas().length > 1) {
     <select
       erpGridHerramientas

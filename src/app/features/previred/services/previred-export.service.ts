@@ -129,6 +129,7 @@ export class PreviredExportService {
 
     const archivo105Export = construirArchivo105Previred({
       periodo: nomina.periodo,
+      esRectificacion: nomina.naturaleza === 'rectificacion',
       catalogoCampoArchivo: catalogoCampoArchivo.entradas,
       parametrosEmpresa: {
         ...datosEmpresa,

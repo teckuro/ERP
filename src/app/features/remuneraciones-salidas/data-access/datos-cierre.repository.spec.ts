@@ -44,6 +44,9 @@ describe('DatosCierreRepository', () => {
           id_tramo_carga: 41,
           cargo: 'Minera',
           tipo_trabajo_pesado: 'PESADO',
+          cargas_maternales: 1,
+          cargas_invalidas: 2,
+          indefinido_desde: '2026-11-15',
         },
         { id_persona: 2, id_contrato: 11, resumen: null, condiciones: null, id_tramo_carga: null },
       ]),
@@ -57,9 +60,30 @@ describe('DatosCierreRepository', () => {
       idContrato: 10,
       resumen: { afp_nombre: 'Habitat' },
       tramoAsignacionFamiliar: 'B',
+      cargasMaternales: 1,
+      cargasInvalidas: 2,
       condiciones: new Set(['PENSIONADO']),
-      cotizacionesExtra: { cargo: 'Minera', tipoTrabajoPesado: 'PESADO', apv: null },
+      cotizacionesExtra: {
+        cargo: 'Minera',
+        tipoTrabajoPesado: 'PESADO',
+        indefinidoDesde: '2026-11-15',
+        apv: null,
+      },
     });
+  });
+
+  it('sin copia lee las cargas de la ficha de hoy, también de quien no tiene tramo', async () => {
+    const { repo } = crear({
+      persona: ok([
+        { id_persona: 1, id_tramo_carga: 41, cargas_maternales: 1, cargas_invalidas: 0 },
+        { id_persona: 2, id_tramo_carga: null, cargas_maternales: 0, cargas_invalidas: 1 },
+      ]),
+      tramo_carga: ok([{ id_tramo: 41, tramo: 'B' }]),
+    });
+    expect([...(await repo.leerCargasPorPersona([1, 2]))]).toEqual([
+      [1, { tramoAsignacionFamiliar: 'B', cargasMaternales: 1, cargasInvalidas: 0 }],
+      [2, { tramoAsignacionFamiliar: null, cargasMaternales: 0, cargasInvalidas: 1 }],
+    ]);
   });
 
   it('una nómina sin copia no consulta tramos', async () => {

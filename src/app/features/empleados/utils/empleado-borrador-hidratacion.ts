@@ -82,6 +82,8 @@ export function normalizarBorradorAvanzadoParaFormulario(
 
   if (paso < 4) {
     contrato['cargas'] = 0;
+    contrato['cargasMaternales'] = 0;
+    contrato['cargasInvalidas'] = 0;
     contrato['idTramoCarga'] = null;
     contrato['semanaCorridaActiva'] = false;
     contrato['semanaCorridaDiasLaborables'] = [];

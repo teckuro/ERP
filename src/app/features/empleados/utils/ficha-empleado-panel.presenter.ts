@@ -310,6 +310,16 @@ function gruposTrabajo(
           causal?.label ?? '',
           'contrato.fechaTermino',
         ),
+        ...(contrato.indefinidoDesde
+          ? [
+              opcional(
+                'Indefinido desde',
+                fecha(contrato.indefinidoDesde),
+                '',
+                'contrato.indefinidoDesde',
+              ),
+            ]
+          : []),
         opcional('Fecha del contrato', fecha(contrato.fechaContrato), '', 'contrato.fechaContrato'),
         ...(honorarios
           ? []
@@ -540,6 +550,10 @@ function gruposPrevision(raw: FichaEmpleadoRaw, catalogos: EmpleadoFormCatalogos
           ? unir([
               `Tramo ${tramo.tramo}`,
               tramo.valor !== null && `${formatearClp(tramo.valor)} por carga`,
+              !!contrato.cargasMaternales &&
+                plural(contrato.cargasMaternales, 'maternal', 'maternales'),
+              !!contrato.cargasInvalidas &&
+                plural(contrato.cargasInvalidas, 'inválida', 'inválidas'),
             ])
           : '',
         'contrato.idTramoCarga',

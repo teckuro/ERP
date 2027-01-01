@@ -9,6 +9,7 @@ import {
   GridPestanasComponent,
   type EstadoTono,
 } from '../../../../shared/components/ui/data-grid';
+import { AvisoInfoComponent } from '../../../../shared/components/ui/feedback/aviso-info/aviso-info.component';
 import type {
   DeclaracionFila,
   EstadoDeclaracionFila,
@@ -36,6 +37,7 @@ export interface NominaDelMes {
   selector: 'app-tabla-declaraciones',
   imports: [
     AccionesFilaComponent,
+    AvisoInfoComponent,
     DataGridCellDirective,
     DataGridComponent,
     EstadoFilaComponent,
@@ -58,6 +60,8 @@ export class TablaDeclaracionesComponent {
   /** Nóminas del mes que se ve; el selector aparece solo si hay más de una. */
   readonly nominas = input<readonly NominaDelMes[]>([]);
   readonly idNomina = input<string | null>(null);
+  /** Lo que el archivo del mes no trae y conviene saber antes de enviarlo. */
+  readonly avisos = input<readonly string[]>([]);
 
   readonly tipoCambia = output<PestanaDeclaraciones>();
   readonly nominaCambia = output<string>();

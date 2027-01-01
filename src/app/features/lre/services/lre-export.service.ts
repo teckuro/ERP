@@ -212,15 +212,13 @@ export class LreExportService {
       this.leerFichasCierre(idNominaPeriodo, detalles),
     ]);
     const fichas = aplicarFichasCongeladas(vivas, congeladas, COLUMNAS_FICHA_LRE);
-    const tramosVivos = await this.datosCierre.leerTramosPorPersona(
+    const cargasVivas = await this.datosCierre.leerCargasPorPersona(
       idsPersona.filter((id) => !congeladas.has(id)),
     );
-    const tramoDe = (idPersona: number | null) =>
+    const cargasDe = (idPersona: number | null) =>
       idPersona == null
-        ? null
-        : congeladas.has(idPersona)
-          ? congeladas.get(idPersona)!.tramoAsignacionFamiliar
-          : (tramosVivos.get(idPersona) ?? null);
+        ? undefined
+        : (congeladas.get(idPersona) ?? cargasVivas.get(idPersona));
     const contratoDe = (d: (typeof detalles)[number]) =>
       buscarFicha(fichas, d.trabajador.idPersona, d.trabajador.idContrato)?.id_contrato ?? d.trabajador.idContrato;
     const idsContrato = detalles.map(contratoDe).filter((id): id is number => id != null);
@@ -290,7 +288,9 @@ export class LreExportService {
           saludNombre: ficha?.salud_nombre_full ?? null,
           seguroCesantia: ficha?.seguro_cesantia ?? null,
           cargas: ficha?.cargas ?? null,
-          tramoAsignacionFamiliar: tramoDe(idPersona),
+          cargasMaternales: cargasDe(idPersona)?.cargasMaternales,
+          cargasInvalidas: cargasDe(idPersona)?.cargasInvalidas,
+          tramoAsignacionFamiliar: cargasDe(idPersona)?.tramoAsignacionFamiliar ?? null,
           tipoJornadaNombre: ficha?.tipo_jornada_nombre ?? null,
           excluidoLimiteJornada: contrato?.excluidoLimiteJornada ?? false,
           tipoTrabajadorNombre: ficha?.tipo_trabajador_nombre ?? null,

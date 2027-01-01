@@ -34,7 +34,7 @@ describe('LreExportService: datos de la reforma', () => {
     obtenerTrabajadoresEnriquecidos: vi.fn(),
   };
   const rentas = { obtener: vi.fn() };
-  const cierre = { leerFichas: vi.fn(), leerTramosPorPersona: vi.fn() };
+  const cierre = { leerFichas: vi.fn(), leerCargasPorPersona: vi.fn() };
   const vacaciones = { listarDiasPorMes: vi.fn() };
   let servicio: LreExportService;
 
@@ -62,7 +62,7 @@ describe('LreExportService: datos de la reforma', () => {
     rentas.obtener.mockResolvedValue(new Map([[1, 1_200_000]]));
     vacaciones.listarDiasPorMes.mockResolvedValue([]);
     cierre.leerFichas.mockResolvedValue(new Map());
-    cierre.leerTramosPorPersona.mockResolvedValue(new Map());
+    cierre.leerCargasPorPersona.mockResolvedValue(new Map());
     TestBed.configureTestingModule({
       providers: [
         { provide: NominaPeriodoService, useValue: nomina },

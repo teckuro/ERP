@@ -61,6 +61,7 @@ export type ContratoFormGroup = FormGroup<{
   casaParticularRegistroDtFolio: FormControl<string>;
   fechaIngreso: FormControl<string>;
   fechaTermino: FormControl<string>;
+  indefinidoDesde: FormControl<string>;
   causalTerminoLre: FormControl<number | null>;
   sueldoBase: FormControl<number | null>;
   idMoneda: FormControl<number | null>;
@@ -78,6 +79,8 @@ export type ContratoFormGroup = FormGroup<{
   zonaExtremaPorcentaje: FormControl<number | null>;
   estado: FormControl<EmpleadoEstado>;
   cargas: FormControl<number | null>;
+  cargasMaternales: FormControl<number | null>;
+  cargasInvalidas: FormControl<number | null>;
   idTramoCarga: FormControl<number | null>;
 }>;
 

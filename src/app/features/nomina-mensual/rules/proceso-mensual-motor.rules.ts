@@ -1,4 +1,5 @@
 import { formatearClp } from '../../../shared/dominio/moneda';
+import { cargasPagadas } from '../../remuneraciones-salidas/rules/cargas-familiares.rules';
 import { esConceptoHorasExtra } from '../../haberes-descuentos/rules/concepto-horas-extra.rules';
 import type {
   AfpParametro,
@@ -980,7 +981,7 @@ function calcularAsignacionFamiliar(
   issues: MotorCalculoIssue[],
   trazabilidad: MotorCalculoTrazabilidad[],
 ): number {
-  const cargas = trabajador.cargasFamiliares ?? 0;
+  const cargas = cargasPagadas(trabajador.cargasFamiliares, trabajador.cargasInvalidas);
   if (cargas <= 0) return 0;
   const tramo = trabajador.idTramoCarga == null
     ? null
@@ -990,7 +991,7 @@ function calcularAsignacionFamiliar(
     return 0;
   }
   const monto = redondear(cargas * tramo.valor);
-  pushTraza(trazabilidad, 'ASIGNACION_FAMILIAR_TRAMO', 'parametros', 'tramo_carga', 'valor', tramo.valor, 'cargasFamiliares * valor', monto, tramo.periodo, null);
+  pushTraza(trazabilidad, 'ASIGNACION_FAMILIAR_TRAMO', 'parametros', 'tramo_carga', 'valor', tramo.valor, '(cargasFamiliares + cargasInvalidas) * valor', monto, tramo.periodo, null);
   return monto;
 }
 

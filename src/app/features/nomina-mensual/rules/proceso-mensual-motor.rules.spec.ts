@@ -648,6 +648,16 @@ describe('proceso-mensual-motor.rules', () => {
     expect(liq.haberesNoImponibles.some((h) => h.codigo === 'ASIGNACION_FAMILIAR')).toBe(true);
   });
 
+  // Previred, campo 22: valor por carga × (simples + 2 × inválidas + maternales).
+  it('una carga inválida se paga doble', () => {
+    const liq = generarCalculoPreliminarPeriodo(input({
+      trabajadores: [{ ...input().trabajadores[0], cargasFamiliares: 2, cargasInvalidas: 1, idTramoCarga: 1 }],
+      catalogos: catalogos({ tramosCarga: [{ idTramo: 1, periodo: '2026-05', tramo: 'A', desde: 0, hasta: 1000000, valor: 22007 }] }),
+    }), 'now').liquidaciones[0];
+
+    expect(liq.asignacionFamiliar).toBe(66021);
+  });
+
   it('asignacion familiar sin tramo genera issue', () => {
     const liq = generarCalculoPreliminarPeriodo(input({
       trabajadores: [{ ...input().trabajadores[0], cargasFamiliares: 1, idTramoCarga: 99 }],

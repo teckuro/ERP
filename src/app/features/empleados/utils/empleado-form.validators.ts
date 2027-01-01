@@ -108,6 +108,25 @@ export const rutOrPassportValidator: ValidatorFn = (
   return rut || passport ? null : { rutOrPassport: true };
 };
 
+/** Maternales e inválidas son parte del total de cargas. */
+export const cargasDentroDelTotal: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const valor = (nombre: string): number => Number(control.parent?.get(nombre)?.value ?? 0);
+  return valor('cargasMaternales') + valor('cargasInvalidas') > valor('cargas')
+    ? { cargasTotal: true }
+    : null;
+};
+
+/** La fecha en que el contrato pasó a indefinido no puede ser anterior al ingreso. */
+export const indefinidoDespuesDelIngreso: ValidatorFn = (
+  control: AbstractControl,
+): ValidationErrors | null => {
+  const desde = String(control.value ?? '').trim();
+  const ingreso = String(control.parent?.get('fechaIngreso')?.value ?? '').trim();
+  return desde && ingreso && desde < ingreso ? { antesDelIngreso: true } : null;
+};
+
 export const rutValidator: ValidatorFn = (control: AbstractControl): ValidationErrors | null => {
   const rawValue = String(control.value ?? '')
     .replace(/[^0-9kK]/g, '')

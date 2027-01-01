@@ -11,6 +11,7 @@ import type {
   LreTrabajadorLibro,
 } from '../../lre/models/lre-export.model';
 import { ETIQUETAS_IDENTIFICACION_LRE } from '../../lre/presenters/lre-export.presenter';
+import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import type {
   MovimientoInformadoPrevired,
   PreviredAdvertencia,
@@ -387,4 +388,24 @@ export function notaPestana(envio: EnvioDeclaracion | null, vence: string, hoy: 
   if (envio) return 'enviado';
   if (vence === hoy) return 'vence hoy';
   return vence > hoy ? `vence el ${diaYMes(vence)}` : 'sin registrar';
+}
+
+/**
+ * La nómina de un pago extraordinario repite el sueldo del mes, así que no se suma al archivo: se
+ * avisa para que el pago se agregue en el portal.
+ */
+export function avisoPagoExtraordinario(
+  tipo: TipoDeclaracion,
+  nomina: Pick<NominaPeriodoResumen, 'periodo' | 'naturaleza'>,
+  conLiquidacion: readonly Pick<NominaPeriodoResumen, 'periodo' | 'naturaleza'>[],
+): string | null {
+  const portal = tipo === 'previred' ? 'Previred' : 'Mi DT';
+  if (nomina.naturaleza === 'pago_extraordinario') {
+    return `Esta nómina es de un pago extraordinario y repite el sueldo del mes. Declare la nómina del mes y agregue el pago en ${portal}.`;
+  }
+  return conLiquidacion.some(
+    (n) => n.periodo === nomina.periodo && n.naturaleza === 'pago_extraordinario',
+  )
+    ? `Este mes tiene un pago extraordinario y el archivo no lo incluye. Agréguelo en ${portal}.`
+    : null;
 }

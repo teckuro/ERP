@@ -92,6 +92,7 @@ import type {
 } from '../../models/declaracion-vista.model';
 import {
   avisoDeclaracion,
+  avisoPagoExtraordinario,
   bloquesLibro,
   bloquesPrevired,
   NOMBRES_DECLARACION,
@@ -255,10 +256,22 @@ export class DeclaracionesContainer {
     };
   });
   readonly puedeRegistrar = computed(() => this.permisos.permisosModulos().liquidaciones.editar);
+  readonly avisos = computed((): string[] => {
+    const nomina = this.nomina();
+    const aviso =
+      nomina &&
+      avisoPagoExtraordinario(this.tipo(), nomina, nominasConLiquidacion(this.resumenes() ?? []));
+    return aviso ? [aviso] : [];
+  });
   readonly textoRevision = computed(() => {
     const cuantas = this.filas().filter((fila) => fila.estado === 'revisar').length;
     const portal = this.tipo() === 'previred' ? 'Previred' : 'Mi DT';
-    return `${plural(cuantas, 'persona tiene', 'personas tienen')} avisos que no impiden enviar, pero pueden pedir un ajuste en ${portal}. Están en la columna Estado.`;
+    const personas = cuantas
+      ? [
+          `${plural(cuantas, 'persona tiene', 'personas tienen')} avisos que no impiden enviar, pero pueden pedir un ajuste en ${portal}. Están en la columna Estado.`,
+        ]
+      : [];
+    return [...this.avisos(), ...personas].join(' ');
   });
 
   constructor() {
@@ -307,7 +320,11 @@ export class DeclaracionesContainer {
           : this.resumenes()!;
       if (carga !== this.carga) return;
       this.resumenes.set(resumenes);
-      const nomina = elegirNomina(this.nominas(), {
+      // Con varias nóminas en el mes se parte por la mensual: es la que se declara.
+      const [mensuales, otras] = [true, false].map((mensual) =>
+        this.nominas().filter((n) => (n.naturaleza === 'liquidacion_legal') === mensual),
+      );
+      const nomina = elegirNomina([...mensuales, ...otras], {
         idNomina,
         periodo: this.mesPedido(),
       });
@@ -519,7 +536,9 @@ export class DeclaracionesContainer {
 
   /** El archivo que se sube al portal. */
   async descargarArchivo(revisado = false): Promise<void> {
-    if (!revisado && this.filas().some((fila) => fila.estado === 'revisar')) {
+    const porRevisar =
+      this.avisos().length > 0 || this.filas().some((fila) => fila.estado === 'revisar');
+    if (!revisado && porRevisar) {
       this.confirmarRevision.set(true);
       return;
     }

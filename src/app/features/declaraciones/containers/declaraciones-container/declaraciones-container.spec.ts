@@ -297,6 +297,38 @@ describe('DeclaracionesContainer', () => {
     ).toEqual(['archivo', 'detalle']);
   });
 
+  it('avisa del pago extraordinario del mes sin sumarlo, y pregunta antes de descargar', async () => {
+    const extra = { ...nomina('extra', '2026-11'), naturaleza: 'pago_extraordinario' as const };
+    nominas.listarResumenes.mockResolvedValue([extra, nomina('nov', '2026-11')]);
+    const pantalla = await crear();
+    expect(libro.construirBorradorDesdeNomina).toHaveBeenCalledExactlyOnceWith('nov');
+    const aviso = 'Este mes tiene un pago extraordinario y el archivo no lo incluye. Agréguelo en ';
+    expect(pantalla.avisos()).toEqual([`${aviso}Mi DT.`]);
+    expect(texto()).toContain(aviso);
+
+    await pantalla.descargarArchivo();
+    await estable();
+    expect(descargas).toEqual([]);
+    expect(pantalla.confirmarRevision()).toBe(true);
+    expect(pantalla.textoRevision()).toBe(`${aviso}Mi DT.`);
+
+    fixture.componentRef.setInput('tipo', 'previred');
+    expect(pantalla.avisos()).toEqual([`${aviso}Previred.`]);
+  });
+
+  it('un pago extraordinario de otro mes no genera aviso', async () => {
+    const extra = { ...nomina('extra', '2026-10'), naturaleza: 'pago_extraordinario' as const };
+    nominas.listarResumenes.mockResolvedValue([extra, nomina('nov', '2026-11')]);
+    expect((await crear()).avisos()).toEqual([]);
+  });
+
+  it('en la nómina del pago extraordinario avisa que repite el sueldo', async () => {
+    const extra = { ...nomina('extra', '2026-11'), naturaleza: 'pago_extraordinario' as const };
+    nominas.listarResumenes.mockResolvedValue([nomina('nov', '2026-11'), extra]);
+    parametros.next({ nominaPeriodoId: 'extra', periodo: '2026-11' });
+    expect((await crear()).avisos()[0]).toContain('repite el sueldo del mes');
+  });
+
   it('un mes sin nómina lo dice en vez de declarar otro mes', async () => {
     parametros.next({ periodo: '2026-12' });
     const pantalla = await crear();

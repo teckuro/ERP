@@ -1,8 +1,9 @@
-import { inject } from '@angular/core';
+import { DestroyRef, inject } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
 import { TEMAS_USO, type RespuestasUso } from '../../../../../core/empresa-uso/uso-empresa.rules';
 import { UsoEmpresaStore } from '../../../../../core/empresa-uso/uso-empresa.store';
+import { EMPTY_EMPLEADO_FORM_CATALOGOS } from '../../../models/empleado-catalogos.model';
 import { EmpleadosFormOrchestratorService } from '../../../services/empleados-form-orchestrator.service';
 import { ContratoComponent } from './contrato';
 
@@ -160,5 +161,71 @@ describe('ContratoComponent: lo que la empresa no usa (USO-01)', () => {
     // Con honorarios el contrato no aplica: se prueba aparte.
     const aHonorarios = crearCon(NADA, (c) => c.relacionLaboral.setValue('HONORARIOS'));
     expect(aHonorarios.honorarios).toBe(true);
+  });
+});
+
+describe('ContratoComponent: cargas por tipo y paso a indefinido', () => {
+  function crearFicha() {
+    const servicio = TestBed.inject(EmpleadosFormOrchestratorService);
+    const form = servicio.createForm();
+    TestBed.runInInjectionContext(() =>
+      servicio.configureFormBehavior(form, inject(DestroyRef), () => EMPTY_EMPLEADO_FORM_CATALOGOS),
+    );
+    const fixture = TestBed.createComponent(ContratoComponent);
+    fixture.componentInstance.formGroup = form.controls.contrato;
+    fixture.componentInstance.enFicha = true;
+    const ver = () => {
+      fixture.changeDetectorRef.markForCheck();
+      fixture.detectChanges();
+      return fixture.nativeElement as HTMLElement;
+    };
+    return { servicio, form, controls: form.controls.contrato.controls, ver };
+  }
+
+  it('pide los tipos solo si hay cargas, y no deja pasar del total', () => {
+    const { controls, ver } = crearFicha();
+    expect(ver().querySelector('#empleado-cargas-invalidas')).toBeNull();
+
+    controls.cargas.setValue(2);
+    controls.cargasMaternales.setValue(1);
+    controls.cargasInvalidas.setValue(2);
+    controls.cargasInvalidas.markAsTouched();
+    expect(ver().textContent).toContain('Supera el total de cargas.');
+    expect(controls.cargasMaternales.valid).toBe(false);
+
+    controls.cargasInvalidas.setValue(1);
+    expect(controls.cargasMaternales.valid && controls.cargasInvalidas.valid).toBe(true);
+
+    controls.cargas.setValue(0);
+    expect([controls.cargasMaternales.value, controls.cargasInvalidas.value]).toEqual([0, 0]);
+  });
+
+  it('exige la fecha si el contrato guardado era a plazo fijo', () => {
+    const { servicio, form, controls, ver } = crearFicha();
+    controls.fechaIngreso.setValue('2026-06-01');
+    controls.tipoContrato.setValue('PLAZO_FIJO');
+    servicio.recordarTipoGuardado(form, 'PLAZO_FIJO');
+    expect(ver().querySelector('#empleado-indefinido-desde')).toBeNull();
+    expect(controls.indefinidoDesde.valid).toBe(true);
+
+    controls.tipoContrato.setValue('INDEFINIDO');
+    controls.indefinidoDesde.markAsTouched();
+    expect(ver().textContent).toContain('Indique desde cuándo el contrato es indefinido.');
+
+    controls.indefinidoDesde.setValue('2026-05-31');
+    expect(ver().textContent).toContain('No puede ser anterior a la fecha de ingreso.');
+
+    controls.indefinidoDesde.setValue('2026-11-15');
+    expect(controls.indefinidoDesde.valid).toBe(true);
+
+    controls.tipoContrato.setValue('PLAZO_FIJO');
+    expect(controls.indefinidoDesde.value).toBe('');
+  });
+
+  it('en un contrato que ya era indefinido es opcional', () => {
+    const { servicio, form, controls } = crearFicha();
+    controls.tipoContrato.setValue('INDEFINIDO');
+    servicio.recordarTipoGuardado(form, 'INDEFINIDO');
+    expect(controls.indefinidoDesde.valid).toBe(true);
   });
 });

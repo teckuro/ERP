@@ -131,6 +131,18 @@ describe('lre-identificacion.rules', () => {
     expect(valores.get('1114')).toBe(letra);
   });
 
+  it('1111 a 1113: separa las cargas simples, maternales e inválidas', () => {
+    const trabajador = {
+      ...trabajadorCompleto,
+      cargas: 4,
+      cargasMaternales: 1,
+      cargasInvalidas: 1,
+      tramoAsignacionFamiliar: 'A',
+    };
+    const { valores } = construirIdentificacionLre({ periodo: '2026-05', trabajador, empresa });
+    expect(['1111', '1112', '1113'].map((c) => valores.get(c))).toEqual(['2', '1', '1']);
+  });
+
   it('sin días en la liquidación los calcula: ingreso y retiro, ausencias y licencias', () => {
     const r = construirIdentificacionLre({
       periodo: '2026-05',

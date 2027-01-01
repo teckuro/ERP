@@ -30,6 +30,7 @@ import {
   faltaFechaMovimiento,
   formatearFechaPrevired,
   resolverMovimientoPersonalPrevired,
+  type ContratoMovimientoPrevired,
   type PreviredMovimientoPersonalResult,
 } from './previred-movimiento-personal.rules';
 import {
@@ -62,6 +63,8 @@ const TASA_CESANTIA_INDEFINIDO = 0.024;
 const TASA_CESANTIA_ONCE_ANIOS = 0.008;
 const TASA_CESANTIA_PLAZO = 0.03;
 const TASA_SALUD_LEGAL = 0.07;
+/** Campos 19 a 21: lo más que Previred recibe de cada tipo de carga. */
+const MAXIMO_CARGAS = { simples: 13, maternales: 1, invalidas: 1 } as const;
 const MONEDA_PLAN_PESOS = 1;
 const CODIGOS_SALUD = ['3143', '3144'];
 const CODIGO_LRE_CREDITO_CAJA = '3110';
@@ -90,6 +93,8 @@ export interface ConstruirArchivo105PreviredInput {
   trabajadores: readonly PreviredTrabajadorLiquidacionInput[];
   catalogoCampoArchivo: readonly CatalogoCampoArchivoEntrada[];
   parametrosEmpresa: PreviredParametrosEmpresa;
+  /** La nómina es una rectificación: lo de quien ya se retiró es un pago posterior al finiquito. */
+  esRectificacion?: boolean;
 }
 
 export interface PreviredArchivo105Export {
@@ -116,6 +121,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
   rentaCesantiaMesAnterior?: number | null;
   catalogoCampoArchivo: readonly CatalogoCampoArchivoEntrada[];
   parametrosEmpresa: PreviredParametrosEmpresa;
+  esRectificacion?: boolean;
 }): {
   registro: Previred105ValoresCampo | null;
   /** Una por cada movimiento de personal después del primero. */
@@ -188,7 +194,7 @@ export function construirRegistro105DesdeLiquidacion(input: {
 
   const movimiento = resolverMovimientoPersonalPrevired(
     input.novedades,
-    contratoMovimiento(input.periodo, enriquecido),
+    contratoMovimiento(input, enriquecido),
   );
   const topeCesantia = input.parametrosEmpresa.topeCesantia ?? null;
   const cesantiaMes = resolverBaseCesantia(input.conceptos, baseImponible, topeCesantia);
@@ -319,9 +325,9 @@ export function construirRegistro105DesdeLiquidacion(input: {
       17: movimiento.fechaHasta,
       37: pesado.campos[39] ? puesto : '',
       18: enriquecido.tramoAsignacionFamiliar,
-      19: enriquecido.cargasSimples,
-      20: enriquecido.cargasMaternales,
-      21: enriquecido.cargasInvalidas,
+      19: Math.min(enriquecido.cargasSimples, MAXIMO_CARGAS.simples),
+      20: Math.min(enriquecido.cargasMaternales, MAXIMO_CARGAS.maternales),
+      21: Math.min(enriquecido.cargasInvalidas, MAXIMO_CARGAS.invalidas),
       92: rima,
       105: input.trabajador.centroCosto ?? enriquecido.centroCosto ?? '',
     },
@@ -424,10 +430,15 @@ function resolverBaseCesantia(
   return Math.min(Math.max(sumarHaberesImponibles(conceptos), baseImponible), topeCesantia);
 }
 
-function contratoMovimiento(periodo: string, ficha: PreviredTrabajadorEnriquecido) {
+function contratoMovimiento(
+  { periodo, esRectificacion }: Pick<ConstruirArchivo105PreviredInput, 'periodo' | 'esRectificacion'>,
+  ficha: PreviredTrabajadorEnriquecido,
+): ContratoMovimientoPrevired {
   return {
     periodo,
+    esRectificacion,
     tipoContrato: ficha.tipoContrato,
+    indefinidoDesde: ficha.indefinidoDesde,
     fechaIngreso: ficha.fechaIngreso,
     fechaRetiro: ficha.fechaRetiro,
   };
@@ -454,8 +465,22 @@ function advertenciasCargas(
   ficha: PreviredTrabajadorEnriquecido,
   asignacionFamiliar: number,
 ): PreviredAdvertencia[] {
-  if (ficha.tramoAsignacionFamiliar !== 'D' || asignacionFamiliar <= 0) return [];
+  const tipos = [
+    ['simples', ficha.cargasSimples],
+    ['maternales', ficha.cargasMaternales],
+    ['invalidas', ficha.cargasInvalidas],
+  ] as const;
+  const sobran = tipos
+    .filter(([tipo, cantidad]) => cantidad > MAXIMO_CARGAS[tipo])
+    .map(
+      ([tipo, cantidad]): PreviredAdvertencia => ({
+        nivel: 'revision',
+        mensaje: `${nombre}: tiene ${cantidad} cargas ${tipo === 'invalidas' ? 'inválidas' : tipo} y el archivo de Previred acepta ${MAXIMO_CARGAS[tipo]}. Corrija el resto en Previred.`,
+      }),
+    );
+  if (ficha.tramoAsignacionFamiliar !== 'D' || asignacionFamiliar <= 0) return sobran;
   return [
+    ...sobran,
     {
       nivel: 'bloqueo',
       mensaje: `${nombre}: tiene asignación familiar y no se conoce su tramo. Indíquelo en la ficha.`,
@@ -679,6 +704,7 @@ export function construirArchivo105Previred(
       rentaCesantiaMesAnterior: fila.rentaCesantiaMesAnterior,
       catalogoCampoArchivo: input.catalogoCampoArchivo,
       parametrosEmpresa: input.parametrosEmpresa,
+      esRectificacion: input.esRectificacion,
     });
 
     advertencias.push(...resultado.advertencias);
@@ -759,16 +785,16 @@ function sumarPorCodigoLre(
 function construirFilaTrabajadorPrevired(
   fila: PreviredTrabajadorLiquidacionInput,
   resultado: ReturnType<typeof construirRegistro105DesdeLiquidacion>,
-  { periodo, parametrosEmpresa }: ConstruirArchivo105PreviredInput,
+  input: ConstruirArchivo105PreviredInput,
 ): PreviredTrabajadorFila {
   const enriquecido = fichaInformada(fila.enriquecido, fila.conceptos);
   const movimiento = resolverMovimientoPersonalPrevired(
     fila.novedades,
-    enriquecido ? contratoMovimiento(periodo, enriquecido) : null,
+    enriquecido ? contratoMovimiento(input, enriquecido) : null,
   );
   const cotizaciones = cotizacionesPlanilla(
     fila.conceptos,
-    (parametrosEmpresa.codigoCcaf ?? '00') !== '00',
+    (input.parametrosEmpresa.codigoCcaf ?? '00') !== '00',
   );
   return {
     idLiquidacionTrabajador: fila.trabajador.idLiquidacionTrabajador,

@@ -2020,6 +2020,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       contrato.tipoContrato,
       contrato.fechaContrato,
       contrato.fechaTermino,
+      contrato.indefinidoDesde,
       contrato.causalTerminoLre,
       contrato.idTipoJornada,
       contrato.horasSemanales,
@@ -2028,6 +2029,8 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
       contrato.tiempoColacionMinutos,
       contrato.tipoGratificacion,
       contrato.cargas,
+      contrato.cargasMaternales,
+      contrato.cargasInvalidas,
       contrato.idTramoCarga,
       contrato.casaParticularModalidad,
       contrato.casaParticularLabores,
@@ -2075,6 +2078,7 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     contrato.tipoContrato.setValue(null, { emitEvent: false });
     contrato.fechaContrato.setValue("", { emitEvent: false });
     contrato.fechaTermino.setValue("", { emitEvent: false });
+    contrato.indefinidoDesde.setValue("", { emitEvent: false });
     contrato.causalTerminoLre.setValue(null, { emitEvent: false });
     contrato.idTipoJornada.setValue(null, { emitEvent: false });
     contrato.horasSemanales.setValue(null, { emitEvent: false });
@@ -2101,6 +2105,8 @@ export class FormEmpleadoComponent implements OnInit, DelegadoModalAltaEmpleado 
     contrato.zonaExtremaTerritorio.setValue("", { emitEvent: false });
     contrato.zonaExtremaPorcentaje.setValue(null, { emitEvent: false });
     contrato.cargas.setValue(0, { emitEvent: false });
+    contrato.cargasMaternales.setValue(0, { emitEvent: false });
+    contrato.cargasInvalidas.setValue(0, { emitEvent: false });
     contrato.idTramoCarga.setValue(null, { emitEvent: false });
 
     prevision.tipoRegimenPrevisional.setValue("NINGUNA", { emitEvent: false });

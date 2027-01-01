@@ -56,7 +56,9 @@
   white-space: nowrap;
 }
 
-.nomina {
+/* La grilla deja cada herramienta del tamaño de un ícono: el selector necesita su ancho. */
+:host ::ng-deep app-data-grid.declaraciones-grid .nomina {
+  width: auto;
   height: 36px;
   max-width: 180px;
   box-sizing: border-box;
@@ -69,7 +71,7 @@
   font-size: var(--erp-letra-14);
 }
 
-.nomina:focus-visible {
+:host ::ng-deep app-data-grid.declaraciones-grid .nomina:focus-visible {
   outline: 2px solid var(--erp-primary);
   outline-offset: 1px;
 }
@@ -79,7 +81,7 @@
     white-space: normal;
   }
 
-  .nomina {
+  :host ::ng-deep app-data-grid.declaraciones-grid .nomina {
     height: 44px;
     max-width: 130px;
   }

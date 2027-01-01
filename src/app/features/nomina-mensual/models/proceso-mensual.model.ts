@@ -263,6 +263,8 @@ export interface TrabajadorMotorCalculoSnapshot {
   adicionalGesUf: number | null;
   horasSemanales: number | null;
   cargasFamiliares: number | null;
+  /** Cuántas de `cargasFamiliares` son inválidas: se pagan doble. */
+  cargasInvalidas?: number | null;
   idTramoCarga: number | null;
   tipoGratificacion: string | null;
   gratificacionProporcional: boolean | null;
@@ -671,6 +673,7 @@ export function trabajadorSnapshotDesdeFicha(
     adicionalGesUf: asNumber(previsionSalud['adicionalAugeGes']),
     horasSemanales: asNumber(contrato['horasSemanales']) ?? asNumber(contrato['jornadaSemanal']),
     cargasFamiliares: asNumber(contrato['cargasFamiliares']) ?? asNumber(contrato['cargas']),
+    cargasInvalidas: asNumber(contrato['cargasInvalidas']),
     idTramoCarga: asNumber(contrato['idTramoCarga']),
     tipoGratificacion: asString(contrato['tipoGratificacion']),
     gratificacionProporcional:

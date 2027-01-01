@@ -1,3 +1,7 @@
+import {
+  repartirCargas,
+  type CargasFicha,
+} from '../../remuneraciones-salidas/rules/cargas-familiares.rules';
 import { resolverExclusionAportes } from '../../nomina-mensual/rules/proceso-mensual-aportes-reforma.rules';
 
 /** APV de la ficha, con los códigos de las tablas 11 y 12 de Previred. */
@@ -7,10 +11,11 @@ export interface PreviredApvFicha {
   depositoConvenido: number;
 }
 
-/** Trabajo pesado y APV con que se calculó la nómina. */
+/** Trabajo pesado, paso a indefinido y APV con que se calculó la nómina. */
 export interface PreviredCotizacionesExtra {
   cargo: string | null;
   tipoTrabajoPesado: string | null;
+  indefinidoDesde?: string | null;
   apv: PreviredApvFicha | null;
 }
 
@@ -311,7 +316,7 @@ export function mapearFilaPersonaFactores(
   row: PreviredDatosPersonaFactoresRow,
   fallbackNombreCompleto?: string | null,
   condiciones: ReadonlySet<string> = new Set(),
-  tramo: string | null = null,
+  cargasFicha: CargasFicha | null = null,
   extra: PreviredCotizacionesExtra | null = null,
 ): PreviredTrabajadorEnriquecido | null {
   if (row.id_persona == null) return null;
@@ -327,8 +332,9 @@ export function mapearFilaPersonaFactores(
         ? 'ISAPRE'
         : null;
 
-  const cargas = Math.min(13, Math.max(0, Number(row.cargas ?? 0)));
-  const letraTramo = tramo?.trim().toUpperCase() ?? '';
+  const cargas = repartirCargas(row.cargas, cargasFicha);
+  const conCargas = cargas.simples + cargas.maternales + cargas.invalidas > 0;
+  const letraTramo = cargasFicha?.tramoAsignacionFamiliar?.trim().toUpperCase() ?? '';
   const sexoRaw = (row.sexo ?? '').trim().toUpperCase();
   const sexo: 'M' | 'F' | null = sexoRaw === 'M' || sexoRaw === 'F' ? sexoRaw : null;
 
@@ -349,11 +355,11 @@ export function mapearFilaPersonaFactores(
     saludTipo,
     codigoSalud: mapearCodigoSaludDesdeNombre(row.salud_nombre_full, saludTipo),
     seguroCesantia: row.seguro_cesantia === true,
-    cargasSimples: cargas,
-    cargasMaternales: 0,
-    cargasInvalidas: 0,
+    cargasSimples: cargas.simples,
+    cargasMaternales: cargas.maternales,
+    cargasInvalidas: cargas.invalidas,
     // Sin cargas o sin tramo no hay monto que informar: D, sin derecho.
-    tramoAsignacionFamiliar: cargas > 0 && /^[ABC]$/.test(letraTramo) ? letraTramo : 'D',
+    tramoAsignacionFamiliar: conCargas && /^[ABC]$/.test(letraTramo) ? letraTramo : 'D',
     centroCosto: null,
     fechaNacimiento: row.fecha_nacimiento ?? null,
     pensionado: condiciones.has('PENSIONADO') || condiciones.has('PENSIONADO_INVALIDEZ_TOTAL'),
@@ -368,6 +374,7 @@ export function mapearFilaPersonaFactores(
     fechaRetiro: row.fretiro ?? null,
     cargo: extra?.cargo ?? null,
     tipoTrabajoPesado: extra?.tipoTrabajoPesado ?? null,
+    indefinidoDesde: extra?.indefinidoDesde ?? null,
     apv: extra?.apv ?? null,
   };
 }

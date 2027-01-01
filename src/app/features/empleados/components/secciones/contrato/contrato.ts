@@ -155,6 +155,20 @@ export class ContratoComponent {
     );
   }
 
+  /** Solo en la ficha: un contrato nuevo que parte indefinido no tiene fecha de cambio. */
+  get pideIndefinidoDesde(): boolean {
+    return this.enFicha && this.formGroup.controls.tipoContrato.value === 'INDEFINIDO';
+  }
+
+  get tieneCargas(): boolean {
+    return Number(this.formGroup.controls.cargas.value ?? 0) > 0;
+  }
+
+  mensajeTipoCarga(control: 'cargasMaternales' | 'cargasInvalidas'): string {
+    if (this.tieneError(control, 'min')) return 'No puede ser negativo.';
+    return this.tieneError(control, 'cargasTotal') ? 'Supera el total de cargas.' : '';
+  }
+
   get esModoHonorarios(): boolean {
     return this.formGroup.controls.relacionLaboral.value === 'HONORARIOS';
   }

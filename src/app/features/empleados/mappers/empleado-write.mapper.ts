@@ -45,6 +45,8 @@ export function buildPersonaInsert(payload: CrearEmpleadoPayload, rut: RutParts)
     observaciones_direccion: payload.observacionesDireccion,
     id_tramo_carga: payload.idTramoCarga,
     cargas: payload.cargas,
+    cargas_maternales: payload.cargasMaternales,
+    cargas_invalidas: payload.cargasInvalidas,
     estado: mapEmpleadoEstadoToPersonaEstado(estadoInicial),
     estado_ficha: mapEmpleadoEstadoToEstadoFicha(estadoInicial),
     apto_para_remuneraciones: false,
@@ -141,6 +143,7 @@ export function buildContratoInsert(
     fecha_inicio: payload.fechaIngreso,
     fecha_contrato: payload.fechaContrato,
     fecha_termino: payload.fechaTermino,
+    indefinido_desde: payload.indefinidoDesde,
     causal_termino_lre: payload.fechaTermino ? payload.causalTerminoLre : null,
     estado: mapEmpleadoEstadoToContratoEstado(payload.estado),
   };
