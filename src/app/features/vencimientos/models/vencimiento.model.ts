@@ -20,6 +20,8 @@ export interface Vencimiento {
   ruta: string;
   queryParams: Record<string, string>;
   estado: EstadoVencimiento;
+  /** De quién es. El título termina con este nombre. */
+  persona?: string;
   /** Solo en lo que se repite cada mes, con el mes que se paga o declara (`aaaa-mm`). */
   mensual?: { obligacion: ObligacionMensual; periodo: string };
   /** Solo en los recordatorios propios, que se resuelven aquí mismo. */

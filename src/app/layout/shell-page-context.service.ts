@@ -39,8 +39,18 @@ export type ShellIcono = {
   ejecutar: () => void;
 };
 
+/** Otra forma de ver la misma pantalla, como «Calendario» y «Lista». */
+export type ShellVista = {
+  id: string;
+  label: string;
+  icono: LucideIconData;
+  activa: boolean;
+  elegir: () => void;
+};
+
 export type ShellPageContext = {
   mes?: ShellMes;
+  vistas?: ShellVista[];
   iconos?: ShellIcono[];
   /** En móvil la acción principal y los íconos van en la franja (pantallas con franja propia). */
   accionesEnFranja?: boolean;
@@ -114,6 +124,7 @@ export class ShellPageContextService {
   readonly aviso = computed(() => this.contextState().aviso);
   readonly mes = computed(() => this.contextState().mes);
   readonly iconos = computed(() => this.contextState().iconos ?? []);
+  readonly vistas = computed(() => this.contextState().vistas ?? []);
   readonly accionesEnFranja = computed(() => this.contextState().accionesEnFranja === true);
   readonly primaryAction = computed(() => this.contextState().primaryAction);
 

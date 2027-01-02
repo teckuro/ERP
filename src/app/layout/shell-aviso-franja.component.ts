@@ -1,3 +1,4 @@
+import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { ChevronLeftIcon, ChevronRightIcon, LucideAngularModule } from 'lucide-angular';
 
@@ -8,7 +9,7 @@ import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-a
 @Component({
   selector: 'app-shell-aviso-franja',
   standalone: true,
-  imports: [IconoAccionComponent, LucideAngularModule],
+  imports: [IconoAccionComponent, LucideAngularModule, NgTemplateOutlet],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (mes(); as m) {
@@ -46,9 +47,29 @@ import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-a
               <lucide-icon [img]="icono.icono" aria-hidden="true"></lucide-icon>
             </button>
           }
+          <ng-container [ngTemplateOutlet]="botonesVista" />
         </span>
       </div>
+    } @else if (vistas().length) {
+      <div class="franja franja--mes">
+        <span class="franja__mes franja__mes--solo">{{ vistaActiva() }}</span>
+        <span class="franja__iconos"><ng-container [ngTemplateOutlet]="botonesVista" /></span>
+      </div>
     }
+    <ng-template #botonesVista>
+      @for (vista of vistas(); track vista.id) {
+        <button
+          type="button"
+          class="franja__icono"
+          [title]="vista.label"
+          [attr.aria-label]="vista.label"
+          [attr.aria-pressed]="vista.activa"
+          (click)="vista.elegir()"
+        >
+          <lucide-icon [img]="vista.icono" aria-hidden="true"></lucide-icon>
+        </button>
+      }
+    </ng-template>
     @if (accionesEnFranja()) {
       <section class="franja" aria-label="Aviso y acciones">
         <p class="franja__contexto">
@@ -154,6 +175,14 @@ import { IconoAccionComponent } from '../shared/components/ui/primitives/icono-a
         cursor: pointer;
       }
 
+      .franja__mes--solo {
+        padding-left: 12px;
+      }
+
+      .franja__icono[aria-pressed='true'] {
+        background: var(--erp-primary);
+      }
+
       .franja__icono:disabled {
         opacity: 0.4;
       }
@@ -245,6 +274,8 @@ export class ShellAvisoFranjaComponent {
   });
   readonly mes = this.contexto.mes;
   readonly iconos = this.contexto.iconos;
+  readonly vistas = this.contexto.vistas;
+  readonly vistaActiva = computed(() => this.vistas().find(({ activa }) => activa)?.label ?? '');
   /** El mes ya está sobre el aviso: «Diciembre 2026, falta confirmar» queda en «Falta confirmar». */
   readonly contextoAviso = computed(() => {
     const texto = this.aviso()?.contexto ?? '';
