@@ -138,7 +138,7 @@ describe('ResumenContainer', () => {
     await esperar();
     expect(texto()).toContain('Cierre la nómina del mes');
     expect(texto()).toContain('Vence hoy');
-    const enlace = el().querySelector<HTMLAnchorElement>('.accion')!;
+    const enlace = el().querySelector<HTMLAnchorElement>('.lidera a')!;
     expect(enlace.getAttribute('href')).toBe('/remuneraciones/nominas/n1');
     const aviso = TestBed.inject(ShellPageContextService).context().aviso;
     expect(aviso).toMatchObject({ titulo: 'Cierre la nómina del mes', cantidad: 1 });
