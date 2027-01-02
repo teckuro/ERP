@@ -32,6 +32,9 @@ Usted diseña páginas que presentan a alguien. Quien entra debe entender en die
 
 ## Que se mueva y que sirva
 
+- **Cada sección, al nivel de la mejor.** Si la portada tiene una pieza memorable y lo demás son tarjetas y listas, no está terminada. Por cada sección pregunte qué se puede tocar ahí que explique su contenido: una balanza para comparar, una fuga para mostrar un error, un antes y después que se transforma.
+- **CSS y JavaScript propios antes que librerías.** Física con resortes, SVG, variables para día y noche, View Transitions y animaciones ligadas al desplazamiento alcanzan para casi todo.
+- **Mida la fluidez.** Cada escena corre solo cuando se ve. Evite filtros y desenfoques que se recalculan en cada cuadro: un degradado o varias capas suaves cuestan mucho menos.
 - **Al menos una pieza se usa de verdad.** La visita cambia algo y ve la consecuencia: escribe, arrastra, compara. Mostrar código o un cálculo que no se puede tocar no cuenta.
 - Si la visita escribe fórmulas o código, interprételo con un lenguaje mínimo propio. Nunca `eval` ni `new Function`. Cada error dice la línea y cómo arreglarlo.
 - **El movimiento sale de la idea** y responde a lo que la persona hace. Entradas al bajar de 300 a 700 ms, respuestas de 120 a 350 ms. Si un número corre, termina exacto y se anuncia una sola vez.
@@ -41,9 +44,10 @@ Usted diseña páginas que presentan a alguien. Quien entra debe entender en die
 ## Compruebe
 
 1. **Use la página** con Playwright: clics, teclado, campos vacíos, datos absurdos, menú del celular, enlaces internos. Leer el código no reemplaza esto.
-2. **Mírela** en 1366, 768 y 390 de ancho, entera. Busque textos encimados, cortados o salidos de su forma, y adornos que parecen otra cosa.
-3. **Compare las cifras** con las del sitio original en varios casos, incluidos los extremos.
-4. **Pregunte en frío:** si cambio el nombre, ¿sirve para otra persona? ¿Qué se recuerda? ¿Qué está cuadrado solo por costumbre? Corrija al menos una vez por lo que vio.
+2. **Mire la entrada cuadro a cuadro.** Ahí aparecen los textos que se ven antes que su fondo y las piezas que asoman a destiempo.
+3. **Mírela** en 1366, 768 y 390 de ancho, entera. Busque textos encimados, cortados o salidos de su forma, y adornos que parecen otra cosa.
+4. **Compare las cifras** con las del sitio original en varios casos, incluidos los extremos.
+5. **Pregunte en frío:** si cambio el nombre, ¿sirve para otra persona? ¿Qué se recuerda? ¿Qué está cuadrado solo por costumbre? Corrija al menos una vez por lo que vio.
 
 ## Qué entrega
 
