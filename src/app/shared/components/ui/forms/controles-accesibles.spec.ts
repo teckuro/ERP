@@ -50,6 +50,8 @@ describe('accesibilidad de los controles compartidos', () => {
   }
 
   beforeEach(async () => {
+    // El calendario parte en el mes de hoy.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 14) });
     await TestBed.configureTestingModule({ imports: [HostComponent] }).compileComponents();
     fixture = TestBed.createComponent(HostComponent);
     el = fixture.nativeElement;
@@ -57,7 +59,10 @@ describe('accesibilidad de los controles compartidos', () => {
     await actualizar();
   });
 
-  afterEach(() => el.remove());
+  afterEach(() => {
+    el.remove();
+    vi.useRealTimers();
+  });
 
   it('el id queda solo en el control, para que <label for> lo encuentre', () => {
     expect(el.querySelectorAll('#cargo')).toHaveLength(1);

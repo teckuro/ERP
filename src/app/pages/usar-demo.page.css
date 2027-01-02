@@ -36,7 +36,7 @@
   display: grid;
   gap: 4px;
   margin: 0;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--erp-elegido);
   padding: 12px 16px;
   font-size: var(--erp-letra-14);

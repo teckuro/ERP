@@ -37,7 +37,7 @@ async function loginIfNeeded(page: Page) {
     'Faltan E2E_SUPABASE_AUTH_EMAIL/E2E_SUPABASE_AUTH_PASSWORD para capturar Creacion avanzada.',
   );
 
-  await expect(page.locator('#acceso-titulo')).toContainText('Ingresar');
+  await expect(page.locator('#acceso-titulo')).toContainText('Ingrese a su cuenta');
   await page.locator('#login-email').fill(credentials.email);
   await page.locator('#login-password').fill(credentials.password);
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();

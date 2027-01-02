@@ -47,7 +47,7 @@ test.describe('catalogo visual de ventanas', () => {
     });
 
     await page.goto('/login');
-    await expect(page.locator('#acceso-titulo')).toContainText('Ingresar');
+    await expect(page.locator('#acceso-titulo')).toContainText('Ingrese a su cuenta');
     await page.screenshot({ path: resolve(outputDir, 'login.png'), fullPage: true });
 
     await page.locator('#login-email').fill(credentials.email);
