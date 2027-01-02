@@ -117,6 +117,8 @@ export function accionDePlazo({ ruta, queryParams }: Pick<Vencimiento, 'ruta' | 
   if (queryParams['pestana'])
     return queryParams['pestana'] === 'lre' ? 'Ir al Libro' : 'Ir a Previred';
   if (pantalla.includes('nominas')) return queryParams['nueva'] ? 'Crear nómina' : 'Ir a la nómina';
+  if (pantalla[0] === 'empleados')
+    return pantalla.includes('anexo') ? 'Ir al anexo' : 'Ir al contrato';
   const nombres: Readonly<Record<string, string>> = {
     liquidaciones: 'Ir a Liquidaciones',
     finiquitos: 'Ir a Finiquitos',

@@ -1,0 +1,40 @@
+<app-panel-lateral [titulo]="titulo()" [subtitulo]="subtitulo()" (cerrar)="cerrar.emit()">
+  @if (conBusqueda()) {
+    <label class="busca">
+      <lucide-icon [img]="lupa" [size]="16" aria-hidden="true" />
+      <span class="sr-only">Buscar</span>
+      <input
+        type="search"
+        placeholder="Nombre"
+        autocomplete="off"
+        [value]="busqueda()"
+        (input)="busqueda.set($any($event.target).value)"
+      />
+    </label>
+  }
+  @for (seccion of secciones(); track seccion.clave) {
+    @if (seccion.titulo) {
+      <h3>{{ seccion.titulo }}</h3>
+    }
+    <ul>
+      @for (item of seccion.filas; track item.fila.id) {
+        <li>
+          <button
+            type="button"
+            class="fila"
+            data-testid="plazo-panel"
+            (click)="resolver.emit(item.fila)"
+          >
+            <span class="fila__texto">
+              <strong>{{ item.nombre }}</strong>
+              <small>{{ item.detalle }}</small>
+            </span>
+            <lucide-icon [img]="flecha" [size]="16" aria-hidden="true" />
+          </button>
+        </li>
+      }
+    </ul>
+  } @empty {
+    <p class="texto" role="status">Nadie con ese nombre en esta fecha.</p>
+  }
+</app-panel-lateral>

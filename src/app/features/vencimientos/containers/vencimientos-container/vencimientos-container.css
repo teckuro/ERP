@@ -31,33 +31,24 @@ app-tabla-vencimientos {
   margin-bottom: -1px;
 }
 
-.ven-barra__nuevo {
-  flex: none;
-  align-self: center;
-  height: 36px;
+.ven-reintentar {
   border: 0;
-  border-radius: 6px;
-  background: transparent;
-  padding: 0 8px;
+  background: none;
+  padding: 0 4px;
   color: var(--erp-primary);
   font: inherit;
-  font-size: var(--erp-letra-14);
   font-weight: 600;
   cursor: pointer;
 }
 
-.ven-barra__nuevo:hover:not(:disabled) {
+.ven-reintentar:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 
-.ven-barra__nuevo:focus-visible {
+.ven-reintentar:focus-visible {
+  border-radius: 4px;
   outline: 2px solid var(--erp-primary);
-  outline-offset: 2px;
-}
-
-.ven-barra__nuevo:disabled {
-  opacity: 0.55;
 }
 
 .ven-error {
@@ -67,16 +58,6 @@ app-tabla-vencimientos {
 
 @media (max-width: 767px) {
   .ven-barra {
-    flex-wrap: wrap;
-    height: auto;
-    gap: 0 8px;
     padding: 0 16px;
-  }
-
-  .ven-barra__nuevo {
-    order: -1;
-    width: 100%;
-    height: 44px;
-    margin-top: 12px;
   }
 }

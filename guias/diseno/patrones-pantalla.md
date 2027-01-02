@@ -114,6 +114,13 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).
 - Cada bloque carga y falla por separado: un error no vacía la pantalla.
 
+## Vencimientos
+
+- El calendario se corre y de cada día cuelga un punto por pendiente: grande, de la empresa; chico, de una persona; hueco, recordatorio. Con muchos, una barra con el número.
+- Se elige un día y su hilo baja hasta los nombres; solo ese día lleva botón. Varias personas con lo mismo van en una fila que abre sus nombres en el panel.
+- Lo atrasado lleva un solo hilo rojo. Con más de cuatro atrasos de la empresa, se ordenan en una tabla por mes.
+- En celular el calendario va de pie, con una sección por fecha. La grilla completa está en la vista «Lista».
+
 ## Avisos de la pantalla
 
 - Lo que impide avanzar se publica como `aviso` en el contexto de la cabecera (`bindShellPageContext`): en escritorio va arriba en el panel de la campana y en móvil, además, en una franja bajo la cabecera. No se dibuja una franja propia en la pantalla.
