@@ -93,7 +93,7 @@ describe('LoginPage', () => {
 
   it('muestra el formulario y los plazos del mes', async () => {
     await abrir();
-    expect(raiz().querySelector('h1')?.textContent?.trim()).toBe('Ingresar');
+    expect(raiz().querySelector('h1')?.textContent?.trim()).toBe('Ingrese a su cuenta');
     expect(campo('login-email').autocomplete).toBe('username');
     expect(campo('login-password').type).toBe('password');
     expect(texto()).toContain('Declarar en Previred');
@@ -235,11 +235,11 @@ describe('LoginPage', () => {
 
   it('dice qué pantalla se pedía solo si la conoce', async () => {
     await abrir('/login?returnUrl=%2Fempleados');
-    expect(texto()).toContain('Ingrese para abrir Empleados.');
+    expect(texto()).toContain('Para abrir Empleados.');
     await router.navigateByUrl('/otra');
     await router.navigateByUrl('/login?returnUrl=%2Fgane-un-premio');
     await refrescar();
-    expect(texto()).not.toContain('Ingrese para abrir');
+    expect(texto()).not.toContain('Para abrir');
   });
 
   it('entra a la página que se pedía y rechaza direcciones externas', async () => {
@@ -259,7 +259,7 @@ describe('LoginPage', () => {
     await abrir('/login?returnUrl=%2Fotra');
     await router.navigateByUrl('/login?returnUrl=%2Fempleados');
     await refrescar();
-    expect(texto()).toContain('Ingrese para abrir Empleados.');
+    expect(texto()).toContain('Para abrir Empleados.');
     await enviar('rrhh@empresa.cl', 'secret');
     expect(router.url).toBe('/empleados');
   });
