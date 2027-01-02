@@ -655,7 +655,116 @@ function medirEnPagina({ selectorZona, escala, tactil }) {
       `${largos.length} textos pasan de 85 caracteres por línea; se leen bien entre 65 y 75`,
     );
 
-  // 11. Movimiento
+  // 11. Paleta. Se mide en OKLCH: claridad, intensidad y tono como los ve el ojo.
+  const oklch = ([r, g, b]) => {
+    const [x, y, z] = [r, g, b].map((v) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    const l = Math.cbrt(0.4122214708 * x + 0.5363325363 * y + 0.0514459929 * z);
+    const m = Math.cbrt(0.2119034982 * x + 0.6806995451 * y + 0.1073969566 * z);
+    const s = Math.cbrt(0.0883024619 * x + 0.2817188376 * y + 0.6299787005 * z);
+    const claro = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+    const a = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+    const q = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return {
+      claro,
+      a,
+      q,
+      fuerza: Math.hypot(a, q),
+      tono: ((Math.atan2(q, a) * 180) / Math.PI + 360) % 360,
+    };
+  };
+  const hex = (c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`;
+  const usos = new Map();
+  const usar = (css, donde, tipo) => {
+    const c = color(css);
+    if (c[3] < 0.9) return; // lo transparente depende de lo que tiene detrás
+    const clave = `${tipo}|${hex(c.slice(0, 3))}`;
+    if (!usos.has(clave))
+      usos.set(clave, { tipo, hex: hex(c.slice(0, 3)), donde, veces: 0, ...oklch(c) });
+    usos.get(clave).veces++;
+  };
+  for (const t of textos) usar(t.estilo.color, nombre(t.el), 'texto');
+  for (const el of todos) {
+    const e = estilos.get(el);
+    if (color(e.backgroundColor)[3] > 0) usar(e.backgroundColor, nombre(el), 'fondo');
+    if (px(e.borderTopWidth) > 0) usar(e.borderTopColor, nombre(el), 'línea');
+    if (el.tagName !== 'svg') continue;
+    for (const figura of el.querySelectorAll('path, rect, circle, line, polyline, polygon')) {
+      const f = getComputedStyle(figura);
+      if (f.fill !== 'none') usar(f.fill, nombre(el), 'dibujo');
+      if (f.stroke !== 'none') usar(f.stroke, nombre(el), 'dibujo');
+    }
+  }
+  const pintados = [...usos.values()];
+  const conColor = pintados.filter((u) => u.fuerza >= 0.045).sort((a, b) => a.tono - b.tono);
+  const familias = [];
+  for (const u of conColor) {
+    const ultima = familias.at(-1);
+    if (ultima && u.tono - ultima.at(-1).tono < 22) ultima.push(u);
+    else familias.push([u]);
+  }
+  // El rojo queda a los dos lados del cero.
+  if (familias.length > 1 && familias[0][0].tono + 360 - familias.at(-1).at(-1).tono < 22)
+    familias[0].unshift(...familias.pop());
+  const muestra = (lista) => [...new Set(lista.map((u) => u.hex))].slice(0, 6).join(', ');
+  valores.familiasColor = familias.map((f) => muestra(f));
+  if (familias.length > 3)
+    anotar(
+      'conviene',
+      'paleta',
+      'toda la pantalla',
+      `${familias.length} colores distintos compiten, y bastan 3 (acción, señal y error): ${familias.map((f) => f[0].hex).join(', ')}`,
+    );
+  const estridentes = conColor.filter((u) => u.fuerza > 0.18);
+  if (estridentes.length)
+    anotar(
+      'conviene',
+      'color estridente',
+      estridentes[0].donde,
+      `baje la intensidad de ${muestra(estridentes)}`,
+    );
+  const puros = pintados.filter(
+    (u) => (u.tipo === 'texto' || u.tipo === 'fondo') && u.fuerza < 0.002 && u.claro < 0.985,
+  );
+  if (puros.length)
+    anotar(
+      'conviene',
+      'gris sin tono',
+      puros[0].donde,
+      `${muestra(puros)}: los grises llevan un poco del color de la pantalla`,
+    );
+  const parecidos = [];
+  for (const [i, u] of pintados.entries())
+    for (const o of pintados.slice(i + 1))
+      if (
+        u.tipo === o.tipo &&
+        u.hex !== o.hex &&
+        Math.hypot(u.claro - o.claro, u.a - o.a, u.q - o.q) < 0.008
+      )
+        parecidos.push(`${u.hex} y ${o.hex}`);
+  if (parecidos.length)
+    anotar(
+      'conviene',
+      'colores casi iguales',
+      'toda la pantalla',
+      `${parecidos.slice(0, 4).join('; ')}: deje uno`,
+    );
+  const sueltos = textos.filter((t) => !t.el.closest('button, a, input, select, nav, [role=tab]'));
+  const pintado = sueltos.filter((t) => {
+    const c = oklch(color(t.estilo.color));
+    return c.fuerza >= 0.06 && c.claro < 0.9;
+  });
+  if (sueltos.length >= 10 && pintado.length > sueltos.length * 0.15)
+    anotar(
+      'conviene',
+      'mucho texto en color',
+      nombre(pintado[0].el),
+      `${pintado.length} de ${sueltos.length} textos: el color ya no destaca nada`,
+    );
+
+  // 12. Movimiento
   const mueve = todos.filter((el) => {
     const e = estilos.get(el);
     return px(e.transitionDuration) > 0 && e.transitionProperty.split(', ').includes('all');
@@ -696,6 +805,8 @@ async function revisarFoco(pagina, limite = 30) {
         el.nextElementSibling,
         el.parentElement,
         el.parentElement?.parentElement,
+        // En una fila de lista el foco suele dibujarse en la fila, no en su botón.
+        el.closest('tr, li, [role=row], [role=option]'),
       ].filter(Boolean);
       const foto = () =>
         cadena
@@ -753,7 +864,7 @@ function imprimir({ tamano, medida }) {
   }
   const junta = (datos) => datos.map((d) => d.valor).join(' · ');
   console.log(
-    `\nEn uso: letra ${junta(valores.letras)} | peso ${junta(valores.pesos)} | radio ${junta(valores.radios) || 'ninguno'} | ${valores.coloresTexto.length} colores de texto | ${valores.sombras.length} sombras`,
+    `\nEn uso: letra ${junta(valores.letras)} | peso ${junta(valores.pesos)} | radio ${junta(valores.radios) || 'ninguno'} | ${valores.coloresTexto.length} colores de texto | ${valores.familiasColor.length} familias de color | ${valores.sombras.length} sombras`,
   );
   if (medida.filasALaVista)
     console.log(`Filas de tabla completas a la vista: ${medida.filasALaVista}`);

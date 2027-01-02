@@ -1,0 +1,821 @@
+<!doctype html>
+<!-- Ejemplo: listado de miles con filtros, selección y detalle al lado.
+     Idea: lo primero que se ve es cuánto falta para que algo se acabe, no cuánto hay. -->
+<html
+  lang="es"
+  data-estados="inicial filtros detalle seleccion cargando sin-resultados vacia error"
+>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ejemplo: repuestos de bodega</title>
+    <style>
+      :root {
+        --tinta: #1d2521;
+        --gris: #56625b;
+        --linea: #dfe5e1;
+        --borde: #7d8b83;
+        --fondo: #fff;
+        --suave: #f4f7f5;
+        --accion: #1f5f46;
+        --accion-encima: #174a36;
+        --elegido: #e4f0ea;
+        --alerta: #8d4226;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--control);
+        padding: 0 16px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 3. ESQUELETO DE CARGA: ocupa el lugar de lo que llega, sin brillo que corra */
+      .hueso {
+        height: 12px;
+        border-radius: 4px;
+        background: var(--linea);
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select, textarea) {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      body {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        overflow: hidden;
+      }
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .barra h1 {
+        margin-right: auto;
+      }
+      .buscar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        width: 280px;
+        height: var(--control);
+        padding: 0 12px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        color: var(--gris);
+      }
+      .buscar input {
+        width: 100%;
+        height: calc(var(--control) - 2px);
+        padding: 0;
+        border: 0;
+        outline: 0;
+        background: none;
+        color: var(--tinta);
+      }
+      .buscar input::placeholder {
+        color: var(--gris);
+      }
+      .buscar:focus-within {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      .numero {
+        display: inline-grid;
+        place-items: center;
+        min-width: 20px;
+        height: 20px;
+        padding: 0 4px;
+        border-radius: 10px;
+        background: var(--accion);
+        color: #fff;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 600;
+      }
+      .cuerpo {
+        flex: 1;
+        display: flex;
+        min-height: 0;
+      }
+      .lista {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+      }
+      .fila {
+        display: grid;
+        grid-template-columns: 20px minmax(0, 1fr) 192px 96px 112px;
+        gap: 0 16px;
+        align-items: center;
+        padding: 0 24px;
+        height: 100%;
+        border-bottom: 1px solid var(--linea);
+      }
+      .cabeza {
+        height: 36px;
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 500;
+        color: var(--gris);
+      }
+      .filas {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+      }
+      .cabeza {
+        scrollbar-gutter: stable;
+        overflow-y: hidden;
+        flex: none;
+      }
+      .filas .fila {
+        cursor: pointer;
+      }
+      .filas .fila:hover {
+        background: var(--suave);
+      }
+      .filas .fila.elegida {
+        background: var(--elegido);
+        box-shadow: inset 2px 0 0 var(--accion);
+      }
+      .nombre {
+        min-width: 0;
+      }
+      .nombre button {
+        display: block;
+        max-width: 100%;
+        min-height: 0;
+        height: 24px;
+        padding: 0;
+        border: 0;
+        background: none;
+        font-weight: 600;
+        text-align: left;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .nombre button:focus-visible {
+        outline-offset: 0;
+      }
+      .nombre small,
+      .apoyo {
+        display: block;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      .cifra {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      /* La forma propia: una cinta de 30 días. El largo es el tiempo que queda; la marca, lo que demora el proveedor. */
+      .dura {
+        display: grid;
+        gap: 4px;
+      }
+      .cinta {
+        position: relative;
+        height: 6px;
+        border-radius: 3px;
+        background: var(--linea);
+      }
+      .cinta i {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: 3px;
+        background: #8fa79b;
+      }
+      .cinta b {
+        position: absolute;
+        top: -2px;
+        width: 2px;
+        height: 10px;
+        background: var(--tinta);
+      }
+      .texto {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      .texto small {
+        font-size: 12px;
+        line-height: 16px;
+        font-weight: 400;
+        color: var(--gris);
+      }
+      .tarde .cinta i {
+        background: var(--alerta);
+      }
+      .tarde .texto {
+        font-weight: 600;
+      }
+      /* Sin barra que pintar, el color lo lleva el texto. */
+      .tarde:has(i[style*='width:0%']) .texto {
+        color: var(--alerta);
+      }
+      input[type='checkbox'] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: var(--accion);
+      }
+      .caja {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        margin: -2px;
+        cursor: pointer;
+      }
+      /* Lo que se hace con varios reemplaza a los títulos: mismo alto, nada se corre. */
+      .varios {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        height: 36px;
+        padding: 0 24px;
+        background: var(--elegido);
+        border-bottom: 1px solid var(--linea);
+        flex: none;
+      }
+      .varios button,
+      .enlace {
+        min-height: 24px;
+        padding: 0;
+        border: 0;
+        background: none;
+        color: var(--accion);
+        font-weight: 600;
+      }
+      .varios button:hover,
+      .enlace:hover {
+        background: none;
+        text-decoration: underline;
+      }
+      .lado {
+        width: 360px;
+        flex: none;
+        padding: 24px;
+        border-left: 1px solid var(--linea);
+        overflow-y: auto;
+      }
+      .lado header {
+        display: flex;
+        align-items: flex-start;
+        gap: 16px;
+      }
+      .lado h2 {
+        flex: 1;
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .cerrar {
+        width: var(--control);
+        padding: 0;
+        border: 0;
+        margin: calc((24px - var(--control)) / 2) calc((20px - var(--control)) / 2) 0 0;
+      }
+      dl {
+        margin-top: 24px;
+      }
+      dt {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      dd + dt {
+        margin-top: 16px;
+      }
+      .lado .principal {
+        width: 100%;
+        margin-top: 24px;
+      }
+      fieldset {
+        margin: 24px 0 0;
+        padding: 0;
+        border: 0;
+      }
+      legend {
+        padding: 0;
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+      .opcion {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 36px;
+        cursor: pointer;
+      }
+      .opcion span {
+        margin-left: auto;
+        color: var(--gris);
+        font-variant-numeric: tabular-nums;
+      }
+      .centro {
+        flex: 1;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 8px;
+        padding: 24px;
+        text-align: center;
+      }
+      .centro h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .centro p {
+        max-width: 44ch;
+        color: var(--gris);
+      }
+      .centro button {
+        margin-top: 16px;
+      }
+      .solo-celular {
+        display: none;
+      }
+      @media (max-width: 1024px) {
+        .opcion {
+          min-height: 44px;
+        }
+        .varios,
+        .cabeza {
+          height: 44px;
+        }
+        .varios button {
+          min-height: 44px;
+        }
+        .nombre button {
+          height: 24px;
+        }
+        .con-lado .fila {
+          grid-template-columns: 20px minmax(0, 1fr) 176px;
+        }
+        .con-lado .fila > :nth-child(n + 4) {
+          display: none;
+        }
+        .lado {
+          width: 320px;
+        }
+      }
+      @media (max-width: 767px) {
+        .solo-celular {
+          display: inline;
+        }
+        .barra {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .barra h1 {
+          flex: 1;
+        }
+        .barra .principal {
+          order: 0;
+        }
+        .buscar {
+          order: 1;
+          flex: 1 1 200px;
+          width: auto;
+        }
+        .barra .filtrar {
+          order: 2;
+        }
+        .cabeza {
+          display: none;
+        }
+        .fila,
+        .con-lado .fila {
+          grid-template-columns: 20px minmax(0, 1fr) auto;
+          gap: 8px 12px;
+          padding: 0 16px;
+          align-content: center;
+        }
+        .fila > :nth-child(3) {
+          grid-column: 2/-1;
+          order: 3;
+        }
+        .fila > :nth-child(5) {
+          display: none;
+        }
+        .lado {
+          position: fixed;
+          inset: 0;
+          width: auto;
+          padding: 16px;
+          background: var(--fondo);
+          border: 0;
+        }
+        .solo-pc {
+          display: none;
+        }
+        .varios {
+          padding: 0 16px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="barra">
+      <h1>Repuestos</h1>
+      <label class="buscar"
+        ><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-4-4" /></svg
+        ><input
+          id="buscar"
+          type="search"
+          aria-label="Buscar por nombre o código"
+          placeholder="Nombre o código"
+      /></label>
+      <button type="button" class="filtrar" data-ir="filtros">
+        Filtros <span class="numero" id="cuantos" hidden></span>
+      </button>
+      <button type="button" class="principal">Pedir repuesto</button>
+    </header>
+    <div class="cuerpo" id="cuerpo">
+      <section class="lista" id="lista" aria-label="Repuestos"></section>
+      <aside class="lado" id="lado" tabindex="-1" hidden></aside>
+    </div>
+    <script>
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      /** Lista de miles: dibuja solo lo que se ve. `fila(i)` devuelve el HTML de una fila.
+       * `alto` es un número, o una función (i) si las filas no miden lo mismo.
+       * Una fila que sigue a la vista no se rehace: conserva el foco y lo que esté animando. */
+      function listaLarga(caja, { total, alto, fila, arriba = 0 }) {
+        const altoDe = typeof alto === 'function' ? alto : () => alto;
+        const inicio = [0];
+        for (let i = 0; i < total; i++) inicio.push(inicio[i] + altoDe(i));
+        const interior = document.createElement('div');
+        interior.style.cssText = `position:relative;height:${inicio[total]}px`;
+        caja.replaceChildren(interior);
+        caja.scrollTop = arriba;
+        const puestas = new Map();
+        /** Primera fila que termina después de `y`, buscando por mitades. */
+        const filaEn = (y) => {
+          let [a, b] = [0, total];
+          while (a < b) {
+            const medio = (a + b) >> 1;
+            if (inicio[medio + 1] > y) b = medio;
+            else a = medio + 1;
+          }
+          return a;
+        };
+        const dibujar = () => {
+          const desde = Math.max(0, filaEn(caja.scrollTop) - 4);
+          const hasta = Math.min(total, filaEn(caja.scrollTop + caja.clientHeight) + 5);
+          for (const [i, nodo] of puestas)
+            if (i < desde || i >= hasta) {
+              nodo.remove();
+              puestas.delete(i);
+            }
+          for (let i = desde; i < hasta; i++) {
+            if (puestas.has(i)) continue;
+            const nodo = document.createElement('div');
+            nodo.style.cssText = `position:absolute;inset:${inicio[i]}px 0 auto;height:${altoDe(i)}px`;
+            nodo.innerHTML = fila(i);
+            puestas.set(i, nodo);
+            // En su lugar del documento: así Tab y los lectores siguen el orden que se ve.
+            const siguiente = [...puestas.keys()].filter((k) => k > i).sort((x, y) => x - y)[0];
+            interior.insertBefore(nodo, puestas.get(siguiente) ?? null);
+          }
+        };
+        caja.onscroll = dibujar;
+        dibujar();
+      }
+
+      /** Números siempre iguales: las capturas de hoy y mañana se pueden comparar. */
+      const azar = (semilla) => () => {
+        semilla = (semilla * 16807) % 2147483647;
+        return semilla / 2147483647;
+      };
+
+      // ---- Datos ficticios: 12.480 repuestos ----
+      const r = azar(7),
+        tipos = [
+          'Filtro de aceite',
+          'Pastilla de freno delantera',
+          'Correa de distribución',
+          'Bujía de iridio',
+          'Amortiguador trasero',
+          'Rodamiento de rueda',
+          'Juego completo de empaquetaduras de culata para motor diésel de seis cilindros',
+          'Bomba de agua',
+          'Radiador',
+          'Sensor de oxígeno',
+        ],
+        zonas = ['Pasillo A', 'Pasillo B', 'Patio'];
+      const todo = Array.from({ length: 12480 }, (_, i) => {
+        const uso = 1 + Math.floor(r() * 9),
+          demora = 3 + Math.floor(r() * 12),
+          dura =
+            i % 2083 === 24 ? Math.floor(r() * demora) : demora + 1 + Math.floor(r() * r() * 40);
+        return {
+          id: i,
+          nombre: tipos[(i * 7) % 10],
+          codigo: `RP-${String(10000 + i * 3)}`,
+          quedan: uso * dura,
+          uso,
+          dura,
+          demora,
+          zona: zonas[i % 3],
+          costo: 2900 + Math.floor(r() * 380) * 490 * (i % 10 === 6 ? 12 : 1),
+        };
+      }).sort(
+        (a, b) =>
+          (a.dura < a.demora ? a.dura : 40 + a.dura - a.demora) -
+          (b.dura < b.demora ? b.dura : 40 + b.dura - b.demora),
+      );
+      const tarde = (x) => x.dura < x.demora;
+      let marcados = new Set(),
+        soloTarde = false,
+        zona = new Set(),
+        texto = '',
+        abierto = null,
+        ver = todo;
+      const ALTO = () => (innerWidth < 768 ? 88 : 56);
+      const queda = (x) =>
+        x.dura === 0 ? 'Se acabó' : x.dura === 1 ? 'Queda 1 día' : `Quedan ${x.dura} días`;
+      const cinta = (x) =>
+        `<div class="dura ${tarde(x) ? 'tarde' : ''}"><span class="texto">${queda(x)}<small>llega en ${x.demora}</small></span><span class="cinta" aria-hidden="true"><i style="width:${Math.min(100, (x.dura / 30) * 100)}%"></i><b style="left:${(x.demora / 30) * 100}%"></b></span></div>`;
+      const fila = (i) => {
+        const x = ver[i];
+        return `<div class="fila ${abierto === x.id ? 'elegida' : ''}" role="row" data-id="${x.id}"><span role="cell"><label class="caja"><input type="checkbox" aria-label="Elegir ${x.codigo}" ${marcados.has(x.id) ? 'checked' : ''}></label></span><div class="nombre" role="cell"><button type="button" title="${x.nombre}">${x.nombre}</button><small>${x.codigo}</small></div><div role="cell">${cinta(x)}</div><span role="cell" class="cifra">${x.quedan.toLocaleString('es-CL')}<span class="solo-celular"> u.</span></span><span role="cell" class="cifra">${pesos(x.costo)}</span></div>`;
+      };
+      const centro = (h, p, b) => `<div class="centro"><h2>${h}</h2><p>${p}</p>${b}</div>`;
+      function filtrar() {
+        const t = texto.toLowerCase();
+        ver = todo.filter(
+          (x) =>
+            (!soloTarde || tarde(x)) &&
+            (!zona.size || zona.has(x.zona)) &&
+            (!t || (x.nombre + x.codigo).toLowerCase().includes(t)),
+        );
+        const n = zona.size + +soloTarde;
+        $('#cuantos').hidden = !n;
+        $('#cuantos').textContent = n;
+      }
+      function pintar(subir) {
+        filtrar();
+        const arriba = subir ? 0 : ($('.filas')?.scrollTop ?? 0);
+        if (!ver.length) {
+          $('#lista').innerHTML = centro(
+            'Ningún repuesto calza',
+            texto
+              ? `Nada se llama «${texto.replace(/[<&]/g, '')}»${zona.size || soloTarde ? ' con los filtros puestos' : ''}. Pruebe con parte del nombre o con el código.`
+              : 'Ningún repuesto cumple los filtros puestos.',
+            '<button type="button" data-limpiar>Ver todos los repuestos</button>',
+          );
+          return;
+        }
+        const n = marcados.size;
+        $('#lista').innerHTML =
+          (n
+            ? `<div class="varios" role="status"><span><strong>${n.toLocaleString('es-CL')}</strong> elegidos</span>${n < ver.length ? `<button type="button" data-todos>Elegir los ${ver.length.toLocaleString('es-CL')}</button>` : ''}<button type="button">Pedir</button><button type="button" data-ninguno>Soltar</button></div>`
+            : `<div class="fila cabeza" role="row"><span></span><span role="columnheader">Repuesto</span><span role="columnheader">Alcanza para</span><span role="columnheader" class="cifra">Unidades</span><span role="columnheader" class="cifra">Costo</span></div>`) +
+          '<div class="filas" role="table" aria-label="Lista de repuestos"></div>';
+        const caja = $('.filas');
+        listaLarga(caja, { total: ver.length, alto: ALTO(), fila, arriba });
+      }
+      const cruz =
+        '<button type="button" class="cerrar" aria-label="Cerrar" data-ir="inicial"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>';
+      function lado(html) {
+        const l = $('#lado');
+        l.hidden = !html;
+        l.innerHTML = html || '';
+        $('#cuerpo').classList.toggle('con-lado', !!html);
+        if (html)
+          l.animate?.(quieto.matches ? [] : [{ opacity: 0, transform: 'translateX(16px)' }, {}], {
+            duration: 200,
+            easing: 'cubic-bezier(.2,.8,.2,1)',
+          });
+      }
+      function detalle(x) {
+        lado(
+          `<header><h2>${x.nombre}</h2>${cruz}</header><p class="apoyo">${x.codigo}</p><dl><dt>Alcanza para</dt><dd>${cinta(x)}</dd><dt>Proveedor</dt><dd>Entrega en ${x.demora} días</dd><dt>Se usan</dt><dd>${x.uso} al día</dd><dt>Ubicación</dt><dd>${x.zona}</dd></dl>${tarde(x) ? `<button type="button" class="principal">Pedir ${x.uso * 30} unidades</button>` : ''}`,
+        );
+      }
+      function filtros() {
+        const cuenta = (f) => todo.filter(f).length.toLocaleString('es-CL');
+        lado(
+          `<header><h2>Filtros</h2>${cruz}</header><fieldset><legend>Urgencia</legend><label class="opcion"><input type="checkbox" data-tarde ${soloTarde ? 'checked' : ''}>No alcanza a llegar<span>${cuenta(tarde)}</span></label></fieldset><fieldset><legend>Ubicación</legend>${zonas.map((z) => `<label class="opcion"><input type="checkbox" data-zona="${z}" ${zona.has(z) ? 'checked' : ''}>${z}<span>${cuenta((x) => x.zona === z)}</span></label>`).join('')}</fieldset>`,
+        );
+      }
+      function mostrar() {
+        const e = location.hash.slice(1) || 'inicial';
+        abierto = null;
+        if (e === 'cargando') {
+          lado('');
+          $('#lista').innerHTML =
+            '<div class="fila cabeza"><span></span><span role="status">Cargando repuestos…</span></div>' +
+            Array.from(
+              { length: 11 },
+              (_, i) =>
+                `<div class="fila" style="height:${ALTO()}px" aria-hidden="true"><span></span><div class="hueso" style="width:${[62, 48, 71, 55][i % 4]}%"></div><div class="hueso"></div><div class="hueso"></div><div class="hueso"></div></div>`,
+            ).join('');
+          return;
+        }
+        if (e === 'vacia') {
+          lado('');
+          $('#lista').innerHTML = centro(
+            'La bodega está vacía',
+            'Cargue la planilla que ya usa o agregue el primero a mano.',
+            '<button type="button" class="principal">Cargar planilla</button>',
+          );
+          return;
+        }
+        if (e === 'error') {
+          lado('');
+          $('#lista').innerHTML =
+            `<div class="centro" role="alert"><h2>No se pudo leer la bodega</h2><p>No hubo respuesta del servidor. Sus filtros siguen puestos.</p><button type="button" data-ir="inicial">Reintentar</button></div>`;
+          return;
+        }
+        if (e === 'sin-resultados') {
+          texto = 'alternador azul';
+          $('#buscar').value = texto;
+        }
+        if (e === 'seleccion' && !marcados.size)
+          todo.slice(0, 3).forEach((x) => marcados.add(x.id));
+        if (e === 'detalle') abierto = abierto ?? todo[1].id;
+        lado('');
+        if (e === 'filtros') filtros();
+        if (e === 'detalle') detalle(todo[1]);
+        pintar();
+      }
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button'),
+          f = ev.target.closest('.filas .fila');
+        if (b?.dataset.ir) {
+          location.hash === `#${b.dataset.ir}` ? mostrar() : (location.hash = b.dataset.ir);
+          return;
+        }
+        if (b?.matches('[data-limpiar]')) {
+          texto = '';
+          $('#buscar').value = '';
+          soloTarde = false;
+          zona.clear();
+          location.hash = 'inicial';
+          pintar(true);
+        } else if (b?.matches('[data-todos]')) {
+          ver.forEach((x) => marcados.add(x.id));
+          pintar();
+        } else if (b?.matches('[data-ninguno]')) {
+          marcados.clear();
+          pintar();
+        } else if (f && !ev.target.closest('.caja')) {
+          abierto = +f.dataset.id;
+          history.replaceState(null, '', '#inicial');
+          detalle(todo.find((x) => x.id === abierto));
+          pintar();
+          $('#lado').focus({ preventScroll: true });
+        }
+      });
+      document.addEventListener('change', ({ target: t }) => {
+        if (t.matches('.caja input')) {
+          const id = +t.closest('.fila').dataset.id;
+          t.checked ? marcados.add(id) : marcados.delete(id);
+          pintar();
+          $(`[data-id="${id}"] input`)?.focus();
+        }
+        if (t.matches('[data-tarde]')) {
+          soloTarde = t.checked;
+          pintar(true);
+        }
+        if (t.matches('[data-zona]')) {
+          t.checked ? zona.add(t.dataset.zona) : zona.delete(t.dataset.zona);
+          pintar(true);
+        }
+      });
+      $('#buscar').addEventListener('input', (e) => {
+        texto = e.target.value;
+        pintar(true);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !$('#lado').hidden) {
+          const id = abierto;
+          abierto = null;
+          history.replaceState(null, '', '#inicial');
+          lado('');
+          pintar();
+          $(`[data-id="${id}"] .nombre button`)?.focus();
+        }
+      });
+      addEventListener('hashchange', mostrar);
+      addEventListener('resize', () => $('.filas') && pintar());
+      mostrar();
+    </script>
+  </body>
+</html>

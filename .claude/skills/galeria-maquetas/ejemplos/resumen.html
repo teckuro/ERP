@@ -1,0 +1,549 @@
+<!doctype html>
+<!-- Ejemplo: resumen de un mes. El mismo contenido está en resumen-plantilla.html, hecho como lo haría cualquiera.
+     Idea: la cuenta subió y se ve por qué. Cada causa es un escalón entre el mes pasado y este, y al tocarlo se abre. -->
+<html lang="es" data-estados="inicial causa mes-anterior cargando vacia error">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ejemplo: gasto de energía</title>
+    <style>
+      :root {
+        --tinta: #10262b;
+        --gris: #4d6166;
+        --linea: #d9e3e5;
+        --borde: #74888d;
+        --fondo: #fff;
+        --suave: #f2f7f8;
+        --accion: #0b5f73;
+        --accion-encima: #084857;
+        --elegido: #e0f0f3;
+        --extremo: #30474c;
+        --sube: #a6694a;
+        --baja: #6c907c;
+        --alerta: #a33b12;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--control);
+        padding: 0 16px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 3. ESQUELETO DE CARGA: ocupa el lugar de lo que llega, sin brillo que corra */
+      .hueso {
+        height: 12px;
+        border-radius: 4px;
+        background: var(--linea);
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select, textarea) {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .barra h1 {
+        margin-right: auto;
+      }
+      .barra button {
+        width: var(--control);
+        padding: 0;
+        border-color: transparent;
+      }
+      .barra time {
+        min-width: 128px;
+        text-align: center;
+        font-weight: 600;
+      }
+      main {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 32px 24px;
+      }
+      /* La respuesta va en una frase. El número es parte de la frase, no una tarjeta. */
+      .frase {
+        max-width: 24ch;
+        font-size: 32px;
+        line-height: 40px;
+        font-weight: 600;
+        letter-spacing: -0.02em;
+        text-wrap: balance;
+      }
+      .apoyo {
+        margin-top: 8px;
+        color: var(--gris);
+      }
+      /* La forma propia: escalones. Cada causa parte donde terminó la anterior, así que la suma se ve. */
+      .escalera {
+        display: grid;
+        grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+        margin-top: 32px;
+        border-bottom: 1px solid var(--borde);
+      }
+      .escalon {
+        position: relative;
+        display: block;
+        height: 248px;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        text-align: left;
+      }
+      .escalon:hover {
+        background: var(--suave);
+      }
+      .escalon:active {
+        transform: none;
+      }
+      .escalon[aria-expanded='true'] {
+        background: var(--elegido);
+      }
+      .escalon:focus-visible {
+        outline-offset: -2px;
+      }
+      .barrita {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: var(--desde);
+        height: max(3px, var(--alto));
+        background: var(--color);
+        transform-origin: bottom;
+      }
+      .total .barrita::after {
+        content: '';
+        position: absolute;
+        left: -2px;
+        right: -2px;
+        bottom: 12px;
+        height: 4px;
+        background: var(--fondo);
+        transform: skewY(-2deg);
+      }
+      .union {
+        position: absolute;
+        left: 0;
+        right: -100%;
+        bottom: var(--fin);
+        border-top: 1px dashed var(--borde);
+      }
+      .cifra {
+        position: absolute;
+        left: 8px;
+        bottom: calc(var(--tope) + 4px);
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .escalon.total {
+        cursor: default;
+      }
+      .escalon.total:hover {
+        background: none;
+      }
+      .pies {
+        display: grid;
+        grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+        padding-top: 8px;
+      }
+      .pies span {
+        padding: 0 8px;
+      }
+      .detalle {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 16px 48px;
+        align-items: start;
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--linea);
+      }
+      .detalle h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .detalle p {
+        margin-top: 4px;
+        max-width: 64ch;
+        color: var(--gris);
+      }
+      .hacer {
+        list-style: none;
+        margin-top: 32px;
+      }
+      .hacer li {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 56px;
+        border-top: 1px solid var(--linea);
+      }
+      .hacer span {
+        flex: 1;
+      }
+      .hacer strong {
+        font-weight: 600;
+      }
+      .hacer button {
+        min-width: 128px;
+      }
+      .centro {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        padding: 120px 24px;
+        text-align: center;
+      }
+      .centro h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .centro p {
+        max-width: 48ch;
+        color: var(--gris);
+      }
+      .centro button {
+        margin-top: 16px;
+      }
+      @media (max-width: 767px) {
+        .barra {
+          padding: 12px 4px 12px 16px;
+          gap: 0;
+        }
+        .barra time {
+          min-width: 112px;
+        }
+        main {
+          padding: 24px 16px;
+        }
+        .frase {
+          font-size: 24px;
+          line-height: 32px;
+        }
+        /* En celular la escalera se acuesta: el tiempo baja y el dinero va hacia la derecha. */
+        .escalera {
+          display: block;
+          margin-top: 24px;
+          border: 0;
+          border-left: 1px solid var(--borde);
+        }
+        .escalon {
+          width: 100%;
+          height: 56px;
+        }
+        .barrita {
+          top: 32px;
+          bottom: auto;
+          left: var(--desde-x);
+          right: auto;
+          width: max(3px, var(--alto-x));
+          height: 12px;
+        }
+        .union {
+          display: none;
+        }
+        .total .barrita::after {
+          inset: -2px auto -2px 12px;
+          width: 4px;
+          height: auto;
+          transform: skewX(-12deg);
+        }
+        .escalon::before {
+          content: attr(data-nombre);
+          position: absolute;
+          left: 8px;
+          top: 8px;
+        }
+        .cifra {
+          left: auto;
+          right: 0;
+          top: 8px;
+          bottom: auto;
+        }
+        .pies {
+          display: none;
+        }
+        .detalle {
+          grid-template-columns: 1fr;
+        }
+        .hacer li {
+          padding: 12px 0;
+        }
+        .hacer button {
+          min-width: 0;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="barra">
+      <h1>Energía</h1>
+      <button type="button" id="antes" aria-label="Mes anterior">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="m15 5-7 7 7 7" />
+        </svg></button
+      ><time id="mes" aria-live="polite"></time
+      ><button type="button" id="despues" aria-label="Mes siguiente">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path d="m9 5 7 7-7 7" />
+        </svg>
+      </button>
+    </header>
+    <main id="pantalla"></main>
+    <script>
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      const meses = [
+        {
+          nombre: 'Junio 2027',
+          corto: 'Junio',
+          previo: ['Mayo', 3904000],
+          causas: [
+            ['Menos turnos', -212000, 'Hubo dos feriados y la planta paró el 21.'],
+            ['Aire acondicionado', -96000, 'Se apagó en el segundo piso desde el día 8.'],
+            ['Tarifa', 38000, 'El kWh pasó de $142 a $144.'],
+          ],
+          hacer: [],
+        },
+        {
+          nombre: 'Julio 2027',
+          corto: 'Julio',
+          previo: ['Junio', 3634000],
+          causas: [
+            [
+              'Calefacción',
+              684000,
+              'Quedó encendida de noche 11 días en las bodegas 2 y 4. El resto del aumento es normal para julio.',
+            ],
+            ['Horno nuevo', 318000, 'Funciona desde el día 12, unas 9 horas diarias.'],
+            ['Tarifa', 61000, 'El kWh pasó de $144 a $147.'],
+            ['Iluminación LED', -147000, 'Se cambió todo el pasillo central el día 3.'],
+          ],
+          hacer: [
+            ['Bodega 4 sigue encendida de noche', 'unos $31.000 por noche', 'Programar'],
+            ['El medidor del casino no informa desde el 24', 'el total puede subir', 'Revisar'],
+          ],
+        },
+      ];
+      let cual = 1,
+        abierta = null;
+      const dinero = (n) => (n > 0 ? '+' : '') + pesos(n);
+      const suma = (m) => m.causas.reduce((t, c) => t + c[1], m.previo[1]);
+      function escalera(m) {
+        const fin = suma(m);
+        let va = m.previo[1];
+        const filas = [
+          [m.previo[0], 0, va, null],
+          ...m.causas.map(([n, d], i) => {
+            const f = [n, Math.min(va, va + d), Math.abs(d), i, d];
+            va += d;
+            return f;
+          }),
+          [m.corto, 0, fin, null],
+        ];
+        // El eje parte cerca del mínimo para que las causas se vean: por eso los totales llevan un corte abajo.
+        const puntos = filas.flatMap(([, a, h, i]) => (i === null ? [h] : [a, a + h])),
+          min = Math.min(...puntos),
+          max = Math.max(...puntos),
+          piso = min - (max - min) * 0.35,
+          y = (v) => Math.max(0, (v - piso) / (max - piso)) * 84;
+        return `<div class="escalera" style="--n:${filas.length}">${filas
+          .map(([n, a, h, i, d]) => {
+            const b = i === null ? 0 : y(a),
+              t = y(i === null ? h : a + h),
+              f = i === null ? t : d > 0 ? t : b;
+            const vars = `--desde:${b}%;--alto:${t - b}%;--tope:${t}%;--fin:${f}%;--desde-x:${b}%;--alto-x:${t - b}%;--color:${i === null ? 'var(--extremo)' : d > 0 ? 'var(--sube)' : 'var(--baja)'}`;
+            const dentro = `<i class="barrita"></i>${i === filas.length - 2 || n === m.corto ? '' : '<i class="union"></i>'}<span class="cifra">${i === null ? pesos(h) : dinero(d)}</span>`;
+            return i === null
+              ? `<div class="escalon total" data-nombre="${n}" style="${vars}">${dentro}</div>`
+              : `<button type="button" class="escalon" data-causa="${i}" data-nombre="${n}" aria-label="${n}, ${dinero(d)}" aria-expanded="${abierta === i}" style="${vars}">${dentro}</button>`;
+          })
+          .join(
+            '',
+          )}</div><div class="pies" style="--n:${filas.length}" aria-hidden="true">${filas.map(([n]) => `<span>${n}</span>`).join('')}</div>`;
+      }
+      function pantalla() {
+        const m = meses[cual],
+          d = suma(m) - m.previo[1],
+          mayor = [...m.causas].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0],
+          c = m.causas[abierta];
+        return `<p class="frase">${d > 0 ? 'Se gastaron' : 'Se ahorraron'} <span class="${d > 0 ? 'mas' : 'menos'}">${pesos(Math.abs(d))} ${d > 0 ? 'más' : ''}</span> que en ${m.previo[0].toLowerCase()}</p><p class="apoyo">${c ? 'Toque otro escalón para ver su causa.' : `Lo que más pesó: ${mayor[0].toLowerCase()}. Toque un escalón para ver su causa.`}</p>${escalera(m)}${c ? `<section class="detalle" aria-live="polite"><div><h2>${c[0]}, ${dinero(c[1])}</h2><p>${c[2]}</p></div><button type="button">Ver consumo por día</button></section>` : ''}${m.hacer.length ? `<ul class="hacer" aria-label="Por resolver">${m.hacer.map(([t, p, b]) => `<li><span><strong>${t}</strong>, ${p}</span><button type="button">${b}</button></li>`).join('')}</ul>` : ''}`;
+      }
+      const centro = (h, p, b) => `<div class="centro"><h2>${h}</h2><p>${p}</p>${b}</div>`;
+      function mostrar() {
+        const e = location.hash.slice(1) || 'inicial';
+        cual = e === 'mes-anterior' ? 0 : 1;
+        abierta = e === 'causa' ? 0 : null;
+        pintar();
+        if (e === 'cargando')
+          $('#pantalla').innerHTML =
+            `<p role="status" class="apoyo">Leyendo los medidores…</p><div class="hueso" style="width:280px;max-width:80%;height:32px;margin-top:12px"></div><div class="hueso" style="height:248px;margin-top:32px"></div>`;
+        if (e === 'vacia')
+          $('#pantalla').innerHTML = centro(
+            'Julio todavía no tiene lecturas',
+            'Los medidores informan el primer día hábil del mes siguiente.',
+            '<button type="button" data-mes="0">Ver junio</button>',
+          );
+        if (e === 'error')
+          $('#pantalla').innerHTML = centro(
+            'No se pudieron leer los medidores',
+            'Las lecturas están guardadas; falló la conexión.',
+            '<button type="button" data-ir="inicial">Reintentar</button>',
+          );
+      }
+      function pintar() {
+        $('#mes').textContent = meses[cual].nombre;
+        $('#antes').disabled = cual === 0;
+        $('#despues').disabled = cual === meses.length - 1;
+        $('#pantalla').innerHTML = pantalla();
+      }
+      /** Los escalones crecen desde donde parte cada uno, en orden: así se lee la suma. Solo al cambiar de mes. */
+      function crecer() {
+        if (!quieto.matches)
+          document.querySelectorAll('.barrita').forEach((b, i) =>
+            b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], {
+              duration: 280,
+              delay: i * 40,
+              easing: 'cubic-bezier(.2,.8,.2,1)',
+              fill: 'backwards',
+            }),
+          );
+      }
+      function irA(mes) {
+        cual = mes;
+        abierta = null;
+        pintar();
+        crecer();
+      }
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        if (b.dataset.causa) {
+          const i = +b.dataset.causa;
+          abierta = abierta === i ? null : i;
+          viajar(pintar);
+          $(`[data-causa="${i}"]`)?.focus({ preventScroll: true });
+        }
+        if (b.id === 'antes') irA(cual - 1);
+        if (b.id === 'despues') irA(cual + 1);
+        if (b.dataset.mes) irA(+b.dataset.mes);
+        if (b.dataset.ir) location.hash = b.dataset.ir;
+      });
+      addEventListener('hashchange', mostrar);
+      mostrar();
+    </script>
+  </body>
+</html>

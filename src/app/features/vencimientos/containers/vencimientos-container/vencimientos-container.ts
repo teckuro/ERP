@@ -46,7 +46,11 @@ import {
   type PestanaVencimientos,
 } from '../../presenters/vencimientos-vista.presenter';
 import type { NuevoRecordatorio, Recordatorio } from '../../models/vencimiento.model';
-import { accesoVencimientos, construirVencimientos } from '../../rules/vencimientos.rules';
+import {
+  accesoVencimientos,
+  construirVencimientos,
+  puedeEditarRecordatorios,
+} from '../../rules/vencimientos.rules';
 import { PlazosService, type ReusoPlazos } from '../../services/plazos.service';
 import { VencimientosService } from '../../services/vencimientos.service';
 import { IconoAccionComponent } from '../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
@@ -100,13 +104,7 @@ export class VencimientosContainer implements OnInit {
   readonly sinFuentes = computed(() => this.sinModulos() && !this.filas().length);
   private solicitud = 0;
 
-  /** Escribe recordatorios quien puede escribir en alguno de estos módulos. */
-  readonly puedeEditar = computed(() => {
-    const permisos = this.permisos.permisosModulos();
-    return (
-      ['empleados', 'nominas', 'liquidaciones', 'movimientos', 'licencias', 'parametros'] as const
-    ).some((modulo) => permisos[modulo]?.editar);
-  });
+  readonly puedeEditar = computed(() => puedeEditarRecordatorios(this.permisos.permisosModulos()));
   readonly recordatorio = computed(() => {
     const panel = this.panel();
     return panel?.tipo === 'recordatorio'
