@@ -75,6 +75,7 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 - Las acciones van con ícono y texto en verde petróleo, sin fondo ni borde. Las de cabecera y la principal son sólidas, también con ícono.
 - Los avisos y explicaciones van en un ícono de información que se lee al apretarlo, no en bloques de color.
 - Los paneles y ventanas se cierran con una X, nunca con la palabra «Salir».
+- El logo es la espiral: doce meses que crecen hasta la moneda del día de pago (`public/logo.svg` y `public/favicon.svg`). Su dorado, `#b8893f`, es solo del logo.
 - El sello del ERP es el calendario de plazos: una línea con los próximos 35 días en Resumen, Vencimientos y Liquidaciones.
 - Las medidas son exactas al píxel (`node scripts/medir-pantalla.mjs`).
 - El mes se cambia con las flechas de la cabecera.
