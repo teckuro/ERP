@@ -1203,6 +1203,27 @@ describe('plan de isapre pactado en UF', () => {
     });
   });
 
+  describe('ausencias y permisos', () => {
+    const calcular = (entrada: Partial<EntradaMensualMotor>) =>
+      generarCalculoPreliminarPeriodo(
+        input({ entradasMensuales: [entradaMotor({ cantidad: 2, unidad: 'dias', monto: null, ...entrada })] }),
+        'now',
+      ).liquidaciones[0];
+    const codigos = (entrada: Partial<EntradaMensualMotor>) => calcular(entrada).issues.map((i) => i.codigo);
+
+    it('una ausencia sin días avisa, porque no descuenta nada', () => {
+      const ausencia = { tipoEntrada: 'ausencia' as const, categoria: 'AUSENCIA', tipoMovimiento: 'descuento' };
+      expect(codigos({ ...ausencia, cantidad: null })).toContain('AUSENCIA_SIN_DIAS');
+      expect(codigos(ausencia)).not.toContain('AUSENCIA_SIN_DIAS');
+    });
+
+    it('un permiso con goce no deja la nota de que aún no se calcula', () => {
+      const permiso = { tipoEntrada: 'licencia' as const, categoria: 'licencia_permiso', tipoMovimiento: 'informativo' };
+      expect(codigos({ ...permiso, metadata: { codigoMotivoAusencia: 'PERMISO_LEGAL' } })).not.toContain('ENTRADA_NO_SOPORTADA');
+      expect(codigos({ ...permiso, metadata: {} })).toContain('ENTRADA_NO_SOPORTADA');
+    });
+  });
+
   describe('M7: trabajo pesado (Ley 19.404)', () => {
     const tasa = (codigo: string, tasaTrabajador: number, tasaEmpleador: number) => ({
       idTrabajoPesadoParametro: 1, codigo, periodo: '2026-05', nombre: codigo, tasaTrabajador, tasaEmpleador,

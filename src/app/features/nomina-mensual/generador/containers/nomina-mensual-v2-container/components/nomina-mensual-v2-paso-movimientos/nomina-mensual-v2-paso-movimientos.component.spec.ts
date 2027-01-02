@@ -9,6 +9,8 @@ import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-p
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import { HaberesDescuentosService } from '../../../../../../haberes-descuentos/services/haberes-descuentos.service';
 import { NominaMensualV2PasoMovimientosComponent } from './nomina-mensual-v2-paso-movimientos.component';
+import { RegistroMovimientosService } from '../../../../../novedades/services/registro-movimientos.service';
+import { AuthService } from '../../../../../../../core/auth/auth.service';
 import { NovedadesMensualesService } from '../../../../../novedades/services/novedades-mensuales.service';
 import { provideErpPermisosStub } from '../../../../../../../core/auth/testing/erp-permisos.stub';
 
@@ -83,6 +85,8 @@ function filaMock(parcial: Partial<FilaTrabajadorMovimientos> = {}): FilaTrabaja
   };
 }
 
+const registro = { registrar: vi.fn() };
+
 function configurarTestBed(
   servicio: Record<string, unknown>,
   haberesDescuentos: Record<string, unknown> = {
@@ -95,6 +99,8 @@ function configurarTestBed(
       provideErpPermisosStub(),
       { provide: NominaPeriodoService, useValue: servicio },
       { provide: NovedadesMensualesService, useValue: {} },
+      { provide: RegistroMovimientosService, useValue: registro },
+      { provide: AuthService, useValue: { currentUser: () => ({ id: 'usuario-1' }) } },
       { provide: HaberesDescuentosService, useValue: haberesDescuentos },
     ],
   });
@@ -460,21 +466,77 @@ describe('NominaMensualV2PasoMovimientosComponent (UI unificada)', () => {
       expect(cmp.mensaje()).toBe('Movimiento agregado a la nómina.');
     });
 
-    it('selección operativa de ausencia no exige concepto de catálogo', async () => {
-      configurarTestBed(servicio);
-      const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
-      fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
-      const cmp = fixture.componentInstance;
-      cmp.abrirModalManual('tr-1');
-      cmp.elegirConcepto('op:AUSENCIA');
+    describe('ausencia', () => {
+      function abrirAusencia() {
+        configurarTestBed(servicio);
+        const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+        fixture.componentRef.setInput('nominaPeriodoId', 'np-1');
+        fixture.componentRef.setInput('periodoRegistrados', '2026-12');
+        const cmp = fixture.componentInstance;
+        cmp.abrirModalManual('7');
+        cmp.elegirConcepto('op:AUSENCIA');
+        return cmp;
+      }
 
-      expect(cmp.categoriaRequiereConcepto()).toBe(false);
-      expect(cmp.puedeGuardarManual()).toBe(true);
+      beforeEach(() => registro.registrar.mockReset());
 
-      await cmp.crearMovimientoManual();
-      expect(servicio['agregarMovimientoManual']).toHaveBeenCalledWith(
-        expect.objectContaining({ tipo: 'AUSENCIA', categoria: 'ausencia', conceptoId: undefined }),
-      );
+      it('pide motivo y fechas antes de guardar', async () => {
+        const cmp = abrirAusencia();
+        expect(cmp.erroresAusencia()).toEqual({});
+        await cmp.crearMovimientoManual();
+        expect(Object.keys(cmp.erroresAusencia())).toEqual(['motivo', 'desde', 'hasta']);
+        expect(registro.registrar).not.toHaveBeenCalled();
+      });
+
+      it('queda en Movimientos con sus días, no como un monto suelto de la nómina', async () => {
+        registro.registrar.mockResolvedValue({ guardados: 1, fallos: [] });
+        const cmp = abrirAusencia();
+        const cabecera = vi.fn();
+        cmp.nominaCabeceraCambiada.subscribe(cabecera);
+        cmp.cambiarAusencia({
+          motivo: 'AUSENCIA_INJUSTIFICADA',
+          desde: '2026-12-10',
+          hasta: '2026-12-11',
+        });
+        await cmp.crearMovimientoManual();
+        expect(registro.registrar).toHaveBeenCalledWith(
+          expect.objectContaining({
+            tipo: 'ausencia',
+            personas: [7],
+            motivo: 'AUSENCIA_INJUSTIFICADA',
+            desde: '2026-12-10',
+            hasta: '2026-12-11',
+          }),
+          { periodo: '2026-12', usuario: 'usuario-1', concepto: null },
+        );
+        expect(servicio['agregarMovimientoManual']).not.toHaveBeenCalled();
+        expect(cmp.modalManualAbierto()).toBe(false);
+        expect(cabecera).toHaveBeenCalledTimes(1);
+      });
+
+      it('si no se puede, dice por qué y conserva lo escrito', async () => {
+        registro.registrar.mockResolvedValue({
+          guardados: 0,
+          fallos: [{ idPersona: 7, motivo: 'Ya tiene registrado' }],
+        });
+        const cmp = abrirAusencia();
+        cmp.cambiarAusencia({ motivo: 'PERMISO_LEGAL', desde: '2026-12-10', hasta: '2026-12-10' });
+        await cmp.crearMovimientoManual();
+        expect(cmp.errorManual()).toBe('Ya tiene registrado');
+        expect(cmp.modalManualAbierto()).toBe(true);
+        expect(cmp.ausencia().desde).toBe('2026-12-10');
+      });
+
+      it('en un anticipo no se ofrece', () => {
+        const ofrecidas = (periodo: string | null) => {
+          configurarTestBed(servicio);
+          const fixture = TestBed.createComponent(NominaMensualV2PasoMovimientosComponent);
+          fixture.componentRef.setInput('periodoRegistrados', periodo);
+          return fixture.componentInstance.opcionesConcepto().map((opcion) => opcion.value);
+        };
+        expect(ofrecidas('2026-12')).toContain('op:AUSENCIA');
+        expect(ofrecidas(null)).not.toContain('op:AUSENCIA');
+      });
     });
 
     it('al elegir un concepto toma su categoría; al quitarlo, no deja guardar', () => {

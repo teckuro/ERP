@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { HaberesDescuentosService } from '../../../haberes-descuentos/services/haberes-descuentos.service';
+import { NominaVigenciaCalculoService } from '../../services/nomina-vigencia-calculo.service';
 import type { MovimientoVista } from '../models/movimiento-vista.model';
 import { formularioInicial } from '../rules/movimiento-registro.rules';
 import {
@@ -19,6 +20,7 @@ const contexto = { periodo: PERIODO, usuario: 'usuario-1', concepto: conceptoFic
 describe('RegistroMovimientosService', () => {
   const novedades = { crearNovedad: vi.fn(), actualizarNovedad: vi.fn(), anularNovedad: vi.fn() };
   const recurrentes = { crear: vi.fn(), actualizar: vi.fn(), cerrarAsignacion: vi.fn() };
+  const vigencia = { recalcularAbiertas: vi.fn() };
   let servicio: RegistroMovimientosService;
 
   beforeEach(() => {
@@ -27,6 +29,7 @@ describe('RegistroMovimientosService', () => {
       providers: [
         { provide: NovedadesMensualesService, useValue: novedades },
         { provide: HaberesDescuentosService, useValue: recurrentes },
+        { provide: NominaVigenciaCalculoService, useValue: vigencia },
       ],
     });
     servicio = TestBed.inject(RegistroMovimientosService);
@@ -110,5 +113,13 @@ describe('RegistroMovimientosService', () => {
       100,
       expect.objectContaining({ monto: 90_000 }),
     );
+  });
+
+  it('lo que se repite obliga a calcular de nuevo la nómina abierta', async () => {
+    await servicio.registrar(
+      { ...formularioInicial('repite', PERIODO, [1]), idConcepto: 5, monto: 80_000 },
+      contexto,
+    );
+    expect(vigencia.recalcularAbiertas).toHaveBeenCalledWith(PERIODO, 1, expect.any(String));
   });
 });

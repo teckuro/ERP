@@ -1,4 +1,6 @@
 import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
+import { formatearFecha } from '../../../../shared/dominio/fecha';
+import { fechaHastaDesdeCantidad } from '../utils/novedades-ausencia-rango.util';
 import {
   NOVEDAD_MENSUAL_CATEGORIAS,
   NOVEDAD_MENSUAL_ESTADOS,
@@ -19,6 +21,7 @@ import {
 import {
   esMotivoLicenciaMedicaMotor,
   esRegistroAusenciaLicencia,
+  etiquetaMotivoAusencia,
   requiereFolioLicencia,
 } from '../models/motivo-ausencia.model';
 
@@ -195,6 +198,50 @@ export function puedeAprobarNovedad(novedad: NovedadMensual): ResultadoValidacio
 /** Aún no entra a la nómina: el motor solo toma lo aprobado. */
 export function novedadPorAutorizar(estado: NovedadMensualEstado): boolean {
   return estado === 'borrador' || estado === 'pendiente_revision' || estado === 'rechazada';
+}
+
+/** Ya cuenta en el sueldo: cambiarla o quitarla obliga a calcular de nuevo. */
+export function novedadEnNomina(estado: NovedadMensualEstado): boolean {
+  return estado === 'aprobada' || estado === 'incorporada_a_pre_nomina' || estado === 'calculada';
+}
+
+type RangoAusencia = Pick<NovedadMensual, 'categoria' | 'fechaEvento' | 'cantidad' | 'unidad'>;
+
+function rangoDeAusencia(novedad: RangoAusencia): { desde: string; hasta: string } | null {
+  if (!esRegistroAusenciaLicencia(novedad.categoria)) return null;
+  if (novedad.unidad?.trim().toLowerCase().startsWith('hora')) return null;
+  const desde = novedad.fechaEvento?.slice(0, 10) ?? '';
+  const hasta = fechaHastaDesdeCantidad(desde, novedad.cantidad);
+  return desde && hasta ? { desde, hasta } : null;
+}
+
+/**
+ * La ausencia o licencia ya registrada que comparte algún día con la nueva: el cálculo suma los
+ * días de cada una, así que el mismo día se descontaría dos veces.
+ */
+export function ausenciaSuperpuesta(
+  nueva: RangoAusencia,
+  registradas: readonly NovedadMensual[],
+): NovedadMensual | null {
+  const rango = rangoDeAusencia(nueva);
+  if (!rango) return null;
+  return (
+    registradas.find((registrada) => {
+      const otro = rangoDeAusencia(registrada);
+      return !!otro && otro.desde <= rango.hasta && rango.desde <= otro.hasta;
+    }) ?? null
+  );
+}
+
+export function mensajeAusenciaSuperpuesta(registrada: NovedadMensual): string {
+  const rango = rangoDeAusencia(registrada);
+  const dias = !rango
+    ? ''
+    : rango.desde === rango.hasta
+      ? ` el ${formatearFecha(rango.desde)}`
+      : ` del ${formatearFecha(rango.desde)} al ${formatearFecha(rango.hasta)}`;
+  const motivo = etiquetaMotivoAusencia(registrada.codigoMotivoAusencia) || 'Ausencia';
+  return `Ya tiene registrado «${motivo}»${dias}. Cambie las fechas o anule lo anterior.`;
 }
 
 export function puedeAnularNovedad(novedad: Pick<NovedadMensual, 'estado'>): ResultadoValidacionNovedadMensual {

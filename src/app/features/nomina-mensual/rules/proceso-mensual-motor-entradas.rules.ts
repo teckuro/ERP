@@ -151,6 +151,15 @@ export function esLicenciaMedicaEntrada(entrada: EntradaMensualMotor): boolean {
   return esLicencia && esMedica;
 }
 
+/** Permiso con goce: los días se pagan como trabajados, así que no cambia nada en el cálculo. */
+export function esPermisoPagadoEntrada(entrada: EntradaMensualMotor): boolean {
+  return (
+    !esLicenciaMedicaEntrada(entrada) &&
+    up(entrada.categoria).includes('LICENCIA') &&
+    entrada.metadata?.['codigoMotivoAusencia'] === 'PERMISO_LEGAL'
+  );
+}
+
 /**
  * Suma los dias de licencia medica declarados en las entradas (cantidad en dias).
  * Paridad con fn_calcular_dias_trabajados: solo la licencia medica (INASISTENCIA + LICENCIA_MEDICA)
@@ -256,6 +265,8 @@ export interface CalcularDiasPagablesParams extends CalcularDiasTrabajadosParams
  * Con licencia medica se restan sus dias del largo real del mes o del tramo con contrato, no de 30
  * (DT, ord. 3099 y 3105 de 2015 y ord. 7 de 2025; Suplemento LRE, 1115): febrero de 28 con 2 dias de
  * licencia paga 26 y un mes de 31 con 10 paga 21. Las ausencias se restan despues.
+ * Quien falta todos los días que le tocaban no cobra nada, aunque el mes tenga menos de 30: sin esto,
+ * faltar los 28 días de febrero pagaba 2. Una falta parcial sigue descontando 1/30 por día.
  * No reemplaza la base 30 global ni introduce prorrateo distinto al de fn_calcular_dias_trabajados.
  */
 export function calcularDiasPagablesBase30(params: CalcularDiasPagablesParams): number {
@@ -263,11 +274,13 @@ export function calcularDiasPagablesBase30(params: CalcularDiasPagablesParams): 
   if (diasMes <= 0) return 0;
   const diasCalendario = calcularDiasCalendarioTrabajados(params.anioMes, params.fechaIngreso, params.fechaRetiro);
   const diasLicencia = Math.max(0, params.diasLicencia ?? 0);
+  const diasAusencia = Math.max(0, params.diasAusencia ?? 0);
+  if (diasAusencia > 0 && diasAusencia >= diasCalendario - diasLicencia) return 0;
   const mesCompletoSinLicencia = diasCalendario >= diasMes && diasLicencia === 0;
   const diasBase = mesCompletoSinLicencia
     ? DIAS_BASE_MES
     : Math.min(diasCalendario - diasLicencia, DIAS_BASE_MES);
-  return Math.max(0, diasBase - Math.max(0, params.diasAusencia ?? 0));
+  return Math.max(0, diasBase - diasAusencia);
 }
 
 /**

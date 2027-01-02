@@ -38,6 +38,14 @@ import type {
 } from '../../../../../models/movimiento-nomina.models';
 import { NominaPeriodoService } from '../../../../../services/nomina-periodo.service';
 import type { FilaTrabajadorNominaResumen } from '../../../../../models/nomina-periodo.models';
+import { CamposAusenciaComponent } from '../../../../../novedades/components/campos-ausencia/campos-ausencia.component';
+import type { FormularioMovimiento } from '../../../../../novedades/models/movimiento-vista.model';
+import {
+  formularioInicial,
+  validarFormularioMovimiento,
+} from '../../../../../novedades/rules/movimiento-registro.rules';
+import { RegistroMovimientosService } from '../../../../../novedades/services/registro-movimientos.service';
+import { AuthService } from '../../../../../../../core/auth/auth.service';
 import { NovedadesMensualesService } from '../../../../../novedades/services/novedades-mensuales.service';
 import { itemsDeRegistrados } from '../../../../../rules/movimientos-registrados.rules';
 import type { ConceptoListado } from '../../../../../../haberes-descuentos/models/haber-descuento-asignacion.model';
@@ -123,6 +131,7 @@ import { IconoAccionComponent } from '../../../../../../../shared/components/ui/
     IconoAccionComponent,
     AccionesFilaComponent,
     AvisoBreveComponent,
+    CamposAusenciaComponent,
     DataGridCellDirective,
     DataGridComponent,
     EstadoFilaComponent,
@@ -156,6 +165,8 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   );
   private readonly haberesDescuentos = inject(HaberesDescuentosService);
   private readonly novedades = inject(NovedadesMensualesService);
+  private readonly registro = inject(RegistroMovimientosService);
+  private readonly auth = inject(AuthService);
 
   readonly nominaPeriodoId = input<string | null>(null);
   /** Primer día del rango legal de la nómina — vigencia del catálogo asignable. */
@@ -205,8 +216,14 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   /** F08: catálogo de conceptos asignables (selector del modal manual). */
   readonly conceptosCatalogo = signal<ConceptoListado[]>([]);
   readonly cargandoConceptos = signal(false);
+  /** Una ausencia se guarda en Movimientos: un anticipo no la usa y hace falta poder escribir ahí. */
+  private readonly puedeRegistrarAusencia = computed(
+    () =>
+      this.periodoRegistrados() !== null &&
+      (this.permisos.permisosModulos()['movimientos']?.editar ?? false),
+  );
   private readonly itemsConcepto = computed(() =>
-    construirItemsPickerConceptoManual(this.conceptosCatalogo()),
+    construirItemsPickerConceptoManual(this.conceptosCatalogo(), this.puedeRegistrarAusencia()),
   );
   readonly opcionesConcepto = computed<SearchSelectOption[]>(() =>
     this.itemsConcepto().map(opcionDeConcepto),
@@ -219,6 +236,20 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       label: fila.nombre,
       description: fila.rut,
     })),
+  );
+  readonly esAusencia = computed(() => this.borradorManual().categoria === 'ausencia');
+  readonly esInformativo = computed(() => this.borradorManual().categoria === 'informativo');
+  readonly ausencia = signal<FormularioMovimiento>(formularioInicial('ausencia', ''));
+  /** Se muestran al intentar guardar, no mientras se completa. */
+  readonly intentoAusencia = signal(false);
+  private readonly faltasAusencia = computed(() =>
+    validarFormularioMovimiento(
+      { ...this.ausencia(), personas: [Number(this.borradorManual().trabajadorId)] },
+      this.periodoRegistrados() ?? '',
+    ),
+  );
+  readonly erroresAusencia = computed(() =>
+    this.intentoAusencia() ? this.faltasAusencia() : {},
   );
   /** La categoría del borrador exige concepto de catálogo. */
   readonly categoriaRequiereConcepto = computed(() => {
@@ -639,6 +670,8 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       trabajadorId: trabajadorIdPreseleccionado ?? '',
     });
     this.conceptoElegido.set(null);
+    this.ausencia.set(formularioInicial('ausencia', ''));
+    this.intentoAusencia.set(false);
     this.errorManual.set(null);
     if (trabajadorIdPreseleccionado) {
       const ficha = this.resolverFichaTrabajador(trabajadorIdPreseleccionado);
@@ -690,6 +723,8 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       conceptoId: item?.origen === 'catalogo' ? item.conceptoId : undefined,
       categoria: item?.categoria ?? 'haber',
       tipo: item === null ? '' : item.origen === 'catalogo' ? item.codigo : item.tipo,
+      // El monto de un informativo no llegaría al sueldo: ni se pide ni se guarda.
+      monto: item?.origen === 'operativo' ? undefined : b.monto,
     }));
   }
 
@@ -730,7 +765,11 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
   async crearMovimientoManual(): Promise<void> {
     const id = this.nominaPeriodoId();
     const borrador = this.borradorManual();
-    if (!id || !this.puedeGuardarManual()) return;
+    if (!id || this.aplicando() || !this.puedeGuardarManual()) return;
+    if (this.esAusencia()) {
+      await this.registrarAusencia(Number(borrador.trabajadorId), borrador.glosa);
+      return;
+    }
     this.aplicando.set(true);
     this.errorManual.set(null);
     try {
@@ -749,6 +788,42 @@ export class NominaMensualV2PasoMovimientosComponent implements PasoNominaPort {
       await this.actualizarTrasGuardar();
     } catch (error) {
       this.errorManual.set(mensajeErrorAccion(error, 'agregar el movimiento'));
+    } finally {
+      this.aplicando.set(false);
+    }
+  }
+
+  cambiarAusencia(cambios: Partial<FormularioMovimiento>): void {
+    this.ausencia.update((actual) => ({ ...actual, ...cambios }));
+  }
+
+  /**
+   * Queda en Movimientos, con sus días y su motivo: de ahí la leen el cálculo, Previred y el
+   * Libro de remuneraciones. Guardada solo en la nómina no descontaba nada.
+   */
+  private async registrarAusencia(idPersona: number, glosa?: string): Promise<void> {
+    const periodo = this.periodoRegistrados();
+    const usuario = this.auth.currentUser()?.id;
+    this.intentoAusencia.set(true);
+    if (!periodo || Object.keys(this.faltasAusencia()).length > 0) return;
+    if (!usuario) {
+      this.errorManual.set('Su sesión expiró. Vuelva a iniciar sesión.');
+      return;
+    }
+    this.aplicando.set(true);
+    this.errorManual.set(null);
+    try {
+      const { fallos } = await this.registro.registrar(
+        { ...this.ausencia(), personas: [idPersona], observacion: glosa ?? '' },
+        { periodo, usuario, concepto: null },
+      );
+      if (fallos.length > 0) {
+        this.errorManual.set(fallos[0].motivo);
+        return;
+      }
+      this.mensaje.set('Ausencia agregada a la nómina.');
+      this.modalManualAbierto.set(false);
+      await this.actualizarTrasGuardar();
     } finally {
       this.aplicando.set(false);
     }

@@ -34,6 +34,7 @@ export function etiquetaCategoriaMovimientoManual(categoria: MovimientoCategoria
 
 export function construirItemsPickerConceptoManual(
   conceptos: readonly ConceptoListado[],
+  conAusencia = true,
 ): ItemPickerConceptoManual[] {
   const catalogo: ItemPickerConceptoManual[] = conceptos.map((concepto) => {
     const tipoUpper = (concepto.tipo ?? '').toUpperCase();
@@ -67,7 +68,10 @@ export function construirItemsPickerConceptoManual(
     },
   ];
 
-  return [...catalogo, ...operativos].sort((a, b) => {
+  return [
+    ...catalogo,
+    ...operativos.filter((item) => conAusencia || item.categoria !== 'ausencia'),
+  ].sort((a, b) => {
     const cat = a.categoria.localeCompare(b.categoria, 'es');
     if (cat !== 0) return cat;
     return a.nombre.localeCompare(b.nombre, 'es');

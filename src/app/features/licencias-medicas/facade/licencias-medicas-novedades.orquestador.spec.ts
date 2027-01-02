@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { NovedadesMensualesService } from '../../nomina-mensual/novedades/services/novedades-mensuales.service';
+import { NominaCerradaError } from '../../nomina-mensual/rules/nominas-de-persona.rules';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type { NovedadDeLicencia } from '../models/licencia-medica.model';
 import { LicenciasMedicasService } from '../services/licencias-medicas.service';
@@ -86,6 +87,18 @@ describe('LicenciasMedicasNovedadesOrquestador', () => {
   it('si un movimiento falla, no queda marcada en la nómina', async () => {
     novedades.crearNovedad.mockRejectedValue(new Error('sin red'));
     await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow('sin red');
+    expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
+  });
+
+  it('un mes cerrado no impide descontar el otro, y queda por revisar', async () => {
+    licencias.obtener.mockResolvedValue(
+      licenciaFicticia({ fechaInicio: '2026-12-28', fechaTermino: '2027-01-03' }),
+    );
+    novedades.crearNovedad.mockRejectedValueOnce(new NominaCerradaError('cerrada'));
+    await expect(orquestador.vincular(1, USUARIO)).rejects.toThrow(
+      'Falta descontar 4 días de diciembre 2026, porque la nómina ya está cerrada',
+    );
+    expect(novedades.crearNovedad).toHaveBeenCalledTimes(2);
     expect(licencias.marcarVinculadaNomina).not.toHaveBeenCalled();
   });
 
