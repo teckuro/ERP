@@ -13,7 +13,7 @@ export async function loginNominaThroughUi(page: Page): Promise<void> {
 
   applyNominaE2eFastTimeouts(page);
   await page.goto('/login?returnUrl=/remuneraciones/proceso-mensual');
-  await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Ingrese a su cuenta', exact: true })).toBeVisible();
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();

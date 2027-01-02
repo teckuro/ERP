@@ -12,7 +12,7 @@ test.describe('Contraseña temporal', () => {
 
   test('obliga a cambiarla antes de entrar', async ({ page }) => {
     await page.goto('/login');
-    await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ingrese a su cuenta', exact: true })).toBeVisible();
     await ensureLoggedIn(page);
     await page.evaluate(() => {
       const sesion = JSON.parse(localStorage.getItem('angular-erp-auth') ?? '{}');

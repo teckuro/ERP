@@ -28,7 +28,7 @@ async function login(page: Page): Promise<void> {
     sessionStorage.clear();
   });
   await page.goto('/login?returnUrl=/remuneraciones/proceso-mensual');
-  await expect(page.locator('#acceso-titulo')).toContainText(/Ingresar/);
+  await expect(page.locator('#acceso-titulo')).toContainText('Ingrese a su cuenta');
   await page.locator('#login-email').fill(credentials.email);
   await page.locator('#login-password').fill(credentials.password);
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();

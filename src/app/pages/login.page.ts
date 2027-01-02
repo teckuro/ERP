@@ -45,8 +45,7 @@ const SALIDA_MS = 160;
   styleUrl: './acceso.css',
   template: `
     <app-acceso-marco
-      titulo="Ingresar"
-      [tituloOculto]="true"
+      titulo="Ingrese a su cuenta"
       [anuncio]="anuncio()"
       [conDemo]="true"
       [saliendo]="saliendo()"
@@ -56,7 +55,7 @@ const SALIDA_MS = 160;
           <app-acceso-nota tipo="listo" texto="Contraseña guardada." />
         } @else if (pantallaPedida()) {
           <p class="sub sub--titulo">
-            Ingrese para abrir <strong>{{ pantallaPedida() }}</strong>.
+            Para abrir <strong>{{ pantallaPedida() }}</strong>.
           </p>
         }
 
@@ -96,15 +95,26 @@ const SALIDA_MS = 160;
         }
 
         <app-campo-contrasena
+          class="nombre-dentro"
           idCampo="login-password"
           [control]="form.controls.password"
           [error]="errorClave()"
         />
 
-        <label class="recordar">
-          <input type="checkbox" [checked]="recordar()" (change)="cambiarRecordar($event)" />
-          <span>Recordar correo</span>
-        </label>
+        <div class="fila">
+          <label class="recordar">
+            <input type="checkbox" [checked]="recordar()" (change)="cambiarRecordar($event)" />
+            <span>Recordar correo</span>
+          </label>
+          <a
+            class="enlace"
+            routerLink="/recuperar-contrasena"
+            queryParamsHandling="preserve"
+            [state]="{ correo: form.controls.email.value }"
+          >
+            Olvidé mi contraseña
+          </a>
+        </div>
 
         @if (espera.activa()) {
           <app-acceso-nota tipo="espera" texto="Cinco intentos fallidos." />
@@ -131,17 +141,6 @@ const SALIDA_MS = 160;
           }
         </button>
       </form>
-
-      <div class="pie">
-        <a
-          class="enlace"
-          routerLink="/recuperar-contrasena"
-          queryParamsHandling="preserve"
-          [state]="{ correo: form.controls.email.value }"
-        >
-          Olvidé mi contraseña
-        </a>
-      </div>
     </app-acceso-marco>
   `,
 })
