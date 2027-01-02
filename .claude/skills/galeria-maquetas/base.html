@@ -1,0 +1,276 @@
+<!doctype html>
+<!-- Base para partir una maqueta. Cópiela, cambie los valores y borre lo que no use.
+     data-estados: un nombre por estado. Cada uno se abre con su ancla (base.html#error). -->
+<html lang="es" data-estados="inicial cargando vacia error panel">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Maqueta</title>
+    <style>
+      /* 1. VALORES: los del proyecto. Nada de lo de abajo escribe un número o color suelto. */
+      :root {
+        --tinta: #1b2330;
+        --gris: #566173;
+        --linea: #dee3ea;
+        --borde: #7f8a9a;
+        --fondo: #ffffff;
+        --suave: #f4f6f9;
+        --accion: #2448a8;
+        --accion-encima: #1b3885;
+        --elegido: #e6ecfa;
+        --alerta: #9a3412;
+        --e1: 4px;
+        --e2: 8px;
+        --e3: 12px;
+        --e4: 16px;
+        --e6: 24px;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: var(--e2);
+        min-height: var(--control);
+        padding: 0 var(--e4);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 3. ESQUELETO DE CARGA: ocupa el lugar de lo que llega, sin brillo que corra */
+      .hueso {
+        height: 12px;
+        border-radius: var(--e1);
+        background: var(--linea);
+      }
+
+      /* 4. PANEL: <dialog> trae foco, Esc y fondo inerte */
+      dialog {
+        width: min(440px, 100vw);
+        height: 100dvh;
+        max-height: none;
+        margin: 0 0 0 auto;
+        padding: var(--e6);
+        border: 0;
+        color: inherit;
+        box-shadow: var(--flota);
+      }
+      dialog[open] {
+        animation: entra var(--aparece) var(--curva);
+      }
+      dialog::backdrop {
+        background: rgb(20 30 50 / 0.24);
+      }
+      @keyframes entra {
+        from {
+          opacity: 0;
+          transform: translateX(24px);
+        }
+      }
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      main {
+        padding: var(--e6);
+      }
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select) {
+          font-size: 16px;
+        }
+        main {
+          padding: var(--e4);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="pantalla" tabindex="-1"></main>
+    <dialog id="panel" aria-labelledby="panel-titulo">
+      <h2 id="panel-titulo" style="font-size: 16px; line-height: 24px">Detalle</h2>
+      <p>Lo que se abre va aquí.</p>
+      <button type="button" data-cerrar style="margin-top: 24px">Cerrar</button>
+    </dialog>
+
+    <script>
+      // ---- Piezas que sirven en casi toda maqueta ----
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      /** Lista de miles: dibuja solo lo que se ve. `fila(i)` devuelve el HTML de una fila.
+       * `alto` es un número, o una función (i) si las filas no miden lo mismo.
+       * Una fila que sigue a la vista no se rehace: conserva el foco y lo que esté animando. */
+      function listaLarga(caja, { total, alto, fila, arriba = 0 }) {
+        const altoDe = typeof alto === 'function' ? alto : () => alto;
+        const inicio = [0];
+        for (let i = 0; i < total; i++) inicio.push(inicio[i] + altoDe(i));
+        const interior = document.createElement('div');
+        interior.style.cssText = `position:relative;height:${inicio[total]}px`;
+        caja.replaceChildren(interior);
+        caja.scrollTop = arriba;
+        const puestas = new Map();
+        /** Primera fila que termina después de `y`, buscando por mitades. */
+        const filaEn = (y) => {
+          let [a, b] = [0, total];
+          while (a < b) {
+            const medio = (a + b) >> 1;
+            if (inicio[medio + 1] > y) b = medio;
+            else a = medio + 1;
+          }
+          return a;
+        };
+        const dibujar = () => {
+          const desde = Math.max(0, filaEn(caja.scrollTop) - 4);
+          const hasta = Math.min(total, filaEn(caja.scrollTop + caja.clientHeight) + 5);
+          for (const [i, nodo] of puestas)
+            if (i < desde || i >= hasta) {
+              nodo.remove();
+              puestas.delete(i);
+            }
+          for (let i = desde; i < hasta; i++) {
+            if (puestas.has(i)) continue;
+            const nodo = document.createElement('div');
+            nodo.style.cssText = `position:absolute;inset:${inicio[i]}px 0 auto;height:${altoDe(i)}px`;
+            nodo.innerHTML = fila(i);
+            puestas.set(i, nodo);
+            // En su lugar del documento: así Tab y los lectores siguen el orden que se ve.
+            const siguiente = [...puestas.keys()].filter((k) => k > i).sort((x, y) => x - y)[0];
+            interior.insertBefore(nodo, puestas.get(siguiente) ?? null);
+          }
+        };
+        caja.onscroll = dibujar;
+        dibujar();
+      }
+
+      /** Números siempre iguales: las capturas de hoy y mañana se pueden comparar. */
+      const azar = (semilla) => () => {
+        semilla = (semilla * 16807) % 2147483647;
+        return semilla / 2147483647;
+      };
+
+      // ---- Estados: uno por ancla ----
+      const estados = {
+        inicial: () => '<h1>La idea de la pantalla</h1><button data-abrir>Abrir detalle</button>',
+        cargando: () =>
+          '<h1>La idea de la pantalla</h1><p role="status">Cargando…</p><div class="hueso"></div>',
+        vacia: () =>
+          '<h1>Todavía no hay nada</h1><p>Diga qué aparecerá aquí.</p><button class="principal">Crear el primero</button>',
+        error: () =>
+          '<h1 role="alert">No se pudo cargar</h1><p>Lo guardado está a salvo.</p><button class="principal" data-ir="inicial">Reintentar</button>',
+        panel: () => estados.inicial(),
+      };
+      function mostrar() {
+        const cual = location.hash.slice(1) || 'inicial';
+        $('#pantalla').innerHTML = (estados[cual] ?? estados.inicial)();
+        if (cual === 'panel') $('#panel').showModal();
+        else $('#panel').close();
+      }
+      document.addEventListener('click', (e) => {
+        const boton = e.target.closest('button');
+        if (boton?.dataset.ir) location.hash = boton.dataset.ir;
+        if (boton?.matches('[data-abrir]')) location.hash = 'panel';
+        if (boton?.matches('[data-cerrar]')) $('#panel').close();
+      });
+      // Cerrar con Esc o con el botón deja la dirección igual a lo que se ve.
+      $('#panel').addEventListener('close', () => {
+        if (location.hash === '#panel') history.replaceState(null, '', '#inicial');
+      });
+      addEventListener('hashchange', () => viajar(mostrar));
+      mostrar();
+    </script>
+  </body>
+</html>

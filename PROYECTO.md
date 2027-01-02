@@ -51,7 +51,7 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 - **Valores:** de `guias/diseno/tokens.md`, solo «Color», «Tipografía», «Espacio», «Medidas», «Radio», «Foco», «Elevación» y «Movimiento». Mandan sobre los de la skill `pixel-perfecto`.
 - **Letra:** IBM Plex Sans, `public/fuentes/ibm-plex-sans-latin.woff2`. Va incrustada en el HTML (`base64`), para que la maqueta se vea igual en cualquier equipo.
 - **Íconos:** los de Lucide, copiados como SVG desde `node_modules/lucide-angular`.
-- **Medidor:** `--escala 0,1,2,4,6,8,10,12,16,24`. `scripts/medir-pantalla.mjs` es para la app ya construida, no para maquetas.
+- **Medidor:** `--escala 0,1,2,4,6,8,10,12,16,24`, tanto en `medir.mjs` como en `recorrer.mjs`. `scripts/medir-pantalla.mjs` es para la app ya construida, no para maquetas.
 - **Marco:** el menú lateral y la cabecera se dibujan como en la captura, con sus medidas; se maqueta lo de adentro. Los 18 y 28 px que el medidor avise ahí son del marco y están bien.
 - **Referencia:** capturas de Empleados y Liquidaciones, más la pantalla actual.
 - **Dónde queda:** `tmp/maquetas/<pantalla>/`, fuera de git. Quien hizo el encargo la entrega al dueño.
