@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.lidera {
+  padding: 5px 0 12px 28px;
+}
+
+h3 {
+  margin: 0;
+  font-size: var(--erp-letra-18);
+  font-weight: 600;
+  line-height: 24px;
+  overflow-wrap: break-word;
+  text-wrap: balance;
+}
+
+p {
+  margin-top: 2px;
+  color: var(--erp-tinta-2);
+  text-wrap: pretty;
+}
+
+.accion {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  margin-top: 12px;
+  border-radius: 6px;
+  background: var(--erp-primary);
+  padding: 0 16px 0 12px;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.accion:hover {
+  background: var(--erp-primary-hover);
+}
+
+.accion:focus-visible {
+  border-radius: 6px;
+  outline-offset: 2px;
+}
+
+.accion--suave {
+  margin-left: -12px;
+  background: none;
+  color: var(--erp-primary);
+}
+
+.accion--suave:hover {
+  background: var(--erp-fondo-2);
+}
+
+@media (max-width: 1024px) {
+  .accion {
+    height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .accion:not(.accion--suave) {
+    width: 100%;
+  }
+}

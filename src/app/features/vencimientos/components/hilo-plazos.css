@@ -1,0 +1,241 @@
+/* El hilo y sus puntos: de cada fecha cuelga lo que vence. Lo usan el calendario y sus piezas. */
+:host {
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+h2,
+p,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+lucide-icon {
+  display: flex;
+  flex: none;
+}
+
+:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+.grupo {
+  --hilo: var(--erp-linea-fuerte);
+  --punto: var(--erp-primary-medio);
+  --punto-empresa: var(--erp-primary);
+
+  position: relative;
+  min-width: 0;
+}
+
+.grupo.elegido {
+  --hilo: var(--erp-primary);
+}
+
+.grupo.atraso {
+  --hilo: var(--erp-error);
+  --punto: var(--erp-error);
+  --punto-empresa: var(--erp-error);
+}
+
+.rotulo {
+  position: relative;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 0 4px 28px;
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.rotulo:focus {
+  outline: none;
+}
+
+.rotulo span {
+  display: block;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.rotulo .ya {
+  color: var(--erp-error);
+  font-weight: 600;
+}
+
+.rotulo::before,
+.tarea::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 7px;
+  width: 2px;
+  background: var(--hilo);
+  content: '';
+}
+
+.tarea {
+  position: relative;
+}
+
+.tarea:last-child::after {
+  bottom: auto;
+  height: 16px;
+}
+
+.tarea::before {
+  position: absolute;
+  z-index: 1;
+  top: 13px;
+  left: 4px;
+  box-sizing: border-box;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--punto);
+  box-shadow: 0 0 0 3px #ffffff;
+  content: '';
+}
+
+.tarea[data-clase='empresa']::before {
+  top: 11px;
+  left: 2px;
+  width: 12px;
+  height: 12px;
+  background: var(--punto-empresa);
+}
+
+.tarea[data-clase='recordatorio']::before {
+  border: 2px solid var(--punto);
+  background: #ffffff;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 50px;
+  padding: 6px 8px 6px 28px;
+  text-align: left;
+}
+
+.fila > span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 600;
+  text-wrap: pretty;
+}
+
+.fila i {
+  font-style: normal;
+  font-weight: 400;
+}
+
+.fila small {
+  display: block;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.fila time {
+  flex: none;
+  align-self: flex-start;
+  width: 44px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-variant-numeric: tabular-nums;
+}
+
+.fila lucide-icon {
+  color: var(--erp-neutro);
+  transition:
+    transform 120ms ease,
+    color 120ms ease;
+}
+
+.fila:hover > span {
+  color: var(--erp-primary-hover);
+}
+
+.fila:hover lucide-icon {
+  transform: translateX(2px);
+  color: var(--erp-primary);
+}
+
+.fila:active {
+  background: var(--erp-fondo-2);
+}
+
+.enlace {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-left: 16px;
+  border-radius: 6px;
+  padding: 0 12px;
+  color: var(--erp-primary);
+  font-weight: 600;
+}
+
+.enlace:hover {
+  background: var(--erp-fondo-2);
+}
+
+.aqui {
+  animation: marca 1400ms ease-out;
+}
+
+@keyframes marca {
+  0%,
+  60% {
+    background: var(--erp-elegido);
+  }
+}
+
+@media (max-width: 1024px) {
+  .fila {
+    min-height: 52px;
+  }
+
+  .enlace {
+    height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  .fila {
+    padding-right: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,4 +1,9 @@
 import type { TipoVencimiento, Vencimiento } from '../../vencimientos/models/vencimiento.model';
+import {
+  familiaDe,
+  tituloFamilia,
+  type FamiliaVencimiento,
+} from '../../vencimientos/rules/familias-vencimiento.rules';
 import { diasEntre } from '../../vencimientos/rules/vencimientos.rules';
 import { diaCorto } from './resumen-hilos.rules';
 
@@ -23,27 +28,12 @@ export interface SeccionRecordatorios {
   filas: RecordatorioVista[];
 }
 
-interface Familia {
-  titulo: (cantidad: number) => string;
-  ruta: string;
-}
-
-/** Por el comienzo del id. Los contratos se ven uno a uno en Vencimientos. */
-const FAMILIAS: Readonly<Record<string, Familia>> = {
-  firma: { titulo: (n) => `Firmar ${n} contratos`, ruta: '/vencimientos' },
-  'firma-dt': { titulo: (n) => `Registrar ${n} contratos en la DT`, ruta: '/vencimientos' },
-  anexo: { titulo: (n) => `Firmar ${n} anexos`, ruta: '/vencimientos' },
-  'anexo-dt': { titulo: (n) => `Registrar ${n} anexos en la DT`, ruta: '/vencimientos' },
-  'crear-contrato': { titulo: (n) => `Hacer ${n} contratos`, ruta: '/vencimientos' },
-  contrato: { titulo: (n) => `Terminan ${n} contratos`, ruta: '/finiquitos' },
-  vacaciones: { titulo: (n) => `Dar vacaciones a ${n} personas`, ruta: '/vacaciones' },
-  licencia: { titulo: (n) => `Tramitar ${n} licencias médicas`, ruta: '/licencias-medicas' },
-  finiquito: { titulo: (n) => `Pagar ${n} finiquitos`, ruta: '/finiquitos' },
-};
-
-const familiaDe = ({ id, titulo }: Vencimiento): string => {
-  const familia = id.replace(/-\d+$/, '');
-  return titulo.startsWith('Registrar en la DT') ? `${familia}-dt` : familia;
+/** Dónde se resuelven juntos. Los contratos se ven uno a uno en Vencimientos. */
+const RUTA_FAMILIA: Readonly<Partial<Record<FamiliaVencimiento, string>>> = {
+  contrato: '/finiquitos',
+  vacaciones: '/vacaciones',
+  licencia: '/licencias-medicas',
+  finiquito: '/finiquitos',
 };
 
 function cuandoEs(fecha: string, hoy: string): string {
@@ -71,18 +61,18 @@ export function construirRecordatorios(
   }
   return [...grupos].map(([clave, items]) => {
     const [primero] = items;
-    const familia = FAMILIAS[clave.split('|')[0]];
-    const juntos = items.length > 1 && familia !== undefined;
+    const familia = familiaDe(primero);
+    const juntos = items.length > 1;
     return {
       clave,
       fecha: primero.fecha,
       cuando: cuandoEs(primero.fecha, hoy),
-      titulo: juntos ? familia.titulo(items.length) : primero.titulo,
+      titulo: juntos ? tituloFamilia(familia, items.length) : primero.titulo,
       detalle: juntos || primero.detalle === 'Recordatorio propio' ? '' : primero.detalle,
       tipo: primero.tipo,
       idRecordatorio: primero.idRecordatorio ?? null,
       listo: primero.listo,
-      ruta: juntos ? familia.ruta : primero.ruta,
+      ruta: juntos ? (RUTA_FAMILIA[familia] ?? '/vencimientos') : primero.ruta,
       queryParams: juntos ? {} : primero.queryParams,
     };
   });

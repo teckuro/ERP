@@ -1,0 +1,225 @@
+:host {
+  position: relative;
+  display: block;
+  flex: none;
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+}
+
+/* Los bordes se desvanecen: la cinta sigue hacia los dos lados. */
+:host::before,
+:host::after {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  left: 0;
+  width: var(--margen);
+  height: 48px;
+  background: linear-gradient(90deg, var(--erp-marca), transparent);
+  content: '';
+  pointer-events: none;
+}
+
+:host::after {
+  right: 0;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.caja {
+  height: calc(48px + var(--colgante));
+  overflow: auto hidden;
+  background: linear-gradient(var(--erp-marca) 48px, transparent 48px);
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.caja::-webkit-scrollbar {
+  display: none;
+}
+
+.arrastra {
+  cursor: grabbing;
+  user-select: none;
+}
+
+.tira {
+  position: relative;
+  height: 100%;
+}
+
+.dia {
+  position: absolute;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  box-sizing: border-box;
+  width: var(--dia);
+  height: 48px;
+  border: 0;
+  background: none;
+  padding: 6px 0 0;
+  color: var(--erp-primary-linea);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+button.dia {
+  height: 100%;
+  cursor: pointer;
+}
+
+.arrastra button.dia {
+  cursor: grabbing;
+}
+
+.dia b {
+  position: relative;
+  z-index: 1;
+  font-weight: 400;
+  line-height: 20px;
+}
+
+.dia small {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  height: 16px;
+  font-size: var(--erp-letra-12);
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+.dia::before {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 48px;
+  content: '';
+}
+
+.libre,
+.antes {
+  color: var(--erp-neutro);
+}
+
+.hito,
+.hito b {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.hito::after {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: var(--erp-primary-linea);
+  content: '';
+}
+
+.cumplido::after {
+  background: var(--erp-primary-medio);
+}
+
+button.dia:hover {
+  color: #ffffff;
+}
+
+button.dia:hover::before,
+.elegido::before {
+  background: var(--erp-primary);
+}
+
+button.dia:active::before {
+  background: var(--erp-primary-hover);
+}
+
+.elegido,
+.elegido b {
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.hoy,
+.hoy b,
+button.hoy:hover {
+  color: var(--erp-tinta);
+  font-weight: 600;
+}
+
+.hoy::before,
+button.hoy:hover::before,
+button.hoy:active::before {
+  background: #ffffff;
+}
+
+.dia:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+.dia:focus-visible::before {
+  outline: 2px solid #ffffff;
+  outline-offset: -4px;
+}
+
+.dia.hoy:focus-visible::before {
+  outline-color: var(--erp-primary);
+}
+
+svg {
+  position: absolute;
+  top: 48px;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hilo {
+  fill: var(--erp-linea-fuerte);
+}
+
+.empresa {
+  fill: var(--erp-primary);
+}
+
+.persona {
+  fill: var(--erp-primary-medio);
+}
+
+.recordatorio {
+  fill: #ffffff;
+  stroke: var(--erp-primary-medio);
+  stroke-width: 2;
+}
+
+button.dia:hover .hilo {
+  fill: var(--erp-primary-medio);
+}
+
+button.elegido .hilo {
+  fill: var(--erp-primary);
+}
+
+.atraso :is(.empresa, .persona) {
+  fill: var(--erp-error);
+}
+
+.atraso .recordatorio {
+  stroke: var(--erp-error);
+}
+
+text {
+  fill: var(--erp-tinta-2);
+  font-size: var(--erp-letra-12);
+  font-weight: 500;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 6px;
+  text-anchor: middle;
+}
+
+.elegido text {
+  fill: var(--erp-tinta);
+  font-weight: 600;
+}

@@ -1,0 +1,150 @@
+:host {
+  display: block;
+  padding: 0 0 8px 26px;
+}
+
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  font-size: var(--erp-letra-13);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  table-layout: fixed;
+}
+
+th {
+  padding: 0 8px 4px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-12);
+  font-weight: 500;
+  line-height: 16px;
+  text-align: left;
+}
+
+th:first-child {
+  width: 48px;
+  padding: 0;
+}
+
+tbody th {
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
+  white-space: nowrap;
+}
+
+td {
+  height: 30px;
+  padding: 0;
+  color: var(--erp-tinta-2);
+}
+
+td > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px;
+}
+
+lucide-icon {
+  display: flex;
+  flex: none;
+  color: var(--erp-tinta-3);
+}
+
+button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 30px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--erp-fondo-2);
+  padding: 0 8px;
+  color: var(--erp-tinta);
+  font: inherit;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+b {
+  font-weight: 500;
+}
+
+button span {
+  color: var(--erp-tinta-2);
+}
+
+button:hover {
+  background: var(--erp-primary-linea);
+}
+
+button:active {
+  background: var(--erp-elegido);
+}
+
+.por-venir {
+  background: none;
+  color: var(--erp-tinta-2);
+}
+
+.por-venir:hover {
+  background: var(--erp-fondo-2);
+}
+
+button:focus-visible {
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+button.aqui {
+  animation: marca 1400ms ease-out;
+}
+
+@keyframes marca {
+  0%,
+  60% {
+    background: var(--erp-primary-linea);
+  }
+}
+
+/* Con menos ancho, los días bajan a su propia línea. */
+@media (max-width: 1260px) {
+  button:not(.por-venir) {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+  }
+
+  td,
+  button {
+    height: 44px;
+  }
+}
+
+@media (max-width: 767px) {
+  td > span,
+  button {
+    padding: 0 4px 0 6px;
+  }
+
+  th:not(:first-child) {
+    padding-left: 6px;
+  }
+
+  td lucide-icon {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button.aqui {
+    animation: none;
+  }
+}
