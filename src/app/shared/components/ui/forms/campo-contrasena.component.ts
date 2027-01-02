@@ -13,6 +13,7 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
 /**
  * Campo de contraseña con botón para verla y aviso de Bloq Mayús.
  * Las medidas se ajustan desde afuera con `--campo-alto` y `--campo-radio`.
+ * Con la clase `nombre-dentro`, el nombre va dentro del campo (pantallas de acceso).
  */
 @Component({
   selector: 'app-campo-contrasena',
@@ -125,6 +126,54 @@ import { EyeIcon, EyeOffIcon, LucideAngularModule } from 'lucide-angular';
       color: var(--erp-aviso-texto);
     }
     .error {
+      color: var(--erp-error-texto);
+    }
+    :host(.nombre-dentro) {
+      position: relative;
+      label {
+        position: absolute;
+        z-index: 1;
+        top: calc(var(--campo-alto) / 2 - 19px);
+        left: calc(var(--campo-relleno) + 1px);
+        margin: 0;
+        color: var(--erp-tinta-2);
+        font-size: var(--erp-letra-13);
+        line-height: 16px;
+        pointer-events: none;
+        transition: color 120ms;
+      }
+      input {
+        padding-top: 18px;
+        transition:
+          border-color 120ms,
+          box-shadow 120ms;
+      }
+      input:focus {
+        outline: 0;
+        box-shadow:
+          inset 0 0 0 1px var(--erp-primary),
+          0 0 0 4px rgba(15, 96, 104, 0.16);
+      }
+      input[aria-invalid='true']:focus {
+        box-shadow:
+          inset 0 0 0 1px var(--erp-error-texto),
+          0 0 0 4px rgba(179, 55, 47, 0.16);
+      }
+      button {
+        right: 6px;
+        border-radius: 10px;
+      }
+      button:hover {
+        background: var(--erp-fondo-2);
+      }
+      p {
+        padding-left: calc(var(--campo-relleno) + 1px);
+      }
+    }
+    :host(.nombre-dentro:focus-within) label {
+      color: var(--erp-primary);
+    }
+    :host(.nombre-dentro:has([aria-invalid='true'])) label {
       color: var(--erp-error-texto);
     }
     @media (max-width: 859px) {
