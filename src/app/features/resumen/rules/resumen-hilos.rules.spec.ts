@@ -13,6 +13,7 @@ import {
   construirHilos,
   cuandoVence,
   hitosCalendario,
+  queEsLaLinea,
   type EntradaHilos,
 } from './resumen-hilos.rules';
 import type { ResumenAtencionItem } from './resumen-operativo.rules';
@@ -295,6 +296,38 @@ describe('textos', () => {
     expect(cuandoVence('2027-01-12', HOY)).toBe('Vence mañana');
     expect(cuandoVence('2027-01-13', HOY)).toBe('Miércoles 13, en 2 días');
     expect(cuandoVence('2027-02-15', HOY)).toBe('Lunes 15 de febrero, en 35 días');
+  });
+});
+
+describe('queEsLaLinea', () => {
+  const grupo = {
+    id: 'x',
+    pronto: false,
+    fecha: null,
+    listas: [],
+    espera: null,
+  };
+
+  it('dice a qué plazo corresponde y cuándo vence', () => {
+    expect(
+      queEsLaLinea({
+        ...grupo,
+        tipo: 'plazo',
+        titulo: 'Previred de diciembre',
+        cuando: 'Miércoles 13, en 2 días',
+      }),
+    ).toBe('Previred de diciembre: miércoles 13, en 2 días');
+  });
+
+  it('explica que lo rojo viene de antes de hoy', () => {
+    expect(
+      queEsLaLinea({
+        ...grupo,
+        tipo: 'atraso',
+        titulo: '29 plazos vencidos',
+        cuando: 'Desde el 31 de marzo de 2026',
+      }),
+    ).toBe('Atrasado de antes de hoy. 29 plazos vencidos: desde el 31 de marzo de 2026');
   });
 });
 
