@@ -19,13 +19,14 @@ const repositorio = { solicitar: vi.fn(), abrir: vi.fn(), volver: vi.fn() };
 const auth = { ingresarConPase: vi.fn() };
 let harness: RouterTestingHarness;
 
-async function usarAmbiente(ambiente: 'dev' | 'prod'): Promise<void> {
+async function usarAmbiente(ambiente: 'dev' | 'prod', sitioUrl?: string): Promise<void> {
   const espia = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
     new Response(
       JSON.stringify({
         supabaseUrl: 'https://ficticio.supabase.co',
         supabaseAnonKey: 'sb_publishable_ficticia',
         ambiente,
+        sitioUrl,
       }),
     ),
   );
@@ -73,6 +74,20 @@ describe('Demo para clientes', () => {
     await usarAmbiente('prod');
     await abrir('/usar-demo');
     expect(TestBed.inject(Router).url).toBe('/login');
+  });
+
+  it.each(['/usar-demo', `/abrir-demo#${TOKEN}`])(
+    '%s: «Volver» lleva al sitio real',
+    async (url) => {
+      await usarAmbiente('dev', 'https://erp.test/');
+      await abrir(url);
+      expect(raiz().querySelector('.pie a')?.getAttribute('href')).toBe('https://erp.test/');
+    },
+  );
+
+  it('en otra publicación de prueba, «Volver» sigue en su propio ingreso', async () => {
+    await abrir('/usar-demo');
+    expect(raiz().querySelector('.pie a')?.getAttribute('href')).toBe('/login');
   });
 
   describe('pedir', () => {

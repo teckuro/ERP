@@ -1,6 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateChildFn, CanActivateFn, Router, UrlTree } from '@angular/router';
 
+import { getSitioHref } from '../../config/runtime-config';
 import { AuthService, tienePasswordTemporal } from './auth.service';
 
 async function canUsePrivateRoute(url: string): Promise<boolean | UrlTree> {
@@ -14,6 +15,9 @@ async function canUsePrivateRoute(url: string): Promise<boolean | UrlTree> {
       ? router.createUrlTree(['/actualizar-contrasena'])
       : true;
   }
+
+  // En la demo para clientes no hay cuentas con contraseña: se pide una demo o se vuelve a la propia.
+  if (getSitioHref()) return router.createUrlTree(['/usar-demo']);
 
   return router.createUrlTree(['/login'], {
     queryParams: url && url !== '/' ? { returnUrl: url } : undefined,
