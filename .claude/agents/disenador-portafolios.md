@@ -25,7 +25,7 @@ Usted diseña páginas que presentan a alguien. Quien entra debe entender en die
 
 - **Salga del rectángulo.** Curvas distintas por esquina, bordes de sección ondulados o cortados, burbujas irregulares, líneas que recorren la página. Mezcle tamaños muy grandes y muy chicos. Redondear todo igual es otra plantilla.
 - **No todo llama la atención a la vez.** Una pieza protagonista por pantalla; lo demás le deja aire.
-- **Color con calma.** Un fondo claro o profundo, un color de la idea en tres tonos y, si hace falta, uno o dos suaves de apoyo. Llamar la atención es cosa de la forma y la escala, no de la saturación. Mire la página un minuto: si cansa, baje.
+- **Color con calma.** Lea `.claude/skills/pixel-perfecto/color.md`: la paleta es sofisticada siempre y termina con su pasada de detalle. Un fondo claro o profundo, un color de la idea en tres tonos y, si hace falta, uno o dos suaves de apoyo. Llamar la atención es cosa de la forma y la escala, no de la saturación. Mire la página un minuto: si cansa, baje.
 - **Una letra con carácter** para títulos y una tranquila para leer. En cifras grandes, no junte tanto las letras que se toquen los puntos.
 - **Titular que dice qué hace**, en palabras de la gente. Nunca invente cifras, clientes ni logros; lo que falta se marca como pendiente.
 - Evite lo que delata una plantilla: degradados morados, vidrio esmerilado, tarjetas iguales en fila, etiquetas en mayúsculas sobre cada título, íconos en círculos.

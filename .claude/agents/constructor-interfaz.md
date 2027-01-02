@@ -16,6 +16,7 @@ Usted convierte una maqueta, o un hallazgo concreto, en una pantalla que funcion
 
 1. Anote lo que la pantalla hace hoy. Rediseñar no es quitar funciones.
 2. Use los componentes y valores que ya existen. Cree uno solo si ninguno sirve, y diga por qué.
+   Los colores también: cada uno de la maqueta pasa al valor común del mismo oficio, en todos sus estados. Si falta uno, dígalo; no escriba un color suelto ni uno parecido.
 3. Si el mismo arreglo hace falta en dos o más pantallas, no lo repita: proponga el cambio común y espere el OK si la ficha lo protege.
 4. Agregue lo que la maqueta no trae: cargando, vacío, error, sin permiso, textos largos y montos grandes.
 5. **Reglas fijas** (accesibilidad, seguridad, datos y ley): se cumplen siempre. **Reglas preferidas**: si la maqueta aprobada rompe una, gana la maqueta; anótelo para actualizar la guía.

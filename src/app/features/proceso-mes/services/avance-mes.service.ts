@@ -98,6 +98,18 @@ export class AvanceMesService {
     return pedido.promesa;
   }
 
+  /**
+   * Avance de un mes cualquiera: Resumen muestra siempre lo pendiente de hoy, aunque la cabecera esté
+   * en otro mes. Si es el mes activo comparte la misma consulta.
+   */
+  async delMes(periodo: string, vigenciaMs?: number): Promise<AvanceMes | null> {
+    if (periodo !== this.periodoActivo.periodoYm()) return (await this.consultar(periodo)).avance;
+    const clave = this.clave();
+    await this.asegurar(vigenciaMs);
+    const consulta = this.consulta();
+    return consulta?.clave === clave ? consulta.avance : (await this.consultar(periodo)).avance;
+  }
+
   private async consultar(periodo: string): Promise<{ avance: AvanceMes; incompleta: boolean }> {
     let incompleta = false;
     /** Sin «Ver» no se pide; si falla, esa etapa queda sin datos y las demás siguen. */

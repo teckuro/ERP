@@ -89,6 +89,6 @@ guias/           documentación versionada (arquitectura, código, diseño)
 - `.claude/settings.json`: permisos (deny/ask/allow para Bash y PowerShell), bypass deshabilitado y hooks. Ajustes personales en `.claude/settings.local.json` (no se versiona).
 - `.claude/hooks/proteger-archivos.mjs`: bloquea secretos y archivos protegidos (lockfiles, `.git`, `node_modules`, `vendor`, config generada).
 - `.claude/hooks/formatear.mjs`: Prettier tras editar, solo en archivos nuevos o ya formateados.
-- `.claude/agents/`: `maquetador`, `disenador-portafolios`, `constructor-interfaz`, `revisor-css`, `revisor-uso` y `revisor-codigo`. La skill `equipo-interfaz` dice cómo repartirles el trabajo. Son generales: no nombran el ERP y toman lo propio de `PROYECTO.md`. Un dato del ERP va en la ficha o en `guias/`, nunca en el agente.
+- `.claude/agents/`: `maquetador`, `disenador-portafolios`, `constructor-interfaz`, `revisor-css`, `revisor-uso` y `revisor-codigo`. La skill `equipo-interfaz` dice cómo repartirles el trabajo, y `galeria-maquetas` trae los ejemplos, la base y el revisor del maquetador. Son generales: no nombran el ERP y toman lo propio de `PROYECTO.md`. Un dato del ERP va en la ficha o en `guias/`, nunca en el agente.
 - En las sesiones en la nube, los permisos y hooks de `settings.json` no se aplican: las reglas de secretos y de confirmación se cumplen igual, por disciplina.
 - `.claude/rules/`: `seguridad.md` y `testing.md` siempre; `angular.md`, `ux-ui.md` y `backend-supabase.md` según la ruta del archivo.
