@@ -20,7 +20,7 @@
         --accion: #1f5f46;
         --accion-encima: #174a36;
         --elegido: #e4f0ea;
-        --alerta: #a33b12;
+        --alerta: #8d4226;
         --control: 36px;
         --radio: 6px;
         --radio-panel: 12px;
@@ -309,8 +309,11 @@
         background: var(--alerta);
       }
       .tarde .texto {
-        color: var(--alerta);
         font-weight: 600;
+      }
+      /* Sin barra que pintar, el color lo lleva el texto. */
+      .tarde:has(i[style*='width:0%']) .texto {
+        color: var(--alerta);
       }
       input[type='checkbox'] {
         width: 16px;

@@ -1,0 +1,404 @@
+<!doctype html>
+<!-- Seis paletas con la misma pantalla. Cada una son 12 valores con un oficio fijo.
+     Se copian las variables de una y se ajusta el tono; los contrastes ya calzan.
+     La señal aparece una sola vez: por eso se ve. `senal-texto` es para cuando no hay forma que pintar. -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Paletas</title>
+    <style>
+      #p1 {
+        --fondo: #ffffff;
+        --suave: #f2f7f3;
+        --linea: #dbe2dd;
+        --borde: #78847c;
+        --gris: #4d5950;
+        --tinta: #17221b;
+        --accion: #2e543c;
+        --accion-encima: #1b412a;
+        --medio: #759580;
+        --elegido: #e8efea;
+        --senal: #b16c4c;
+        --senal-texto: #744029;
+      }
+      #p2 {
+        --fondo: #ffffff;
+        --suave: #f2f6fa;
+        --linea: #dbe0e6;
+        --borde: #78818b;
+        --gris: #4d5660;
+        --tinta: #172029;
+        --accion: #264564;
+        --accion-encima: #133250;
+        --medio: #748fab;
+        --elegido: #e8edf3;
+        --senal: #ac713e;
+        --senal-texto: #6f441d;
+      }
+      #p3 {
+        --fondo: #ffffff;
+        --suave: #f8f3f7;
+        --linea: #e4dde2;
+        --borde: #877c84;
+        --gris: #5d515a;
+        --tinta: #261b23;
+        --accion: #5d3555;
+        --accion-encima: #492242;
+        --medio: #a47f9b;
+        --elegido: #f2eaf0;
+        --senal: #848538;
+        --senal-texto: #535318;
+      }
+      #p4 {
+        --fondo: #fefbf7;
+        --suave: #f8f5f0;
+        --linea: #e3dfd8;
+        --borde: #867f74;
+        --gris: #5b5449;
+        --tinta: #281c17;
+        --accion: #79412b;
+        --accion-encima: #642e18;
+        --medio: #b07f6c;
+        --elegido: #f4ebe7;
+        --senal: #5886a6;
+        --senal-texto: #2f546d;
+      }
+      #p5 {
+        --fondo: #ffffff;
+        --suave: #f3f5fa;
+        --linea: #dce0e6;
+        --borde: #7b808b;
+        --gris: #505561;
+        --tinta: #1a1f2a;
+        --accion: #31353f;
+        --accion-encima: #20242d;
+        --medio: #888c95;
+        --elegido: #ecedef;
+        --senal: #9e7a31;
+        --senal-texto: #664b11;
+      }
+      #p6 {
+        --fondo: #fefbf7;
+        --suave: #f8f5f0;
+        --linea: #e3dfd8;
+        --borde: #867f74;
+        --gris: #5b5449;
+        --tinta: #132320;
+        --accion: #1d4841;
+        --accion-encima: #07362f;
+        --medio: #72958d;
+        --elegido: #e8eeed;
+        --senal: #b36670;
+        --senal-texto: #753c44;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      body {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        font:
+          14px/20px Inter,
+          system-ui,
+          sans-serif;
+      }
+      section {
+        padding: 24px;
+        background: var(--fondo);
+        color: var(--tinta);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--linea);
+      }
+      h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      header p,
+      small {
+        color: var(--gris);
+        font-size: 12px;
+        line-height: 16px;
+      }
+      button {
+        height: 44px;
+        padding: 0 16px;
+        border: 0;
+        border-radius: 6px;
+        background: var(--accion);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 120ms;
+      }
+      button:hover {
+        background: var(--accion-encima);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      li {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 96px 48px;
+        align-items: center;
+        gap: 16px;
+        min-height: 56px;
+        margin: 0 -12px;
+        padding: 0 12px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .elegida {
+        background: var(--elegido);
+      }
+      small {
+        display: block;
+      }
+      li > i {
+        height: 6px;
+        border-radius: 3px;
+        background: linear-gradient(var(--medio) 0 0) 0 / var(--v) 100% no-repeat var(--linea);
+      }
+      li b {
+        font-weight: 400;
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      [data-pide] > i {
+        background-image: linear-gradient(var(--senal) 0 0);
+      }
+      [data-pide] small {
+        color: var(--tinta);
+      }
+      .muestra {
+        display: grid;
+        grid-template-columns: 60fr 20fr 10fr 6fr 3fr 1fr;
+        height: 12px;
+        margin-top: 24px;
+      }
+      .muestra i:nth-child(1) {
+        background: var(--suave);
+      }
+      .muestra i:nth-child(2) {
+        background: var(--linea);
+      }
+      .muestra i:nth-child(3) {
+        background: var(--tinta);
+      }
+      .muestra i:nth-child(4) {
+        background: var(--accion);
+      }
+      .muestra i:nth-child(5) {
+        background: var(--medio);
+      }
+      .muestra i:nth-child(6) {
+        background: var(--senal);
+      }
+    </style>
+  </head>
+  <body>
+    <section id="p1">
+      <header>
+        <div>
+          <h2>Musgo y terracota</h2>
+          <p>Calma, oficio, naturaleza</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+    <section id="p2">
+      <header>
+        <div>
+          <h2>Tinta y cobre</h2>
+          <p>Confianza, dinero, contratos</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+    <section id="p3">
+      <header>
+        <div>
+          <h2>Ciruela y oliva</h2>
+          <p>Cuidado, personas, salud</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+    <section id="p4">
+      <header>
+        <div>
+          <h2>Arcilla y azul humo</h2>
+          <p>Hospitalidad, casa, comida</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+    <section id="p5">
+      <header>
+        <div>
+          <h2>Grafito y mostaza</h2>
+          <p>Técnica, taller, datos densos</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+    <section id="p6">
+      <header>
+        <div>
+          <h2>Pino y vino</h2>
+          <p>Tradición, libros, derecho</p>
+        </div>
+        <button type="button">Guardar</button>
+      </header>
+      <ul>
+        <li>
+          <span>Norte<small>Al día</small></span>
+          <i style="--v: 88%"></i>
+          <b>88 %</b>
+        </li>
+        <li class="elegida">
+          <span>Costanera<small>Al día</small></span>
+          <i style="--v: 74%"></i>
+          <b>74 %</b>
+        </li>
+        <li data-pide>
+          <span>Los Aromos<small>Vence mañana</small></span>
+          <i style="--v: 31%"></i>
+          <b>31 %</b>
+        </li>
+        <li>
+          <span>Estación Central<small>Al día</small></span>
+          <i style="--v: 92%"></i>
+          <b>92 %</b>
+        </li>
+      </ul>
+      <p class="muestra" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></p>
+    </section>
+  </body>
+</html>

@@ -17,6 +17,7 @@ Parta por `node .claude/skills/pixel-perfecto/medir.mjs <dirección> --escala <e
 
 1. **Pantalla:** en PC, tableta y celular, busque contenido tapado o cortado, desborde horizontal, desalineaciones, textos montados y objetivos de clic pequeños. Mida con el navegador (`getBoundingClientRect`, `getComputedStyle`), no a ojo.
 2. **Coherencia:** compare la pantalla con dos de referencia: letra, alto de controles, bordes, espacios, cabecera, panel y estados. Diga cuál es la distinta. Si hay una maqueta aprobada, mida las dos igual y compare los valores.
+   Del color, siga `.claude/skills/pixel-perfecto/color.md`: tonos que compiten, un caso marcado más de una vez, grises ajenos y la pasada de detalle.
 3. **Código:** valores escritos a mano donde hay uno común, `var()` sin definir, reglas repetidas entre archivos, `!important`, selectores que dependen del nombre de otra pantalla y cortes de ancho fuera de la escala.
 4. **Accesibilidad visible:** contraste calculado, foco visible, zoom de 200 % y movimiento reducido.
 
