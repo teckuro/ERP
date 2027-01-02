@@ -1,0 +1,525 @@
+<!doctype html>
+<!-- Ejemplo: formulario largo que no cansa.
+     Idea: el avance vive en los títulos de la izquierda; cada uno dice con palabras qué falta. -->
+<html lang="es" data-estados="inicial errores guardando sin-guardar guardado consulta">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ejemplo: ficha de un paciente</title>
+    <style>
+      :root {
+        --tinta: #2a2230;
+        --gris: #665c6e;
+        --linea: #e6e1ea;
+        --borde: #8c8196;
+        --fondo: #fff;
+        --suave: #f8f6fa;
+        --accion: #6b2f72;
+        --accion-encima: #552459;
+        --elegido: #f3e8f5;
+        --alerta: #a32e22;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--control);
+        padding: 0 16px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select, textarea) {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      .hoja {
+        max-width: 928px;
+        margin: 0 auto;
+        padding: 32px 24px 120px;
+      }
+      .hoja > header p {
+        margin-top: 4px;
+        color: var(--gris);
+      }
+      /* Dos columnas: el nombre del grupo y lo que le falta se quedan a la vista mientras se llena. */
+      .grupo {
+        display: grid;
+        grid-template-columns: 216px minmax(0, 1fr);
+        gap: 0 48px;
+        padding: 32px 0;
+        border-bottom: 1px solid var(--linea);
+      }
+      .grupo:last-of-type {
+        border: 0;
+      }
+      .grupo h2 {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 600;
+      }
+      .guia {
+        position: sticky;
+        top: 24px;
+        align-self: start;
+      }
+      .falta {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 20px;
+        margin-top: 4px;
+        color: var(--gris);
+      }
+      .falta.mal {
+        color: var(--alerta);
+        font-weight: 600;
+      }
+      .falta svg {
+        width: 16px;
+        height: 16px;
+        color: var(--accion);
+      }
+      .campos {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 16px 12px;
+      }
+      .campo {
+        grid-column: span 3;
+      }
+      .ancho {
+        grid-column: 1/-1;
+      }
+      .corto {
+        grid-column: span 2;
+      }
+      .campo > label,
+      legend {
+        display: block;
+        margin-bottom: 4px;
+        padding: 0;
+        font-weight: 500;
+      }
+      .campo small {
+        font-size: 14px;
+        line-height: 20px;
+        font-weight: 400;
+        color: var(--gris);
+      }
+      .campo :is(input, select, textarea) {
+        display: block;
+        width: 100%;
+        height: var(--control);
+        padding: 0 12px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        transition: border-color var(--rapido);
+      }
+      .campo textarea {
+        height: 88px;
+        padding: 8px 12px;
+        font: inherit;
+        color: inherit;
+        resize: vertical;
+      }
+      .campo [aria-invalid='true'] {
+        border-color: var(--alerta);
+        box-shadow: inset 0 0 0 1px var(--alerta);
+      }
+      .nota {
+        margin-top: 4px;
+        color: var(--alerta);
+      }
+      /* Elegir entre pocas opciones: se ven todas y se eligen con un toque. */
+      fieldset {
+        min-width: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .opciones {
+        display: flex;
+        gap: 8px;
+      }
+      .opciones label {
+        position: relative;
+        flex: 1;
+        display: grid;
+        place-items: center;
+        height: var(--control);
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        cursor: pointer;
+        transition: background-color var(--rapido);
+      }
+      .opciones input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        opacity: 0;
+        cursor: pointer;
+      }
+      .opciones label:hover {
+        background: var(--suave);
+      }
+      .opciones label:has(:checked) {
+        border-color: var(--accion);
+        background: var(--elegido);
+        box-shadow: inset 0 0 0 1px var(--accion);
+      }
+      .opciones label:has(:focus-visible) {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      /* El pie aparece solo cuando hay algo que guardar. Dice cuántos cambios, no «¿está seguro?». */
+      .pie {
+        position: fixed;
+        inset: auto 0 0;
+        border-top: 1px solid var(--linea);
+        background: var(--fondo);
+        transition:
+          transform var(--aparece) var(--curva),
+          visibility var(--aparece);
+      }
+      .pie.quieto {
+        transform: translateY(100%);
+        visibility: hidden;
+      }
+      .pie div {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        max-width: 928px;
+        margin: 0 auto;
+        padding: 12px 24px;
+      }
+      .pie p {
+        margin-right: auto;
+      }
+      .pie .principal {
+        min-width: 136px;
+      }
+      .girar {
+        width: 16px;
+        height: 16px;
+        border: 2px solid currentcolor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: gira 850ms linear infinite;
+      }
+      @keyframes gira {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      dl.campos dt {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      @media (max-width: 767px) {
+        .hoja {
+          padding: 16px 16px 136px;
+        }
+        .grupo {
+          display: block;
+          padding: 24px 0;
+        }
+        .guia {
+          position: static;
+          margin-bottom: 16px;
+          display: flex;
+          justify-content: space-between;
+          gap: 16px;
+        }
+        .falta {
+          margin: 0;
+        }
+        .campo {
+          grid-column: 1/-1;
+        }
+        .corto {
+          grid-column: span 3;
+        }
+        .pie div {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .pie p {
+          width: 100%;
+        }
+        .pie button {
+          flex: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hoja">
+      <header>
+        <h1>Ficha de Canela</h1>
+        <p>Perra mestiza, atendida desde marzo de 2024</p>
+      </header>
+      <form id="ficha" novalidate></form>
+    </main>
+    <footer class="pie quieto" id="pie">
+      <div>
+        <p id="cambios" role="status"></p>
+        <button type="button" id="descartar">Descartar</button
+        ><button class="principal" form="ficha" id="guardar">Guardar</button>
+      </div>
+    </footer>
+    <script>
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      const grupos = [
+        [
+          'Paciente',
+          [
+            ['nombre', 'Nombre', 'Canela', 'ancho', 1],
+            ['especie', 'Especie', 'Perro', 'ancho', 1, ['Perro', 'Gato', 'Conejo', 'Ave']],
+            ['nacio', 'Año de nacimiento', '2019', 'corto', 1],
+            ['peso', 'Peso', '18,4', 'corto', 1, null, 'kg'],
+            ['chip', 'Chip', '', 'corto', 0],
+          ],
+        ],
+        [
+          'Quien la trae',
+          [
+            [
+              'persona',
+              'Nombre y apellido',
+              'Maximiliana Echeverría-Undurraga del Solar',
+              'ancho',
+              1,
+            ],
+            ['fono', 'Teléfono', '+56 9 5550 0142', '', 1],
+            ['correo', 'Correo', '', '', 1],
+          ],
+        ],
+        ['Salud', [['alergias', 'Alergias', '', 'ancho', 0, null, 'si no tiene, déjelo vacío']]],
+      ];
+      const campos = grupos.flatMap(([, c]) => c),
+        inicio = Object.fromEntries(campos.map((c) => [c[0], c[2]]));
+      let guardado = { ...inicio },
+        valores = { ...inicio },
+        errores = {};
+      const visto = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+      const seguro = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+      const sinVer = () => campos.filter(([id]) => valores[id] !== guardado[id]).length;
+      function validar() {
+        errores = {};
+        for (const [id, et, , , ob] of campos)
+          if (ob && !valores[id].trim()) errores[id] = `Falta: ${et.toLowerCase()}`;
+        const a = valores.nacio;
+        if (a && !/^(19|20)\d\d$/.test(a)) errores.nacio = 'Son cuatro números';
+        if (valores.correo && !/^\S+@\S+\.\S+$/.test(valores.correo))
+          errores.correo = 'Falta la parte después de la @, como en ana@correo.cl';
+      }
+      function campo([id, et, , clase, , opciones, apoyo]) {
+        const mal = errores[id],
+          nota = mal ? `<p class="nota" id="${id}-nota">${mal}</p>` : '',
+          atr = `id="${id}" name="${id}" ${mal ? `aria-invalid="true" aria-describedby="${id}-nota"` : ''}`;
+        if (opciones)
+          return `<fieldset class="campo ${clase}"><legend>${et}</legend><div class="opciones">${opciones.map((o) => `<label><input type="radio" name="${id}" value="${o}" ${valores[id] === o ? 'checked' : ''}>${o}</label>`).join('')}</div></fieldset>`;
+        return `<div class="campo ${clase}"><label for="${id}">${et}${apoyo ? ` <small>(${apoyo})</small>` : ''}</label>${id === 'alergias' ? `<textarea ${atr}>${seguro(valores[id])}</textarea>` : `<input ${atr} value="${seguro(valores[id])}" autocomplete="off">`}${nota}</div>`;
+      }
+      function estadoDe(lista) {
+        const faltan = lista.filter(([id, , , , ob]) => ob && !valores[id].trim()).length,
+          malos = lista.filter(([id]) => errores[id]).length;
+        return malos
+          ? `<p class="falta mal">${malos === 1 ? 'Revise 1 dato' : `Revise ${malos} datos`}</p>`
+          : faltan
+            ? `<p class="falta">${faltan === 1 ? 'Falta 1 dato' : `Faltan ${faltan} datos`}</p>`
+            : `<p class="falta">${visto}Completo</p>`;
+      }
+      function pintar(consulta = false) {
+        $('#ficha').innerHTML = grupos
+          .map(
+            ([t, lista], i) =>
+              `<section class="grupo" aria-labelledby="g${i}"><div class="guia"><h2 id="g${i}">${t}</h2><div data-falta="${i}">${consulta ? '' : estadoDe(lista)}</div></div>${consulta ? `<dl class="campos">${lista.map(([id, et, , c]) => `<div class="campo ${c}"><dt>${et}</dt><dd>${seguro(valores[id]) || 'Sin registrar'}</dd></div>`).join('')}</dl>` : `<div class="campos">${lista.map(campo).join('')}</div>`}</section>`,
+          )
+          .join('');
+        pie();
+      }
+      function pie(texto) {
+        const n = sinVer(),
+          hay = n || texto;
+        $('#pie').classList.toggle('quieto', !hay);
+        $('#descartar').hidden = !n || !!texto;
+        $('#guardar').hidden = !n && !!texto;
+        if (hay)
+          $('#cambios').textContent =
+            texto || (n === 1 ? '1 cambio sin guardar' : `${n} cambios sin guardar`);
+      }
+      function ocupado(si) {
+        const b = $('#guardar');
+        b.setAttribute('aria-busy', si);
+        b.innerHTML = si ? '<span class="girar" aria-hidden="true"></span>Guardando' : 'Guardar';
+      }
+      function mostrar() {
+        const e = location.hash.slice(1) || 'inicial';
+        errores = {};
+        guardado = { ...inicio };
+        valores = { ...inicio };
+        ocupado(false);
+        if (['sin-guardar', 'guardando'].includes(e))
+          Object.assign(valores, { peso: '19,1', correo: 'max.echeverria@correo.cl' });
+        if (e === 'errores') {
+          Object.assign(valores, { nacio: '19', peso: '', correo: 'max.echeverria' });
+          validar();
+        }
+        if (e === 'guardado') {
+          valores.correo = 'max.echeverria@correo.cl';
+          guardado = { ...valores };
+        }
+        pintar(e === 'consulta');
+        if (e === 'guardando') ocupado(true);
+        if (e === 'guardado') pie('Ficha guardada');
+      }
+      $('#ficha').addEventListener('input', ({ target: t }) => {
+        valores[t.name] = t.value;
+        if (errores[t.name]) {
+          delete errores[t.name];
+          t.removeAttribute('aria-invalid');
+          $(`#${t.name}-nota`)?.remove();
+        }
+        grupos.forEach(([, l], i) => {
+          $(`[data-falta="${i}"]`).innerHTML = estadoDe(l);
+        });
+        pie();
+      });
+      $('#ficha').addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        if ($('#guardar').getAttribute('aria-busy') === 'true') return;
+        validar();
+        const primero = Object.keys(errores)[0];
+        if (primero) {
+          pintar();
+          $(`#${primero}`).focus();
+          return;
+        }
+        ocupado(true);
+        setTimeout(() => {
+          guardado = { ...valores };
+          ocupado(false);
+          pintar();
+          pie('Ficha guardada');
+          setTimeout(() => pie(), 2400);
+        }, 700);
+      });
+      $('#descartar').onclick = () => {
+        valores = { ...guardado };
+        errores = {};
+        pintar();
+      };
+      addEventListener('hashchange', mostrar);
+      mostrar();
+    </script>
+  </body>
+</html>

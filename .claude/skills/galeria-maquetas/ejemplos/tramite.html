@@ -1,0 +1,556 @@
+<!doctype html>
+<!-- Ejemplo: trámite por pasos, con una sola tarea a la vista.
+     Idea: el embarque se llena. El nivel del contenedor es lo contado, y el hueco que queda es el problema. -->
+<html lang="es" data-estados="inicial contando diferencia guardando error listo">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ejemplo: recepción de un embarque</title>
+    <style>
+      :root {
+        --tinta: #1f2333;
+        --gris: #5a6075;
+        --linea: #e0e3ec;
+        --borde: #8087a0;
+        --fondo: #fff;
+        --suave: #f5f6fb;
+        --accion: #3b3f9e;
+        --accion-encima: #2d307e;
+        --elegido: #e9eafa;
+        --alerta: #9c3d10;
+        --agua: #c9ccf3;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--control);
+        padding: 0 16px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select, textarea) {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      body {
+        display: grid;
+        grid-template-columns: 296px minmax(0, 1fr);
+        min-height: 100dvh;
+      }
+      .ruta {
+        padding: 24px;
+        border-right: 1px solid var(--linea);
+        background: var(--suave);
+      }
+      .ruta p {
+        margin-top: 4px;
+        color: var(--gris);
+      }
+      ol {
+        list-style: none;
+        margin: 24px 0 0;
+        padding: 0;
+      }
+      /* La línea une los pasos y se llena hasta donde va el trabajo. */
+      .paso {
+        position: relative;
+        display: grid;
+        grid-template-columns: 20px 1fr;
+        gap: 0 12px;
+        padding-bottom: 24px;
+        color: var(--gris);
+      }
+      .paso::before {
+        content: '';
+        position: absolute;
+        left: 9px;
+        top: 20px;
+        bottom: 0;
+        width: 2px;
+        background: var(--linea);
+      }
+      .paso.hecho::before {
+        background: var(--accion);
+      }
+      .paso:last-child::before {
+        display: none;
+      }
+      .punto {
+        display: grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border: 2px solid var(--borde);
+        border-radius: 50%;
+        background: var(--fondo);
+      }
+      .hecho .punto {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+      }
+      .ahora .punto {
+        border-color: var(--accion);
+        box-shadow: inset 0 0 0 3px var(--fondo);
+        background: var(--accion);
+      }
+      .ahora strong,
+      .hecho strong {
+        color: var(--tinta);
+      }
+      .paso strong {
+        font-weight: 500;
+      }
+      .ahora strong {
+        font-weight: 600;
+      }
+      .paso small {
+        grid-column: 2;
+        font-size: 12px;
+        line-height: 16px;
+      }
+      .tarea {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 300px;
+        gap: 0 48px;
+        padding: 48px;
+        align-content: start;
+        max-width: 1040px;
+      }
+      .tarea h2 {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+      }
+      .tarea .guia {
+        margin-top: 8px;
+        max-width: 56ch;
+        color: var(--gris);
+      }
+      .campo {
+        margin-top: 24px;
+      }
+      .campo label {
+        display: block;
+        margin-bottom: 4px;
+        font-weight: 500;
+      }
+      .campo input,
+      .campo select {
+        width: 100%;
+        max-width: 320px;
+        height: var(--control);
+        padding: 0 12px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        font-variant-numeric: tabular-nums;
+      }
+      .campo input[aria-invalid='true'] {
+        border-color: var(--alerta);
+      }
+      .nota {
+        min-height: 20px;
+        margin-top: 4px;
+        color: var(--gris);
+      }
+      .nota.mal {
+        color: var(--alerta);
+      }
+      .acciones {
+        display: flex;
+        gap: 8px;
+        margin-top: 24px;
+      }
+      /* La forma propia: el contenedor. Alto = esperado; relleno = contado; cada línea, 200 cajas. */
+      .contenedor {
+        position: relative;
+        height: 320px;
+        border: 2px solid var(--tinta);
+        border-top: 0;
+        border-radius: 0 0 12px 12px;
+        overflow: hidden;
+      }
+      .nivel {
+        position: absolute;
+        inset: 0;
+        transform-origin: bottom;
+        background: var(--agua);
+        transition: transform var(--viaja) var(--curva);
+      }
+      .contenedor::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: repeating-linear-gradient(
+          0deg,
+          transparent 0 calc(100% / 6 - 1px),
+          rgb(31 35 51/0.16) calc(100% / 6 - 1px) calc(100% / 6)
+        );
+      }
+      .hueco {
+        position: absolute;
+        inset: 0 0 auto;
+        border-bottom: 2px solid var(--alerta);
+        background: repeating-linear-gradient(135deg, #fff 0 6px, #f7dccf 6px 8px);
+      }
+      .cifras {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-top: 12px;
+        font-variant-numeric: tabular-nums;
+      }
+      .cifras b {
+        font-size: 24px;
+        line-height: 32px;
+        font-weight: 600;
+      }
+      .cifras span {
+        color: var(--gris);
+      }
+      .girar {
+        width: 16px;
+        height: 16px;
+        border: 2px solid currentcolor;
+        border-right-color: transparent;
+        border-radius: 50%;
+        animation: gira 850ms linear infinite;
+      }
+      @keyframes gira {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      .aviso {
+        margin-top: 24px;
+        padding-left: 12px;
+        border-left: 2px solid var(--alerta);
+        max-width: 56ch;
+      }
+      .aviso strong {
+        font-weight: 600;
+        color: var(--alerta);
+      }
+      @media (max-width: 1024px) {
+        body {
+          display: block;
+        }
+        .ruta {
+          padding: 16px 24px;
+          border-right: 0;
+          border-bottom: 1px solid var(--linea);
+        }
+        ol {
+          display: grid;
+          grid-template-columns: repeat(5, 1fr);
+          margin-top: 16px;
+        }
+        .paso {
+          display: block;
+          padding: 0 8px 0 0;
+        }
+        .paso strong {
+          display: block;
+          margin-top: 4px;
+        }
+        .paso small {
+          display: none;
+        }
+        .paso::before {
+          left: 20px;
+          right: 0;
+          top: 9px;
+          bottom: auto;
+          width: auto;
+          height: 2px;
+        }
+        .tarea {
+          grid-template-columns: minmax(0, 1fr) 220px;
+          gap: 0 32px;
+          padding: 32px 24px;
+        }
+      }
+      @media (max-width: 767px) {
+        .ruta {
+          padding: 12px 16px;
+        }
+        .paso strong {
+          display: none;
+        }
+        .paso.ahora strong {
+          display: block;
+          white-space: nowrap;
+        }
+        .paso {
+          padding: 0;
+        }
+        .ruta p {
+          display: none;
+        }
+        ol {
+          margin-top: 12px;
+        }
+        .paso:last-child.ahora strong {
+          direction: rtl;
+        }
+        .tarea {
+          display: flex;
+          flex-direction: column;
+          padding: 16px 16px 96px;
+        }
+        .vista {
+          order: -1;
+          display: grid;
+          grid-template-columns: 72px 1fr;
+          gap: 0 16px;
+          align-items: end;
+          margin-bottom: 16px;
+        }
+        .contenedor {
+          height: 88px;
+        }
+        .cifras {
+          display: block;
+          margin: 0;
+        }
+        .cifras span {
+          display: block;
+        }
+        .campo input,
+        .campo select {
+          max-width: none;
+        }
+        .acciones {
+          position: fixed;
+          inset: auto 0 0;
+          padding: 12px 16px;
+          background: var(--fondo);
+          border-top: 1px solid var(--linea);
+        }
+        .acciones .principal {
+          flex: 1;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="ruta" aria-label="Avance de la recepción">
+      <h1>Embarque 4.471</h1>
+      <p>Textiles del Pacífico, 1.200 cajas</p>
+      <ol id="pasos"></ol>
+    </nav>
+    <main class="tarea" id="tarea" tabindex="-1"></main>
+    <script>
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      const ESPERADAS = 1200;
+      let contadas = 0;
+      const pasos = [
+        ['Documentos', 'Guía y factura calzan'],
+        ['Conteo', 'Cajas que bajaron'],
+        ['Diferencias', 'Qué pasó con lo que falta'],
+        ['Ubicación', 'Dónde se guarda'],
+        ['Cierre', 'Avisa a compras'],
+      ];
+      const visto =
+        '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" style="stroke-width:3.5"><path d="m5 12 5 5 9-10"/></svg>';
+      const miles = (n) => n.toLocaleString('es-CL');
+      function ruta(va) {
+        $('#pasos').innerHTML = pasos
+          .map(
+            ([t, d], i) =>
+              `<li class="paso ${i < va ? 'hecho' : i === va ? 'ahora' : ''}" ${i === va ? 'aria-current="step"' : ''}><span class="punto">${i < va ? visto : ''}</span><strong>${t}</strong><small>${d}</small></li>`,
+          )
+          .join('');
+      }
+      const vista = (n, hueco) =>
+        `<div class="vista"><div class="contenedor" role="img" aria-label="${miles(n)} de ${miles(ESPERADAS)} cajas"><div class="nivel" style="transform:scaleY(${n / ESPERADAS})"></div>${hueco ? `<div class="hueco" style="height:${Math.max(4, (1 - n / ESPERADAS) * 100)}%"></div>` : ''}</div><div class="cifras"><b id="cifra">${miles(n)}</b><span>de ${miles(ESPERADAS)}</span></div></div>`;
+      const conteo = (valor, mal = '', guardando = false) =>
+        `<div><h2>¿Cuántas cajas bajaron?</h2><p class="guia">Cuente solo las cerradas. Las abiertas o rotas se anotan en el paso siguiente.</p><form id="contar"><div class="campo"><label for="cajas">Cajas contadas</label><input id="cajas" inputmode="numeric" autocomplete="off" value="${valor}" aria-describedby="ayuda" ${mal ? 'aria-invalid="true"' : ''} ${guardando ? 'readonly' : ''}><p class="nota ${mal ? 'mal' : ''}" id="ayuda" ${mal ? 'role="alert"' : ''}>${mal || 'Se esperan 1.200'}</p></div><div class="acciones"><button class="principal" style="min-width:176px" ${guardando ? 'aria-busy="true"' : ''}>${guardando ? '<span class="girar" aria-hidden="true"></span>Guardando' : 'Guardar conteo'}</button></div></form></div>${vista(contadas, false)}`;
+      const estados = {
+        inicial() {
+          contadas = 0;
+          ruta(1);
+          return conteo('');
+        },
+        contando() {
+          contadas = 1044;
+          ruta(1);
+          return conteo('1044');
+        },
+        guardando() {
+          contadas = 1044;
+          ruta(1);
+          return conteo('1044', '', true);
+        },
+        error() {
+          contadas = 1044;
+          ruta(1);
+          return conteo(
+            '1044',
+            'No se guardó: se cortó la conexión. El número sigue aquí, vuelva a guardar.',
+          );
+        },
+        diferencia() {
+          contadas = contadas && contadas < ESPERADAS ? contadas : 1044;
+          const f = ESPERADAS - contadas;
+          ruta(2);
+          return `<div><h2>Faltan ${miles(f)} ${f === 1 ? 'caja' : 'cajas'}</h2><p class="guia">Diga qué pasó. Compras lo recibe junto con el cierre.</p><div class="campo"><label for="motivo">Motivo</label><select id="motivo"><option>No venían en el camión</option><option>Llegaron rotas</option><option>Volver a contar</option></select></div><p class="aviso"><strong>El proveedor cobra 1.200.</strong> Si no anota la falta hoy, no se puede reclamar después.</p><div class="acciones"><button type="button" class="principal" data-ir="listo">Anotar la falta</button><button type="button" data-ir="contando">Contar de nuevo</button></div></div>${vista(contadas, true)}`;
+        },
+        listo() {
+          const n = contadas || 1044;
+          ruta(5);
+          return `<div><h2>Embarque recibido</h2><p class="guia" role="status">${miles(n)} cajas quedaron en el pasillo B. ${n < ESPERADAS ? `Compras ya sabe que faltaron ${miles(ESPERADAS - n)}.` : 'Llegó completo.'}</p><div class="acciones"><button type="button" class="principal">Recibir el siguiente</button><button type="button">Ver comprobante</button></div></div>${vista(n, n < ESPERADAS)}`;
+        },
+      };
+      function mostrar() {
+        const e = location.hash.slice(1) || 'inicial';
+        $('#tarea').innerHTML = (estados[e] ?? estados.inicial)();
+      }
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('[data-ir]');
+        if (b) location.hash = b.dataset.ir;
+      });
+      document.addEventListener('input', ({ target: t }) => {
+        if (t.id !== 'cajas') return;
+        const n = Number(t.value.replace(/\D/g, ''));
+        contadas = n;
+        $('.nivel').style.transform = `scaleY(${Math.min(1, n / ESPERADAS)})`;
+        $('#cifra').textContent = miles(n);
+        t.removeAttribute('aria-invalid');
+        $('#ayuda').className = 'nota';
+        $('#ayuda').textContent =
+          n > ESPERADAS ? `Son ${miles(n - ESPERADAS)} más de las esperadas` : 'Se esperan 1.200';
+      });
+      document.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const t = $('#cajas');
+        if ($('[aria-busy]')) return;
+        if (!/^[\d.]+$/.test(t.value.trim())) {
+          t.setAttribute('aria-invalid', 'true');
+          const a = $('#ayuda');
+          a.className = 'nota mal';
+          a.textContent = 'Escriba un número, por ejemplo 1.044';
+          t.focus();
+          return;
+        }
+        const b = $('.principal');
+        b.setAttribute('aria-busy', 'true');
+        b.innerHTML = '<span class="girar" aria-hidden="true"></span>Guardando';
+        setTimeout(() => {
+          location.hash = contadas < ESPERADAS ? 'diferencia' : 'listo';
+        }, 600);
+      });
+      addEventListener('hashchange', () => {
+        viajar(mostrar);
+        $('#tarea').focus({ preventScroll: true });
+      });
+      mostrar();
+    </script>
+  </body>
+</html>

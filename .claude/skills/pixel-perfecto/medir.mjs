@@ -696,6 +696,8 @@ async function revisarFoco(pagina, limite = 30) {
         el.nextElementSibling,
         el.parentElement,
         el.parentElement?.parentElement,
+        // En una fila de lista el foco suele dibujarse en la fila, no en su botón.
+        el.closest('tr, li, [role=row], [role=option]'),
       ].filter(Boolean);
       const foto = () =>
         cadena

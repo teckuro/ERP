@@ -1,0 +1,600 @@
+<!doctype html>
+<!-- Ejemplo: agenda del día con choques.
+     Idea: el día es una cinta que avanza. Lo que ya pasó se apaga, y un choque se ve porque dos bloques se montan. -->
+<html lang="es" data-estados="inicial elegido choque resuelto cargando vacia error">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ejemplo: salas de ensayo</title>
+    <style>
+      :root {
+        --tinta: #2b2118;
+        --gris: #6a5c4e;
+        --linea: #eae2d8;
+        --borde: #95836f;
+        --fondo: #fffdfa;
+        --suave: #f8f3ec;
+        --accion: #8a3b12;
+        --accion-encima: #6d2d0c;
+        --elegido: #fbe9dc;
+        --alerta: #a3221b;
+        --bloque: #f1e3d0;
+        --control: 36px;
+        --radio: 6px;
+        --radio-panel: 12px;
+        --flota: 0 12px 32px rgb(20 30 50 / 0.18);
+        --rapido: 120ms;
+        --aparece: 200ms;
+        --viaja: 320ms;
+        --curva: cubic-bezier(0.2, 0.8, 0.2, 1);
+      }
+      /* 2. PISO COMÚN */
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/20px system-ui,
+          sans-serif;
+        color: var(--tinta);
+        background: var(--fondo);
+      }
+      :is(h1, h2, h3, p, ul, dl, dd) {
+        margin: 0;
+        padding: 0;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      :is(button, input, select) {
+        font: inherit;
+        color: inherit;
+      }
+      button {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: var(--control);
+        padding: 0 16px;
+        border: 1px solid var(--borde);
+        border-radius: var(--radio);
+        background: var(--fondo);
+        cursor: pointer;
+        transition:
+          background-color var(--rapido),
+          border-color var(--rapido);
+      }
+      button:hover {
+        background: var(--suave);
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button:disabled {
+        opacity: 0.5;
+        cursor: default;
+      }
+      .principal {
+        border-color: var(--accion);
+        background: var(--accion);
+        color: #fff;
+        font-weight: 600;
+      }
+      .principal:hover {
+        background: var(--accion-encima);
+      }
+      :focus-visible {
+        outline: 2px solid var(--accion);
+        outline-offset: 2px;
+      }
+      svg {
+        flex: none;
+        fill: none;
+        stroke: currentcolor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* 3. ESQUELETO DE CARGA: ocupa el lugar de lo que llega, sin brillo que corra */
+      .hueso {
+        height: 12px;
+        border-radius: 4px;
+        background: var(--linea);
+      }
+
+      ::view-transition-group(*) {
+        animation-duration: var(--viaja);
+        animation-timing-function: var(--curva);
+      }
+
+      h1 {
+        font-size: 20px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      @media (max-width: 1024px) {
+        :root {
+          --control: 44px;
+        }
+      }
+      @media (max-width: 767px) {
+        :is(input, select, textarea) {
+          font-size: 16px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        ::before,
+        ::after {
+          animation: none !important;
+          transition: none !important;
+        }
+      }
+
+      body {
+        min-height: 100dvh;
+        padding-bottom: 104px;
+      }
+      .barra {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 12px 24px;
+        border-bottom: 1px solid var(--linea);
+      }
+      .barra h1 {
+        margin-right: auto;
+      }
+      .dia {
+        padding: 24px 24px 0;
+      }
+      /* Una sola medida manda: el ancho de una hora. Horas, bloques y «ahora» salen de ella. */
+      .tabla {
+        --sala: 120px;
+        --horas: 12;
+        position: relative;
+        display: grid;
+        grid-template-columns: var(--sala) minmax(0, 1fr);
+      }
+      .horas {
+        grid-column: 2;
+        display: grid;
+        grid-template-columns: repeat(var(--horas), 1fr);
+        height: 24px;
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+        font-variant-numeric: tabular-nums;
+      }
+      .sala {
+        display: grid;
+        align-content: center;
+        border-top: 1px solid var(--linea);
+      }
+      .sala small {
+        font-size: 12px;
+        line-height: 16px;
+        color: var(--gris);
+      }
+      .sala strong {
+        font-weight: 600;
+      }
+      .carril {
+        position: relative;
+        height: clamp(88px, (100dvh - 264px)/3, 144px);
+        border-top: 1px solid var(--linea);
+        background: linear-gradient(90deg, var(--linea) 1px, transparent 1px) 0 0 /
+          calc(100% / var(--horas)) 100%;
+      }
+      .bloque {
+        position: absolute;
+        left: calc(var(--de) / var(--horas) * 100% + 2px);
+        width: calc(var(--dura) / var(--horas) * 100% - 4px);
+        z-index: 1;
+        top: 12px;
+        height: calc(100% - 24px);
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        justify-content: flex-start;
+        gap: 0;
+        padding: 8px 12px;
+        border: 0;
+        border-radius: var(--radio);
+        background: var(--bloque);
+        text-align: left;
+        overflow: hidden;
+      }
+      .bloque:hover {
+        background: #e9d6bd;
+      }
+      .bloque span {
+        display: block;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .bloque .rango span {
+        display: inline;
+      }
+      .bloque .rango .rango-corto {
+        display: none;
+      }
+      .bloque strong {
+        font-weight: 600;
+      }
+      .bloque .rango {
+        font-variant-numeric: tabular-nums;
+      }
+      .pasado {
+        background: var(--suave);
+        color: var(--gris);
+      }
+      .bloque[aria-pressed='true'] {
+        background: var(--tinta);
+        color: #fff;
+      }
+      /* La línea de ahora pasa por detrás de los bloques: nunca cruza un texto. */
+      /* El choque ocupa medio carril cada uno: se ven los dos y se ve dónde se topan. */
+      .topa {
+        height: calc(50% - 4px);
+        justify-content: center;
+        padding: 0 12px;
+        background: #fae0da;
+        box-shadow: inset 0 0 0 2px var(--alerta);
+      }
+      .topa .rango {
+        display: none;
+      }
+      .topa.b {
+        top: 50%;
+      }
+      .topa.a {
+        top: 0;
+      }
+      .topa.a,
+      .topa.b {
+        margin-top: 2px;
+      }
+      .ahora {
+        position: absolute;
+        z-index: 0;
+        top: 24px;
+        bottom: 0;
+        left: calc(var(--sala) + (100% - var(--sala)) * var(--ya));
+        width: 2px;
+        background: var(--accion);
+        pointer-events: none;
+      }
+      .ahora::before {
+        content: '';
+        position: absolute;
+        left: -3px;
+        top: -4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--accion);
+      }
+      /* Lo elegido se resuelve abajo, siempre en el mismo lugar, sin tapar la agenda. */
+      .mesa {
+        position: fixed;
+        z-index: 3;
+        inset: auto 0 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 80px;
+        padding: 12px 24px;
+        border-top: 1px solid var(--linea);
+        background: var(--fondo);
+      }
+      .mesa p {
+        flex: 1;
+        color: var(--gris);
+      }
+      .mesa p strong {
+        display: block;
+        color: var(--tinta);
+        font-weight: 600;
+      }
+      .mesa .mal strong {
+        color: var(--alerta);
+      }
+      .centro {
+        display: grid;
+        justify-items: center;
+        gap: 8px;
+        padding: 120px 24px;
+        text-align: center;
+      }
+      .centro h2 {
+        font-size: 16px;
+        line-height: 24px;
+        font-weight: 600;
+      }
+      .centro p {
+        max-width: 48ch;
+        color: var(--gris);
+      }
+      .centro button {
+        margin-top: 16px;
+      }
+      @media (max-width: 1024px) {
+        .tabla {
+          --sala: 80px;
+        }
+        .bloque:not(.topa) span {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .bloque .rango .rango-largo {
+          display: none;
+        }
+        .bloque .rango .rango-corto {
+          display: inline;
+        }
+        .bloque {
+          padding: 8px 4px;
+        }
+        .topa {
+          padding: 0 8px;
+        }
+      }
+      @media (max-width: 767px) {
+        body {
+          padding-bottom: 152px;
+        }
+        .barra {
+          padding: 12px 16px;
+        }
+        .dia {
+          padding: 0;
+        }
+        /* En celular las horas bajan: cada sala es una columna y el día se recorre con el dedo. */
+        .tabla {
+          --hora: 72px;
+          display: grid;
+          grid-template-columns: 40px repeat(3, minmax(0, 1fr));
+          grid-template-rows: auto calc(var(--hora) * var(--horas));
+        }
+        .horas {
+          grid-column: 1;
+          grid-row: 2;
+          display: grid;
+          grid-template-columns: 1fr;
+          grid-template-rows: repeat(var(--horas), var(--hora));
+          height: auto;
+          padding-left: 8px;
+        }
+        .sala {
+          grid-row: 1;
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          padding: 8px;
+          border: 0;
+          border-bottom: 1px solid var(--linea);
+          background: var(--fondo);
+        }
+        .sala small {
+          display: none;
+        }
+        .carril {
+          grid-row: 2;
+          height: auto;
+          border: 0;
+          border-left: 1px solid var(--linea);
+          background: linear-gradient(var(--linea) 1px, transparent 1px) 0 0/100% var(--hora);
+        }
+        .bloque,
+        .topa.a,
+        .topa.b {
+          left: 2px;
+          right: 2px;
+          width: auto;
+          top: calc(var(--de) * var(--hora) + 2px);
+          height: calc(var(--dura) * var(--hora) - 4px);
+          margin: 0;
+          padding: 8px;
+          justify-content: flex-start;
+        }
+        .bloque span {
+          white-space: normal;
+          overflow-wrap: anywhere;
+        }
+        .bloque .rango .rango-largo {
+          display: none;
+        }
+        .bloque .rango .rango-corto {
+          display: inline;
+        }
+        .topa.a {
+          right: 50%;
+        }
+        .topa.b {
+          left: 50%;
+        }
+        .topa.a span,
+        .topa.b span {
+          writing-mode: vertical-rl;
+          white-space: nowrap;
+        }
+        .ahora {
+          top: calc(37px + var(--hora) * var(--horas) * var(--ya));
+          left: 40px;
+          right: 0;
+          bottom: auto;
+          width: auto;
+          height: 2px;
+        }
+        .ahora::before {
+          left: -4px;
+          top: -3px;
+        }
+        .mesa {
+          flex-wrap: wrap;
+          padding: 12px 16px;
+        }
+        .mesa p {
+          flex-basis: 100%;
+        }
+        .mesa button {
+          flex: 1;
+          padding: 0 12px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="barra">
+      <h1>Jueves 14</h1>
+      <button type="button" class="principal">Reservar</button>
+    </header>
+    <main class="dia" id="dia"></main>
+    <section class="mesa" id="mesa" aria-live="polite"></section>
+    <script>
+      const $ = (s, en = document) => en.querySelector(s);
+      const quieto = matchMedia('(prefers-reduced-motion: reduce)');
+      const pesos = (n) => (n < 0 ? '−$' : '$') + Math.abs(n).toLocaleString('es-CL');
+
+      /** Cambia la pantalla haciendo viajar lo que tenga view-transition-name. */
+      const viajar = (cambio) =>
+        quieto.matches || !document.startViewTransition
+          ? cambio()
+          : document.startViewTransition(cambio);
+
+      const ABRE = 10,
+        AHORA = 14.4,
+        salas = [
+          ['Sala Roja', '8 personas'],
+          ['Sala Azul', '5 personas'],
+          ['Sala Chica', '3 personas'],
+        ];
+      const base = [
+        { id: 1, s: 0, de: 10, a: 12, q: 'Coro del Barrio' },
+        { id: 2, s: 0, de: 13, a: 16, q: 'Los Inquietos' },
+        { id: 3, s: 0, de: 18, a: 21, q: 'Orquesta Juvenil de Cuerdas Andinas' },
+        { id: 4, s: 1, de: 11, a: 14, q: 'Trío Cardenal' },
+        { id: 5, s: 1, de: 16, a: 19, q: 'Banda Marea' },
+        { id: 6, s: 1, de: 18, a: 20, q: 'Dúo Salvia', choca: true },
+        { id: 7, s: 2, de: 12, a: 13, q: 'Clase' },
+        { id: 8, s: 2, de: 15, a: 17, q: 'Paz Riffo' },
+      ];
+      let citas = [],
+        elegida = null,
+        resuelto = '';
+      const copia = () => base.map((c) => ({ ...c }));
+      const hora = (h) => `${h}:00`,
+        rango = (c) =>
+          `<span class="rango"><span class="rango-largo">${c.a - c.de > 1 ? `${hora(c.de)} a ${hora(c.a)}` : hora(c.de)}</span><span class="rango-corto">${c.de} a ${c.a}</span></span>`;
+      const tope = (c) => citas.find((o) => o !== c && o.s === c.s && o.de < c.a && c.de < o.a);
+      /** Primera sala libre a la misma hora; si no hay, la misma sala cuando se desocupe. */
+      function salida(c) {
+        for (let s = 0; s < 3; s++)
+          if (s !== c.s && !citas.some((o) => o.s === s && o.de < c.a && c.de < o.a))
+            return { s, de: c.de, a: c.a };
+        const t = tope(c);
+        return { s: c.s, de: t.a, a: t.a + c.a - c.de };
+      }
+      function dibujar() {
+        const celular = innerWidth < 768;
+        const filas = salas
+          .map(
+            ([n, p], s) =>
+              `<div class="sala" ${celular ? `style="grid-column:${s + 2}"` : ''}><strong>${n}</strong><small>${p}</small></div><div class="carril" ${celular ? `style="grid-column:${s + 2}"` : ''}>${citas
+                .filter((c) => c.s === s)
+                .map((c) => {
+                  const t = tope(c);
+                  return `<button type="button" class="bloque ${c.a <= AHORA ? 'pasado' : ''} ${t ? `topa ${t.id > c.id ? 'a' : 'b'}` : ''}" data-id="${c.id}" aria-pressed="${elegida === c.id}" title="${c.q}" aria-label="${c.q}, ${n}, de ${hora(c.de)} a ${hora(c.a)}${t ? ', choca con ' + t.q : ''}" style="--de:${c.de - ABRE};--dura:${c.a - c.de};view-transition-name:cita-${c.id}"><span title="${c.q}"><strong>${c.q}</strong></span>${rango(c)}</button>`;
+                })
+                .join('')}</div>`,
+          )
+          .join('');
+        $('#dia').innerHTML =
+          `<div class="tabla"><div class="horas" aria-hidden="true">${Array.from({ length: 12 }, (_, i) => `<span>${ABRE + i}</span>`).join('')}</div>${filas}<i class="ahora" style="--ya:${(AHORA - ABRE) / 12}"></i></div>`;
+        const c = citas.find((x) => x.id === elegida),
+          choque = citas.find((x) => x.choca && tope(x)),
+          m = $('#mesa');
+        m.hidden = false;
+        if (c && !tope(c))
+          m.innerHTML = `<p><strong>${c.q}</strong>${salas[c.s][0]}, de ${hora(c.de)} a ${hora(c.a)}</p><button type="button" data-soltar>Cerrar</button><button type="button">Mover</button>`;
+        else if (choque) {
+          const o = salida(choque),
+            t = tope(choque);
+          m.innerHTML = `<p class="mal"><strong>${choque.q} choca con ${t.q}</strong>${salas[choque.s][0]}, de ${hora(Math.max(choque.de, t.de))} a ${hora(Math.min(choque.a, t.a))}</p><button type="button">Elegir otra hora</button><button type="button" class="principal" data-mover="${choque.id}">${o.s === choque.s ? `Pasar a las ${hora(o.de)}` : `Pasar a ${salas[o.s][0]}`}</button>`;
+        } else
+          m.innerHTML = resuelto
+            ? `<p role="status"><strong>${resuelto}</strong>Se avisó al grupo.</p><button type="button" data-deshacer>Deshacer</button>`
+            : `<p><strong>${citas.length} reservas, sin choques</strong>Toque una para moverla.</p>`;
+      }
+      const centro = (h, p, b) => {
+        $('#mesa').hidden = true;
+        $('#dia').innerHTML = `<div class="centro"><h2>${h}</h2><p>${p}</p>${b}</div>`;
+      };
+      function mostrar() {
+        const e = location.hash.slice(1) || 'inicial';
+        citas = copia();
+        elegida = null;
+        resuelto = '';
+        if (e === 'inicial') citas = citas.filter((c) => !c.choca);
+        if (e === 'elegido') {
+          citas = citas.filter((c) => !c.choca);
+          elegida = 2;
+        }
+        if (e === 'resuelto') return mover(6, false);
+        if (e === 'cargando')
+          return centro('Abriendo el jueves…', '', '<div class="hueso" style="width:240px"></div>');
+        if (e === 'vacia')
+          return centro(
+            'Nadie ha reservado el jueves',
+            'Las tres salas están libres de 10:00 a 22:00.',
+            '<button type="button" class="principal">Reservar</button>',
+          );
+        if (e === 'error')
+          return centro(
+            'No se pudo abrir el jueves',
+            'Las reservas están a salvo. Revise su conexión.',
+            '<button type="button" data-ir="inicial">Reintentar</button>',
+          );
+        dibujar();
+      }
+      function mover(id, anima = true) {
+        const c = citas.find((x) => x.id === id);
+        Object.assign(c, salida(c));
+        resuelto = `${c.q} quedó en ${salas[c.s][0]}, a las ${hora(c.de)}`;
+        elegida = null;
+        anima ? viajar(dibujar) : dibujar();
+      }
+      document.addEventListener('click', (ev) => {
+        const b = ev.target.closest('button');
+        if (!b) return;
+        const d = b.dataset;
+        if (d.id) {
+          const id = +d.id;
+          elegida = elegida === id ? null : id;
+          dibujar();
+          $(`[data-id="${id}"]`).focus({ preventScroll: true });
+        }
+        if ('soltar' in d) {
+          elegida = null;
+          dibujar();
+        }
+        if (d.mover) mover(+d.mover);
+        if ('deshacer' in d) {
+          citas = copia();
+          resuelto = '';
+          viajar(dibujar);
+        }
+        if (d.ir) location.hash = d.ir;
+      });
+      addEventListener('hashchange', mostrar);
+      addEventListener('resize', () => $('.tabla') && dibujar());
+      mostrar();
+    </script>
+  </body>
+</html>

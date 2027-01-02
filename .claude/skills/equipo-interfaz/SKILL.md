@@ -12,7 +12,7 @@ Quien coordina reparte y decide; no maqueta, no programa y no revisa. Cada agent
 | Agente                 | Recibe                                           | Entrega                                | No lee                        |
 | ---------------------- | ------------------------------------------------ | -------------------------------------- | ----------------------------- |
 | `revisor-uso`          | Tareas y dirección de la app                     | Dónde se traba la persona              | Código, guías, otros informes |
-| `maquetador`           | Persona, contenido, acciones, capturas y valores | Maqueta HTML medida y hoja de traspaso | Código y guías                |
+| `maquetador`           | Persona, contenido, acciones, capturas y valores | Maqueta que se usa, láminas y traspaso | Código y guías                |
 | `constructor-interfaz` | Maqueta aprobada o un hallazgo, y la pantalla    | Código funcionando y capturas          | Otras pantallas               |
 | `revisor-css`          | Rutas de la pantalla y dos de referencia         | Diferencias medidas                    | Lógica y datos                |
 | `revisor-codigo`       | El cambio (`git diff`)                           | Errores demostrados                    | Maqueta y estilos             |
@@ -36,6 +36,8 @@ Pantalla: <ruta y nombre>
 Persona y tarea: <quién, para qué>
 Volumen: <cuántos registros habrá de verdad>
 Qué hacer: <una sola cosa>
+Hoy tiene: <para rediseños: todo lo que la pantalla hace, también lo plegado: filtros, menús, columnas>
+Qué es raro: <cuándo un dato pide atención y cuántos casos hay en un mes normal>
 Lea solo: <archivos o secciones exactas, con rangos si son largos>
 Valores: <sección con letra, colores y medidas del proyecto; para maquetador y revisor-css. Se omite si PROYECTO.md trae «Para maquetar»>
 No toque: <límites>
