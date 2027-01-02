@@ -23,6 +23,7 @@ import { formatearClp } from '../../../../shared/dominio/moneda';
 import {
   comoOrden,
   enMinuscula,
+  queEsLaLinea,
   type GrupoHilo,
   type HitoCalendario,
   type TareaHilo,
@@ -42,6 +43,7 @@ const SANGRIA_HILO = 8;
 
 interface Trazo {
   id: string;
+  texto: string;
   d: string;
   tipo: 'normal' | 'elegido' | 'atraso';
 }
@@ -77,6 +79,7 @@ export class MapaPlazosComponent {
   readonly refrescar = RefreshCw;
   readonly formatearClp = formatearClp;
   readonly comoOrden = comoOrden;
+  readonly queEsLaLinea = queEsLaLinea;
   readonly antesFalta = ({ titulo }: TareaHilo): string => `Antes falta ${enMinuscula(titulo)}.`;
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -206,9 +209,10 @@ export class MapaPlazosComponent {
       .flatMap((elemento, i): Trazo[] => {
         const grupo = grupos[i];
         if (!grupo || (vertical && i > 0)) return [];
+        const texto = queEsLaLinea(grupo);
         const x = Math.round(elemento.getBoundingClientRect().left - origen) + SANGRIA_HILO;
         if (grupo.tipo === 'atraso') {
-          return [{ id: grupo.id, tipo: 'atraso', d: `M0 6C${x} 6 ${x} 6 ${x} ${alto}` }];
+          return [{ id: grupo.id, texto, tipo: 'atraso', d: `M0 6C${x} 6 ${x} 6 ${x} ${alto}` }];
         }
         const dia = grupo.fecha ? columnas.get(grupo.fecha) : undefined;
         if (dia === undefined) return [];
@@ -216,6 +220,7 @@ export class MapaPlazosComponent {
         return [
           {
             id: grupo.id,
+            texto,
             tipo: grupo.id === elegido ? 'elegido' : 'normal',
             d: `M${desde} 0C${desde} ${alto * 0.7} ${x} ${alto * 0.3} ${x} ${alto}`,
           },

@@ -462,3 +462,9 @@ export function hitosCalendario(
   }
   return [...porDia.values()].sort((a, b) => a.columna - b.columna);
 }
+
+/** Qué es la línea que cuelga del calendario, para leerlo al pasar el mouse. */
+export function queEsLaLinea({ tipo, titulo, cuando }: GrupoHilo): string {
+  const texto = `${titulo}: ${enMinuscula(cuando)}`;
+  return tipo === 'atraso' ? `Atrasado de antes de hoy. ${texto}` : texto;
+}
