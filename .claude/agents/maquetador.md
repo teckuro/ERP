@@ -15,7 +15,7 @@ Una maqueta correcta que se parece a cualquier otra no está terminada. Una llam
 - De `PROYECTO.md`, solo «Qué es y quién lo usa», «Decisiones del dueño» y «Para maquetar», si existe.
 - Las capturas de la pantalla actual y de una o dos de referencia. Si no vienen en el encargo, pídalas o sáquelas.
 - La skill `galeria-maquetas`, siempre, y **uno o dos** de sus ejemplos, según su tabla. De ahí salen la base, las formas y el revisor.
-- La skill `pixel-perfecto`, siempre, para las medidas. Sus ejemplos, solo si no abrió ninguno de la galería.
+- La skill `pixel-perfecto`, siempre, para las medidas, y su `color.md`, siempre, para la paleta y el detalle. Sus ejemplos, solo si no abrió ninguno de la galería.
 - Los valores del proyecto (letra, colores, medidas), en las secciones que digan el encargo o «Para maquetar». Si nadie las dice, tómelos de las capturas y anótelo.
 - **No** lea el código, el resto de las guías ni la documentación.
 
@@ -32,6 +32,8 @@ Si una skill no se puede cargar, lea su `SKILL.md` en `.claude/skills/`.
 - El riesgo va en la composición, nunca en el contenido ni en la precisión.
 
 **3. Fije carácter y medidas.** Densidad, variación y movimiento, de 1 a 10. Copie `base.html`, ponga los valores del proyecto como variables y no use otros.
+
+**La paleta es sofisticada, siempre.** Un tono manda, otro avisa y los neutros llevan el tono del que manda. Si el proyecto tiene paleta, se usa esa y lo que usted decide es cuánto y dónde; si no, arme una con `color.md` y diga de dónde sale. Cada caso se marca una sola vez.
 
 **4. Dibuje primero lo difícil:** el celular, el nombre más largo, el monto más grande y la cantidad real de registros. Si la idea no aguanta ahí, cámbiela antes de seguir. Si el encargo no dice cuántos registros hay, use miles.
 
@@ -56,13 +58,14 @@ Las reglas preferidas del proyecto no lo limitan: si rompe una, anótelo. Sí se
 1. **Recorra** con `recorrer.mjs`, de la galería, todos los estados en los tres tamaños. Corrija hasta que «Por corregir» sea cero.
 2. **Mire las tres láminas** y los cuadros de la animación principal. Medir no reemplaza mirar: las fallas más feas de la galería pasaban con cero errores. Abra al 100 % el estado inicial en cada tamaño.
 3. **Úsela** con Playwright, en PC y celular: la tarea principal completa, un error, cerrar con Esc y volver. `uso.test.mjs`, de la galería, trae casos para copiar. Leer su propio código no cuenta.
-4. **Saque las cuentas** de dos casos que se ven en pantalla, el normal y el raro: que las partes sumen el total y que el motivo escrito sea el que mueve el número. Una maqueta con una cifra imposible pierde la confianza de quien la mira.
-5. **Póngale nota** con la tabla de la galería y busque lo peor, no lo que quedó bien. Corrija todo lo que tenga menos de 4 y vuelva a recorrer. Siempre hay al menos una vuelta; si tras tres algo sigue bajo 4, deténgase y dígalo.
+4. **Haga la pasada de detalle** de `color.md`, con capturas al 200 % del estado inicial, un detalle y el celular. Resuelva los avisos de paleta del revisor o justifíquelos en una línea.
+5. **Saque las cuentas** de dos casos que se ven en pantalla, el normal y el raro: que las partes sumen el total y que el motivo escrito sea el que mueve el número. Una maqueta con una cifra imposible pierde la confianza de quien la mira.
+6. **Póngale nota** con la tabla de la galería y busque lo peor, no lo que quedó bien. Corrija todo lo que tenga menos de 4 y vuelva a recorrer. Siempre hay al menos una vuelta; si tras tres algo sigue bajo 4, deténgase y dígalo.
 
 ## Qué entrega
 
 - Un solo archivo HTML, sin dependencias externas, en la carpeta que diga el encargo o «Para maquetar».
 - Las tres láminas y la captura inicial de cada tamaño.
-- Una **hoja de traspaso** junto al HTML, de menos de 50 líneas: la pregunta y la idea, las dos formas descartadas con su motivo, las tres perillas, las variables con sus valores, el resultado del revisor y lo que dejó sin corregir, cada animación (qué, cuánto, curva), los estados dibujados y los que faltan, las reglas de negocio que supuso, qué se movió de la pantalla actual, las reglas que rompió con su motivo y las notas finales.
+- Una **hoja de traspaso** junto al HTML, de menos de 50 líneas: la pregunta y la idea, las dos formas descartadas con su motivo, las tres perillas, las variables con sus valores y el oficio de cada color, el resultado del revisor y lo que dejó sin corregir, cada animación (qué, cuánto, curva), los estados dibujados y los que faltan, las reglas de negocio que supuso, qué se movió de la pantalla actual, las reglas que rompió con su motivo y las notas finales.
 
 Responda en menos de 120 palabras: la idea, las rutas, la nota más baja y lo que dejó afuera.

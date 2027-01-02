@@ -17,8 +17,9 @@
         --accion: #0b5f73;
         --accion-encima: #084857;
         --elegido: #e0f0f3;
-        --sube: #b4551a;
-        --baja: #2c7a63;
+        --extremo: #30474c;
+        --sube: #a6694a;
+        --baja: #6c907c;
         --alerta: #a33b12;
         --control: 36px;
         --radio: 6px;
@@ -168,12 +169,6 @@
         font-weight: 600;
         letter-spacing: -0.02em;
         text-wrap: balance;
-      }
-      .frase .mas {
-        color: var(--sube);
-      }
-      .frase .menos {
-        color: var(--baja);
       }
       .apoyo {
         margin-top: 8px;
@@ -470,7 +465,7 @@
             const b = i === null ? 0 : y(a),
               t = y(i === null ? h : a + h),
               f = i === null ? t : d > 0 ? t : b;
-            const vars = `--desde:${b}%;--alto:${t - b}%;--tope:${t}%;--fin:${f}%;--desde-x:${b}%;--alto-x:${t - b}%;--color:${i === null ? 'var(--tinta)' : d > 0 ? 'var(--sube)' : 'var(--baja)'}`;
+            const vars = `--desde:${b}%;--alto:${t - b}%;--tope:${t}%;--fin:${f}%;--desde-x:${b}%;--alto-x:${t - b}%;--color:${i === null ? 'var(--extremo)' : d > 0 ? 'var(--sube)' : 'var(--baja)'}`;
             const dentro = `<i class="barrita"></i>${i === filas.length - 2 || n === m.corto ? '' : '<i class="union"></i>'}<span class="cifra">${i === null ? pesos(h) : dinero(d)}</span>`;
             return i === null
               ? `<div class="escalon total" data-nombre="${n}" style="${vars}">${dentro}</div>`
@@ -518,16 +513,14 @@
       /** Los escalones crecen desde donde parte cada uno, en orden: así se lee la suma. Solo al cambiar de mes. */
       function crecer() {
         if (!quieto.matches)
-          document
-            .querySelectorAll('.barrita')
-            .forEach((b, i) =>
-              b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], {
-                duration: 280,
-                delay: i * 40,
-                easing: 'cubic-bezier(.2,.8,.2,1)',
-                fill: 'backwards',
-              }),
-            );
+          document.querySelectorAll('.barrita').forEach((b, i) =>
+            b.animate([{ transform: 'scaleY(0)' }, { transform: 'none' }], {
+              duration: 280,
+              delay: i * 40,
+              easing: 'cubic-bezier(.2,.8,.2,1)',
+              fill: 'backwards',
+            }),
+          );
       }
       function irA(mes) {
         cual = mes;

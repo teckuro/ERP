@@ -66,6 +66,7 @@ Lo que necesita una maqueta para parecer de este ERP, sin leer nada más:
 ## Decisiones del dueño
 
 - Trato de usted, textos cortos y con tildes. Nada de títulos gigantes ni colores neón.
+- La paleta siempre es sofisticada y el detalle se cuida: pocos colores, apagados y con un solo oficio cada uno.
 - Color principal verde petróleo y letra IBM Plex Sans, en seis tamaños (`guias/diseno/tokens.md`).
 - En las tablas, el líquido y los montos principales llevan color de fondo; los íconos y los estados, no.
 - El detalle va en un panel lateral, no en bloques apilados.

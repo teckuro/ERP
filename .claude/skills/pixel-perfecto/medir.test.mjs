@@ -48,6 +48,35 @@ test('el ejemplo de después queda sin observaciones', () => {
   );
 });
 
+test('ve una paleta recargada y no reclama por una cuidada', () => {
+  const carpetaTemporal = fs.mkdtempSync(path.join(os.tmpdir(), 'medir-'));
+  const archivo = path.join(carpetaTemporal, 'color.html');
+  const textos = ['#7c3aed', '#067647', '#b42318', '#b45309', '#2563eb', '#1f2937', '#1f2938'];
+  fs.writeFileSync(
+    archivo,
+    `<!doctype html><meta name="viewport" content="width=device-width"><body style="color:#333">
+     ${textos.map((c) => `<p style="color:${c}">Un texto</p>`).join('')}${'<p>Normal</p>'.repeat(5)}`,
+  );
+  const deColor = [
+    'paleta',
+    'color estridente',
+    'gris sin tono',
+    'colores casi iguales',
+    'mucho texto en color',
+  ];
+  try {
+    const mala = medir(archivo, '--tamanos', '1366x768', '--json').resultados[0];
+    for (const regla of deColor) assert.ok(reglas(mala, 'conviene').has(regla), regla);
+    const ejemplo = path.join(carpeta, 'ejemplos/paletas.html');
+    for (const numero of [1, 2, 3, 4, 5, 6]) {
+      const { resultados } = medir(ejemplo, '--zona', `#p${numero}`, '--json');
+      for (const r of resultados) assert.deepEqual(r.medida.hallazgos, [], `paleta ${numero}`);
+    }
+  } finally {
+    fs.rmSync(carpetaTemporal, { recursive: true });
+  }
+});
+
 test('avisa con código 2 si no puede medir', () => {
   assert.equal(medir('no-existe.html').codigo, 2);
   assert.equal(medir(path.join(carpeta, 'ejemplos/despues.html'), '--zona', '.no-esta').codigo, 2);

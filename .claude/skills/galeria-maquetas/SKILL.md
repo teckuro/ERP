@@ -20,7 +20,7 @@ Lea **uno o dos** ejemplos, los que se parezcan a su tarea. Abrir los seis gasta
 | Agenda, turnos, plazos               | `ejemplos/turnos.html`     | Una medida que manda en todo, choques que se ven, arreglo propuesto con «Deshacer», y horas que bajan en celular                 |
 | Algo que no calza con ninguna        | `ejemplos/resumen.html`    | Cómo se pasa de un contenido a una idea (punto 3)                                                                                |
 
-**Mire la decisión, no el aspecto.** Colores, letra, medidas y textos son de otro negocio. Si su maqueta se reconoce como una copia de un ejemplo, no resolvió la suya. Los patrones del proyecto mandan sobre los de la galería.
+**Mire la decisión, no el aspecto.** Colores, letra, medidas y textos son de otro negocio. Para el color, `pixel-perfecto/color.md` y sus seis paletas. Si su maqueta se reconoce como una copia de un ejemplo, no resolvió la suya. Los patrones del proyecto mandan sobre los de la galería.
 
 ## 2. Encuentre la idea
 
@@ -99,6 +99,8 @@ De 1 a 5, con una razón por línea, como si la maqueta fuera de otro. Menos de 
 | Respuesta  | Hay que leer varias partes y deducir   | La respuesta se ve primero                             | Se entiende con los ojos entrecerrados                   |
 | Propia     | Con otro logo sirve igual              | La forma principal sale del dato                       | Alguien la describiría de memoria al día siguiente       |
 | Calma      | Varias cosas piden atención            | Una manda y el resto acompaña                          | No queda nada por quitar                                 |
+| Color      | Varios tonos compiten, o todo en gris  | Uno manda, otro avisa, y los neutros llevan su tono    | La paleta es propia del asunto y no sobra ni un valor    |
+| Detalle    | Valores sueltos, bordes que no calzan  | La pasada de detalle de `color.md` sin pendientes      | Aguanta la captura al 200 % en todos sus estados         |
 | Uso        | Se ve, pero la tarea no se puede hacer | La tarea principal se hace entera, también con teclado | El paso siguiente ya está propuesto                      |
 | Casos      | Solo el caso bonito                    | Vacío, error, largo, enorme y solo consulta            | También lo que pasa a medias: se corta, se repite, choca |
 | Celular    | PC apretado                            | Composición propia                                     | Se usa con una mano                                      |
