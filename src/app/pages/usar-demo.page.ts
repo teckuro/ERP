@@ -11,8 +11,9 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
+import { getSitioHref } from '../config/runtime-config';
 import { AuthService } from '../core/auth/auth.service';
 import { DemoRepository, ErrorDemo } from '../features/demo/data-access/demo.repository';
 import { AccesoMarcoComponent } from './acceso-marco.component';
@@ -41,7 +42,7 @@ interface CampoDemo {
 @Component({
   selector: 'app-usar-demo-page',
   standalone: true,
-  imports: [ReactiveFormsModule, RouterLink, AccesoMarcoComponent, AccesoNotaComponent],
+  imports: [ReactiveFormsModule, AccesoMarcoComponent, AccesoNotaComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['./acceso.css', './usar-demo.page.css'],
   template: `
@@ -66,7 +67,7 @@ interface CampoDemo {
           </p>
         }
         <div class="pie">
-          <a class="enlace" routerLink="/login">Volver</a>
+          <a class="enlace" [href]="salida">Volver</a>
         </div>
       } @else if (volviendo()) {
         <p class="sub sub--titulo">
@@ -172,7 +173,7 @@ interface CampoDemo {
           </button>
         </form>
         <div class="pie">
-          <a class="enlace" routerLink="/login">Volver</a>
+          <a class="enlace" [href]="salida">Volver</a>
           <button class="enlace" type="button" (click)="mostrarVolver(true)">
             Ya tengo una demo
           </button>
@@ -190,6 +191,7 @@ export class UsarDemoPage {
   private readonly marco = viewChild.required(AccesoMarcoComponent);
   private readonly sitio = viewChild<ElementRef<HTMLInputElement>>('sitio');
 
+  protected readonly salida = getSitioHref() ?? '/login';
   protected readonly campos: readonly CampoDemo[] = [
     {
       id: 'nombre',

@@ -2,6 +2,7 @@ import { inject, Injectable, signal } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { AuthService } from '../core/auth/auth.service';
+import { irAlIngreso } from '../core/auth/salida-demo';
 import { EmpresaActivaService } from '../core/services/empresa-activa.service';
 
 /** Cierre de sesión a propósito, desde el menú del usuario o desde «Su sesión venció». */
@@ -20,7 +21,7 @@ export class CerrarSesionService {
     try {
       await this.auth.logout();
       this.empresaActiva.limpiar();
-      await this.router.navigateByUrl('/login');
+      await irAlIngreso(this.router);
     } finally {
       this.cerrandoState.set(false);
     }

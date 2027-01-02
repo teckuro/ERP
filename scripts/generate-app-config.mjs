@@ -43,7 +43,14 @@ const supportEmail = (process.env.SUPPORT_EMAIL ?? 'admin@erp.cl').trim().toLowe
 // a la rama `demo`, copia de main (actualizar-demo.yml); ERP_DEMO_URL la cambia (por ejemplo, al tener dominio propio).
 const demoUrl =
   process.env.ERP_DEMO_URL?.trim() ||
-  'https://erp-git-demo-juan-huertas-projects-9c0351cb.vercel.app/usar-demo';
+  'https://erp-beta-demo.vercel.app/usar-demo';
+
+// DEMO-03: la demo es otra publicación, con otra base. Al salir de ella se vuelve al sitio real;
+// las demás publicaciones de prueba siguen en su propio ingreso. ERP_SITIO_URL la cambia.
+const sitioUrl =
+  esDev && process.env.VERCEL_GIT_COMMIT_REF === 'demo'
+    ? process.env.ERP_SITIO_URL?.trim() || 'https://erp-beta-bay.vercel.app/'
+    : '';
 
 const PLACEHOLDER_KEY = /YOUR_|REPLACE_ME|CHANGEME/i;
 const PLACEHOLDER_URL = /YOUR_PROJECT|example\.com/i;
@@ -90,6 +97,7 @@ writeFileSync(
       supportEmail,
       ambiente: esDev ? 'dev' : 'prod',
       demoUrl,
+      sitioUrl,
       // CALC-SRV-01/03: ERP_CALCULO_SERVIDOR=servidor hace que la Edge Function calcular-nomina calcule
       // y guarde; =comparar solo compara el cálculo del navegador. Cualquier otro valor la apaga.
       calculoServidor: ['comparar', 'servidor'].includes(process.env.ERP_CALCULO_SERVIDOR?.trim().toLowerCase())

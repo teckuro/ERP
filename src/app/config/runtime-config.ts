@@ -12,6 +12,8 @@ type AppConfig = {
   ambiente?: 'dev' | 'prod';
   /** Dirección de «Usar demo» en producción, donde la demo no existe. Vacía: sin botón. */
   demoUrl?: string;
+  /** Sitio real. Solo en la publicación de la demo: ahí se vuelve al salir. */
+  sitioUrl?: string;
   /**
    * Edge Function `calcular-nomina`:
    * - 'servidor' (CALC-SRV-03): la función calcula y guarda; el navegador no calcula.
@@ -49,6 +51,7 @@ function normalizeConfig(input: Partial<AppConfig> | null | undefined): AppConfi
     supportEmail: EMAIL_OK.test(support) ? support : DEFAULT_SUPPORT_EMAIL,
     ambiente: input?.ambiente === 'dev' ? 'dev' : 'prod',
     demoUrl: input?.demoUrl?.startsWith('https://') ? input.demoUrl : '',
+    sitioUrl: input?.sitioUrl?.startsWith('https://') ? input.sitioUrl : '',
     calculoServidor: modoCalculoServidor(input?.calculoServidor),
   };
 }
@@ -149,6 +152,16 @@ export function getDemoHref(): string | null {
   try {
     const { ambiente, demoUrl } = getAppConfig();
     return ambiente === 'dev' ? '/usar-demo' : demoUrl || null;
+  } catch {
+    return null;
+  }
+}
+
+/** Adónde se vuelve al salir de la demo para clientes; `null` fuera de esa publicación. */
+export function getSitioHref(): string | null {
+  try {
+    const { ambiente, sitioUrl } = getAppConfig();
+    return ambiente === 'dev' ? sitioUrl || null : null;
   } catch {
     return null;
   }
