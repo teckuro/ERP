@@ -40,6 +40,30 @@ describe('CalendarInputComponent', () => {
     expect(componente.visibleDate.getMonth()).toBe(11);
   });
 
+  it('ya abierto, cambia al mes de la fecha escrita y lo conserva si se borra', () => {
+    const { componente, elemento } = crear();
+    const campo = elemento.querySelector('input')!;
+    const escribir = (texto: string): void => {
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+    };
+    const mesVisible = (): number[] => [
+      componente.visibleDate.getFullYear(),
+      componente.visibleDate.getMonth(),
+    ];
+    componente.openCalendar();
+
+    escribir('10-03-20');
+    expect(mesVisible()).toEqual([2026, 11]);
+
+    escribir('10-03-2027');
+    expect(mesVisible()).toEqual([2027, 2]);
+    expect(componente.calendarDays.find((dia) => dia.isSelected)?.value).toBe('2027-03-10');
+
+    escribir('');
+    expect(mesVisible()).toEqual([2027, 2]);
+  });
+
   it('Escape cierra solo el calendario abierto y no llega al panel', () => {
     const { componente, elemento } = crear();
     const panel = vi.fn();
