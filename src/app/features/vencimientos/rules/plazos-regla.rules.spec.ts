@@ -84,6 +84,7 @@ describe('textos', () => {
     ['/remuneraciones/nominas/n1', {}, 'Ir a la nómina'],
     ['/remuneraciones/liquidaciones', {}, 'Ir a Liquidaciones'],
     ['/licencias-medicas', { licencia: '1' }, 'Ir a Licencias'],
+    ['/empleados/contratos', { contrato: '1' }, 'Ir al contrato'],
     ['', {}, 'Resolver'],
   ])('el botón de %s %o dice a dónde va', (ruta, queryParams, texto) => {
     expect(accionDePlazo({ ruta, queryParams: queryParams as Record<string, string> })).toBe(texto);

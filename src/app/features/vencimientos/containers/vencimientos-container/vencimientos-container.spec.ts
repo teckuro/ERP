@@ -75,14 +75,17 @@ describe('VencimientosContainer', () => {
 
   /** La grilla con las acciones de fila; la pantalla parte en el calendario. */
   async function verLista() {
-    el().querySelector<HTMLButtonElement>('[data-testid="vista-pendientes"]')!.click();
+    contexto()
+      .vistas!.find(({ id }) => id === 'lista')!
+      .elegir();
     await esperar();
   }
 
   it('parte en el calendario, con los atrasos y un botón por plazo', async () => {
     await crear();
     expect(el().querySelector('app-calendario-vencimientos')).not.toBeNull();
-    expect(el().querySelector('app-regla-dias')).not.toBeNull();
+    expect(el().querySelector('app-cinta-dias')).not.toBeNull();
+    expect(contexto().mes?.etiqueta).toBeTruthy();
     const plazo = [
       ...el().querySelectorAll<HTMLButtonElement>('app-calendario-vencimientos button'),
     ].find((b) => b.textContent?.includes('Ana Prueba'))!;
@@ -93,6 +96,8 @@ describe('VencimientosContainer', () => {
     expect(contexto().aviso?.sinFranja).toBe(true);
     await verLista();
     expect(contexto().aviso?.sinFranja).toBe(false);
+    expect(contexto().mes).toBeUndefined();
+    expect(el().querySelector('app-regla-dias')).not.toBeNull();
   });
 
   it('pide las fuentes según «ver» y resuelve desde la fila', async () => {
@@ -199,7 +204,7 @@ describe('VencimientosContainer', () => {
   it('solo consulta: ve el recordatorio sin poder crearlo ni cambiarlo', async () => {
     servicio.cargar.mockResolvedValue(conRecordatorio());
     await crear();
-    expect(el().textContent).not.toContain('Nuevo recordatorio');
+    expect(contexto().primaryAction).toBeUndefined();
     await verLista();
     await pulsar('resolver');
     expect(navigate).not.toHaveBeenCalled();
@@ -223,7 +228,7 @@ describe('VencimientosContainer', () => {
   it('marca como listo y vuelve a leer', async () => {
     servicio.cargar.mockResolvedValue(conRecordatorio());
     const container = await crear(undefined, false);
-    expect(el().textContent).toContain('Nuevo recordatorio');
+    expect(contexto().primaryAction?.label).toBe('Nuevo recordatorio');
     await verLista();
     await pulsar('resolver');
     await pulsar('marcar-recordatorio');
@@ -240,5 +245,59 @@ describe('VencimientosContainer', () => {
     await esperar();
     expect(container.panel()).toEqual({ tipo: 'nuevo' });
     expect(el().textContent).toContain('Indique una fecha desde hoy.');
+  });
+
+  it('al crear un recordatorio vuelve al calendario y elige su día', async () => {
+    servicio.crearRecordatorio.mockResolvedValue(undefined);
+    servicio.cargar.mockResolvedValue(conRecordatorio());
+    const container = await crear(undefined, false);
+    await verLista();
+    container.nuevo();
+    await container.crear({ titulo: 'x', fecha: '2027-01-05', detalle: '' });
+    await esperar();
+    expect(container.pestana()).toBe('calendario');
+    expect(container.elegido()).toBe('2027-01-05');
+    expect(el().querySelector('[data-columna="dia"]')?.textContent).toContain('Revisar contratos');
+  });
+
+  it('mientras vuelve a leer deja el calendario a la vista', async () => {
+    const container = await crear();
+    servicio.cargar.mockReturnValue(new Promise(() => undefined));
+    void container.cargar();
+    await esperar();
+    expect(el().querySelector('app-calendario-vencimientos')).not.toBeNull();
+    expect(contexto().vistas).toHaveLength(2);
+  });
+
+  it('varias personas con lo mismo abren sus nombres, y de ahí se resuelve', async () => {
+    const base = carga({}, 0);
+    const licencias = ['Ana Prueba', 'Luis Prueba'].map((nombre, i) => ({
+      idLicencia: i + 1,
+      nombre,
+      recibidaEl: '2026-12-09',
+    }));
+    servicio.cargar.mockResolvedValue({ ...base, entrada: { ...base.entrada, licencias } });
+    await crear();
+    const grupo = [
+      ...el().querySelectorAll<HTMLButtonElement>('app-calendario-vencimientos button'),
+    ].find((b) => b.textContent?.includes('Tramitar 2 licencias'))!;
+    grupo.click();
+    await esperar();
+    const luis = [...el().querySelectorAll<HTMLButtonElement>('app-panel-plazos button')].find(
+      (b) => b.textContent?.includes('Luis Prueba'),
+    )!;
+    luis.click();
+    expect(navigate).toHaveBeenCalledWith(['/licencias-medicas'], {
+      queryParams: { licencia: '2' },
+    });
+  });
+
+  it('quien puede crear recordatorios los crea aunque falle la lectura', async () => {
+    servicio.cargar.mockResolvedValue(carga({ fallos: ['licencias'], todoFallo: true }, 0));
+    await crear(undefined, false);
+    expect(contexto().primaryAction).toMatchObject({
+      label: 'Nuevo recordatorio',
+      disabled: false,
+    });
   });
 });

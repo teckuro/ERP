@@ -1,0 +1,52 @@
+<table>
+  <caption class="sr-only">
+    Plazos mensuales: vencidos, cumplidos y por venir
+  </caption>
+  <thead>
+    <tr>
+      <th scope="col"><span class="sr-only">Mes</span></th>
+      @for (columna of columnas; track columna.id) {
+        <th scope="col">{{ columna.nombre }}</th>
+      }
+    </tr>
+  </thead>
+  <tbody>
+    @for (mes of meses(); track mes.periodo) {
+      <tr>
+        <th scope="row" [title]="mes.nombre">{{ mes.corto }}</th>
+        @for (celda of mes.celdas; track celda.obligacion) {
+          <td>
+            @if (celda.estado === 'vencido' && celda.fila; as fila) {
+              <button
+                type="button"
+                [attr.data-fecha]="fila.fecha"
+                [title]="celda.descripcion"
+                [attr.aria-label]="celda.descripcion"
+                (click)="resolver.emit(fila)"
+              >
+                <b>{{ celda.fecha }}</b><span>{{ celda.texto }}</span>
+              </button>
+            } @else if (celda.fila; as fila) {
+              <button
+                type="button"
+                class="por-venir"
+                [title]="celda.descripcion"
+                [attr.aria-label]="celda.descripcion"
+                (click)="resolver.emit(fila)"
+              >
+                {{ celda.fecha }}
+              </button>
+            } @else {
+              <span>
+                @if (celda.estado === 'listo') {
+                  <lucide-icon [img]="visto" [size]="14" aria-hidden="true" />
+                }
+                {{ celda.texto }}
+              </span>
+            }
+          </td>
+        }
+      </tr>
+    }
+  </tbody>
+</table>

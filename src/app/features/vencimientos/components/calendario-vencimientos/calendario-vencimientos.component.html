@@ -1,128 +1,177 @@
 @let v = vista();
 
-<section class="viene" aria-labelledby="ven-viene">
-  <h2 id="ven-viene">Lo que viene</h2>
-  @if (v.viene.visibles.length) {
-    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.viene, destacar: true }" />
-  } @else {
-    <p class="nota">
-      {{ fallos().length ? 'No se pudo leer todo.' : 'No hay plazos por vencer.' }}
-    </p>
-  }
-
-  <h2>De los trabajadores</h2>
-  @if (v.personas.visibles.length) {
-    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.personas }" />
-  } @else {
-    <p class="nota">
-      {{
-        fallos().length
-          ? 'No se pudo leer todo.'
-          : 'Sin contratos, licencias, vacaciones ni finiquitos por vencer.'
-      }}
-    </p>
-  }
-</section>
-
-<section class="atrasado" aria-labelledby="ven-atrasado">
-  @if (v.atrasados) {
-    <h2 id="ven-atrasado" class="atrasado__titulo">
-      {{ v.atrasados === 1 ? '1 plazo atrasado' : v.atrasados + ' plazos atrasados' }}
-    </h2>
-  } @else {
-    <h2 id="ven-atrasado">Nada atrasado</h2>
-    <p class="nota">{{ fallos().length ? 'No se pudo leer todo.' : 'Todo está al día.' }}</p>
-  }
-
-  @if (v.meses.length) {
-    <table>
-      <thead>
-        <tr>
-          <th scope="col"><span class="sr-only">Mes</span></th>
-          @for (columna of columnas; track columna.id) {
-            <th scope="col">
-              <span class="largo">{{ columna.largo }}</span>
-              <span class="corto">{{ columna.corto }}</span>
-            </th>
+@if (celular()) {
+  <div class="pila">
+    @if (v.atrasos; as atrasos) {
+      <div class="seccion">
+        <div class="riel">antes</div>
+        <section class="grupo atraso" aria-labelledby="ven-atrasado">
+          <h2 id="ven-atrasado" class="rotulo">
+            {{ atrasos.titulo }}<span>{{ atrasos.cuando }}</span>
+          </h2>
+          @if (atrasos.meses.length) {
+            <div class="tabla" [class.sola]="!atrasos.grupos.length">
+              <app-tabla-atrasos [meses]="atrasos.meses" (resolver)="resolver.emit($event)" />
+            </div>
           }
-        </tr>
-      </thead>
-      <tbody>
-        @for (mes of v.meses; track mes.periodo) {
-          <tr>
-            <th scope="row">
-              <span class="largo">{{ mes.nombre }}</span>
-              <span class="corto">{{ mes.corto }}</span>
-            </th>
-            @for (celda of mes.celdas; track celda.obligacion) {
-              <td>
-                @if (celda.fila; as fila) {
-                  <button
-                    type="button"
-                    class="celda"
-                    [class.celda--vencida]="celda.estado === 'vencido'"
-                    [title]="'Resolver: ' + fila.titulo"
-                    [attr.aria-label]="fila.titulo + ', ' + celda.fecha + '. ' + celda.plazo"
-                    (click)="resolver.emit(fila)"
-                  >
-                    <strong class="largo">{{ celda.fecha }}</strong>
-                    <strong class="corto">{{ celda.fechaCorta }}</strong>
-                    <span class="largo">{{ celda.plazo }}</span>
-                    <span class="corto">{{ celda.plazoCorto }}</span>
-                  </button>
-                } @else {
-                  <span class="celda" [class.celda--lista]="celda.estado === 'listo'">
-                    {{ celda.plazo }}
-                  </span>
-                }
-              </td>
-            }
-          </tr>
-        }
-      </tbody>
-    </table>
-  }
-
-  @if (v.otrosAtrasados.visibles.length) {
-    @if (v.meses.length) {
-      <h2>Otros atrasos</h2>
-    }
-    <ng-container *ngTemplateOutlet="lista; context: { $implicit: v.otrosAtrasados }" />
-  }
-</section>
-
-<ng-template #lista let-plazos let-destacar="destacar">
-  <ol>
-    @for (plazo of plazos.visibles; track plazo.fila.id; let primero = $first) {
-      <li [class.primero]="destacar && primero">
-        <span class="fecha" [class.fecha--vencida]="plazo.fila.dias < 0">
-          <strong>{{ plazo.dia }}</strong>
-          <span>{{ plazo.pie }}</span>
-        </span>
-        <span class="que">
-          <button type="button" class="titulo" (click)="resolver.emit(plazo.fila)">
-            {{ plazo.fila.titulo }}
-          </button>
-          <span class="detalle">{{ plazo.fila.plazo }}. {{ plazo.fila.detalle }}</span>
-          @if (destacar && primero) {
-            <button
-              type="button"
-              class="accion"
-              data-testid="resolver-primero"
-              (click)="resolver.emit(plazo.fila)"
-            >
-              <app-icono-accion [de]="plazo.accion" />
-              {{ plazo.accion }}
+          <app-grupos-plazos [grupos]="atrasos.grupos" (abrir)="abrir($event, 'Ya vencieron')" />
+          @if (atrasos.ocultos) {
+            <button type="button" class="enlace" (click)="verLista.emit()">
+              <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver todos en la lista
             </button>
           }
-        </span>
-      </li>
+        </section>
+      </div>
+      <div class="saltos" style="--n: 2"></div>
     }
-  </ol>
-  @if (plazos.ocultos) {
-    <button type="button" class="mas" (click)="verPendientes.emit()">
-      <app-icono-accion de="Ver" />
-      Ver {{ plazos.ocultos }} más en Pendientes
-    </button>
-  }
-</ng-template>
+    @if (!v.dias[0]?.esHoy) {
+      <div class="seccion hoy">
+        <div class="riel">
+          <b>{{ +hoy().slice(8) }}</b>hoy
+        </div>
+      </div>
+    }
+    @for (seccion of secciones(); track seccion.dia.fecha) {
+      @let dia = seccion.dia;
+      <div class="saltos" [style.--n]="seccion.saltos"></div>
+      <div class="seccion" [class.hoy]="dia.esHoy" [attr.data-seccion]="dia.fecha">
+        <div class="riel">
+          <b>{{ dia.numero }}</b>{{ dia.esHoy ? 'hoy' : dia.mesCorto }}
+        </div>
+        <section class="grupo" [class.elegido]="seccion.primera" [attr.aria-label]="dia.titulo">
+          <h2 class="rotulo corto">
+            <span [class.ya]="dia.esHoy">{{ dia.semana }}, {{ dia.cuando.toLowerCase() }}</span>
+          </h2>
+          <app-grupos-plazos
+            [grupos]="seccion.grupos"
+            [destacar]="seccion.primera"
+            [soloConsulta]="soloConsulta()"
+            (abrir)="abrir($event, dia.titulo)"
+          />
+          @if (seccion.conPanel) {
+            <button type="button" class="enlace" (click)="verDia(dia)">
+              <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver los
+              {{ dia.filas.length }} del día
+            </button>
+          }
+        </section>
+      </div>
+    }
+    @if (masFechas()) {
+      <div class="saltos" style="--n: 4"></div>
+      <div class="seccion">
+        <div class="riel"></div>
+        <button type="button" class="enlace" (click)="verLista.emit()">
+          <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver todos en la lista
+        </button>
+      </div>
+    }
+    <div class="saltos" style="--n: 8"></div>
+  </div>
+} @else {
+  <app-cinta-dias
+    [cinta]="cinta()"
+    [hoy]="hoy()"
+    [ancho]="ancho()"
+    [margen]="margen()"
+    [visible]="pantalla().host"
+    [elegido]="dia()?.fecha ?? null"
+    [siguiente]="siguiente()"
+    [inicio]="inicio()"
+    (elegir)="elegir($event)"
+    (paso)="cambiarMes($event)"
+  />
+  <svg class="hilos" aria-hidden="true" [attr.height]="altoHilos">
+    @if (hilos().despues; as d) {
+      <path [attr.d]="d" />
+    }
+    @if (hilos().atraso; as d) {
+      <path class="atraso" [attr.d]="d" />
+    }
+    @if (hilos().dia; as hilo) {
+      @for (uno of [hilo]; track uno.id) {
+        <path class="elegido" pathLength="1" [attr.d]="uno.d" />
+      }
+    }
+  </svg>
+  <div class="grupos" [class.sin-atrasos]="!v.atrasos" [class.con-tabla]="v.atrasos?.meses?.length">
+    @if (v.atrasos; as atrasos) {
+      <section class="grupo atraso" data-columna="atraso" aria-labelledby="ven-atrasado">
+        <h2 id="ven-atrasado" class="rotulo">
+          {{ atrasos.titulo }}<span>{{ atrasos.cuando }}</span>
+        </h2>
+        @if (atrasos.meses.length) {
+          <div class="tabla" [class.sola]="!atrasos.grupos.length">
+            <app-tabla-atrasos [meses]="atrasos.meses" (resolver)="resolver.emit($event)" />
+          </div>
+        }
+        <app-grupos-plazos [grupos]="atrasos.grupos" (abrir)="abrir($event, 'Ya vencieron')" />
+        @if (atrasos.ocultos) {
+          <button type="button" class="enlace" (click)="verLista.emit()">
+            <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver todos en la lista
+          </button>
+        }
+      </section>
+    }
+    @if (dia(); as actual) {
+      <section class="grupo elegido" data-columna="dia" aria-labelledby="ven-dia">
+        <h2 id="ven-dia" class="rotulo" tabindex="-1" aria-live="polite">
+          {{ actual.titulo }}<span [class.ya]="actual.esHoy">{{ actual.cuando }}</span>
+        </h2>
+        @for (uno of [actual]; track uno.fecha) {
+          <div class="entra">
+            <app-grupos-plazos
+              [grupos]="uno.visibles"
+              [destacar]="true"
+              [soloConsulta]="soloConsulta()"
+              (abrir)="abrir($event, uno.titulo)"
+            />
+            @if (uno.conPanel) {
+              <button type="button" class="enlace" data-testid="ver-dia" (click)="verDia(uno)">
+                <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver los
+                {{ uno.filas.length }} del día
+              </button>
+            }
+          </div>
+        }
+      </section>
+    }
+    <section class="grupo despues" data-columna="despues" aria-labelledby="ven-despues">
+      <h2 id="ven-despues" class="rotulo">
+        Después<span>{{ despues().cuando }}</span>
+      </h2>
+      <ol>
+        @for (proximo of despues().dias; track proximo.fecha) {
+          @let grupo = proximo.grupos[0];
+          <li class="tarea" [attr.data-clase]="grupo.clase">
+            <button
+              type="button"
+              class="fila"
+              [title]="proximo.titulo + ', ' + proximo.cuando.toLowerCase()"
+              (click)="elegirDespues(proximo.fecha)"
+            >
+              <time [attr.datetime]="proximo.fecha">{{ proximo.corta }}</time>
+              <span>
+                @if (grupo.persona) {
+                  <i>{{ grupo.accion }}</i> {{ grupo.persona }}
+                } @else {
+                  {{ grupo.titulo }}
+                }
+                @if (proximo.resto) {
+                  <small>{{ proximo.resto }}</small>
+                } @else if (grupo.filas.length > 1) {
+                  <small>{{ grupo.detalle }}</small>
+                }
+              </span>
+            </button>
+          </li>
+        }
+      </ol>
+      @if (despues().ocultos) {
+        <button type="button" class="enlace" (click)="verLista.emit()">
+          <lucide-icon [img]="iconoLista" [size]="16" aria-hidden="true" />Ver todos en la lista
+        </button>
+      }
+    </section>
+  </div>
+}

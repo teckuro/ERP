@@ -135,6 +135,23 @@ import { ShellPageContextService } from './shell-page-context.service';
               <span class="erp-shell-header__entorno-corto" aria-hidden="true">{{ e.corto }}</span>
             </span>
           }
+          @if (vistas().length) {
+            <div class="erp-shell-header__vistas" role="group" aria-label="Ver como">
+              @for (vista of vistas(); track vista.id) {
+                <button
+                  type="button"
+                  [title]="vista.label"
+                  [attr.aria-label]="vista.label"
+                  [attr.aria-pressed]="vista.activa"
+                  [attr.data-testid]="'vista-' + vista.id"
+                  (click)="vista.elegir()"
+                >
+                  <lucide-icon [img]="vista.icono" aria-hidden="true"></lucide-icon>
+                  <span>{{ vista.label }}</span>
+                </button>
+              }
+            </div>
+          }
           @for (icono of iconos(); track icono.id) {
             <button
               type="button"
@@ -272,6 +289,7 @@ import { ShellPageContextService } from './shell-page-context.service';
         .erp-shell-header__mes,
         .erp-shell-header__solo-escritorio,
         .erp-shell-header__icono.erp-shell-header__panel-btn,
+        .erp-shell-header__actions .erp-shell-header__vistas,
         .erp-shell-header--franja .erp-shell-header__cta-tip {
           display: none;
         }
@@ -323,6 +341,64 @@ import { ShellPageContextService } from './shell-page-context.service';
           content: '';
           position: absolute;
           inset: -8px -2px;
+        }
+      }
+
+      .erp-shell-header__vistas {
+        display: flex;
+        flex: none;
+        border: 1px solid var(--erp-linea);
+        border-radius: 6px;
+        padding: 1px;
+      }
+
+      .erp-shell-header__vistas button {
+        display: inline-flex;
+        height: 32px;
+        align-items: center;
+        gap: 6px;
+        border: 0;
+        border-radius: 4px;
+        background: transparent;
+        padding: 0 10px;
+        color: var(--erp-tinta-2);
+        font: inherit;
+        font-size: var(--erp-letra-14);
+        font-weight: 500;
+        cursor: pointer;
+      }
+
+      .erp-shell-header__vistas button:hover {
+        background: var(--erp-fondo-2);
+        color: var(--erp-tinta);
+      }
+
+      .erp-shell-header__vistas button[aria-pressed='true'] {
+        background: var(--erp-elegido);
+        color: var(--erp-primary-hover);
+      }
+
+      .erp-shell-header__vistas button:focus-visible {
+        outline: 2px solid var(--erp-primary);
+        outline-offset: 1px;
+      }
+
+      .erp-shell-header__vistas lucide-icon {
+        display: inline-flex;
+        width: 16px;
+        height: 16px;
+      }
+
+      /* Sin espacio para el texto quedan los íconos, con su nombre al pasar el cursor. */
+      @container (max-width: 1000px) {
+        .erp-shell-header__vistas button {
+          width: 40px;
+          justify-content: center;
+          padding: 0;
+        }
+
+        .erp-shell-header__vistas span {
+          display: none;
         }
       }
 
@@ -614,6 +690,16 @@ import { ShellPageContextService } from './shell-page-context.service';
 
       /* Angosto: de la ruta quedan el nivel para volver y la ubicación actual. */
       @container (max-width: 720px) {
+        /* Con el mes y las vistas al lado, el texto de la acción se cortaría. */
+        .erp-shell-header__vistas ~ .erp-shell-header__cta-tip .erp-shell-header__cta {
+          width: 44px;
+          padding: 0;
+        }
+
+        .erp-shell-header__vistas ~ .erp-shell-header__cta-tip .erp-shell-header__cta-label {
+          display: none;
+        }
+
         .erp-shell-header__crumb-item:not(.erp-shell-header__crumb-item--parent, .erp-shell-header__crumb-item--current) {
           display: none;
         }
@@ -739,6 +825,7 @@ export class HeaderComponent {
   readonly primaryAction = this.shellContext.primaryAction;
   readonly mes = this.shellContext.mes;
   readonly iconos = this.shellContext.iconos;
+  readonly vistas = this.shellContext.vistas;
   readonly accionesEnFranja = this.shellContext.accionesEnFranja;
 
   onPrimaryAction(): void {
