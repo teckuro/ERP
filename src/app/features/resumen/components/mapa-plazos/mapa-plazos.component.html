@@ -74,6 +74,11 @@
   @for (trazo of trazos(); track trazo.id) {
     <path [attr.d]="trazo.d" [attr.class]="trazo.tipo" pathLength="1" />
   }
+  @for (trazo of trazos(); track trazo.id) {
+    <path class="zona" [attr.d]="trazo.d" (click)="elegir(trazo.id)">
+      <title>{{ trazo.texto }}</title>
+    </path>
+  }
 </svg>
 
 @if (grupos(); as lista) {
@@ -90,6 +95,12 @@
         [class.atraso]="grupo.tipo === 'atraso'"
         [attr.data-grupo]="grupo.id"
       >
+        <span
+          class="zona"
+          aria-hidden="true"
+          [title]="queEsLaLinea(grupo)"
+          (click)="elegir(grupo.id)"
+        ></span>
         <button
           type="button"
           class="rotulo"
