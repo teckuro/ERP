@@ -913,6 +913,9 @@ export class CalendarInputComponent implements ControlValueAccessor, OnDestroy {
     this.value = this.normalizeDateValue(value);
     this.onChange(this.value);
     this.valueChange.emit(this.value);
+    if (this.value) {
+      this.visibleDate = this.startOfMonth(this.parseIsoDate(this.value));
+    }
     this.refreshCalendar();
   }
 
