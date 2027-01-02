@@ -1,13 +1,12 @@
 :host {
+  --margen: 28px;
+
   display: block;
   width: 100%;
   height: 100%;
   min-width: 0;
   overflow: auto;
   background: #ffffff;
-  --res-linea: var(--erp-linea-suave);
-  --res-suave: var(--erp-tinta-3);
-  --res-margen: 28px;
 }
 
 .res {
@@ -22,33 +21,23 @@
 .res h2,
 .res p,
 .res dl,
-.res dd,
-.res ul,
-.res ol {
+.res dd {
   margin: 0;
   padding: 0;
 }
 
-.res h2 {
-  font-size: var(--erp-letra-16);
-  font-weight: 600;
-  line-height: 24px;
+.res button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.res ul,
-.res ol {
-  list-style: none;
-}
-
-.res strong {
-  font-weight: 600;
-}
-
-.res small,
-.res-nota {
-  color: var(--res-suave);
-  font-size: var(--erp-letra-13);
-  line-height: 18px;
+.res lucide-icon {
+  display: flex;
+  flex: none;
 }
 
 .res a:focus-visible,
@@ -60,22 +49,130 @@
 
 .res-error {
   display: block;
-  padding: 12px var(--res-margen) 0;
+  padding: 12px var(--margen);
 }
 
-/* Cuerpo ------------------------------------------------------------------- */
-
-.res-cuerpo {
-  display: grid;
-  flex: 1 0 auto;
-  grid-template-columns: minmax(0, 11fr) minmax(0, 12fr) minmax(0, 9fr);
-  align-content: start;
-  gap: 40px;
-  padding: 24px var(--res-margen) 32px;
+.res .res-nota {
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
-.res-cuerpo > section {
+.res .res-enlace {
+  color: var(--erp-primary);
+  font-size: var(--erp-letra-13);
+  font-weight: 600;
+  line-height: 20px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.res .res-enlace:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Recordatorios: una línea de alto fijo, aunque haya cincuenta. */
+.res-recor {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  box-sizing: border-box;
+  height: 45px;
+  margin: 8px var(--margen) 0;
+  border-top: 1px solid var(--erp-linea);
+}
+
+.res .res-recor__abre {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
+  min-height: 36px;
+  text-align: left;
+}
+
+.res-recor__abre lucide-icon {
+  color: var(--erp-tinta-3);
+}
+
+.res-recor__abre b {
+  font-weight: 600;
+}
+
+.res-recor__abre span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--erp-tinta-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.res-recor__abre em {
+  flex: none;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-style: normal;
+  font-variant-numeric: tabular-nums;
+}
+
+button.res-recor__abre:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--erp-primary-medio);
+  text-underline-offset: 3px;
+}
+
+.res .res-recor__mas {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-right: -10px;
+  border-radius: 6px;
+  color: var(--erp-primary);
+}
+
+.res .res-recor__mas:hover {
+  background: var(--erp-fondo-2);
+}
+
+/* Costo: sus columnas calzan con las de los plazos. */
+.res-costo {
+  display: grid;
+  flex: none;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 2fr);
+  column-gap: 24px;
+  margin: 0 var(--margen);
+  border-top: 1px solid var(--erp-linea);
+  padding: 12px 0;
+}
+
+.res-costo__titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+}
+
+.res h2 {
+  font-size: var(--erp-letra-14);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.res .res-cifra {
+  font-size: var(--erp-letra-24);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 32px;
+}
+
+.res dl {
+  margin-top: 8px;
 }
 
 .res dl > div {
@@ -83,244 +180,157 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  border-bottom: 1px solid var(--res-linea);
-  padding: 8px 0 7px;
+  border-top: 1px solid var(--erp-linea-suave);
+  padding: 4px 0;
 }
 
 .res dt {
-  min-width: 0;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
 }
 
 .res dd {
-  flex: none;
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-}
-
-.res dt a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.res dt a:hover {
-  color: var(--erp-primary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* Pendientes --------------------------------------------------------------- */
-
-.res-pendientes li {
-  position: relative;
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) 16px;
-  align-items: center;
-  gap: 8px;
-  border-bottom: 1px solid var(--res-linea);
-  padding: 8px 0 7px;
-}
-
-.res-pendientes li:hover {
-  background: var(--erp-fondo-suave);
-}
-
-.res-pendientes__cuantos {
-  display: flex;
-  color: var(--res-suave);
-}
-
-.res-pendientes__cuantos strong {
-  color: var(--erp-error-texto);
-  font-size: var(--erp-letra-24);
-  font-variant-numeric: tabular-nums;
-  line-height: 32px;
-}
-
-.res-pendientes__que {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Toda la fila abre el pendiente; los enlaces por mes quedan encima. */
-.res-pendientes__que::after {
-  position: absolute;
-  inset: 0;
-  content: '';
-}
-
-.res-pendientes small {
-  display: block;
-}
-
-.res-pendientes__partes {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 12px;
-}
-
-.res-pendientes__partes a {
-  position: relative;
-  z-index: 1;
-  color: var(--erp-primary);
-  font-size: var(--erp-letra-13);
-  font-weight: 500;
-  line-height: 24px;
-  text-decoration: none;
-}
-
-.res-pendientes__partes a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.res-pendientes lucide-icon {
-  display: flex;
-  color: var(--res-suave);
-}
-
-/* Costo -------------------------------------------------------------------- */
-
-.res-costo__cabeza {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.res-costo__cabeza strong {
-  font-size: var(--erp-letra-16);
-  font-variant-numeric: tabular-nums;
-  line-height: 24px;
-}
-
-.res-barras {
-  display: flex;
   gap: 8px;
-  margin: 16px 0 8px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
-.res-barra {
-  flex: 1 1 0;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--res-suave);
-  font: inherit;
-  font-size: var(--erp-letra-12);
-  line-height: 16px;
-  cursor: pointer;
+.res dd small {
+  min-width: 52px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+  text-align: right;
 }
 
-.res-barra__area {
+/* Datos del mes, en una línea al pie. */
+.res-datos {
   display: flex;
-  align-items: flex-end;
-  height: 160px;
-}
-
-.res-barra__alto {
-  box-sizing: border-box;
-  width: 100%;
-  background: var(--erp-primary-linea);
-}
-
-.res-barra:hover .res-barra__alto {
-  background: var(--erp-primary-medio);
-}
-
-/* Mes sin cerrar: contorno, porque el costo todavía puede cambiar. */
-.res-barra--abierto .res-barra__alto {
-  border: 1px solid var(--erp-primary-medio);
-  background: var(--erp-elegido);
-}
-
-.res-barra[aria-pressed='true'] .res-barra__alto {
-  border: 0;
-  background: var(--erp-primary);
-}
-
-.res-barra__mes {
-  display: block;
-  padding-top: 8px;
-}
-
-.res-barra[aria-pressed='true'] .res-barra__mes {
-  color: var(--erp-tinta);
-  font-weight: 600;
-}
-
-.res-costo dl ~ .res-nota {
-  padding-top: 8px;
-}
-
-/* Datos -------------------------------------------------------------------- */
-
-.res-datos__pie {
-  display: flex;
+  flex: none;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0 16px;
-  padding-top: 8px;
+  min-height: 44px;
+  margin: auto var(--margen) 0;
+  border-top: 1px solid var(--erp-linea);
+  color: var(--erp-tinta-2);
   font-size: var(--erp-letra-13);
-  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  line-height: 20px;
 }
 
-.res-datos__pie a {
-  color: var(--erp-primary);
+.res-datos b {
+  color: var(--erp-tinta);
   font-weight: 500;
 }
 
-.res-datos__pie button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  border: 0;
-  background: transparent;
-  padding: 0;
-  color: var(--res-suave);
-  font: inherit;
-  cursor: pointer;
+.res-datos p span {
+  margin-left: 4px;
 }
 
-.res-datos__pie button:hover {
+.res-datos p {
+  white-space: nowrap;
+}
+
+.res-datos p a {
+  color: var(--erp-tinta);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.res-datos p a:hover,
+.res .res-datos button:hover {
   color: var(--erp-primary);
 }
 
-.res-datos__pie lucide-icon {
-  display: flex;
+.res-datos button {
+  white-space: nowrap;
 }
 
-@media (max-width: 1199px) {
-  .res-cuerpo {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    gap: 32px;
+@media (max-width: 1024px) {
+  .res-recor {
+    margin-top: 16px;
+  }
+
+  .res .res-recor__abre {
+    min-height: 44px;
+  }
+
+  .res .res-recor__mas {
+    width: 44px;
+    height: 44px;
+    margin-right: -14px;
   }
 
   .res-costo {
-    grid-row: span 2;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 16px;
+    padding: 16px 0;
+  }
+
+  .res-datos {
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    padding: 8px 0;
+  }
+
+  .res-datos p {
+    line-height: 32px;
+  }
+
+  .res .res-enlace,
+  .res-datos button {
+    min-height: 44px;
+    line-height: 44px;
+    text-align: left;
+  }
+
+  .res-costo__titulo .res-enlace {
+    margin: -10px 0;
   }
 }
 
 @media (max-width: 767px) {
   :host {
-    --res-margen: 16px;
+    --margen: 16px;
   }
 
-  .res-cuerpo {
-    display: flex;
-    flex-direction: column;
-    padding-top: 20px;
+  .res-recor {
+    height: 61px;
   }
 
-  .res-barras {
-    gap: 4px;
+  .res .res-recor__abre {
+    display: grid;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    gap: 0 8px;
   }
 
-  .res-pendientes__partes a,
-  .res-datos__pie a,
-  .res-datos__pie button {
-    min-height: 44px;
-    line-height: 44px;
+  .res-recor__abre span {
+    grid-row: 2;
+    grid-column: 2 / 4;
+    font-size: var(--erp-letra-13);
+    line-height: 18px;
+  }
+
+  .res-recor__abre em {
+    grid-row: 1;
+    grid-column: 3;
+  }
+
+  .res-recor__abre .res-recor__ir {
+    display: none;
+  }
+
+  .res-datos {
+    grid-template-columns: repeat(2, auto);
+  }
+
+  .res-datos p:first-child {
+    grid-column: 1 / -1;
   }
 }

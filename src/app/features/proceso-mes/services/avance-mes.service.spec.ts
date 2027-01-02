@@ -102,6 +102,20 @@ describe('AvanceMesService', () => {
     expect(nota('declaraciones')).toBe('Falta el Libro');
   });
 
+  it('da el avance de otro mes sin tocar el del mes activo', async () => {
+    await servicio.asegurar();
+    nominas.listarResumenes.mockClear();
+    const junio = await servicio.delMes('2026-06');
+    expect(junio?.etapas.find(({ id }) => id === 'nomina')?.nota).toBe('Por crear');
+    expect(novedades.listarNovedadesPeriodo).toHaveBeenLastCalledWith('2026-06');
+    expect(nota('liquidaciones')).toBe('1 por autorizar');
+
+    // El mes activo comparte la consulta que ya se hizo.
+    nominas.listarResumenes.mockClear();
+    expect(await servicio.delMes('2026-05')).toBe(servicio.avance());
+    expect(nominas.listarResumenes).not.toHaveBeenCalled();
+  });
+
   it('tras rectificar mira el envío del Libro de la rectificación (M20)', async () => {
     const [legal] = await nominas.listarResumenes();
     nominas.listarResumenes.mockResolvedValue([

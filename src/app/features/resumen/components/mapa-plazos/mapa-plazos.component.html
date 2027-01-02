@@ -1,0 +1,198 @@
+<nav class="linea" aria-label="Plazos de los próximos 35 días">
+  @if (error()) {
+    <div class="mal" role="alert">
+      No se pudo leer el calendario
+      <button type="button" (click)="reintentarCalendario.emit()">
+        <lucide-icon [img]="refrescar" [size]="16" aria-hidden="true" />Reintentar
+      </button>
+    </div>
+  } @else {
+    <div class="dias">
+      <div class="tramo" [style.transform]="'scaleX(' + tramo() + ')'"></div>
+      @for (dia of dias(); track dia.fecha) {
+        @if (dia.hito; as hito) {
+          @if (hito.grupo) {
+            <button
+              type="button"
+              class="dia hito"
+              [class.hoy]="$first"
+              [attr.aria-pressed]="hito.grupo === elegido()"
+              [attr.aria-label]="hito.descripcion"
+              [title]="hito.descripcion"
+              (click)="elegir(hito.grupo)"
+            >
+              <span>{{ dia.numero }}</span>
+              <small>{{ $first ? 'hoy' : dia.conNombre ? hito.etiqueta : '' }}</small>
+            </button>
+          } @else {
+            <div class="dia hito" [class.hoy]="$first" [title]="hito.descripcion">
+              <span>{{ dia.numero }}</span>
+              <small>
+                @if ($first) {
+                  hoy
+                } @else if (hito.cumplido) {
+                  <lucide-icon [img]="visto" [size]="14" aria-hidden="true" />
+                } @else if (dia.conNombre) {
+                  {{ hito.etiqueta }}
+                }
+              </small>
+              <span class="lee">{{ hito.descripcion }}</span>
+            </div>
+          }
+        } @else if (dia.aviso) {
+          <button
+            type="button"
+            class="dia con-aviso"
+            [class.hoy]="$first"
+            [class.libre]="dia.libre"
+            [class.en-tramo]="dia.enTramo"
+            [attr.aria-label]="dia.nombre + ', con recordatorios'"
+            [title]="dia.nombre + ', con recordatorios'"
+            (click)="abrirDia.emit(dia.fecha)"
+          >
+            <span>{{ dia.numero }}</span>
+            <small>{{ dia.pie }}</small>
+          </button>
+        } @else {
+          <div
+            class="dia"
+            [class.hoy]="$first"
+            [class.libre]="dia.libre"
+            [class.en-tramo]="dia.enTramo"
+            [title]="dia.nombre"
+          >
+            <span>{{ dia.numero }}</span>
+            <small>{{ dia.pie }}</small>
+          </div>
+        }
+      }
+    </div>
+  }
+</nav>
+
+<svg class="hilos" aria-hidden="true">
+  @for (trazo of trazos(); track trazo.id) {
+    <path [attr.d]="trazo.d" [attr.class]="trazo.tipo" pathLength="1" />
+  }
+</svg>
+
+@if (grupos(); as lista) {
+  <div
+    #caja
+    class="grupos"
+    [style.grid-template-columns]="columnas()"
+    [style.min-height.px]="altoReservado() || null"
+  >
+    @for (grupo of lista; track grupo.id) {
+      <section
+        class="grupo"
+        [class.elegido]="grupo.id === elegido()"
+        [class.atraso]="grupo.tipo === 'atraso'"
+        [attr.data-grupo]="grupo.id"
+      >
+        <button
+          type="button"
+          class="rotulo"
+          [attr.aria-pressed]="grupo.id === elegido()"
+          (click)="elegir(grupo.id)"
+        >
+          <b>{{ grupo.titulo }}</b>
+          <span [class.pronto]="grupo.pronto">{{ grupo.cuando }}</span>
+        </button>
+        <ol>
+          @if (lider(grupo); as tarea) {
+            <li class="tarea lidera" [class.espera]="tarea.espera">
+              <h2>{{ soloConsulta() ? tarea.titulo : comoOrden(tarea.titulo) }}</h2>
+              @if (tarea.monto) {
+                <strong class="monto">{{ formatearClp(tarea.monto) }}</strong>
+              }
+              @if (tarea.espera; as espera) {
+                @if (espera.antes; as antes) {
+                  <p>{{ antesFalta(antes) }}</p>
+                  <a
+                    class="accion"
+                    [class.accion--suave]="soloConsulta()"
+                    [routerLink]="antes.ruta"
+                    [queryParams]="antes.queryParams ?? null"
+                    ><app-icono-accion [de]="soloConsulta() ? 'Ver' : antes.accion" />{{
+                      soloConsulta() ? 'Ver detalle' : antes.accion
+                    }}</a
+                  >
+                } @else {
+                  <p>{{ espera.cuando }}.</p>
+                }
+              } @else {
+                <p>{{ tarea.detalle }}</p>
+                <a
+                  class="accion"
+                  [class.accion--suave]="soloConsulta()"
+                  [routerLink]="tarea.ruta"
+                  [queryParams]="tarea.queryParams ?? null"
+                  ><app-icono-accion [de]="soloConsulta() ? 'Ver' : tarea.accion" />{{
+                    soloConsulta() ? 'Ver detalle' : tarea.accion
+                  }}</a
+                >
+              }
+            </li>
+          }
+          @for (tarea of resto(grupo); track tarea.id) {
+            @if (tarea.falla) {
+              <li class="tarea espera falla">
+                <p>{{ tarea.titulo }}</p>
+                <button type="button" class="enlace" (click)="reintentar.emit()">
+                  <lucide-icon [img]="refrescar" [size]="16" aria-hidden="true" />Reintentar
+                </button>
+              </li>
+            } @else if (tarea.partes; as partes) {
+              <li class="tarea otras">
+                <p>{{ tarea.titulo }}</p>
+                <div class="meses">
+                  @for (parte of partes; track parte.ruta) {
+                    <a [routerLink]="parte.ruta" [attr.aria-label]="parte.nombre">{{
+                      parte.etiqueta
+                    }}</a>
+                  }
+                </div>
+              </li>
+            } @else {
+              <li class="tarea" [class.espera]="tarea.espera">
+                <a class="fila" [routerLink]="tarea.ruta" [queryParams]="tarea.queryParams ?? null">
+                  <span
+                    >{{ tarea.titulo
+                    }}<small>{{ tarea.espera?.cuando ?? tarea.detalle }}</small></span
+                  >
+                  <lucide-icon [img]="flecha" [size]="16" aria-hidden="true" />
+                </a>
+              </li>
+            }
+          }
+        </ol>
+      </section>
+    } @empty {
+      <section class="grupo">
+        <div class="rotulo">
+          <b>Todo al día</b>
+          <span>Próximas cinco semanas</span>
+        </div>
+        <ol>
+          <li class="tarea lidera libre">
+            <h2>Nada pendiente por hoy</h2>
+            <p>No queda nada que hacer por ahora.</p>
+          </li>
+        </ol>
+      </section>
+    }
+  </div>
+} @else {
+  <div class="grupos" role="status" [style.grid-template-columns]="columnas()">
+    <span class="lee">Cargando los pendientes</span>
+    @for (filas of [3, 1, 3]; track $index) {
+      <div class="huesos" aria-hidden="true">
+        <i></i>
+        @for (fila of [1, 2, 3].slice(0, filas); track fila) {
+          <i></i>
+        }
+      </div>
+    }
+  </div>
+}

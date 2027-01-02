@@ -1,0 +1,77 @@
+h3 {
+  margin: 0;
+  padding: 16px 0 4px;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  line-height: 18px;
+}
+
+h3:first-of-type {
+  padding-top: 0;
+}
+
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  border-bottom: 1px solid var(--erp-linea-suave);
+  padding: 8px 0;
+  color: var(--erp-tinta);
+  font-size: var(--erp-letra-14);
+  line-height: 20px;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.fila span {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+}
+
+.fila small {
+  display: block;
+  color: var(--erp-tinta-2);
+  font-size: var(--erp-letra-13);
+  font-weight: 400;
+  line-height: 18px;
+}
+
+.fila input {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--erp-primary);
+}
+
+.fila lucide-icon {
+  display: flex;
+  flex: none;
+  color: var(--erp-tinta-3);
+}
+
+.fila:hover span {
+  color: var(--erp-primary-hover);
+}
+
+.fila:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--erp-primary);
+  outline-offset: -2px;
+}
+
+.listo span {
+  color: var(--erp-tinta-2);
+  font-weight: 400;
+  text-decoration: line-through;
+}
+
+.aqui {
+  background: var(--erp-primary-soft);
+  box-shadow:
+    -12px 0 var(--erp-primary-soft),
+    12px 0 var(--erp-primary-soft);
+}
