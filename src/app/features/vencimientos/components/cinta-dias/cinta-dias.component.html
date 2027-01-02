@@ -1,0 +1,92 @@
+<div
+  #caja
+  class="caja"
+  role="group"
+  aria-label="Calendario de plazos. Use las flechas para pasar de un día con plazos a otro"
+  [class.arrastra]="arrastrando()"
+  (scroll)="alCorrer()"
+  (pointerdown)="tomar($event)"
+  (document:pointermove)="arrastrar($event)"
+  (document:pointerup)="soltar()"
+>
+  <div class="tira" [style.width.px]="largo()">
+    @for (dia of cinta().dias; track dia.fecha) {
+      @if (dia.collar; as collar) {
+        <button
+          type="button"
+          class="dia"
+          [style.left.px]="margen() + $index * ancho()"
+          [class.hoy]="dia.hoy"
+          [class.antes]="dia.antes"
+          [class.libre]="dia.libre"
+          [class.hito]="dia.hito"
+          [class.atraso]="dia.antes"
+          [class.elegido]="dia.fecha === elegido()"
+          [attr.aria-current]="dia.fecha === elegido() ? 'date' : null"
+          [attr.aria-label]="dia.descripcion"
+          [attr.data-dia]="dia.fecha"
+          [attr.tabindex]="dia.fecha === conFoco() ? 0 : -1"
+          [title]="dia.ayuda"
+          (click)="alElegir(dia.fecha)"
+          (keydown)="alPulsar($event, dia.fecha)"
+        >
+          <b>{{ dia.numero }}</b>
+          <small>{{ dia.pie }}</small>
+          <svg aria-hidden="true" [attr.width]="ancho()" [attr.height]="cinta().alto">
+            <rect
+              class="hilo"
+              width="2"
+              y="0"
+              [attr.x]="ancho() / 2 - 1"
+              [attr.height]="
+                dia.fecha === elegido() || dia.fecha === siguiente() ? cinta().alto : collar.fin
+              "
+            />
+            @for (y of collar.empresa; track y) {
+              <circle class="empresa" r="6" [attr.cx]="ancho() / 2" [attr.cy]="y" />
+            }
+            @for (y of collar.personas; track y) {
+              <circle class="persona" r="4" [attr.cx]="ancho() / 2" [attr.cy]="y" />
+            }
+            @if (collar.barra; as barra) {
+              <rect
+                class="persona"
+                width="8"
+                rx="4"
+                [attr.x]="ancho() / 2 - 4"
+                [attr.y]="barra.y"
+                [attr.height]="barra.alto"
+              />
+            }
+            @for (y of collar.recordatorios; track y) {
+              <circle class="recordatorio" r="3" [attr.cx]="ancho() / 2" [attr.cy]="y" />
+            }
+            @if (collar.yTotal; as y) {
+              <text [attr.x]="ancho() / 2" [attr.y]="y">{{ collar.total }}</text>
+            }
+          </svg>
+        </button>
+      } @else {
+        <div
+          class="dia"
+          [style.left.px]="margen() + $index * ancho()"
+          [class.hoy]="dia.hoy"
+          [class.antes]="dia.antes"
+          [class.libre]="dia.libre"
+          [class.hito]="dia.hito"
+          [class.cumplido]="dia.cumplido"
+          [title]="dia.ayuda"
+        >
+          <b>{{ dia.numero }}</b>
+          <small>
+            @if (dia.cumplido && !dia.hoy) {
+              <lucide-icon [img]="visto" [size]="14" aria-hidden="true" />
+            } @else {
+              {{ dia.pie }}
+            }
+          </small>
+        </div>
+      }
+    }
+  </div>
+</div>

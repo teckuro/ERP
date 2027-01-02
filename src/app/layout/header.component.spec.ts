@@ -43,6 +43,24 @@ describe('HeaderComponent', () => {
     expect(fixture.nativeElement.querySelector('.erp-shell-header__cta')).toBeNull();
   });
 
+  it('ofrece las vistas de la pantalla y dice cuál está puesta', () => {
+    const elegir = vi.fn();
+    shellContext.setContext({
+      breadcrumbs: [],
+      vistas: [
+        { id: 'a', label: 'Calendario', icono: Home, activa: true, elegir: vi.fn() },
+        { id: 'b', label: 'Lista', icono: Menu, activa: false, elegir },
+      ],
+    });
+    fixture.detectChanges();
+    const boton = (id: string) =>
+      fixture.nativeElement.querySelector(`[data-testid="vista-${id}"]`) as HTMLButtonElement;
+    expect(boton('a').getAttribute('aria-pressed')).toBe('true');
+    expect(boton('b').getAttribute('aria-pressed')).toBe('false');
+    boton('b').click();
+    expect(elegir).toHaveBeenCalledOnce();
+  });
+
   it('renderiza breadcrumb y título desde el contexto', () => {
     shellContext.setContext({
       breadcrumbs: [

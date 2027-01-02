@@ -193,6 +193,7 @@ Calendario de una línea: hoy en blanco y los plazos marcados. Con `compacta` va
 La pantalla los publica en su contexto (`bindShellPageContext`):
 
 - `mes`: `{ etiqueta, anterior, siguiente }` pone flechas junto al mes, que es el último nivel de la ruta. `null` deja la flecha apagada. Si la pantalla usa el período de trabajo, publicar `mesDeTrabajo(periodoActivo, guardando)` (`src/app/layout/shell-mes.util.ts`), que lo cambia para todo el ERP. No hay otro selector de período en la cabecera.
+- `vistas`: dos formas de ver lo mismo («Calendario» y «Lista»). Van juntas a la derecha; en celular, en la franja. No son pestañas: no filtran.
 - `iconos`: acciones de toda la pantalla (imprimir todas, versiones), antes de la campana.
 
 - `accionesEnFranja: true`: en móvil la acción principal y los íconos van en la franja, para pantallas con franja propia.
