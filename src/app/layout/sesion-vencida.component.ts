@@ -15,6 +15,7 @@ import { Router } from '@angular/router';
 import { LucideAngularModule, XIcon } from 'lucide-angular';
 
 import { AuthService, ErrorIngreso } from '../core/auth/auth.service';
+import { irAlIngreso } from '../core/auth/salida-demo';
 import { crearCuentaRegresiva } from '../pages/cuenta-regresiva';
 import { retenerFoco } from '../shared/components/ui/feedback/trampa-foco.util';
 import { CampoContrasenaComponent } from '../shared/components/ui/forms/campo-contrasena.component';
@@ -181,9 +182,7 @@ export class SesionVencidaComponent {
     effect(() => {
       if (!this.auth.cierreEnOtraPestana()) return;
       // La marca se retira al final: mientras dura, ninguna pantalla puede retener la salida.
-      void this.router
-        .navigateByUrl('/login')
-        .finally(() => this.auth.atenderCierreEnOtraPestana());
+      void irAlIngreso(this.router).finally(() => this.auth.atenderCierreEnOtraPestana());
     });
   }
 
@@ -229,7 +228,7 @@ export class SesionVencidaComponent {
       await this.cierre.cerrar();
     } catch {
       // `logout` ya vació la sesión en esta pestaña: solo falta salir.
-      await this.router.navigateByUrl('/login');
+      await irAlIngreso(this.router);
     }
   }
 

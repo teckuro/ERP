@@ -8,6 +8,8 @@ La copia la actualiza `.github/workflows/actualizar-demo.yml` en cada publicaci�
 
 La base sí es compartida con `develop`: una migración aplicada en dev debe seguir funcionando con el código de `main`, o la demo se rompe hasta la siguiente publicación.
 
+**Salir de la demo.** La demo y el sitio real son publicaciones distintas, con bases y cuentas distintas; cada una guarda su propia sesión. En la rama `demo`, «Volver» y «Cerrar sesión» llevan al sitio real (`sitioUrl`; `ERP_SITIO_URL` la cambia), donde la cuenta de la persona sigue abierta. Entrar a la demo sin sesión muestra «Usar demo». Las cuentas de prueba ingresan escribiendo `/login`.
+
 ## Recorrido
 
 1. `/usar-demo`: nombre, empresa, correo, teléfono opcional y aceptación del uso de sus datos.

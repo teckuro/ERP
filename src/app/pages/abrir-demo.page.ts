@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
+import { getSitioHref } from '../config/runtime-config';
 import { AuthService } from '../core/auth/auth.service';
 import { DemoRepository, ErrorDemo } from '../features/demo/data-access/demo.repository';
 import { AccesoMarcoComponent } from './acceso-marco.component';
@@ -38,7 +39,7 @@ import { tokenDeEnlace } from './demo.rules';
         </button>
       }
       <div class="pie">
-        <a class="enlace" routerLink="/login">Volver</a>
+        <a class="enlace" [href]="salida">Volver</a>
       </div>
     </app-acceso-marco>
   `,
@@ -49,6 +50,7 @@ export class AbrirDemoPage {
   private readonly router = inject(Router);
   private readonly token = tokenDeEnlace(inject(ActivatedRoute).snapshot.fragment);
 
+  protected readonly salida = getSitioHref() ?? '/login';
   readonly abriendo = signal(false);
   readonly mensajeError = signal<string | null>(null);
   readonly vencido = signal(this.token === null);
