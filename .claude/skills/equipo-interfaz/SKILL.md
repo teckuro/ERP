@@ -17,6 +17,8 @@ Quien coordina reparte y decide; no maqueta, no programa y no revisa. Cada agent
 | `revisor-css`          | Rutas de la pantalla y dos de referencia         | Diferencias medidas                    | Lógica y datos                |
 | `revisor-codigo`       | El cambio (`git diff`)                           | Errores demostrados                    | Maqueta y estilos             |
 
+Para un portafolio o una página de presentación, el lugar del `maquetador` lo toma `disenador-portafolios`: recibe a quién se presenta, a quién convencer y el sitio actual, y entrega una maqueta que funciona, probada con clics.
+
 ## Según el pedido
 
 - **Pantalla nueva o rediseño:** `revisor-uso` (si ya existe) → `maquetador` → **OK del dueño** → `constructor-interfaz` → `revisor-css` y `revisor-codigo` a la vez.

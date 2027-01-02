@@ -68,6 +68,7 @@ const TITULOS: Record<EstadoEnlace, string> = {
           />
           <div>
             <app-campo-contrasena
+              class="nombre-dentro"
               idCampo="new-password"
               etiqueta="Contraseña nueva"
               autocompletar="new-password"
@@ -90,6 +91,7 @@ const TITULOS: Record<EstadoEnlace, string> = {
             </ul>
           </div>
           <app-campo-contrasena
+            class="nombre-dentro"
             idCampo="confirm-password"
             etiqueta="Repítala"
             autocompletar="new-password"
