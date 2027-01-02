@@ -106,7 +106,9 @@ Cinco preguntas antes de empezar. Si alguna no tiene respuesta, se pregunta ante
 
 ## Resumen
 
-- Empieza por la tarea que sigue, sobre su día en el calendario: qué hacer, cuánto y un solo botón. Debajo, lo pendiente, el costo y los datos del mes.
+- Empieza por el calendario: de cada plazo cuelga lo que falta para cumplirlo, en orden. Punto lleno, se puede hacer hoy; hueco, espera a otra tarea. Solo el plazo elegido lleva botón. Debajo, los recordatorios, el costo y los datos del mes.
+- Lo pendiente es siempre lo de hoy: las flechas del mes cambian solo el costo y los datos.
+- Lo que se acumula (recordatorios) ocupa una línea de alto fijo y el resto va en un panel lateral.
 - Lo que necesita atención (pendientes, bloqueos, plazos) va antes que las cifras.
 - Cada cifra dice período y unidad, y lleva al listado filtrado que la explica (D-9).
 - Pocos gráficos, uno por pregunta, con resumen en texto y datos en tabla (D-5, D-6).

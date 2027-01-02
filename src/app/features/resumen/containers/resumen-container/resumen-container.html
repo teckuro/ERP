@@ -1,162 +1,192 @@
-<section class="res" aria-label="Resumen operativo">
-  @if (loading()) {
-    <app-workspace-loading
-      scope="shell"
-      title="Cargando resumen"
-      message="Estamos consultando el estado del período y sus pendientes operativos."
+<section class="res" aria-label="Resumen">
+  @if (mensajeErrorCarga(); as errorCarga) {
+    <app-message-box
+      class="res-error"
+      variant="warning"
+      mode="inline"
+      title="Carga parcial del resumen"
+      [message]="errorCarga"
+      primaryLabel="Reintentar"
+      (action)="actualizar()"
     />
-  } @else {
-    @if (mensajeErrorCarga(); as errorCarga) {
-      <app-message-box
-        class="res-error"
-        variant="warning"
-        mode="inline"
-        title="Carga parcial del resumen"
-        [message]="errorCarga"
-        primaryLabel="Reintentar"
-        (action)="cargar(true)"
-      />
-    }
+  }
 
-    <app-linea-plazos
-      [hoy]="hoy()"
-      [plazos]="plazos()"
-      [marcas]="marcas()"
-      [principal]="principal()"
-      [error]="errorPlazos()"
-      (reintentar)="cargarPlazos(true)"
-    />
+  <app-mapa-plazos
+    [hoy]="hoy()"
+    [grupos]="grupos()"
+    [hitos]="hitos()"
+    [diasConAviso]="diasConAviso()"
+    [error]="errorPlazos()"
+    [soloConsulta]="!puedeEditar()"
+    (reintentarCalendario)="cargarPlazos(true)"
+    (reintentar)="cargarHoy(true)"
+    (abrirDia)="abrirRecordatorios($event)"
+  />
 
-    <div class="res-cuerpo">
-      <section class="res-pendientes" aria-labelledby="res-pendientes-titulo">
-        <h2 id="res-pendientes-titulo">Pendiente hoy</h2>
-        @if (pendientes().length) {
-          <ul>
-            @for (item of pendientes(); track item.id) {
-              <li>
-                <span class="res-pendientes__cuantos">
-                  @if (item.cantidad) {
-                    <strong>{{ item.cantidad }}</strong>
-                  } @else if (iconos[item.modulo]; as icono) {
-                    <lucide-icon [img]="icono" [size]="20" aria-hidden="true"></lucide-icon>
-                  }
-                </span>
-                <div>
-                  <a
-                    class="res-pendientes__que"
-                    [routerLink]="item.ruta"
-                    [queryParams]="item.queryParams ?? null"
-                    >{{ item.titulo }}</a
-                  >
-                  <small>{{ item.detalle }}</small>
-                  @if (item.partes; as partes) {
-                    <p class="res-pendientes__partes">
-                      @for (parte of partes; track parte.ruta) {
-                        <a [routerLink]="parte.ruta" [attr.aria-label]="parte.nombre">{{
-                          parte.etiqueta
-                        }}</a>
-                      }
-                    </p>
-                  }
-                </div>
-                <lucide-icon [img]="iconoIr" [size]="16" aria-hidden="true"></lucide-icon>
-              </li>
-            }
-          </ul>
+  <section class="res-recor" aria-label="Recordatorios">
+    @if (leidos()) {
+      <button
+        type="button"
+        class="res-recor__abre"
+        data-testid="abrir-recordatorios"
+        (click)="abrirRecordatorios(null)"
+      >
+        <lucide-icon [img]="iconoRecordatorio" [size]="16" aria-hidden="true" />
+        <b>Recordatorios</b>
+        @if (recordatorios()[0]; as proximo) {
+          <span>{{ proximo.cuando }}: {{ enMinuscula(proximo.titulo) }}</span>
+          @if (recordatorios().length > 1) {
+            <em>{{ recordatorios().length - 1 }} más</em>
+          }
         } @else {
-          <p class="res-nota">{{ textoSinPendientes() }}</p>
+          <span>Ninguno por ahora</span>
         }
-      </section>
+        <lucide-icon class="res-recor__ir" [img]="iconoIr" [size]="16" aria-hidden="true" />
+      </button>
+      @if (puedeEditar()) {
+        <button
+          type="button"
+          class="res-recor__mas"
+          aria-label="Nuevo recordatorio"
+          title="Nuevo recordatorio"
+          (click)="nuevoRecordatorio()"
+        >
+          <lucide-icon [img]="iconoMas" [size]="16" aria-hidden="true" />
+        </button>
+      }
+    } @else {
+      <p class="res-recor__abre">
+        <lucide-icon [img]="iconoRecordatorio" [size]="16" aria-hidden="true" />
+        <b>Recordatorios</b>
+        <span>{{ errorPlazos() ? 'No se pudieron leer' : 'Cargando' }}</span>
+      </p>
+    }
+  </section>
 
-      <section class="res-costo" aria-labelledby="res-costo-titulo">
-        <div class="res-costo__cabeza">
-          <h2 id="res-costo-titulo">Costo de {{ detalleMes().mes }}</h2>
-          @if (detalleMes().total > 0) {
-            <strong title="Total haberes">{{ formatearClp(detalleMes().total) }}</strong>
-          }
+  <section class="res-costo" aria-labelledby="res-costo-titulo">
+    <div>
+      <div class="res-costo__titulo">
+        <h2 id="res-costo-titulo">Costo de {{ detalle().mes }} de {{ anioCosto() }}</h2>
+        @if (nominas()) {
+          <app-aviso-info tono="info" etiqueta="Qué es lo habitual" [avisos]="[ayudaHabitual]" />
+        }
+        @if (mesCosto() !== periodoActivo.periodoYm()) {
+          <button type="button" class="res-enlace" (click)="mesElegido.set(null)">
+            Volver a {{ nombreMes(periodoActivo.periodoYm()) }}
+          </button>
+        }
+      </div>
+      @if (cargandoHoy()) {
+        <p class="res-nota" role="status">Cargando el costo</p>
+      } @else if (!nominas()) {
+        <p class="res-nota">No hay datos de nóminas para mostrar el costo.</p>
+      } @else if (detalle().total > 0) {
+        <div aria-live="polite">
+          <p class="res-cifra" title="Total haberes">{{ formatearClp(detalle().total) }}</p>
+          <p>{{ situacionCosto() }}</p>
         </div>
-        <p class="res-nota" aria-live="polite">
-          {{ nominas() ? detalleMes().titular : 'No hay datos de nóminas para mostrar el costo' }}
-        </p>
-        @if (snapshot().evolucion.hayDatos) {
-          <div class="res-barras">
-            @for (barra of barras(); track barra.periodoYm) {
-              <button
-                type="button"
-                class="res-barra"
-                [class.res-barra--abierto]="barra.abierto"
-                [attr.aria-pressed]="barra.periodoYm === detalleMes().periodoYm"
-                [attr.aria-label]="barra.descripcion"
-                [title]="barra.descripcion"
-                (click)="mesElegido.set(barra.periodoYm)"
-              >
-                <span class="res-barra__area">
-                  <span class="res-barra__alto" [style.height.%]="barra.altoPct"></span>
-                </span>
-                <span class="res-barra__mes">{{ barra.etiqueta }}</span>
-              </button>
-            }
-          </div>
-        } @else if (nominas()) {
-          <p class="res-nota">
-            El gráfico aparece cuando se calcule una nómina de los últimos 12 meses.
-          </p>
-        }
-        @if (detalleMes().total > 0) {
-          <dl>
-            @for (segmento of detalleMes().segmentos; track segmento.id) {
-              <div>
-                <dt>{{ segmento.label }}</dt>
-                <dd>{{ formatearClp(segmento.monto) }}</dd>
-              </div>
-            }
-          </dl>
-          <p class="res-nota">
-            {{ detalleMes().estadoTexto
-            }}{{ detalleMes().notaAnual ? '. ' + detalleMes().notaAnual : '' }}
-          </p>
-        }
-      </section>
-
-      <section class="res-datos" aria-labelledby="res-datos-titulo">
-        <h2 id="res-datos-titulo">Datos de {{ detalle().mes }}</h2>
         <dl>
-          @for (kpi of kpisPersonas(); track kpi.id) {
+          @for (fila of comparaciones(); track fila.etiqueta) {
             <div>
-              <dt>
-                <a [routerLink]="kpi.ruta" [queryParams]="kpi.queryParams">{{ kpi.label }}</a>
-              </dt>
-              <dd>{{ formatearValorKpi(kpi.value) }}</dd>
-            </div>
-          }
-          @for (eco of snapshot().economicos; track eco.id) {
-            <div>
-              <dt>
-                {{ eco.label }}
-                @if (eco.disponible && eco.variacionPct) {
-                  <small title="Variación respecto del mes anterior">{{
-                    eco.variacionLabel
-                  }}</small>
-                }
-              </dt>
+              <dt>{{ fila.etiqueta }}</dt>
               <dd>
-                {{
-                  eco.disponible
-                    ? '$' + formatearValorEconomico(eco.value, eco.formato)
-                    : 'Sin valor'
-                }}
+                {{ fila.diferencia }}<small>{{ fila.porcentaje }}</small>
               </dd>
             </div>
           }
+          @for (segmento of detalle().segmentos; track segmento.id) {
+            <div>
+              <dt>{{ segmento.label }}</dt>
+              <dd>{{ formatearClp(segmento.monto) }}</dd>
+            </div>
+          }
         </dl>
-        <div class="res-datos__pie">
-          <a routerLink="/parametros"><app-icono-accion de="Ver parámetros" />Ver parámetros</a>
-          <button type="button" title="Actualizar resumen" (click)="cargar(true)">
-            <lucide-icon name="refresh-cw" [size]="16" aria-hidden="true"></lucide-icon>
-            Actualizado {{ ultimaActualizacion() }}
-          </button>
+      } @else {
+        <div aria-live="polite">
+          <p class="res-cifra">Sin calcular</p>
+          <p class="res-nota">Aparece cuando calcule la nómina de {{ detalle().mes }}.</p>
         </div>
-      </section>
+        @if (habitual(); as rango) {
+          <dl>
+            <div>
+              <dt>Lo habitual, desde</dt>
+              <dd>{{ formatearClp(rango.desde) }}</dd>
+            </div>
+            <div>
+              <dt>Lo habitual, hasta</dt>
+              <dd>{{ formatearClp(rango.hasta) }}</dd>
+            </div>
+          </dl>
+        }
+      }
     </div>
-  }
+    @if (grafico(); as datos) {
+      <app-grafico-costo
+        [grafico]="datos"
+        [elegido]="mesCosto()"
+        (elegir)="mesElegido.set($event)"
+      />
+    } @else if (nominas()) {
+      <p class="res-nota">
+        El gráfico aparece cuando se calcule una nómina de los últimos 12 meses.
+      </p>
+    }
+  </section>
+
+  <section class="res-datos" [attr.aria-label]="'Datos de ' + periodoActivo.etiqueta()">
+    @if (cargandoMes()) {
+      <p role="status">Cargando los datos del mes</p>
+    } @else {
+      <p>
+        @for (kpi of kpisPersonas(); track kpi.id) {
+          <a [routerLink]="kpi.ruta" [queryParams]="kpi.queryParams"
+            >{{ formatearValorKpi(kpi.value) }} {{ kpi.texto }}</a
+          >{{ $last ? '' : ', ' }}
+        }
+      </p>
+      @for (eco of datosMes().economicos; track eco.id) {
+        <p>
+          {{ eco.label }}
+          <b>{{
+            eco.disponible ? '$' + formatearValorEconomico(eco.value, eco.formato) : 'sin valor'
+          }}</b>
+          @if (eco.disponible && eco.variacionPct) {
+            <span title="Variación respecto del mes anterior">{{ eco.variacionLabel }}</span>
+          }
+        </p>
+      }
+      <a class="res-enlace" routerLink="/parametros"
+        ><app-icono-accion de="Ver parámetros" />Ver parámetros</a
+      >
+      <button type="button" title="Actualizar resumen" (click)="actualizar()">
+        <app-icono-accion de="Actualizar" />Actualizado {{ ultimaActualizacion() }}
+      </button>
+    }
+  </section>
 </section>
+
+@switch (panel()?.tipo) {
+  @case ('lista') {
+    <app-panel-recordatorios
+      [hoy]="hoy()"
+      [filas]="filasPanel()"
+      [dia]="panel()?.dia ?? null"
+      [puedeEditar]="puedeEditar()"
+      [guardando]="guardando()"
+      [mensajeError]="errorPanel()"
+      (marcar)="marcar($event)"
+      (nuevo)="nuevoRecordatorio()"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+  @case ('nuevo') {
+    <app-panel-nuevo-recordatorio
+      [hoy]="hoy()"
+      [guardando]="guardando() !== null"
+      [mensajeError]="errorPanel()"
+      (crear)="crear($event)"
+      (cerrar)="cerrarPanel()"
+    />
+  }
+}
+<app-aviso-breve [texto]="avisoBreve()" (cerrar)="avisoBreve.set('')" />

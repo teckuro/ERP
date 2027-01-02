@@ -38,6 +38,13 @@ export function accesoVencimientos(ver: PermisosPorModulo): AccesoVencimientos {
   };
 }
 
+/** Escribe recordatorios quien puede escribir en alguno de estos módulos. */
+export function puedeEditarRecordatorios(permisos: PermisosPorModulo): boolean {
+  return (
+    ['empleados', 'nominas', 'liquidaciones', 'movimientos', 'licencias', 'parametros'] as const
+  ).some((modulo) => permisos[modulo]?.editar);
+}
+
 type SinEstado = Omit<Vencimiento, 'estado'>;
 
 export function diasEntre(desde: string, hasta: string): number {
