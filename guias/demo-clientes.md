@@ -2,11 +2,13 @@
 
 Un cliente entra a «Usar demo», llena un formulario y recibe su propia empresa ficticia por 14 días. Por ahora vive en **dev** (`erp-staging`). No existe en producción: las rutas exigen el ambiente `dev`, la función responde 404 fuera de él y el SQL no es una migración.
 
-En producción, «Usar demo» (junto a «Ayuda») lleva a la rama `demo`: una copia exacta de `main` que Vercel publica con las variables de Preview (base de pruebas). Así un cambio a medio probar en `develop` no llega al cliente. La dirección la fija `ERP_DEMO_URL` en Vercel; sin ella se usa la de `scripts/generate-app-config.mjs`.
+En producción, «Usar demo» (junto a «Ayuda») lleva a la rama `demo`: una copia exacta de `main` que Vercel publica con las variables de Preview (base de pruebas). Así un cambio a medio probar en `develop` no llega al cliente. Usa una dirección corta, un dominio de Vercel unido a la rama `demo` (Settings → Domains). `ERP_DEMO_URL` en Vercel la cambia; sin ella se usa la de `scripts/generate-app-config.mjs`. Toda dirección nueva se agrega también a `ERP_ALLOWED_ORIGIN` de las funciones de dev, o la demo abre pero no se puede crear.
 
 La copia la actualiza `.github/workflows/actualizar-demo.yml` en cada publicación. Si falla, por ejemplo porque la publicación cambió un workflow, se hacen a mano los mismos pasos. Vercel no publica dos veces un mismo commit, así que `demo` lleva uno propio con los archivos de `main`. Nunca se trabaja en `demo`.
 
 La base sí es compartida con `develop`: una migración aplicada en dev debe seguir funcionando con el código de `main`, o la demo se rompe hasta la siguiente publicación.
+
+**Salir de la demo.** La demo y el sitio real son publicaciones distintas, con bases y cuentas distintas; cada una guarda su propia sesión. En la rama `demo`, «Volver» y «Cerrar sesión» llevan al sitio real (`sitioUrl`; `ERP_SITIO_URL` la cambia), donde la cuenta de la persona sigue abierta. Entrar a la demo sin sesión muestra «Usar demo». Las cuentas de prueba ingresan escribiendo `/login`.
 
 ## Recorrido
 
