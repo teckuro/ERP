@@ -61,6 +61,7 @@ Medio píxel de letra (14,5) o pesos intermedios (550, 640) casi nunca se notan 
 
 - Texto 4,5:1 (3:1 desde 24 px, o desde 18,66 en negrita). Bordes de controles, íconos con significado y foco, 3:1.
 - El color fuerte marca la acción principal o lo que pide algo. Un estado normal va en gris. Nunca el color como única señal.
+- **La paleta es sofisticada siempre:** pocos tonos, apagados y con oficio fijo. Cómo armarla, repartirla y revisar el detalle está en `color.md`; léalo antes de elegir o repartir un color.
 - Los grises llevan un poco del color de la marca o del fondo. Sobre un fondo de color, el texto de apoyo es un tono de ese fondo, no gris con transparencia.
 
 **Forma**
@@ -94,6 +95,7 @@ Si aparece algo de esto sin una razón propia de la pantalla, cámbielo:
 - Emojis como íconos, o íconos de juegos distintos.
 - Fila de tarjetas con número gigante, ícono en un círculo de color y porcentaje inventado.
 - Todo centrado, todo con la misma sombra, todo con la misma curva grande.
+- Un color por categoría, o el mismo caso marcado con punto, barra y texto a la vez.
 - Tarjetas que crecen al pasar el cursor.
 - Portada con titular y dos botones en una herramienta que se usa todos los días.
 

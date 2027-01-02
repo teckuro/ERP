@@ -2,11 +2,14 @@ import { describe, expect, it } from 'vitest';
 
 import type { NominaPeriodoResumen } from '../../nomina-mensual/models/nomina-periodo.models';
 import {
-  construirBarrasCosto,
+  ALTO_GRAFICO,
+  comparacionesCosto,
   construirDetalleCostoMes,
-  montoCorto,
+  construirGraficoCosto,
+  curvaMonotona,
+  rangoHabitual,
+  textoHabitual,
 } from './resumen-costo-mes.rules';
-import { construirEvolucionCosto } from './resumen-operativo.rules';
 
 function nomina(
   periodo: string,
@@ -25,47 +28,6 @@ function nomina(
 }
 
 describe('construirDetalleCostoMes', () => {
-  it('compara el mes con el anterior y dice si subió o bajó', () => {
-    const nominas = [
-      nomina('2026-10', 1_100_000),
-      nomina('2026-11', 1_000_000),
-      nomina('2026-12', 1_250_000),
-    ];
-    expect(construirDetalleCostoMes(nominas, '2026-12').titular).toBe(
-      'En diciembre las remuneraciones cuestan $250.000 más que en noviembre',
-    );
-    expect(construirDetalleCostoMes(nominas, '2026-11').titular).toBe(
-      'En noviembre las remuneraciones cuestan $100.000 menos que en octubre',
-    );
-  });
-
-  it('nombra el año cuando el mes anterior es de otro año', () => {
-    const nominas = [nomina('2025-12', 1_000_000), nomina('2026-01', 1_000_000)];
-    expect(construirDetalleCostoMes(nominas, '2026-01').titular).toBe(
-      'En enero las remuneraciones cuestan lo mismo que en diciembre de 2025',
-    );
-  });
-
-  it('sin mes anterior no inventa una comparación', () => {
-    const detalle = construirDetalleCostoMes([nomina('2026-12', 1_000_000)], '2026-12');
-    expect(detalle.titular).toBe('En diciembre las remuneraciones cuestan $1.000.000');
-    expect(detalle.notaAnual).toBeNull();
-  });
-
-  it('sin costo calculado lo dice, en vez de mostrar una baja', () => {
-    const nominas = [nomina('2026-11', 1_000_000), nomina('2026-12', 0, { estado: 'borrador' })];
-    const detalle = construirDetalleCostoMes(nominas, '2026-12');
-    expect(detalle.titular).toBe('Las remuneraciones de diciembre aún no tienen costo calculado');
-    expect(detalle.estadoTexto).toBe('Aún sin cerrar');
-  });
-
-  it('compara con el mismo mes del año anterior si existe', () => {
-    const nominas = [nomina('2025-12', 1_000_000), nomina('2026-12', 1_082_000)];
-    expect(construirDetalleCostoMes(nominas, '2026-12').notaAnual).toBe(
-      '8,2 % más que en diciembre de 2025',
-    );
-  });
-
   it('distingue mes cerrado, abierto y sin nómina; las anuladas no cuentan', () => {
     const nominas = [
       nomina('2026-10', 1, { estado: 'anulada' }),
@@ -88,34 +50,106 @@ describe('construirDetalleCostoMes', () => {
   });
 });
 
-describe('construirBarrasCosto', () => {
-  it('escala al mes más caro y marca los meses abiertos', () => {
+/** Un mes por monto, hasta diciembre de 2026. */
+const serie = (...montos: number[]): NominaPeriodoResumen[] =>
+  montos.map((monto, i) =>
+    nomina(`2026-${String(13 - montos.length + i).padStart(2, '0')}`, monto),
+  );
+
+describe('rangoHabitual', () => {
+  it('es el valor central de los seis meses anteriores, con 5 % de margen', () => {
+    // Un mes disparado (septiembre) no mueve el valor central.
+    const nominas = serie(1000, 1000, 9000, 1200, 1200, 1000, 5000);
+    expect(rangoHabitual(nominas, '2026-12')).toEqual({ desde: 1045, hasta: 1155 });
+  });
+
+  it('con menos de tres meses de historia no afirma qué es habitual', () => {
+    expect(rangoHabitual(serie(1000, 1000, 1000), '2026-12')).toBeNull();
+    expect(rangoHabitual(serie(1000, 1000, 1000, 1000), '2026-12')).not.toBeNull();
+    expect(rangoHabitual([], '2026-12')).toBeNull();
+  });
+});
+
+describe('textoHabitual', () => {
+  const rango = { desde: 950, hasta: 1050 };
+  it('dice cuánto se aparta, solo si se sale del rango', () => {
+    expect(textoHabitual(1050, rango)).toBe('Está dentro de lo habitual');
+    expect(textoHabitual(950, rango)).toBe('Está dentro de lo habitual');
+    expect(textoHabitual(1150, rango)).toBe('Está $100 sobre lo habitual');
+    expect(textoHabitual(900, rango)).toBe('Está $50 bajo lo habitual');
+    expect(textoHabitual(0, rango)).toBe('');
+    expect(textoHabitual(900, null)).toBe('');
+  });
+});
+
+describe('comparacionesCosto', () => {
+  it('compara con el mes anterior y con el mismo mes del año pasado', () => {
     const nominas = [
-      nomina('2026-11', 1_000_000),
-      nomina('2026-12', 2_000_000, { estado: 'calculada' }),
+      nomina('2025-12', 1_000_000),
+      nomina('2026-11', 2_000_000),
+      nomina('2026-12', 1_082_000),
     ];
-    const barras = construirBarrasCosto(construirEvolucionCosto('2026-12', nominas), nominas);
-    expect(barras).toHaveLength(12);
-    expect(barras[9]).toMatchObject({
-      altoPct: 0,
-      monto: '',
-      descripcion: 'Octubre 2026: sin costo registrado',
-    });
-    expect(barras[10]).toMatchObject({ altoPct: 50, abierto: false, monto: '$1,0 M' });
-    expect(barras[11]).toMatchObject({
-      altoPct: 100,
-      abierto: true,
-      etiqueta: 'Dic',
-      inicial: 'D',
+    expect(comparacionesCosto(nominas, '2026-12')).toEqual([
+      { etiqueta: 'Contra noviembre', diferencia: '−$918.000', porcentaje: '−45,9 %' },
+      { etiqueta: 'Contra diciembre de 2025', diferencia: '+$82.000', porcentaje: '+8,2 %' },
+    ]);
+  });
+
+  it('sin con qué comparar, o sin costo del mes, no inventa una diferencia', () => {
+    expect(comparacionesCosto(serie(1000), '2026-12')).toEqual([]);
+    expect(comparacionesCosto(serie(1000, 0), '2026-12')).toEqual([]);
+    expect(comparacionesCosto(serie(1000, 1000), '2026-12')[0]).toMatchObject({
+      diferencia: '$0',
+      porcentaje: '0,0 %',
     });
   });
 });
 
-describe('montoCorto', () => {
-  it('abrevia sin perder la escala', () => {
-    expect(montoCorto(58_022_525)).toBe('$58,0 M');
-    expect(montoCorto(999_600)).toBe('$1,0 M');
-    expect(montoCorto(850_000)).toBe('$850 mil');
-    expect(montoCorto(500)).toBe('$500');
+describe('construirGraficoCosto', () => {
+  it('sin ningún costo no hay gráfico', () => {
+    expect(construirGraficoCosto([], '2026-12')).toBeNull();
+    expect(construirGraficoCosto(serie(0), '2026-12')).toBeNull();
+  });
+
+  it('muestra doce meses dentro del lienzo, con el más caro más arriba', () => {
+    const grafico = construirGraficoCosto(serie(400e6, 410e6, 405e6, 450e6, 400e6), '2026-12')!;
+    expect(grafico.puntos).toHaveLength(12);
+    const [, , , , , , , ago, , , nov, dic] = grafico.puntos;
+    expect(ago.etiqueta).toBe('Ago');
+    expect(nov.y).toBeLessThan(dic.y);
+    for (const { y } of [...grafico.puntos, ...grafico.ejes]) {
+      expect(y).toBeGreaterThanOrEqual(0);
+      expect(y).toBeLessThanOrEqual(ALTO_GRAFICO);
+    }
+    expect(grafico.ejes[0].etiqueta).toMatch(/^\d+ mill\.$/);
+    expect(grafico.ejes.length).toBeGreaterThanOrEqual(2);
+    expect(grafico.franja).not.toBe('');
+  });
+
+  it('distingue sin cerrar y sin costo, y no cruza con línea un mes sin dato', () => {
+    const nominas = [
+      nomina('2026-09', 1000),
+      nomina('2026-11', 1000),
+      nomina('2026-12', 1000, { estado: 'calculada' }),
+    ];
+    const { puntos, linea } = construirGraficoCosto(nominas, '2026-12')!;
+    expect(linea.match(/M/g)).toHaveLength(2);
+    expect(puntos[9].descripcion).toBe('Octubre 2026: sin costo registrado');
+    expect(puntos[11].descripcion).toBe('Diciembre 2026: $1.000, sin cerrar');
+    expect(linea).not.toContain('NaN');
+  });
+});
+
+describe('curvaMonotona', () => {
+  it('pasa por los puntos y no sube de más entre dos iguales', () => {
+    expect(curvaMonotona([])).toBe('');
+    expect(curvaMonotona([[5, 7]])).toBe('M5 7');
+    expect(
+      curvaMonotona([
+        [0, 10],
+        [30, 10],
+        [60, 40],
+      ]),
+    ).toBe('M0 10C10 10 20 10 30 10C40 10 50 30 60 40');
   });
 });
