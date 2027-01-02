@@ -21,6 +21,7 @@ import {
 } from '../../../../../core/services/periodo-activo.service';
 import { normalizarTexto } from '../../../../../shared/dominio/busqueda';
 import { leerNumero, numeroEditable } from '../../../../../shared/dominio/numero';
+import { CamposAusenciaComponent } from '../campos-ausencia/campos-ausencia.component';
 import { PanelLateralComponent } from '../../../../../shared/components/ui/feedback/panel-lateral/panel-lateral.component';
 import { CalendarInputComponent } from '../../../../../shared/components/ui/forms/calendar-input/calendar-input.component';
 import {
@@ -48,7 +49,6 @@ import type {
   PersonaMovimientos,
   TipoMovimientoVista,
 } from '../../models/movimiento-vista.model';
-import { cantidadEnTexto } from '../../presenters/movimientos-vista.presenter';
 import {
   cambiarTipoFormulario,
   conceptoDescuenta,
@@ -61,7 +61,6 @@ import {
   validarFormularioMovimiento,
 } from '../../rules/movimiento-registro.rules';
 import type { FalloRegistro } from '../../services/registro-movimientos.service';
-import { calcularDiasInclusiveSql } from '../../utils/novedades-ausencia-rango.util';
 import { IconoAccionComponent } from '../../../../../shared/components/ui/primitives/icono-accion/icono-accion.component';
 
 const MAXIMO_SUGERENCIAS = 5;
@@ -77,6 +76,7 @@ interface FilaPersona extends PersonaMovimientos {
   imports: [
     IconoAccionComponent,
     CalendarInputComponent,
+    CamposAusenciaComponent,
     FormsModule,
     LucideAngularModule,
     NgTemplateOutlet,
@@ -235,24 +235,6 @@ export class PanelRegistroMovimientoComponent implements OnInit {
     const { cuotas, hasta } = this.formulario();
     return cuotas && hasta ? `Termina el ${formatearFecha(hasta)}.` : 'Vacío: sin término.';
   });
-  readonly notaDias = computed(() => {
-    const { desde, hasta } = this.formulario();
-    const dias = calcularDiasInclusiveSql(desde, hasta);
-    return dias ? cantidadEnTexto(dias, 'dias') : '';
-  });
-  readonly notaMotivo = computed(() => {
-    switch (this.formulario().motivo) {
-      case 'AUSENCIA_INJUSTIFICADA':
-      case 'PERMISO_SIN_GOCE':
-        return 'Se descuentan los días del sueldo.';
-      case 'PERMISO_LEGAL':
-        return 'No cambia el sueldo.';
-      default:
-        return this.esLicencia()
-          ? ''
-          : 'Las licencias se registran en Licencias médicas y llegan aquí solas.';
-    }
-  });
   readonly etiquetaGuardar = computed(() => {
     if (this.guardando()) return 'Guardando…';
     if (this.editando()) return 'Guardar cambios';
@@ -312,12 +294,10 @@ export class PanelRegistroMovimientoComponent implements OnInit {
   }
 
   cambiarDesde(desde: string): void {
-    const { tipo, cuotas, hasta } = this.formulario();
+    const { tipo, cuotas } = this.formulario();
     this.cambiar({
       desde,
       ...(tipo === 'repite' && cuotas ? { hasta: hastaDesdeCuotas(desde, cuotas) } : {}),
-      // En una ausencia de un día basta con indicar la fecha una vez.
-      ...(tipo === 'ausencia' && !hasta ? { hasta: desde } : {}),
     });
   }
 

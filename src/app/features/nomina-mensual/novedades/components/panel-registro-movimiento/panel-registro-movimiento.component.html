@@ -126,75 +126,13 @@
     }
 
     @if (datos.tipo === 'ausencia') {
-      <div class="campos">
-        <div class="form-field ancho" data-campo="motivo">
-          <div class="field-label-row"><label for="mov-motivo">Motivo</label></div>
-          <select
-            id="mov-motivo"
-            name="motivo"
-            class="employee-control"
-            [class.is-invalid]="error.motivo"
-            [ngModel]="datos.motivo"
-            (ngModelChange)="cambiar({ motivo: $event })"
-          >
-            <option value="">Seleccione</option>
-            @for (motivo of motivos(); track motivo.codigo) {
-              <option [value]="motivo.codigo">{{ motivo.etiqueta }}</option>
-            }
-          </select>
-          @if (error.motivo) {
-            <p class="field-message">{{ error.motivo }}</p>
-          } @else {
-            <p class="field-message field-message--nota">{{ notaMotivo() }}</p>
-          }
-        </div>
-        <div class="form-field" data-campo="desde">
-          <div class="field-label-row"><label for="mov-desde">Desde</label></div>
-          <app-calendar-input
-            id="mov-desde"
-            name="desde"
-            [min]="minimo()"
-            [max]="maximo()"
-            [invalid]="!!error.desde"
-            [ngModel]="datos.desde"
-            (ngModelChange)="cambiarDesde($event ?? '')"
-          />
-          <p class="field-message">{{ error.desde }}</p>
-        </div>
-        <div class="form-field" data-campo="hasta">
-          <div class="field-label-row"><label for="mov-hasta">Hasta</label></div>
-          <app-calendar-input
-            id="mov-hasta"
-            name="hasta"
-            [min]="datos.desde || minimo()"
-            [max]="maximo()"
-            [invalid]="!!error.hasta"
-            [ngModel]="datos.hasta"
-            (ngModelChange)="cambiarHasta($event ?? '')"
-          />
-          @if (error.hasta) {
-            <p class="field-message">{{ error.hasta }}</p>
-          } @else {
-            <p class="field-message field-message--nota">{{ notaDias() }}</p>
-          }
-        </div>
-        @if (esLicencia()) {
-          <div class="form-field ancho" data-campo="referencia">
-            <div class="field-label-row"><label for="mov-folio">Folio de la licencia</label></div>
-            <input
-              id="mov-folio"
-              name="folio"
-              type="text"
-              maxlength="60"
-              class="employee-control"
-              [class.is-invalid]="error.referencia"
-              [ngModel]="datos.referencia"
-              (ngModelChange)="cambiar({ referencia: $event })"
-            />
-            <p class="field-message">{{ error.referencia }}</p>
-          </div>
-        }
-      </div>
+      <app-campos-ausencia
+        [formulario]="datos"
+        [errores]="error"
+        [periodo]="periodo()"
+        [motivos]="motivos()"
+        (cambio)="cambiar($event)"
+      />
     } @else {
       <div class="campos">
         <div class="form-field ancho" data-campo="idConcepto">

@@ -85,6 +85,7 @@ import {
   estadoNominaBloqueaEdicion,
   exigirTransicionNomina,
 } from '../rules/nomina-periodo-state.rules';
+import { NominaVigenciaCalculoService } from './nomina-vigencia-calculo.service';
 import { NominaFeatureGatesService } from './nomina-feature-gates.service';
 import { tipoNominaRequiereCorte } from '../rules/nomina-tipos-creacion.rules';
 import type {
@@ -121,6 +122,7 @@ export interface ReabrirNominaPayload {
 @Injectable({ providedIn: 'root' })
 export class NominaPeriodoService {
   private readonly repo = inject(NominaPeriodoRepository);
+  private readonly vigencia = inject(NominaVigenciaCalculoService);
   private readonly consolidacionRepo = inject(NominaConsolidacionRepository);
   private readonly empresaActiva = inject(EmpresaActivaService);
   private readonly empleados = inject(EmpleadosService);
@@ -1729,24 +1731,8 @@ export class NominaPeriodoService {
     await this.transicionar(nomina, 'calculada', undefined, calculo);
   }
 
-  private async invalidarCalculoPorCambio(nominaPeriodoId: string, motivo: string): Promise<void> {
-    const nomina = await this.exigirNomina(nominaPeriodoId);
-    if (!nomina.evidenciaCalculo?.calculoVigente) return;
-    if (
-      nomina.estado === 'calculada'
-      || nomina.estado === 'validada'
-      || nomina.estado === 'aprobada'
-      || nomina.estado === 'liquidada'
-      || nomina.estado === 'reabierta'
-    ) {
-      await this.transicionar(nomina, 'en_revision', motivo);
-    }
-    await this.repo.invalidarCalculo(nominaPeriodoId);
-    await this.repo.registrarEventoAuditoria({
-      nominaPeriodoId,
-      accion: 'calculo_invalidado',
-      motivo,
-    });
+  private invalidarCalculoPorCambio(nominaPeriodoId: string, motivo: string): Promise<void> {
+    return this.vigencia.invalidar(nominaPeriodoId, motivo);
   }
 
   private async auditarMovimientosActualizados(

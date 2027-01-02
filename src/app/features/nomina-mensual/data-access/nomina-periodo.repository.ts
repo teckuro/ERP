@@ -84,7 +84,8 @@ import {
   rowToSegmentoNomina,
   segmentoNominaToInsert,
 } from '../mappers/nomina-periodo.mapper';
-import type { NominaPeriodoResumen } from '../models/nomina-periodo.models';
+import type { NaturalezaNomina, NominaPeriodoResumen } from '../models/nomina-periodo.models';
+import type { NominaDePersona } from '../rules/nominas-de-persona.rules';
 
 interface GuardarTotalesPayload {
   totalHaberes?: number;
@@ -135,6 +136,23 @@ export class NominaPeriodoRepository {
 
     lanzarSiErrorSupabase(error, 'consultar las nóminas');
     return (data ?? []).map((row) => rowToNominaPeriodoResumen(row));
+  }
+
+  /** Nóminas del mes cuya dotación incluye a la persona, con lo justo para saber si se pueden cambiar. */
+  async listarNominasDePersona(periodo: string, idPersona: number): Promise<NominaDePersona[]> {
+    const { data, error } = await this.supabase
+      .from('nomina_periodo')
+      .select('id, estado, naturaleza, calculo_vigente, segmento_nomina!inner(id)')
+      .eq('periodo', periodo)
+      .contains('segmento_nomina.trabajador_ids', [idPersona]);
+
+    lanzarSiErrorSupabase(error, 'revisar la nómina del mes');
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      estado: row.estado as EstadoNomina,
+      naturaleza: row.naturaleza as NaturalezaNomina,
+      calculoVigente: row.calculo_vigente,
+    }));
   }
 
   async obtenerCabecera(id: string): Promise<NominaPeriodoResumen | null> {

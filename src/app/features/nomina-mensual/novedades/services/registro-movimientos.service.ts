@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { mensajeErrorParaUsuario } from '../../../../core/errors/erp-supabase-user-message';
 import type { ConceptoListado } from '../../../haberes-descuentos/models/haber-descuento-asignacion.model';
 import { HaberesDescuentosService } from '../../../haberes-descuentos/services/haberes-descuentos.service';
+import { NominaVigenciaCalculoService } from '../../services/nomina-vigencia-calculo.service';
 import type { FormularioMovimiento, MovimientoVista } from '../models/movimiento-vista.model';
 import {
   asignacionDesdeFormulario,
@@ -35,6 +36,7 @@ export interface ResultadoRegistro {
 export class RegistroMovimientosService {
   private readonly novedades = inject(NovedadesMensualesService);
   private readonly recurrentes = inject(HaberesDescuentosService);
+  private readonly vigencia = inject(NominaVigenciaCalculoService);
 
   /** Una persona que falla no detiene a las demás: se devuelve quién faltó y por qué. */
   registrar(
@@ -46,6 +48,7 @@ export class RegistroMovimientosService {
       (idPersona) => idPersona,
       async (idPersona) => {
         if (formulario.tipo === 'repite') {
+          await this.recalcularPorRecurrente(contexto.periodo, idPersona);
           await this.recurrentes.crear(
             asignacionDesdeFormulario(formulario, idPersona, contexto.concepto),
           );
@@ -95,6 +98,7 @@ export class RegistroMovimientosService {
     contexto: ContextoRegistro,
   ): Promise<void> {
     if (movimiento.asignacion) {
+      await this.recalcularPorRecurrente(contexto.periodo, movimiento.idPersona);
       await this.recurrentes.actualizar(
         movimiento.asignacion.idAsignacion,
         asignacionDesdeFormulario(formulario, movimiento.idPersona, contexto.concepto),
@@ -122,6 +126,7 @@ export class RegistroMovimientosService {
     }
     const { asignacion } = movimiento;
     if (!asignacion) return;
+    // Terminarlo a fin de mes no cambia este sueldo; anularlo, sí.
     if (asignacionTerminaEnPeriodo(asignacion, periodo)) {
       await this.recurrentes.actualizar(
         asignacion.idAsignacion,
@@ -129,7 +134,16 @@ export class RegistroMovimientosService {
       );
       return;
     }
+    await this.recalcularPorRecurrente(periodo, movimiento.idPersona);
     await this.recurrentes.cerrarAsignacion(asignacion.idAsignacion);
+  }
+
+  private recalcularPorRecurrente(periodo: string, idPersona: number): Promise<void> {
+    return this.vigencia.recalcularAbiertas(
+      periodo,
+      idPersona,
+      'Cambió un movimiento que se repite.',
+    );
   }
 
   private async porPersona<T>(

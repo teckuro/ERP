@@ -27,6 +27,7 @@ import {
   calcularFraccionPagadaMes,
   clasificarEntradaMensualMotor,
   esLicenciaMedicaEntrada,
+  esPermisoPagadoEntrada,
   normalizarMetodoDescuentoAusencias,
   type EntradaMotorClasificada,
 } from './proceso-mensual-motor-entradas.rules';
@@ -217,10 +218,14 @@ export function calcularTrabajador(args: {
     const periodoEntrada = entrada.periodo ?? input.periodo;
     if (clasificada.clase === 'AUSENCIA') {
       pushTraza(trazabilidad, 'ENTRADA_AUSENCIA_DIAS', 'entrada_mensual', 'novedad', 'cantidad', entrada.cantidad ?? 0, 'dias de ausencia', entrada.cantidad ?? 0, periodoEntrada, null);
+      // Sin días no hay qué descontar: se avisa para que no se pague el mes completo sin saberlo.
+      if (!((entrada.cantidad ?? 0) > 0)) {
+        pushIssue(issues, 'AUSENCIA_SIN_DIAS', 'ADVERTENCIA', 'Ausencia sin días: no se descontó del sueldo.', 'entrada_mensual', entrada.idEntrada, 'cantidad');
+      }
       continue;
     }
     // Sus días ya se descontaron arriba (DIAS_TRABAJADOS): no es una entrada sin soporte.
-    if (esLicenciaMedicaEntrada(entrada)) continue;
+    if (esLicenciaMedicaEntrada(entrada) || esPermisoPagadoEntrada(entrada)) continue;
     if (clasificada.clase === 'NO_SOPORTADO') {
       pushIssue(issues, 'ENTRADA_NO_SOPORTADA', 'INFO', `Entrada mensual ${clasificada.descripcion} aun no soportada por el motor. No altera montos.`, 'entrada_mensual', entrada.idEntrada, 'tipoEntrada');
       continue;

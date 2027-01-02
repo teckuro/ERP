@@ -1,6 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 
 import { NovedadesMensualesService } from '../../nomina-mensual/novedades/services/novedades-mensuales.service';
+import { NominaCerradaError } from '../../nomina-mensual/rules/nominas-de-persona.rules';
 import { ParametrosGeneralesService } from '../../parametros-generales/services/parametros-generales.service';
 import type {
   GuardarLicenciaMedicaInput,
@@ -9,6 +10,7 @@ import type {
 } from '../models/licencia-medica.model';
 import {
   licenciaMedicaEstadoEsFinal,
+  mensajeMesesCerrados,
   mensajeMesesSinParametros,
   planificarNovedadesLicencia,
   type NovedadLicenciaPeriodoPlan,
@@ -65,13 +67,15 @@ export class LicenciasMedicasNovedadesOrquestador {
     }
 
     await this.licencias.confirmar(idLicencia);
-    for (const tramo of listos) {
+    // Un mes ya cerrado no impide descontar los demás: se avisa al final y se reintenta.
+    const cerrados: NovedadLicenciaPeriodoPlan[] = [];
+    const registrar = async (tramo: NovedadLicenciaPeriodoPlan): Promise<void> => {
       const existente = vigentes.find((n) => coincide(n, tramo));
       if (existente) {
         if (existente.estado !== 'aprobada') {
           await this.novedades.autorizarNovedad(existente.idNovedad, usuario);
         }
-        continue;
+        return;
       }
       await this.novedades.crearNovedad(
         {
@@ -94,7 +98,16 @@ export class LicenciasMedicasNovedadesOrquestador {
         },
         { estado: 'aprobada', aprobadoPor: usuario },
       );
+    };
+    for (const tramo of listos) {
+      try {
+        await registrar(tramo);
+      } catch (error: unknown) {
+        if (!(error instanceof NominaCerradaError)) throw error;
+        cerrados.push(tramo);
+      }
     }
+    if (cerrados.length > 0) throw new Error(mensajeMesesCerrados(cerrados));
     if (pendientes.length > 0) throw new Error(mensajeMesesSinParametros(listos, pendientes));
     return this.licencias.marcarVinculadaNomina(idLicencia);
   }

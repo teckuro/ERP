@@ -123,6 +123,14 @@ export function mensajeMesesSinParametros(
   );
 }
 
+export function mensajeMesesCerrados(cerrados: readonly TramoLicencia[]): string {
+  return (
+    `Falta descontar ${describirTramos(cerrados)}, porque la nómina ya está cerrada. ` +
+    `La licencia queda por revisar: reabra la nómina, abra la licencia y presione ` +
+    `«Vincular a la nómina».`
+  );
+}
+
 export function calcularDiasLicenciaInclusive(
   fechaInicio: string | null | undefined,
   fechaTermino: string | null | undefined,

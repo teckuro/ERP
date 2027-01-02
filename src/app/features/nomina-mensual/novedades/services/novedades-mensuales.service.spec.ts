@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 
 import { HaberesDescuentosService } from '../../../haberes-descuentos/services/haberes-descuentos.service';
+import { NominaVigenciaCalculoService } from '../../services/nomina-vigencia-calculo.service';
 import { NovedadesMensualesRepository } from '../data-access/novedades-mensuales.repository';
 import type { CrearNovedadMensualInput, NovedadMensual } from '../models/novedad-mensual.model';
 import { NovedadesMensualesService } from './novedades-mensuales.service';
@@ -63,7 +64,11 @@ describe('NovedadesMensualesService', () => {
     esConceptoDeHorasExtra: ReturnType<typeof vi.fn>;
   };
 
+  const vigencia = { prepararCambio: vi.fn(), exigirMesAbierto: vi.fn() };
+
   beforeEach(() => {
+    vigencia.prepararCambio.mockReset();
+    vigencia.exigirMesAbierto.mockReset();
     repository = {
       listarPorPeriodo: vi.fn().mockResolvedValue([]),
       listarPorPeriodoYPersona: vi.fn().mockResolvedValue([]),
@@ -90,6 +95,7 @@ describe('NovedadesMensualesService', () => {
         NovedadesMensualesService,
         { provide: NovedadesMensualesRepository, useValue: repository },
         { provide: HaberesDescuentosService, useValue: haberesDescuentosService },
+        { provide: NominaVigenciaCalculoService, useValue: vigencia },
       ],
     });
     service = TestBed.inject(NovedadesMensualesService);
@@ -200,5 +206,90 @@ describe('NovedadesMensualesService', () => {
 
     await expect(service.eliminarSoloBorrador(1)).rejects.toThrow(/borrador/);
     expect(repository.eliminarSoloBorrador).not.toHaveBeenCalled();
+  });
+
+  describe('la nómina del mes', () => {
+    const aprobada = { estado: 'aprobada' as const, aprobadoPor: 'usuario-1' };
+
+    it('lo ya autorizado pide calcular de nuevo; lo pendiente, solo que el mes esté abierto', async () => {
+      await service.crearNovedad(crearInput(), aprobada);
+      expect(vigencia.prepararCambio).toHaveBeenCalledWith('2026-05', 10, expect.any(String));
+
+      vigencia.prepararCambio.mockClear();
+      await service.crearNovedad(crearInput(), { estado: 'pendiente_revision' });
+      expect(vigencia.prepararCambio).not.toHaveBeenCalled();
+      expect(vigencia.exigirMesAbierto).toHaveBeenCalledWith('2026-05', 10);
+    });
+
+    it('editar, observar, anular y autorizar también', async () => {
+      repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'aprobada' }));
+      await service.actualizarNovedad(1, { monto: 2000 });
+      await service.rechazarNovedad(1, 'Monto repetido');
+      await service.anularNovedad(1);
+      repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'pendiente_revision' }));
+      await service.autorizarNovedad(1, 'usuario-1');
+      expect(vigencia.prepararCambio).toHaveBeenCalledTimes(4);
+    });
+
+    it('con el mes cerrado no guarda', async () => {
+      vigencia.prepararCambio.mockRejectedValue(new Error('La nómina ya está cerrada'));
+      await expect(service.crearNovedad(crearInput(), aprobada)).rejects.toThrow('cerrada');
+      expect(repository.crear).not.toHaveBeenCalled();
+    });
+
+    it('lo que nunca entró al sueldo se puede anular igual', async () => {
+      repository.obtenerPorId.mockResolvedValue(novedad({ estado: 'pendiente_revision' }));
+      await service.anularNovedad(1);
+      expect(vigencia.prepararCambio).not.toHaveBeenCalled();
+      expect(repository.anular).toHaveBeenCalled();
+    });
+  });
+
+  describe('dos ausencias en los mismos días', () => {
+    const ausencia = {
+      idConcepto: null,
+      categoria: 'ausencia_descuento_tiempo' as const,
+      tipoMovimiento: 'descuento' as const,
+      monto: null,
+      cantidad: 2,
+      unidad: 'dias',
+      fechaEvento: '2026-05-05',
+      codigoMotivoAusencia: 'AUSENCIA_INJUSTIFICADA',
+    };
+
+    it('no guarda la segunda ni toca la nómina', async () => {
+      repository.listarPorPeriodoYPersona.mockResolvedValue([
+        novedad({ ...ausencia, estado: 'aprobada' }),
+      ]);
+      await expect(service.crearNovedad(crearInput(ausencia))).rejects.toThrow(
+        'Ya tiene registrado «Ausencia injustificada» del 05-05-2026 al 06-05-2026',
+      );
+      expect(repository.crear).not.toHaveBeenCalled();
+      expect(vigencia.exigirMesAbierto).not.toHaveBeenCalled();
+    });
+
+    it('una anulada no estorba, y al editar no choca consigo misma', async () => {
+      const propia = novedad({ ...ausencia, estado: 'aprobada' });
+      repository.obtenerPorId.mockResolvedValue(propia);
+      repository.listarPorPeriodoYPersona.mockResolvedValue([
+        propia,
+        novedad({ ...ausencia, idNovedad: 2, estado: 'anulada' }),
+      ]);
+      await service.actualizarNovedad(1, { cantidad: 3 });
+      expect(repository.actualizar).toHaveBeenCalled();
+    });
+
+    it('entre dos pendientes se puede autorizar una; la otra ya no', async () => {
+      const una = novedad({ ...ausencia, estado: 'pendiente_revision' });
+      const otra = { ...una, idNovedad: 2 };
+      repository.obtenerPorId.mockResolvedValue(una);
+      repository.listarPorPeriodoYPersona.mockResolvedValue([una, otra]);
+      await service.autorizarNovedad(1, 'usuario-1');
+      expect(repository.cambiarEstado).toHaveBeenCalledTimes(1);
+
+      repository.obtenerPorId.mockResolvedValue(otra);
+      repository.listarPorPeriodoYPersona.mockResolvedValue([{ ...una, estado: 'aprobada' }, otra]);
+      await expect(service.autorizarNovedad(2, 'usuario-1')).rejects.toThrow('Ya tiene registrado');
+    });
   });
 });

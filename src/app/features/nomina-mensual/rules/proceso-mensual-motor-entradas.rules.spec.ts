@@ -305,6 +305,17 @@ describe('DIAS-TS paridad con fn_calcular_dias_trabajados', () => {
     expect(calcularDiasPagablesBase30(params)).toBe(dias);
   });
 
+  it.each([
+    ['todo febrero', { anioMes: '2027-02', diasAusencia: 28 }, 0],
+    ['todo febrero bisiesto', { anioMes: '2028-02', diasAusencia: 29 }, 0],
+    ['febrero menos un día', { anioMes: '2027-02', diasAusencia: 27 }, 3],
+    ['3 días de febrero', { anioMes: '2027-02', diasAusencia: 3 }, 27],
+    ['febrero entre licencia y faltas', { anioMes: '2027-02', diasLicencia: 10, diasAusencia: 18 }, 0],
+    ['todo un mes de 31', { anioMes: '2026-10', diasAusencia: 31 }, 0],
+  ])('faltas sin licencia, %s', (_caso, params, dias) => {
+    expect(calcularDiasPagablesBase30(params)).toBe(dias);
+  });
+
   // Caso 8: mes de 31 dias calendario pero base 30.
   it('caso 8: mes de 31 dias devuelve 31 en mirror y 30 en base 30', () => {
     expect(calcularDiasTrabajados({ anioMes: '2026-01' })).toBe(31);

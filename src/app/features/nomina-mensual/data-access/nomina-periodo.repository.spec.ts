@@ -13,6 +13,7 @@ interface FakeBuilder {
   eq: ReturnType<typeof vi.fn>;
   is: ReturnType<typeof vi.fn>;
   in: ReturnType<typeof vi.fn>;
+  contains: ReturnType<typeof vi.fn>;
   order: ReturnType<typeof vi.fn>;
   range: ReturnType<typeof vi.fn>;
   maybeSingle: ReturnType<typeof vi.fn>;
@@ -31,6 +32,7 @@ function makeBuilder(opts: { data?: unknown; error?: unknown } = { data: [], err
     eq: vi.fn(),
     is: vi.fn(),
     in: vi.fn(),
+    contains: vi.fn(),
     order: vi.fn(),
     range: vi.fn(),
     maybeSingle: vi.fn(),
@@ -46,6 +48,7 @@ function makeBuilder(opts: { data?: unknown; error?: unknown } = { data: [], err
   b.eq.mockReturnValue(b);
   b.is.mockReturnValue(b);
   b.in.mockReturnValue(b);
+  b.contains.mockReturnValue(b);
   b.order.mockReturnValue(b);
   b.range.mockReturnValue(b);
   b.maybeSingle.mockResolvedValue(opts);
@@ -115,6 +118,19 @@ describe('NominaPeriodoRepository', () => {
     expect(builder.order).toHaveBeenCalledWith('periodo', { ascending: false });
     expect(resumenes).toHaveLength(1);
     expect(resumenes[0]).toMatchObject({ id: 'nom-uuid-1', empresaId: '7' });
+  });
+
+  it('listarNominasDePersona busca a la persona en la dotación del mes', async () => {
+    const builder = makeBuilder({ data: [FILA_NOMINA], error: null });
+    setSupabase(() => builder);
+    const nominas = await repo.listarNominasDePersona('2026-06', 10);
+
+    expect(builder.eq).toHaveBeenCalledWith('periodo', '2026-06');
+    expect(builder.contains).toHaveBeenCalledWith('segmento_nomina.trabajador_ids', [10]);
+    expect(nominas).toEqual([expect.objectContaining({ id: 'nom-uuid-1', estado: expect.any(String) })]);
+
+    setSupabase(() => makeBuilder({ data: null, error: { message: 'x' } }));
+    await expect(repo.listarNominasDePersona('2026-06', 10)).rejects.toThrow(/nómina del mes/);
   });
 
   it('transicionarEstado envia la version esperada a la RPC', async () => {

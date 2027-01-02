@@ -1,6 +1,8 @@
 import { esPeriodoRemuneracionValido } from '../../../../shared/dominio/periodo';
 import type { NovedadMensual } from '../models/novedad-mensual.model';
 import {
+  ausenciaSuperpuesta,
+  mensajeAusenciaSuperpuesta,
   normalizarMoneda,
   puedeAprobarNovedad,
   puedeCambiarEstadoNovedad,
@@ -280,5 +282,37 @@ describe('novedades-mensuales.rules', () => {
     expect(codigos({ cantidad: null })).toContain('NOVEDAD_MONTO_REQUERIDO');
     expect(codigos({ unidad: 'dias' })).toContain('NOVEDAD_MONTO_REQUERIDO');
     expect(codigos({ tipoMovimiento: 'descuento' })).toContain('NOVEDAD_MONTO_REQUERIDO');
+  });
+});
+
+describe('ausenciaSuperpuesta', () => {
+  const ausencia = (fechaEvento: string, cantidad: number, over: Partial<NovedadMensual> = {}) =>
+    novedad({
+      categoria: 'ausencia_descuento_tiempo',
+      unidad: 'dias',
+      fechaEvento,
+      cantidad,
+      codigoMotivoAusencia: 'PERMISO_SIN_GOCE',
+      ...over,
+    });
+  const registrada = ausencia('2026-05-05', 3);
+
+  it.each([
+    ['mismos días', ausencia('2026-05-05', 3), true],
+    ['comparte el último día', ausencia('2026-05-07', 2), true],
+    ['termina justo antes', ausencia('2026-05-03', 2), false],
+    ['empieza justo después', ausencia('2026-05-08', 1), false],
+    ['una licencia encima', ausencia('2026-05-01', 20, { categoria: 'licencia_permiso' }), true],
+    ['un bono del mismo día', ausencia('2026-05-05', 1, { categoria: 'haber_variable' }), false],
+    ['sin fecha', ausencia('', 3, { fechaEvento: null }), false],
+    ['por horas', ausencia('2026-05-05', 3, { unidad: 'horas' }), false],
+  ])('%s', (_caso, nueva, choca) => {
+    expect(ausenciaSuperpuesta(nueva, [registrada])).toBe(choca ? registrada : null);
+  });
+
+  it('el mensaje dice cuál es, con sus días', () => {
+    expect(mensajeAusenciaSuperpuesta(ausencia('2026-05-05', 1))).toBe(
+      'Ya tiene registrado «Permiso sin goce de sueldo» el 05-05-2026. Cambie las fechas o anule lo anterior.',
+    );
   });
 });

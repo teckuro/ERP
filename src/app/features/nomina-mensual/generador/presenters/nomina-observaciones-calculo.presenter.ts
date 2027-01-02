@@ -6,6 +6,8 @@ import type { BloqueDesglose, LineaBloqueDesglose } from './paso-calculo-fila.pr
 type Observacion = Pick<MotorCalculoIssue, 'codigo' | 'mensaje' | 'severidad'>;
 
 const TEXTOS: Readonly<Record<string, string>> = {
+  AUSENCIA_SIN_DIAS:
+    'Tiene una ausencia sin días y no se descontó. Elimínela y agréguela de nuevo con sus fechas.',
   ENTRADA_SIN_MONTO: 'Un movimiento del mes no tiene monto y no se calculó.',
   ENTRADA_NO_SOPORTADA: 'Tiene un movimiento que el sistema aún no calcula. No cambia los montos.',
   TOPE_IMPONIBLE_NO_DISPONIBLE: 'Falta el tope imponible del mes en Parámetros.',

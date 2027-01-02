@@ -137,33 +137,41 @@
             (ngModelChange)="elegirConcepto($event)"
           />
         </div>
-        <div class="form-field">
-          <div class="field-label-row">
-            <label for="mov-monto">Monto en pesos</label>
-            @if (!categoriaRequiereConcepto()) {
-              <span class="campo-opcional">(opcional)</span>
-            }
-          </div>
-          <input
-            id="mov-monto"
-            name="monto"
-            type="number"
-            inputmode="numeric"
-            min="0"
-            step="1"
-            class="employee-control"
-            [ngModel]="borrador.monto"
-            (ngModelChange)="actualizarMontoManual($event)"
+        @if (esAusencia()) {
+          <app-campos-ausencia
+            [formulario]="ausencia()"
+            [errores]="erroresAusencia()"
+            [periodo]="periodoRegistrados() ?? ''"
+            (cambio)="cambiarAusencia($event)"
           />
-        </div>
+        } @else if (esInformativo()) {
+          <p class="texto">Queda anotado para esta persona. No cambia su sueldo.</p>
+        } @else {
+          <div class="form-field">
+            <div class="field-label-row">
+              <label for="mov-monto">Monto en pesos</label>
+            </div>
+            <input
+              id="mov-monto"
+              name="monto"
+              type="number"
+              inputmode="numeric"
+              min="0"
+              step="1"
+              class="employee-control"
+              [ngModel]="borrador.monto"
+              (ngModelChange)="actualizarMontoManual($event)"
+            />
+          </div>
+        }
         <div class="form-field">
           <div class="field-label-row">
-            <label for="mov-motivo">Motivo</label>
+            <label for="mov-glosa">Observación</label>
             <span class="campo-opcional">(opcional)</span>
           </div>
           <input
-            id="mov-motivo"
-            name="motivo"
+            id="mov-glosa"
+            name="glosa"
             type="text"
             autocomplete="off"
             maxlength="200"
@@ -172,7 +180,13 @@
             (ngModelChange)="actualizarGlosaManual($event)"
           />
         </div>
-        <p class="texto">Se agrega solo a esta nómina y hay que calcularla de nuevo.</p>
+        <p class="texto">
+          {{
+            esAusencia()
+              ? 'También queda en Movimientos. Hay que calcular la nómina de nuevo.'
+              : 'Se agrega solo a esta nómina y hay que calcularla de nuevo.'
+          }}
+        </p>
       </fieldset>
     </form>
     <div pie class="pie">
