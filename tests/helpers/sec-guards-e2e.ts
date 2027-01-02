@@ -34,7 +34,7 @@ export async function loginConsulta(page: Page): Promise<void> {
   await page.locator('#login-email').fill(email);
   await page.locator('#login-password').fill(password);
   await page.getByRole('button', { name: 'Ingresar', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Ingresar', exact: true })).toBeHidden({ timeout: 45_000 });
+  await expect(page.getByRole('heading', { name: 'Ingrese a su cuenta', exact: true })).toBeHidden({ timeout: 45_000 });
   await expect(page.getByRole('button', { name: /^Su cuenta/ })).toBeVisible({ timeout: 45_000 });
   await page.waitForLoadState('networkidle');
 }

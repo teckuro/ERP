@@ -1,60 +1,120 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 
 import { hoyEnSantiago } from '../features/vacaciones/presenters/vacaciones-vista.presenter';
-import { curvaDelMes } from './plazos-mes.rules';
+import {
+  crearLadera,
+  trazoDias,
+  trazoFilo,
+  trazoGrabado,
+  ubicarHoy,
+  ubicarPlazos,
+} from './acceso-ladera.rules';
+import { plazosDelMes } from './plazos-mes.rules';
 
-/** El mes como una ladera, con los tres plazos en su día. Solo informa: no se pulsa. */
+/** El mes como una ladera grabada, con hoy y los tres plazos en su día. Solo informa: no se pulsa. */
 @Component({
   selector: 'app-acceso-mes',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  host: { role: 'region', '[attr.aria-label]': 'curva().etiqueta' },
+  host: { role: 'region', '[attr.aria-label]': 'mes().etiqueta' },
   template: `
-    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="acceso-mes-fondo" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#0f6068" />
-          <stop offset=".6" stop-color="#0b4c53" />
-          <stop offset="1" stop-color="#0d3b42" />
-        </linearGradient>
-      </defs>
-      <path d="M-4 76H30Q65 76 100 6L104 -2V104H-4Z" fill="url(#acceso-mes-fondo)" />
-      <path class="riel" d="M-4 76H30Q65 76 100 6L104 -2" />
-    </svg>
-    @for (punto of curva().dias; track punto.dia) {
-      <i class="dia" [style.--x]="punto.x" [style.--y]="punto.y"></i>
-    }
-    <span class="mes" aria-hidden="true">{{ curva().mes }}</span>
-    <ul>
-      @for (plazo of curva().plazos; track plazo.dia) {
-        <li
-          [class.junto]="plazo.junto"
-          [class.arriba]="plazo.arriba"
-          [style.--x]="plazo.x"
-          [style.--y]="plazo.y"
-          [style.--abajo]="plazo.lineasAbajo"
+    @if (dibujo(); as d) {
+      <svg [attr.viewBox]="d.vista" aria-hidden="true">
+        <defs>
+          <linearGradient
+            id="acceso-mes-fondo"
+            gradientUnits="userSpaceOnUse"
+            [attr.x1]="d.ladera.ancho"
+            [attr.y1]="d.ladera.cima"
+            [attr.x2]="d.ladera.ancho * 0.55"
+            [attr.y2]="d.ladera.alto"
+          >
+            <stop stop-color="#12707a" />
+            <stop offset=".5" stop-color="#0b4c53" />
+            <stop offset="1" stop-color="#0a3137" />
+          </linearGradient>
+          <linearGradient
+            id="acceso-mes-grabado"
+            gradientUnits="userSpaceOnUse"
+            x1="0"
+            [attr.x2]="d.ladera.ancho"
+            y1="0"
+            y2="0"
+          >
+            <stop stop-color="#bfd8db" stop-opacity="0" />
+            <stop offset=".5" stop-color="#bfd8db" stop-opacity=".2" />
+            <stop offset="1" stop-color="#e0eef0" stop-opacity=".38" />
+          </linearGradient>
+        </defs>
+        <path class="relleno" [attr.d]="d.relleno" />
+        <path class="grabado" [attr.d]="d.grabado" stroke="url(#acceso-mes-grabado)" />
+        <path class="filo" pathLength="1" [attr.d]="d.filo" />
+        <path class="dias dias--pasados" [attr.d]="d.diasPasados" />
+        <path class="dias" [attr.d]="d.diasPorVenir" />
+        @if (d.hoy; as hoy) {
+          <circle class="hoy" r="4" [attr.cx]="hoy.x" [attr.cy]="hoy.y" />
+        }
+      </svg>
+      <span
+        class="mes"
+        aria-hidden="true"
+        [style.top.px]="d.ladera.suelo + (d.ladera.ancho < 900 ? 28 : 32)"
+        >{{ mes().mes }}</span
+      >
+      @if (d.hoy?.conRotulo && d.hoy; as hoy) {
+        <span
+          class="rotulo-hoy"
+          aria-hidden="true"
+          [class.en-subida]="hoy.enSubida"
+          [style.left.px]="hoy.x"
+          [style.top.px]="hoy.y - 30"
+          >Hoy</span
         >
-          <b aria-hidden="true">{{ plazo.dia }}</b>
-          <span class="rotulo" aria-hidden="true">
+      }
+      @for (plazo of d.plazos; track plazo.dia) {
+        <div class="plazo" aria-hidden="true" [class.proximo]="plazo.proximo">
+          <i [style.left.px]="plazo.x" [style.top.px]="plazo.y"></i>
+          @if (plazo.guia) {
+            <span
+              class="guia"
+              [style.left.px]="plazo.x"
+              [style.top.px]="plazo.y + 8"
+              [style.height.px]="plazo.guia"
+            ></span>
+          }
+          <span class="texto" [style.left.px]="plazo.textoX" [style.top.px]="plazo.textoY">
+            <b>{{ plazo.dia }}</b>
             @for (rotulo of plazo.rotulos; track rotulo) {
               <span>{{ rotulo }}</span>
             }
           </span>
-          <span class="sr">{{ plazo.detalle }}</span>
-        </li>
+        </div>
+      }
+    }
+    <!-- El dibujo no se lee: esta lista dice lo mismo. -->
+    <ul>
+      @for (plazo of mes().plazos; track plazo.dia) {
+        <li>{{ plazo.detalle }}</li>
       }
     </ul>
   `,
   styles: `
     :host {
-      --bola: 40px;
       position: absolute;
-      right: 0;
-      bottom: 0;
-      left: 0;
-      height: var(--alto);
-      color: #ffffff;
-      font-size: 14px;
+      inset: 0;
+      overflow: hidden;
+      color: var(--erp-elegido);
+      font-size: var(--erp-letra-14);
       line-height: 20px;
       pointer-events: none;
     }
@@ -63,112 +123,115 @@ import { curvaDelMes } from './plazos-mes.rules';
       inset: 0;
       width: 100%;
       height: 100%;
-      overflow: visible;
     }
-    .riel {
+    path {
       fill: none;
-      stroke: #0f6068;
-      stroke-width: 16;
-      vector-effect: non-scaling-stroke;
     }
-    .mes {
+    .relleno {
+      fill: url(#acceso-mes-fondo);
+    }
+    .grabado {
+      stroke-width: 0.8;
+    }
+    .filo {
+      stroke: var(--erp-primary-medio);
+      stroke-width: 2;
+      stroke-dasharray: 1;
+      animation: trazar 700ms cubic-bezier(0.2, 0.75, 0.25, 1) 100ms both;
+    }
+    .dias {
+      stroke: var(--erp-primary-linea);
+      stroke-opacity: 0.5;
+    }
+    .dias--pasados {
+      stroke: #ffffff;
+      stroke-opacity: 1;
+    }
+    .hoy {
+      fill: #ffffff;
+      stroke: var(--erp-primary);
+      stroke-width: 2;
+    }
+    .mes,
+    .rotulo-hoy,
+    .texto,
+    .guia,
+    i {
       position: absolute;
-      bottom: calc(24% - var(--bola) / 2 - 25px);
-      left: var(--izq);
-      color: #bfd8db;
-    }
-    .dia,
-    li {
-      position: absolute;
-      bottom: calc(var(--y) * 1%);
-      left: calc(var(--x) * 1%);
-    }
-    .dia {
-      width: 4px;
-      height: 4px;
-      margin: 0 0 -2px -2px;
-      border-radius: 50%;
-      background: #e0eef0;
-    }
-    ul {
-      margin: 0;
-      padding: 0;
-      list-style: none;
-    }
-    li {
-      width: 0;
-      height: 0;
-      font-weight: 500;
-      text-align: center;
       white-space: nowrap;
     }
-    b {
-      position: absolute;
-      top: 0;
-      left: 0;
-      display: grid;
-      place-items: center;
+    .mes {
+      left: var(--izq);
+      color: var(--erp-primary-linea);
+    }
+    .rotulo-hoy {
+      color: var(--erp-primary);
+      font-size: var(--erp-letra-13);
+      font-weight: 600;
+      transform: translateX(-50%);
+    }
+    .en-subida {
+      transform: translateX(-100%);
+    }
+    .plazo {
+      animation: asomar 320ms ease-out both;
+    }
+    .plazo + .plazo {
+      animation-delay: 100ms;
+    }
+    .plazo + .plazo + .plazo {
+      animation-delay: 200ms;
+    }
+    i {
       box-sizing: border-box;
-      width: var(--bola);
-      height: var(--bola);
-      margin: calc(var(--bola) / -2) 0 0 calc(var(--bola) / -2);
-      border: 3px solid #0f6068;
+      width: 14px;
+      height: 14px;
+      margin: -7px 0 0 -7px;
+      border: 2px solid #ffffff;
       border-radius: 50%;
+      background: var(--erp-marca);
+    }
+    .proximo i {
+      width: 18px;
+      height: 18px;
+      margin: -9px 0 0 -9px;
+      border: 3px solid var(--erp-primary);
       background: #ffffff;
-      color: #0d3b42;
-      font-size: 18px;
-      font-variant-numeric: tabular-nums;
-      font-weight: 700;
     }
-    .rotulo {
-      position: absolute;
-      top: calc(var(--bola) / 2 + 9px + var(--abajo) * 20px);
-      left: 0;
-      /* Centrado en el día; si es de los últimos, se corre para no salir de la pantalla. */
-      transform: translateX(min(-50%, calc(100cqw - var(--x) * 1cqw - 100% - 8px)));
+    .guia {
+      width: 1px;
+      background: var(--erp-primary-linea);
     }
-    .rotulo > span {
+    .texto {
+      font-weight: 500;
+    }
+    .texto > * {
       display: block;
     }
-    .sr {
+    b {
+      color: #ffffff;
+      font-size: var(--erp-letra-24);
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      line-height: 26px;
+    }
+    ul {
       position: absolute;
       width: 1px;
       height: 1px;
+      margin: 0;
+      padding: 0;
       overflow: hidden;
       clip-path: inset(50%);
     }
-    @container acceso (max-width: 899px) {
-      .junto {
-        --bola: 30px;
-      }
-      .junto b {
-        font-size: 15px;
-      }
-      .arriba .rotulo {
-        top: auto;
-        bottom: calc(var(--bola) / 2 + 5px);
-        color: #0d3b42;
-        transform: translateX(-85%);
+    @keyframes trazar {
+      from {
+        stroke-dashoffset: 1;
       }
     }
-    @container acceso (min-width: 600px) {
-      :host {
-        --bola: 44px;
-        font-size: 15px;
-      }
-      .riel {
-        stroke-width: 20;
-      }
-      .dia {
-        width: 5px;
-        height: 5px;
-        margin: 0 0 -2.5px -2.5px;
-      }
-      .mes {
-        bottom: calc(24% - var(--bola) / 2 - 29px);
-      }
-      .rotulo {
-        top: calc(var(--bola) / 2 + 9px);
+    @keyframes asomar {
+      from {
+        opacity: 0;
       }
     }
     @container acceso (max-width: 899px) and (max-height: 560px) {
@@ -176,9 +239,52 @@ import { curvaDelMes } from './plazos-mes.rules';
         display: none;
       }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .filo,
+      .plazo {
+        animation: none;
+      }
+    }
   `,
 })
 export class AccesoMesComponent {
-  readonly hoy = input(hoyEnSantiago(new Date()));
-  protected readonly curva = computed(() => curvaDelMes(this.hoy()));
+  readonly fecha = input(hoyEnSantiago(new Date()));
+  /** Con un formulario largo, en celular la ladera sube menos. */
+  readonly baja = input(false);
+
+  private readonly tamano = signal<{ ancho: number; alto: number } | null>(null);
+  protected readonly mes = computed(() => plazosDelMes(this.fecha()));
+
+  protected readonly dibujo = computed(() => {
+    const { hoy, diasDelMes, plazos } = this.mes();
+    const tamano = this.tamano();
+    if (!tamano) return null;
+    const ladera = crearLadera(tamano.ancho, tamano.alto, diasDelMes, this.baja());
+    const filo = trazoFilo(ladera);
+    return {
+      ladera,
+      filo,
+      vista: `0 0 ${ladera.ancho} ${ladera.alto}`,
+      relleno: `${filo}V${ladera.alto}H-4Z`,
+      grabado: trazoGrabado(ladera),
+      diasPasados: trazoDias(ladera, 1, hoy),
+      diasPorVenir: trazoDias(ladera, hoy + 1, diasDelMes),
+      hoy: ubicarHoy(ladera, plazos, hoy),
+      plazos: ubicarPlazos(ladera, plazos, hoy),
+    };
+  });
+
+  constructor() {
+    const elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    const destruir = inject(DestroyRef);
+    afterNextRender(() => {
+      if (typeof ResizeObserver === 'undefined') return;
+      const observador = new ResizeObserver(([{ contentRect }]) => {
+        const { width, height } = contentRect;
+        if (width && height) this.tamano.set({ ancho: width, alto: height });
+      });
+      observador.observe(elemento);
+      destruir.onDestroy(() => observador.disconnect());
+    });
+  }
 }
