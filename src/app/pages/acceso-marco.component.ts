@@ -14,8 +14,7 @@ import { AccesoMesComponent } from './acceso-mes.component';
     <div class="acceso" [class.saliendo]="saliendo()" [class.compacto]="compacto()">
       <main class="hoja" aria-labelledby="acceso-titulo">
         <p class="marca">
-          <img src="/favicon.svg" width="28" height="28" alt="" />
-          ERP Remuneraciones
+          <img src="/logo.svg" width="489" height="120" alt="ERP Remuneraciones" />
         </p>
         <div class="contenido">
           <h1 #encabezado id="acceso-titulo" tabindex="-1">{{ titulo() }}</h1>

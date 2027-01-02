@@ -44,13 +44,13 @@
 .marca {
   display: flex;
   align-items: center;
-  gap: 8px;
   height: 64px;
   margin: 0;
-  color: var(--erp-marca);
-  font-size: var(--erp-letra-16);
-  font-weight: 600;
-  white-space: nowrap;
+}
+
+.marca img {
+  width: auto;
+  height: 44px;
 }
 
 .contenido {
@@ -161,6 +161,10 @@ h1:focus {
     height: 80px;
   }
 
+  .marca img {
+    height: 52px;
+  }
+
   .extras {
     top: 18px;
     right: 20px;
@@ -181,10 +185,10 @@ h1:focus {
   }
 }
 
-/* Sin espacio para el símbolo junto a los dos enlaces. */
+/* El logo cede ancho a los dos enlaces. */
 @container acceso (max-width: 379px) {
   .marca img {
-    display: none;
+    height: min(36px, 10cqw);
   }
 }
 
@@ -198,6 +202,10 @@ h1:focus {
 
   .marca {
     height: 48px;
+  }
+
+  .marca img {
+    height: 36px;
   }
 
   .extras {
